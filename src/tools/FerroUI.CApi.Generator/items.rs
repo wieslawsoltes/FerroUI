@@ -149,7 +149,11 @@ pub fn value_structs(workspace: &Workspace) -> HashSet<String> {
             let plain = shapes.iter().all(|shape| match shape {
                 Shape::Prim(_) | Shape::Enum(_) => true,
                 Shape::Struct(inner) => values.contains(inner),
-                Shape::Array(inner, _) => matches!(**inner, Shape::Prim(_)),
+                Shape::Array(inner, _) => match &**inner {
+                    Shape::Prim(_) => true,
+                    Shape::Array(item, _) => matches!(**item, Shape::Prim(_)),
+                    _ => false,
+                },
                 _ => false,
             });
             if plain {

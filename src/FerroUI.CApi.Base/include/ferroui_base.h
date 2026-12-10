@@ -11,6 +11,27 @@
 #include <stdint.h>
 #include "ferroui.h"
 
+/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`
+ * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */
+typedef struct FerroSlice {
+    const void* data;
+    int64_t count;
+    int64_t item_size;
+    int64_t token;
+} FerroSlice;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a
+// token that was released or never issued). UI thread only.
+FerroStatus ferro_slice_release(int64_t token);
+
+#ifdef __cplusplus
+}
+#endif
+
 /* The members of `ferroui_base::PropertyChangeHandler`. */
 #define FERRO_BASE_PROPERTY_CHANGE_HANDLER_ANIMATABLE 0
 #define FERRO_BASE_PROPERTY_CHANGE_HANDLER_STYLED_ELEMENT 1
@@ -2265,6 +2286,11 @@ typedef struct FerroBaseColor {
     uint8_t b;
 } FerroBaseColor;
 
+/* `ferroui_base::media::ColorMatrix` as a C struct. */
+typedef struct FerroBaseColorMatrix {
+    float rows[5][4];
+} FerroBaseColorMatrix;
+
 /* `ferroui_base::media::DropShadowRecipe` as a C struct. */
 typedef struct FerroBaseDropShadowRecipe {
     double radius_x;
@@ -4004,6 +4030,18 @@ FerroStatus ferro_text_input_method_text_bounds_new(FerroBaseRect rectangle, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_text_bounds_with_transform(FerroBaseRect rectangle, FerroBaseMatrix transform, FerroBaseTextInputMethodTextBounds* out);
 
+// The actual fragment corners, in the semantic owner's coordinates.
+//
+// Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_method_text_bounds_corners(const FerroBaseTextInputMethodTextBounds* this, FerroBasePoint* buffer, int64_t capacity, int64_t* count);
+
+// The actual fragment corners, in the semantic owner's coordinates.
+//
+// Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_input_method_text_bounds_corners_view(const FerroBaseTextInputMethodTextBounds* this, FerroSlice* out);
+
 // The first input scope of a control, the one a platform with a single hint uses.
 //
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_effective_input_scope`. Returns FERRO_OK, or a negative status with the message in
@@ -4996,6 +5034,143 @@ FerroStatus ferro_color_rgb_to_hsv(uint8_t red, uint8_t green, uint8_t blue, uin
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_normalized_rgb_to_hsv(double r, double g, double b, double a, FerroBaseHsvColor* out);
 
+// A matrix from the twenty members of WinUI's `Matrix5x4`, in the order
+// `M11, M12, M13, M14, M21, ..., M54`.
+//
+// Calls `ferroui_base::media::ColorMatrix::from_matrix5x4`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_from_matrix5x4(const float* m, FerroBaseColorMatrix* out);
+
+// The saturation matrix of Win2D's `SaturationEffect` (the
+// `saturate` colour matrix of SVG): 0 is grey, 1 changes nothing,
+// values above 1 saturate more.
+//
+// Calls `ferroui_base::media::ColorMatrix::saturation`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_saturation(float saturation, FerroBaseColorMatrix* out);
+
+// Win2D's `LuminanceToAlphaEffect`: the luminance of the colour becomes
+// its alpha, the colour black.
+//
+// Calls `ferroui_base::media::ColorMatrix::luminance_to_alpha`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_luminance_to_alpha(FerroBaseColorMatrix* out);
+
+// Win2D's `TintEffect`: each channel multiplied by the channel of
+// `tint` (red, green, blue, alpha from 0 to 1).
+//
+// Calls `ferroui_base::media::ColorMatrix::tint`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_tint(const float* tint, FerroBaseColorMatrix* out);
+
+// Win2D's `InvertEffect`: each colour channel `c` becomes `1 - c`; the
+// alpha is kept.
+//
+// Calls `ferroui_base::media::ColorMatrix::invert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_invert(FerroBaseColorMatrix* out);
+
+// Win2D's `GrayscaleEffect`: each colour channel becomes
+// `0.299 R + 0.587 G + 0.114 B`.
+//
+// Calls `ferroui_base::media::ColorMatrix::grayscale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_grayscale(FerroBaseColorMatrix* out);
+
+// Win2D's `SepiaEffect`: the identity at intensity 0, the sepia
+// matrix (red `0.393 R + 0.769 G + 0.189 B`, green `0.349 R + 0.686 G
+// + 0.168 B`, blue `0.272 R + 0.534 G + 0.131 B`) at 1, and the
+// interpolation of the two in between; the intensity is clamped to
+// 0..1, the alpha kept.
+//
+// Calls `ferroui_base::media::ColorMatrix::sepia`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_sepia(float intensity, FerroBaseColorMatrix* out);
+
+// The matrix `self + (to - self) * t`, member by member.
+//
+// Calls `ferroui_base::media::ColorMatrix::lerp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_lerp(const FerroBaseColorMatrix* this, const FerroBaseColorMatrix* to, float t, FerroBaseColorMatrix* out);
+
+// The matrix that scales each channel and adds an offset:
+// `out = in * scale + offset`, channel by channel.
+//
+// Calls `ferroui_base::media::ColorMatrix::scale_and_offset`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_scale_and_offset(const float* scale, const float* offset, FerroBaseColorMatrix* out);
+
+// Whether the matrix changes nothing.
+//
+// Calls `ferroui_base::media::ColorMatrix::is_identity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_is_identity(const FerroBaseColorMatrix* this, bool* out);
+
+// The matrix that applies `self`, then `next`.
+//
+// Calls `ferroui_base::media::ColorMatrix::then`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_then(const FerroBaseColorMatrix* this, const FerroBaseColorMatrix* next, FerroBaseColorMatrix* out);
+
+// Applies the matrix to a colour with straight alpha, each channel from
+// 0 to 1. The result is clamped to 0..1.
+//
+// Calls `ferroui_base::media::ColorMatrix::apply`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply(const FerroBaseColorMatrix* this, const float* color, float* buffer, int64_t capacity, int64_t* count);
+
+// Applies the matrix to a colour with straight alpha, each channel from
+// 0 to 1. The result is clamped to 0..1.
+//
+// Calls `ferroui_base::media::ColorMatrix::apply`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply_view(const FerroBaseColorMatrix* this, const float* color, FerroSlice* out);
+
+// Applies the matrix to a premultiplied colour, each channel from 0 to
+// 1, in `mode`; the result is premultiplied, clamped to 0..1, its colour
+// channels no larger than its alpha.
+//
+// Calls `ferroui_base::media::ColorMatrix::apply_premultiplied`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply_premultiplied(const FerroBaseColorMatrix* this, const float* color, int32_t mode, float* buffer, int64_t capacity, int64_t* count);
+
+// Applies the matrix to a premultiplied colour, each channel from 0 to
+// 1, in `mode`; the result is premultiplied, clamped to 0..1, its colour
+// channels no larger than its alpha.
+//
+// Calls `ferroui_base::media::ColorMatrix::apply_premultiplied`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply_premultiplied_view(const FerroBaseColorMatrix* this, const float* color, int32_t mode, FerroSlice* out);
+
+// Applies the matrix in `mode` to premultiplied RGBA pixels of eight
+// bits a channel, in place.
+//
+// Calls `ferroui_base::media::ColorMatrix::apply_to_rgba8`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this, uint8_t* pixels, int64_t pixels_count, int32_t mode);
+
+// Applies the matrix to premultiplied RGBA pixels of eight bits a
+// channel, in place: each pixel is unpremultiplied, transformed and
+// premultiplied again (the straight alpha mode).
+//
+// Calls `ferroui_base::media::ColorMatrix::apply_to_premultiplied_rgba8`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_apply_to_premultiplied_rgba8(const FerroBaseColorMatrix* this, uint8_t* pixels, int64_t pixels_count);
+
+// The matrix in the row-major 4 x 5 form of Skia and SVG: a row per
+// output channel, its last column the offset.
+//
+// Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_to_row_major_4x5(const FerroBaseColorMatrix* this, float* buffer, int64_t capacity, int64_t* count);
+
+// The matrix in the row-major 4 x 5 form of Skia and SVG: a row per
+// output channel, its last column the offset.
+//
+// Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_matrix_to_row_major_4x5_view(const FerroBaseColorMatrix* this, FerroSlice* out);
+
 // Initializes a new instance of the [`HslColor`] struct. Components are
 // clamped to their ranges and a hue of 360 becomes 0.
 //
@@ -5332,12 +5507,72 @@ FerroStatus ferro_effect_image_release_generation(uint64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tint_effect_tint_color(const FerroBaseTintEffect* this, FerroBaseColor* out);
 
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::TintEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_tint_effect_matrix(const FerroBaseTintEffect* this, FerroBaseColorMatrix* out);
+
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::GrayscaleEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_grayscale_effect_matrix(const FerroBaseGrayscaleEffect* this, FerroBaseColorMatrix* out);
+
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::SepiaEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sepia_effect_matrix(const FerroBaseSepiaEffect* this, FerroBaseColorMatrix* out);
+
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::SaturationEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_saturation_effect_matrix(const FerroBaseSaturationEffect* this, FerroBaseColorMatrix* out);
+
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::BrightnessContrastEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_brightness_contrast_effect_matrix(const FerroBaseBrightnessContrastEffect* this, FerroBaseColorMatrix* out);
+
+// The colour matrix of the effect.
+//
+// Calls `ferroui_base::media::effects::library::InvertEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invert_effect_matrix(const FerroBaseInvertEffect* this, FerroBaseColorMatrix* out);
+
 // The colour of the halo: the colour with its alpha times the
 // intensity.
 //
 // Calls `ferroui_base::media::effects::library::GlowEffect::halo_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glow_effect_halo_color(const FerroBaseGlowEffect* this, FerroBaseColor* out);
+
+// The kernel, row by row.
+//
+// Calls `ferroui_base::media::effects::library::SharpenEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sharpen_effect_kernel(const FerroBaseSharpenEffect* this, float* buffer, int64_t capacity, int64_t* count);
+
+// The kernel, row by row.
+//
+// Calls `ferroui_base::media::effects::library::SharpenEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sharpen_effect_kernel_view(const FerroBaseSharpenEffect* this, FerroSlice* out);
+
+// The kernel, row by row.
+//
+// Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_edge_detect_effect_kernel(const FerroBaseEdgeDetectEffect* this, float* buffer, int64_t capacity, int64_t* count);
+
+// The kernel, row by row.
+//
+// Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_edge_detect_effect_kernel_view(const FerroBaseEdgeDetectEffect* this, FerroSlice* out);
 
 // A new ripple at `center` (clamped to the area) of `strength` (clamped
 // to 0..1).
@@ -5875,6 +6110,28 @@ FerroStatus ferro_drop_shadow_recipe_with_corner_radius(const FerroBaseDropShado
 // Calls `ferroui_base::media::DropShadowRecipe::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_is_visible(const FerroBaseDropShadowRecipe* this, bool* out);
+
+// The two shadows as the box shadows of the rounded rectangle the shadow
+// is drawn around, the ambient first (`CreateDropShadowVisual` puts it
+// at the bottom). Each is blurred by one more than its radius, because
+// the rectangle is one pixel smaller on each side than the element
+// (`CreateDropShadowVisual` shrinks the dummy shape so that the
+// antialiased edge of the element lies over the shadow).
+//
+// Calls `ferroui_base::media::DropShadowRecipe::box_shadows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drop_shadow_recipe_box_shadows(const FerroBaseDropShadowRecipe* this, FerroBaseBoxShadow* buffer, int64_t capacity, int64_t* count);
+
+// The two shadows as the box shadows of the rounded rectangle the shadow
+// is drawn around, the ambient first (`CreateDropShadowVisual` puts it
+// at the bottom). Each is blurred by one more than its radius, because
+// the rectangle is one pixel smaller on each side than the element
+// (`CreateDropShadowVisual` shrinks the dummy shape so that the
+// antialiased edge of the element lies over the shadow).
+//
+// Calls `ferroui_base::media::DropShadowRecipe::box_shadows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drop_shadow_recipe_box_shadows_view(const FerroBaseDropShadowRecipe* this, FerroSlice* out);
 
 // Calls `ferroui_base::media::LineGeometry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -7068,6 +7325,12 @@ FerroStatus ferro_font_collection_key_new(int32_t style, FerroBaseFontWeight wei
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_family_loader_is_font_file(const char* file_path, int64_t file_path_length, bool* out);
 
+// Decodes `bytes`.
+//
+// Calls `ferroui_base::media::fonts::tables::Encoding::get_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_encoding_get_string(int32_t this, const uint8_t* bytes, int64_t bytes_count, char* buffer, int64_t capacity, int64_t* length);
+
 // Converts encoding ID to text encoding.
 //
 // Calls `ferroui_base::media::fonts::tables::EncodingIDExtensions::as_encoding`. Returns FERRO_OK, or a negative status with the message in
@@ -7127,6 +7390,17 @@ FerroStatus ferro_horizontal_glyph_metric_new(uint16_t advance_width, int16_t le
 // Calls `ferroui_base::media::fonts::tables::metrics::VerticalGlyphMetric::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vertical_glyph_metric_new(uint16_t advance_height, int16_t top_side_bearing, FerroBaseVerticalGlyphMetric* out);
+
+// Whether every code unit of `text` is below [`Self::FIRST_RIGHT_TO_LEFT`]: in a paragraph
+// whose embedding level is 0 every level of such a text is 0. No character opens an
+// embedding (X1-X8), the start of the one level run is L, so every European number has an L
+// or the start before it and becomes L (W7), with the separators and terminators next to it
+// (W4, W5); what is left is neutral and takes the embedding direction (W6, N0-N2), and L
+// keeps the even level (I1).
+//
+// Calls `ferroui_base::media::text_formatting::unicode::BidiAlgorithm::is_left_to_right_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_bidi_algorithm_is_left_to_right_text(const uint16_t* text, int64_t text_count, bool* out);
 
 // Converts the numeric value stored in the generated tries (the cast upstream performs).
 // Values outside of the enum map to `LeftToRight` (value 0).
@@ -8473,6 +8747,17 @@ FerroStatus ferro_jump_list_is_supported(bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_raise_item_invoked(const char* arguments, int64_t arguments_length);
 
+// Encodes a native bookmark of the given platform; `None` for an empty
+// one.
+// 
+// # Panics
+// Panics when the platform name is longer than the header, or does not
+// fit in the encoded bookmark.
+//
+// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark_bytes`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_storage_bookmark_helper_encode_bookmark_bytes(const uint8_t* platform, int64_t platform_count, const uint8_t* native_bookmark_bytes, int64_t native_bookmark_bytes_count, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Encodes the local path of a file-system backed storage item as a
 // bookmark.
 // 
@@ -8598,6 +8883,22 @@ FerroStatus ferro_light_color_lerp(const FerroBaseLightColor* this, FerroBaseLig
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_clamped(const FerroBaseLightColor* this, FerroBaseLightColor* out);
 
+// The light-map pixel that turns content into content lit by this
+// light under source-atop blending: premultiplied `(L - m, 1 - m)`, `m`
+// the smallest channel, as RGBA bytes.
+//
+// Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_light_color_atop_pixel(const FerroBaseLightColor* this, uint8_t* buffer, int64_t capacity, int64_t* count);
+
+// The light-map pixel that turns content into content lit by this
+// light under source-atop blending: premultiplied `(L - m, 1 - m)`, `m`
+// the smallest channel, as RGBA bytes.
+//
+// Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_light_color_atop_pixel_view(const FerroBaseLightColor* this, FerroSlice* out);
+
 // The factor of the light at `distance`: none beyond the maximum
 // cutoff, `1 / (constant + linear * d + quadratic * d^2)` with the
 // distance raised to the minimum cutoff otherwise (1 when the
@@ -8693,6 +8994,18 @@ FerroStatus ferro_matrix_utils_to_matrix4x4(FerroBaseMatrix matrix, FerroBaseMat
 // Calls `ferroui_base::rendering::composition::MatrixUtils::to_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_utils_to_matrix(FerroBaseMatrix4x4 matrix44, FerroBaseMatrix* out);
+
+// The eight corners of the box.
+//
+// Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scene3_d_bounds_corners(const FerroBaseScene3DBounds* this, FerroBaseVector3* buffer, int64_t capacity, int64_t* count);
+
+// The eight corners of the box.
+//
+// Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scene3_d_bounds_corners_view(const FerroBaseScene3DBounds* this, FerroSlice* out);
 
 // Calls `ferroui_base::rendering::utilities::TileBrushCalculator::calculate_translate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -9042,6 +9355,26 @@ FerroStatus ferro_math_utilities_is_negative_or_non_finite(double d, bool* out);
 // Calls `ferroui_base::utilities::MathUtilities::is_finite`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_finite(double d, bool* out);
+
+// Classifies on which side of an edge a polygon lies: `1` when all of its
+// first `c_poly` points are on the positive side, `-1` when all are on the
+// negative side, `0` when it straddles (or touches) the edge.
+//
+// Calls `ferroui_base::utilities::MathUtilities::which_polygon_side_intersects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_math_utilities_which_polygon_side_intersects(uint32_t c_poly, const FerroBaseVector* p_pt_poly, int64_t p_pt_poly_count, FerroBaseVector pt_current, FerroBaseVector vec_edge, int32_t* out);
+
+// Separating-axis test for two convex polygons.
+//
+// Calls `ferroui_base::utilities::MathUtilities::do_polygons_intersect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_math_utilities_do_polygons_intersect(uint32_t c_poly_a, const FerroBaseVector* p_pt_poly_a, int64_t p_pt_poly_a_count, uint32_t c_poly_b, const FerroBaseVector* p_pt_poly_b, int64_t p_pt_poly_b_count, bool* out);
+
+// Returns whether polygon A lies entirely inside convex polygon B.
+//
+// Calls `ferroui_base::utilities::MathUtilities::is_entirely_contained`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_math_utilities_is_entirely_contained(uint32_t c_poly_a, const FerroBaseVector* p_pt_poly_a, int64_t p_pt_poly_a_count, uint32_t c_poly_b, const FerroBaseVector* p_pt_poly_b, int64_t p_pt_poly_b_count, bool* out);
 
 // Converts the percent-encoded sequences of a string to the characters
 // they represent. Sequences that do not form valid UTF-8 are left as

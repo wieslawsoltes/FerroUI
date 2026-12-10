@@ -245,3 +245,48 @@ zeros, `NULL` and the handle `0`, it returns a status and never unwinds, and a f
 needs a handle, the UI thread or an out-parameter fails. `ferroui-capi-controls` has hand-written
 tests of each mapping (handles, C structs both ways, enumerations, text in and out, the thread
 and type checks) on a UI thread with real objects.
+
+## 8. Memory shared with the language
+
+The generator picks the fastest form of every sequence from its Rust type (#2097). Each form is
+measured against the copying form in `src/FerroUI.CApi.Base/benches/memory_shapes.rs`
+(section 8.3).
+
+### 8.1 What the generator emits
+
+| Rust | C | Copies |
+| --- | --- | --- |
+| `&[T]` (numbers, `bool`) | `const T* name, int64_t name_count`: a borrowed view for the call | none |
+| `&mut [T]` | `T* name, int64_t name_count`: changed in place | none |
+| `Vec<T>` in | `const T* name, int64_t name_count` | one, into the framework's storage |
+| `&[S]`, `Vec<S>` of value structs | `const Ferro<Area><S>* name, int64_t name_count` | one conversion |
+| `[T; N]` in | `const T* name` (N items) | the N items |
+| a sequence out (`Vec<T>`, `&[T]`, `[T; N]`, `Box<[T]>`) | the caller's buffer, `T* buffer, int64_t capacity, int64_t* count`: the two-call form (`NULL` and `0` ask for the count; `FERRO_BUFFER_TOO_SMALL` writes the count and nothing else) | one, into the caller's memory |
+| the same, `_view` form | `FerroSlice* out`: a view the result is moved into, valid until `ferro_slice_release(token)` | none for an owned result (`Vec<T>`), one for a borrowed one |
+| value structs with arrays (`[[f32; 4]; 5]`) | C arrays in the C struct (`float rows[5][4]`) | the struct |
+
+`FerroSlice` (`data`, `count`, `item_size`, `token`) and `ferro_slice_release` are part of the
+`base` area, which every area uses (`src/FerroUI.CApi.Base/memory.rs`). A view belongs to the
+thread that made it. Its token has the generation of its slot in its high 32 bits, as a handle
+has: a released token is a checked error (`FERRO_NOT_FOUND`), never a dangling view.
+
+### 8.2 The shapes built on the hand-written primitives
+
+These shapes are built on primitives of the hand-written core. The generator emits them once those
+primitives are on `main`, and it recognizes them by name in the model of `ferroui-capi`. It never
+duplicates them.
+
+| Shape | Primitive | Status |
+| --- | --- | --- |
+| **Shared buffer objects:** pixels, audio, vertex and geometry data, large numeric arrays, with lock, write, unlock with dirty ranges and a generation. | `FerroBuffer`, `ferro_buffer_lock`, `ferro_buffer_release` (#2069). The generator maps a class that provides a buffer to these calls instead of a getter of its bytes. | Waits for #2069. |
+| **Columnar bulk data:** items sources from struct-of-arrays or array-of-records buffers, change notifications as ranges. | The collections of #2071. The columns are the sequence-in forms of section 8.1, one call per column. | Waits for #2071. |
+| **Batched property writes and reads:** many properties of many objects in one call. | `FerroValue` and `ferro_set_values` (#2110). The model gives every property its ID and value kind for the records; `ferro_frame_commit_bytes` already batches the writes of a frame. | Waits for #2110. |
+| **GPU shared textures:** import and export of IOSurface/Metal, DXGI, dmabuf/Vulkan and AHardwareBuffer textures, with no CPU readback where the GPU is used. | The media frame path of the framework (#1750) and its hand-written calls. | Planned with #1750. |
+| **Cross-process shared memory** (optional): a named region for a host in another process. | The headless frame buffers of #2042. | Optional; with #2042. |
+| **The shared signal table:** more value kinds. | `FERRO_SIGNAL_*` (docs/c-abi.md, section 14). | Not needed yet. |
+
+### 8.3 What the forms cost
+
+`cargo bench -p ferroui-capi-base --bench memory_shapes` measures each form against the copying
+form of the same data (M1, nanoseconds per call). The numbers are in the pull request of #2097
+and in docs/c-abi.md, section 13.5.

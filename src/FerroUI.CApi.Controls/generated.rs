@@ -16381,6 +16381,54 @@ pub unsafe extern "C" fn ferro_string_utils_is_eol(c: u16, out: *mut bool) -> Fe
     })
 }
 
+/// Calls `ferroui_controls::utils::StringUtils::is_start_of_word` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_string_utils_is_start_of_word(text: *const u16, text_count: i64, index: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let result = ::ferroui_controls::utils::StringUtils::is_start_of_word(text, index);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::utils::StringUtils::is_end_of_word` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_string_utils_is_end_of_word(text: *const u16, text_count: i64, index: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let result = ::ferroui_controls::utils::StringUtils::is_end_of_word(text, index);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::utils::StringUtils::previous_word` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_string_utils_previous_word(text: *const u16, text_count: i64, cursor: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let result = ::ferroui_controls::utils::StringUtils::previous_word(text, cursor);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::utils::StringUtils::next_word` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_string_utils_next_word(text: *const u16, text_count: i64, cursor: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let result = ::ferroui_controls::utils::StringUtils::next_word(text, cursor);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::utils::MaskedTextProvider::default_password_char` (generated; see `include/ferroui_controls.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_masked_text_provider_default_password_char(out: *mut u32) -> FerroStatus {
@@ -18075,6 +18123,30 @@ pub extern "C" fn ferro_stack_panel_set_are_vertical_snap_points_regular(object:
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls::StackPanel>(object)?;
         ::ferroui_controls::StackPanel::set_are_vertical_snap_points_regular(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::StackPanel::get_irregular_snap_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_stack_panel_get_irregular_snap_points(object: FerroHandle, orientation: i32, snap_points_alignment: i32, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::StackPanel>(object)?;
+        let result = ::ferroui_controls::StackPanel::get_irregular_snap_points(&receiver, ::ferroui_capi_base::enums::orientation_from(orientation)?, crate::enums::snap_points_alignment_from(snap_points_alignment)?);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::StackPanel::get_irregular_snap_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_stack_panel_get_irregular_snap_points_view(object: FerroHandle, orientation: i32, snap_points_alignment: i32, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::StackPanel>(object)?;
+        let result = ::ferroui_controls::StackPanel::get_irregular_snap_points(&receiver, ::ferroui_capi_base::enums::orientation_from(orientation)?, crate::enums::snap_points_alignment_from(snap_points_alignment)?);
+        ::ferroui_capi_base::memory::view(result, out)?;
         Ok(())
     })
 }
@@ -31046,6 +31118,54 @@ pub unsafe extern "C" fn ferro_rich_text_block_cursor_rectangle(object: FerroHan
     })
 }
 
+/// Calls `ferroui_controls::RichTextBlock::selection_rects` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_selection_rects(object: FerroHandle, buffer: *mut ::ferroui_capi_base::FerroBaseRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::selection_rects(&receiver);
+        buffer.set(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::selection_rects` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_selection_rects_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::selection_rects(&receiver);
+        ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::line_metrics` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_line_metrics(object: FerroHandle, buffer: *mut crate::FerroControlsRichTextLineMetrics, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::line_metrics(&receiver);
+        buffer.set(result.iter().map(crate::FerroControlsRichTextLineMetrics::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichTextBlock::line_metrics` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_text_block_line_metrics_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichTextBlock>(object)?;
+        let result = ::ferroui_controls::RichTextBlock::line_metrics(&receiver);
+        ::ferroui_capi_base::memory::view(result.iter().map(crate::FerroControlsRichTextLineMetrics::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::RichTextBlock::is_text_trimmed` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_text_block_is_text_trimmed(object: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -31844,6 +31964,30 @@ pub unsafe extern "C" fn ferro_rich_edit_box_get_rect_from_text_position(object:
     })
 }
 
+/// Calls `ferroui_controls::RichEditBox::selection_rects` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_selection_rects(object: FerroHandle, buffer: *mut ::ferroui_capi_base::FerroBaseRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::selection_rects(&receiver);
+        buffer.set(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::selection_rects` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_selection_rects_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::selection_rects(&receiver);
+        ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBaseRect::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::RichEditBox::hit_test_text_position` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rich_edit_box_hit_test_text_position(object: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, out: *mut i64) -> FerroStatus {
@@ -31852,6 +31996,30 @@ pub unsafe extern "C" fn ferro_rich_edit_box_hit_test_text_position(object: Ferr
         let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
         let result = ::ferroui_controls::RichEditBox::hit_test_text_position(&receiver, point.into_rust()?);
         out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::line_metrics` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_line_metrics(object: FerroHandle, buffer: *mut crate::FerroControlsRichTextLineMetrics, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::line_metrics(&receiver);
+        buffer.set(result.iter().map(crate::FerroControlsRichTextLineMetrics::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::RichEditBox::line_metrics` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rich_edit_box_line_metrics_view(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::RichEditBox>(object)?;
+        let result = ::ferroui_controls::RichEditBox::line_metrics(&receiver);
+        ::ferroui_capi_base::memory::view(result.iter().map(crate::FerroControlsRichTextLineMetrics::from_rust).collect::<Vec<_>>(), out)?;
         Ok(())
     })
 }
@@ -35054,6 +35222,30 @@ pub unsafe extern "C" fn ferro_virtualizing_stack_panel_last_realized_index(obje
         let receiver = shim::object::<::ferroui_controls::VirtualizingStackPanel>(object)?;
         let result = ::ferroui_controls::VirtualizingStackPanel::last_realized_index(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtualizing_stack_panel_get_irregular_snap_points(object: FerroHandle, orientation: i32, snap_points_alignment: i32, buffer: *mut f64, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = shim::object::<::ferroui_controls::VirtualizingStackPanel>(object)?;
+        let result = ::ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points(&receiver, ::ferroui_capi_base::enums::orientation_from(orientation)?, crate::enums::snap_points_alignment_from(snap_points_alignment)?);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtualizing_stack_panel_get_irregular_snap_points_view(object: FerroHandle, orientation: i32, snap_points_alignment: i32, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::VirtualizingStackPanel>(object)?;
+        let result = ::ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points(&receiver, ::ferroui_capi_base::enums::orientation_from(orientation)?, crate::enums::snap_points_alignment_from(snap_points_alignment)?);
+        ::ferroui_capi_base::memory::view(result, out)?;
         Ok(())
     })
 }

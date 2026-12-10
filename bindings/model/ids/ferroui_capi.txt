@@ -725,3 +725,9 @@
 724	method ferroui_capi::shim::Out::set
 725	method ferroui_capi::shim::TextOut::set
 726	method ferroui_capi::shim::TextOut::set_optional
+727	function ferroui_capi::shim::slice
+728	function ferroui_capi::shim::slice_mut
+729	struct ferroui_capi::shim::SliceOut
+730	function ferroui_capi::shim::slice_out
+731	method ferroui_capi::shim::SliceOut::set
+732	method ferroui_capi::shim::SliceOut::copy

@@ -7315,6 +7315,22 @@ FerroStatus ferro_data_template_selector_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_utils_is_eol(uint16_t c, bool* out);
 
+// Calls `ferroui_controls::utils::StringUtils::is_start_of_word`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_utils_is_start_of_word(const uint16_t* text, int64_t text_count, int32_t index, bool* out);
+
+// Calls `ferroui_controls::utils::StringUtils::is_end_of_word`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_utils_is_end_of_word(const uint16_t* text, int64_t text_count, int32_t index, bool* out);
+
+// Calls `ferroui_controls::utils::StringUtils::previous_word`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_utils_previous_word(const uint16_t* text, int64_t text_count, int32_t cursor, int32_t* out);
+
+// Calls `ferroui_controls::utils::StringUtils::next_word`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_utils_next_word(const uint16_t* text, int64_t text_count, int32_t cursor, int32_t* out);
+
 // The default password character (`*`).
 //
 // Calls `ferroui_controls::utils::MaskedTextProvider::default_password_char`. Returns FERRO_OK, or a negative status with the message in
@@ -8167,6 +8183,24 @@ FerroStatus ferro_stack_panel_are_vertical_snap_points_regular(FerroHandle objec
 // Calls `ferroui_controls::StackPanel::set_are_vertical_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_set_are_vertical_snap_points_regular(FerroHandle object, bool value);
+
+// Returns the set of distances between irregular snap points for a
+// specified orientation and alignment.
+// 
+// Panics if the snap points of the orientation are regular.
+//
+// Calls `ferroui_controls::StackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_stack_panel_get_irregular_snap_points(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, double* buffer, int64_t capacity, int64_t* count);
+
+// Returns the set of distances between irregular snap points for a
+// specified orientation and alignment.
+// 
+// Panics if the snap points of the orientation are regular.
+//
+// Calls `ferroui_controls::StackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_stack_panel_get_irregular_snap_points_view(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, FerroSlice* out);
 
 // Calls `ferroui_controls::Viewbox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -14294,6 +14328,22 @@ FerroStatus ferro_rich_text_block_text_view_for_position(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_cursor_rectangle(FerroHandle object, FerroBaseRect* out);
 
+// Calls `ferroui_controls::RichTextBlock::selection_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_selection_rects(FerroHandle object, FerroBaseRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls::RichTextBlock::selection_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_selection_rects_view(FerroHandle object, FerroSlice* out);
+
+// Calls `ferroui_controls::RichTextBlock::line_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_line_metrics(FerroHandle object, FerroControlsRichTextLineMetrics* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls::RichTextBlock::line_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_line_metrics_view(FerroHandle object, FerroSlice* out);
+
 // Calls `ferroui_controls::RichTextBlock::is_text_trimmed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_is_text_trimmed(FerroHandle object, bool* out);
@@ -14596,9 +14646,25 @@ FerroStatus ferro_rich_edit_box_get_rect_from_character_index(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_get_rect_from_text_position(FerroHandle object, FerroControlsTextPosition position, FerroBaseRect* out);
 
+// Calls `ferroui_controls::RichEditBox::selection_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_selection_rects(FerroHandle object, FerroBaseRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls::RichEditBox::selection_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_selection_rects_view(FerroHandle object, FerroSlice* out);
+
 // Calls `ferroui_controls::RichEditBox::hit_test_text_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_hit_test_text_position(FerroHandle object, FerroBasePoint point, int64_t* out);
+
+// Calls `ferroui_controls::RichEditBox::line_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_line_metrics(FerroHandle object, FerroControlsRichTextLineMetrics* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls::RichEditBox::line_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_line_metrics_view(FerroHandle object, FerroSlice* out);
 
 // Calls `ferroui_controls::RichEditBox::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -16182,6 +16248,20 @@ FerroStatus ferro_virtualizing_stack_panel_first_realized_index(FerroHandle obje
 // Calls `ferroui_controls::VirtualizingStackPanel::last_realized_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_last_realized_index(FerroHandle object, int32_t* out);
+
+// Returns the set of distances between irregular snap points for a
+// specified orientation and alignment.
+//
+// Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_virtualizing_stack_panel_get_irregular_snap_points(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, double* buffer, int64_t capacity, int64_t* count);
+
+// Returns the set of distances between irregular snap points for a
+// specified orientation and alignment.
+//
+// Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_virtualizing_stack_panel_get_irregular_snap_points_view(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, FerroSlice* out);
 
 // Calls `ferroui_controls::Carousel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
