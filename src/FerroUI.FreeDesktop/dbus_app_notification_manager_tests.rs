@@ -144,7 +144,7 @@ fn chat_flatpak(started_by_bus: bool) -> Option<FlatpakApplication> {
 /// Shows `notification` as the application does: through `AppNotificationManager`, which
 /// gives it its id and calls the service the fixture registered.
 fn shown(notification: &mut AppNotification) {
-    AppNotificationManager::default().show(notification).unwrap();
+    AppNotificationManager.show(notification).unwrap();
 }
 
 type Received = Rc<RefCell<Vec<(String, BTreeMap<String, String>)>>>;
@@ -153,7 +153,7 @@ type Received = Rc<RefCell<Vec<(String, BTreeMap<String, String>)>>>;
 fn received() -> (Received, Subscription) {
     let received = Rc::new(RefCell::new(Vec::new()));
     let sink = received.clone();
-    let subscription = AppNotificationManager::default().notification_invoked(move |args| {
+    let subscription = AppNotificationManager.notification_invoked(move |args| {
         sink.borrow_mut().push((args.argument().to_string(), args.user_input().clone()))
     });
     (received, subscription)
@@ -317,7 +317,7 @@ fn removals_select_by_id_tag_and_group() {
     pump_until(|| f.log.lock().unwrap().len() == 4);
     f.log.lock().unwrap().clear();
 
-    let manager = AppNotificationManager::default();
+    let manager = AppNotificationManager;
     manager.remove_by_id(plain.id());
     expect_calls(&f.connections, &f.log, &["CloseNotification(100)"]);
     manager.remove_by_tag_and_group("news", "sports");
@@ -348,8 +348,8 @@ fn actions_of_the_server_raise_notification_invoked_with_the_arguments() {
 
     let received = Rc::new(RefCell::new(Vec::new()));
     let sink = received.clone();
-    let _subscription = AppNotificationManager::default()
-        .notification_invoked(move |args| sink.borrow_mut().push(args.argument().to_string()));
+    let _subscription =
+        AppNotificationManager.notification_invoked(move |args| sink.borrow_mut().push(args.argument().to_string()));
     f.connections.emit(PATH, INTERFACE, "ActionInvoked", &(100u32, "0"));
     pump_until(|| received.borrow().len() == 1);
     f.connections.emit(PATH, INTERFACE, "ActionInvoked", &(100u32, DEFAULT_ACTION));
@@ -410,7 +410,7 @@ fn the_server_replies_inline_and_activates_until_it_is_unregistered() {
     pump_until(|| f.log.lock().unwrap().len() == 1);
     assert!(f.log.lock().unwrap()[0].starts_with("Notify(Gallery, 100, Ada, "));
     f.log.lock().unwrap().clear();
-    AppNotificationManager::default().remove_by_tag("chat");
+    AppNotificationManager.remove_by_tag("chat");
     expect_calls(&f.connections, &f.log, &["CloseNotification(100)"]);
 
     f.manager.unregister();
@@ -669,7 +669,7 @@ fn the_portal_adds_activates_and_removes_notifications() {
     assert_eq!(f.log.lock().unwrap()[0], format!("RemoveNotification({key})"));
     assert!(f.log.lock().unwrap()[1].starts_with("AddNotification(ferroui-tag-0--chat, "));
     f.log.lock().unwrap().clear();
-    AppNotificationManager::default().remove_all();
+    AppNotificationManager.remove_all();
     expect_calls(&f.connections, &f.log, &["RemoveNotification(ferroui-tag-0--chat)"]);
 }
 
@@ -684,8 +684,8 @@ fn in_a_flatpak_register_serves_the_application_and_its_actions_activate() {
     // Nothing is served before `register`.
     assert!(activate().is_err());
     let (received, _subscription) = received();
-    AppNotificationManager::default().register();
-    assert_eq!(AppNotificationManager::default().launch_activated_event_args(), None);
+    AppNotificationManager.register();
+    assert_eq!(AppNotificationManager.launch_activated_event_args(), None);
     let mut notification = AppNotificationBuilder::new()
         .add_text("Ada")
         .add_argument("conversation", "9")
@@ -718,7 +718,7 @@ fn in_a_flatpak_register_serves_the_application_and_its_actions_activate() {
     );
 
     // `unregister_all` removes the notifications and stops serving the application.
-    AppNotificationManager::default().unregister_all();
+    AppNotificationManager.unregister_all();
     pump_until(|| f.log.lock().unwrap().len() == 1);
     f.connections.settle();
     assert!(f.log.lock().unwrap()[0].starts_with("RemoveNotification(ferroui-id-"));
@@ -769,9 +769,9 @@ fn a_process_the_bus_started_is_given_the_launch_activation_in_register() {
     let f = portal_fixture(2, chat_flatpak(true));
     let (received, _subscription) = received();
     let caller = call_when_served(&f.connections, "ActivateAction", Some("a\u{1f}conversation=9".to_string()));
-    AppNotificationManager::default().register();
+    AppNotificationManager.register();
     caller.join().unwrap();
-    let launch = AppNotificationManager::default().launch_activated_event_args().unwrap();
+    let launch = AppNotificationManager.launch_activated_event_args().unwrap();
     assert_eq!(launch.argument(), "conversation=9");
     assert_eq!(*received.borrow(), [("conversation=9".to_string(), BTreeMap::new())]);
     // The call is not delivered a second time.
@@ -785,8 +785,8 @@ fn an_activation_of_the_application_ends_the_wait_without_a_launch_activation() 
     let f = portal_fixture(2, chat_flatpak(true));
     let caller = call_when_served(&f.connections, "Activate", None);
     let started = Instant::now();
-    AppNotificationManager::default().register();
+    AppNotificationManager.register();
     caller.join().unwrap();
     assert!(started.elapsed() < LAUNCH_ACTIVATION_TIMEOUT);
-    assert_eq!(AppNotificationManager::default().launch_activated_event_args(), None);
+    assert_eq!(AppNotificationManager.launch_activated_event_args(), None);
 }
