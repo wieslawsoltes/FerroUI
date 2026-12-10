@@ -5,7 +5,11 @@
 // drawn under a clip of several rectangles has Skia's WebGL backend rasterise a mask on the
 // processor and upload it for every draw, which made a page switch several times as expensive as
 // the same frame under one rectangle; the counts do not depend on the machine, so they are checked
-// against a budget here (`BUDGET` in ../navigation-cost.mjs), and the times are only printed.
+// against a budget here (`BUDGET` in ../navigation-cost.mjs), and the times are only printed. On
+// WebGPU (a ProGPU site) a page shown again makes no pipeline; the pipelines the idle prewarm makes
+// between the frames are not those of a switch and are counted apart, and on a software adapter
+// (SwiftShader, where the browser of a machine without a GPU runs WebGPU) there are none: the prewarm
+// stays off there, also when the loader of the page asked for the device.
 //
 // Run against the ControlCatalog site built from this checkout, with or without threads:
 //   scripts/build-browser.sh control-catalog-browser
@@ -32,6 +36,10 @@ let result;
 const switches = async () => {
     if (!result) {
         result = await measure(site, { rounds: 3 });
+        if (result.adapter) {
+            measured(`adapter ${JSON.stringify(result.adapter.info)}: ${result.adapter.software ? "software" : "GPU"}, `
+                + `${result.adapter.prewarmed} pipelines prewarmed`);
+        }
         for (const line of table(result)) { measured(line); }
     }
     return result;
@@ -50,6 +58,14 @@ await run([
                     `WebGPU validation errors during switch to ${navigation.page}: ${JSON.stringify(navigation)}`);
             }
         }
+    }],
+    ["WebGPU: the bridge tells a software adapter from a GPU, and on a software adapter no pipeline is prewarmed", async () => {
+        const { rendering, adapter } = await switches();
+        if (rendering.kind !== "webgpu") { return; }
+        assert(adapter.bridge === adapter.software,
+            `the bridge takes the adapter ${JSON.stringify(adapter.info)} for ${adapter.bridge ? "a software adapter" : "a GPU"}`);
+        assert(!adapter.software || adapter.prewarmed === 0,
+            `${adapter.prewarmed} pipelines were prewarmed on the software adapter ${JSON.stringify(adapter.info)}`);
     }],
     ["a page switch uploads the masks of its paths and glyphs, not one for every draw", async () => {
         const { first, again } = await switches();
