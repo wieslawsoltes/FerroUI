@@ -150,6 +150,13 @@ export class FerroExports {
         });
     }
 
+    // Not in the original: the events of the elements of the element bridge (elementBridge.ts).
+    public static get ElementBridgeHelper() {
+        return FerroExports.group("ElementBridgeHelper", {
+            OnEvent: "ElementBridgeHelper_OnEvent"
+        });
+    }
+
     public static get DomHelper() {
         return FerroExports.group("DomHelper", {
             DarkModeChanged: "DomHelper_DarkModeChanged",
