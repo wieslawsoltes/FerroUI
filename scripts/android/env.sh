@@ -54,3 +54,9 @@ export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$FERROUI_ANDROID_TOOLCHAIN/x86_
 export CC_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/x86_64-linux-android$FERROUI_ANDROID_API-clang"
 export CXX_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/x86_64-linux-android$FERROUI_ANDROID_API-clang++"
 export AR_x86_64_linux_android="$FERROUI_ANDROID_TOOLCHAIN/llvm-ar"
+
+# Bindgen (used by wgpu-native for ProGPU on Android) needs the NDK sysroot so standard C headers
+# like <math.h> resolve when cross-compiling from macOS or Linux.
+FERROUI_ANDROID_SYSROOT="$FERROUI_ANDROID_NDK/toolchains/llvm/prebuilt/$ferroui_ndk_host/sysroot"
+export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="${BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android:+$BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android }--sysroot=$FERROUI_ANDROID_SYSROOT"
+export BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android="${BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android:+$BINDGEN_EXTRA_CLANG_ARGS_x86_64_linux_android }--sysroot=$FERROUI_ANDROID_SYSROOT"

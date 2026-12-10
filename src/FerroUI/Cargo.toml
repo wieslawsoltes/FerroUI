@@ -79,6 +79,9 @@ headless = ["dep:ferroui-headless"]
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
+# The alerts of the platform for a text-only ContentDialog on the desktop (#1864,
+# `ferroui-desktop/alerts`). Android and iOS have theirs by default.
+alerts = ["ferroui-desktop?/alerts"]
 # The haptic feedback of the platform for the controls on the desktop and in the browser (#1837,
 # #1838: `ferroui-desktop/haptics`, `ferroui-browser/haptics`). Android and iOS have theirs always.
 haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]

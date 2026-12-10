@@ -435,10 +435,10 @@ pub struct ProGpuDrawingContext {
     has_effects: bool,
     /// True when this context belongs to `MetalRenderTarget` so `create_layer` returns an
     /// adaptive `ProGpuPipelinedLayer`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal_target: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     present_blit: Option<crate::gpu::PresentBlit>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
@@ -667,9 +667,9 @@ impl ProGpuDrawingContext {
             frame_clear: None,
             defer_frame_clear_to_scene: false,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal_target: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
             effects: Vec::new(),
             perspectives: Vec::new(),
@@ -893,19 +893,19 @@ impl ProGpuDrawingContext {
         self.record(result);
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn with_metal_target(mut self) -> Self {
         self.metal_target = true;
         self
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn with_band_clear(mut self) -> Self {
         self.defer_frame_clear_to_scene = true;
         self
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn set_present_blit(&mut self, blit: crate::gpu::PresentBlit) {
         self.present_blit = Some(blit);
     }
@@ -3361,7 +3361,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.metal_target {
             return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new(
                 self.gpu.clone(),
@@ -3757,7 +3757,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 groups,
                 frame_clear: self.frame_clear.take(),
                 has_effects: self.has_effects,
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 present_blit: self.present_blit.take(),
             });
         }
@@ -4627,7 +4627,7 @@ impl ProGpuDrawingContext {
             groups: None,
             frame_clear,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
         };
         let content = gpu.pooled_texture(frame.area.width, frame.area.height);

@@ -57,8 +57,9 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-# The haptic feedback of the trackpad (`haptics`).
-ferroui-native = { workspace = true, features = ["haptics"] }
+# The NSAlert sheets of text-only dialogs (`alerts`) and the haptic feedback of the trackpad
+# (`haptics`).
+ferroui-native = { workspace = true, features = ["alerts", "haptics"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.

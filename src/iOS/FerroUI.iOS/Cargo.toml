@@ -126,6 +126,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIAlertController",
     "UIApplication",
     "UIColor",
     "UICommand",
@@ -154,6 +155,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIOrientation",
     "UIPanGestureRecognizer",
     "UIPasteboard",
+    "UIPopoverPresentationController",
     "UIPresentationController",
     "UIPress",
     "UIPressesEvent",
@@ -180,7 +182,13 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia"]
+default = ["skia", "alerts"]
+# The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
+# (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
+# On by default, as users of a phone expect the alerts of the platform; an application built
+# without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
+# drawn by the framework.
+alerts = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
