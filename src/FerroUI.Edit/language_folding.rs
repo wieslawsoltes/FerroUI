@@ -1,5 +1,10 @@
-use ferroui_edit_core::{document::TextSnapshot, folding::NewFolding};
+use ferroui_edit_core::document::{
+    DocumentChangeEventArgs, ILineTracker, LiveDocumentLine, TextDocument, TextSnapshot,
+};
+use ferroui_edit_core::folding::NewFolding;
 use ferroui_textmate::{FoldMarker, FoldingRules};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
 const FOLDING_LIMIT: usize = 5000;
 
@@ -14,6 +19,48 @@ enum Depth {
     MarkerEnd(usize),
 }
 
+/// What the folding pass needs of a line: its indentation (none for a blank line) and the
+/// folding marker it holds. Reading it is the costly part of the pass (the text of the line and
+/// the marker patterns), so the editor keeps it per line ([`FoldingLineCache`]).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct LineClass {
+    indent: Option<usize>,
+    marker: Option<MarkerClass>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum MarkerClass {
+    /// A start marker, with the title after it.
+    Start(Option<String>),
+    End,
+}
+
+fn classify(
+    text: &[u16],
+    rules: &FoldingRules,
+    tab_size: usize,
+) -> Result<LineClass, Box<dyn std::error::Error>> {
+    let Some(indent) = indentation(text, tab_size) else {
+        return Ok(LineClass {
+            indent: None,
+            marker: None,
+        });
+    };
+    let marker = match rules.marker(text)? {
+        Some(FoldMarker::Start { end }) => {
+            let title = String::from_utf16_lossy(&text[end..]);
+            let title = title.trim();
+            Some(MarkerClass::Start((!title.is_empty()).then(|| title.to_owned())))
+        }
+        Some(FoldMarker::End) => Some(MarkerClass::End),
+        None => None,
+    };
+    Ok(LineClass {
+        indent: Some(indent),
+        marker,
+    })
+}
+
 /// Computes indentation and marker folds in a bottom-up pass, so region
 /// markers and off-side blank lines can delimit ordinary indentation folds.
 pub(crate) fn compute_foldings(
@@ -21,34 +68,49 @@ pub(crate) fn compute_foldings(
     rules: &FoldingRules,
     tab_size: usize,
 ) -> Result<Vec<NewFolding>, Box<dyn std::error::Error>> {
+    let tab_size = tab_size.max(1);
+    fold_lines(
+        snapshot.line_count(),
+        rules.off_side,
+        |number| {
+            let line = snapshot.get_line_by_number(number)?;
+            let text = snapshot.get_text_utf16(line.offset, line.length)?;
+            classify(&text, rules, tab_size)
+        },
+        |number| Ok(snapshot.get_line_by_number(number)?.end_offset()),
+    )
+}
+
+/// The folding pass over the classes of the lines (`class_of` and `end_offset_of` take a line
+/// number from 1).
+fn fold_lines(
+    line_count: usize,
+    off_side: bool,
+    mut class_of: impl FnMut(usize) -> Result<LineClass, Box<dyn std::error::Error>>,
+    mut end_offset_of: impl FnMut(usize) -> Result<usize, Box<dyn std::error::Error>>,
+) -> Result<Vec<NewFolding>, Box<dyn std::error::Error>> {
     let mut boundaries = vec![Boundary {
         depth: Depth::Root,
-        end_above: snapshot.line_count() + 1,
+        end_above: line_count + 1,
     }];
     let mut marker_indices: Vec<usize> = Vec::new();
     let mut folds = Vec::new();
-    let tab_size = tab_size.max(1);
-    for number in (1..=snapshot.line_count()).rev() {
-        let line = snapshot.get_line_by_number(number)?;
-        let text = snapshot.get_text_utf16(line.offset, line.length)?;
-        let Some(indent) = indentation(&text, tab_size) else {
-            if rules.off_side {
+    for number in (1..=line_count).rev() {
+        let class = class_of(number)?;
+        let Some(indent) = class.indent else {
+            if off_side {
                 boundaries.last_mut().unwrap().end_above = number;
             }
             continue;
         };
-        match rules.marker(&text)? {
-            Some(FoldMarker::Start { end }) if !marker_indices.is_empty() => {
+        match class.marker {
+            Some(MarkerClass::Start(title)) if !marker_indices.is_empty() => {
                 let index = marker_indices.pop().expect("a closing marker");
                 let Depth::MarkerEnd(closing_offset) = boundaries[index].depth else {
                     unreachable!("marker index points to a closing marker");
                 };
-                let mut fold = NewFolding::new(line.end_offset(), closing_offset);
-                let title = String::from_utf16_lossy(&text[end..]);
-                let title = title.trim();
-                if !title.is_empty() {
-                    fold.name = Some(title.to_owned());
-                }
+                let mut fold = NewFolding::new(end_offset_of(number)?, closing_offset);
+                fold.name = title;
                 fold.is_definition = true;
                 folds.push((indent, fold));
                 boundaries.truncate(index);
@@ -58,10 +120,10 @@ pub(crate) fn compute_foldings(
                 });
                 continue;
             }
-            Some(FoldMarker::End) => {
+            Some(MarkerClass::End) => {
                 marker_indices.push(boundaries.len());
                 boundaries.push(Boundary {
-                    depth: Depth::MarkerEnd(line.end_offset()),
+                    depth: Depth::MarkerEnd(end_offset_of(number)?),
                     end_above: number,
                 });
                 continue;
@@ -75,10 +137,9 @@ pub(crate) fn compute_foldings(
             }
             let end = boundaries.last().unwrap().end_above - 1;
             if end > number {
-                let closing = snapshot.get_line_by_number(end)?;
                 folds.push((
                     indent,
-                    NewFolding::new(line.end_offset(), closing.end_offset()),
+                    NewFolding::new(end_offset_of(number)?, end_offset_of(end)?),
                 ));
             }
         }
@@ -102,6 +163,88 @@ pub(crate) fn compute_foldings(
         folds.reverse();
     }
     Ok(folds.into_iter().map(|(_, fold)| fold).collect())
+}
+
+/// The classes of the lines of a document, kept between folding updates (#1495): a line tracker
+/// forgets the class of a line whose text changes, and of a removed line, so an update reads the
+/// text and runs the marker patterns of the changed lines only. The folding pass still walks
+/// every line, from the kept classes.
+///
+/// The classes depend on the folding rules and the tab size: [`Self::compute`] starts over when
+/// either differs from the last update, and the editor starts a new cache for another document or
+/// another language configuration.
+pub(crate) struct FoldingLineCache {
+    classes: RefCell<HashMap<LiveDocumentLine, LineClass>>,
+    /// The address of the rules and the tab size of the kept classes.
+    key: Cell<Option<(usize, usize)>>,
+}
+
+impl FoldingLineCache {
+    pub(crate) fn new() -> Self {
+        Self {
+            classes: RefCell::new(HashMap::new()),
+            key: Cell::new(None),
+        }
+    }
+
+    /// The number of lines whose class is kept.
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.classes.borrow().len()
+    }
+
+    /// [`compute_foldings`] of the current text of `document`, from the kept classes.
+    pub(crate) fn compute(
+        &self,
+        document: &TextDocument,
+        rules: &FoldingRules,
+        tab_size: usize,
+    ) -> Result<Vec<NewFolding>, Box<dyn std::error::Error>> {
+        let tab_size = tab_size.max(1);
+        let key = (rules as *const FoldingRules as usize, tab_size);
+        if self.key.replace(Some(key)) != Some(key) {
+            self.classes.borrow_mut().clear();
+        }
+        let snapshot = document.create_snapshot();
+        let lines = document.live_lines();
+        let result = fold_lines(
+            lines.len(),
+            rules.off_side,
+            |number| {
+                let line = &lines[number - 1];
+                if let Some(class) = self.classes.borrow().get(line) {
+                    return Ok(class.clone());
+                }
+                let text = snapshot.get_text_utf16(line.offset()?, line.length())?;
+                let class = classify(&text, rules, tab_size)?;
+                self.classes.borrow_mut().insert(line.clone(), class.clone());
+                Ok(class)
+            },
+            |number| Ok(lines[number - 1].end_offset()?),
+        );
+        if result.is_err() {
+            self.classes.borrow_mut().clear();
+        }
+        result
+    }
+}
+
+impl ILineTracker for FoldingLineCache {
+    fn before_remove_line(&self, line: &LiveDocumentLine) {
+        self.classes.borrow_mut().remove(line);
+    }
+    fn set_line_length(&self, line: &LiveDocumentLine, _new_total_length: usize) {
+        self.classes.borrow_mut().remove(line);
+    }
+    fn line_inserted(&self, insertion_position: &LiveDocumentLine, new_line: &LiveDocumentLine) {
+        let mut classes = self.classes.borrow_mut();
+        classes.remove(insertion_position);
+        classes.remove(new_line);
+    }
+    fn rebuild_document(&self) {
+        self.classes.borrow_mut().clear();
+    }
+    fn change_complete(&self, _change: &DocumentChangeEventArgs) {}
 }
 
 fn indentation(text: &[u16], tab_size: usize) -> Option<usize> {
@@ -209,5 +352,56 @@ mod tests {
         manual.create_folding(0, 1).unwrap();
         Dispatcher::ui_thread().run_jobs(None);
         assert_eq!(manual.all_foldings()[0].start_offset(), 0);
+    }
+
+    /// The kept classes give the folds of a fresh pass after every kind of edit, and an update
+    /// reads only the lines the edit touched (#1495).
+    #[test]
+    fn cached_line_classes_follow_edits_and_read_only_changed_lines() {
+        let document = TextDocument::from_text(
+            "// #region one\nfn a {\n  body\n}\n// #endregion\nfn b {\n  x\n  y\n}\n",
+        );
+        let configuration = LanguageConfiguration::from_json(CONFIG).unwrap();
+        let rules = configuration.folding_rules().unwrap();
+        let cache = Rc::new(FoldingLineCache::new());
+        let tracker: Rc<dyn ILineTracker> = cache.clone();
+        let _registration = document.add_line_tracker(tracker);
+        let fresh = |document: &TextDocument| {
+            compute_foldings(&document.create_snapshot(), &rules, 4).unwrap()
+        };
+        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        let lines = document.line_count();
+        assert_eq!(cache.len(), lines);
+
+        // A change inside a line forgets that line only.
+        let offset = document.get_line_by_number(3).unwrap().offset;
+        document.insert(offset, "  ").unwrap();
+        assert_eq!(cache.len(), lines - 1);
+        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(cache.len(), lines);
+
+        // New lines, removed lines and a marker typed into a line.
+        let offset = document.get_line_by_number(7).unwrap().offset;
+        document.insert(offset, "  new\n  lines\n").unwrap();
+        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        let second = document.get_line_by_number(2).unwrap();
+        let fourth = document.get_line_by_number(4).unwrap();
+        document
+            .remove(second.offset, fourth.offset + fourth.total_length() - second.offset)
+            .unwrap();
+        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        let last = document.get_line_by_number(document.line_count()).unwrap();
+        document.insert(last.offset, "// #region tail\nz\n// #endregion").unwrap();
+        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(cache.len(), document.line_count());
+
+        // Other rules or another tab size start over; a replaced text forgets every line.
+        let defaults = FoldingRules::default();
+        let expected = compute_foldings(&document.create_snapshot(), &defaults, 2).unwrap();
+        assert_eq!(cache.compute(&document, &defaults, 2).unwrap(), expected);
+        document.replace(0, document.text_length(), "a\n  b\n").unwrap();
+        assert_eq!(cache.len(), 0);
+        let expected = compute_foldings(&document.create_snapshot(), &defaults, 2).unwrap();
+        assert_eq!(cache.compute(&document, &defaults, 2).unwrap(), expected);
     }
 }
