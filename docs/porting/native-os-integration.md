@@ -273,38 +273,51 @@ of their markup):
 
 #### Android (#1867)
 
-`AndroidNotifications` is bound as the application's `INotificationImpl` with `to_lazy`, so it is
-created on first use (`org.ferroui.android.FerroNotifications`):
+`AndroidAppNotificationManager` of `ferroui-android` is the service of #1276, registered only by
+`use_platform_app_notifications()`; the stack extends it (`org.ferroui.android.NotificationHelper`):
 
-- **Channels.** `register` creates three channels (API 26): default, important (high importance:
-  `High` priority and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also
-  set the category `reminder`, `alarm`, `call` or `msg`) and silent (low importance:
-  `suppress_display`). `unregister_all` deletes them.
-- **Content.** The first line of text is the title, the others the body (big text style); the
-  attribution is the sub text; the time stamp is shown; the expiration is `setTimeoutAfter`; a
-  muted notification is silent (API 31); a logo and a hero image of a `file:` or `content:` URI are
-  the large icon and the big picture. The small icon is a drawable named `ferroui_notification`
-  when the application has one, else the application icon.
-- **Buttons.** Each button is an action; a button with an `input_id` sends the text box of that
-  id as a `RemoteInput` reply. Text boxes no button sends are not shown. The system shows up to
-  three actions; button styles are not shown.
+- **Channels.** `register` creates three channels: the default one
+  (`org.ferroui.android.notifications`) and the silent one
+  (`org.ferroui.android.notifications.silent`, low importance: a muted notification and one whose
+  display is suppressed) of #1276, whose IDs keep the settings of the users, and the important one
+  (`org.ferroui.android.notifications.important`, high importance: the `High` priority and the
+  `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
+  `reminder`, `alarm`, `call` or `msg`). `unregister_all` removes the notifications and deletes the
+  channels.
+- **Content.** The first text is the title, the other texts and the status of the progress bar the
+  body (big text style); the attribution text is the sub text; the time stamp is shown; the
+  expiration is `setTimeoutAfter` (an Android notification is always removed on reboot); the
+  progress bar is the progress of the notification. A logo and a hero image (else the inline
+  image) of a `file:` or `content:` URI are the large icon and the big picture. The small icon is a
+  drawable named `ferroui_notification` when the application has one, else the application icon.
+  A notification with a scenario or inputs stays when it is tapped; another is removed (auto
+  cancel).
+- **Buttons.** Each button is an action, and the system shows the first three; a button with an
+  `input_id` sends the text box of that ID as a `RemoteInput` reply, and a button with an invoke
+  URI opens the URI (`ACTION_VIEW`) without activating the application. Text boxes that no button
+  sends, combo boxes, button styles, icons and tool tips, and sound events are not shown.
 - **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
-  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands its
-  intent to `FerroNotifications.handleIntent` in `onCreate` (a cold start: the activation waits
-  for `take_launch_activation`) and in `onNewIntent` (delivered to the registered callback). A
-  button closes its notification; a tap on the notification closes it (auto cancel).
-- **Tags.** A notification with a tag is posted with the tag and group of the framework as the
-  tag of the system and id 0, so it replaces the one with the same tag and group; without a tag
-  it is replaced by its id. Removals by id, tag, tag and group, or group look through the active
-  notifications.
-- **Permission.** `setting` is `Enabled` while notifications are on, `NotDetermined` on API 33
-  before the permission was asked, else `DisabledForApplication`; `request_permission` asks for
-  `POST_NOTIFICATIONS` through the activity on API 33 and answers whether notifications are on
-  below. The application declares the permission (the catalog's manifest in
+  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands every
+  intent to `NotificationHelper.handleIntent`, next to `ShortcutHelper.received`: while the service
+  is registered, the activation raises `AppNotificationManager::raise_notification_invoked` on the
+  UI thread, with the text of the reply as the user input; the activation that started the
+  application waits for `take_launch_activation`, which `AppNotificationManager::register` reads. A
+  button removes its notification.
+- **Tags.** A notification is posted with its group and tag as the tag of the system; one with a
+  tag has the ID 0, so it replaces the one with the same tag and group, and one without is
+  replaced by its ID. The removals by ID, tag, tag and group, or group look through the active
+  notifications, so they also reach the notifications of an earlier run, and return nothing.
+- **Permission.** `register` asks for `POST_NOTIFICATIONS` on API 33, as #1276 does. `show` fails
+  with `Disabled` while the application may not post and with `Failed` when the system refuses the
+  notification. `setting` is `Enabled` while the application may post, `NotDetermined` on API 33
+  before the permission was asked for, else `DisabledForApplication`; `request_permission` asks
+  for `POST_NOTIFICATIONS` through the activity on API 33, resolves with the answer, and resolves
+  at once below. The application declares the permission (the catalog's manifest in
   `scripts/android/apk.sh` does).
 
-Tests: `android_notifications.rs` (the content, the channels and flags, removals, the settings,
-the activation with text boxes, the service).
+Tests: `android_app_notification_manager.rs` (the content, the channels and flags, the progress
+bar, the images, the removals, the settings, the activation with text boxes, the launch
+activation, the errors of `show`).
 
 ### 3.11 Browser native element bridges (#1869)
 
