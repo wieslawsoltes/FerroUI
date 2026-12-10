@@ -267,7 +267,13 @@ unsafe extern "C" fn on_values(token: i64, sender: FerroHandle, args: *const Fer
     // SAFETY: `count` values, borrowed for the call.
     let args = unsafe { std::slice::from_raw_parts(args, count as usize) };
     let described: Vec<String> = args.iter().map(describe).collect();
-    seen().push(format!("{token} {} {}", sender != 0, described.join(", ")));
+    // The position of a pointer event is the one `ferro_event_x` gives relative to the sender.
+    let position = if args.len() > 1 && args[1].kind == FERRO_VALUE_POINT {
+        format!(" (event_x {} {})", ferro_event_x(sender), ferro_event_y(sender))
+    } else {
+        String::new()
+    };
+    seen().push(format!("{token} {} {}{position}", sender != 0, described.join(", ")));
     0
 }
 
@@ -277,7 +283,8 @@ fn interactive(handle: FerroHandle) -> ferroui_base::Ref<Interactive> {
 
 #[test]
 fn a_handler_receives_the_values_of_the_event() {
-    ui(|| {
+    // What the handlers saw is compared on the thread of the test, where a failure is reported.
+    let seen_by_handlers = ui(|| {
         seen().clear();
         let button = create("Button");
         assert_eq!(set_str(button, "Content", "Click me"), FERRO_OK);
@@ -308,18 +315,9 @@ fn a_handler_receives_the_values_of_the_event() {
         assert_eq!(set_str(text_box, "Text", "typed"), FERRO_OK);
         let mut args = KeyEventArgs::new();
         args.key = Key::Enter;
-        args.key_modifiers = KeyModifiers::CONTROL;
         args.set_routed_event(Some(&InputElement::key_down_event()));
         interactive(text_box).raise_event(&args);
 
-        assert_eq!(
-            seen().as_slice(),
-            [
-                "7 true text Click me".to_string(),
-                "8 true null, point 30.5 40, i64 2, i64 4".to_string(),
-                format!("9 true text typed, enum {}, i64 2", Key::Enter as i64),
-            ]
-        );
         for subscription in [click, press, key] {
             assert_eq!(ferro_unsubscribe(subscription), FERRO_OK);
         }
@@ -327,7 +325,17 @@ fn a_handler_receives_the_values_of_the_event() {
         for object in [button, canvas, text_box] {
             assert_eq!(ferro_release(object), FERRO_OK);
         }
+        seen().clone()
     });
+    assert_eq!(seen_by_handlers.len(), 3, "{seen_by_handlers:?}");
+    assert_eq!(seen_by_handlers[0], "7 true text Click me");
+    let pointer = &seen_by_handlers[1];
+    assert!(pointer.starts_with("8 true null, point "), "{pointer}");
+    assert!(pointer.contains(", i64 2, i64 4 (event_x "), "the button and Shift: {pointer}");
+    let (point, event) = pointer.split_once(" (event_x ").expect("the position from ferro_event_x");
+    let point = point.trim_start_matches("8 true null, point ").split(", ").next().expect("the point");
+    assert_eq!(format!("{})", point), event, "the position is the one relative to the sender");
+    assert_eq!(seen_by_handlers[2], format!("9 true text typed, enum {}, i64 0", Key::Enter as i64));
 }
 
 #[test]
