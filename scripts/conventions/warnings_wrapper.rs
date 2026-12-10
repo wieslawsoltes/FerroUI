@@ -124,10 +124,18 @@ fn trim_end(line: &[u8]) -> &[u8] {
 /// The line that describes the invocation:
 /// `{"ferroui_invocation":{"package":..,"crate":..,"target":..,"test":..,"success":..,"diagnostics":..,"files":[..]}}`.
 fn invocation(arguments: &[OsString], success: bool, diagnostics: usize) -> String {
-    let text: Vec<String> = arguments
+    // Cargo passes the arguments in a file (`@path`, one argument per line) when the command line
+    // would be too long for the system (Windows).
+    let mut text: Vec<String> = Vec::new();
+    for argument in arguments
         .iter()
         .map(|argument| argument.to_string_lossy().into_owned())
-        .collect();
+    {
+        match argument.strip_prefix('@').map(fs::read_to_string) {
+            Some(Ok(content)) => text.extend(content.lines().map(str::to_string)),
+            _ => text.push(argument),
+        }
+    }
     let value = |name: &str| -> Option<String> {
         let prefix = format!("{name}=");
         text.iter().enumerate().find_map(|(index, argument)| {

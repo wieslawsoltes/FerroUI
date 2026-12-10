@@ -250,9 +250,11 @@ class WrapperTests(unittest.TestCase):
             compiler = (f"import sys; sys.stderr.write({line!r} + '\\n'); "
                         "sys.stderr.write('plain text\\n'); print('out'); sys.exit(3)")
             log = directory / "log"
+            # The arguments of the compiler in a file, as cargo passes long command lines.
+            argfile = directory / "arguments.txt"
+            argfile.write_text("\n".join(["--crate-name", "demo", "--out-dir", str(out_dir), "-C", "extra-filename=-abc"]))
             result = subprocess.run(
-                [str(executable), sys.executable, "-c", compiler, "--crate-name", "demo", "--out-dir", str(out_dir),
-                 "-C", "extra-filename=-abc", "--test"],
+                [str(executable), sys.executable, "-c", compiler, f"@{argfile}", "--test"],
                 capture_output=True, text=True, env=dict(os.environ, FERROUI_WARNINGS_DIR=str(log),
                                                          CARGO_PKG_NAME="demo-package"))
             self.assertEqual(result.returncode, 3)
