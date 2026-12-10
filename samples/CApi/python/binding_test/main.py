@@ -255,6 +255,12 @@ def test_theming():
     scope.release()
 
 
+def test_system():
+    """A system setting (docs/c-abi.md, section 24): there is no platform in this test."""
+    setting = _ferroui._fn("ferro_system_setting", _ferroui._I, _ferroui._I)
+    check(setting(1) in (0, 1, -12), "dark mode, or no platform")
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -264,6 +270,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_system()
     test_theming()
     test_lists()
     test_data()

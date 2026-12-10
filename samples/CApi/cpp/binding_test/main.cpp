@@ -213,6 +213,15 @@ static void test_theming() {
     CHECK(ferro_release(scope) == FERRO_OK);
 }
 
+// A system setting (docs/c-abi.md, section 24): there is no platform in this test.
+static void test_system() {
+    std::int64_t dark = ferro_system_setting(FERRO_SETTING_DARK_MODE);
+    CHECK(dark == 0 || dark == 1 || dark == FERRO_NOT_SUPPORTED);
+    FerroHandle button = ferro_create(ferro_type_id("Button", -1));
+    CHECK(ferro_screen_count(button) == FERRO_INVALID_STATE);
+    CHECK(ferro_release(button) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -226,6 +235,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_system();
         test_theming();
         test_lists();
         test_data();
