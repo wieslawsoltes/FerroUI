@@ -448,6 +448,71 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r"""
+private let ferroEventValue = Library.function("ferro_event_value", (@convention(c) (Int32) -> Double).self)
+private let ferroEventText = Library.function("ferro_event_text", (@convention(c) () -> UnsafePointer<CChar>?).self)
+private let ferroEventSetHandled = Library.function("ferro_event_set_handled", (@convention(c) (Bool) -> Int32).self)
+private let ferroEventSource = Library.function("ferro_event_source", (@convention(c) () -> UInt64).self)
+private let ferroEventCapture = Library.function("ferro_event_capture", (@convention(c) (UInt64) -> Int32).self)
+private let ferroFocusMove = Library.function("ferro_focus_move", (@convention(c) (UInt64, Int32) -> Int32).self)
+
+/// The event being handled (docs/c-abi.md, section 22): call these from inside a handler.
+public enum Event {
+    public static let modifiers: Int32 = 1
+    public static let key: Int32 = 2
+    public static let physicalKey: Int32 = 3
+    public static let keyDevice: Int32 = 4
+    public static let repeat: Int32 = 5
+    public static let pointerId: Int32 = 6
+    public static let pointerType: Int32 = 7
+    public static let primary: Int32 = 8
+    public static let pressure: Int32 = 9
+    public static let twist: Int32 = 10
+    public static let tiltX: Int32 = 11
+    public static let tiltY: Int32 = 12
+    public static let contactWidth: Int32 = 13
+    public static let contactHeight: Int32 = 14
+    public static let buttons: Int32 = 15
+    public static let clickCount: Int32 = 16
+    public static let timestamp: Int32 = 17
+    public static let wheelX: Int32 = 18
+    public static let wheelY: Int32 = 19
+    public static let wheelPixelsX: Int32 = 20
+    public static let wheelPixelsY: Int32 = 21
+    public static let scale: Int32 = 22
+    public static let angle: Int32 = 23
+    public static let angleDelta: Int32 = 24
+    public static let deltaX: Int32 = 25
+    public static let deltaY: Int32 = 26
+    public static let handled: Int32 = 27
+    public static let route: Int32 = 28
+    public static let navigationMethod: Int32 = 29
+    public static let caret: Int32 = 30
+    public static let fromInputMethod: Int32 = 31
+
+    /// One field of the event; NaN when it has none.
+    public static func value(_ field: Int32) -> Double { ferroEventValue(field) }
+
+    /// The text of the event (text input, a composition, the character of a key), or nil.
+    public static func text() -> String? { ferroEventText().map { String(cString: $0) } }
+
+    public static func setHandled(_ handled: Bool = true) throws { try ferroCheck(ferroEventSetHandled(handled)) }
+
+    /// The element the event was raised on first (release it).
+    public static func source() -> FerroObject { FerroObject(handle: ferroEventSource()) }
+
+    /// Captures the pointer of the event to `target` (nil releases it).
+    public static func capture(_ target: FerroObject?) throws { try ferroCheck(ferroEventCapture(target?.handle ?? 0)) }
+}
+
+/// Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5 right,
+/// 6 up, 7 down (XY navigation).
+public func focusMove(_ element: some FerroObjectProtocol, _ direction: Int32) throws {
+    try ferroCheck(ferroFocusMove(element.handle, direction))
+}
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it. Swift initializes these globals lazily, so a
 # library without the group is asked for none of them.
@@ -600,6 +665,7 @@ def generate(model, manifest=None):
               f"let ferroBufferTooSmall: Int32 = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"let ferroApiFingerprintOfBindings: Int64 = {model['fingerprint']}",
               f"let ferroSelectionFingerprintOfBindings: Int64 = {selection.fingerprint}", ""]
+    lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]

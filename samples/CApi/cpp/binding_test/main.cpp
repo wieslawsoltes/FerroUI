@@ -168,6 +168,21 @@ static void test_images() {
     CHECK(thrown);
 }
 
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+static void test_event_data() {
+    auto button = Button::create();
+    double handled = -1;
+    bool from_source = false;
+    button.on_click([&](Button& sender) {
+        handled = event::value(FERRO_EVENT_HANDLED);
+        from_source = event::source().handle() == sender.handle();
+        event::set_handled();
+    });
+    CHECK(ferro_raise(button.handle(), ferro_event_id("Click", -1)) == FERRO_OK);
+    CHECK(handled == 0.0 && from_source);
+    CHECK(event::value(FERRO_EVENT_KEY) != event::value(FERRO_EVENT_KEY));
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -182,6 +197,7 @@ int main() {
         test_events();
         test_errors();
         test_images();
+        test_event_data();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;
