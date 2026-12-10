@@ -2495,6 +2495,7 @@ pub fn property_accessors() -> Vec<(&'static ::ferroui_base::FerroProperty, &'st
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::inner_right_content_property()), "ferroui_controls::TextBox::inner_right_content_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::is_inactive_selection_highlight_enabled_property()), "ferroui_controls::TextBox::is_inactive_selection_highlight_enabled_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::is_read_only_property()), "ferroui_controls::TextBox::is_read_only_property"),
+        (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::is_spell_check_enabled_property()), "ferroui_controls::TextBox::is_spell_check_enabled_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::is_undo_enabled_property()), "ferroui_controls::TextBox::is_undo_enabled_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::line_height_property()), "ferroui_controls::TextBox::line_height_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TextBox::max_length_property()), "ferroui_controls::TextBox::max_length_property"),
