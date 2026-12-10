@@ -376,7 +376,7 @@ fn work_of_the_framework_completes_cancels_and_fails() {
 #[test]
 fn operations_belong_to_the_ui_thread() {
     let _serial = serial();
-    let operation = ui(ferro_operation_new);
+    let operation = ui(|| ferro_operation_new());
     assert_eq!(ferro_operation_status(operation), FERRO_WRONG_THREAD);
     assert_eq!(ferro_operation_release(operation), FERRO_WRONG_THREAD);
     assert!(ferro_operation_new() < 0);
