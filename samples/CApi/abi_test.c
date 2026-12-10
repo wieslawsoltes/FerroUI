@@ -1,8 +1,8 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14), a control written in C (section 15) and the shared-buffer
- * pattern of images (section 20). No
+ * shared through memory (section 14), a control written in C (section 15), the shared-buffer
+ * pattern of images (section 20) and text and geometry for custom drawing (section 21). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -504,6 +504,50 @@ static void test_images(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(button));
 }
 
+/* Text and geometry for custom drawing (docs/c-abi.md, section 21): gradients and strokes are IDs of
+ * the drawing calls, made without a renderer; paths are built without one and become geometries with
+ * one; text needs the fonts of a platform (FERRO_NOT_SUPPORTED here, never a crash). */
+static void test_text_and_geometry(void) {
+    CHECK(sizeof(FerroRect) == 32 && sizeof(FerroTextMetrics) == 48 && sizeof(FerroTextLine) == 56);
+    CHECK(sizeof(FerroGradientStop) == 16);
+    FerroGradientStop stops[] = {{0.0, 0xFF000000}, {1.0, 0xFFFFFFFF}};
+    int64_t linear = ferro_draw_linear_gradient(0, 0, 100, 0, stops, 2, FERRO_SPREAD_PAD);
+    CHECK(linear > 0);
+    CHECK(ferro_draw_linear_gradient(0, 0, 100, 0, stops, 2, FERRO_SPREAD_PAD) == linear);
+    CHECK(ferro_draw_radial_gradient(50, 50, 40, 40, 50, 50, stops, 2, FERRO_SPREAD_PAD) > 0);
+    CHECK(ferro_draw_conic_gradient(50, 50, 0, stops, 2, FERRO_SPREAD_REPEAT) > 0);
+    CHECK(ferro_draw_linear_gradient(0, 0, 1, 0, stops, 1, FERRO_SPREAD_PAD) == FERRO_INVALID_ARGUMENT);
+    double dashes[] = {2, 1};
+    int64_t stroke = ferro_draw_stroke(linear, 2, FERRO_CAP_ROUND, FERRO_JOIN_BEVEL, 10, dashes, 2, 0);
+    CHECK(stroke > 0);
+    CHECK(ferro_draw_stroke(linear, 2, FERRO_CAP_ROUND, FERRO_JOIN_BEVEL, 10, dashes, 2, 0) == stroke);
+    int64_t path = ferro_path_begin(FERRO_FILL_EVEN_ODD);
+    CHECK(path > 0);
+    CHECK_STATUS(FERRO_OK, ferro_path_figure(path, 0, 0, true));
+    CHECK_STATUS(FERRO_OK, ferro_path_line_to(path, 10, 0));
+    CHECK_STATUS(FERRO_OK, ferro_path_arc_to(path, 0, 10, 10, 10, 0, false, true));
+    CHECK_STATUS(FERRO_OK, ferro_path_end_figure(path, true));
+    FerroHandle geometry = ferro_path_finish(path);
+    if (geometry != 0) {
+        FerroRect bounds;
+        CHECK_STATUS(FERRO_OK, ferro_geometry_bounds(geometry, &bounds));
+        CHECK(ferro_geometry_contains(geometry, 2, 2) == 1);
+        CHECK_STATUS(FERRO_OK, ferro_release(geometry));
+    } else {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+    }
+    CHECK(ferro_path_line_to(path, 1, 1) == FERRO_NOT_FOUND);
+    FerroHandle layout = ferro_text_layout_create("Hello", -1, NULL, 0, 12, 400, FERRO_FONT_NORMAL);
+    if (layout != 0) {
+        FerroTextMetrics metrics;
+        CHECK_STATUS(FERRO_OK, ferro_text_layout_metrics(layout, &metrics));
+        CHECK(metrics.line_count == 1 && metrics.width > 0);
+        CHECK_STATUS(FERRO_OK, ferro_release(layout));
+    } else {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+    }
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -526,6 +570,7 @@ int main(void) {
     test_signals();
     test_controls();
     test_images();
+    test_text_and_geometry();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

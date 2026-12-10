@@ -1292,3 +1292,115 @@ the layout from C and the rules without a renderer. `samples/CApi/pixels.c` (`ma
 run-pixels`) paints a bitmap from a timer through the pattern and shows it in an `Image` and in a
 control written in C that zooms it with `FERRO_INTERPOLATION_NONE`; the workflow `capi.yml` runs it on
 macOS.
+
+## 21. Text and geometry for custom drawing
+
+A control written in another language (section 15) draws more than rectangles and default text: a
+knob, a fader, a piano roll or a waveform needs text it measures and places, gradients, strokes with
+caps and dashes, paths it builds and hit tests, and shadows (#2074). Everything here is drawn by the
+renderer of the platform into the retained scene of the element, on the GPU, as the built-in
+controls draw.
+
+### 21.1 Text layouts
+
+A text layout is an object with a handle (retain and release as any object). It keeps its text and
+its settings and lays the text out with the text layout of the framework, the one a `TextBlock`
+uses, the first time it is asked after a change.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_text_layout_create(text, length, family, family_length, size, weight, style)` | a layout of UTF-8 text in a font family (`NULL`: the default), a size, a weight (`400` normal, `700` bold) and a style (`FERRO_FONT_NORMAL`, `_ITALIC`, `_OBLIQUE`) |
+| `ferro_text_layout_set_max_size(layout, width, height)` | the box the text is laid out in (`0`: none) |
+| `ferro_text_layout_set_wrapping(layout, wrapping)` | `FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW` |
+| `ferro_text_layout_set_trimming(layout, trimming)` | `FERRO_TEXT_TRIM_NONE`, `_CHARACTER`, `_WORD` (an ellipsis) |
+| `ferro_text_layout_set_alignment(layout, alignment)` | `FERRO_TEXT_ALIGN_LEFT`, `_CENTER`, `_RIGHT`, `_JUSTIFY` |
+| `ferro_text_layout_set_lines(layout, line_height, max_lines)` | a fixed line height and a line limit (`0`: none) |
+| `ferro_text_layout_set_brush(layout, brush)` | the brush it is drawn with (a brush ID) |
+| `ferro_text_layout_metrics(layout, &metrics)` | width, height, width with trailing white space, baseline, extent, line count, truncated |
+| `ferro_text_layout_width(layout)`, `_height(layout)` | the same for a language that cannot pass a pointer (NaN on a failure) |
+| `ferro_text_layout_line(layout, index, &line)` | a line: its text (start and length) and its box and baseline |
+| `ferro_text_layout_hit_test(layout, x, y, &flags)` | the text position of the caret nearest a point; `FERRO_HIT_INSIDE`, `FERRO_HIT_TRAILING` |
+| `ferro_text_layout_caret_rect(layout, offset, &rect)` | the box of the caret before a text position |
+| `ferro_text_layout_range_rects(layout, start, length, rects, capacity)` | the boxes of a range of text (a selection): their number, the first `capacity` written |
+| `ferro_text_measure(text, length, size, &width, &height)` | one line in the default typeface, without a layout object |
+| `ferro_draw_text_layout(context, layout, x, y)` | draws it in a render callback |
+
+**Text positions are byte offsets into the UTF-8 text**, the way C indexes a string: the library
+converts them to the positions of the framework (UTF-16) and back. An offset inside a character is
+`FERRO_INVALID_ARGUMENT`; a negative offset is the end of the text. Text needs the fonts of a
+platform: without them (a library without the desktop platform) a layout is `FERRO_NOT_SUPPORTED`.
+
+### 21.2 Brushes and strokes
+
+Brushes and strokes are IDs of the drawing calls, as `ferro_draw_brush` and `ferro_draw_pen` give
+(section 15.2): the same parameters are the same ID, so a control makes them once, and an ID is
+valid on the UI thread for the life of the process.
+
+```c
+typedef struct { double offset; int64_t argb; } FerroGradientStop;
+
+int64_t ferro_draw_linear_gradient(double x1, double y1, double x2, double y2,
+                                   const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_radial_gradient(double center_x, double center_y, double radius_x, double radius_y,
+                                   double origin_x, double origin_y,
+                                   const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_conic_gradient(double center_x, double center_y, double angle,
+                                  const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_brush_object(FerroHandle brush);
+int64_t ferro_draw_stroke(int64_t brush, double thickness, int32_t cap, int32_t join, double miter_limit,
+                          const double *dashes, int32_t dash_count, double dash_offset);
+```
+
+- Gradients take two stops or more, in the coordinates of the drawing, with `FERRO_SPREAD_PAD`,
+  `_REFLECT` or `_REPEAT` beyond their ends.
+- `ferro_draw_brush_object` makes any brush object a brush ID: an `ImageBrush` whose source is a
+  bitmap (section 20), a gradient brush made with `ferro_create`. The ID keeps the object.
+- A stroke has a brush ID (a solid colour or a gradient), a thickness, caps (`FERRO_CAP_FLAT`,
+  `_ROUND`, `_SQUARE`), joins (`FERRO_JOIN_BEVEL`, `_MITER`, `_ROUND`) with a miter limit, and
+  dashes: lengths of dash and gap in multiples of the thickness, from an offset. It is a pen ID for
+  every call that takes one.
+
+### 21.3 Paths and geometries
+
+A geometry is an object of the framework (`StreamGeometry`, `RectangleGeometry`, `EllipseGeometry`,
+`CombinedGeometry`), so its handle also goes into properties (`Path.Data`, `Clip`).
+
+| Function | What it does |
+| --- | --- |
+| `ferro_path_begin(fill_rule)` | starts a path (`FERRO_FILL_EVEN_ODD`, `_NONZERO`): a path token |
+| `ferro_path_figure(path, x, y, filled)` | starts a figure |
+| `ferro_path_line_to`, `_quadratic_to`, `_cubic_to`, `_arc_to` | the segments of the figure |
+| `ferro_path_end_figure(path, closed)` | ends the figure |
+| `ferro_path_finish(path)` | the geometry of the path; the token is gone |
+| `ferro_geometry_rectangle`, `_ellipse`, `_parse` | a rounded rectangle, an ellipse, path markup |
+| `ferro_geometry_combine(first, second, mode)` | `FERRO_COMBINE_UNION`, `_INTERSECT`, `_XOR`, `_EXCLUDE` |
+| `ferro_geometry_bounds(geometry, &rect)`, `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the fill, of the stroke |
+| `ferro_geometry_contains(geometry, x, y)`, `ferro_geometry_stroke_contains(geometry, pen, x, y)` | `1` or `0`: hit testing of the fill and of the stroke |
+| `ferro_draw_geometry(context, geometry, brush, pen)` | fills and strokes it in a render callback |
+| `ferro_draw_push_geometry_clip(context, geometry)` | clips what is drawn next, until `ferro_draw_pop` |
+
+A path token is checked as a lock token is (section 20.1): a finished path is `FERRO_NOT_FOUND`.
+The commands are kept by the library until the finish, which builds the geometry with the renderer
+of the platform (`FERRO_NOT_SUPPORTED` without one).
+
+### 21.4 Shadows and effects
+
+| Function | What it does |
+| --- | --- |
+| `ferro_draw_shadow(context, x, y, width, height, radius, brush, argb, offset_x, offset_y, blur, spread, inset)` | the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the shadow alone) |
+| `ferro_draw_push_blur(context, radius, x, y, width, height)` | blurs what is drawn next in the rectangle |
+| `ferro_draw_push_drop_shadow(context, offset_x, offset_y, blur, argb, x, y, width, height)` | gives what is drawn next a drop shadow |
+
+The effects are those of the renderer, run on the GPU; `ferro_draw_pop` ends them.
+
+### 21.5 Tests and the sample
+
+`src/FerroUI.CApi/tests/text_geometry_tests.rs` runs the calls with the text harness of the
+framework (synthetic fonts with fixed advances, a render interface whose geometries are their
+bounds): metrics, wrapping into lines, the settings, byte offsets around a two-byte character, hit
+testing with its flags, the boxes of a range, measuring, gradients and strokes as IDs, brush objects,
+paths with every segment, shapes, combination, bounds and hit testing of fills and strokes, a
+geometry in a property, and a render callback that draws text, geometry, a gradient, a shadow and
+effects. `test_text_and_geometry` of `samples/CApi/abi_test.c` checks the structures and the IDs from
+C. `samples/CApi/knob.h` with `knob.c` (`make -C samples/CApi run-knob`) is a knob drawn with all of
+it; the workflow `capi.yml` runs it on macOS.

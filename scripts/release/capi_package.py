@@ -45,7 +45,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CRATE = "ferroui-capi"
 NOTICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi-notices")
 ABI_RE = re.compile(r"^#define FERRO_ABI_VERSION (\d+)$", re.M)
-SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "pixels.c", "abi_test.c")
+SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "pixels.c", "knob.c", "knob.h", "abi_test.c")
 BY_USE = ["--no-default-features", "--features", "desktop"]
 
 

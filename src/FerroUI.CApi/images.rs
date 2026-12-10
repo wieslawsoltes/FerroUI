@@ -232,8 +232,8 @@ fn register() -> Result<()> {
     buffers::register_source(buffer_of)
 }
 
-/// The renderer of the platform: bitmaps are its own.
-fn renderer() -> Result<Rc<dyn IPlatformRenderInterface>> {
+/// The renderer of the platform: bitmaps (and geometries, `geometry.rs`) are its own.
+pub(crate) fn renderer() -> Result<Rc<dyn IPlatformRenderInterface>> {
     crate::thread::check()?;
     FerroLocator::current()
         .get_service::<dyn IPlatformRenderInterface>()

@@ -16,9 +16,11 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
-    # Controls written in another language (section 15), with their drawing and layout calls.
+    # Controls written in another language (section 15), with their drawing and layout calls, and the
+    # text, paths and geometries of custom drawing (section 21).
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
-                 "ferro_panel_", "ferro_template_part", "ferro_raise"),
+                 "ferro_panel_", "ferro_template_part", "ferro_raise", "ferro_text_", "ferro_path_",
+                 "ferro_geometry_"),
     # Bitmaps and the shared-buffer pattern (section 20).
     "images": ("ferro_bitmap_", "ferro_buffer_"),
 }

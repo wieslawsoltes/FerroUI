@@ -13,6 +13,7 @@ mod markup_tests;
 mod osprey_tests;
 mod signals_tests;
 mod support;
+mod text_geometry_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

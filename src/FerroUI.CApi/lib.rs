@@ -58,6 +58,8 @@ mod event_data;
 mod events;
 mod foreign;
 mod frame;
+// Paths, geometries, gradients, strokes and effects for custom drawing (#2074).
+mod geometry;
 mod handles;
 mod ids;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
@@ -65,6 +67,8 @@ mod images;
 mod markup;
 mod signals;
 mod strings;
+// Text layouts for custom drawing: measure, lines, hit testing (#2074).
+mod text;
 mod thread;
 mod timer;
 mod tree;
@@ -81,6 +85,7 @@ pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+pub use geometry::*;
 pub use frame::{
     ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit,
     ferro_frame_commit_bytes, ferro_frame_dispatch, ferro_frame_dispatcher, ferro_frame_event_f64,
@@ -99,6 +104,7 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+pub use text::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 pub use tree::{ferro_add_child, ferro_remove_child};

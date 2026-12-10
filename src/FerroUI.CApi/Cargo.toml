@@ -91,8 +91,9 @@ cbindgen = { version = "0.28", default-features = false }
 # (docs/release.md, section 1.3).
 ferroui-build = { path = "../FerroUI.Build.Tasks" }
 serde_json = { workspace = true }
-# The unit tests look types up by name, as the full mode does.
-ferroui-base = { workspace = true, features = ["full-reflection"] }
+# The unit tests look types up by name, as the full mode does, and measure text and build geometries
+# with the test fonts and the render interface of the framework's tests (`testing`).
+ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]

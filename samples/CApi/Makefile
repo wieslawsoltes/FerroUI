@@ -3,6 +3,7 @@
 #   make -C samples/CApi run       # the hello world window (the library with the desktop platform)
 #   make -C samples/CApi run-gauge # a window with gauges, a control written in C (gauge.h)
 #   make -C samples/CApi run-pixels # a bitmap a timer paints in place, shown by an image and a control
+#   make -C samples/CApi run-knob  # knobs written in C, drawn with gradients, paths and text (knob.h)
 #   make -C samples/CApi test      # the C tests of the ABI (no window, no display)
 #   make -C samples/CApi run-cpp   # the hello world window in C++, over the generated bindings
 #   make -C samples/CApi test-cpp  # the tests of the C++ bindings (no window, no display)
@@ -52,14 +53,14 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
-.PHONY: all library run run-gauge run-pixels run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
+.PHONY: all library run run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
 
-all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/abi_test
+all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
 
-$(OUT)/%: %.c gauge.h $(INCLUDE)/ferroui.h library
+$(OUT)/%: %.c gauge.h knob.h $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
 	$(CC) $(CFLAGS) $(WARNINGS) -I$(INCLUDE) $< -o $@ $(LIBS)
 
@@ -83,6 +84,9 @@ run-gauge: $(OUT)/gauge
 
 run-pixels: $(OUT)/pixels
 	$(OUT)/pixels
+
+run-knob: $(OUT)/knob
+	$(OUT)/knob
 
 run-cpp: $(OUT)/hello_world_cpp
 	$(OUT)/hello_world_cpp
