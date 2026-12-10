@@ -153,6 +153,72 @@ A short confirmation (title, message, two or three buttons) looks most at home a
 1. #1863 Alerts core: the platform dialog contract for text-only ContentDialog
 1. #1864 Alerts on Android, iOS and macOS: AlertDialog, UIAlertController and NSAlert
 
+#### The platform dialog contract (#1863)
+
+- **Contract.** `IPlatformDialogImpl` (`src/FerroUI.Controls/platform/i_platform_dialog_impl.rs`) is an optional feature of the platform implementation of a top level, looked up with `try_get_feature` only when a dialog is shown. `show_alert(PlatformAlertRequest)` takes the title, the message, the primary, secondary and close button texts, the enabled states, the default button and the destructive button, and gives a `PlatformDialogOperation<ContentDialogResult>`: a future that the platform completes through its `PlatformDialogCompletion` (dropping the completion gives `None`). `show_action_sheet(PlatformActionSheetRequest)` takes items (text, destructive, enabled), a cancel item and an anchor in the top level, and gives the index of the chosen item. `dismiss` closes the open dialog, `is_open` tells whether one is open (one at a time per top level), and `use_system_dialog_by_default` gives the platform's choice.
+- **Choice.** `PlatformDialog.UseSystemDialog` (attached, inherited, `Option<bool>`): `None` by default, which is the platform's choice (`true` on Android, iOS and macOS); `false` keeps dialogs drawn. A dialog is outside the tree until it is shown, so its own value wins, then the inherited value at the element it is shown for. `PlatformDialog.DestructiveButton` marks the button whose action destroys data.
+- **ContentDialog.** `ShowAsync` asks the platform only for a text-only dialog: no content or a string or a plain `TextBlock`, a string title or none, no content or title template, no template set on the dialog itself, not `FullSizeDesired`, at least one button. The close button is the platform's cancel button; Apple's guidance keeps Cancel from being the default, which the platform parts apply.
+- **Divergence.** The alert closes when a button is pressed: `Cancel` in the click events and in `Closing` cannot keep it open (deferrals still hold the result back); a cancelled click skips its command and ends with `None` (docs/porting/DEVIATIONS.md, Platform dialogs).
+- **Cost.** No statics or registrations at start-up beyond the type table entry of `PlatformDialog`; a top level without the feature answers `None` and the dialog is drawn as before.
+
+#### macOS (#1864)
+
+The top level of the macOS backend answers `IPlatformDialogImpl` with `MacPlatformDialogs`
+(`src/FerroUI.Native/mac_os_platform_dialog.rs`), made at the first dialog. The alert is an
+`NSAlert` with the application's icon, the title as its message text and the message as its
+informative text, begun as a sheet on the window of the top level
+(`beginSheetModalForWindow:completionHandler:`) through the optional native interface `IFrnAlerts`
+(`FrnAlerts.mm`, patch `0016`). The buttons follow the layout of the alerts of macOS, right to
+left: the default button (Return), the close button (Escape, the cancel button), then the other
+one. A `DefaultButton` of `Close` makes no button the default, as `None` does, after Apple's
+guidance that Cancel is not the default; a disabled button is never the default. The button of
+`PlatformDialog.DestructiveButton` gets `hasDestructiveAction` (macOS 11 and later). A button
+without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
+choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
+`show_action_sheet` answers `None`. All of it, the Rust part (`MacPlatformDialogs` and the feature
+arm of the top level) and the Objective-C part (`FRN_ALERTS`: `FrnAlerts.mm` and the `IFrnAlerts`
+of the top level), is the `alerts` feature of `ferroui-native`, off by default: an application that
+shows its text-only dialogs as alerts of the platform turns it on through `ferroui-desktop/alerts`
+(or `ferroui/alerts`). Without it the dialogs are drawn by the framework.
+
+#### iOS (#1864)
+
+`IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog
+asks the top level for it. An alert is a `UIAlertController` with the `.alert` style: the title and
+the message, then an action per button in the dialog's order (primary, secondary, close). The close
+button is the `.cancel` action, the destructive button has the `.destructive` style, and the default
+button is the `preferredAction` unless it is the close button. A disabled button is a disabled
+action, and a button without text is left out. An action sheet is the `.actionSheet` style with its
+items (destructive and enabled as asked) and the cancel item; on the iPad it is a popover whose
+source is the element's rectangle, and a tap outside is its cancel. Each action completes the
+operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
+Controllers are presented from the top of the presented controllers of the view's window. Tests:
+the button and item mapping. The Rust part (`IosPlatformDialog` and the feature arm of the top
+level) is the `alerts` feature of `ferroui-ios`, on by default: an application built without it
+links none of it, and its dialogs are drawn by the framework.
+
+#### Android (#1864)
+
+`AndroidPlatformDialog`, created by the top level on first use, shows the alert as an
+`AlertDialog` (`org.ferroui.android.FerroAlert`) in the light or dark theme of the frame:
+
+| ContentDialog | AlertDialog |
+|---|---|
+| primary button | positive button (`Primary`) |
+| secondary button | neutral button (`Secondary`) |
+| close button | negative button, the cancel button (`None`) |
+| back key, a tap outside, `dismiss` | `None` |
+| a button that is not enabled | the button disabled |
+| `PlatformDialog.DestructiveButton` | the button in the error colour of the theme (API 26) |
+| `DefaultButton` | the button focused, so Enter on a keyboard presses it; never the close button |
+
+A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
+right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
+Tests: `android_platform_dialog.rs`. The Rust part (the module and the feature arm of the top
+level) is the `alerts` feature of `ferroui-android`, on by default: an application built with
+`default-features = false` and without it links none of it, and its dialogs are drawn by the
+framework.
+
 ### 3.10 System notifications (#1865)
 
 When the app is not in front, the only way to reach the user is the platform's notification center. FerroUI has in-app notifications (`WindowNotificationManager`, InfoBar) but no system notifications. Android's guidance moves anything the user must act on from the background to a notification; the GNOME guidance does the same for toasts.
@@ -162,71 +228,33 @@ When the app is not in front, the only way to reach the user is the platform's n
 
 1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
 1. #1867 Notifications on Android and iOS
-
-#### iOS (#1867)
-
-`IosNotifications` (`ferroui-ios`, `ios_notifications.rs`) is bound as `dyn INotificationImpl` with
-`to_lazy`. It drives `UNUserNotificationCenter`, whose classes it finds at run time (the
-UserNotifications framework is opened if no one has loaded it).
-
-- **Show.** A request with no trigger. The title is the first line of text, the subtitle the
-  attribution, the body the other lines. The thread identifier is the group, the request
-  identifier the tag and group (so a notification with the same tag and group replaces it), or
-  the identifier in the session of the process. The sound is the default one unless muted, and
-  the alarm, incoming call and urgent scenarios are time sensitive on iOS 15 and later.
-- **Buttons.** Each set of buttons is a category registered with the center the first time it is
-  used. Each button is an action that brings the application to the front: destructive for
-  `Critical`, a text input action for a button with an input (its text box's placeholder). The
-  arguments of the notification and of its buttons, and the input ids, are in the user info.
-- **Activation.** A delegate of the center presents notifications while the application is in
-  front (banner, list, sound). It turns a response into `AppNotificationActivatedEventArgs`: the
-  notification's arguments for a tap, the button's for a button, the typed text under the
-  button's input id.
-- **Cold start.** The service records in the user defaults that the application uses
-  notifications. From then on `FerroAppDelegate` sets the center's delegate at the end of
-  `didFinishLaunching`, so a response that launched the application is delivered and kept for
-  `take_launch_activation` until `register`. An application that never used notifications does
-  nothing more at launch than read that flag.
-- **Permission.** `request_permission` asks for alerts, sounds and badges. `setting` maps the last
-  authorization status the center reported (not determined, denied: `DisabledForApplication`,
-  authorized, provisional or ephemeral: `Enabled`) and asks for it again.
-- **Removal.** By identifier or tag and group, through the request identifiers. By tag alone or by
-  group, through the shown notifications, which the center lists in the background. `All`
-  removes every delivered and pending notification.
-- **Not used.** Images (the center moves attachment files), the time stamp, the expiration and
-  the priority.
-- **Tests.** The text, identifiers, actions and categories, activations, settings, removals and
-  the encoding of the button values in the user info.
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
-The core (#1866) is `ferroui_controls::app_notifications`. `AppNotificationBuilder` builds an
-`AppNotification` (up to three lines of text, an attribution line, a logo, hero and inline image,
-up to five buttons with their own arguments, styles and quick-reply inputs, up to five text boxes,
-a scenario, a tag and a group); `AppNotificationManager::default()` shows and removes them,
-asks for permission (`request_permission`, a future of `bool`) and raises `notification_invoked`
-with an `AppNotificationActivatedEventArgs` (the encoded `argument`, the `arguments` by key and the
-`user_input` of the text boxes). Arguments are encoded as the Windows App SDK encodes them
-(`key=value;key=value`, with `%`, `;` and `=` escaped), so a platform stores one string per
-notification and per button and gives it back on activation. Subscribe before `register`:
-`register` delivers the activation that started the application and keeps it in
-`launch_activated_event_args`.
+The core (#1866) extends the system notifications of `ferroui_base::platform::notifications`
+(#1276): there is one `AppNotificationManager`, `AppNotificationBuilder` and `AppNotification`, and
+the platforms implement its contract, `IAppNotificationManagerImpl`, registered by their
+`use_platform_app_notifications()`. The stack adds to them:
 
-Notifications belong to the application, not to a window, so the platform contract,
-`platform::INotificationImpl`, is an application-wide service: a platform binds it with the
-service locator (`bind::<dyn INotificationImpl>().to_lazy(...)`, created on first use), and the
-application offers it as a feature (`Application::try_get::<dyn INotificationImpl>()`), as it does
-`IPlatformSettings` and `IActivatableLifetime`. The platform calls the activation callback on the
-UI thread and holds the activation that started the application until `take_launch_activation`.
-Without a service the manager reports `is_supported() == false` and `AppNotificationSetting::Unsupported`;
-in-app notifications (`WindowNotificationManager`) are unchanged. The divergences from the Windows
-App SDK are rows in DEVIATIONS.md (structured content instead of toast XML, synchronous removal,
-the permission request).
+- **The content.** An inline image (`set_inline_image`), the priority (`AppNotificationPriority`),
+  the expiration, the expiry on reboot and the suppressed display of `AppNotification`, and the
+  invoke URI, icon, tool tip and style (`AppNotificationButtonStyle`) of `AppNotificationButton`;
+  the toast XML (`payload`) writes them. `add_encoded_arguments` takes the arguments in the
+  encoded form (`key=value;key=value`), as markup gives them.
+- **The manager.** `setting()` (`AppNotificationSetting`, with `NotDetermined` for a platform that
+  has not asked yet), `request_permission()` (a future of `bool`; `register` asks too, as before),
+  `unregister_all()`, and the activation that started the application: `register` takes it from the
+  platform (`IAppNotificationManagerImpl::take_launch_activation`), raises `notification_invoked`
+  with it and keeps it in `launch_activated_event_args`. Subscribe before `register`.
+- **The contract.** `IAppNotificationManagerImpl` gains `setting`, `request_permission`,
+  `unregister_all` and `take_launch_activation`, each with a default, so a platform implements
+  what it has.
 
 The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
 notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
 in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
-`AppNotificationManager::default()`, and `AppNotificationScenario` and `AppNotificationButtonStyle`
-are in the default XML namespace:
+`AppNotificationManager`, and `AppNotificationScenario` and `AppNotificationButtonStyle` are in the
+default XML namespace (registered by the behaviors library, so an application without it links none
+of their markup):
 
 ```xml
 <Button Content="Remind me">
@@ -242,6 +270,187 @@ are in the default XML namespace:
   </Interaction.Behaviors>
 </Button>
 ```
+
+#### Android (#1867)
+
+`AndroidAppNotificationManager` of `ferroui-android` is the service of #1276, registered only by
+`use_platform_app_notifications()`; the stack extends it (`org.ferroui.android.NotificationHelper`):
+
+- **Channels.** `register` creates three channels: the default one
+  (`org.ferroui.android.notifications`) and the silent one
+  (`org.ferroui.android.notifications.silent`, low importance: a muted notification and one whose
+  display is suppressed) of #1276, whose IDs keep the settings of the users, and the important one
+  (`org.ferroui.android.notifications.important`, high importance: the `High` priority and the
+  `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
+  `reminder`, `alarm`, `call` or `msg`). Each channel is named after the application (its label),
+  as the channels of #1276 are. `unregister_all` removes the notifications and deletes the
+  channels.
+- **Content.** The first text is the title, the other texts and the status of the progress bar the
+  body (big text style); the attribution text is the sub text; the time stamp is shown; the
+  expiration is `setTimeoutAfter` (an Android notification is always removed on reboot); the
+  progress bar is the progress of the notification. A logo and a hero image (else the inline
+  image) of a `file:` or `content:` URI are the large icon and the big picture. The small icon is a
+  drawable named `ferroui_notification` when the application has one, else the application icon.
+  A notification with a scenario or inputs stays when it is tapped; another is removed (auto
+  cancel).
+- **Buttons.** Each button is an action, and the system shows the first three; a button with an
+  `input_id` sends the text box of that ID as a `RemoteInput` reply, and a button with an invoke
+  URI opens the URI (`ACTION_VIEW`) without activating the application. Text boxes that no button
+  sends, combo boxes, button styles, icons and tool tips, and sound events are not shown.
+- **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
+  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands every
+  intent to `NotificationHelper.handleIntent`, next to `ShortcutHelper.received`: while the service
+  is registered, the activation raises `AppNotificationManager::raise_notification_invoked` on the
+  UI thread, with the text of the reply as the user input; the activation that started the
+  application waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+  An application that registers in its start-up (`Application.onCreate`, before its activity is
+  created) is given that activation as a click when the activity is created, and
+  `launch_activated_event_args` stays `None`. A button removes its notification.
+- **Tags.** A notification is posted with its group and tag as the tag of the system; one with a
+  tag has the ID 0, so it replaces the one with the same tag and group, and one without is
+  replaced by its ID. The removals by ID, tag, tag and group, or group look through the active
+  notifications, so they also reach the notifications of an earlier run, and return nothing.
+- **Permission.** `register` asks for `POST_NOTIFICATIONS` on API 33, as #1276 does. `show` fails
+  with `Disabled` while the application may not post and with `Failed` when the system refuses the
+  notification. `setting` is `Enabled` while the application may post, `NotDetermined` on API 33
+  before the permission was asked for, else `DisabledForApplication`; `request_permission` asks
+  for `POST_NOTIFICATIONS` through the activity on API 33, resolves with the answer, and resolves
+  at once below. The application declares the permission (the catalog's manifest in
+  `scripts/android/apk.sh` does).
+
+Tests: `android_app_notification_manager.rs` (the content, the channels and flags, the progress
+bar, the images, the removals, the settings, the activation with text boxes, the launch
+activation, the errors of `show`).
+
+#### iOS (#1867)
+
+`IosAppNotificationManager` of `ferroui-ios` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()`; the stack extends it. It drives
+`UNUserNotificationCenter`, whose classes it finds at run time (the UserNotifications framework is
+opened on first use; the crate does not link it).
+
+- **Show.** A request with no trigger. The title is the first text, the subtitle the attribution
+  text, the body the other texts and the status of the progress bar, and the thread identifier the
+  group. A notification with a tag has a request identifier of its tag and group, so a
+  notification with the same tag and group replaces it; one without a tag has an identifier of its
+  ID in the session of the process, as the IDs start again in every process. The sound is the
+  default one unless the notification is muted or its display is suppressed. On iOS 15 and later
+  the `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
+  only when the application has the time-sensitive entitlement
+  (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
+  level. A suppressed display is passive.
+- **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
+  attachments, in that order. The framework moves an attached file into its own store, so it is
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
+- **Buttons.** Each set of actions is a category registered with the center the first time it is
+  used. Each button is an action that brings the application to the front, destructive for
+  `Critical`. A button whose `input_id` names a text box is a text input action (the placeholder of
+  the text box, else its title); when no button names a text box, the first button sends the first
+  one, as #1276 does. A button with an invoke URI opens the URI (`openURL:`) without activating the
+  application. The arguments of the notification and of its buttons, the IDs of the text boxes the
+  buttons send, the invoke URIs and the tag are in the user info.
+- **Activation.** One delegate of the center, kept by the module, presents the notifications while
+  the application is in front (banner, list, sound; a suppressed one in the list only). It turns a
+  response into `AppNotificationActivatedEventArgs` on the UI thread: the notification's arguments
+  for a tap, the button's for a button, and the typed text under the ID of the button's text box.
+  While the service is registered, the activation raises
+  `AppNotificationManager::raise_notification_invoked`; the one before the first `register` of the
+  process waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+- **Cold start.** `register` records in the user defaults that the application registered. From
+  then on `FerroAppDelegate` sets the center's delegate at the end of `didFinishLaunching`, after
+  the setup of the application, when the setup created the service: UIKit delivers the response
+  that launched the application to the delegate the center has then. The delegate belongs to the
+  module, not to the service, so it exists before `register`. An application that registers in its
+  setup is given that activation as a click, and `launch_activated_event_args` stays `None`. At
+  launch an application without the service reads a value of its thread, and one that never
+  registered reads the flag; neither opens the framework.
+- **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
+  does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
+  authorization status the center reported (not determined; denied: `DisabledForApplication`;
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` fails with
+  `NotSupported` for an application without a bundle, and never with `Disabled`: iOS reports a
+  refusal only asynchronously, to the completion handler of the request after `show` returned,
+  and `setting` and `request_permission` report it. `unregister_all` also clears the flag and the
+  categories.
+- **Removal.** By ID, and by tag and group, through the request identifiers. By tag alone or by
+  group, through the notifications the center shows, which it lists in the background, so they
+  also reach those of an earlier run. `remove_all` removes every delivered and pending
+  notification. The removals return nothing.
+- **Not shown.** Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot,
+  and the icons, tool tips and `Success` style of the buttons.
+
+Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
+text boxes the buttons send, the user info, the responses and invoke URIs, the images and their
+copies, the settings, the removals, the interruption levels and the sound), on the development
+machine.
+
+#### macOS (#1868)
+
+`MacOSAppNotificationManager` of `ferroui-native` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the stack
+extends it with the design of the iOS service. It drives `UNUserNotificationCenter` through the
+Objective-C runtime and finds its classes at run time: the UserNotifications framework is opened
+on first use, and the crate does not link it.
+
+- **Show.** As on iOS: a request with no trigger; the first text is the title, the attribution
+  text the subtitle, the other texts and the status of the progress bar the body, the group the
+  thread identifier; a request identifier of the tag and group for a notification with a tag, else
+  of its ID in the session of the process; the default sound unless the notification is muted or
+  its display suppressed. On macOS 12 and later the `Alarm`, `IncomingCall` and `Urgent` scenarios
+  and the `High` priority are time sensitive only when the application has the time-sensitive
+  entitlement (`com.apple.developer.usernotifications.time-sensitive`); without it the system
+  ignores the level. A suppressed display is passive.
+- **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
+  attachments, in that order. The framework moves an attached file into its own store, so it is
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
+- **Buttons.** As on iOS: the actions of a category for each set of actions, all bringing the
+  application to the front, destructive for `Critical`; a text input action for the text box a
+  button's `input_id` names (the first button the first text box when no button names one); a
+  button with an invoke URI opens the URI (`NSWorkspace`) without activating the application. The
+  arguments, the IDs of the text boxes the buttons send, the invoke URIs and the tag are in the user
+  info.
+- **Activation.** One delegate of the center, kept by the module, presents the notifications while
+  the application is in front (banner, list, sound, and a suppressed one in the list only; before
+  macOS 11 the alert, and no presentation for a suppressed one) and turns a response into
+  `AppNotificationActivatedEventArgs` on the UI thread. While the service is registered, the
+  activation raises `AppNotificationManager::raise_notification_invoked`; the one before the first
+  `register` of the process waits for `take_launch_activation`, which
+  `AppNotificationManager::register` reads.
+- **Launch.** macOS delivers the response that launched the application to the delegate the
+  center has when the launch ends. `register` records in the user defaults that the application
+  registered; from then on the service sets the delegate when it is created, and
+  `use_platform_app_notifications()` creates it in the setup of the application, before the run
+  loop starts (`[NSApp run]` finishes the launch). An application that registers in
+  `OnFrameworkInitializationCompleted` is given that activation as a click, and
+  `launch_activated_event_args` stays `None`; one that registers later is given it by `register`,
+  which keeps it in `launch_activated_event_args`. An application that never registered reads the
+  flag at start-up and does not open the framework.
+- **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
+  does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
+  authorization status the center reported (not determined; denied: `DisabledForApplication`;
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` never fails with
+  `Disabled`: macOS reports a refusal only asynchronously, to the completion handler of the
+  request after `show` returned, and `setting` and `request_permission` report it.
+  `unregister_all` also clears the flag and the categories.
+- **Bundle.** The center serves an application bundle only (it raises an exception otherwise):
+  without an `.app` bundle, also for an executable that embeds an information property list,
+  `is_supported` is `false`, `setting` is `Unsupported` and `show` fails with `NotSupported`.
+- **Removal.** As on iOS: by ID, and by tag and group, through the request identifiers; by tag
+  alone or by group, through the notifications the center shows, so they also reach those of an
+  earlier run. The removals return nothing.
+- **Not shown.** Combo boxes, sound events, the logo override (the center shows the application's
+  icon), the time stamp, the expiration, the expiry on reboot, and the icons, tool tips and
+  `Success` style of the buttons.
+
+Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
+text boxes the buttons send, the user info, the responses and invoke URIs, the activations before
+`register`, the images and their copies, the presentation, the settings, the bundle, the removals,
+the interruption levels and the sound), on every system; the service without an application
+bundle, on macOS.
 
 #### Notifications on Windows (#1868)
 
@@ -281,70 +490,6 @@ App SDK runtime:
   classes would also need their interface IDs from the SDK's metadata
   (`Microsoft.Windows.AppNotifications.winmd`), which the tree does not have: the WinUI crate's
   bindings cover WinUI only.
-macOS (#1868). The macOS backend binds `INotificationImpl` lazily to `MacNotifications`
-(`src/FerroUI.Native/mac_os_notifications.rs`) over the notification center of the application
-(`UNUserNotificationCenter`), an optional native interface of the platform settings
-(`IFrnNotifications`, `FrnNotifications.mm`, patch `0018`). Nothing of it runs at start-up: the
-service is made at the first use, and the native side loads UserNotifications then (it is not
-linked). The notification center needs an application bundle, signed to be allowed to notify;
-without a bundle the setting is `Unsupported` and `show` fails with `NotSupported`.
-
-| Framework | macOS |
-|---|---|
-| first line of text, the other lines, attribution text | title, body (one line each), subtitle |
-| arguments of the notification and of each button | kept in the request, given back on activation |
-| a button with an `input_id` | a reply button with a text field (`UNTextInputNotificationAction`), the placeholder of its text box; the text arrives in `user_input` under the id |
-| `Critical` button style | destructive action |
-| group | thread of the notification center |
-| tag (and group) | the identifier of the request, so a notification with the same tag and group replaces it |
-| hero and inline image of the local file system | attachments (a copy; other URIs are left out) |
-| `mute_audio` | no sound |
-| scenario `Alarm`, `IncomingCall`, `Urgent` | time sensitive (macOS 12, with the entitlement) |
-| `suppress_display` | passive (no banner, no sound) |
-| `request_permission` | `requestAuthorizationWithOptions` (alert, sound, badge) |
-| `setting` | the authorization status (not determined, denied, authorized), read synchronously |
-
-`register` makes the service the delegate of the notification center: a notification of the
-application is shown as a banner while it is active too, and an activation (the notification or a
-button; a dismissal is not reported) raises `notification_invoked` on the UI thread. Registered in
-`OnFrameworkInitializationCompleted`, before the run loop starts, it receives the activation that
-launched the application, through `notification_invoked`; `take_launch_activation` is always
-`None` on macOS. Not mapped: the logo override (macOS always shows the application's icon), the
-time stamp, the expiration, a text box without a reply button and the `invoke_uri` of a button.
-#### Android (#1867)
-
-`AndroidNotifications` is bound as the application's `INotificationImpl` with `to_lazy`, so it is
-created on first use (`org.ferroui.android.FerroNotifications`):
-
-- **Channels.** `register` creates three channels (API 26): default, important (high importance:
-  `High` priority and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also
-  set the category `reminder`, `alarm`, `call` or `msg`) and silent (low importance:
-  `suppress_display`). `unregister_all` deletes them.
-- **Content.** The first line of text is the title, the others the body (big text style); the
-  attribution is the sub text; the time stamp is shown; the expiration is `setTimeoutAfter`; a
-  muted notification is silent (API 31); a logo and a hero image of a `file:` or `content:` URI are
-  the large icon and the big picture. The small icon is a drawable named `ferroui_notification`
-  when the application has one, else the application icon.
-- **Buttons.** Each button is an action; a button with an `input_id` sends the text box of that
-  id as a `RemoteInput` reply. Text boxes no button sends are not shown. The system shows up to
-  three actions; button styles are not shown.
-- **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
-  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands its
-  intent to `FerroNotifications.handleIntent` in `onCreate` (a cold start: the activation waits
-  for `take_launch_activation`) and in `onNewIntent` (delivered to the registered callback). A
-  button closes its notification; a tap on the notification closes it (auto cancel).
-- **Tags.** A notification with a tag is posted with the tag and group of the framework as the
-  tag of the system and id 0, so it replaces the one with the same tag and group; without a tag
-  it is replaced by its id. Removals by id, tag, tag and group, or group look through the active
-  notifications.
-- **Permission.** `setting` is `Enabled` while notifications are on, `NotDetermined` on API 33
-  before the permission was asked, else `DisabledForApplication`; `request_permission` asks for
-  `POST_NOTIFICATIONS` through the activity on API 33 and answers whether notifications are on
-  below. The application declares the permission (the catalog's manifest in
-  `scripts/android/apk.sh` does).
-
-Tests: `android_notifications.rs` (the content, the channels and flags, removals, the settings,
-the activation with text boxes, the service).
 
 ### 3.11 Browser native element bridges (#1869)
 

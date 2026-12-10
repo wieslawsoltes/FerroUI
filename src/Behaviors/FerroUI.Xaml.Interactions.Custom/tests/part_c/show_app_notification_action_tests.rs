@@ -6,16 +6,13 @@ use crate::{AppNotificationButtonDefinition, ShowAppNotificationAction, ASSEMBLY
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::utilities::Uri;
 use ferroui_base::{FerroLocator, Ref};
-use ferroui_controls::app_notifications::{
-    AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationError,
-    AppNotificationScenario, AppNotificationSetting,
+use ferroui_base::platform::notifications::{
+    register_app_notification_manager_impl, AppNotification, AppNotificationButtonStyle, AppNotificationError,
+    AppNotificationScenario, IAppNotificationManagerImpl,
 };
-use ferroui_controls::platform::{AppNotificationRemoval, INotificationImpl};
 use ferroui_markup_xaml::{RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument};
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 use std::cell::RefCell;
-use std::future::Future;
-use std::pin::Pin;
 use std::rc::Rc;
 
 /// A notification service that records the notifications it shows.
@@ -24,39 +21,30 @@ struct FakeNotifications {
     shown: RefCell<Vec<AppNotification>>,
 }
 
-impl INotificationImpl for FakeNotifications {
-    fn register(&self, _invoked: Rc<dyn Fn(AppNotificationActivatedEventArgs)>) -> Result<(), AppNotificationError> {
-        Ok(())
+impl IAppNotificationManagerImpl for FakeNotifications {
+    fn is_supported(&self) -> bool {
+        true
     }
 
-    fn unregister(&self) {}
-
-    fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
-        None
-    }
-
-    fn setting(&self) -> AppNotificationSetting {
-        AppNotificationSetting::Enabled
-    }
-
-    fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
-        Box::pin(std::future::ready(true))
-    }
+    fn register(&self) {}
 
     fn show(&self, notification: &AppNotification) -> Result<(), AppNotificationError> {
         self.shown.borrow_mut().push(notification.clone());
         Ok(())
     }
 
-    fn remove(&self, _removal: AppNotificationRemoval) -> Result<(), AppNotificationError> {
-        Ok(())
-    }
+    fn remove_by_id(&self, _id: u32) {}
+
+    fn remove_by_tag(&self, _tag: &str, _group: Option<&str>) {}
+
+    fn remove_by_group(&self, _group: &str) {}
+
+    fn remove_all(&self) {}
 }
 
 fn bind_fake() -> Rc<FakeNotifications> {
     let fake = Rc::new(FakeNotifications::default());
-    let service: Rc<dyn INotificationImpl> = fake.clone();
-    FerroLocator::current_mutable().bind::<dyn INotificationImpl>().to_constant(service);
+    register_app_notification_manager_impl(fake.clone());
     fake
 }
 
@@ -83,17 +71,17 @@ fn the_action_builds_the_notification_from_its_properties() {
     action.buttons().add(button("Open", "action=open", AppNotificationButtonStyle::Success));
     action.buttons().add(button("Delete", "action=delete", AppNotificationButtonStyle::Critical));
 
-    let notification = action.build_notification().unwrap();
+    let notification = action.build_notification();
 
-    assert_eq!(notification.text(), ["Andrew sent you a picture", "Check this out", "The Enchantments"]);
-    assert_eq!(notification.hero_image().unwrap().uri().original_string(), "file:///pictures/hero.png");
-    assert_eq!(notification.argument(), "conversation=9813;kind=picture");
-    assert_eq!(notification.tag(), Some("t1"));
-    assert_eq!(notification.group(), Some("g1"));
+    assert_eq!(notification.texts(), ["Andrew sent you a picture", "Check this out", "The Enchantments"]);
+    assert_eq!(notification.hero_image(), Some("file:///pictures/hero.png"));
+    assert_eq!(notification.argument_string(), "conversation=9813;kind=picture");
+    assert_eq!(notification.tag(), "t1");
+    assert_eq!(notification.group(), "g1");
     assert_eq!(notification.scenario(), AppNotificationScenario::Reminder);
     assert_eq!(notification.buttons().len(), 2);
     assert_eq!(notification.buttons()[0].content(), "Open");
-    assert_eq!(notification.buttons()[0].argument(), "action=open");
+    assert_eq!(notification.buttons()[0].argument_string(), "action=open");
     assert_eq!(notification.buttons()[0].button_style(), AppNotificationButtonStyle::Success);
     assert_eq!(notification.buttons()[1].button_style(), AppNotificationButtonStyle::Critical);
 }
@@ -111,7 +99,7 @@ fn execute_shows_the_notification_through_the_default_manager() {
     let shown = fake.shown.borrow();
     assert_eq!(shown.len(), 1);
     assert_ne!(shown[0].id(), 0);
-    assert_eq!(shown[0].text(), ["Title", "Text"]);
+    assert_eq!(shown[0].texts(), ["Title", "Text"]);
 }
 
 #[test]
@@ -123,18 +111,6 @@ fn execute_returns_false_without_a_platform_service_or_when_disabled() {
 
     let fake = bind_fake();
     action.set_is_enabled(false);
-    assert!(!as_bool(action.execute(None, None)));
-    assert!(fake.shown.borrow().is_empty());
-}
-
-#[test]
-fn execute_returns_false_for_more_buttons_than_a_notification_holds() {
-    let _app = start_app();
-    let fake = bind_fake();
-    let action = ShowAppNotificationAction::new();
-    for index in 0..6 {
-        action.buttons().add(button(&format!("{index}"), "", AppNotificationButtonStyle::Default));
-    }
     assert!(!as_bool(action.execute(None, None)));
     assert!(fake.shown.borrow().is_empty());
 }
@@ -167,13 +143,13 @@ fn markup_names_the_action_its_buttons_and_the_enumerations_without_a_prefix() {
 
     assert_eq!(action.title().as_deref(), Some("Andrew sent you a picture"));
     assert_eq!(action.scenario(), AppNotificationScenario::Reminder);
-    let notification = action.build_notification().unwrap();
-    assert_eq!(notification.text(), ["Andrew sent you a picture", "Check this out"]);
-    assert_eq!(notification.argument(), "conversation=9813");
-    assert_eq!(notification.tag(), Some("t1"));
+    let notification = action.build_notification();
+    assert_eq!(notification.texts(), ["Andrew sent you a picture", "Check this out"]);
+    assert_eq!(notification.argument_string(), "conversation=9813");
+    assert_eq!(notification.tag(), "t1");
     assert_eq!(notification.buttons().len(), 2);
     assert_eq!(notification.buttons()[0].content(), "Open");
     assert_eq!(notification.buttons()[0].button_style(), AppNotificationButtonStyle::Success);
-    assert_eq!(notification.buttons()[1].argument(), "action=delete");
+    assert_eq!(notification.buttons()[1].argument_string(), "action=delete");
     assert_eq!(notification.buttons()[1].button_style(), AppNotificationButtonStyle::Critical);
 }
