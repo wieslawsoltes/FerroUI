@@ -143,6 +143,12 @@ mod imp {
         /// reports the shortcut the user chooses (#1276). Without this call
         /// `JumpList::is_supported()` is `false`.
         fn use_platform_jump_list(&self) -> AppBuilder;
+
+        /// Registers the spell checker of the system (a `SpellCheckerSession` of its text
+        /// services) as the spell checker of the application once the platform services are set
+        /// up, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words
+        /// (#1261). Where the user turned the spell checker off, nothing is checked.
+        fn use_platform_spell_checker(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
@@ -160,6 +166,12 @@ mod imp {
 
         fn use_platform_jump_list(&self) -> AppBuilder {
             self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
+        }
+
+        fn use_platform_spell_checker(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| {
+                crate::AndroidSpellChecker::register();
+            })
         }
     }
 

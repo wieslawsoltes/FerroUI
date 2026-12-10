@@ -104,13 +104,13 @@ pub fn register_types() {
 }
 
 fn register_value_types() {
-    ValueTypes::register_nullable::<BarOrientation>();
-    ValueTypes::register_nullable::<CategorySortKey>();
-    ValueTypes::register_nullable::<DateTimeIntervalType>();
-    ValueTypes::register_nullable::<GridLines>();
-    ValueTypes::register_nullable::<MarkerShape>();
-    ValueTypes::register_nullable::<SortOrder>();
-    ValueTypes::register_nullable::<StrokeDashStyle>();
+    ValueTypes::register_nullable_enum::<BarOrientation>();
+    ValueTypes::register_nullable_enum::<CategorySortKey>();
+    ValueTypes::register_nullable_enum::<DateTimeIntervalType>();
+    ValueTypes::register_nullable_enum::<GridLines>();
+    ValueTypes::register_nullable_enum::<MarkerShape>();
+    ValueTypes::register_nullable_enum::<SortOrder>();
+    ValueTypes::register_nullable_enum::<StrokeDashStyle>();
     ValueTypes::register_reference::<DataLabelOverride>();
     ValueTypes::register_reference::<DataMarkerOverride>();
 }
