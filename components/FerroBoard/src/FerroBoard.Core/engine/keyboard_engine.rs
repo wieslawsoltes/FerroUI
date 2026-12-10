@@ -607,13 +607,7 @@ impl KeyboardEngine {
         let user = self
             .language_models
             .get_user_dictionary_nullable(self.active_subtype().language_tag().as_ref())?;
-        let mut words = Vec::new();
-        for word in dictionary.words() {
-            let f = dictionary
-                .get_frequency(&word)
-                .map_err(|e| EngineError::Language(Arc::new(LanguageModelError::Dictionary(e))))?;
-            words.push((word, f));
-        }
+        let mut words = dictionary.word_frequencies();
         for (word, count) in user.words_in_learning_order().iter() {
             if *count >= user.learn_threshold() {
                 words.push((word.clone(), 128));
