@@ -240,6 +240,22 @@ In the browser nearly every native feature needs a real DOM element and, often, 
 1. #1870 Browser element bridge: positioned DOM elements for native features within the user gesture
 1. #1871 EditContext for text input in Chromium browsers
 
+The bridge (#1870) is `BrowserElementBridge` of the browser crate (`browser_element_bridge.rs`,
+`webapp/modules/ferroui/elementBridge.ts`). A feature asks for the bridge of the view of a control
+(`BrowserElementBridge::for_visual`), takes an element for the control (`acquire` with
+`BrowserElementOptions`: an `input` of a type, a `select` with options or a `button`, attributes and a
+value) and makes requests on it (`BrowserElement::request` with `BrowserElementAction::ShowPicker`,
+`Click`, `Focus` or `Arm`). The element lies in an overlay layer above the canvas, transparent, over the
+rectangle of its control in CSS pixels; it takes pointer events only while a request is armed and is
+named after the automation peer of the control. A request made while the framework dispatches a
+pointer or key event runs in that event, so the transient activation is still valid; without one the
+element is armed and the browser runs the element's own action on the next press. The handler of a
+request gets `Input`, `Changed` and `Pressed` on the UI thread and ends with one `Completed`
+(`Committed`, `Cancelled`, `Dismissed`, `Superseded` or `Released`); an element is released with its
+lease, when its control is detached and when the view is disposed. Features that need only the
+activation (`navigator.share`, a clipboard write) ask `has_user_activation` and make their call in the
+same dispatch. Nothing of the bridge exists before a feature asks for it.
+
 ## 4. Checks
 
 Core contracts are tested with fake platform implementations in the existing test jobs. Each
