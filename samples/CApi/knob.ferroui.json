@@ -1,4 +1,4 @@
 {
   "classes": ["Window", "StackPanel"],
-  "abi": ["controls"]
+  "abi": ["animations", "controls"]
 }
