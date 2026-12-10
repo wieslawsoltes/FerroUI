@@ -10,6 +10,8 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "alerts")]
+use crate::mac_os_platform_dialog::MacPlatformDialogs;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -167,6 +169,10 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The alerts of text-only dialogs as sheets (#1864), made when a dialog first asks; the
+    /// `alerts` feature.
+    #[cfg(feature = "alerts")]
+    dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +214,8 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "alerts")]
+            dialogs: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -790,6 +798,14 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        // The alerts with the `alerts` feature only: this arm names them, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
+            return Some(Rc::new(dialogs));
+        }
+
         // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
         // with the `passkeys` feature only: this arm names the passkeys, so an application built
         // without the feature links none of it.
@@ -802,6 +818,19 @@ impl TopLevelImpl {
         }
 
         None
+    }
+
+    /// The alerts of the text-only dialogs of the top-level (#1864); `None` once it is disposed
+    /// or for a native library without them.
+    #[cfg(feature = "alerts")]
+    fn dialogs(&self) -> Option<Rc<MacPlatformDialogs>> {
+        if let Some(dialogs) = self.dialogs.borrow().clone() {
+            return Some(dialogs);
+        }
+        let native = self.native()?.cast::<IFrnAlerts>().ok()?;
+        let dialogs = MacPlatformDialogs::for_native(native);
+        *self.dialogs.borrow_mut() = Some(dialogs.clone());
+        Some(dialogs)
     }
 
     /// The screens service, as the top-level feature.
@@ -833,6 +862,16 @@ impl TopLevelImpl {
         let native_control_host = self.native_control_host.borrow_mut().take();
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
+        }
+
+        // The alerts hold the native top-level; an open alert closes without a choice.
+        #[cfg(feature = "alerts")]
+        {
+            use ferroui_controls::platform::IPlatformDialogImpl as _;
+            let dialogs = self.dialogs.borrow_mut().take();
+            if let Some(dialogs) = dialogs {
+                dialogs.dismiss();
+            }
         }
     }
 

@@ -22,13 +22,17 @@ default = ["skia"]
 skia = ["ferroui-ios/skia", "dep:ferroui-skia", "ferroui-skia/media3d"]
 quartz-metal = ["ferroui-ios/quartz-metal", "dep:ferroui-quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-ios/quartz-runtime-shaders"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
 
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-# The password AutoFill (`autofill`) and the passkeys (`passkeys`), which the platform has by
-# default; the workspace turns default features off.
-ferroui-ios = { workspace = true, default-features = false, features = ["autofill", "passkeys"] }
+# The alerts of the platform (`alerts`), the password AutoFill (`autofill`) and the passkeys
+# (`passkeys`), which the platform has by default; the workspace turns default features off.
+ferroui-ios = { workspace = true, default-features = false, features = ["alerts", "autofill", "passkeys"] }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
 control-catalog = { path = "../ControlCatalog" }
 # Named only to turn on its 3D scenes (feature `skia`); the backend itself comes with `ferroui-ios/skia`.
