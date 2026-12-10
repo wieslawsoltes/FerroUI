@@ -7,21 +7,24 @@
 //! of the tests is a static type registered in the type table (the reference finds it among the
 //! loaded types). The rendered frames the reference saves are not taken.
 
-use crate::tests::support::{as_bool, boxed, click, find, load, panics, start_app, text, window_with};
+use crate::tests::support::{
+    as_bool, boxed, click, find, load, panics, start_app, text, window_with,
+};
 use crate::{ChangePropertyAction, ReversibleActionExecution};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{Selectors, Setter, Style};
 use ferroui_base::{
-    ferro_class, ferro_markup_type, ferro_properties, instantiate, AttachedProperty, BoxedValue, DirectProperty,
-    FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Ref, StaticType, StyledElementImpl,
-    StyledProperty, TypeInfo,
+    ferro_class, ferro_markup_type, ferro_properties, instantiate, AttachedProperty, BoxedValue,
+    DirectProperty, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Ref,
+    StaticType, StyledElementImpl, StyledProperty, TypeInfo,
 };
 use ferroui_controls::{Border, Button, Control, Grid, TextBlock, TextBox, Window};
 use ferroui_xaml_interactivity::helpers::ReversiblePropertyChange;
-use ferroui_xaml_interactivity::{ActionCollection, IReversibleAction, StyledElementAction, StyledElementActionImpl};
+use ferroui_xaml_interactivity::{
+    ActionCollection, IReversibleAction, StyledElementAction, StyledElementActionImpl,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -48,7 +51,11 @@ ferro_class!(ThrowingReversibleAction: StyledElementAction);
 ferroui_base::ferro_impl_classes!(ThrowingReversibleAction: FerroObjectImpl, StyledElementImpl);
 
 impl StyledElementActionImpl for ThrowingReversibleAction {
-    fn execute(_this: &Self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
+    fn execute(
+        _this: &Self,
+        _sender: Option<&BoxedValue>,
+        _parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
         panic!("Apply failed.");
     }
 }
@@ -59,22 +66,36 @@ impl ThrowingReversibleAction {
     }
 
     fn new() -> Ref<Self> {
-        instantiate(Self { base: StyledElementAction::construct() })
+        instantiate(Self {
+            base: StyledElementAction::construct(),
+        })
     }
 }
 
 impl ferroui_xaml_interactivity::IAction for ThrowingReversibleAction {
-    fn execute(&self, sender: Option<&BoxedValue>, parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
+    fn execute(
+        &self,
+        sender: Option<&BoxedValue>,
+        parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
         StyledElementAction::execute(self, sender, parameter)
     }
 }
 
 impl IReversibleAction for ThrowingReversibleAction {
-    fn execute_reversibly(&self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
+    fn execute_reversibly(
+        &self,
+        _sender: Option<&BoxedValue>,
+        _parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
         panic!("Apply failed.");
     }
 
-    fn revert(&self, _sender: Option<&BoxedValue>, _parameter: Option<&BoxedValue>) -> Option<BoxedValue> {
+    fn revert(
+        &self,
+        _sender: Option<&BoxedValue>,
+        _parameter: Option<&BoxedValue>,
+    ) -> Option<BoxedValue> {
         Some(Rc::new(true))
     }
 }
@@ -92,7 +113,9 @@ impl PartialEq for WriteOnlyTarget {
 
 impl WriteOnlyTarget {
     fn new() -> Rc<Self> {
-        Rc::new(Self { written_value: RefCell::new(None) })
+        Rc::new(Self {
+            written_value: RefCell::new(None),
+        })
     }
 
     fn set_value(&self, value: Option<String>) {
@@ -127,7 +150,9 @@ impl PartialEq for ReadWriteTarget {
 
 impl ReadWriteTarget {
     fn new(value: &str) -> Rc<Self> {
-        Rc::new(Self { value: RefCell::new(Some(value.to_string())) })
+        Rc::new(Self {
+            value: RefCell::new(Some(value.to_string())),
+        })
     }
 
     fn value(&self) -> Option<String> {
@@ -175,7 +200,10 @@ ferro_properties! {
 
 impl DirectPropertyTarget {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: FerroObject::construct(), value: RefCell::new(None) })
+        instantiate(Self {
+            base: FerroObject::construct(),
+            value: RefCell::new(None),
+        })
     }
 
     fn value(&self) -> Option<String> {
@@ -206,7 +234,9 @@ ferro_properties! {
 
 impl StyledPropertySource {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: FerroObject::construct() })
+        instantiate(Self {
+            base: FerroObject::construct(),
+        })
     }
 
     fn set_source_value(&self, value: Option<String>) {
@@ -219,7 +249,10 @@ fn register_test_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         TypeInfo::register_all(&[<AttachedPropertyOwner as StaticType>::TYPE]);
-        MarkupType::register_all(&[<WriteOnlyTarget as MarkupTyped>::MARKUP, <ReadWriteTarget as MarkupTyped>::MARKUP]);
+        MarkupType::register_all(&[
+            <WriteOnlyTarget as MarkupTyped>::MARKUP,
+            <ReadWriteTarget as MarkupTyped>::MARKUP,
+        ]);
     });
 }
 
@@ -239,7 +272,10 @@ fn execute_reversibly(action: &ChangePropertyAction, sender: Option<&BoxedValue>
 fn create_text_style(class_name: &str, value: &str) -> Ref<Style> {
     Style::with_setters(
         Selectors::of_type::<TextBlock>().class(class_name),
-        [Setter::new(TextBlock::text_property(), Some(value.to_string()))],
+        [Setter::new(
+            TextBlock::text_property(),
+            Some(value.to_string()),
+        )],
     )
 }
 
@@ -247,21 +283,30 @@ fn create_text_style(class_name: &str, value: &str) -> Ref<Style> {
 #[test]
 fn change_property_action_001() {
     let _app = start_app();
-    let window = load::<Window>("ChangePropertyAction001.xaml", include_str!("ChangePropertyAction001.xaml"));
+    let window = load::<Window>(
+        "ChangePropertyAction001.xaml",
+        include_str!("ChangePropertyAction001.xaml"),
+    );
 
     window.show();
 
     // Click
     click(&find::<Button>(&window, "TargetButton"));
 
-    assert_eq!(Some("Updated Text".to_string()), find::<TextBox>(&window, "TargetTextBox").text());
+    assert_eq!(
+        Some("Updated Text".to_string()),
+        find::<TextBox>(&window, "TargetTextBox").text()
+    );
 }
 
 /// Attached property.
 #[test]
 fn change_property_action_002() {
     let _app = start_app();
-    let window = load::<Window>("ChangePropertyAction002.xaml", include_str!("ChangePropertyAction002.xaml"));
+    let window = load::<Window>(
+        "ChangePropertyAction002.xaml",
+        include_str!("ChangePropertyAction002.xaml"),
+    );
 
     window.show();
 
@@ -294,7 +339,10 @@ fn change_property_action_finds_attached_property_registered_for_target_type() {
     let result = action.execute(Some(&boxed(&target)), None);
 
     assert!(as_bool(result));
-    assert_eq!(42, target.get_value(AttachedPropertyOwner::value_property()));
+    assert_eq!(
+        42,
+        target.get_value(AttachedPropertyOwner::value_property())
+    );
 }
 
 #[test]
@@ -308,7 +356,10 @@ fn change_property_action_does_not_match_inherited_property_from_wrong_owner() {
     let result = action.execute(Some(&boxed(&target)), None);
 
     assert!(!as_bool(result));
-    assert!(ValueTypes::identity_equals(Some(&original_data_context), target.data_context().as_ref()));
+    assert!(ValueTypes::identity_equals(
+        Some(&original_data_context),
+        target.data_context().as_ref()
+    ));
 }
 
 #[test]
@@ -316,12 +367,16 @@ fn change_property_action_matches_inherited_property_from_requested_owner() {
     let _app = start_app();
     let updated_data_context = boxed(&FerroObject::new());
     let target = Border::new();
-    let action = change_property_action("(StyledElement.DataContext)", updated_data_context.clone());
+    let action =
+        change_property_action("(StyledElement.DataContext)", updated_data_context.clone());
 
     let result = action.execute(Some(&boxed(&target)), None);
 
     assert!(as_bool(result));
-    assert!(ValueTypes::identity_equals(Some(&updated_data_context), target.data_context().as_ref()));
+    assert!(ValueTypes::identity_equals(
+        Some(&updated_data_context),
+        target.data_context().as_ref()
+    ));
 }
 
 #[test]
@@ -492,9 +547,13 @@ fn revert_coordinates_reflection_and_typed_property_actions() {
     let target = TextBlock::new();
     target.set_text(Some("Original"));
     let reflection_action = change_property_action("Text", text("Reflection"));
-    let typed_change: ReversiblePropertyChange<Ref<TextBlock>, Option<String>> = ReversiblePropertyChange::new("Text");
+    let typed_change: ReversiblePropertyChange<Ref<TextBlock>, Option<String>> =
+        ReversiblePropertyChange::new("Text");
 
-    assert!(execute_reversibly(&reflection_action, Some(&boxed(&target))));
+    assert!(execute_reversibly(
+        &reflection_action,
+        Some(&boxed(&target))
+    ));
     assert!(typed_change.apply(
         &target,
         Some("Typed".to_string()),
@@ -503,9 +562,12 @@ fn revert_coordinates_reflection_and_typed_property_actions() {
     ));
     assert_eq!(Some("Typed".to_string()), target.text());
 
-    assert!(as_bool(reflection_action.revert(Some(&boxed(&target)), None)));
+    assert!(as_bool(
+        reflection_action.revert(Some(&boxed(&target)), None)
+    ));
     assert_eq!(Some("Typed".to_string()), target.text());
-    assert!(typed_change.revert(|item: &Ref<TextBlock>, value: Option<String>| item.set_text(value.as_deref())));
+    assert!(typed_change
+        .revert(|item: &Ref<TextBlock>, value: Option<String>| item.set_text(value.as_deref())));
     assert_eq!(Some("Original".to_string()), target.text());
 }
 

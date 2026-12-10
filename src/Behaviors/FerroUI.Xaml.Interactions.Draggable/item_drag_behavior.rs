@@ -2,18 +2,18 @@
 
 use crate::routed_handlers::RoutedHandlers;
 use ferroui_base::collections::FerroList;
-use ferroui_base::controls::IPseudoClasses;
 use ferroui_base::input::{
-    InputElement, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs,
-    PointerReleasedEventArgs,
+    InputElement, MouseButton, PointerCaptureLostEventArgs, PointerEventArgs,
+    PointerPressedEventArgs, PointerReleasedEventArgs,
 };
 use ferroui_base::interactivity::{Interactive, RoutingStrategies};
 use ferroui_base::layout::Orientation;
 use ferroui_base::media::transformation::TransformOperationsBuilder;
 use ferroui_base::media::ITransform;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObject, FerroObjectImpl,
-    FerroProperty, Point, Rect, Ref, StaticType, StyledElementImpl, StyledProperty, Visual,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObject,
+    FerroObjectImpl, FerroProperty, Point, Rect, Ref, StaticType, StyledElementImpl,
+    StyledProperty, Visual,
 };
 use ferroui_controls::primitives::SelectingItemsControl;
 use ferroui_controls::{Control, ItemsControl, ItemsSource};
@@ -43,7 +43,9 @@ pub struct ItemDragBehavior {
 }
 
 ferro_class!(ItemDragBehavior: StyledElementBehaviorOfT);
-ferro_class_info!(ItemDragBehavior { new: ItemDragBehavior::new });
+ferro_class_info!(ItemDragBehavior {
+    new: ItemDragBehavior::new
+});
 ferroui_base::ferro_impl_classes!(ItemDragBehavior: FerroObjectImpl, StyledElementImpl);
 
 ferro_properties! {
@@ -153,7 +155,12 @@ fn start_and_length(orientation: Orientation, bounds: Rect) -> (f64, f64) {
 /// Not from the reference: the hit test of `PointerMoved`, which tells how the container whose
 /// bounds are `target_bounds` moves while the dragged container (`dragged_bounds`) is translated by
 /// `delta` along `orientation`.
-pub(crate) fn target_shift(orientation: Orientation, dragged_bounds: Rect, delta: f64, target_bounds: Rect) -> TargetShift {
+pub(crate) fn target_shift(
+    orientation: Orientation,
+    dragged_bounds: Rect,
+    delta: f64,
+    target_bounds: Rect,
+) -> TargetShift {
     let (dragged_start, dragged_length) = start_and_length(orientation, dragged_bounds);
     let dragged_delta_start = dragged_start + delta;
     let dragged_delta_end = dragged_start + delta + dragged_length;
@@ -216,7 +223,11 @@ pub(crate) fn exceeds_drag_threshold(
 /// source of the framework is read only, so the port moves it in the lists whose type it knows: a
 /// `FerroList` or an `ObservableCollection` of untyped values, texts, numbers, booleans, characters
 /// or objects. Returns whether the source is one of them.
-pub(crate) fn move_in_items_source(items_source: &ItemsSource, dragged_index: usize, target_index: usize) -> bool {
+pub(crate) fn move_in_items_source(
+    items_source: &ItemsSource,
+    dragged_index: usize,
+    target_index: usize,
+) -> bool {
     macro_rules! move_in {
         ($($item:ty),* $(,)?) => {$(
             if let Some(list) = items_source.downcast_ref::<FerroList<$item>>() {
@@ -313,7 +324,8 @@ impl ItemDragBehavior {
             .associated_object_as::<Control>()
             .and_then(|associated_object| associated_object.parent())
             .and_then(|parent| parent.cast::<ItemsControl>());
-        let Some(items_control) = items_control.filter(|_| properties.is_left_button_pressed && self.is_enabled())
+        let Some(items_control) =
+            items_control.filter(|_| properties.is_left_button_pressed && self.is_enabled())
         else {
             return;
         };
@@ -418,7 +430,12 @@ impl ItemDragBehavior {
         }
     }
 
-    fn move_dragged_item(&self, items_control: Option<&Ref<ItemsControl>>, dragged_index: i32, target_index: i32) {
+    fn move_dragged_item(
+        &self,
+        items_control: Option<&Ref<ItemsControl>>,
+        dragged_index: i32,
+        target_index: i32,
+    ) {
         let Some(items_control) = items_control else {
             return;
         };
@@ -426,13 +443,17 @@ impl ItemDragBehavior {
 
         if let Some(items_source) = items_control.items_source() {
             if move_in_items_source(&items_source, dragged, target) {
-                if let Some(selecting_items_control) = items_control.cast::<SelectingItemsControl>() {
+                if let Some(selecting_items_control) = items_control.cast::<SelectingItemsControl>()
+                {
                     selecting_items_control.set_selected_index(target_index);
                 }
             }
         } else {
             let item_collection = items_control.items();
-            if !item_collection.is_read_only() && dragged < item_collection.count() && target < item_collection.count() {
+            if !item_collection.is_read_only()
+                && dragged < item_collection.count()
+                && target < item_collection.count()
+            {
                 let dragged_item = item_collection.get_at(dragged);
                 item_collection.remove_at(dragged);
                 item_collection.insert(target, dragged_item);
@@ -443,11 +464,15 @@ impl ItemDragBehavior {
                     // attached to another container; the port attaches it only when it is free
                     // or already attached to that container (where the attach does nothing).
                     let associated_object = self.associated_object();
-                    if associated_object.as_ref().is_none_or(|associated_object| associated_object.ptr_eq(&control)) {
+                    if associated_object
+                        .as_ref()
+                        .is_none_or(|associated_object| associated_object.ptr_eq(&control))
+                    {
                         self.attach(control);
                     }
                 }
-                if let Some(selecting_items_control) = items_control.cast::<SelectingItemsControl>() {
+                if let Some(selecting_items_control) = items_control.cast::<SelectingItemsControl>()
+                {
                     selecting_items_control.set_selected_index(target_index);
                 }
             }
@@ -462,7 +487,8 @@ impl ItemDragBehavior {
 
         let items_control = self.items_control.borrow().clone();
         let dragged_container = self.dragged_container.borrow().clone();
-        let (Some(items_control), Some(dragged_container)) = (items_control, dragged_container) else {
+        let (Some(items_control), Some(dragged_container)) = (items_control, dragged_container)
+        else {
             return;
         };
         if dragged_container.render_transform().is_none() || !self.enable_drag.get() {
@@ -493,11 +519,14 @@ impl ItemDragBehavior {
         }
 
         match orientation {
-            Orientation::Horizontal => Self::set_translate_transform(&dragged_container, delta, 0.0),
+            Orientation::Horizontal => {
+                Self::set_translate_transform(&dragged_container, delta, 0.0)
+            }
             Orientation::Vertical => Self::set_translate_transform(&dragged_container, 0.0, delta),
         }
 
-        self.dragged_index.set(items_control.index_from_container(&dragged_container));
+        self.dragged_index
+            .set(items_control.index_from_container(&dragged_container));
         self.target_index.set(-1);
 
         let dragged_bounds = dragged_container.bounds();
@@ -506,7 +535,9 @@ impl ItemDragBehavior {
             let Some(target_container) = items_control.container_from_index(i as i32) else {
                 continue;
             };
-            if target_container.render_transform().is_none() || target_container.ptr_eq(&dragged_container) {
+            if target_container.render_transform().is_none()
+                || target_container.ptr_eq(&dragged_container)
+            {
                 continue;
             }
 
@@ -527,10 +558,16 @@ impl ItemDragBehavior {
                 (TargetShift::Forward, Orientation::Vertical) => {
                     Self::set_translate_transform(&target_container, 0.0, dragged_bounds.height)
                 }
-                (TargetShift::None, _) => Self::set_translate_transform(&target_container, 0.0, 0.0),
+                (TargetShift::None, _) => {
+                    Self::set_translate_transform(&target_container, 0.0, 0.0)
+                }
             }
 
-            self.target_index.set(next_target_index(self.target_index.get(), target_index, shift));
+            self.target_index.set(next_target_index(
+                self.target_index.get(),
+                target_index,
+                shift,
+            ));
         }
     }
 

@@ -3,14 +3,14 @@
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::reactive::{ObservableError, ObservableExt, Subscription};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, ElementRef, FerroObjectExtensions, FerroObjectImpl,
-    FerroProperty, Nullable, Ref, StaticType, StyledProperty, Vector,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, ElementRef,
+    FerroObjectExtensions, FerroObjectImpl, FerroProperty, Nullable, Ref, StaticType,
+    StyledProperty, Vector,
 };
 use ferroui_controls::{Control, ScrollViewer};
 use ferroui_xaml_behaviors_animations::ParallaxAnimation;
 use ferroui_xaml_interactivity::{BehaviorImpl, BehaviorImplExt, BehaviorOfT};
 use std::cell::RefCell;
-use std::rc::Rc;
 
 /// A behavior that moves the associated element at a different speed than the scrolling
 /// container, creating a parallax effect.
@@ -125,7 +125,10 @@ impl ParallaxBehavior {
     }
 
     pub fn set_source_scroll_viewer(&self, value: impl Into<Nullable<ScrollViewer>>) {
-        self.set_value(Self::source_scroll_viewer_property(), ElementRef::from_nullable(value.into().0))
+        self.set_value(
+            Self::source_scroll_viewer_property(),
+            ElementRef::from_nullable(value.into().0),
+        )
     }
 
     /// Gets or sets the parallax ratio.
@@ -151,7 +154,8 @@ impl ParallaxBehavior {
     pub fn on_next(&self, value: Vector) {
         if self.animation.borrow().is_none() {
             let associated_object = self.associated_object_as::<Control>();
-            *self.animation.borrow_mut() = ParallaxAnimation::try_create(associated_object.as_deref());
+            *self.animation.borrow_mut() =
+                ParallaxAnimation::try_create(associated_object.as_deref());
         }
         if let Some(animation) = &*self.animation.borrow() {
             animation.apply(value, self.parallax_ratio());
