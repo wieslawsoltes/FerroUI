@@ -45,6 +45,67 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end.
+#define FERRO_BUFFER_LAYOUT 1
+
+// A pixel format the ABI does not name (the buffer is still mapped; its stride and length hold).
+#define FERRO_PIXEL_UNKNOWN 0
+
+// 32 bits a pixel: blue, green, red, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_BGRA8888 1
+
+// 32 bits a pixel: red, green, blue, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_RGBA8888 2
+
+// 16 bits a pixel: 5 bits of red, 6 of green, 5 of blue (little-endian).
+#define FERRO_PIXEL_RGB565 3
+
+// 8 bits a pixel: a grey level.
+#define FERRO_PIXEL_GRAY8 4
+
+// The colour components are premultiplied by the alpha.
+#define FERRO_ALPHA_PREMUL 0
+
+// The colour components are not premultiplied.
+#define FERRO_ALPHA_UNPREMUL 1
+
+// Every pixel is opaque; the alpha is ignored.
+#define FERRO_ALPHA_OPAQUE 2
+
+// [`ferro_buffer_lock`]: the memory is read.
+#define FERRO_BUFFER_READ 1
+
+// [`ferro_buffer_lock`]: the memory is written; the release raises the generation and invalidates
+// what shows the content.
+#define FERRO_BUFFER_WRITE 2
+
+// [`ferro_buffer_lock`]: the memory is read and written.
+#define FERRO_BUFFER_READ_WRITE 3
+
+// [`ferro_buffer_field`]: the address of the first row, as an integer.
+#define FERRO_BUFFER_FIELD_DATA 1
+
+// [`ferro_buffer_field`]: the bytes from one row to the next.
+#define FERRO_BUFFER_FIELD_STRIDE 2
+
+// [`ferro_buffer_field`]: the width in pixels.
+#define FERRO_BUFFER_FIELD_WIDTH 3
+
+// [`ferro_buffer_field`]: the height in pixels.
+#define FERRO_BUFFER_FIELD_HEIGHT 4
+
+// [`ferro_buffer_field`]: the pixel format (`FERRO_PIXEL_*`).
+#define FERRO_BUFFER_FIELD_FORMAT 5
+
+// [`ferro_buffer_field`]: the alpha format (`FERRO_ALPHA_*`).
+#define FERRO_BUFFER_FIELD_ALPHA 6
+
+// [`ferro_buffer_field`]: the length of the memory in bytes.
+#define FERRO_BUFFER_FIELD_LENGTH 7
+
+// [`ferro_buffer_field`]: the generation of the content when it was locked.
+#define FERRO_BUFFER_FIELD_GENERATION 8
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -87,6 +148,24 @@
 // A registered property is attached: it can be set on any control (`Owner.Name`).
 #define FERRO_PROPERTY_ATTACHED 16
 
+// [`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing).
+#define FERRO_BITMAP_WRITEABLE 1
+
+// [`ferro_draw_image`]: the interpolation of the element that renders (its render options).
+#define FERRO_INTERPOLATION_DEFAULT 0
+
+// [`ferro_draw_image`]: no interpolation (the nearest pixel).
+#define FERRO_INTERPOLATION_NONE 1
+
+// [`ferro_draw_image`]: a fast interpolation.
+#define FERRO_INTERPOLATION_LOW 2
+
+// [`ferro_draw_image`]: a balanced interpolation.
+#define FERRO_INTERPOLATION_MEDIUM 3
+
+// [`ferro_draw_image`]: the best interpolation.
+#define FERRO_INTERPOLATION_HIGH 4
+
 // A free slot.
 #define FERRO_SIGNAL_FREE 0
 
@@ -123,6 +202,31 @@ typedef int64_t (*FerroStartFn)(int64_t token);
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
+
+// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
+// up to the stride is padding.
+typedef struct {
+    // [`FERRO_BUFFER_LAYOUT`].
+    uint32_t layout;
+    // The pixel format (`FERRO_PIXEL_*`).
+    int32_t format;
+    // The alpha format (`FERRO_ALPHA_*`).
+    int32_t alpha;
+    // The width in pixels.
+    int32_t width;
+    // The height in pixels.
+    int32_t height;
+    // The bytes from the start of one row to the start of the next.
+    int32_t stride;
+    // The first byte of the first row.
+    uint8_t *data;
+    // The length of the memory in bytes: `stride * height`.
+    int64_t length;
+    // The generation of the content: raised by every release of a lock that wrote, starting at
+    // `1`. A reader that kept the generation of what it read knows whether anything changed.
+    uint64_t generation;
+} FerroBuffer;
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -1864,6 +1968,58 @@ int64_t ferro_type_xaml_light(void);
 // Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
 int64_t ferro_type_xaml_ui_command(void);
 
+// Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or
+// [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When
+// `buffer` is not `NULL`, the memory is described there (a language that cannot read a structure
+// passes `NULL` and asks [`ferro_buffer_field`]).
+//
+// The memory stays mapped and valid until [`ferro_buffer_release`]: the language reads and
+// writes it in place, from any thread, as long as it is done before the release. An object has
+// one lock at a time ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted
+// reference to it. A bitmap that is not writeable is locked for reading only
+// ([`FERRO_NOT_SUPPORTED`] for a write). UI thread only.
+int64_t ferro_buffer_lock(FerroHandle object, int32_t access, FerroBuffer *buffer);
+
+// One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read a
+// [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that was
+// released or a field that does not exist. UI thread only.
+int64_t ferro_buffer_field(int64_t lock, int32_t field);
+
+// Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer
+// valid), and after a lock that could write the generation is raised and what shows the content
+// is invalidated, so the next frame draws the new pixels. The token is not valid afterwards
+// ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with
+// [`ferro_post`](crate::ferro_post).
+FerroStatus ferro_buffer_release(int64_t lock);
+
+// The generation of the content of `object`, without a lock: raised by every release of a lock
+// that wrote, starting at `1` (a negative status for an object without memory). A reader that
+// kept the generation of what it read knows whether anything changed. UI thread only.
+int64_t ferro_buffer_generation(FerroHandle object);
+
+// Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
+// `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a
+// release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_read(FerroHandle object,
+                              int32_t x,
+                              int32_t y,
+                              int32_t width,
+                              int32_t height,
+                              uint8_t *pixels,
+                              int32_t stride);
+
+// Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
+// rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
+// wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
+// that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_write(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               const uint8_t *pixels,
+                               int32_t stride);
+
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
 // stays valid until the next failure on the thread. Any thread.
@@ -2292,6 +2448,60 @@ int64_t ferro_property_id(const char *name, int64_t length);
 // name, checked when it is first used with a class. Any thread.
 int64_t ferro_event_id(const char *name,
                        int64_t length);
+
+// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
+// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
+// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]
+// without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write its
+// pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without a
+// conversion. UI thread only.
+FerroHandle ferro_bitmap_create(int32_t width, int32_t height, int32_t format, int32_t alpha);
+
+// A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and
+// the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle
+// with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can
+// be locked for reading): the renderer keeps it as it draws it best. UI thread only.
+FerroHandle ferro_bitmap_from_pixels(int32_t width,
+                                     int32_t height,
+                                     int32_t format,
+                                     int32_t alpha,
+                                     const uint8_t *pixels,
+                                     int32_t stride);
+
+// A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the
+// renderer of the platform decodes): its handle with one reference counted, or `0` with
+// [`FERRO_INVALID_VALUE`] when the bytes do not decode. With [`FERRO_BITMAP_WRITEABLE`] in
+// `flags` the bitmap is writeable. UI thread only.
+FerroHandle ferro_bitmap_decode(const uint8_t *data, int64_t length, int32_t flags);
+
+// The width of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_width(FerroHandle bitmap);
+
+// The height of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_height(FerroHandle bitmap);
+
+// The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion: a
+// writeable bitmap of it is written in place and drawn with no copy on the way; another format is
+// converted when the lock is released. A negative status without a renderer. UI thread only.
+int64_t ferro_bitmap_native_format(void);
+
+// Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap,
+// or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the
+// interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not
+// positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the
+// retained scene; the instance that draws it is invalidated when its pixels change. UI thread
+// only, in a render callback.
+FerroStatus ferro_draw_image(int64_t context,
+                             FerroHandle image,
+                             double source_x,
+                             double source_y,
+                             double source_width,
+                             double source_height,
+                             double x,
+                             double y,
+                             double width,
+                             double height,
+                             int32_t interpolation);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
