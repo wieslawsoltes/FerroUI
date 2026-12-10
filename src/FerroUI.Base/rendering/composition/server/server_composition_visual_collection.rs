@@ -5,6 +5,8 @@ use crate::rendering::composition::generated::{
 use crate::platform::LtrbRect;
 use crate::rendering::composition::transport::BatchStreamReader;
 use std::any::{Any, TypeId};
+#[cfg(test)]
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -12,15 +14,41 @@ use std::time::Duration;
 /// From this many children a collection keeps a table of them.
 const TABLE_FROM: usize = 32;
 
+/// Number of children summarized per chunk in [`ChildrenTable`].
+const CHUNK_SHIFT: usize = 6;
+const CHUNK_SIZE: usize = 1 << CHUNK_SHIFT;
+
 /// The bounds in the table of a child that has none: they meet nothing.
 const NOWHERE: LtrbRect = LtrbRect::new(f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+
+#[inline]
+fn union_bounds(mut a: LtrbRect, b: LtrbRect) -> LtrbRect {
+    a.left = a.left.min(b.left);
+    a.top = a.top.min(b.top);
+    a.right = a.right.max(b.right);
+    a.bottom = a.bottom.max(b.bottom);
+    a
+}
+
+#[inline]
+fn intersects_any(bounds: LtrbRect, clips: &[LtrbRect], origin: LtrbRect) -> bool {
+    if origin.intersects(bounds) {
+        return true;
+    }
+    for clip in clips {
+        if clip.intersects(bounds) {
+            return true;
+        }
+    }
+    false
+}
 
 #[cfg(test)]
 crate::ferro_thread_local! {
     /// Whether no collection keeps a table: the walks visit every child, as upstream does.
-    static WITHOUT_TABLES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static WITHOUT_TABLES: Cell<bool> = const { Cell::new(false) };
     /// How many children the update pass and the render walk left out by a table.
-    static LEFT_OUT: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+    static LEFT_OUT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
 }
 
 /// Makes the collections that read their children from now on keep no table (or keep one again).
@@ -45,11 +73,43 @@ struct ChildrenTable {
     /// Where each child is in the space of the holder (its `transformed_sub_tree_bounds`); `NOWHERE`
     /// for a child without bounds.
     bounds: Vec<LtrbRect>,
+    /// Union of `bounds` for each 64-child chunk, letting `bounds_of_children` and
+    /// `next_child_in_rects` skip clean regions 64 children at a time from L1 cache.
+    chunk_bounds: Vec<LtrbRect>,
+    /// Whether the corresponding entry of `chunk_bounds` needs recomputation from `bounds`.
+    chunk_bounds_dirty: Vec<bool>,
+    /// Fast path flag: true when any entry in `chunk_bounds_dirty` is set.
+    any_chunk_bounds_dirty: bool,
     /// Whether the update pass has something to do in the child or below it.
     dirty: Vec<bool>,
+    /// Bitset mirroring `dirty` (64 children per `u64`) for O(N/64) dirty scans.
+    dirty_bits: Vec<u64>,
     /// Whether the table is that of the children. One that a child wrote to which is not where it
     /// says in the list is not, until the list is read again; neither is that of a few children.
     current: bool,
+}
+
+impl ChildrenTable {
+    fn ensure_chunk_bounds(&mut self) {
+        if !self.any_chunk_bounds_dirty {
+            return;
+        }
+        let len = self.bounds.len();
+        for (chunk, is_dirty) in self.chunk_bounds_dirty.iter_mut().enumerate() {
+            if !*is_dirty {
+                continue;
+            }
+            let start = chunk << CHUNK_SHIFT;
+            let end = (start + CHUNK_SIZE).min(len);
+            let mut all = NOWHERE;
+            for b in &self.bounds[start..end] {
+                all = union_bounds(all, *b);
+            }
+            self.chunk_bounds[chunk] = all;
+            *is_dirty = false;
+        }
+        self.any_chunk_bounds_dirty = false;
+    }
 }
 
 /// Server-side counterpart of the children collection of a visual.
@@ -88,7 +148,11 @@ impl ServerCompositionVisualCollection {
         let children = self.typed.borrow();
         let mut table = self.table.borrow_mut();
         table.bounds.clear();
+        table.chunk_bounds.clear();
+        table.chunk_bounds_dirty.clear();
+        table.any_chunk_bounds_dirty = false;
         table.dirty.clear();
+        table.dirty_bits.clear();
         #[cfg(test)]
         let keeps = !WITHOUT_TABLES.with(|without| without.get());
         #[cfg(not(test))]
@@ -96,15 +160,29 @@ impl ServerCompositionVisualCollection {
         table.current = keeps && children.len() >= TABLE_FROM;
         if !table.current {
             table.bounds.shrink_to_fit();
+            table.chunk_bounds.shrink_to_fit();
+            table.chunk_bounds_dirty.shrink_to_fit();
             table.dirty.shrink_to_fit();
+            table.dirty_bits.shrink_to_fit();
             return;
         }
+        let chunks = children.len().div_ceil(CHUNK_SIZE);
         table.bounds.reserve_exact(children.len());
+        table.chunk_bounds.resize(chunks, NOWHERE);
+        table.chunk_bounds_dirty.resize(chunks, false);
         table.dirty.reserve_exact(children.len());
+        table.dirty_bits.resize(chunks, 0);
         for (index, child) in children.iter().enumerate() {
             child.set_index_in_parent(index);
-            table.bounds.push(child.transformed_sub_tree_bounds().unwrap_or(NOWHERE));
-            table.dirty.push(child.update_pass_comes_here());
+            let b = child.transformed_sub_tree_bounds().unwrap_or(NOWHERE);
+            let d = child.update_pass_comes_here();
+            let chunk = index >> CHUNK_SHIFT;
+            table.bounds.push(b);
+            table.chunk_bounds[chunk] = union_bounds(table.chunk_bounds[chunk], b);
+            table.dirty.push(d);
+            if d {
+                table.dirty_bits[chunk] |= 1u64 << (index & (CHUNK_SIZE - 1));
+            }
         }
     }
 
@@ -125,7 +203,10 @@ impl ServerCompositionVisualCollection {
 
     /// The update pass has something to do in `child` or below it.
     pub(super) fn child_is_dirty(&self, child: &ServerCompositionVisual) {
-        self.with_row(child, |table, index| table.dirty[index] = true);
+        self.with_row(child, |table, index| {
+            table.dirty[index] = true;
+            table.dirty_bits[index >> CHUNK_SHIFT] |= 1u64 << (index & (CHUNK_SIZE - 1));
+        });
     }
 
     /// The update pass was at `child`: it has nothing left to do there, and `bounds` are those it
@@ -133,8 +214,15 @@ impl ServerCompositionVisualCollection {
     pub(super) fn child_is_updated(&self, child: &ServerCompositionVisual, bounds: Option<Option<LtrbRect>>) {
         self.with_row(child, |table, index| {
             table.dirty[index] = false;
+            table.dirty_bits[index >> CHUNK_SHIFT] &= !(1u64 << (index & (CHUNK_SIZE - 1)));
             if let Some(bounds) = bounds {
-                table.bounds[index] = bounds.unwrap_or(NOWHERE);
+                let next = bounds.unwrap_or(NOWHERE);
+                if table.bounds[index] != next {
+                    table.bounds[index] = next;
+                    let chunk = index >> CHUNK_SHIFT;
+                    table.chunk_bounds_dirty[chunk] = true;
+                    table.any_chunk_bounds_dirty = true;
+                }
             }
         });
     }
@@ -146,7 +234,27 @@ impl ServerCompositionVisualCollection {
         if !table.current {
             return from;
         }
-        let next = table.dirty[from..].iter().position(|dirty| *dirty).map_or(table.dirty.len(), |at| from + at);
+        let len = table.dirty.len();
+        if from >= len {
+            return len;
+        }
+        let mut chunk = from >> CHUNK_SHIFT;
+        let first_word = table.dirty_bits[chunk] & (!0u64 << (from & (CHUNK_SIZE - 1)));
+        let next = if first_word != 0 {
+            ((chunk << CHUNK_SHIFT) + first_word.trailing_zeros() as usize).min(len)
+        } else {
+            chunk += 1;
+            let mut found = len;
+            while chunk < table.dirty_bits.len() {
+                let word = table.dirty_bits[chunk];
+                if word != 0 {
+                    found = ((chunk << CHUNK_SHIFT) + word.trailing_zeros() as usize).min(len);
+                    break;
+                }
+                chunk += 1;
+            }
+            found
+        };
         debug_assert!(
             self.typed.borrow()[from..next].iter().all(|child| !child.update_pass_comes_here()),
             "a child the update pass has to come to is not marked in the table of the children"
@@ -160,22 +268,21 @@ impl ServerCompositionVisualCollection {
     /// child by child when it visits every one. `None` for a few children, which have no table and
     /// are all visited.
     pub(super) fn bounds_of_children(&self) -> Option<Option<LtrbRect>> {
-        let table = self.table.borrow();
+        let mut table = self.table.borrow_mut();
         if !table.current {
             // A table that ended while the pass was in the children (none does, as the tree is
             // sent) may have left children out: the visuals have what the table had.
+            drop(table);
             let children = self.typed.borrow();
             return (children.len() >= TABLE_FROM).then(|| {
                 children.iter().fold(None, |all, child| LtrbRect::full_union(all, child.transformed_sub_tree_bounds()))
             });
         }
-        // A child that is nowhere changes nothing.
+        table.ensure_chunk_bounds();
+        // A chunk that is nowhere changes nothing.
         let mut all = NOWHERE;
-        for bounds in &table.bounds {
-            all.left = all.left.min(bounds.left);
-            all.top = all.top.min(bounds.top);
-            all.right = all.right.max(bounds.right);
-            all.bottom = all.bottom.max(bounds.bottom);
+        for bounds in &table.chunk_bounds {
+            all = union_bounds(all, *bounds);
         }
         Some((all != NOWHERE).then_some(all))
     }
@@ -186,18 +293,51 @@ impl ServerCompositionVisualCollection {
         self.table.borrow().current
     }
 
-    /// The first child at or after `from` whose bounds meet `clip` or `origin` (both in the space
-    /// of the holder): `from` without a table, the number of children when there is none.
-    pub(super) fn next_child_in(&self, from: usize, clip: LtrbRect, origin: LtrbRect) -> usize {
+    /// The first child at or after `from` whose bounds meet any rectangle in `clips` or `origin`
+    /// (all in the space of the holder): `from` without a table, the number of children when there
+    /// is none.
+    pub(super) fn next_child_in_rects(&self, from: usize, clips: &[LtrbRect], origin: LtrbRect) -> usize {
+        if self.table.borrow().any_chunk_bounds_dirty {
+            self.table.borrow_mut().ensure_chunk_bounds();
+        }
         let table = self.table.borrow();
         if !table.current {
             return from;
         }
-        let meets = |bounds: &LtrbRect| clip.intersects(*bounds) || origin.intersects(*bounds);
-        let next = table.bounds[from..].iter().position(meets).map_or(table.bounds.len(), |at| from + at);
+        let len = table.bounds.len();
+        if from >= len {
+            return len;
+        }
+        let mut i = from;
+        let mut next = len;
+        while i < len {
+            let chunk = i >> CHUNK_SHIFT;
+            let chunk_end = ((chunk + 1) << CHUNK_SHIFT).min(len);
+            if !intersects_any(table.chunk_bounds[chunk], clips, origin) {
+                i = chunk_end;
+                continue;
+            }
+            for idx in i..chunk_end {
+                if intersects_any(table.bounds[idx], clips, origin) {
+                    next = idx;
+                    i = len;
+                    break;
+                }
+            }
+            if next == len {
+                i = chunk_end;
+            }
+        }
         #[cfg(test)]
         LEFT_OUT.with(|left_out| left_out.set((left_out.get().0, left_out.get().1 + next - from)));
         next
+    }
+
+    /// The first child at or after `from` whose bounds meet `clip` or `origin` (both in the space
+    /// of the holder): `from` without a table, the number of children when there is none.
+    #[allow(dead_code)]
+    pub(super) fn next_child_in(&self, from: usize, clip: LtrbRect, origin: LtrbRect) -> usize {
+        self.next_child_in_rects(from, &[clip], origin)
     }
 }
 

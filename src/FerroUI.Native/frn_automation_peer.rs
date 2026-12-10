@@ -1469,6 +1469,122 @@ mod tests {
         }
     }
 
+    /// A text attribute of a native element (a selector without arguments), `None` for nil.
+    #[cfg(target_os = "macos")]
+    fn native_text(element: *mut c_void, selector: &std::ffi::CStr) -> Option<String> {
+        // SAFETY: the element is alive in the caller's pool and answers the selector with an
+        // `NSString*` or nil, which is retained before it is read.
+        unsafe {
+            let send: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
+                std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            let text = send(element, sel_registerName(selector.as_ptr()));
+            objc2::rc::Retained::<objc2_foundation::NSString>::retain(text.cast())
+                .map(|text| text.to_string())
+        }
+    }
+
+    /// Clearing a live region (a status text with the live setting Polite or Assertive) changes
+    /// the name of its peer to an empty string, which native code receives without a buffer. The
+    /// element announced it with a nil text, and the dictionary literal of the announcement raised
+    /// NSInvalidArgumentException through the callback of the toolkit, which ended the process.
+    /// Now the element posts the live region change and announces only a text (patch `0022` of
+    /// `native/FerroUI.Native`).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn clearing_a_live_region_posts_the_change_without_an_announcement() {
+        use ferroui_controls::automation::AutomationLiveSetting;
+        let _scope = test_scope();
+        let _pool = NativePool::new();
+        let status = TextBlock::new();
+        status.set_text(Some("Saved"));
+        AutomationProperties::set_live_setting(&status, AutomationLiveSetting::Polite);
+        let bridge = native(&status);
+        let element = acquire_native_element(&bridge);
+        assert!(!element.is_null());
+        assert!(
+            bridge.get_node().is_some(),
+            "the element is the node of the peer"
+        );
+        assert_eq!(bridge.get_live_setting(), FrnLiveSetting::LiveSettingPolite);
+
+        // The text change reaches the element as AutomationPeer_Name, whose live setting makes
+        // it raise the live region change with the new, empty name.
+        status.set_text(Some(""));
+        let name = bridge.get_name().expect("a name");
+        assert_eq!(name.length(), Ok(0));
+        assert!(
+            name.pointer().unwrap().is_null(),
+            "an empty name has no buffer"
+        );
+        assert_eq!(
+            native_text(element, c"accessibilityValue"),
+            Some(String::new())
+        );
+
+        AutomationProperties::set_live_setting(&status, AutomationLiveSetting::Assertive);
+        status.set_text(Some("Saved again"));
+        status.set_text(Some(""));
+
+        // The method itself, as the node calls it.
+        // SAFETY: the element is alive in the pool and implements the selector, which takes no
+        // arguments and returns nothing.
+        unsafe {
+            let send: unsafe extern "C" fn(*mut c_void, *mut c_void) =
+                std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            send(
+                element,
+                sel_registerName(c"raiseLiveRegionChanged".as_ptr()),
+            );
+        }
+    }
+
+    /// The native string helpers give `@""` for an existing empty string and nil only for no
+    /// string: the title of an unnamed button is empty, and a released control, whose peer reports
+    /// no name at all, has none. An empty help text or placeholder stays nil, as for AppKit's own
+    /// views.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn native_strings_are_empty_for_an_empty_string_and_nil_for_none() {
+        let _scope = test_scope();
+        let _pool = NativePool::new();
+        let button = Button::new();
+        let owner = button.downgrade();
+        let bridge = native(&button);
+        let element = acquire_native_element(&bridge);
+        assert!(!element.is_null());
+
+        let name = bridge.get_name().expect("a name");
+        assert_eq!(name.length(), Ok(0));
+        assert!(
+            name.pointer().unwrap().is_null(),
+            "an empty name has no buffer"
+        );
+        assert_eq!(
+            native_text(element, c"accessibilityTitle"),
+            Some(String::new())
+        );
+        assert_eq!(native_text(element, c"accessibilityHelp"), None);
+        assert_eq!(native_text(element, c"accessibilityPlaceholderValue"), None);
+        assert!(bridge.get_automation_id().is_none());
+        assert_eq!(native_text(element, c"accessibilityIdentifier"), None);
+
+        AutomationProperties::set_name(&button, Some("OK"));
+        AutomationProperties::set_help_text(&button, Some("Confirms"));
+        assert_eq!(
+            native_text(element, c"accessibilityTitle").as_deref(),
+            Some("OK")
+        );
+        assert_eq!(
+            native_text(element, c"accessibilityHelp").as_deref(),
+            Some("Confirms")
+        );
+
+        drop(button);
+        assert!(owner.upgrade().is_none());
+        assert!(bridge.get_name().is_none());
+        assert_eq!(native_text(element, c"accessibilityTitle"), None);
+    }
+
     /// Native code finds the accessibility element of a peer through the
     /// node of its wrapper, so every wrapping of a peer must lead to it.
     #[test]
