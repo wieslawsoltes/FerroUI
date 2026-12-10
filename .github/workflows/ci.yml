@@ -271,8 +271,23 @@ jobs:
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       # Every built-in type is usable from the default XML namespace (ground rule 7 of
       # docs/porting/PORTING-GUIDE.md): what is still open is listed in scripts/conventions.
+      # The standard error of cargo is kept: cargo reports the warnings of the manifests
+      # (`cargo::redundant_homepage`, `cargo::unused_workspace_dependencies`) with any build, and the
+      # step after this one checks them (docs/ci.md, "Compiler warnings").
       - name: Built-in types are in the default XML namespace
-        run: cargo run --quiet --locked -p ferroui-build-scan --example xml_namespaces -- --check
+        run: |
+          status=0
+          cargo run --locked -p ferroui-build-scan --example xml_namespaces -- --check \
+            2> "$RUNNER_TEMP/cargo-stderr.txt" || status=$?
+          cat "$RUNNER_TEMP/cargo-stderr.txt" >&2
+          exit "$status"
+      - name: Warnings of the manifests
+        if: ${{ !cancelled() }}
+        run: python3 scripts/conventions/warnings_gate.py check --job ci-manifests --cargo-stderr "$RUNNER_TEMP/cargo-stderr.txt"
+      - name: The listed warnings can be read, and the tests of the warnings gate
+        run: |
+          python3 scripts/conventions/warnings_gate.py validate
+          python3 -m unittest discover -s scripts/conventions -p 'test_warnings_gate.py'
       - name: Package the published crates without building
         run: scripts/release/publish.sh --dry-run --no-verify
 
@@ -363,7 +378,8 @@ jobs:
   # VirtualizationDemo playground test counts what the font metrics of macOS let into view, the Skia
   # emoji test needs a color emoji font Skia finds (the runner's is not matched), and the hot reload
   # watcher test failed under the load of this job (file events of Linux): those three run in the
-  # macOS job.
+  # macOS job. Every target of the packages is built (`--all-targets`: the examples and the
+  # benchmarks too, which are not run), so that the warnings gate sees all of them.
   linux:
     name: Build and test (Linux, the workspace)
     needs: changes
@@ -385,6 +401,12 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-linux
       - name: System packages
         run: |
           sudo apt-get update
@@ -399,7 +421,7 @@ jobs:
           BENCHMARKS: ${{ github.event_name == 'pull_request' && '--exclude ferroui-benchmarks --exclude ferroui-treedatagrid-benchmarks' || '' }}
         run: |
           # shellcheck disable=SC2086
-          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --lib --tests \
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --all-targets \
             --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' --exclude ferroui-progpu --exclude ferroui-progpu-rust $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
@@ -465,6 +487,13 @@ jobs:
           export CARGO_TARGET_DIR="$PWD/target"
           source components/FerroBoard/scripts/env.sh
           python3 components/FerroBoard/scripts/check_component.py
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-linux
 
   # macOS: on a pull request only what runs on macOS alone: the native platform (AppKit,
   # ferroui-native), Metal, the desktop entry point, Skia with the fonts of the system (CoreText), and
@@ -488,6 +517,12 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-macos
       # The test binaries of the workspace no longer fit on the disk of the image: three full
       # runs of 2026-11-28 ended with "No space left on device" while linking. The image keeps
       # the Android SDK and several versions of Xcode that no step of this job uses; only the
@@ -561,6 +596,13 @@ jobs:
             exit 1
           fi
           "$bin" --nocapture --test-threads=1
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-macos
 
   # The Windows platform backend (docs/porting/win32-platform.md, section 10.3). This job is the
   # only place the backend runs: it is written and checked for the Windows target on other
@@ -625,6 +667,12 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-windows
       # Without the default feature `angle`: the backend with software rendering alone, which is
       # what builds where there is no libclang.
       - name: Build the backend and its example (without ANGLE)
@@ -1060,6 +1108,13 @@ jobs:
           name: winui-theme-gallery-windows
           path: target/winui-theme
           if-no-files-found: ignore
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-windows
 
   browser:
     name: Check (browser, wasm32-unknown-emscripten)
@@ -1081,6 +1136,12 @@ jobs:
       - uses: ./.github/actions/browser-toolchain
         with:
           cache-key: browser-check
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-browser
       - name: Script module (type check, lint, bundle, pixel and text input tests)
         run: |
           node scripts/browser/build-webapp.mjs build
@@ -1114,6 +1175,13 @@ jobs:
           name: control-catalog-browser-screenshot
           path: target/browser/screenshots
           if-no-files-found: ignore
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-browser
 
   # The Linux desktop platform on a real X server (docs/porting/x11-platform.md, section 13). The
   # crate is developed on a Mac, where it is compiled for Linux and its tests run without a server;
@@ -1145,6 +1213,12 @@ jobs:
           key: x11
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-x11
       # The X libraries are opened at run time (nothing links them); Skia links FreeType and
       # Fontconfig, and needs a font to answer for the default family.
       - name: System packages
@@ -1427,6 +1501,13 @@ jobs:
             xrandr --setmonitor FERRO-B 640/169x1024/271+640+0 none
             xrandr --listmonitors
             timeout 300 target/debug/examples/x11_window --smoke --expect-screens=2 --skip=clipboard'
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-x11
 
   # One check for the whole workflow: it fails when a job failed or was cancelled, and passes when
   # the jobs a pull request does not need were skipped. A branch protection rule can require it
@@ -1449,6 +1530,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The rows of docs/warnings that no job reported although their files were compiled: the
+      # warning is gone and the row should go too (docs/ci.md, "Compiler warnings"). Only a run of
+      # every build job can tell (a push to main, the nightly run, a run by hand); it never fails.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        continue-on-error: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: warnings-ci-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/warnings
+      - name: Listed warnings no job reported
+        continue-on-error: true
+        run: |
+          shopt -s nullglob
+          python3 scripts/conventions/warnings_gate.py stale \
+            --expect ci-linux,ci-macos,ci-windows,ci-browser,ci-x11 "$RUNNER_TEMP"/warnings/*.json
       - name: The results of the jobs
         env:
           RESULTS: ${{ toJSON(needs) }}

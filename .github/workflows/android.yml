@@ -82,6 +82,12 @@ jobs:
           key: android
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: android
       - name: Tests of the Android crate (the logic, on the host)
         run: cargo test --locked -p ferroui-android --no-fail-fast
       # The thread-local variables of the framework are slots of one table per thread on Android
@@ -148,3 +154,10 @@ jobs:
         run: |
           . scripts/android/env.sh
           cargo check --locked -p ferroui-themes-material --features android-dynamic-color --target aarch64-linux-android
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: android
