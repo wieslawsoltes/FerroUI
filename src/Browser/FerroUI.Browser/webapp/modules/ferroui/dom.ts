@@ -176,11 +176,16 @@ export class FerroDOM {
     }
 
     public static async setFullscreen(globalThis: Window, isFullscreen: boolean) {
-        if (isFullscreen) {
-            const doc = globalThis.document.documentElement;
-            await doc.requestFullscreen();
-        } else {
-            await globalThis.document.exitFullscreen();
+        try {
+            if (isFullscreen) {
+                const doc = globalThis.document.documentElement;
+                await doc.requestFullscreen?.();
+            } else if (globalThis.document.fullscreenElement != null) {
+                await globalThis.document.exitFullscreen?.();
+            }
+        } catch {
+            // Fullscreen transitions require a transient user gesture in browsers; ignore
+            // rejections when requested programmatically (e.g. via InsetsManager on startup).
         }
     }
 

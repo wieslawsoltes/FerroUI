@@ -295,7 +295,8 @@ choose them, on a scroll viewer, a page, a window or in an application style:
   is a `ScrollPhysics` (fling velocity, offset and step, end of the fling, the whole distance for
   the snap points, resistance past an edge, edge absorption, the return of an overscroll):
   - `StandardScrollPhysics`: FerroUI's inertia (15 % of the velocity kept each second, end under
-    5 pixels per second), frame for frame as before; past an edge, the rubber band of the
+    5 pixels per second), each frame the integral of the velocity between its ends as on main
+    (#2038); past an edge, the rubber band of the
     composition `InteractionTracker` (approaching 120 pixels) and a critically damped return.
   - `AndroidScrollPhysics`: the spline of `OverScroller` (`SPLINE_POSITION`, deceleration rate
     `ln 0.78 / ln 0.9`, inflexion 0.35, the physical coefficient at 160 dpi) with the friction of
