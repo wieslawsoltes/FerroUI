@@ -73,11 +73,17 @@ PDFium's build bundles C and C++ libraries (FreeType, libjpeg-turbo, zlib, ICU, 
 Abseil, PartitionAlloc) whose global symbols other libraries of the same binary define as well; Skia
 carries its own libjpeg-turbo, FreeType, zlib and ICU. The build script of `ferroui-pdfium-sys`
 therefore links a renamed copy of the library: every global symbol it defines, except PDFium's C
-API (`FPDF*`, `FORM_*`, `FSDK_*`), gets the prefix `ferroui_pdfium_` with `llvm-objcopy
---redefine-syms` (rustup's `rust-objcopy`, or `FERROUI_PDFIUM_OBJCOPY`), in its definitions and in
-the references between PDFium's own objects. The names come from the archive's symbol index, and
-the index of the copy is checked: a name left unrenamed is a build error. PDFium's code and the
-archives stay as built; on Windows, names that a linker directive of an object names keep theirs.
+API (`FPDF*`, `FORM_*`, `FSDK_*`), gets the prefix `ferroui_pdfium_`, in its definitions and in the
+references between PDFium's own objects. The names come from the symbol table of every object of
+the archive (and its index). ELF and Mach-O libraries are renamed with `llvm-objcopy
+--redefine-syms` (rustup's `rust-objcopy`, or `FERROUI_PDFIUM_OBJCOPY`); COFF libraries by the
+build script itself, which appends the new names to each object's string table and writes both
+linker members again, because llvm-objcopy drops the empty file-name record of the NASM objects
+of libjpeg-turbo's SIMD code and leaves their symbol tables unreadable. The copy is read back
+object by object: a global definition left unrenamed, a renamed name referenced but defined
+nowhere, or an unreadable object is a build error. PDFium's code and the archives stay as built;
+on Windows, names that a linker directive of an object names keep theirs, in definitions and
+references alike.
 
 The workflow runs only when started by hand (`workflow_dispatch`, optionally for a list of targets)
 or called by another workflow (`workflow_call`), never on a pull request. The browser target
