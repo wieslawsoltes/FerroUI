@@ -4,7 +4,7 @@ use crate::generated::builders::*;
 use crate::reactive::{batch, live_nodes, on_cleanup, signal, subscriber_count, Owner};
 use crate::{
     component, for_each, provide_context, rerender, rsx, use_context, use_effect, use_effect_with, use_hook, use_memo,
-    use_signal, Element,
+    use_signal, Element, IntoElement,
 };
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{BoxedValue, Ref};
