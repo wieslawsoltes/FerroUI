@@ -1446,6 +1446,680 @@
     "doc": "Takes the elements of the frames of `root` out of it, frees them, and lets the reference to `root` go. UI thread only."
    },
    {
+    "name": "ferro_draw_linear_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "x1",
+      "type": "f64"
+     },
+     {
+      "name": "y1",
+      "type": "f64"
+     },
+     {
+      "name": "x2",
+      "type": "f64"
+     },
+     {
+      "name": "y2",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the drawing calls, the same for the same parameters. UI thread only."
+   },
+   {
+    "name": "ferro_draw_radial_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "center_x",
+      "type": "f64"
+     },
+     {
+      "name": "center_y",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     },
+     {
+      "name": "origin_x",
+      "type": "f64"
+     },
+     {
+      "name": "origin_y",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread only."
+   },
+   {
+    "name": "ferro_draw_conic_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "center_x",
+      "type": "f64"
+     },
+     {
+      "name": "center_y",
+      "type": "f64"
+     },
+     {
+      "name": "angle",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise from the top), through `count` stops: a brush ID of the drawing calls. UI thread only."
+   },
+   {
+    "name": "ferro_draw_brush_object",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "brush",
+      "type": "handle"
+     }
+    ],
+    "doc": "A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive. A stroke takes the brush as it is now. UI thread only."
+   },
+   {
+    "name": "ferro_draw_stroke",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "thickness",
+      "type": "f64"
+     },
+     {
+      "name": "cap",
+      "type": "i32"
+     },
+     {
+      "name": "join",
+      "type": "i32"
+     },
+     {
+      "name": "miter_limit",
+      "type": "f64"
+     },
+     {
+      "name": "dashes",
+      "type": "f64_array"
+     },
+     {
+      "name": "dash_count",
+      "type": "i32"
+     },
+     {
+      "name": "dash_offset",
+      "type": "f64"
+     }
+    ],
+    "doc": "A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps `cap` (`FERRO_CAP_*`), the joins `join` (`FERRO_JOIN_*`) and their miter limit, and dashes: `dash_count` lengths of dash and gap in multiples of the thickness (`NULL` with `0`: solid), starting `dash_offset` into the pattern. A pen ID of the drawing calls, the same for the same parameters. UI thread only."
+   },
+   {
+    "name": "ferro_path_begin",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "fill_rule",
+      "type": "i32"
+     }
+    ],
+    "doc": "Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only."
+   },
+   {
+    "name": "ferro_path_figure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "filled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread only."
+   },
+   {
+    "name": "ferro_path_line_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A line of the figure to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_quadratic_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "control_x",
+      "type": "f64"
+     },
+     {
+      "name": "control_y",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A quadratic Bezier curve of the figure through the control point to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_cubic_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "control1_x",
+      "type": "f64"
+     },
+     {
+      "name": "control1_y",
+      "type": "f64"
+     },
+     {
+      "name": "control2_x",
+      "type": "f64"
+     },
+     {
+      "name": "control2_y",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A cubic Bezier curve of the figure through the two control points to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_arc_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     },
+     {
+      "name": "rotation",
+      "type": "f64"
+     },
+     {
+      "name": "large_arc",
+      "type": "bool"
+     },
+     {
+      "name": "clockwise",
+      "type": "bool"
+     }
+    ],
+    "doc": "An elliptic arc of the figure to `x`, `y` on an ellipse with the radii `radius_x`, `radius_y` turned by `rotation` degrees: the larger of the two arcs with `large_arc`, drawn clockwise with `clockwise`. UI thread only."
+   },
+   {
+    "name": "ferro_path_end_figure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "closed",
+      "type": "bool"
+     }
+    ],
+    "doc": "Ends the figure of a path; `closed` joins its end to its start. UI thread only."
+   },
+   {
+    "name": "ferro_path_finish",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes the path of `path` a geometry and forgets the token: the handle of the geometry (a `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only."
+   },
+   {
+    "name": "ferro_geometry_rectangle",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_ellipse",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_parse",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "data",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_combine",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "first",
+      "type": "handle"
+     },
+     {
+      "name": "second",
+      "type": "handle"
+     },
+     {
+      "name": "mode",
+      "type": "i32"
+     }
+    ],
+    "doc": "Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_bounds",
+    "returns": "status",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "bounds",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the bounds of the fill of a geometry into `bounds`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_stroke_bounds",
+    "returns": "status",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     },
+     {
+      "name": "bounds",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into `bounds`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_contains",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "`1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_stroke_contains",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "`1` when the point `x`, `y` is on the stroke of a geometry with the pen `pen`, `0` when it is not, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_draw_geometry",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     }
+    ],
+    "doc": "Fills (`brush`) and strokes (`pen`) a geometry (IDs of the drawing calls, `0` for none). UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_geometry_clip",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "geometry",
+      "type": "handle"
+     }
+    ],
+    "doc": "Clips what is drawn next to a geometry, until `ferro_draw_pop`. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_shadow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "radius",
+      "type": "f64"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     },
+     {
+      "name": "offset_x",
+      "type": "f64"
+     },
+     {
+      "name": "offset_y",
+      "type": "f64"
+     },
+     {
+      "name": "blur",
+      "type": "f64"
+     },
+     {
+      "name": "spread",
+      "type": "f64"
+     },
+     {
+      "name": "inset",
+      "type": "bool"
+     }
+    ],
+    "doc": "Draws the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the shadow alone): the shadow of the colour `argb`, moved by `offset_x`, `offset_y`, blurred by `blur` and grown by `spread`; `inset` draws it inside the rectangle. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_blur",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "radius",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Blurs what is drawn next in the rectangle by `radius`, until `ferro_draw_pop`: an effect of the renderer on the GPU. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_drop_shadow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "offset_x",
+      "type": "f64"
+     },
+     {
+      "name": "offset_y",
+      "type": "f64"
+     },
+     {
+      "name": "blur",
+      "type": "f64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Gives what is drawn next in the rectangle a drop shadow of the colour `argb`, moved by `offset_x`, `offset_y` and blurred by `blur`, until `ferro_draw_pop`. UI thread only, in a render callback."
+   },
+   {
     "name": "ferro_create",
     "returns": "handle",
     "params": [
@@ -1975,6 +2649,314 @@
      }
     ],
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
+   },
+   {
+    "name": "ferro_text_layout_create",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "family",
+      "type": "utf8"
+     },
+     {
+      "name": "family_length",
+      "type": "i64"
+     },
+     {
+      "name": "size",
+      "type": "f64"
+     },
+     {
+      "name": "weight",
+      "type": "i32"
+     },
+     {
+      "name": "style",
+      "type": "i32"
+     }
+    ],
+    "doc": "A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font family `family` (`NULL` or empty for the default family) at `size`, with the weight `weight` (100 to 900, `400` normal, `700` bold) and the style `style` (`FERRO_FONT_*`): its handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without the fonts of a platform). It does not wrap and has no maximum size until it is given one. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_max_size",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Sets the maximum width and height of a layout (`0` or infinity: none): wrapping breaks lines at the width, and lines below the height are left out. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_wrapping",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "wrapping",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how a layout wraps (`FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_trimming",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "trimming",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how a layout trims what does not fit (`FERRO_TEXT_TRIM_*`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_alignment",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "alignment",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how the lines of a layout are aligned (`FERRO_TEXT_ALIGN_*`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_lines",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "line_height",
+      "type": "f64"
+     },
+     {
+      "name": "max_lines",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets the height of every line of a layout (`0`: the height of the font), and the most lines it has (`0`: no limit). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_brush",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the brush a layout is drawn with (a brush ID of the drawing calls: `ferro_draw_brush`, a gradient). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_metrics",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "metrics",
+      "type": "FerroTextMetrics*"
+     }
+    ],
+    "doc": "Writes the size and the line count of a layout into `metrics`. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_width",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     }
+    ],
+    "doc": "The width of a layout (without trailing white space), for a language that cannot pass a pointer; NaN on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_height",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     }
+    ],
+    "doc": "The height of a layout, for a language that cannot pass a pointer; NaN on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_line",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "line",
+      "type": "FerroTextLine*"
+     }
+    ],
+    "doc": "Writes the line `index` of a layout into `line`: its text (byte offsets) and its box. [`FERRO_INVALID_ARGUMENT`] for an index past the last line. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_hit_test",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "flags",
+      "type": "out_i32"
+     }
+    ],
+    "doc": "The text position (a byte offset) of the caret nearest to the point `x`, `y` of a layout, or a negative status. `flags`, when not `NULL`, gets [`FERRO_HIT_INSIDE`] when the point is on the text and [`FERRO_HIT_TRAILING`] when it is on the trailing half of a character. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_caret_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "offset",
+      "type": "i64"
+     },
+     {
+      "name": "rect",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the box of the caret before the text position `offset` (a byte offset; negative: the end) of a layout into `rect`: its left edge, the top and the height of its line, and the width of the character after it. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_range_rects",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "start",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "rects",
+      "type": "FerroRect*"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     }
+    ],
+    "doc": "The boxes of the text from `start` for `length` bytes of a layout (one per line or bidirectional run it covers): their number, of which the first `capacity` are written into `rects` (`NULL` with a capacity of `0` asks for the number), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_text_measure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "size",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "out_f64"
+     },
+     {
+      "name": "height",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Measures `text` (UTF-8, `length` bytes, negative for NUL-terminated) on one line in the default typeface at `size`: its width and height into `width` and `height`. UI thread only."
+   },
+   {
+    "name": "ferro_draw_text_layout",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "Draws a layout with its top left at `x`, `y`, with its brush ([`ferro_text_layout_set_brush`]; black without one). Text is drawn by the renderer of the platform as a `TextBlock` draws it, on the GPU. UI thread only, in a render callback."
    },
    {
     "name": "ferro_init",
@@ -2795,6 +3777,81 @@
     "doc": "A registered property is attached: it can be set on any control (`Owner.Name`)."
    },
    {
+    "name": "FERRO_SPREAD_PAD",
+    "value": 0,
+    "doc": "A gradient repeats its last colour beyond its end."
+   },
+   {
+    "name": "FERRO_SPREAD_REFLECT",
+    "value": 1,
+    "doc": "A gradient is mirrored beyond its end."
+   },
+   {
+    "name": "FERRO_SPREAD_REPEAT",
+    "value": 2,
+    "doc": "A gradient starts again beyond its end."
+   },
+   {
+    "name": "FERRO_CAP_FLAT",
+    "value": 0,
+    "doc": "[`ferro_draw_stroke`]: the line ends at its end point."
+   },
+   {
+    "name": "FERRO_CAP_ROUND",
+    "value": 1,
+    "doc": "[`ferro_draw_stroke`]: a half circle ends the line."
+   },
+   {
+    "name": "FERRO_CAP_SQUARE",
+    "value": 2,
+    "doc": "[`ferro_draw_stroke`]: a half square ends the line."
+   },
+   {
+    "name": "FERRO_JOIN_BEVEL",
+    "value": 0,
+    "doc": "[`ferro_draw_stroke`]: corners are cut off."
+   },
+   {
+    "name": "FERRO_JOIN_MITER",
+    "value": 1,
+    "doc": "[`ferro_draw_stroke`]: corners are sharp, up to the miter limit."
+   },
+   {
+    "name": "FERRO_JOIN_ROUND",
+    "value": 2,
+    "doc": "[`ferro_draw_stroke`]: corners are rounded."
+   },
+   {
+    "name": "FERRO_FILL_EVEN_ODD",
+    "value": 0,
+    "doc": "[`ferro_path_begin`]: a point is inside when a ray from it crosses an odd number of edges."
+   },
+   {
+    "name": "FERRO_FILL_NONZERO",
+    "value": 1,
+    "doc": "[`ferro_path_begin`]: a point is inside when the edges around it do not cancel out."
+   },
+   {
+    "name": "FERRO_COMBINE_UNION",
+    "value": 0,
+    "doc": "[`ferro_geometry_combine`]: the area of either."
+   },
+   {
+    "name": "FERRO_COMBINE_INTERSECT",
+    "value": 1,
+    "doc": "[`ferro_geometry_combine`]: the area of both."
+   },
+   {
+    "name": "FERRO_COMBINE_XOR",
+    "value": 2,
+    "doc": "[`ferro_geometry_combine`]: the area of one of them only."
+   },
+   {
+    "name": "FERRO_COMBINE_EXCLUDE",
+    "value": 3,
+    "doc": "[`ferro_geometry_combine`]: the area of the first without the second."
+   },
+   {
     "name": "FERRO_BITMAP_WRITEABLE",
     "value": 1,
     "doc": "[`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing)."
@@ -2858,6 +3915,81 @@
     "name": "FERRO_SIGNAL_LAYOUT",
     "value": 1,
     "doc": "The version of the layout of [`FerroSignalTable`]."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP_NONE",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_wrapping`]: one line, cut at the maximum width."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_wrapping`]: lines break at the maximum width, inside a word if needed."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP_OVERFLOW",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_wrapping`]: lines break at the maximum width; a word longer than a line overflows it."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_NONE",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_trimming`]: what does not fit is cut."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_CHARACTER",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a character."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_WORD",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a word."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_LEFT",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines start at the left."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_CENTER",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines are centred."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_RIGHT",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines end at the right."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_JUSTIFY",
+    "value": 3,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines fill the maximum width (the last one starts at the left)."
+   },
+   {
+    "name": "FERRO_FONT_NORMAL",
+    "value": 0,
+    "doc": "[`ferro_text_layout_create`]: an upright font."
+   },
+   {
+    "name": "FERRO_FONT_ITALIC",
+    "value": 1,
+    "doc": "[`ferro_text_layout_create`]: an italic font."
+   },
+   {
+    "name": "FERRO_FONT_OBLIQUE",
+    "value": 2,
+    "doc": "[`ferro_text_layout_create`]: an oblique font."
+   },
+   {
+    "name": "FERRO_HIT_INSIDE",
+    "value": 1,
+    "doc": "[`ferro_text_layout_hit_test`]: the point is inside the text."
+   },
+   {
+    "name": "FERRO_HIT_TRAILING",
+    "value": 2,
+    "doc": "[`ferro_text_layout_hit_test`]: the point is on the trailing half of the character."
    },
    {
     "name": "FERRO_OK",
