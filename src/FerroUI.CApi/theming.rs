@@ -22,7 +22,7 @@ use crate::{
 use ferroui_base::controls::{IResourceProvider, ResourceDictionary, ResourceKey, ResourceProvider};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::media::{Color, SolidColorBrush};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::Disposable;
 use ferroui_base::styling::{IStyle, StyleBase, Styles, ThemeVariant};
 use ferroui_base::{BoxedValue, FerroObject, Ref, StyledElement, Upcast};
 use ferroui_controls::Application;
@@ -149,7 +149,8 @@ pub extern "C" fn ferro_theme_set_accent(argb: i64) -> FerroStatus {
                     Error::new(FERRO_INVALID_ARGUMENT, format!("{argb:#x} is not a colour 0xAARRGGBB"))
                 })?)),
             };
-        set_accent(&application()?, color)
+        let application = application()?;
+        set_accent(&application, color)
     })
 }
 
@@ -695,7 +696,7 @@ pub extern "C" fn ferro_styles_remove(target: FerroHandle, styles: FerroHandle) 
             .find(|candidate| candidate.as_object().map(|object| object as *const FerroObject) == address)
             .cloned();
         match found {
-            Some(found) if target.remove(found) => Ok(()),
+            Some(found) if target.remove(found.clone()) => Ok(()),
             _ => Err(Error::new(FERRO_NOT_FOUND, "the styles are not in the styles of the target")),
         }
     })
