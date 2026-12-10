@@ -12,6 +12,7 @@ mod header_tests;
 mod hosted_tests;
 mod images_tests;
 mod input_tests;
+mod memory_renderer;
 mod markup_tests;
 mod osprey_tests;
 mod signals_tests;
