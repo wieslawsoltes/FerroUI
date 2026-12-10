@@ -22,7 +22,7 @@ use crate::handles;
 use crate::thread::UiCell;
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
 use ferroui_base::{
-    ferro_class, instantiate, BoxedValue, FerroObject, FerroObjectImpl, Rect, Ref, StyledElement, Upcast,
+    ferro_class, instantiate, BoxedValue, FerroObject, FerroObjectImpl, Rect, Ref, StyledElement,
 };
 use ferroui_controls::automation::peers::{
     AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
