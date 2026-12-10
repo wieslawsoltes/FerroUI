@@ -30,12 +30,15 @@ fn the_standard_physics_is_the_inertia_of_the_scroll_gesture_recognizer() {
     for velocity in [-2400.0, -600.0, 37.5, 600.0, 4000.0] {
         let mut elapsed = Duration::ZERO;
         for frame in [ms(16), ms(17), ms(8), ms(33), ms(16)] {
+            let from = elapsed;
             elapsed += frame;
-            // The formula of the recognizer before the physics: the velocity at the end of the
-            // frame times its length, bit for bit.
+            // The speed of the recognizer, bit for bit, and its step: the integral of the speed
+            // over the frame (#2038).
             let speed = velocity * 0.15f64.powf(elapsed.as_secs_f64());
             assert_eq!(physics.fling_velocity(velocity, elapsed).to_bits(), speed.to_bits());
-            assert_eq!(physics.fling_step(velocity, elapsed, frame).to_bits(), (speed * frame.as_secs_f64()).to_bits());
+            let ln = 0.15f64.ln();
+            let integral = velocity * (0.15f64.powf(from.as_secs_f64()) - 0.15f64.powf(elapsed.as_secs_f64())) / -ln;
+            close(physics.fling_step(velocity, elapsed, frame), integral, 1e-9 * velocity.abs());
             assert_eq!(physics.is_fling_finished(velocity, elapsed), speed.abs() <= 5.0);
         }
     }
@@ -45,15 +48,26 @@ fn the_standard_physics_is_the_inertia_of_the_scroll_gesture_recognizer() {
 }
 
 #[test]
-fn the_standard_fling_distance_is_the_sum_of_the_snap_points() {
+fn the_standard_fling_distance_is_the_integral_to_the_end_speed() {
     let physics = StandardScrollPhysics;
     assert_eq!(physics.fling_distance(0.0), 0.0);
-    // The closed form of the decay is v / ln(1 / 0.15) = 0.527 v; the sum of 16 ms frames that
-    // starts with an empty step is a little less.
+    assert_eq!(physics.fling_distance(5.0), 0.0);
+    assert_eq!(physics.fling_distance(f64::NAN), 0.0);
+    // The integral of the decay until the speed is 5: (v - 5) / ln(1 / 0.15).
     let distance = physics.fling_distance(1000.0);
-    close(distance, 1000.0 / (1.0 / 0.15f64).ln(), 15.0);
-    assert!(distance < 1000.0 / (1.0 / 0.15f64).ln());
+    close(distance, 995.0 / (1.0 / 0.15f64).ln(), 1e-9);
     assert_eq!(physics.fling_distance(-1000.0), -distance);
+    // The frames of a fling cover it, however long they are, up to the time the speed is 5.
+    let end = (5.0f64 / 1000.0).ln() / 0.15f64.ln();
+    for frame in [ms(8), ms(16), ms(100)] {
+        let (mut elapsed, mut moved) = (Duration::ZERO, 0.0);
+        while elapsed.as_secs_f64() + frame.as_secs_f64() <= end {
+            elapsed += frame;
+            moved += physics.fling_step(1000.0, elapsed, frame);
+        }
+        let rest = physics.fling_offset(1000.0, Duration::from_secs_f64(end)) - physics.fling_offset(1000.0, elapsed);
+        close(moved + rest, distance, 1e-6);
+    }
 }
 
 #[test]

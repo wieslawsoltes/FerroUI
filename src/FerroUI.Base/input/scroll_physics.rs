@@ -346,8 +346,10 @@ fn critically_damped_step(motion: OverscrollMotion, frame: Duration, omega: f64)
 /// FerroUI's inertia, the physics of the desktop platforms: the velocity keeps
 /// [`INERTIAL_RESISTANCE`](Self::INERTIAL_RESISTANCE) of itself each second and the fling ends
 /// under [`INERTIAL_SCROLL_SPEED_END`](Self::INERTIAL_SCROLL_SPEED_END) pixels per second. Each
-/// frame moves by the velocity at its end times its length, as the scroll gesture recognizer
-/// always did. Past an edge it has the rubber band of the composition `InteractionTracker`
+/// frame moves by the integral of the velocity between its ends (the default
+/// [`fling_step`](ScrollPhysics::fling_step)), so a fling goes as far however its frames fall
+/// (DEVIATIONS.md, Input: upstream moves by the velocity at the end of a frame times its length).
+/// Past an edge it has the rubber band of the composition `InteractionTracker`
 /// (approaching 120 pixels) and a critically damped return, used only when an edge effect is
 /// chosen.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -371,32 +373,18 @@ impl ScrollPhysics for StandardScrollPhysics {
         velocity * (Self::INERTIAL_RESISTANCE.powf(elapsed.as_secs_f64()) - 1.0) / ln
     }
 
-    fn fling_step(&self, velocity: f64, elapsed: Duration, frame: Duration) -> f64 {
-        self.fling_velocity(velocity, elapsed) * frame.as_secs_f64()
-    }
-
     fn is_fling_finished(&self, velocity: f64, elapsed: Duration) -> bool {
         self.fling_velocity(velocity, elapsed).abs() <= Self::INERTIAL_SCROLL_SPEED_END
     }
 
     fn fling_distance(&self, velocity: f64) -> f64 {
-        // The sum the snap points of the scroll content presenter always used: frames of 16 ms
-        // until the speed is under the end speed.
-        let time = (Self::INERTIAL_SCROLL_SPEED_END / velocity.abs()).ln() / Self::INERTIAL_RESISTANCE.ln();
-
-        let mut time_elapsed = 0.0;
-        let mut distance = 0.0;
-        let mut step = 0.0;
-
-        while time_elapsed <= time {
-            let s = velocity * Self::INERTIAL_RESISTANCE.powf(time_elapsed);
-            distance += s * step;
-
-            time_elapsed += 0.016f32 as f64;
-            step = 0.016f32 as f64;
+        // The integral of the decay until the velocity is down to the end speed, as the frames
+        // move it (DEVIATIONS.md, Input: upstream sums the speed over frames of 16 ms).
+        let end = Self::INERTIAL_SCROLL_SPEED_END;
+        if velocity.is_nan() || velocity.abs() <= end {
+            return 0.0;
         }
-
-        distance
+        (velocity - end.copysign(velocity)) / -Self::INERTIAL_RESISTANCE.ln()
     }
 
     fn overscroll_distance(&self, pull: f64, _viewport: f64) -> f64 {
