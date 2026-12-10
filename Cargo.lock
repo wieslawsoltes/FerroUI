@@ -3652,6 +3652,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-render3d",
