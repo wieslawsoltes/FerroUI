@@ -5,7 +5,7 @@ use crate::rendering::composition::generated::{
 use crate::platform::LtrbRect;
 use crate::rendering::composition::transport::BatchStreamReader;
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -18,9 +18,9 @@ const NOWHERE: LtrbRect = LtrbRect::new(f64::INFINITY, f64::INFINITY, f64::NEG_I
 #[cfg(test)]
 crate::ferro_thread_local! {
     /// Whether no collection keeps a table: the walks visit every child, as upstream does.
-    static WITHOUT_TABLES: Cell<bool> = const { Cell::new(false) };
+    static WITHOUT_TABLES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// How many children the update pass and the render walk left out by a table.
-    static LEFT_OUT: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+    static LEFT_OUT: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
 }
 
 /// Makes the collections that read their children from now on keep no table (or keep one again).

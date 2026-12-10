@@ -1595,7 +1595,8 @@ impl FontCollectionBase {
 
 /// The local operating-system representation of the path of a `file:` URI
 /// (C# `Uri.LocalPath`): the unescaped path, with Windows drive paths in
-/// their native form.
+/// their native form. Only the file fonts read it, which the browser has none of.
+#[cfg(not(target_family = "wasm"))]
 fn local_path(uri: &url::Url) -> String {
     let path = crate::utilities::UriExtensions::get_unescape_absolute_path(uri);
 

@@ -507,11 +507,9 @@ pub(crate) mod tests {
         }
     }
 
-    /// A stream geometry built by a [`MockStreamGeometryBuilder`], with the
-    /// log of the figure commands it was built from.
-    pub(crate) struct MockStreamGeometry {
-        pub log: Arc<std::sync::Mutex<Vec<String>>>,
-    }
+    /// A stream geometry built by a [`MockStreamGeometryBuilder`]; the builder keeps the log of
+    /// the figure commands.
+    pub(crate) struct MockStreamGeometry;
 
     /// A stream geometry builder that records the figure commands it
     /// receives.
@@ -548,7 +546,7 @@ pub(crate) mod tests {
 
     impl crate::platform::IStreamGeometryBuilder for MockStreamGeometryBuilder {
         fn to_geometry(&mut self) -> Arc<dyn IGeometryImpl> {
-            Arc::new(MockStreamGeometry { log: self.log.clone() })
+            Arc::new(MockStreamGeometry)
         }
     }
 

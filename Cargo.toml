@@ -334,7 +334,7 @@ edition = "2021"
 rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/wieslawsoltes/FerroUI"
-homepage = "https://github.com/wieslawsoltes/FerroUI"
+homepage = "https://ferroui.com"
 # What every published crate states beside its own description (docs/release.md, "Metadata"). The
 # readme is the one of the repository: Cargo copies it into each package.
 readme = "README.md"
@@ -405,7 +405,6 @@ ferroui-system = { version = "=0.7.0-preview.1", path = "src/FerroUI.System" }
 ferroui-protranslate-core = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Core" }
 ferroui-protranslate-formats = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Formats" }
 ferroui-protranslate-build = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Build" }
-ferroui-protranslate-studio = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Studio" }
 ferroui-protranslate = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate" }
 ferroui-reactive = { version = "=0.7.0-preview.1", path = "src/FerroUI.Reactive" }
 ferroui-reactive-testing = { version = "=0.7.0-preview.1", path = "src/FerroUI.Reactive.Testing" }
@@ -456,8 +455,6 @@ ferroui-controls-keytips = { version = "=0.7.0-preview.1", path = "src/FerroUI.C
 ferroui-markup-xaml-loader = { version = "=0.7.0-preview.1", path = "src/Markup/FerroUI.Markup.Xaml.Loader", default-features = false }
 ferroui-build-scan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Build.Scan" }
 ferroui-build = { version = "=0.7.0-preview.1", path = "src/FerroUI.Build.Tasks" }
-ferroui-capi = { version = "=0.7.0-preview.1", path = "src/FerroUI.CApi" }
-ferroui-osprey-native = { version = "=0.7.0-preview.1", path = "src/FerroUI.OspreyNative" }
 xamlx = { version = "=0.7.0-preview.1", path = "external/XamlX/src/XamlX" }
 ferroui-microcom = { version = "=0.7.0-preview.1", path = "src/FerroUI.MicroCom" }
 microcom-codegen = { version = "=0.7.0-preview.1", path = "src/tools/MicroCom.CodeGenerator" }
@@ -474,9 +471,7 @@ ferroui-freedesktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.FreeDe
 ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.Android", default-features = false }
 ferroui-browser = { version = "=0.7.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless" }
-ferroui-headless-vnc = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless.Vnc" }
 # Reserved names: empty placeholders until the ports exist (docs/release.md, section 2.2).
-ferroui = { version = "=0.7.0-preview.1", path = "src/FerroUI" }
 ferroui-vulkan = { version = "=0.7.0-preview.1", path = "src/FerroUI.Vulkan" }
 ferroui-linuxframebuffer = { version = "=0.7.0-preview.1", path = "src/Linux/FerroUI.LinuxFramebuffer" }
 ferroui-winui = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.WinUI" }
@@ -497,7 +492,6 @@ ferroboard-core = { version = "=0.7.0-preview.1", path = "components/FerroBoard/
 ferroboard-core-ferro = { version = "=0.7.0-preview.1", path = "components/FerroBoard/src/FerroBoard.Core.Ferro" }
 ferroboard-controls = { version = "=0.7.0-preview.1", path = "components/FerroBoard/src/FerroBoard.Controls" }
 ferroui-xaml-interactions-custom = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Custom" }
-ferroui-xaml-behaviors = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Behaviors" }
 ferroui-xaml-interactions-draggable = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Draggable" }
 ferroui-xaml-interactions-draganddrop = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop" }
 ferroui-xaml-interactions-events = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Events" }
@@ -518,8 +512,6 @@ ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
 ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
-# Pure-Rust ProGPU crate (wgpu 31 + multi-tier ray tracing + CPU BVH/shaping/geometry).
-progpu = { path = "third_party/ProGPU", default-features = false }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }

@@ -1719,6 +1719,9 @@ macro_rules! ferro_class {
 
         impl $name {
             /// The runtime type of this class.
+            // Generated for every class: a class the crate that declares it never names by its
+            // runtime type would warn in that crate.
+            #[allow(dead_code)]
             pub const TYPE: &'static $crate::TypeInfo = <$name as $crate::StaticType>::TYPE;
 
             /// The identity of this class, which type checks compare (#612).
@@ -1729,6 +1732,8 @@ macro_rules! ferro_class {
             };
 
             /// Returns a strong reference to this object.
+            // Generated for every class, like `TYPE`: not every class takes a reference to itself.
+            #[allow(dead_code)]
             #[inline]
             pub fn to_ref(&self) -> $crate::Ref<$name> {
                 $crate::FerroObject::ref_of(self)
