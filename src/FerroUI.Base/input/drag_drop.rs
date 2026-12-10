@@ -14,6 +14,13 @@ pub struct DragDrop;
 crate::ferro_static_type!(DragDrop);
 
 impl DragDrop {
+    /// Registers the routed events of the class when the class is initialised, as the static
+    /// fields of a static class are: a lookup of the events by name (`DragDrop.Drop`, the C ABI's
+    /// `ferro_event_id`) finds them before any code has raised or handled one.
+    fn static_constructor() {
+        let _ = (Self::drag_enter_event(), Self::drag_leave_event(), Self::drag_over_event(), Self::drop_event());
+    }
+
     ferro_routed_event!(
         /// Event which is raised, when a drag-and-drop operation enters the
         /// element.
