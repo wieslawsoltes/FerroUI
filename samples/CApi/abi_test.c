@@ -1,7 +1,8 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14) and a control written in C (section 15). No
+ * shared through memory (section 14), a control written in C (section 15) and the shared-buffer
+ * pattern of images (section 20). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -12,6 +13,7 @@
 #include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -458,6 +460,50 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
+/* Images and the shared-buffer pattern (docs/c-abi.md, section 20): the layout of FerroBuffer, the
+ * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
+ * a bitmap is FERRO_NOT_SUPPORTED, never a crash). */
+static void *lock_on_other_thread(void *argument) {
+    FerroHandle object = *(FerroHandle *)argument;
+    CHECK(ferro_buffer_lock(object, FERRO_BUFFER_READ, NULL) == FERRO_WRONG_THREAD);
+    CHECK(ferro_buffer_release(1) == FERRO_WRONG_THREAD);
+    return NULL;
+}
+
+static void test_images(void) {
+    CHECK(sizeof(FerroBuffer) == 48);
+    CHECK(offsetof(FerroBuffer, data) == 24);
+    CHECK(offsetof(FerroBuffer, length) == 32);
+    CHECK(offsetof(FerroBuffer, generation) == 40);
+    FerroHandle bitmap = ferro_bitmap_create(16, 16, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL);
+    if (bitmap == 0) {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+        CHECK(ferro_bitmap_native_format() == FERRO_NOT_SUPPORTED);
+    } else {
+        /* A library with a renderer: the whole pattern. */
+        FerroBuffer buffer;
+        int64_t lock = ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, &buffer);
+        CHECK(lock > 0);
+        CHECK(buffer.layout == FERRO_BUFFER_LAYOUT && buffer.width == 16 && buffer.height == 16);
+        CHECK(buffer.stride >= 64 && buffer.length == (int64_t)buffer.stride * 16);
+        memset(buffer.data, 0x80, (size_t)buffer.length);
+        CHECK_STATUS(FERRO_OK, ferro_buffer_release(lock));
+        CHECK(ferro_buffer_generation(bitmap) == 2);
+        CHECK_STATUS(FERRO_OK, ferro_release(bitmap));
+    }
+    CHECK(ferro_bitmap_create(0, 16, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL) == 0);
+    CHECK(ferro_last_error_code() == FERRO_INVALID_ARGUMENT);
+    FerroHandle button = create("Button");
+    CHECK(ferro_buffer_lock(button, FERRO_BUFFER_READ, NULL) == FERRO_NOT_SUPPORTED);
+    CHECK(ferro_buffer_lock(button, 0, NULL) == FERRO_INVALID_ARGUMENT);
+    CHECK(ferro_buffer_release(0) == FERRO_NOT_FOUND);
+    CHECK(ferro_bitmap_pixel_width(button) == FERRO_TYPE_MISMATCH);
+    pthread_t thread;
+    CHECK(pthread_create(&thread, NULL, lock_on_other_thread, &button) == 0);
+    pthread_join(thread, NULL);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -479,6 +525,7 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_images();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

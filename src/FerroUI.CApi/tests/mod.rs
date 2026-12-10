@@ -8,6 +8,7 @@ mod foreign_tests;
 mod frame_tests;
 mod header_tests;
 mod hosted_tests;
+mod images_tests;
 mod markup_tests;
 mod osprey_tests;
 mod signals_tests;

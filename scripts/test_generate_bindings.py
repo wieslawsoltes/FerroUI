@@ -597,7 +597,8 @@ class ManifestTests(unittest.TestCase):
         samples = os.path.join(MODEL.ROOT, "samples", "CApi")
         cases = [([os.path.join(samples, "hello_world.c")], os.path.join(samples, "hello_world.ferroui.json")),
                  ([os.path.join(samples, "gauge.c"), os.path.join(samples, "gauge.h")],
-                  os.path.join(samples, "gauge.ferroui.json"))]
+                  os.path.join(samples, "gauge.ferroui.json")),
+                 ([os.path.join(samples, "pixels.c")], os.path.join(samples, "pixels.ferroui.json"))]
         for manifest in glob.glob(os.path.join(samples, "cpp", "*", "ferroui.json")):
             if "hello_world" in manifest:
                 cases.append(([os.path.dirname(manifest)], manifest))

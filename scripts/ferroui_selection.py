@@ -19,6 +19,8 @@ GROUPS = {
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
+    # Bitmaps and the shared-buffer pattern (section 20).
+    "images": ("ferro_bitmap_", "ferro_buffer_"),
 }
 
 
