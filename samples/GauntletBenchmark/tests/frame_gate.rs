@@ -618,15 +618,22 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     }
 }
 
-/// The memory the process holds, in megabytes: the resident set `ps` reports; zero without `ps`.
+/// The memory the process holds, in megabytes: the resident set `ps` reports on Unix; zero without `ps`.
 fn resident_megabytes() -> f64 {
-    std::process::Command::new("ps")
-        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
-        .output()
-        .ok()
-        .and_then(|output| String::from_utf8(output.stdout).ok())
-        .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
-        .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+    #[cfg(unix)]
+    {
+        std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+            .output()
+            .ok()
+            .and_then(|output| String::from_utf8(output.stdout).ok())
+            .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
+            .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+    }
+    #[cfg(not(unix))]
+    {
+        0.0
+    }
 }
 
 #[test]

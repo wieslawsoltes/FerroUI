@@ -231,6 +231,9 @@ members = [
     "tests/FerroUI.WebFonts.Platforms",
     "samples/HelloWorld",
     "samples/GauntletBenchmark",
+    "samples/GauntletBenchmark.Android",
+    "samples/GauntletBenchmark.Browser",
+    "samples/GauntletBenchmark.iOS",
     "samples/ProTranslateDemo",
     "samples/HelloWorld.Builders",
     "samples/HelloWorld.Macros",
@@ -468,7 +471,7 @@ ferroui-x11 = { version = "=0.7.0-preview.1", path = "src/FerroUI.X11" }
 ferroui-wayland = { version = "=0.7.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.7.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
 ferroui-freedesktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.FreeDesktop" }
-ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.Android" }
+ferroui-android = { version = "=0.7.0-preview.1", path = "src/Android/FerroUI.Android", default-features = false }
 ferroui-browser = { version = "=0.7.0-preview.1", path = "src/Browser/FerroUI.Browser", default-features = false }
 ferroui-headless = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless" }
 ferroui-headless-vnc = { version = "=0.7.0-preview.1", path = "src/Headless/FerroUI.Headless.Vnc" }
