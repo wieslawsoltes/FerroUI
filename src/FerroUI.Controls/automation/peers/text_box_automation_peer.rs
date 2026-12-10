@@ -1,7 +1,9 @@
 use super::{
     AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer, ControlAutomationPeerImpl,
 };
-use crate::automation::provider::{ITextProvider, ITextProvider2, IValueProvider, ProviderError, ProviderAdapter};
+use crate::automation::provider::{
+    install_text_caret_ops, ITextProvider, ITextProvider2, IValueProvider, ProviderError, ProviderAdapter,
+};
 use crate::automation::{ElementNotEnabledError, ValuePatternIdentifiers};
 use crate::TextBox;
 use ferroui_base::{
@@ -33,6 +35,8 @@ ferroui_base::ferro_class_info!(TextBoxAutomationPeer {
 impl FerroObjectImpl for TextBoxAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
+        // The caret of the text box reaches a native screen reader (#430).
+        install_text_caret_ops();
 
         let weak = this.to_ref().downgrade();
         this.owner().property_changed(move |e| {
