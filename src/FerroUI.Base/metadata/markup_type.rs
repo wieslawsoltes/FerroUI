@@ -1226,10 +1226,34 @@ impl MarkupEnumMember {
     /// The member as a value of the enumeration type `markup` (the
     /// enumeration that lists it): the value of the enumeration with the
     /// numeric value of the member. `None` only for metadata without
-    /// [`MarkupType::enum_from_value`].
+    /// [`MarkupType::enum_values`].
     pub fn get(&self, markup: &MarkupType) -> Option<BoxedValue> {
-        (markup.enum_from_value?)(self.value)
+        markup.enum_from_value(self.value)
     }
+}
+
+/// How the values of an enumeration and its numeric values convert to one another: the casts
+/// `(TEnum)value` and `(int)value` of the managed original ([`MarkupType::enum_from_value`],
+/// [`MarkupType::enum_to_value`]).
+#[derive(Clone, Copy)]
+pub enum MarkupEnumValues {
+    /// The members of an enumeration declared with [`ferro_markup_enum!`](crate::ferro_markup_enum):
+    /// the table of its members, static values of the type in the order of
+    /// [`MarkupType::enum_members`] ([`StyledValue::MEMBERS`](crate::StyledValue::MEMBERS)). The
+    /// conversions are code that every enumeration shares: a number converts to the member that
+    /// has it (a box of the static member), a number no member has to nothing, and a value of the
+    /// type to its numeric value.
+    Members(&'static crate::EnumMembers),
+    /// The conversions of a declaration written by hand, or of a set of flags: an enumeration
+    /// that accepts numbers no member has, or values that combine members.
+    Functions {
+        /// `(TEnum)value`: the value of the enumeration with the numeric value, `None` for a number
+        /// that is not a value of the type.
+        from_value: fn(i64) -> Option<BoxedValue>,
+        /// `(int)value`: the numeric value of a value of the enumeration, `None` for a value that
+        /// is not of the type.
+        to_value: fn(&dyn crate::AnyValue) -> Option<i64>,
+    },
 }
 
 /// States that a type is an instantiation of a generic type
@@ -1309,15 +1333,11 @@ pub struct MarkupType {
     pub enum_members: &'static [MarkupEnumMember],
     /// Whether an enumeration is a set of flags.
     pub is_flags: bool,
-    /// Converts a numeric value to a value of the enumeration: the cast
-    /// `(TEnum)value` of the managed original. For a plain enumeration the
-    /// value normally names a member; integer-backed declarations may accept
-    /// unnamed values. A flags declaration accepts combinations of its members.
-    pub enum_from_value: Option<fn(i64) -> Option<BoxedValue>>,
-    /// The numeric value of a value of the enumeration: the cast
-    /// `(int)value` of the managed original. `None` for a value that is not
-    /// of the enumeration type.
-    pub enum_to_value: Option<fn(&dyn crate::AnyValue) -> Option<i64>>,
+    /// How the values of an enumeration and its numeric values convert to one another
+    /// ([`enum_from_value`](Self::enum_from_value), [`enum_to_value`](Self::enum_to_value)): the
+    /// table of the members of a declared enumeration, or the conversions of a declaration written
+    /// by hand. `None` for every other type.
+    pub enum_values: Option<&'static MarkupEnumValues>,
     /// Explicit associated function `fn(i32) -> enum value` on the public metadata
     /// carrier, for unnamed numeric literals of an open plain enumeration.
     /// Declares support for every signed Int32 value; absent for closed enums.
@@ -1381,8 +1401,7 @@ impl MarkupType {
             events: &[],
             enum_members: &[],
             is_flags: false,
-            enum_from_value: None,
-            enum_to_value: None,
+            enum_values: None,
             enum_i32_factory: not_recorded(),
             attributes: &[],
             notify_property_changed: None,
@@ -1541,12 +1560,29 @@ impl MarkupType {
     /// type) is: the member with its numeric value. `None` for a value of
     /// another type and for a combination of flags that is no member.
     pub fn find_enum_member_of(&self, value: &dyn crate::AnyValue) -> Option<&'static MarkupEnumMember> {
-        match self.enum_to_value {
-            Some(to_value) => {
-                let number = to_value(value)?;
-                self.enum_members.iter().find(|m| m.value == number)
-            }
-            None => self.enum_members.iter().find(|m| m.get(self).is_some_and(|member| (*member).value_eq(value))),
+        let number = self.enum_to_value(value)?;
+        self.enum_members.iter().find(|m| m.value == number)
+    }
+
+    /// Converts a numeric value to a value of the enumeration: the cast `(TEnum)value` of the
+    /// managed original ([`enum_values`](Self::enum_values)). For a declared enumeration the
+    /// number of a member converts to the member, and any other number to nothing; a declaration
+    /// written by hand may accept numbers no member has, and a set of flags combinations of its
+    /// members. `None` for a type that is no enumeration.
+    pub fn enum_from_value(&self, value: i64) -> Option<BoxedValue> {
+        match *self.enum_values? {
+            MarkupEnumValues::Members(members) => crate::ferro_property::box_enum_member(members, members.index_of(value)?),
+            MarkupEnumValues::Functions { from_value, .. } => from_value(value),
+        }
+    }
+
+    /// The numeric value of a value of the enumeration: the cast `(int)value` of the managed
+    /// original ([`enum_values`](Self::enum_values)). `None` for a value that is not of the
+    /// enumeration type, and for a type that is no enumeration.
+    pub fn enum_to_value(&self, value: &dyn crate::AnyValue) -> Option<i64> {
+        match *self.enum_values? {
+            MarkupEnumValues::Members(members) => members.number_of(value.as_any()),
+            MarkupEnumValues::Functions { to_value, .. } => to_value(value),
         }
     }
 

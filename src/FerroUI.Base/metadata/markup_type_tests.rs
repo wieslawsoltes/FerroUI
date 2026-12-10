@@ -1149,21 +1149,56 @@ fn members_of_a_value_are_found_on_its_registered_type_and_base_types() {
 
 #[test]
 fn enumerations_convert_numeric_values() {
-    let from_value = <MetaDock as MarkupTyped>::MARKUP.enum_from_value.unwrap();
-    assert_eq!(from_value(5).unwrap().downcast_ref::<MetaDock>(), Some(&MetaDock::Top));
-    assert!(from_value(3).is_none());
+    let markup = <MetaDock as MarkupTyped>::MARKUP;
+    assert_eq!(markup.enum_from_value(5).unwrap().downcast_ref::<MetaDock>(), Some(&MetaDock::Top));
+    assert!(markup.enum_from_value(3).is_none());
 
-    let from_value = <MetaMode as MarkupTyped>::MARKUP.enum_from_value.unwrap();
-    assert_eq!(from_value(1).unwrap().downcast_ref::<MetaMode>(), Some(&MetaMode::Self_));
+    let markup = <MetaMode as MarkupTyped>::MARKUP;
+    assert_eq!(markup.enum_from_value(1).unwrap().downcast_ref::<MetaMode>(), Some(&MetaMode::Self_));
 
-    let from_value = <MetaRoutes as MarkupTyped>::MARKUP.enum_from_value.unwrap();
-    assert_eq!(from_value(0).unwrap().downcast_ref::<MetaRoutes>(), Some(&MetaRoutes::empty()));
+    let markup = <MetaRoutes as MarkupTyped>::MARKUP;
+    assert_eq!(markup.enum_from_value(0).unwrap().downcast_ref::<MetaRoutes>(), Some(&MetaRoutes::empty()));
     assert_eq!(
-        from_value(5).unwrap().downcast_ref::<MetaRoutes>(),
+        markup.enum_from_value(5).unwrap().downcast_ref::<MetaRoutes>(),
         Some(&(MetaRoutes::DIRECT | MetaRoutes::BUBBLE))
     );
-    assert!(from_value(8).is_none());
-    assert!(<MetaPoint as MarkupTyped>::MARKUP.enum_from_value.is_none());
+    assert!(markup.enum_from_value(8).is_none());
+    assert!(<MetaPoint as MarkupTyped>::MARKUP.enum_from_value(0).is_none());
+    assert!(<MetaPoint as MarkupTyped>::MARKUP.enum_values.is_none());
+}
+
+/// A declared enumeration is a table of static members: a member made from its numeric value is
+/// a box of the static member, which is a value of the enumeration for every untyped operation.
+#[test]
+fn a_member_from_its_numeric_value_is_a_value_of_the_enumeration() {
+    let markup = <MetaDock as MarkupTyped>::MARKUP;
+    let Some(MarkupEnumValues::Members(members)) = markup.enum_values.copied() else {
+        panic!("a declared enumeration has the table of its members");
+    };
+    assert!(std::ptr::eq(members, <MetaDock as crate::StyledValue>::MEMBERS.unwrap()));
+
+    let top = markup.enum_from_value(5).unwrap();
+    let plain: BoxedValue = Rc::new(MetaDock::Top);
+    assert!(top.is::<MetaDock>());
+    assert_eq!(top.value_type_id(), std::any::TypeId::of::<MetaDock>());
+    assert_eq!(top.type_name(), std::any::type_name::<MetaDock>());
+    assert_eq!(format!("{top:?}"), format!("{plain:?}"));
+    // Equal to a value of the type kept by itself, both ways, and to another box of the member.
+    assert!(top.value_eq(&*plain));
+    assert!(plain.value_eq(&*top));
+    assert!(top.value_eq(&*markup.enum_from_value(5).unwrap()));
+    assert!(*top == *plain);
+    // Not equal to another member, or to a value of another type with the same numeric value.
+    let left = markup.enum_from_value(MetaDock::Left as i64).unwrap();
+    assert!(!top.value_eq(&*left));
+    assert!(!left.value_eq(&*plain));
+    assert!(!top.value_eq(&*(Rc::new(5i64) as BoxedValue)));
+    assert!(!top.value_eq(&*(Rc::new(MetaMode::Self_) as BoxedValue)));
+    // The numeric value of a value of the type, whichever box holds it.
+    assert_eq!(markup.enum_to_value(&*top), Some(5));
+    assert_eq!(markup.enum_to_value(&*plain), Some(5));
+    assert_eq!(markup.enum_to_value(&*(Rc::new(5i64) as BoxedValue)), None);
+    assert_eq!(markup.find_enum_member_of(&*top).map(|member| member.name), Some("Top"));
 }
 
 test_class!(MetaHost: FerroObject);
