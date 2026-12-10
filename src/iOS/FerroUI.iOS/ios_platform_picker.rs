@@ -458,8 +458,12 @@ mod uikit {
                 row: NSInteger,
                 _component: NSInteger,
             ) -> Option<Retained<NSString>> {
-                let item = usize::try_from(row).ok().and_then(|row| self.ivars().items.get(row))?;
-                Some(NSString::from_str(&item.text))
+                // The body of a method of define_class! returns its value through a conversion, so
+                // `?` cannot leave it: the options are chained.
+                usize::try_from(row)
+                    .ok()
+                    .and_then(|row| self.ivars().items.get(row))
+                    .map(|item| NSString::from_str(&item.text))
             }
 
             #[unsafe(method(pickerView:didSelectRow:inComponent:))]
