@@ -1952,8 +1952,8 @@ impl PipelinedLayerSurface {
 }
 
 impl PipelinedLayerSurface {
-    /// How many bands the layer was made to divide a pipelined frame into.
-    #[cfg(test)]
+    /// How many bands the layer was made to divide a pipelined frame into (the Metal tests).
+    #[cfg(all(test, target_os = "macos", not(ferro_skia_apple_ganesh)))]
     pub(crate) fn bands(&self) -> usize {
         self.0.bands
     }

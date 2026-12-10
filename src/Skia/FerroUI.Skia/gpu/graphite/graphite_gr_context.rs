@@ -382,8 +382,8 @@ impl GraphiteGrContext {
     }
 
     /// How many band recordings the threads inserted that no submit has taken (for the tests;
-    /// reading it takes them).
-    #[cfg(test)]
+    /// reading it takes them; the Metal tests).
+    #[cfg(all(test, target_os = "macos", not(ferro_skia_apple_ganesh)))]
     pub(crate) fn take_unsubmitted_band_inserts(&self) -> usize {
         self.state.borrow().as_ref().map_or(0, |state| state.bands.take_unsubmitted())
     }
