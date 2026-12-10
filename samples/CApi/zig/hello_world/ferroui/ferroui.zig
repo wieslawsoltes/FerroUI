@@ -286,7 +286,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 
 const abi_version: i32 = 1;
 const api_fingerprint: i64 = -7764925063419453127;
-const selection_fingerprint: i64 = 5842428031344781241;
+const selection_fingerprint: i64 = -8931594096031319922;
 
 /// The fields of the event being handled (docs/c-abi.md, section 22).
 pub const event_modifiers: i32 = 1;
@@ -491,6 +491,80 @@ pub const BufferLock = struct {
         return check(images.ferro_buffer_release(id));
     }
 };
+
+const animations = struct {
+    extern "ferroui_capi" fn ferro_animation_create(duration: f64) Handle;
+    extern "ferroui_capi" fn ferro_animation_key_frame(animation: Handle, cue: f64, property: i64, value: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_set_easing(animation: Handle, easing: [*]const u8, length: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_start(animation: Handle, target: Handle, on_complete: ?*const anyopaque, token: i64) i64;
+    extern "ferroui_capi" fn ferro_animation_pause(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_resume(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_seek(run: i64, seconds: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_stop(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_manual(enabled: bool) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_advance(seconds: f64) Status;
+};
+
+/// A run of an animation on an element.
+pub const AnimationRun = struct {
+    id: i64,
+
+    pub fn pause(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_pause(self.id));
+    }
+
+    pub fn resume(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_resume(self.id));
+    }
+
+    pub fn seek(self: AnimationRun, seconds: f64) Error!void {
+        return check(animations.ferro_animation_seek(self.id, seconds));
+    }
+
+    pub fn stop(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_stop(self.id));
+    }
+};
+
+/// A key-frame animation (docs/c-abi.md, section 24).
+pub const KeyFrameAnimation = struct {
+    handle: Handle,
+
+    pub fn create(duration: f64) Error!KeyFrameAnimation {
+        const handle = animations.ferro_animation_create(duration);
+        if (handle == 0) return error.FerroFailed;
+        return .{ .handle = handle };
+    }
+
+    /// At `cue` (0 to 1) the property (an ID of `propertyId`) is `value`.
+    pub fn keyFrame(self: KeyFrameAnimation, cue: f64, property: i64, value: f64) Error!void {
+        return check(animations.ferro_animation_key_frame(self.handle, cue, property, value));
+    }
+
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    pub fn easing(self: KeyFrameAnimation, name: []const u8) Error!void {
+        return check(animations.ferro_animation_set_easing(self.handle, name.ptr, @intCast(name.len)));
+    }
+
+    pub fn start(self: KeyFrameAnimation, target: anytype) Error!AnimationRun {
+        const run = animations.ferro_animation_start(self.handle, target.handle, null, 0);
+        if (run <= 0) return error.FerroFailed;
+        return .{ .id = run };
+    }
+
+    pub fn release(self: KeyFrameAnimation) Error!void {
+        return check(c.ferro_release(self.handle));
+    }
+};
+
+/// Runs started from now on follow `animationClockAdvance` instead of the frames (tests).
+pub fn animationClockManual(enabled: bool) Error!void {
+    return check(animations.ferro_animation_clock_manual(enabled));
+}
+
+pub fn animationClockAdvance(seconds: f64) Error!void {
+    return check(animations.ferro_animation_clock_advance(seconds));
+}
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();

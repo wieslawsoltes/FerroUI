@@ -676,6 +676,68 @@ class BufferLock {
   }
 }
 
+final _ferroAnimationCreate =
+    _lib.lookupFunction<ffi.Uint64 Function(ffi.Double), int Function(double)>('ferro_animation_create');
+final _ferroAnimationKeyFrame = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Double, ffi.Int64, ffi.Double),
+    int Function(int, double, int, double)>('ferro_animation_key_frame');
+final _ferroAnimationSetEasing = _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Pointer<pkg.Utf8>, ffi.Int64),
+    int Function(int, ffi.Pointer<pkg.Utf8>, int)>('ferro_animation_set_easing');
+final _ferroAnimationStart = _lib.lookupFunction<
+    ffi.Int64 Function(ffi.Uint64, ffi.Uint64, ffi.Pointer<ffi.Void>, ffi.Int64),
+    int Function(int, int, ffi.Pointer<ffi.Void>, int)>('ferro_animation_start');
+final _ferroAnimationStop = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_stop');
+final _ferroAnimationPause = _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_pause');
+final _ferroAnimationResume =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_animation_resume');
+final _ferroAnimationSeek =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64, ffi.Double), int Function(int, double)>('ferro_animation_seek');
+final _ferroAnimationClockManual =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_animation_clock_manual');
+final _ferroAnimationClockAdvance =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Double), int Function(double)>('ferro_animation_clock_advance');
+
+/// A run of an animation on an element.
+extension type AnimationRun(int id) {
+  void pause() => _check(_ferroAnimationPause(id));
+  void resume() => _check(_ferroAnimationResume(id));
+  void seek(double seconds) => _check(_ferroAnimationSeek(id, seconds));
+  void stop() => _check(_ferroAnimationStop(id));
+}
+
+/// A key-frame animation (docs/c-abi.md, section 24).
+extension type KeyFrameAnimation._(int handle) implements FerroObject {
+  factory KeyFrameAnimation(double duration) {
+    final handle = _ferroAnimationCreate(duration);
+    if (handle == 0) throw FerroError(-1, _lastError());
+    return KeyFrameAnimation._(handle);
+  }
+
+  /// At [cue] (0 to 1) the property (an ID of [propertyId]) is [value].
+  void keyFrame(double cue, int property, double value) =>
+      _check(_ferroAnimationKeyFrame(handle, cue, property, value));
+
+  /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+  void setEasing(String name) {
+    final text = name.toNativeUtf8();
+    try {
+      _check(_ferroAnimationSetEasing(handle, text, -1));
+    } finally {
+      pkg.malloc.free(text);
+    }
+  }
+
+  AnimationRun start(FerroObject target) {
+    final run = _ferroAnimationStart(handle, target.handle, ffi.nullptr, 0);
+    if (run <= 0) throw FerroError(run, _lastError());
+    return AnimationRun(run);
+  }
+}
+
+/// Runs started from now on follow [animationClockAdvance] instead of the frames (tests).
+void animationClockManual(bool enabled) => _check(_ferroAnimationClockManual(enabled));
+
+void animationClockAdvance(double seconds) => _check(_ferroAnimationClockAdvance(seconds));
+
 void _registerTypes() {
 }
 
