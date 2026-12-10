@@ -37,6 +37,8 @@
 //! | `pretext`, `pretext_layout`, `pretext_media` | prepared text, custom flow and native text services | `pretext` | no |
 //! | `controls_treedatagrid`, `treedatagrid_core` | `ferroui-controls-treedatagrid`, `ferroui-treedatagrid-core` | `treedatagrid` | no |
 //! | `dialogs` | `ferroui-dialogs` | `dialogs` | no |
+//! | `ribbon`, `ribbon_core` | `ferroribbon`, `ferroribbon-core` (the Ribbon; MIT, with Apache-2.0 portions in `ferroribbon`) | `ribbon` | no |
+//! | `board`, `board_core`, `board_core_ferro` | `ferroboard-controls`, `ferroboard-core`, `ferroboard-core-ferro` (the FerroBoard on-screen keyboard; **Apache-2.0**) | `board` | no |
 //! | `diagnostics` | `ferroui-diagnostics` (the developer tools) | `diagnostics` | no |
 //! | `designer` | `ferroui-designer` (the visual designer of Designer Studio) | `designer` | no |
 //! | `system`, `reactive` | `ferroui-system`, `ferroui-reactive` (Rx) | `reactive` | no |
@@ -48,6 +50,10 @@
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
 //! | `printing` | `ferroui-printing` (print documents and visuals, the print dialogs, the preview and PDF output) | `printing` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
+//!
+//! The facade is MIT. The crates of `board` are Apache-2.0 and `ferroribbon`
+//! has Apache-2.0 portions: an application that turns those features on ships
+//! code under that licence, whose text and notices are in their packages.
 //!
 //! An application for the browser turns the default features off and names
 //! `browser` and a theme. The build-time crates (`ferroui-build`,
@@ -192,6 +198,16 @@ pub use ferroui_controls_treedatagrid as controls_treedatagrid;
 pub use ferroui_treedatagrid_core as treedatagrid_core;
 #[cfg(feature = "dialogs")]
 pub use ferroui_dialogs as dialogs;
+#[cfg(feature = "ribbon")]
+pub use ferroribbon as ribbon;
+#[cfg(feature = "ribbon")]
+pub use ferroribbon_core as ribbon_core;
+#[cfg(feature = "board")]
+pub use ferroboard_controls as board;
+#[cfg(feature = "board")]
+pub use ferroboard_core as board_core;
+#[cfg(feature = "board")]
+pub use ferroboard_core_ferro as board_core_ferro;
 #[cfg(feature = "diagnostics")]
 pub use ferroui_diagnostics as diagnostics;
 #[cfg(feature = "designer")]

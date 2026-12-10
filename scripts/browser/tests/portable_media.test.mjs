@@ -1,12 +1,19 @@
-// Actual page-owned Skia/WebGL2 and native browser media, not a simulated renderer.
-// Build: scripts/build-browser.sh portable-media-browser --debug
-// Run on macOS: FERROUI_BROWSER_ANGLE=metal node scripts/browser/tests/portable_media.test.mjs
+// Actual page-owned GPU (Skia/WebGL2 or ProGPU/WebGPU) and native browser media, not a simulated renderer.
+// Build (Skia): scripts/build-browser.sh portable-media-browser --debug
+// Build (ProGPU): scripts/build-browser.sh portable-media-browser --debug --no-default-features --features progpu
+// Run on macOS: FERROUI_BROWSER_ANGLE=metal node scripts/browser/tests/portable_media.test.mjs [site]
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { open, sleep, decodePng, serve } from "../harness.mjs";
 
 const site=path.resolve(process.argv[2]??"target/browser/portable-media-browser");
+const moduleScript=["portable-media-browser.js","portable_media_browser.js"]
+    .map(name=>path.join(site,name))
+    .find(file=>fs.existsSync(file));
+const progpu=moduleScript!==undefined
+    && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript,"utf8"));
+const threaded=process.env.FERROUI_PORTABLE_MEDIA_THREADS==="1";
 const angle=process.env.FERROUI_BROWSER_ANGLE??"metal";
 const gated=`(() => {
     globalThis.__holdMediaFences=true;
@@ -28,14 +35,16 @@ async function until(page,predicate,label,timeout=30000){
     while(Date.now()<end){current=await state(page);if(predicate(current))return current;if(page.errors.length)throw new Error(page.errors.join("\n"));await sleep(50);}
     throw new Error(`${label}: ${JSON.stringify(current)}\n${page.log.slice(-10).join("\n")}`);
 }
-const page=await open(site,{angle,width:700,height:500,initScript:gated,chromeArgs:["--autoplay-policy=no-user-gesture-required","--use-fake-device-for-media-stream"]});
+const page=await open(site,{angle,isolated:threaded,width:700,height:500,initScript:gated,chromeArgs:["--autoplay-policy=no-user-gesture-required","--use-fake-device-for-media-stream"]});
 try {
-    await until(page,s=>s.frames==="1"&&s.gpu_reads==="1","producer fence submitted");
-    assert.equal((await state(page)).imports,"0");
-    await sleep(150);
-    assert.ok(await page.evaluate("__mediaHeartbeat>5"),"UI tasks must continue while completion is pending");
-    await page.evaluate("__holdMediaFences=false");
-    const shared=await until(page,s=>s.phase==="ready"&&Number(s.imports)>=2,"two direct consumers");
+    if (!progpu) {
+        await until(page,s=>s.frames==="1"&&s.gpu_reads==="1","producer fence submitted");
+        assert.equal((await state(page)).imports,"0");
+        await sleep(150);
+        assert.ok(await page.evaluate("__mediaHeartbeat>5"),"UI tasks must continue while completion is pending");
+        await page.evaluate("__holdMediaFences=false");
+    }
+    const shared=await until(page,s=>s.phase==="ready"&&Number(s.imports)>=(progpu?1:2),"shared frame imported");
     assert.equal(shared.frames,"1");assert.equal(shared.bytes,"512");
     assert.equal(shared.copies,"0");assert.equal(shared.conversions,"0");
     assert.equal(shared.preview_attempts,"0");assert.equal(shared.preview_bytes,"0");
@@ -49,14 +58,18 @@ try {
     }
     await page.evaluate("portableMedia.rejectCpuUpload(new ImageData(4,4))");
     await until(page,s=>s.phase==="cpu-rejected:true:1:0:0","prohibited CPU upload negative control");
-    // Delay notification of real native fences after another draw. This is a
-    // notification-delay lifetime test, not proof of delayed hardware execution.
-    await page.evaluate("__holdMediaFences=true");await page.resize(720,520);
-    await until(page,s=>Number(s.gpu_reads)>0,"consumer fence submitted");
-    await page.evaluate("portableMedia.clearMedia()");await sleep(80);
-    assert.equal((await state(page)).frames,"1","submitted consumer keeps storage after detach");
-    await page.evaluate("__holdMediaFences=false");
-    console.log("WEBGL_SHARED_PASS",await until(page,s=>s.frames==="0"&&s.gpu_reads==="0","native retirement"));
+    // Delay notification of real native fences after another draw (WebGL2 only).
+    if (!progpu) {
+        await page.evaluate("__holdMediaFences=true");await page.resize(720,520);
+        await until(page,s=>Number(s.gpu_reads)>0,"consumer fence submitted");
+        await page.evaluate("portableMedia.clearMedia()");await sleep(80);
+        assert.equal((await state(page)).frames,"1","submitted consumer keeps storage after detach");
+        await page.evaluate("__holdMediaFences=false");
+    } else {
+        await page.resize(720,520);await sleep(100);
+        await page.evaluate("portableMedia.clearMedia()");
+    }
+    console.log(progpu?"WEBGPU_SHARED_PASS":"WEBGL_SHARED_PASS",await until(page,s=>s.frames==="0"&&s.gpu_reads==="0","native retirement"));
 
     const fixture=path.join(site,"portable-media-fixture.mp4");
     fs.copyFileSync("tests/media/fixtures/avc-aac.mp4",fixture);
@@ -121,18 +134,24 @@ try {
     await page.evaluate("portableMedia.clearMedia();__allowLateCamera()");
     await page.waitFor('__lateTracks.length>0&&__lateTracks.every(t=>t.readyState==="ended")');
     assert.equal((await state(page)).phase,"cleared");assert.equal((await state(page)).frames,"0");
+    if (progpu && !threaded) {
+        const validationErrors=await page.evaluate("globalThis.__ferrouiProGpuBridge?.validationErrors??[]");
+        assert.deepEqual(validationErrors,[],`WebGPU validation errors: ${JSON.stringify(validationErrors)}`);
+    }
     console.log("BROWSER_LATE_CAMERA_CANCELLATION_PASS");
 } finally {await page.close();}
 
-// A known software adapter cannot close a primary GPU implementation gate.
-const software=await open(site,{angle:"swiftshader",width:700,height:500});
-try {
-    const result=await until(software,s=>s.phase.startsWith("error:"),"software rejection");
-    assert.match(result.phase,/Software graphics/);assert.equal(result.frames,"0");assert.equal(result.imports,"0");
-    console.log("WEBGL_SOFTWARE_REJECTION_PASS",result);
-} finally {await software.close();}
+// A known software adapter cannot close a primary WebGL2 GPU implementation gate.
+if (!progpu) {
+    const software=await open(site,{angle:"swiftshader",width:700,height:500});
+    try {
+        const result=await until(software,s=>s.phase.startsWith("error:"),"software rejection");
+        assert.match(result.phase,/Software graphics/);assert.equal(result.frames,"0");assert.equal(result.imports,"0");
+        console.log("WEBGL_SOFTWARE_REJECTION_PASS",result);
+    } finally {await software.close();}
+}
 
-const policy=await open(site,{angle,width:700,height:500,chromeArgs:["--autoplay-policy=document-user-activation-required"],
+const policy=await open(site,{angle,isolated:threaded,width:700,height:500,chromeArgs:["--autoplay-policy=document-user-activation-required"],
     initScript:`(()=>{const create=Document.prototype.createElement;Document.prototype.createElement=function(...args){const value=create.apply(this,args);if(args[0]==="video"){globalThis.__nativeVideo=value;}return value;};})()`});
 let cors;
 const policyFixture=path.join(site,"portable-media-fixture.mp4");
