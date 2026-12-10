@@ -3354,6 +3354,13 @@ FerroStatus ferro_base_get_extension(const char* path, int64_t path_length, char
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_has_extension(const char* path, int64_t path_length, bool* out);
 
+// Changes the extension of a path; `None` removes it
+// (`Path.ChangeExtension`).
+//
+// Calls `ferroui_base::platform::storage::file_io::path::change_extension`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_change_extension(const char* path, int64_t path_length, bool has_extension, const char* extension, int64_t extension_length, char* buffer, int64_t capacity, int64_t* length);
+
 // The directory part of a path, or `None` when the path is empty or is a
 // root (`Path.GetDirectoryName`). Separators are not normalized.
 //
@@ -3496,6 +3503,17 @@ FerroStatus ferro_base_max_f32(float val1, float val2, float* out);
 // Calls `ferroui_base::utilities::math_utilities::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_equals(double a, double b, bool* out);
+
+// Registers what releases the buffers of a holder once a burst is over: `release` takes each
+// empty buffer of the holder down to [`RESTING_BUFFER_BYTES`]
+// ([`ReleaseAtRest::release_at_rest`]) and returns `false` once the holder is gone (it holds
+// no buffer alive: a weak handle of the holder), which ends the registration. It is called on
+// this thread, by the job of the thread. [`rest_after_burst`] registers a holder when it first
+// needs it.
+//
+// Calls `ferroui_base::utilities::register_resting_buffers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_register_resting_buffers(bool (*release)(void*), void* release_data, FerroReleaseFn release_release);
 
 // The job: every registered buffer of the thread that is empty is taken down to
 // [`RESTING_BUFFER_BYTES`], and the allocator gives its free pages back.
@@ -4151,6 +4169,52 @@ FerroStatus ferro_text_input_options_set_show_suggestions(FerroHandle ferro_obje
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_show_suggestions(FerroHandle ferro_object, bool* out, bool* present);
 
+// Gets the point on which the context was requested, relative to the
+// specified element (or to the root when `None`).
+// 
+// Returns `None` if the context was not requested with a pointer, e.g.
+// when it was requested with the keyboard.
+//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_try_get_position(FerroHandle relative_to, FerroBasePoint* out, bool* present);
+
+// Supplies an explicit anchor for this menu request in `relative_to`'s
+// device-independent coordinates. A zero-size rectangle anchors at a point.
+// 
+// This does not change whether the request originated from a pointer or
+// keyboard. The owner is weak, and shared event handles see the same anchor.
+//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_set_placement_rect(FerroHandle relative_to, FerroBaseRect rect);
+
+// Gets this request's explicit anchor in the recipient's coordinates.
+// Returns `None` when no anchor was supplied, its owner expired, or the
+// recipient and owner do not share a visual coordinate system.
+//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_try_get_placement_rect(FerroHandle relative_to, FerroBaseRect* out, bool* present);
+
+// Restores the ordinary pointer or keyboard placement for this request.
+//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_clear_placement_rect(void);
+
+// Whether the context was requested by holding a pointer down.
+// 
+// Internal in the reference, where the controls assembly sees it.
+//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_is_holding(bool* out);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_requested_event_args_pointer_type(int32_t* out, bool* present);
+
 // The name of the cursor type.
 //
 // Calls `ferroui_base::input::StandardCursorType::name`. Returns FERRO_OK, or a negative status with the message in
@@ -4183,6 +4247,25 @@ FerroStatus ferro_drag_drop_get_allow_drop(FerroHandle interactive, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drag_drop_set_allow_drop(FerroHandle interactive, bool value);
 
+// The element that focus will move to.
+//
+// Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_focus_changing_event_args_new_focused_element(FerroHandle* out);
+
+// Whether the focus change is canceled.
+//
+// Calls `ferroui_base::input::FocusChangingEventArgs::canceled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_focus_changing_event_args_canceled(bool* out);
+
+// Attempts to cancel the current focus change. Returns true if the
+// focus change was cancelled; otherwise, false.
+//
+// Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_focus_changing_event_args_try_cancel(bool* out);
+
 // Whether an element is a focus scope.
 //
 // Calls `ferroui_base::input::FocusManager::get_is_focus_scope`. Returns FERRO_OK, or a negative status with the message in
@@ -4209,6 +4292,24 @@ FerroStatus ferro_focus_manager_find_first_focusable_element_in(FerroHandle sear
 // Calls `ferroui_base::input::FocusManager::find_last_focusable_element_in`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_focus_manager_find_last_focusable_element_in(FerroHandle search_scope, FerroHandle* out);
+
+// The state of the holding gesture.
+//
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_holding_routed_event_args_holding_state(int32_t* out);
+
+// The location of the touch, mouse, or pen/stylus contact.
+//
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_holding_routed_event_args_position(FerroBasePoint* out);
+
+// The pointer type of the input source.
+//
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_holding_routed_event_args_pointer_type(int32_t* out);
 
 // Calls `ferroui_base::input::InputElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -4601,11 +4702,105 @@ FerroStatus ferro_physical_key_to_qwerty_key(int32_t this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_to_qwerty_key_symbol(int32_t this, bool use_shift_modifier, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// The scale of the pinch relative to its start.
+//
+// Calls `ferroui_base::input::PinchEventArgs::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pinch_event_args_scale(double* out);
+
+// The origin of the scale.
+//
+// Calls `ferroui_base::input::PinchEventArgs::scale_origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pinch_event_args_scale_origin(FerroBasePoint* out);
+
+// The angle of the pinch gesture, in degrees.
+// 
+// A pinch gesture is the movement of two pressed points closer
+// together. This property is the measured angle of the line between
+// those two points. Remember zero degrees is a line pointing up.
+//
+// Calls `ferroui_base::input::PinchEventArgs::angle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pinch_event_args_angle(double* out);
+
+// The difference from the previous and current pinch angle.
+// 
+// The value includes the sign of rotation: positive for clockwise,
+// negative counterclockwise.
+//
+// Calls `ferroui_base::input::PinchEventArgs::angle_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pinch_event_args_angle_delta(double* out);
+
 // Returns a pointer identifier that is not in use.
 //
 // Calls `ferroui_base::input::Pointer::get_next_free_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_get_next_free_id(int32_t* out);
+
+// The amount of the gesture.
+//
+// Calls `ferroui_base::input::PointerDeltaEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_delta_event_args_delta(FerroBaseVector* out);
+
+// The time when the pointer event occurred, as reported by the
+// platform.
+//
+// Calls `ferroui_base::input::PointerEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_event_args_timestamp(uint64_t* out);
+
+// Gets the pointer position relative to a control, or relative to the
+// root of the tree that observed the event when `relative_to` is
+// `None`.
+//
+// Calls `ferroui_base::input::PointerEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+
+// Gets a continuous pointer position without crossing integer `PixelPoint`.
+// Unlike `get_position`, unsupported, detached or non-invertible cross-root
+// conversions return `None`. A position in this event's own root requires
+// no platform conversion. Existing pixel-based APIs retain their behavior.
+//
+// Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_event_args_try_get_position_precise(FerroHandle relative_to, FerroBasePoint* out, bool* present);
+
+// Prevents this event from being handled by other gesture recognizers
+// in the route.
+//
+// Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_event_args_prevent_gesture_recognition(void);
+
+// The state of the pointer device at the time of the event.
+//
+// Calls `ferroui_base::input::PointerEventArgs::properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_event_args_properties(FerroBasePointerPointProperties* out);
+
+// The number of clicks: 1 for a single click, 2 for a double click and
+// so on.
+//
+// Calls `ferroui_base::input::PointerPressedEventArgs::click_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_pressed_event_args_click_count(int32_t* out);
+
+// The mouse button that triggered the corresponding pointer pressed
+// event.
+//
+// Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_released_event_args_initial_press_mouse_button(int32_t* out);
+
+// What requested the capture change.
+//
+// Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_capture_changing_event_args_capture_source(int32_t* out);
 
 // The mouse button whose state the update changed.
 //
@@ -4613,11 +4808,155 @@ FerroStatus ferro_pointer_get_next_free_id(int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_update_kind_get_mouse_button(int32_t this, int32_t* out);
 
+// The amount the wheel was scrolled by.
+//
+// Calls `ferroui_base::input::PointerWheelEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pointer_wheel_event_args_delta(FerroBaseVector* out);
+
+// The identifier of the gesture.
+//
+// Calls `ferroui_base::input::PullGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pull_gesture_event_args_id(int32_t* out);
+
+// The distance pulled so far.
+//
+// Calls `ferroui_base::input::PullGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pull_gesture_event_args_delta(FerroBaseVector* out);
+
+// The direction of the pull.
+//
+// Calls `ferroui_base::input::PullGestureEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pull_gesture_event_args_pull_direction(int32_t* out);
+
+// The identifier of the gesture.
+//
+// Calls `ferroui_base::input::PullGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pull_gesture_ended_event_args_id(int32_t* out);
+
+// The direction of the pull.
+//
+// Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pull_gesture_ended_event_args_pull_direction(int32_t* out);
+
 // Returns a new gesture identifier.
 //
 // Calls `ferroui_base::input::ScrollGestureEventArgs::get_next_free_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scroll_gesture_event_args_get_next_free_id(int32_t* out);
+
+// The identifier of the gesture.
+//
+// Calls `ferroui_base::input::ScrollGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_event_args_id(int32_t* out);
+
+// The distance scrolled since the previous event.
+//
+// Calls `ferroui_base::input::ScrollGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_event_args_delta(FerroBaseVector* out);
+
+// When set, the scroll gesture recognizer should stop its current
+// active scroll gesture.
+//
+// Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_event_args_should_end_scroll_gesture(bool* out);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_event_args_set_should_end_scroll_gesture(bool value);
+
+// The identifier of the gesture.
+//
+// Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_ended_event_args_id(int32_t* out);
+
+// The identifier of the gesture.
+//
+// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_id(int32_t* out);
+
+// The velocity the inertia starts with.
+//
+// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_inertia(FerroBaseVector* out);
+
+// The unique identifier for this gesture sequence.
+//
+// Calls `ferroui_base::input::SwipeGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_event_args_id(int32_t* out);
+
+// The pixel delta since the last event.
+//
+// Calls `ferroui_base::input::SwipeGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_event_args_delta(FerroBaseVector* out);
+
+// The current swipe velocity in pixels per second.
+//
+// Calls `ferroui_base::input::SwipeGestureEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_event_args_velocity(FerroBaseVector* out);
+
+// The direction of the dominant swipe axis.
+//
+// Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_event_args_swipe_direction(int32_t* out);
+
+// The unique identifier for this gesture sequence.
+//
+// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_ended_event_args_id(int32_t* out);
+
+// The swipe velocity at release in pixels per second.
+//
+// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_swipe_gesture_ended_event_args_velocity(FerroBaseVector* out);
+
+// The platform time stamp of the pointer event that completed the
+// gesture.
+//
+// Calls `ferroui_base::input::TappedEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_tapped_event_args_timestamp(uint64_t* out);
+
+// Gets the pointer position relative to a control.
+//
+// Calls `ferroui_base::input::TappedEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_tapped_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+
+// Indicates an input-method commit even after the platform cleared preedit.
+//
+// Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_text_input_event_args_is_from_input_method(bool* out);
+
+// Whether the routed event should be canceled.
+//
+// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_cancel_routed_event_args_cancel(bool* out);
+
+// Sets whether the routed event should be canceled.
+//
+// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_cancel_routed_event_args_set_cancel(bool value);
 
 // Calls `ferroui_base::interactivity::Interactive::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -4629,6 +4968,33 @@ FerroStatus ferro_interactive_new(FerroHandle* out);
 // Calls `ferroui_base::interactivity::Interactive::get_interactive_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_get_interactive_parent(FerroHandle object, FerroHandle* out);
+
+// Whether the routed event has already been handled.
+// 
+// Once handled, the event keeps travelling along its route but is only
+// delivered to handlers registered for handled events too.
+//
+// Calls `ferroui_base::interactivity::RoutedEventArgs::handled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_routed_event_args_handled(bool* out);
+
+// Marks the routed event as handled or unhandled.
+//
+// Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_routed_event_args_set_handled(bool value);
+
+// The object that raised the event.
+//
+// Calls `ferroui_base::interactivity::RoutedEventArgs::source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_routed_event_args_source(FerroHandle* out);
+
+// Whether `object` is the source of the event (C# `e.Source == object`).
+//
+// Calls `ferroui_base::interactivity::RoutedEventArgs::is_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_routed_event_args_is_source(FerroHandle object_, bool* out);
 
 // Aligns a rect in a constraining rect according to horizontal and
 // vertical alignment settings.
@@ -8747,6 +9113,16 @@ FerroStatus ferro_jump_list_is_supported(bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_raise_item_invoked(const char* arguments, int64_t arguments_length);
 
+// Encodes the text of a native bookmark of the given platform; `None`
+// for no bookmark and for an empty one.
+// 
+// # Panics
+// See [`encode_bookmark_bytes`](Self::encode_bookmark_bytes).
+//
+// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_storage_bookmark_helper_encode_bookmark(const uint8_t* platform, int64_t platform_count, bool has_native_bookmark, const char* native_bookmark, int64_t native_bookmark_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Encodes a native bookmark of the given platform; `None` for an empty
 // one.
 // 
@@ -9040,6 +9416,12 @@ FerroStatus ferro_first_frame_pipelines_parse(const char* text, int64_t text_len
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_get_name(FerroHandle layoutable, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Sets the name of the container.
+//
+// Calls `ferroui_base::styling::Container::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_container_set_name(FerroHandle layoutable, bool has_name, const char* name, int64_t name_length);
+
 // Gets the container sizing behavior.
 //
 // Calls `ferroui_base::styling::Container::get_sizing`. Returns FERRO_OK, or a negative status with the message in
@@ -9071,6 +9453,10 @@ FerroStatus ferro_container_query_new(FerroHandle* out);
 // Calls `ferroui_base::styling::ContainerQuery::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_container_query_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_base::styling::ContainerQuery::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_container_query_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Creates a control theme without a target type.
 //
@@ -9383,6 +9769,13 @@ FerroStatus ferro_math_utilities_is_entirely_contained(uint32_t c_poly_a, const 
 // Calls `ferroui_base::utilities::UriExtensions::unescape_data_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_extensions_unescape_data_string(const char* s, int64_t s_length, char* buffer, int64_t capacity, int64_t* length);
+
+// Whether two strings, either of which may be null, are equal
+// (`string.Equals(a, b, comparison)`).
+//
+// Calls `ferroui_base::utilities::StringComparison::equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_comparison_equals(int32_t this, bool has_a, const char* a, int64_t a_length, bool has_b, const char* b, int64_t b_length, bool* out);
 
 // Whether `source` starts with `prefix` (`source.StartsWith(prefix,
 // comparison)`).
@@ -10860,6 +11253,10 @@ FerroStatus ferro_styled_element_name(FerroHandle object, char* buffer, int64_t 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_has_name(FerroHandle object, const char* name, int64_t name_length, bool* out);
 
+// Calls `ferroui_base::StyledElement::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_styled_element_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Adds or removes a pseudoclass. Removing one from an element whose classes were never made
 // makes nothing: an element without classes holds none to remove. An addition (FerroUI
 // deviation, desktop-performance.md section 9.21): every input element removed its focus,
@@ -11762,6 +12159,210 @@ FerroStatus ferro_visual_set_theme_shadow_delegated_to_child(FerroHandle object,
 // Calls `ferroui_base::Visual::set_theme_shadow_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_theme_shadow_popup(FerroHandle object, FerroHandle popup);
+
+// Subscribes `function` to the routed event `GotFocus` of a `InputElement` (event ID 27, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::got_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_got_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `GettingFocus` of a `InputElement` (event ID 26, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::getting_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_getting_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `LostFocus` of a `InputElement` (event ID 39, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::lost_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_lost_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `LosingFocus` of a `InputElement` (event ID 38, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::losing_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_losing_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `KeyDown` of a `InputElement` (event ID 35, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::key_down_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_key_down(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `KeyUp` of a `InputElement` (event ID 36, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::key_up_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_key_up(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextInput` of a `InputElement` (event ID 93, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::text_input_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_text_input(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextInputMethodClientRequested` of a `InputElement` (event ID 94, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::text_input_method_client_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_text_input_method_client_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerEntered` of a `InputElement` (event ID 53, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_entered_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_entered(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerExited` of a `InputElement` (event ID 55, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_exited_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_exited(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerMoved` of a `InputElement` (event ID 57, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_moved_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_moved(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerPressed` of a `InputElement` (event ID 58, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_pressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_pressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerReleased` of a `InputElement` (event ID 59, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_released_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_released(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerCaptureChanging` of a `InputElement` (event ID 51, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_capture_changing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_capture_changing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerCaptureLost` of a `InputElement` (event ID 52, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_capture_lost_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_capture_lost(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerWheelChanged` of a `InputElement` (event ID 63, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_wheel_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_wheel_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextRequested` of a `InputElement` (event ID 13, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::context_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_context_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextCanceled` of a `InputElement` (event ID 11, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::context_canceled_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_context_canceled(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Pinch` of a `InputElement` (event ID 49, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pinch_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pinch(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PinchEnded` of a `InputElement` (event ID 50, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pinch_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pinch_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PullGesture` of a `InputElement` (event ID 64, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pull_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pull_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PullGestureEnded` of a `InputElement` (event ID 65, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pull_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pull_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SwipeGesture` of a `InputElement` (event ID 84, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::swipe_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_swipe_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SwipeGestureEnded` of a `InputElement` (event ID 85, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::swipe_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_swipe_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGesture` of a `InputElement` (event ID 74, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGestureInertiaStarting` of a `InputElement` (event ID 76, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_inertia_starting_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture_inertia_starting(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGestureEnded` of a `InputElement` (event ID 75, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureMagnify` of a `InputElement` (event ID 60, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_magnify_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_magnify(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureRotate` of a `InputElement` (event ID 61, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_rotate_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_rotate(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureSwipe` of a `InputElement` (event ID 62, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_swipe_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_swipe(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Tapped` of a `InputElement` (event ID 86, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RightTapped` of a `InputElement` (event ID 72, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::right_tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_right_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Holding` of a `InputElement` (event ID 28, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::holding_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_holding(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `DoubleTapped` of a `InputElement` (event ID 16, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::double_tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_double_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 #ifdef __cplusplus
 }

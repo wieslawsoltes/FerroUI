@@ -272,6 +272,12 @@ fn prim(name: &str) -> Option<CType> {
 
 fn zero_of(ty: &CType) -> String {
     match ty.rust.as_str() {
+        text if text.starts_with("Option<")
+            || text.ends_with("FerroReleaseFn")
+            || text.ends_with("FerroEventDataFn") =>
+        {
+            "None".to_string()
+        }
         "bool" => "false".to_string(),
         "f32" | "f64" => "0.0".to_string(),
         text if text.starts_with("*const") => "std::ptr::null()".to_string(),
@@ -303,6 +309,9 @@ struct Generator<'a> {
     /// Whether the function being planned is the `_view` form of a function that returns a
     /// sequence.
     view_form: std::cell::Cell<bool>,
+    /// The argument types of routed events, by path: their members become accessors of the event
+    /// being handled.
+    event_args: HashSet<String>,
 }
 
 /// One planned parameter: its C parameters, the statements before the call and the argument.
@@ -549,19 +558,52 @@ impl<'a> Generator<'a> {
                             argument: format!("{c}.as_deref()"),
                         })
                     }
+                    text if is_text(text) => {
+                        let inner_ty = option_inner(ty);
+                        let compact: String = inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+                        let convert = match compact.as_str() {
+                            "&str" | "&'staticstr" => "",
+                            "String" => ".map(str::to_owned)",
+                            _ => return Err(format!("optional text written as `{ty}`")),
+                        };
+                        let length = safe_name(&format!("{c}_length"), used);
+                        Ok(ParamPlan {
+                            params: vec![
+                                has_param,
+                                CParam { name: c.clone(), ty: ctype("*const c_char", "const char*"), zero: "std::ptr::null()".to_string() },
+                                CParam { name: length.clone(), ty: ctype("i64", "int64_t"), zero: "0".to_string() },
+                            ],
+                            prelude: vec![format!(
+                                "let {c} = if {has} {{ Some(unsafe {{ shim::text({c}, {length}) }}?) }} else {{ None }};"
+                            )],
+                            argument: format!("{c}{convert}"),
+                        })
+                    }
                     other => Err(format!("an optional {} is not in this wave", other.text())),
                 }
             }
+            Shape::Callback {
+                kind,
+                params: inputs,
+                output,
+            } => self.callback_param(&c, ty, kind, inputs, output, area, used),
             Shape::Ref { inner, mutable } if matches!(**inner, Shape::Slice(_)) => {
-                let Shape::Slice(item) = &**inner else { unreachable!() };
+                let Shape::Slice(item) = &**inner else {
+                    unreachable!()
+                };
                 self.sequence_param(&c, name, item, *mutable, false, area, used)
             }
             Shape::Vec(item) if ty.trim_start().starts_with("Vec<") => {
                 self.sequence_param(&c, name, item, false, true, area, used)
             }
             Shape::Array(item, length) => self.array_param(&c, item, length, false),
-            Shape::Ref { inner, mutable: false } if matches!(**inner, Shape::Array(..)) => {
-                let Shape::Array(item, length) = &**inner else { unreachable!() };
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Array(..)) => {
+                let Shape::Array(item, length) = &**inner else {
+                    unreachable!()
+                };
                 self.array_param(&c, item, length, true)
             }
             other => Err(format!(
@@ -595,6 +637,146 @@ impl<'a> Generator<'a> {
         })
     }
 
+    /// A closure parameter: a C function pointer with user data and a release function (#2098).
+    /// The closure calls the function with the user data; the framework drops the closure when it
+    /// is done with it, which releases the user data.
+    #[allow(clippy::too_many_arguments)]
+    fn callback_param(
+        &self,
+        c: &str,
+        ty: &str,
+        kind: &str,
+        inputs: &[Shape],
+        output: &Shape,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<ParamPlan> {
+        let compact: String = ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+        if kind == "fn" || compact.contains("Send") || compact.contains("Sync") {
+            return Err(format!("a closure written as `{ty}`"));
+        }
+        let wrap = if compact.starts_with("Box<dyn") {
+            "Box::new"
+        } else if compact.starts_with("Rc<dyn") || compact.starts_with("std::rc::Rc<dyn") {
+            "std::rc::Rc::new"
+        } else if compact.starts_with("&dyn") {
+            "&"
+        } else if compact.starts_with("impl")
+            || (compact.len() == 1 && compact.chars().all(|ch| ch.is_ascii_uppercase()))
+        {
+            ""
+        } else {
+            return Err(format!("a closure written as `{ty}`"));
+        };
+        let mut c_args = vec![("*mut std::ffi::c_void".to_string(), "void*".to_string())];
+        let mut closure_params = Vec::new();
+        let mut call_args = vec![format!("{c}.user_data()")];
+        for (index, input) in inputs.iter().enumerate() {
+            let arg = format!("a{index}");
+            match input {
+                Shape::Prim(prim_kind) => {
+                    let form = prim(prim_kind).ok_or("no C form")?;
+                    c_args.push((form.rust.clone(), form.c.clone()));
+                    closure_params.push(format!("{arg}: {prim_kind}"));
+                    call_args.push(match *prim_kind {
+                        "usize" => format!("shim::count({arg})"),
+                        "isize" => format!("{arg} as i64"),
+                        "char" => format!("u32::from({arg})"),
+                        _ => arg.clone(),
+                    });
+                }
+                text if is_text(text) => {
+                    c_args.push((
+                        "*const std::ffi::c_char".to_string(),
+                        "const char*".to_string(),
+                    ));
+                    c_args.push(("i64".to_string(), "int64_t".to_string()));
+                    closure_params.push(format!(
+                        "{arg}: {}",
+                        if matches!(text, Shape::String) {
+                            "String"
+                        } else {
+                            "&str"
+                        }
+                    ));
+                    call_args.push(format!("{arg}.as_ptr().cast::<std::ffi::c_char>()"));
+                    call_args.push(format!("{arg}.len() as i64"));
+                }
+                Shape::Enum(path) => {
+                    let (_, to) = self.enum_conversion(path, area)?;
+                    c_args.push(("i32".to_string(), "int32_t".to_string()));
+                    closure_params.push(format!("{arg}: ::{path}"));
+                    call_args.push(format!("{to}({arg})"));
+                }
+                Shape::Ref {
+                    inner,
+                    mutable: false,
+                } if matches!(**inner, Shape::Enum(_)) => {
+                    let Shape::Enum(path) = &**inner else {
+                        unreachable!()
+                    };
+                    let (_, to) = self.enum_conversion(path, area)?;
+                    c_args.push(("i32".to_string(), "int32_t".to_string()));
+                    closure_params.push(format!("{arg}: &::{path}"));
+                    call_args.push(format!("{to}(*{arg})"));
+                }
+                other => return Err(format!("a closure that takes {}", other.text())),
+            }
+        }
+        let (return_rust, return_c) = match output {
+            Shape::Unit => (String::new(), "void".to_string()),
+            Shape::Prim(prim_kind) if plain_prim(prim_kind) => {
+                let form = prim(prim_kind).ok_or("no C form")?;
+                (format!(" -> {}", form.rust), form.c)
+            }
+            other => return Err(format!("a closure that returns {}", other.text())),
+        };
+        let data = safe_name(&format!("{c}_data"), used);
+        let release = safe_name(&format!("{c}_release"), used);
+        let pointer = format!(
+            "Option<unsafe extern \"C\" fn({}){return_rust}>",
+            c_args
+                .iter()
+                .map(|(rust, _)| rust.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let c_pointer = format!(
+            "{return_c} (*)({})",
+            c_args
+                .iter()
+                .map(|(_, c)| c.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        Ok(ParamPlan {
+            params: vec![
+                CParam { name: c.to_string(), ty: CType { rust: pointer, c: c_pointer }, zero: "None".to_string() },
+                CParam {
+                    name: data.clone(),
+                    ty: ctype("*mut std::ffi::c_void", "void*"),
+                    zero: "std::ptr::null_mut()".to_string(),
+                },
+                CParam { name: release.clone(), ty: ctype("shim::FerroReleaseFn", "FerroReleaseFn"), zero: "None".to_string() },
+            ],
+            prelude: vec![
+                format!("let {c} = unsafe {{ shim::callback({c}, {data}, {release}) }}?;"),
+                format!(
+                    "let {c} = move |{}| {{\n            let function = {c}.function();\n            unsafe {{ function({}) }}\n        }};",
+                    closure_params.join(", "),
+                    call_args.join(", ")
+                ),
+            ],
+            argument: if wrap.is_empty() {
+                c.to_string()
+            } else if wrap == "&" {
+                format!("&{c}")
+            } else {
+                format!("{wrap}({c})")
+            },
+        })
+    }
+
     /// A sequence in: a pointer and a count, borrowed with no copy (`&[T]`, `&mut [T]` changed in
     /// place), or copied once where the framework takes ownership (`Vec<T>`) or the items are C
     /// structs.
@@ -610,19 +792,44 @@ impl<'a> Generator<'a> {
         used: &mut HashSet<String>,
     ) -> Plan<ParamPlan> {
         let count = safe_name(&format!("{name}_count"), used);
-        let count_param = CParam { name: count.clone(), ty: ctype("i64", "int64_t"), zero: "0".to_string() };
+        let count_param = CParam {
+            name: count.clone(),
+            ty: ctype("i64", "int64_t"),
+            zero: "0".to_string(),
+        };
         match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
                 let (rust, c_ty, call) = if mutable {
-                    (format!("*mut {}", ty.rust), format!("{}*", ty.c), "slice_mut")
+                    (
+                        format!("*mut {}", ty.rust),
+                        format!("{}*", ty.c),
+                        "slice_mut",
+                    )
                 } else {
-                    (format!("*const {}", ty.rust), format!("const {}*", ty.c), "slice")
+                    (
+                        format!("*const {}", ty.rust),
+                        format!("const {}*", ty.c),
+                        "slice",
+                    )
                 };
                 Ok(ParamPlan {
-                    params: vec![CParam { name: c.to_string(), zero: zero_of(&ctype(&rust, "")), ty: CType { rust, c: c_ty } }, count_param],
-                    prelude: vec![format!("let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;")],
-                    argument: if owned { format!("{c}.to_vec()") } else { c.to_string() },
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            zero: zero_of(&ctype(&rust, "")),
+                            ty: CType { rust, c: c_ty },
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;"
+                    )],
+                    argument: if owned {
+                        format!("{c}.to_vec()")
+                    } else {
+                        c.to_string()
+                    },
                 })
             }
             Shape::Struct(path) if !mutable => {
@@ -642,29 +849,56 @@ impl<'a> Generator<'a> {
                     argument: if owned { c.to_string() } else { format!("&{c}") },
                 })
             }
-            other => Err(format!("a sequence of {} is not in this wave", other.text())),
+            other => Err(format!(
+                "a sequence of {} is not in this wave",
+                other.text()
+            )),
         }
     }
 
     /// An array of numbers in, by pointer (`const float* name` for a `[f32; 4]`).
-    fn array_param(&self, c: &str, item: &Shape, length: &str, by_reference: bool) -> Plan<ParamPlan> {
-        let Shape::Prim(kind) = item else { return Err("an array of values that are not numbers".to_string()) };
-        let ty = prim(kind).filter(|_| plain_prim(kind)).ok_or("an array of values that are not numbers")?;
-        let length = crate::items::integer_of(length).ok_or_else(|| format!("an array of {length} items"))?;
+    fn array_param(
+        &self,
+        c: &str,
+        item: &Shape,
+        length: &str,
+        by_reference: bool,
+    ) -> Plan<ParamPlan> {
+        let Shape::Prim(kind) = item else {
+            return Err("an array of values that are not numbers".to_string());
+        };
+        let ty = prim(kind)
+            .filter(|_| plain_prim(kind))
+            .ok_or("an array of values that are not numbers")?;
+        let length = crate::items::integer_of(length)
+            .ok_or_else(|| format!("an array of {length} items"))?;
         Ok(ParamPlan {
             params: vec![CParam {
                 name: c.to_string(),
-                ty: CType { rust: format!("*const [{}; {length}]", ty.rust), c: format!("const {}*", ty.c) },
+                ty: CType {
+                    rust: format!("*const [{}; {length}]", ty.rust),
+                    c: format!("const {}*", ty.c),
+                },
                 zero: "std::ptr::null()".to_string(),
             }],
             prelude: vec![format!("let {c} = *unsafe {{ shim::value({c}) }}?;")],
-            argument: if by_reference { format!("&{c}") } else { c.to_string() },
+            argument: if by_reference {
+                format!("&{c}")
+            } else {
+                c.to_string()
+            },
         })
     }
 
     /// A sequence out: the caller's buffer (the two-call form), or a view the result is moved
     /// into (`FerroSlice`, the `_view` form).
-    fn sequence_output(&self, ty: &str, item: &Shape, area: &str, used: &mut HashSet<String>) -> Plan<OutPlan> {
+    fn sequence_output(
+        &self,
+        ty: &str,
+        item: &Shape,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<OutPlan> {
         let (item_rust, item_c, convert) = match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
@@ -674,22 +908,36 @@ impl<'a> Generator<'a> {
                 let (mirror, c_name) = self.mirror(path, area)?;
                 (mirror.clone(), c_name, Some(mirror))
             }
-            other => return Err(format!("a sequence of {} is not in this wave", other.text())),
+            other => {
+                return Err(format!(
+                    "a sequence of {} is not in this wave",
+                    other.text()
+                ))
+            }
         };
         if self.view_form.get() {
             let out = out_name("out", used);
             let memory = format!("{}::memory", self.area_path("base", area));
-            let slice = if area == "base" { "crate::FerroSlice".to_string() } else { "::ferroui_capi_base::FerroSlice".to_string() };
+            let slice = if area == "base" {
+                "crate::FerroSlice".to_string()
+            } else {
+                "::ferroui_capi_base::FerroSlice".to_string()
+            };
             let moved = ty.trim_start().starts_with("Vec<");
             let items = match &convert {
-                Some(mirror) => format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()"),
+                Some(mirror) => {
+                    format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()")
+                }
                 None if moved => "result".to_string(),
                 None => "result.to_vec()".to_string(),
             };
             return Ok(OutPlan {
                 params: vec![CParam {
                     name: out.clone(),
-                    ty: CType { rust: format!("*mut {slice}"), c: "FerroSlice*".to_string() },
+                    ty: CType {
+                        rust: format!("*mut {slice}"),
+                        c: "FerroSlice*".to_string(),
+                    },
                     zero: "std::ptr::null_mut()".to_string(),
                 }],
                 checks: vec![format!("let {out} = unsafe {{ shim::out({out}) }}?;")],
@@ -707,13 +955,26 @@ impl<'a> Generator<'a> {
             params: vec![
                 CParam {
                     name: buffer.clone(),
-                    ty: CType { rust: format!("*mut {item_rust}"), c: format!("{item_c}*") },
+                    ty: CType {
+                        rust: format!("*mut {item_rust}"),
+                        c: format!("{item_c}*"),
+                    },
                     zero: "std::ptr::null_mut()".to_string(),
                 },
-                CParam { name: capacity.clone(), ty: ctype("i64", "int64_t"), zero: "-1".to_string() },
-                CParam { name: count.clone(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".to_string() },
+                CParam {
+                    name: capacity.clone(),
+                    ty: ctype("i64", "int64_t"),
+                    zero: "-1".to_string(),
+                },
+                CParam {
+                    name: count.clone(),
+                    ty: ctype("*mut i64", "int64_t*"),
+                    zero: "std::ptr::null_mut()".to_string(),
+                },
             ],
-            checks: vec![format!("let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;")],
+            checks: vec![format!(
+                "let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;"
+            )],
             writes: vec![write],
         })
     }
@@ -932,9 +1193,18 @@ impl<'a> Generator<'a> {
                     )),
                 }
             }
+            Shape::Future(_) => Err(
+                "a future: an operation of the completion pattern of #2073 (`ferro_operation_*`), generated once that pattern is on main"
+                    .to_string(),
+            ),
             Shape::Vec(item) | Shape::Array(item, _) => self.sequence_output(ty, item, area, used),
-            Shape::Ref { inner, mutable: false } if matches!(**inner, Shape::Slice(_) | Shape::Array(..)) => {
-                let (Shape::Slice(item) | Shape::Array(item, _)) = &**inner else { unreachable!() };
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Slice(_) | Shape::Array(..)) => {
+                let (Shape::Slice(item) | Shape::Array(item, _)) = &**inner else {
+                    unreachable!()
+                };
                 self.sequence_output(ty, item, area, used)
             }
             other => Err(format!(
@@ -1044,6 +1314,8 @@ struct Shim {
     fails_without_arguments: bool,
     /// The `_view` form of a function that returns a sequence.
     view: bool,
+    /// The thread rule the header states.
+    thread: &'static str,
 }
 
 /// Generates the areas: their files, and the status `generated` of what they cover.
@@ -1052,6 +1324,8 @@ pub fn generate(
     items: &mut [Vec<(i64, ApiItem)>],
     values: &HashSet<String>,
     hand_written: &HashSet<String>,
+    events: &[(String, String, String, String)],
+    event_ids: &HashMap<String, i64>,
 ) -> Generated {
     let mut defs = HashMap::new();
     for (krate, api) in workspace.crates.iter().enumerate() {
@@ -1062,12 +1336,31 @@ pub fn generate(
         }
     }
     let types = collect_types(workspace, values, hand_written);
+    // The argument types of the routed events of the areas.
+    let mut event_args = HashSet::new();
+    for (_, _, _, args) in events {
+        let found: Vec<&String> = defs
+            .iter()
+            .filter(|(path, &(krate, def))| {
+                path.rsplit("::").next() == Some(args.as_str())
+                    && workspace.def(krate, def).kind == DefKind::Struct
+                    && AREAS
+                        .iter()
+                        .any(|area| path.starts_with(&format!("{}::", area.krate)))
+            })
+            .map(|(path, _)| path)
+            .collect();
+        if let [path] = found.as_slice() {
+            event_args.insert((*path).clone());
+        }
+    }
     let generator = Generator {
         workspace,
         defs,
         types,
         hand_written,
         view_form: std::cell::Cell::new(false),
+        event_args,
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -1076,6 +1369,7 @@ pub fn generate(
             continue;
         };
         let mut shims = Vec::new();
+        let mut not_generated = Vec::new();
         for (position, (_, item)) in items[krate].iter().enumerate() {
             if item.status != Status::Exportable || item.deprecated || !item.cfg.is_empty() {
                 continue;
@@ -1086,19 +1380,65 @@ pub fn generate(
             ) {
                 continue;
             }
-            if let Ok(shim) = generator.plan(item, position, area, &mut used_names, false) {
-                shims.push(shim);
-                // A sequence out has a view form too, with no copy of an owned result.
-                if let Ok(view) = generator.plan(item, position, area, &mut used_names, true) {
-                    shims.push(view);
+            match generator.plan(item, position, area, &mut used_names, false) {
+                Ok(shim) => {
+                    shims.push(shim);
+                    // A sequence out has a view form too, with no copy of an owned result.
+                    if let Ok(view) = generator.plan(item, position, area, &mut used_names, true) {
+                        shims.push(view);
+                    }
                 }
+                Err(why) => not_generated.push((position, why)),
             }
         }
+        // Why an exportable item of the area has no function yet: what the coverage waves do.
+        for (position, why) in not_generated {
+            items[krate][position].1.reason = format!("not generated yet: {why}");
+        }
+        // The typed subscriptions of the routed events of the classes of the area.
+        for (event_crate, owner, name, _) in events {
+            if event_crate != area.krate {
+                continue;
+            }
+            let Some(&id) = event_ids.get(name) else {
+                continue;
+            };
+            let owner_path = generator
+                .defs
+                .iter()
+                .find_map(|(path, &(krate_index, def))| {
+                    let found = workspace.def(krate_index, def);
+                    (found.kind == DefKind::Class
+                        && found.name == *owner
+                        && workspace.crates[krate_index].info.ident == area.krate)
+                        .then(|| path.clone())
+                });
+            let Some(owner_path) = owner_path else {
+                continue;
+            };
+            let c_name = format!("ferro_{}_subscribe_{}", snake(owner), snake(name));
+            if used_names.contains(&c_name) {
+                continue;
+            }
+            used_names.insert(c_name.clone());
+            shims.push(subscription_shim(c_name, &owner_path, owner, name, id));
+        }
         for shim in &shims {
+            if shim.item == usize::MAX {
+                generated.functions.push((
+                    area.name.to_string(),
+                    shim.c_name.clone(),
+                    shim.rust_path.clone(),
+                ));
+                continue;
+            }
             let (_, item) = &mut items[krate][shim.item];
             item.status = Status::Generated;
             item.reason = String::new();
-            item.detail.set(if shim.view { "c_view" } else { "c_function" }, shim.c_name.as_str());
+            item.detail.set(
+                if shim.view { "c_view" } else { "c_function" },
+                shim.c_name.as_str(),
+            );
             item.detail.set("area", area.name);
             generated.functions.push((
                 area.name.to_string(),
@@ -1147,9 +1487,50 @@ pub fn generate(
         }
         generated
             .files
-            .extend(generator.area_files(area, &shims, &items[krate]));
+            .extend(generator.area_files(area, &shims));
     }
     generated
+}
+
+/// The typed subscription of a routed event: `ferro_subscribe_data` with the ID of the event,
+/// with no name looked up (#2098).
+fn subscription_shim(c_name: String, owner_path: &str, owner: &str, name: &str, id: i64) -> Shim {
+    let body = vec![
+        "let subscription = match unsafe { shim::out(subscription) } {".to_string(),
+        "            Ok(out) => out,".to_string(),
+        "            Err(fault) => {".to_string(),
+        "                if let Some(release) = release {".to_string(),
+        "                    unsafe { release(user_data) };".to_string(),
+        "                }".to_string(),
+        "                return Err(fault);".to_string(),
+        "            }".to_string(),
+        "        };".to_string(),
+        format!("let token = ::ferroui_capi::ferro_subscribe_data(object, {id}, function, user_data, release);"),
+        "if token < 0 {".to_string(),
+        "            return Err(shim::reported(token));".to_string(),
+        "        }".to_string(),
+        "subscription.set(token);".to_string(),
+    ];
+    Shim {
+        item: usize::MAX,
+        c_name,
+        params: vec![
+            CParam { name: "object".to_string(), ty: ctype("FerroHandle", "FerroHandle"), zero: "0".to_string() },
+            CParam { name: "function".to_string(), ty: ctype("shim::FerroEventDataFn", "FerroEventDataFn"), zero: "None".to_string() },
+            CParam { name: "user_data".to_string(), ty: ctype("*mut std::ffi::c_void", "void*"), zero: "std::ptr::null_mut()".to_string() },
+            CParam { name: "release".to_string(), ty: ctype("shim::FerroReleaseFn", "FerroReleaseFn"), zero: "None".to_string() },
+            CParam { name: "subscription".to_string(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".to_string() },
+        ],
+        body,
+        doc: format!(
+            "Subscribes `function` to the routed event `{name}` of a `{owner}` (event ID {id}, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails."
+        ),
+        rust_path: format!("{owner_path}::{}_event", snake(name)),
+        is_unsafe: true,
+        fails_without_arguments: true,
+        view: false,
+        thread: "UI thread only.",
+    }
 }
 
 /// The value structs and unit enumerations of the areas that have a C form.
@@ -1278,17 +1659,30 @@ fn field_supported(
 /// The Rust type, the C element type and the C dimensions of an array of numbers, or of arrays
 /// of numbers (`[[f32; 4]; 5]`: `float name[5][4]`).
 fn array_form(shape: &Shape) -> Option<(String, String, String)> {
-    let Shape::Array(inner, length) = shape else { return None };
+    let Shape::Array(inner, length) = shape else {
+        return None;
+    };
     let length = crate::items::integer_of(length)?;
     match &**inner {
         Shape::Prim(kind) if plain_prim(kind) => {
             let ty = prim(kind)?;
-            Some((format!("[{}; {length}]", ty.rust), ty.c, format!("[{length}]")))
+            Some((
+                format!("[{}; {length}]", ty.rust),
+                ty.c,
+                format!("[{length}]"),
+            ))
         }
         array @ Shape::Array(..) => {
             let (rust, c, dimensions) = array_form(array)?;
-            matches!(**inner, Shape::Array(ref item, _) if matches!(**item, Shape::Prim(_)))
-                .then(|| (format!("[{rust}; {length}]"), c, format!("[{length}]{dimensions}")))
+            matches!(**inner, Shape::Array(ref item, _) if matches!(**item, Shape::Prim(_))).then(
+                || {
+                    (
+                        format!("[{rust}; {length}]"),
+                        c,
+                        format!("[{length}]{dimensions}"),
+                    )
+                },
+            )
         }
         _ => None,
     }
@@ -1367,7 +1761,11 @@ impl Generator<'_> {
             return Err("no sequence to view".to_string());
         }
         if signature.is_async || matches!(signature.output.shape, Shape::Never) {
-            return Err("asynchronous or diverging".to_string());
+            return Err(if signature.is_async {
+                "asynchronous: an operation of the completion pattern of #2073 (`ferro_operation_*`), generated once that pattern is on main".to_string()
+            } else {
+                "it never returns".to_string()
+            });
         }
         let parent = item.parent.as_deref();
         let parent_def = parent.and_then(|path| self.defs.get(path).copied());
@@ -1380,9 +1778,15 @@ impl Generator<'_> {
         let mut arguments = Vec::new();
         let mut writes_back = Vec::new();
         let mut fails = item.thread == "ui";
-        // The receiver.
+        // The receiver; the arguments of a routed event are those of the event being handled.
+        let event_form = signature.receiver == Receiver::Shared
+            && parent.is_some_and(|path| self.event_args.contains(path));
         match (&signature.receiver, parent_kind) {
             (Receiver::None, _) => {}
+            (Receiver::Shared, _) if event_form => {
+                arguments.push("receiver".to_string());
+                fails = true;
+            }
             (Receiver::Shared, Some(DefKind::Class)) => {
                 used.insert("object".to_string());
                 params.push(CParam {
@@ -1496,6 +1900,11 @@ impl Generator<'_> {
         // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`; a name that is taken gets
         // the area in front.
         let suffix = if view { "_view" } else { "" };
+        let parent_name = if event_form {
+            parent_name.map(|name| format!("Event{name}"))
+        } else {
+            parent_name
+        };
         let base_name = match (item.kind, &parent_name) {
             ("function", _) => format!("ferro_{}_{}{suffix}", area.name, snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
@@ -1516,6 +1925,11 @@ impl Generator<'_> {
         };
         names.insert(c_name.clone());
         let mut body = Vec::new();
+        // A callback takes its user data first: every later failure drops it, which releases it.
+        let (callbacks, prelude): (Vec<String>, Vec<String>) = prelude
+            .into_iter()
+            .partition(|line| line.contains("shim::callback("));
+        body.extend(callbacks);
         body.extend(out.checks);
         // A member of a class checks the thread with its handle; the rest of the UI thread here.
         let checked_by_handle = matches!(
@@ -1526,24 +1940,44 @@ impl Generator<'_> {
             body.push("shim::ui()?;".to_string());
         }
         body.extend(prelude);
+        // The arguments of an accessor of the event being handled are worked out before the
+        // closure that reads the event (a failure returns from the function, not the closure).
+        if event_form {
+            for (position, argument) in arguments.iter_mut().enumerate().skip(1) {
+                body.push(format!("let argument{position} = {argument};"));
+                *argument = format!("argument{position}");
+            }
+        }
         let call = format!("{call_path}({})", arguments.join(", "));
         let bind = if matches!(result_shape, Shape::Unit) && error.is_none() {
             String::new()
         } else {
             "let result = ".to_string()
         };
+        // The call, its result and the writes; for an accessor of the event being handled, all
+        // inside the closure that reads the event (a borrowed result does not outlive it).
+        let mut tail = Vec::new();
         match error {
             Some(convert) if matches!(result_shape, Shape::Unit) => {
-                body.push(format!("if let Err(error) = {call} {{\n            return Err({convert}(&error));\n        }}"));
+                tail.push(format!("if let Err(error) = {call} {{\n            return Err({convert}(&error));\n        }}"));
             }
             Some(convert) => {
-                body.push(format!("let result = match {call} {{\n            Ok(result) => result,\n            Err(error) => return Err({convert}(&error)),\n        }};"));
+                tail.push(format!("let result = match {call} {{\n            Ok(result) => result,\n            Err(error) => return Err({convert}(&error)),\n        }};"));
             }
-            None if bind.is_empty() => body.push(format!("{call};")),
-            None => body.push(format!("{bind}{call};")),
+            None if bind.is_empty() => tail.push(format!("{call};")),
+            None => tail.push(format!("{bind}{call};")),
         }
-        body.extend(out.writes);
-        body.extend(writes_back);
+        tail.extend(out.writes);
+        tail.extend(writes_back);
+        if event_form {
+            body.push(format!(
+                "shim::event_args(|receiver: &::{}| -> shim::Outcome<()> {{\n            {}\n            Ok(())\n        }})??;",
+                parent.unwrap_or_default(),
+                tail.join("\n            ")
+            ));
+        } else {
+            body.extend(tail);
+        }
         params.extend(out.params);
         let is_unsafe = params.iter().any(|param| param.ty.rust.starts_with('*'));
         Ok(Shim {
@@ -1556,16 +1990,18 @@ impl Generator<'_> {
             is_unsafe,
             fails_without_arguments: fails,
             view,
+            thread: if event_form {
+                "In a handler of the event, on the UI thread."
+            } else if item.thread == "ui" {
+                "UI thread only."
+            } else {
+                "Any thread."
+            },
         })
     }
 
     /// The files of an area crate: `generated.rs`, `generated_tests.rs` and the header.
-    fn area_files(
-        &self,
-        area: &AreaSpec,
-        shims: &[Shim],
-        items: &[(i64, ApiItem)],
-    ) -> Vec<(String, String)> {
+    fn area_files(&self, area: &AreaSpec, shims: &[Shim]) -> Vec<(String, String)> {
         let mut rust = String::new();
         let mut header = String::new();
         let guard = format!("FERROUI_{}_H", area.name.to_uppercase());
@@ -1747,8 +2183,16 @@ impl Generator<'_> {
                         )
                     }
                     array @ Shape::Array(..) => {
-                        let Some((rust_ty, c_ty, dimensions)) = array_form(array) else { continue };
-                        (rust_ty, c_ty, dimensions, format!("self.{c_field}"), format!("value.{rust_field}"))
+                        let Some((rust_ty, c_ty, dimensions)) = array_form(array) else {
+                            continue;
+                        };
+                        (
+                            rust_ty,
+                            c_ty,
+                            dimensions,
+                            format!("self.{c_field}"),
+                            format!("value.{rust_field}"),
+                        )
                     }
                     _ => continue,
                 };
@@ -1786,10 +2230,7 @@ impl Generator<'_> {
         let _ = writeln!(header, "#ifdef __cplusplus\nextern \"C\" {{\n#endif\n");
         for shim in shims {
             let doc = doc_lines(&shim.doc);
-            let thread = match items.get(shim.item).map(|(_, item)| item.thread) {
-                Some("ui") => "UI thread only.",
-                _ => "Any thread.",
-            };
+            let thread = shim.thread;
             for line in &doc {
                 let _ = writeln!(header, "// {line}");
             }
@@ -1801,11 +2242,7 @@ impl Generator<'_> {
                 "// Calls `{}`. Returns FERRO_OK, or a negative status with the message in\n// ferro_last_error(). {thread}",
                 shim.rust_path
             );
-            let params: Vec<String> = shim
-                .params
-                .iter()
-                .map(|param| format!("{} {}", param.ty.c, param.name))
-                .collect();
+            let params: Vec<String> = shim.params.iter().map(c_declaration).collect();
             let _ = writeln!(
                 header,
                 "FerroStatus {}({});\n",
@@ -1881,6 +2318,15 @@ impl Generator<'_> {
                 header,
             ),
         ]
+    }
+}
+
+/// The C declaration of a parameter: `type name`, or `ret (*name)(args)` for a function pointer.
+fn c_declaration(param: &CParam) -> String {
+    if param.ty.c.contains("(*)") {
+        param.ty.c.replacen("(*)", &format!("(*{})", param.name), 1)
+    } else {
+        format!("{} {}", param.ty.c, param.name)
     }
 }
 

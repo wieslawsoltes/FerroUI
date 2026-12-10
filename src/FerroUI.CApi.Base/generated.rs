@@ -9459,6 +9459,20 @@ pub unsafe extern "C" fn ferro_base_has_extension(path: *const c_char, path_leng
     })
 }
 
+/// Calls `ferroui_base::platform::storage::file_io::path::change_extension` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_change_extension(path: *const c_char, path_length: i64, has_extension: bool, extension: *const c_char, extension_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        shim::ui()?;
+        let path = unsafe { shim::text(path, path_length) }?;
+        let extension = if has_extension { Some(unsafe { shim::text(extension, extension_length) }?) } else { None };
+        let result = ::ferroui_base::platform::storage::file_io::path::change_extension(path, extension);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::storage::file_io::path::get_directory_name` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_base_get_directory_name(path: *const c_char, path_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
@@ -9677,6 +9691,21 @@ pub unsafe extern "C" fn ferro_base_equals(a: f64, b: f64, out: *mut bool) -> Fe
         shim::ui()?;
         let result = ::ferroui_base::utilities::math_utilities::equals(a, b);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::register_resting_buffers` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_register_resting_buffers(release: Option<unsafe extern "C" fn(*mut std::ffi::c_void) -> bool>, release_data: *mut std::ffi::c_void, release_release: shim::FerroReleaseFn) -> FerroStatus {
+    shim::run(|| {
+        let release = unsafe { shim::callback(release, release_data, release_release) }?;
+        shim::ui()?;
+        let release = move || {
+            let function = release.function();
+            unsafe { function(release.user_data()) }
+        };
+        ::ferroui_base::utilities::register_resting_buffers(release);
         Ok(())
     })
 }
@@ -10946,6 +10975,96 @@ pub unsafe extern "C" fn ferro_text_input_options_get_show_suggestions(ferro_obj
     })
 }
 
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let relative_to = shim::optional_object::<::ferroui_base::input::InputElement>(relative_to)?;
+        let argument1 = relative_to.as_deref();
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ContextRequestedEventArgs::try_get_position(receiver, argument1);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBasePoint::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_context_requested_event_args_set_placement_rect(relative_to: FerroHandle, rect: crate::FerroBaseRect) -> FerroStatus {
+    shim::run(|| {
+        let relative_to = shim::object::<::ferroui_base::Visual>(relative_to)?;
+        let argument1 = &relative_to;
+        let argument2 = rect.into_rust()?;
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::input::ContextRequestedEventArgs::set_placement_rect(receiver, argument1, argument2);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_placement_rect(relative_to: FerroHandle, out: *mut crate::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let relative_to = shim::object::<::ferroui_base::Visual>(relative_to)?;
+        let argument1 = &relative_to;
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect(receiver, argument1);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_context_requested_event_args_clear_placement_rect() -> FerroStatus {
+    shim::run(|| {
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect(receiver);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_context_requested_event_args_is_holding(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ContextRequestedEventArgs::is_holding(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_context_requested_event_args_pointer_type(out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ContextRequestedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ContextRequestedEventArgs::pointer_type(receiver);
+            match result { Some(result) => { present.set(true); out.set(crate::enums::pointer_type_to(result)); } None => present.set(false), }
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::StandardCursorType::name` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_standard_cursor_type_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -11005,6 +11124,48 @@ pub extern "C" fn ferro_drag_drop_set_allow_drop(interactive: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_focus_changing_event_args_new_focused_element(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::FocusChangingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::FocusChangingEventArgs::new_focused_element(receiver);
+            out.set(shim::optional_handle(result.as_ref())?);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::FocusChangingEventArgs::canceled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_focus_changing_event_args_canceled(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::FocusChangingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::FocusChangingEventArgs::canceled(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_focus_changing_event_args_try_cancel(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::FocusChangingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::FocusChangingEventArgs::try_cancel(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::FocusManager::get_is_focus_scope` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_focus_manager_get_is_focus_scope(e: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -11049,6 +11210,48 @@ pub unsafe extern "C" fn ferro_focus_manager_find_last_focusable_element_in(sear
         let search_scope = shim::object::<::ferroui_base::input::InputElement>(search_scope)?;
         let result = ::ferroui_base::input::FocusManager::find_last_focusable_element_in(&search_scope);
         out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_holding_routed_event_args_holding_state(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::HoldingRoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::HoldingRoutedEventArgs::holding_state(receiver);
+            out.set(crate::enums::holding_state_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_holding_routed_event_args_position(out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::HoldingRoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::HoldingRoutedEventArgs::position(receiver);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_holding_routed_event_args_pointer_type(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::HoldingRoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::HoldingRoutedEventArgs::pointer_type(receiver);
+            out.set(crate::enums::pointer_type_to(result));
+            Ok(())
+        })??;
         Ok(())
     })
 }
@@ -11820,6 +12023,62 @@ pub unsafe extern "C" fn ferro_physical_key_to_qwerty_key_symbol(this: i32, use_
     })
 }
 
+/// Calls `ferroui_base::input::PinchEventArgs::scale` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pinch_event_args_scale(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PinchEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PinchEventArgs::scale(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PinchEventArgs::scale_origin` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pinch_event_args_scale_origin(out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PinchEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PinchEventArgs::scale_origin(receiver);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PinchEventArgs::angle` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pinch_event_args_angle(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PinchEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PinchEventArgs::angle(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PinchEventArgs::angle_delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pinch_event_args_angle_delta(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PinchEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PinchEventArgs::angle_delta(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::Pointer::get_next_free_id` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_pointer_get_next_free_id(out: *mut i32) -> FerroStatus {
@@ -11827,6 +12086,135 @@ pub unsafe extern "C" fn ferro_pointer_get_next_free_id(out: *mut i32) -> FerroS
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::Pointer::get_next_free_id();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerDeltaEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_delta_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerDeltaEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerDeltaEventArgs::delta(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerEventArgs::timestamp` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_event_args_timestamp(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerEventArgs::timestamp(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerEventArgs::get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_event_args_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let relative_to = shim::optional_object::<::ferroui_base::Visual>(relative_to)?;
+        let argument1 = relative_to.as_deref();
+        shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerEventArgs::get_position(receiver, argument1);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_event_args_try_get_position_precise(relative_to: FerroHandle, out: *mut crate::FerroBasePoint, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let relative_to = shim::optional_object::<::ferroui_base::Visual>(relative_to)?;
+        let argument1 = relative_to.as_deref();
+        shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerEventArgs::try_get_position_precise(receiver, argument1);
+            match result { Some(result) => { present.set(true); out.set(crate::FerroBasePoint::from_rust(&result)); } None => present.set(false), }
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_pointer_event_args_prevent_gesture_recognition() -> FerroStatus {
+    shim::run(|| {
+        shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::input::PointerEventArgs::prevent_gesture_recognition(receiver);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerEventArgs::properties` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_event_args_properties(out: *mut crate::FerroBasePointerPointProperties) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerEventArgs::properties(receiver);
+            out.set(crate::FerroBasePointerPointProperties::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerPressedEventArgs::click_count` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_pressed_event_args_click_count(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerPressedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerPressedEventArgs::click_count(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_released_event_args_initial_press_mouse_button(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerReleasedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button(receiver);
+            out.set(crate::enums::mouse_button_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_capture_changing_event_args_capture_source(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerCaptureChangingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerCaptureChangingEventArgs::capture_source(receiver);
+            out.set(crate::enums::capture_source_to(result));
+            Ok(())
+        })??;
         Ok(())
     })
 }
@@ -11843,6 +12231,90 @@ pub unsafe extern "C" fn ferro_pointer_update_kind_get_mouse_button(this: i32, o
     })
 }
 
+/// Calls `ferroui_base::input::PointerWheelEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pointer_wheel_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PointerWheelEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PointerWheelEventArgs::delta(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PullGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PullGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PullGestureEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PullGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PullGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PullGestureEventArgs::delta(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PullGestureEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_pull_direction(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PullGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PullGestureEventArgs::pull_direction(receiver);
+            out.set(crate::enums::pull_direction_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PullGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pull_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PullGestureEndedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PullGestureEndedEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_pull_gesture_ended_event_args_pull_direction(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::PullGestureEndedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::PullGestureEndedEventArgs::pull_direction(receiver);
+            out.set(crate::enums::pull_direction_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::ScrollGestureEventArgs::get_next_free_id` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_scroll_gesture_event_args_get_next_free_id(out: *mut i32) -> FerroStatus {
@@ -11850,6 +12322,258 @@ pub unsafe extern "C" fn ferro_scroll_gesture_event_args_get_next_free_id(out: *
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::ScrollGestureEventArgs::get_next_free_id();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureEventArgs::delta(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_should_end_scroll_gesture(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_scroll_gesture_event_args_set_should_end_scroll_gesture(value: bool) -> FerroStatus {
+    shim::run(|| {
+        let argument1 = value;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture(receiver, argument1);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureEndedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureEndedEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureInertiaStartingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_inertia(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::ScrollGestureInertiaStartingEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEventArgs::delta(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::velocity` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_velocity(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEventArgs::velocity(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_swipe_direction(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEventArgs::swipe_direction(receiver);
+            out.set(crate::enums::swipe_direction_to(result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEndedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEndedEventArgs::id(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_velocity(out: *mut crate::FerroBaseVector) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::SwipeGestureEndedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::SwipeGestureEndedEventArgs::velocity(receiver);
+            out.set(crate::FerroBaseVector::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::TappedEventArgs::timestamp` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_tapped_event_args_timestamp(out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::TappedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::TappedEventArgs::timestamp(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::TappedEventArgs::get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_tapped_event_args_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let relative_to = shim::optional_object::<::ferroui_base::Visual>(relative_to)?;
+        let argument1 = relative_to.as_deref();
+        shim::event_args(|receiver: &::ferroui_base::input::TappedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::TappedEventArgs::get_position(receiver, argument1);
+            out.set(crate::FerroBasePoint::from_rust(&result));
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_text_input_event_args_is_from_input_method(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::input::TextInputEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::input::TextInputEventArgs::is_from_input_method(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_cancel_routed_event_args_cancel(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::CancelRoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::interactivity::CancelRoutedEventArgs::cancel(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_cancel_routed_event_args_set_cancel(value: bool) -> FerroStatus {
+    shim::run(|| {
+        let argument1 = value;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::CancelRoutedEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel(receiver, argument1);
+            Ok(())
+        })??;
         Ok(())
     })
 }
@@ -11874,6 +12598,63 @@ pub unsafe extern "C" fn ferro_interactive_get_interactive_parent(object: FerroH
         let receiver = shim::object::<::ferroui_base::interactivity::Interactive>(object)?;
         let result = ::ferroui_base::interactivity::Interactive::get_interactive_parent(&receiver);
         out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::handled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_routed_event_args_handled(out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::RoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::interactivity::RoutedEventArgs::handled(receiver);
+            out.set(result);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub extern "C" fn ferro_event_routed_event_args_set_handled(value: bool) -> FerroStatus {
+    shim::run(|| {
+        let argument1 = value;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::RoutedEventArgs| -> shim::Outcome<()> {
+            ::ferroui_base::interactivity::RoutedEventArgs::set_handled(receiver, argument1);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_routed_event_args_source(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::RoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::interactivity::RoutedEventArgs::source(receiver);
+            out.set(shim::optional_handle(result.as_ref())?);
+            Ok(())
+        })??;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::is_source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_event_routed_event_args_is_source(object_: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let object_ = shim::object::<::ferroui_base::FerroObject>(object_)?;
+        let argument1 = &object_;
+        shim::event_args(|receiver: &::ferroui_base::interactivity::RoutedEventArgs| -> shim::Outcome<()> {
+            let result = ::ferroui_base::interactivity::RoutedEventArgs::is_source(receiver, argument1);
+            out.set(result);
+            Ok(())
+        })??;
         Ok(())
     })
 }
@@ -19900,6 +20681,20 @@ pub unsafe extern "C" fn ferro_jump_list_raise_item_invoked(arguments: *const c_
     })
 }
 
+/// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_storage_bookmark_helper_encode_bookmark(platform: *const u8, platform_count: i64, has_native_bookmark: bool, native_bookmark: *const c_char, native_bookmark_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let platform = unsafe { shim::slice(platform, platform_count) }?;
+        let native_bookmark = if has_native_bookmark { Some(unsafe { shim::text(native_bookmark, native_bookmark_length) }?) } else { None };
+        let result = ::ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark(platform, native_bookmark);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark_bytes` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_storage_bookmark_helper_encode_bookmark_bytes(platform: *const u8, platform_count: i64, native_bookmark_bytes: *const u8, native_bookmark_bytes_count: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
@@ -20350,6 +21145,17 @@ pub unsafe extern "C" fn ferro_container_get_name(layoutable: FerroHandle, buffe
     })
 }
 
+/// Calls `ferroui_base::styling::Container::set_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_container_set_name(layoutable: FerroHandle, has_name: bool, name: *const c_char, name_length: i64) -> FerroStatus {
+    shim::run(|| {
+        let layoutable = shim::object::<::ferroui_base::layout::Layoutable>(layoutable)?;
+        let name = if has_name { Some(unsafe { shim::text(name, name_length) }?) } else { None };
+        ::ferroui_base::styling::Container::set_name(&layoutable, name.map(str::to_owned));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::styling::Container::get_sizing` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_container_get_sizing(layoutable: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -20403,6 +21209,17 @@ pub unsafe extern "C" fn ferro_container_query_name(object: FerroHandle, buffer:
         let receiver = shim::object::<::ferroui_base::styling::ContainerQuery>(object)?;
         let result = ::ferroui_base::styling::ContainerQuery::name(&receiver);
         buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::styling::ContainerQuery::set_name` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_container_query_set_name(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::styling::ContainerQuery>(object)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_base::styling::ContainerQuery::set_name(&receiver, value.map(str::to_owned));
         Ok(())
     })
 }
@@ -20961,6 +21778,20 @@ pub unsafe extern "C" fn ferro_uri_extensions_unescape_data_string(s: *const c_c
         let s = unsafe { shim::text(s, s_length) }?;
         let result = ::ferroui_base::utilities::UriExtensions::unescape_data_string(s);
         buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::StringComparison::equals` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_string_comparison_equals(this: i32, has_a: bool, a: *const c_char, a_length: i64, has_b: bool, b: *const c_char, b_length: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::string_comparison_from(this)?;
+        let a = if has_a { Some(unsafe { shim::text(a, a_length) }?) } else { None };
+        let b = if has_b { Some(unsafe { shim::text(b, b_length) }?) } else { None };
+        let result = ::ferroui_base::utilities::StringComparison::equals(receiver, a, b);
+        out.set(result);
         Ok(())
     })
 }
@@ -23765,6 +24596,17 @@ pub unsafe extern "C" fn ferro_styled_element_has_name(object: FerroHandle, name
     })
 }
 
+/// Calls `ferroui_base::StyledElement::set_name` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_styled_element_set_name(object: FerroHandle, has_value: bool, value: *const c_char, value_length_: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::StyledElement>(object)?;
+        let value = if has_value { Some(unsafe { shim::text(value, value_length_) }?) } else { None };
+        ::ferroui_base::StyledElement::set_name(&receiver, value.map(str::to_owned));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::StyledElement::set_pseudo_class` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_styled_element_set_pseudo_class(object: FerroHandle, name: *const c_char, name_length: i64, value: bool) -> FerroStatus {
@@ -25289,6 +26131,754 @@ pub extern "C" fn ferro_visual_set_theme_shadow_popup(object: FerroHandle, popup
         let receiver = shim::object::<::ferroui_base::Visual>(object)?;
         let popup = shim::optional_object::<::ferroui_base::Visual>(popup)?;
         ::ferroui_base::Visual::set_theme_shadow_popup(&receiver, popup.as_deref());
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::got_focus_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_got_focus(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 27, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::getting_focus_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_getting_focus(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 26, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::lost_focus_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_lost_focus(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 39, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::losing_focus_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_losing_focus(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 38, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::key_down_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_key_down(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 35, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::key_up_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_key_up(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 36, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::text_input_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_text_input(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 93, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::text_input_method_client_requested_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_text_input_method_client_requested(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 94, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_entered_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_entered(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 53, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_exited_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_exited(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 55, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_moved_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_moved(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 57, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_pressed_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_pressed(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 58, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_released_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_released(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 59, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_capture_changing_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_capture_changing(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 51, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_capture_lost_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_capture_lost(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 52, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_wheel_changed_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_wheel_changed(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 63, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::context_requested_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_context_requested(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 13, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::context_canceled_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_context_canceled(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 11, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pinch_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pinch(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 49, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pinch_ended_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pinch_ended(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 50, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pull_gesture_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pull_gesture(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 64, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pull_gesture_ended_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pull_gesture_ended(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 65, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::swipe_gesture_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_swipe_gesture(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 84, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::swipe_gesture_ended_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_swipe_gesture_ended(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 85, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::scroll_gesture_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_scroll_gesture(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 74, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::scroll_gesture_inertia_starting_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_scroll_gesture_inertia_starting(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 76, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::scroll_gesture_ended_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_scroll_gesture_ended(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 75, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_magnify_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_touch_pad_gesture_magnify(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 60, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_rotate_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_touch_pad_gesture_rotate(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 61, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_swipe_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_pointer_touch_pad_gesture_swipe(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 62, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::tapped_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_tapped(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 86, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::right_tapped_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_right_tapped(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 72, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::holding_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_holding(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 28, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::InputElement::double_tapped_event` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_input_element_subscribe_double_tapped(object: FerroHandle, function: shim::FerroEventDataFn, user_data: *mut std::ffi::c_void, release: shim::FerroReleaseFn, subscription: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let subscription = match unsafe { shim::out(subscription) } {
+                    Ok(out) => out,
+                    Err(fault) => {
+                        if let Some(release) = release {
+                            unsafe { release(user_data) };
+                        }
+                        return Err(fault);
+                    }
+                };
+        let token = ::ferroui_capi::ferro_subscribe_data(object, 16, function, user_data, release);
+        if token < 0 {
+                    return Err(shim::reported(token));
+                }
+        subscription.set(token);
         Ok(())
     })
 }

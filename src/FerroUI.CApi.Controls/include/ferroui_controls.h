@@ -2265,6 +2265,12 @@ FerroStatus ferro_automation_properties_set_access_key(FerroHandle element, cons
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_access_key(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Helper for setting the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_automation_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_automation_id(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
 // Helper for reading the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
 //
 // Calls `ferroui_controls::automation::AutomationProperties::get_automation_id`. Returns FERRO_OK, or a negative status with the message in
@@ -2282,6 +2288,12 @@ FerroStatus ferro_automation_properties_set_control_type_override(FerroHandle el
 // Calls `ferroui_controls::automation::AutomationProperties::get_control_type_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_control_type_override(FerroHandle element, int32_t* out, bool* present);
+
+// Helper for setting the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_class_name_override`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_class_name_override(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
 // Helper for reading the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
 //
@@ -2301,6 +2313,12 @@ FerroStatus ferro_automation_properties_set_is_control_element_override(FerroHan
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_control_element_override(FerroHandle element, bool* out, bool* present);
 
+// Helper for setting the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_help_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_help_text(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
 // Helper for reading the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
 //
 // Calls `ferroui_controls::automation::AutomationProperties::get_help_text`. Returns FERRO_OK, or a negative status with the message in
@@ -2319,12 +2337,26 @@ FerroStatus ferro_automation_properties_set_landmark_type(FerroHandle element, b
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_landmark_type(FerroHandle element, int32_t* out, bool* present);
 
+// Helper for setting the value of the
+// [`localized_landmark_type_property`](Self::localized_landmark_type_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_localized_landmark_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_localized_landmark_type(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
 // Helper for reading the value of the
 // [`localized_landmark_type_property`](Self::localized_landmark_type_property) on a StyledElement.
 //
 // Calls `ferroui_controls::automation::AutomationProperties::get_localized_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_localized_landmark_type(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Helper for setting the value of the [`full_description_property`](Self::full_description_property)
+// on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_full_description`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_full_description(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
 // Helper for reading the value of the [`full_description_property`](Self::full_description_property)
 // on a StyledElement.
@@ -2405,11 +2437,23 @@ FerroStatus ferro_automation_properties_set_is_offscreen_behavior(FerroHandle el
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_offscreen_behavior(FerroHandle element, int32_t* out);
 
+// Helper for setting the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_item_status`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_item_status(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
+
 // Helper for reading the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
 //
 // Calls `ferroui_controls::automation::AutomationProperties::get_item_status`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_item_status(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Helper for setting the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_item_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_item_type(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
 // Helper for reading the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
 //
@@ -2434,6 +2478,12 @@ FerroStatus ferro_automation_properties_set_live_setting(FerroHandle element, in
 // Calls `ferroui_controls::automation::AutomationProperties::get_live_setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_live_setting(FerroHandle element, int32_t* out);
+
+// Helper for setting the value of the [`name_property`](Self::name_property) on a StyledElement.
+//
+// Calls `ferroui_controls::automation::AutomationProperties::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_automation_properties_set_name(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
 // Helper for reading the value of the [`name_property`](Self::name_property) on a StyledElement.
 //
@@ -2514,6 +2564,13 @@ FerroStatus ferro_auto_complete_box_automation_peer_is_read_only(FerroHandle obj
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Sets the text of the auto-complete box unless it is the text
+// already.
+//
+// Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Initializes a new peer of `owner`.
 //
@@ -2822,6 +2879,17 @@ FerroStatus ferro_calendar_automation_peer_is_read_only(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Not supported: the value of a calendar is read-only (the value
+// provider contract).
+// 
+// # Errors
+// 
+// Always [`AutomationError::NotSupported`].
+//
+// Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Initializes a new peer of `owner`.
 //
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
@@ -2878,6 +2946,12 @@ FerroStatus ferro_calendar_date_picker_automation_peer_expand(FerroHandle object
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_collapse(FerroHandle object);
+
+// Sets the text of the date picker (the value provider contract).
+//
+// Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_date_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Initializes a new peer of `owner`.
 //
@@ -3059,6 +3133,13 @@ FerroStatus ferro_date_picker_automation_peer_owner(FerroHandle object, FerroHan
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Sets the selected date from text, if the text is a date (the value
+// provider contract).
+//
+// Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_date_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Initializes a new peer of `owner`.
 //
@@ -4014,6 +4095,12 @@ FerroStatus ferro_text_box_automation_peer_is_read_only(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Sets the text of the text box (the value provider contract).
+//
+// Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Initializes a new peer of `owner`.
 //
 // Calls `ferroui_controls::automation::peers::ThumbAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
@@ -4044,6 +4131,13 @@ FerroStatus ferro_time_picker_automation_peer_owner(FerroHandle object, FerroHan
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Sets the selected time from text, if the text is a time (the value
+// provider contract).
+//
+// Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_time_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Initializes a new peer of `owner`.
 //
@@ -4273,6 +4367,10 @@ FerroStatus ferro_window_drawn_decorations_shadow_thickness_override(FerroHandle
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::chrome::WindowDrawnDecorations::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_window_drawn_decorations_set_title(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // The built template content.
 // The width the visible caption buttons (minimize, maximize, full screen, close) take at the
@@ -4745,6 +4843,12 @@ FerroStatus ferro_platform_feedback_get_feedback_type(FerroHandle control, int32
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_manager_set_designer_scaling_factor(double factor);
 
+// Sets the value of the `AppId` attached property of the specified window.
+//
+// Calls `ferroui_controls::WaylandProperties::set_app_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_properties_set_app_id(FerroHandle obj, bool has_value, const char* value, int64_t value_length_);
+
 // Gets the value of the `AppId` attached property of the specified window.
 //
 // Calls `ferroui_controls::WaylandProperties::get_app_id`. Returns FERRO_OK, or a negative status with the message in
@@ -4782,6 +4886,10 @@ FerroStatus ferro_x11_properties_set_net_wm_window_type(FerroHandle obj, int32_t
 // Calls `ferroui_controls::X11Properties::get_net_wm_window_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x11_properties_get_net_wm_window_type(FerroHandle obj, int32_t* out);
+
+// Calls `ferroui_controls::X11Properties::set_wm_class`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x11_properties_set_wm_class(FerroHandle obj, bool has_value, const char* value, int64_t value_length_);
 
 // Calls `ferroui_controls::X11Properties::get_wm_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -5180,11 +5288,19 @@ FerroStatus ferro_text_presenter_set_show_selection_highlight(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::presenters::TextPresenter::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // The text an input method is composing, displayed at the caret.
 //
 // Calls `ferroui_controls::presenters::TextPresenter::preedit_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_preedit_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::presenters::TextPresenter::set_preedit_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_presenter_set_preedit_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // The position of the cursor within the pre-edit text.
 //
@@ -6467,6 +6583,18 @@ FerroStatus ferro_range_base_large_change(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_large_change(FerroHandle object, double value);
 
+// The old value of the range value property.
+//
+// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::old_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_range_base_value_changed_event_args_old_value(double* out);
+
+// The new value of the range value property.
+//
+// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::new_value`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_range_base_value_changed_event_args_new_value(double* out);
+
 // Calls `ferroui_controls::primitives::ScrollBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_new(FerroHandle* out);
@@ -6878,6 +7006,13 @@ FerroStatus ferro_access_text_show_access_key(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_set_show_access_key(FerroHandle object, bool value);
 
+// Removes the first access key marker of a text and unescapes doubled
+// markers.
+//
+// Calls `ferroui_controls::primitives::AccessText::remove_access_key_marker`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_access_text_remove_access_key_marker(bool has_text, const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // The text of `text_block` as an automation peer names it: the text of an `AccessText`
 // without its access-key marker, as it is shown (`Standard _button` is named
 // `Standard button`, #1509), and the text of any other text block as it is.
@@ -7005,6 +7140,12 @@ FerroStatus ferro_tab_strip_new(FerroHandle* out);
 // Calls `ferroui_controls::primitives::TabStripItem::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_strip_item_new(FerroHandle* out);
+
+// Sets the value of the `Text` attached property to a given element.
+//
+// Calls `ferroui_controls::primitives::TextSearch::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_search_set_text(FerroHandle element, bool has_text, const char* text, int64_t text_length);
 
 // Gets the value of the `Text` attached property from a given element.
 //
@@ -7632,6 +7773,10 @@ FerroStatus ferro_decorator_set_padding(FerroHandle object, FerroBaseThickness v
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_definition_base_shared_size_group(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::DefinitionBase::set_shared_size_group`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_definition_base_set_shared_size_group(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_controls::DockPanel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_new(FerroHandle* out);
@@ -7899,6 +8044,20 @@ FerroStatus ferro_relative_panel_get_align_vertical_center_with_panel(FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_vertical_center_with_panel(FerroHandle obj, bool value);
 
+// The rectangle in the target object's coordinate space that should be
+// brought into view.
+//
+// Calls `ferroui_controls::RequestBringIntoViewEventArgs::target_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_request_bring_into_view_event_args_target_rect(FerroBaseRect* out);
+
+// Sets the rectangle in the target object's coordinate space that should
+// be brought into view. Handlers may adjust it while the event routes.
+//
+// Calls `ferroui_controls::RequestBringIntoViewEventArgs::set_target_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_request_bring_into_view_event_args_set_target_rect(FerroBaseRect value);
+
 // Creates a row definition.
 //
 // Calls `ferroui_controls::RowDefinition::new`. Returns FERRO_OK, or a negative status with the message in
@@ -7936,6 +8095,40 @@ FerroStatus ferro_row_definition_min_height(FerroHandle object, double* out);
 // Calls `ferroui_controls::RowDefinition::set_min_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_set_min_height(FerroHandle object, double value);
+
+// Whether the height of the new size is considered different to the
+// previous size height.
+// 
+// This will take into account layout epsilon and will not be true if
+// both heights are considered equivalent for layout purposes. Remember
+// there can be small variations in the calculations between layout
+// cycles due to rounding and precision even when the size has not
+// otherwise changed.
+//
+// Calls `ferroui_controls::SizeChangedEventArgs::height_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_size_changed_event_args_height_changed(bool* out);
+
+// The new size (or bounds) of the object.
+//
+// Calls `ferroui_controls::SizeChangedEventArgs::new_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_size_changed_event_args_new_size(FerroBaseSize* out);
+
+// The previous size (or bounds) of the object.
+//
+// Calls `ferroui_controls::SizeChangedEventArgs::previous_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_size_changed_event_args_previous_size(FerroBaseSize* out);
+
+// Whether the width of the new size is considered different to the
+// previous size width.
+// 
+// See [`height_changed`](Self::height_changed).
+//
+// Calls `ferroui_controls::SizeChangedEventArgs::width_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_size_changed_event_args_width_changed(bool* out);
 
 // The layer manager of the control template, once the template is
 // applied (private protected upstream: for derived classes).
@@ -8507,6 +8700,18 @@ FerroStatus ferro_button_spinner_button_spinner_location(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_set_button_spinner_location(FerroHandle object, int32_t value);
 
+// The direction for the spin.
+//
+// Calls `ferroui_controls::SpinEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_spin_event_args_direction(int32_t* out);
+
+// Whether the spin event originated from a mouse wheel event.
+//
+// Calls `ferroui_controls::SpinEventArgs::using_mouse_wheel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_spin_event_args_using_mouse_wheel(bool* out);
+
 // Creates a split button.
 //
 // Calls `ferroui_controls::SplitButton::new`. Returns FERRO_OK, or a negative status with the message in
@@ -8742,6 +8947,10 @@ FerroStatus ferro_menu_item_set_is_checked(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_group_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::MenuItem::set_group_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_item_set_group_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets a value that indicates whether the [`MenuItem`] has a submenu.
 //
 // Calls `ferroui_controls::MenuItem::has_sub_menu`. Returns FERRO_OK, or a negative status with the message in
@@ -8850,6 +9059,10 @@ FerroStatus ferro_native_menu_item_set_menu(FerroHandle object, FerroHandle valu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_header(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::NativeMenuItem::set_header`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_menu_item_set_header(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets the tooltip associated with the menu item. This may not be
 // supported by the native menu provider, but will be passed on to the
 // non-native fallback menu item if used.
@@ -8857,6 +9070,10 @@ FerroStatus ferro_native_menu_item_header(FerroHandle object, char* buffer, int6
 // Calls `ferroui_controls::NativeMenuItem::tool_tip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_tool_tip(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::NativeMenuItem::set_tool_tip`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_menu_item_set_tool_tip(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Whether the item is checked.
 //
@@ -8934,6 +9151,10 @@ FerroStatus ferro_tray_icon_set_menu(FerroHandle object, FerroHandle value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_tool_tip_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::TrayIcon::set_tool_tip_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tray_icon_set_tool_tip_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets the visibility of the TrayIcon.
 //
 // Calls `ferroui_controls::TrayIcon::is_visible`. Returns FERRO_OK, or a negative status with the message in
@@ -8962,6 +9183,10 @@ FerroStatus ferro_radio_button_new(FerroHandle* out);
 // Calls `ferroui_controls::RadioButton::group_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_group_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::RadioButton::set_group_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_radio_button_set_group_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Creates a repeat button.
 //
@@ -9431,6 +9656,24 @@ FerroStatus ferro_tick_bar_reserved_space(FerroHandle object, FerroBaseRect* out
 // Calls `ferroui_controls::TickBar::set_reserved_space`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_reserved_space(FerroHandle object, FerroBaseRect value);
+
+// Gets the change to the value of the `Extent` of the scroll viewer.
+//
+// Calls `ferroui_controls::ScrollChangedEventArgs::extent_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_changed_event_args_extent_delta(FerroBaseVector* out);
+
+// Gets the change to the value of the `Offset` of the scroll viewer.
+//
+// Calls `ferroui_controls::ScrollChangedEventArgs::offset_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_changed_event_args_offset_delta(FerroBaseVector* out);
+
+// Gets the change to the value of the `Viewport` of the scroll viewer.
+//
+// Calls `ferroui_controls::ScrollChangedEventArgs::viewport_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_scroll_changed_event_args_viewport_delta(FerroBaseVector* out);
 
 // Creates a bar without labels.
 //
@@ -10165,6 +10408,12 @@ FerroStatus ferro_experimental_acrylic_border_set_corner_radius(FerroHandle obje
 // Calls `ferroui_controls::ExperimentalAcrylicBorder::material`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_border_material(FerroHandle object, FerroHandle* out);
+
+// The message reported by the current image source.
+//
+// Calls `ferroui_controls::ImageFailedEventArgs::error_message`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_image_failed_event_args_error_message(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::Image::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -12703,6 +12952,12 @@ FerroStatus ferro_application_has_resources(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Sets the application name.
+//
+// Calls `ferroui_controls::Application::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_application_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Establishes the actual theme variant of the application and keeps
 // it up to date with the color values of the platform settings (the theme
 // variant and the contrast preference of the system) and with the high
@@ -12785,6 +13040,10 @@ FerroStatus ferro_window_new(FerroHandle* out);
 // Calls `ferroui_controls::Window::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::Window::set_title`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_window_set_title(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Whether the client area is extended into the window decorations
 // (chrome or border).
@@ -13055,13 +13314,25 @@ FerroStatus ferro_bold_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_new(FerroHandle* out);
 
+// Calls `ferroui_controls::documents::Hyperlink::with_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_hyperlink_with_text(const char* text, int64_t text_length, bool has_navigate_uri, const char* navigate_uri, int64_t navigate_uri_length, FerroHandle* out);
+
 // Calls `ferroui_controls::documents::Hyperlink::navigate_uri`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_navigate_uri(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::documents::Hyperlink::set_navigate_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_hyperlink_set_navigate_uri(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_controls::documents::Hyperlink::target_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_target_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::documents::Hyperlink::set_target_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_hyperlink_set_target_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Calls `ferroui_controls::documents::Hyperlink::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -13338,11 +13609,22 @@ FerroStatus ferro_paragraph_set_list_alignment(FerroHandle object, int32_t value
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_new(FerroHandle* out);
 
+// Initializes an instance of the `Run` class specifying its text
+// content.
+//
+// Calls `ferroui_controls::documents::Run::with_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_run_with_text(bool has_text, const char* text, int64_t text_length, FerroHandle* out);
+
 // The content spanned by this text pointer.
 //
 // Calls `ferroui_controls::documents::Run::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::documents::Run::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_run_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Initializes a new instance of a `Span` class.
 //
@@ -13963,6 +14245,10 @@ FerroStatus ferro_text_block_set_padding(FerroHandle object, FerroBaseThickness 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::TextBlock::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // The size of the control's text in points.
 //
 // Calls `ferroui_controls::TextBlock::font_size`. Returns FERRO_OK, or a negative status with the message in
@@ -14234,6 +14520,14 @@ FerroStatus ferro_text_block_invalidate_text_layout(FerroHandle object);
 // Calls `ferroui_controls::TextBlock::ensure_text_runs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_ensure_text_runs(FerroHandle object);
+
+// Calls `ferroui_controls::ContextMenuEventArgs::cursor_left`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_menu_event_args_cursor_left(double* out);
+
+// Calls `ferroui_controls::ContextMenuEventArgs::cursor_top`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_context_menu_event_args_cursor_top(double* out);
 
 // Calls `ferroui_controls::RichTextBlock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -14524,6 +14818,40 @@ FerroStatus ferro_editor_selection_caret(int64_t offset, FerroControlsEditorSele
 // Calls `ferroui_controls::rich_text::EditorSelection::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_selection_is_empty(const FerroControlsEditorSelection* this, bool* out);
+
+// UTF-16 start of the whole accepted composition, independently of its
+// current caret. An unavailable or unrepresentable range has index -1.
+//
+// Calls `ferroui_controls::RichEditCompositionEventArgs::start_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_composition_event_args_start_index(int32_t* out);
+
+// UTF-16 length of the whole accepted composition. Cancellation has an
+// empty range at its former start in the restored committed document.
+//
+// Calls `ferroui_controls::RichEditCompositionEventArgs::length`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_composition_event_args_length(int32_t* out);
+
+// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_start`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_selection_start(int64_t* out);
+
+// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_length`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_selection_length(int64_t* out);
+
+// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_cancel(bool* out);
+
+// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_set_cancel(bool value);
+
+// Calls `ferroui_controls::RichEditBoxTextChangingEventArgs::is_content_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_rich_edit_box_text_changing_event_args_is_content_changing(bool* out);
 
 // Calls `ferroui_controls::RichEditBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -15281,6 +15609,10 @@ FerroStatus ferro_text_box_set_line_height(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::TextBox::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Whether the input method has supplied pending preedit text.
 // 
 // An empty preedit update is still pending. The input method clears this
@@ -15297,6 +15629,12 @@ FerroStatus ferro_text_box_is_composing_text(FerroHandle object, bool* out);
 // Calls `ferroui_controls::TextBox::selected_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_selected_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
+
+// Replaces the selected text; a null or empty value deletes it.
+//
+// Calls `ferroui_controls::TextBox::set_selected_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_set_selected_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // The horizontal alignment of the content within the control.
 //
@@ -15334,6 +15672,10 @@ FerroStatus ferro_text_box_set_text_alignment(FerroHandle object, int32_t value)
 // Calls `ferroui_controls::TextBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::TextBox::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Whether the `PlaceholderText` will still be shown above the `Text`
 // even after a text value is set.
@@ -15568,6 +15910,10 @@ FerroStatus ferro_masked_text_box_set_hide_prompt_on_leave(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_mask(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::MaskedTextBox::set_mask`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_masked_text_box_set_mask(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Specifies whether the test string required input positions, as
 // specified by the mask, have all been assigned.
 //
@@ -15684,6 +16030,10 @@ FerroStatus ferro_combo_box_set_max_drop_down_height(FerroHandle object, double 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::ComboBox::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_combo_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets or sets the horizontal alignment of the content within the
 // control.
 //
@@ -15712,6 +16062,10 @@ FerroStatus ferro_combo_box_set_vertical_content_alignment(FerroHandle object, i
 // Calls `ferroui_controls::ComboBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::ComboBox::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_combo_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Clears the selection.
 //
@@ -15862,17 +16216,29 @@ FerroStatus ferro_content_dialog_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_primary_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::ContentDialog::set_primary_button_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_content_dialog_set_primary_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // The text of the secondary button; the button is hidden without one.
 //
 // Calls `ferroui_controls::ContentDialog::secondary_button_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_secondary_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::ContentDialog::set_secondary_button_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_content_dialog_set_secondary_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // The text of the close button; the button is hidden without one.
 //
 // Calls `ferroui_controls::ContentDialog::close_button_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_close_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::ContentDialog::set_close_button_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_content_dialog_set_close_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Whether the primary button is enabled. The default is `true`.
 //
@@ -15961,6 +16327,10 @@ FerroStatus ferro_selector_bar_item_new(FerroHandle* out);
 // Calls `ferroui_controls::SelectorBarItem::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selector_bar_item_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::SelectorBarItem::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_selector_bar_item_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // The icon of the item.
 //
@@ -16419,11 +16789,19 @@ FerroStatus ferro_numeric_up_down_set_is_read_only(FerroHandle object, bool valu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::NumericUpDown::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_numeric_up_down_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // The text to use as a placeholder if the `Value` is null.
 //
 // Calls `ferroui_controls::NumericUpDown::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::NumericUpDown::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_numeric_up_down_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // The horizontal alignment of the content within the control.
 //
@@ -16575,6 +16953,13 @@ FerroStatus ferro_toggle_switch_off_content_presenter(FerroHandle object, FerroH
 // Calls `ferroui_controls::ToggleSwitch::on_content_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_switch_on_content_presenter(FerroHandle object, FerroHandle* out);
+
+// Whether the transition ran to completion. If false, the transition
+// may have completed instantly or been cancelled.
+//
+// Calls `ferroui_controls::TransitionCompletedEventArgs::has_run_to_completion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_transition_completed_event_args_has_run_to_completion(bool* out);
 
 // Calls `ferroui_controls::TransitioningContentControl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -16730,6 +17115,12 @@ FerroStatus ferro_command_bar_button_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_label(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Sets the text label for the button.
+//
+// Calls `ferroui_controls::CommandBarButton::set_label`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_button_set_label(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets whether the button is in compact mode (icon only, label
 // hidden).
 //
@@ -16830,6 +17221,12 @@ FerroStatus ferro_command_bar_toggle_button_new(FerroHandle* out);
 // Calls `ferroui_controls::CommandBarToggleButton::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_label(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Sets the text label for the button.
+//
+// Calls `ferroui_controls::CommandBarToggleButton::set_label`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_toggle_button_set_label(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Gets whether the button is in compact mode (icon only, label
 // hidden).
@@ -16985,6 +17382,10 @@ FerroStatus ferro_auto_complete_box_set_clear_selection_on_lost_focus(FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::AutoCompleteBox::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets the text that is used to filter items in the `ItemsSource` item
 // collection.
 // 
@@ -17020,6 +17421,10 @@ FerroStatus ferro_auto_complete_box_set_filter_mode(FerroHandle object, int32_t 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::AutoCompleteBox::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets or sets the maximum number of characters that the
 // [`AutoCompleteBox`] can accept. This constraint only applies for
 // manually entered (user-inputted) text.
@@ -17048,6 +17453,12 @@ FerroStatus ferro_auto_complete_box_set_max_length(FerroHandle object, int32_t v
 // Calls `ferroui_controls::AutoCompleteBox::populate_complete`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_populate_complete(FerroHandle object);
+
+// The text of the box when the query was submitted.
+//
+// Calls `ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_auto_complete_box_query_submitted_event_args_query_text(char* buffer, int64_t capacity, int64_t* length);
 
 // Creates a native control host.
 //
@@ -17295,6 +17706,18 @@ FerroStatus ferro_refresh_container_set_pull_direction(FerroHandle object, int32
 // Calls `ferroui_controls::RefreshContainer::request_refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_request_refresh(FerroHandle object);
+
+// Gets the state the visualizer left.
+//
+// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::old_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_refresh_state_changed_event_args_old_state(int32_t* out);
+
+// Gets the state the visualizer entered.
+//
+// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::new_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_refresh_state_changed_event_args_new_state(int32_t* out);
 
 // Calls `ferroui_controls::RefreshVisualizer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -17552,11 +17975,19 @@ FerroStatus ferro_calendar_date_picker_set_custom_date_format_string(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::CalendarDatePicker::set_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_date_picker_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets or sets the placeholder text.
 //
 // Calls `ferroui_controls::CalendarDatePicker::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_controls::CalendarDatePicker::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_calendar_date_picker_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
 // Gets or sets a value indicating whether the placeholder floats
 // above the text.
@@ -18302,6 +18733,18 @@ FerroStatus ferro_carousel_page_is_keyboard_navigation_enabled(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_set_is_keyboard_navigation_enabled(FerroHandle object, bool value);
 
+// Gets the page that was selected before the change.
+//
+// Calls `ferroui_controls::PageSelectionChangedEventArgs::previous_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_page_selection_changed_event_args_previous_page(FerroHandle* out);
+
+// Gets the page that is now selected.
+//
+// Calls `ferroui_controls::PageSelectionChangedEventArgs::current_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_page_selection_changed_event_args_current_page(FerroHandle* out);
+
 // Gets or sets the zero-based index of the selected page.
 //
 // Calls `ferroui_controls::SelectingMultiPage::selected_index`. Returns FERRO_OK, or a negative status with the message in
@@ -18398,6 +18841,18 @@ FerroStatus ferro_tabbed_page_is_gesture_enabled(FerroHandle object, bool* out);
 // Calls `ferroui_controls::TabbedPage::set_is_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_set_is_gesture_enabled(FerroHandle object, bool value);
+
+// Whether the closing should be cancelled.
+//
+// Calls `ferroui_controls::DrawerClosingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_drawer_closing_event_args_cancel(bool* out);
+
+// Sets whether the closing should be cancelled.
+//
+// Calls `ferroui_controls::DrawerClosingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_drawer_closing_event_args_set_cancel(bool value);
 
 // Initializes a new instance of the [`DrawerPage`] class.
 //
@@ -18640,6 +19095,18 @@ FerroStatus ferro_pips_pager_previous_button_theme(FerroHandle object, FerroHand
 // Calls `ferroui_controls::PipsPager::next_button_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_next_button_theme(FerroHandle object, FerroHandle* out);
+
+// Gets the previous selected index.
+//
+// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::old_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_old_index(int32_t* out);
+
+// Gets the new selected index.
+//
+// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::new_index`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_new_index(int32_t* out);
 
 // Calls `ferroui_controls::SemanticZoom::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -18925,6 +19392,10 @@ FerroStatus ferro_table_view_column_set_sort_direction(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_sort_member_path(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_controls::TableViewColumn::set_sort_member_path`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_column_set_sort_member_path(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Gets whether a click on the header sorts the rows: [`can_sort`](Self::can_sort), or
 // [`TableView::can_user_sort_columns`] when it is `None`.
 //
@@ -19005,6 +19476,44 @@ FerroStatus ferro_table_view_text_column_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_template_column_new(FerroHandle* out);
 
+// The column of the cell.
+//
+// Calls `ferroui_controls::TableViewBeginningEditEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_beginning_edit_event_args_column(FerroHandle* out);
+
+// Gets or sets whether the edit is not begun.
+//
+// Calls `ferroui_controls::TableViewBeginningEditEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_beginning_edit_event_args_cancel(bool* out);
+
+// Calls `ferroui_controls::TableViewBeginningEditEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_beginning_edit_event_args_set_cancel(bool value);
+
+// The column of the cell.
+//
+// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_cell_edit_ending_event_args_column(FerroHandle* out);
+
+// How the edit is closed.
+//
+// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::edit_action`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_cell_edit_ending_event_args_edit_action(int32_t* out);
+
+// Gets or sets whether the editor stays open.
+//
+// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_cell_edit_ending_event_args_cancel(bool* out);
+
+// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_cell_edit_ending_event_args_set_cancel(bool value);
+
 // Gets the number of items of the group, the filtered ones not counted (WinUI's
 // `ItemCount`).
 //
@@ -19083,6 +19592,18 @@ FerroStatus ferro_table_view_row_new(FerroHandle* out);
 // Calls `ferroui_controls::TableViewSortCycle::next`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_table_view_sort_cycle_next(int32_t this, int32_t current, int32_t* out);
+
+// The column the rows were sorted by.
+//
+// Calls `ferroui_controls::TableViewSortedEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_sorted_event_args_column(FerroHandle* out);
+
+// The direction of the sort.
+//
+// Calls `ferroui_controls::TableViewSortedEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). In a handler of the event, on the UI thread.
+FerroStatus ferro_event_table_view_sorted_event_args_direction(int32_t* out);
 
 // Sets whether the trigger is active (WinUI's protected `SetActive`). The group of the
 // trigger selects its state again when the value changes.
@@ -19274,6 +19795,546 @@ FerroStatus ferro_visual_transition_storyboard(FerroHandle object, FerroHandle* 
 // Calls `ferroui_controls::VisualTransition::set_storyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_set_storyboard(FerroHandle object, FerroHandle value);
+
+// Subscribes `function` to the routed event `Click` of a `Button` (event ID 6, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Button::click_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RequestBringIntoView` of a `Control` (event ID 71, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Control::request_bring_into_view_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_control_subscribe_request_bring_into_view(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Loaded` of a `Control` (event ID 37, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Control::loaded_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_control_subscribe_loaded(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Unloaded` of a `Control` (event ID 99, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Control::unloaded_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_control_subscribe_unloaded(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SizeChanged` of a `Control` (event ID 80, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Control::size_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_control_subscribe_size_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Collapsed` of a `Expander` (event ID 9, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Expander::collapsed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_expander_subscribe_collapsed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Collapsing` of a `Expander` (event ID 10, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Expander::collapsing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_expander_subscribe_collapsing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Expanded` of a `Expander` (event ID 24, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Expander::expanded_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_expander_subscribe_expanded(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Expanding` of a `Expander` (event ID 25, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Expander::expanding_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_expander_subscribe_expanding(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ImageOpened` of a `Image` (event ID 31, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Image::image_opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_image_subscribe_image_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ImageFailed` of a `Image` (event ID 30, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Image::image_failed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_image_subscribe_image_failed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Opened` of a `MenuBase` (event ID 41, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuBase::opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_base_subscribe_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Closed` of a `MenuBase` (event ID 7, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuBase::closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_base_subscribe_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Click` of a `MenuItem` (event ID 6, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuItem::click_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_item_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerEnteredItem` of a `MenuItem` (event ID 54, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuItem::pointer_entered_item_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_item_subscribe_pointer_entered_item(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerExitedItem` of a `MenuItem` (event ID 56, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuItem::pointer_exited_item_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_item_subscribe_pointer_exited_item(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SubmenuOpened` of a `MenuItem` (event ID 83, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::MenuItem::submenu_opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_menu_item_subscribe_submenu_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanged` of a `RichEditBox` (event ID 78, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::selection_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_selection_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextChanged` of a `RichEditBox` (event ID 88, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::text_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_text_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextChanging` of a `RichEditBox` (event ID 89, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::text_changing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_text_changing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanging` of a `RichEditBox` (event ID 79, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::selection_changing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_selection_changing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CopyingToClipboard` of a `RichEditBox` (event ID 14, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::copying_to_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_copying_to_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CuttingToClipboard` of a `RichEditBox` (event ID 15, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::cutting_to_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_cutting_to_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PastingFromClipboard` of a `RichEditBox` (event ID 48, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::pasting_from_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_pasting_from_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextCompositionStarted` of a `RichEditBox` (event ID 92, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::text_composition_started_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_text_composition_started(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextCompositionChanged` of a `RichEditBox` (event ID 90, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::text_composition_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_text_composition_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextCompositionEnded` of a `RichEditBox` (event ID 91, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::text_composition_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_text_composition_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextMenuOpening` of a `RichEditBox` (event ID 12, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichEditBox::context_menu_opening_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_edit_box_subscribe_context_menu_opening(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanged` of a `RichTextBlock` (event ID 78, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichTextBlock::selection_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_subscribe_selection_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `IsTextTrimmedChanged` of a `RichTextBlock` (event ID 34, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichTextBlock::is_text_trimmed_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_subscribe_is_text_trimmed_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextMenuOpening` of a `RichTextBlock` (event ID 12, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RichTextBlock::context_menu_opening_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_rich_text_block_subscribe_context_menu_opening(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollChanged` of a `ScrollViewer` (event ID 73, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::ScrollViewer::scroll_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scroll_viewer_subscribe_scroll_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CopyingToClipboard` of a `SelectableTextBlock` (event ID 14, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SelectableTextBlock::copying_to_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_selectable_text_block_subscribe_copying_to_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Spin` of a `Spinner` (event ID 82, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Spinner::spin_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_spinner_subscribe_spin(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `HorizontalSnapPointsChanged` of a `StackPanel` (event ID 29, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::StackPanel::horizontal_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_stack_panel_subscribe_horizontal_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `VerticalSnapPointsChanged` of a `StackPanel` (event ID 101, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::StackPanel::vertical_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_stack_panel_subscribe_vertical_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Sorted` of a `TableView` (event ID 81, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TableView::sorted_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_subscribe_sorted(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BeginningEdit` of a `TableView` (event ID 4, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TableView::beginning_edit_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_subscribe_beginning_edit(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CellEditEnding` of a `TableView` (event ID 5, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TableView::cell_edit_ending_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_subscribe_cell_edit_ending(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ToggleRequested` of a `TableViewGroupHeader` (event ID 95, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TableViewGroupHeader::toggle_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_table_view_group_header_subscribe_toggle_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `IsTextTrimmedChanged` of a `TextBlock` (event ID 34, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBlock::is_text_trimmed_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_block_subscribe_is_text_trimmed_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CopyingToClipboard` of a `TextBox` (event ID 14, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBox::copying_to_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_subscribe_copying_to_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `CuttingToClipboard` of a `TextBox` (event ID 15, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBox::cutting_to_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_subscribe_cutting_to_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PastingFromClipboard` of a `TextBox` (event ID 48, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBox::pasting_from_clipboard_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_subscribe_pasting_from_clipboard(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextChanged` of a `TextBox` (event ID 88, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBox::text_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_subscribe_text_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextChanging` of a `TextBox` (event ID 89, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TextBox::text_changing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_box_subscribe_text_changing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ToolTipOpening` of a `ToolTip` (event ID 97, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::ToolTip::tool_tip_opening_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tool_tip_subscribe_tool_tip_opening(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ToolTipClosing` of a `ToolTip` (event ID 96, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::ToolTip::tool_tip_closing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tool_tip_subscribe_tool_tip_closing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `BackRequested` of a `TopLevel` (event ID 3, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TopLevel::back_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_top_level_subscribe_back_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TransitionCompleted` of a `TransitioningContentControl` (event ID 98, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TransitioningContentControl::transition_completed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_transitioning_content_control_subscribe_transition_completed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Expanded` of a `TreeViewItem` (event ID 24, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TreeViewItem::expanded_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tree_view_item_subscribe_expanded(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Collapsed` of a `TreeViewItem` (event ID 9, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::TreeViewItem::collapsed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_tree_view_item_subscribe_collapsed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `HorizontalSnapPointsChanged` of a `VirtualizingStackPanel` (event ID 29, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::VirtualizingStackPanel::horizontal_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_virtualizing_stack_panel_subscribe_horizontal_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `VerticalSnapPointsChanged` of a `VirtualizingStackPanel` (event ID 101, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::VirtualizingStackPanel::vertical_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_virtualizing_stack_panel_subscribe_vertical_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `WindowClosed` of a `Window` (event ID 102, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Window::window_closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_window_subscribe_window_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `WindowOpened` of a `Window` (event ID 103, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Window::window_opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_window_subscribe_window_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanged` of a `AutoCompleteBox` (event ID 78, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::AutoCompleteBox::selection_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_subscribe_selection_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `QuerySubmitted` of a `AutoCompleteBox` (event ID 66, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::AutoCompleteBox::query_submitted_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_subscribe_query_submitted(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextChanged` of a `AutoCompleteBox` (event ID 88, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::AutoCompleteBox::text_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_auto_complete_box_subscribe_text_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Opening` of a `CommandBar` (event ID 42, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::CommandBar::opening_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_subscribe_opening(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Opened` of a `CommandBar` (event ID 41, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::CommandBar::opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_subscribe_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Closing` of a `CommandBar` (event ID 8, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::CommandBar::closing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_subscribe_closing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Closed` of a `CommandBar` (event ID 7, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::CommandBar::closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_command_bar_subscribe_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `NotificationClosed` of a `NotificationCard` (event ID 40, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::NotificationCard::notification_closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_notification_card_subscribe_notification_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ValueChanged` of a `NumericUpDown` (event ID 100, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::NumericUpDown::value_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_numeric_up_down_subscribe_value_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Opened` of a `DrawerPage` (event ID 41, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::DrawerPage::opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_drawer_page_subscribe_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Closing` of a `DrawerPage` (event ID 8, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::DrawerPage::closing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_drawer_page_subscribe_closing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Closed` of a `DrawerPage` (event ID 7, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::DrawerPage::closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_drawer_page_subscribe_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PageNavigationSystemBackButtonPressed` of a `Page` (event ID 43, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::Page::page_navigation_system_back_button_pressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_page_subscribe_page_navigation_system_back_button_pressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanged` of a `SelectingMultiPage` (event ID 78, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SelectingMultiPage::selection_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_selecting_multi_page_subscribe_selection_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectedIndexChanged` of a `PipsPager` (event ID 77, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::PipsPager::selected_index_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pips_pager_subscribe_selected_index_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `HorizontalSnapPointsChanged` of a `PivotPanel` (event ID 29, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::PivotPanel::horizontal_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pivot_panel_subscribe_horizontal_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `VerticalSnapPointsChanged` of a `PivotPanel` (event ID 101, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::PivotPanel::vertical_snap_points_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_pivot_panel_subscribe_vertical_snap_points_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ValueChanged` of a `RangeBase` (event ID 100, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::RangeBase::value_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_range_base_subscribe_value_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `IsSelectedChanged` of a `SelectingItemsControl` (event ID 33, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::SelectingItemsControl::is_selected_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_selecting_items_control_subscribe_is_selected_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SelectionChanged` of a `SelectingItemsControl` (event ID 78, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::SelectingItemsControl::selection_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_selecting_items_control_subscribe_selection_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TemplateApplied` of a `TemplatedControl` (event ID 87, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::TemplatedControl::template_applied_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_templated_control_subscribe_template_applied(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `DragStarted` of a `Thumb` (event ID 22, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::Thumb::drag_started_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_thumb_subscribe_drag_started(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `DragDelta` of a `Thumb` (event ID 18, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::Thumb::drag_delta_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_thumb_subscribe_drag_delta(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `DragCompleted` of a `Thumb` (event ID 17, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::Thumb::drag_completed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_thumb_subscribe_drag_completed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `IsCheckedChanged` of a `ToggleButton` (event ID 32, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::primitives::ToggleButton::is_checked_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_toggle_button_subscribe_is_checked_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RefreshRequested` of a `RefreshContainer` (event ID 68, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RefreshContainer::refresh_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_refresh_container_subscribe_refresh_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RefreshRequested` of a `RefreshVisualizer` (event ID 68, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RefreshVisualizer::refresh_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_refresh_visualizer_subscribe_refresh_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RefreshStateChanged` of a `RefreshVisualizer` (event ID 70, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::RefreshVisualizer::refresh_state_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_refresh_visualizer_subscribe_refresh_state_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Click` of a `SplitButton` (event ID 6, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SplitButton::click_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_split_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `IsCheckedChanged` of a `ToggleSplitButton` (event ID 32, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::ToggleSplitButton::is_checked_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_toggle_split_button_subscribe_is_checked_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PaneClosed` of a `SplitView` (event ID 44, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SplitView::pane_closed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_split_view_subscribe_pane_closed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PaneClosing` of a `SplitView` (event ID 45, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SplitView::pane_closing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_split_view_subscribe_pane_closing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PaneOpened` of a `SplitView` (event ID 46, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SplitView::pane_opened_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_split_view_subscribe_pane_opened(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PaneOpening` of a `SplitView` (event ID 47, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_controls::SplitView::pane_opening_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_split_view_subscribe_pane_opening(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 #ifdef __cplusplus
 }

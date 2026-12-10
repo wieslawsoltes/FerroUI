@@ -731,3 +731,9 @@
 730	function ferroui_capi::shim::slice_out
 731	method ferroui_capi::shim::SliceOut::set
 732	method ferroui_capi::shim::SliceOut::copy
+733	function ferroui_capi::shim::event_args
+734	function ferroui_capi::shim::reported
+735	struct ferroui_capi::shim::Callback
+736	function ferroui_capi::shim::callback
+737	method ferroui_capi::shim::Callback::function
+738	method ferroui_capi::shim::Callback::user_data

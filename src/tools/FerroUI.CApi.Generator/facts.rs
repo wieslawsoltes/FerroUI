@@ -249,6 +249,56 @@ impl Facts {
             .with("left_out", self.left_out.clone())
     }
 
+    /// The routed events of the classes: (crate, owner class, registered name, argument type).
+    pub fn routed_events(&self) -> Vec<(String, String, String, String)> {
+        let mut out = Vec::new();
+        for (owner, events) in &self.events {
+            let krate = self
+                .crate_of
+                .iter()
+                .find(|(name, _)| name == owner)
+                .map(|(_, krate)| krate.clone());
+            let Some(krate) = krate else { continue };
+            for event in events {
+                let Json::Array(parts) = event else { continue };
+                let (Some(Json::Str(snake)), Some(Json::Str(args))) = (parts.first(), parts.get(1))
+                else {
+                    continue;
+                };
+                let name = self
+                    .event_details
+                    .iter()
+                    .find_map(|detail| match detail {
+                        Json::Array(parts)
+                            if parts.first() == Some(&Json::Str(owner.clone()))
+                                && parts.get(1) == Some(&Json::Str(snake.clone())) =>
+                        {
+                            match parts.get(2) {
+                                Some(Json::Object(entries)) => entries
+                                    .iter()
+                                    .find(|(key, _)| key == "name")
+                                    .and_then(|(_, value)| match value {
+                                        Json::Str(name) => Some(name.clone()),
+                                        _ => None,
+                                    }),
+                                _ => None,
+                            }
+                        }
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| {
+                        snake
+                            .split('_')
+                            .filter(|word| !word.is_empty())
+                            .map(|word| word[..1].to_uppercase() + &word[1..])
+                            .collect()
+                    });
+                out.push((krate.clone(), owner.clone(), name, args.clone()));
+            }
+        }
+        out
+    }
+
     /// The number of classes, properties and events found.
     pub fn counts(&self) -> (usize, usize, usize) {
         (

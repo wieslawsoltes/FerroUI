@@ -12,7 +12,7 @@ use crate::json::Json;
 use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
 use std::collections::BTreeMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// Counts by name (of a status or a kind).
@@ -84,7 +84,23 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
     ));
     // The typed functions of the areas (#2096): their files, and the status of what they cover.
     let hand_written = hand_written_names(root, &workspace, &items);
-    let generated = generate(&workspace, &mut items, &values, &hand_written);
+    // The routed events of the classes, with the IDs the generic calls give them.
+    let events = Facts::read(root)?.routed_events();
+    let event_ids: HashMap<String, i64> = read_optional(&ids_dir.join("events.txt"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('\t'))
+        .filter_map(|(id, name)| Some((name.to_string(), id.parse().ok()?)))
+        .collect();
+    let generated = generate(
+        &workspace,
+        &mut items,
+        &values,
+        &hand_written,
+        &events,
+        &event_ids,
+    );
     files.extend(generated.files.iter().cloned());
     let mut extraction = Extraction {
         members,

@@ -290,3 +290,72 @@ duplicates them.
 `cargo bench -p ferroui-capi-base --bench memory_shapes` measures each form against the copying
 form of the same data (M1, nanoseconds per call). The numbers are in the pull request of #2097
 and in docs/c-abi.md, section 13.5.
+
+## 9. Callbacks, events, asynchronous calls and interfaces
+
+The dynamic parts of the API (#2098).
+
+### 9.1 Closures
+
+A closure parameter (`impl Fn(A) -> R`, `Box<dyn Fn>`, `Rc<dyn Fn>`, `&dyn Fn`, a type parameter
+bound by `Fn`) becomes a C function pointer, its user data and a release function, the shape of
+`ferro_subscribe_data`:
+
+```c
+FerroStatus ferro_base_register_resting_buffers(bool (*release)(void*), void* release_data,
+                                                FerroReleaseFn release_release);
+```
+
+The function is called with the user data first, then the arguments (numbers, `bool`,
+enumerations as `int32_t`, text as a pointer and a length). The framework owns the closure: when
+it drops it, the release function is called with the user data, once. The user data is released
+at once when the call fails, whatever the failure (the callback is taken before every check), so
+a language never leaks what it passed. A closure that must be `Send` or `Sync`, or that takes or
+returns other shapes, is left with its reason in the model.
+
+### 9.2 Routed events
+
+Every routed event of a class of an area has a typed subscription that calls the hand-written
+`ferro_subscribe_data` with the ID of the event as a constant (no name is looked up):
+
+```c
+FerroStatus ferro_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data,
+                                         FerroReleaseFn release, int64_t* subscription);
+```
+
+`ferro_unsubscribe(subscription)` ends it and releases the user data.
+
+The members of the argument types of the events become accessors of the event being handled,
+called from inside a handler. They have no handle: the arguments are those of the event the
+handler runs for. The handled flag is one of them:
+
+```c
+FerroStatus ferro_event_routed_event_args_handled(bool* out);
+FerroStatus ferro_event_routed_event_args_set_handled(bool value);
+FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+```
+
+Outside a handler they return `FERRO_INVALID_STATE`, and they return `FERRO_TYPE_MISMATCH` for an
+event whose arguments are of another kind.
+
+### 9.3 Asynchronous calls
+
+An `async fn`, or a function that returns a future, becomes an operation of the completion
+pattern of #2073 (`ferro_operation_*`). The call returns an operation ID; its result, its
+cancellation and its progress are read through that pattern. The generator emits them once the
+pattern is on `main`. Until then the model gives these items that reason.
+
+### 9.4 Interfaces and observables
+
+A trait a foreign language implements becomes a callback table, a `#[repr(C)]` struct of function
+pointers with user data and a release function (the shape of `ferro_class_register`), and an
+adapter that implements the trait over it. The first traits in line are those the coverage report
+lists most often, such as `AnyValue`, `IBrush` and `IDataTemplate`. They are generated with the
+coverage waves (#2099 to #2102); their reasons are in the model. Observables (`IObservable`) get
+a subscribe and dispose pair in the same way.
+
+### 9.5 Errors of a foreign function
+
+A callback reports a failure through its return value. Nothing unwinds across the boundary in
+either direction: a panic of the framework inside a callback's caller is the status of the
+generated function.
