@@ -313,9 +313,10 @@ impl IPlatformAccessibilitySettings for BrowserPlatformSettings {
 mod tests {
     use super::*;
 
-    /// The contrast the page reports (what the accessibility settings answer).
+    /// The contrast the page reports, as the accessibility settings answer it: through
+    /// `get_accessibility_values`, which asks the page first.
     fn contrast(settings: &BrowserPlatformSettings) -> PlatformContrast {
-        settings.contrast_now()
+        settings.get_accessibility_values().contrast
     }
 
     struct FixedPage {
