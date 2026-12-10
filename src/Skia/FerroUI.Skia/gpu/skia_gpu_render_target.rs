@@ -104,14 +104,13 @@ impl SkiaGpuRenderTarget {
 }
 
 /// Whether a context of `backend` applies a clip of several rectangles to every draw under it on
-/// its own. Ganesh does: a region is the path of its boundary to it, which is no rectangle and
-/// not convex, so each draw under it gets a mask of its own size, rasterised on the processor and
-/// uploaded as a texture, or drawn into the stencil buffer (`ClipStack::apply`). A rectangle is
-/// its scissor. Graphite draws the clip with the shader of the draw, and the raster backend has
-/// regions of its own. A backend that is not known yet (before the first frame, which draws the
-/// whole surface) is asked again with the next frame.
+/// its own. Both Ganesh and Graphite convert a multi-rect `SkRegion` into its non-convex boundary
+/// `SkPath`: Ganesh rasterizes a mask or stencil per draw, and Graphite falls back to
+/// `stencilTessellatedCurvesAndTris` which forces 4x MSAA + D32F_S8 depth/stencil on the entire
+/// render pass. Drawing each separate dirty rectangle under a simple scissor clip avoids that
+/// penalty on both GPU backends while the raster backend handles regions natively.
 pub(crate) fn clips_regions_per_draw(backend: Option<SkiaGpuBackend>) -> bool {
-    backend == Some(SkiaGpuBackend::Ganesh)
+    matches!(backend, Some(SkiaGpuBackend::Ganesh | SkiaGpuBackend::Graphite))
 }
 
 impl IRenderTarget for SkiaGpuRenderTarget {
@@ -420,13 +419,12 @@ mod tests {
         assert!(prewarm_frame(&other));
     }
 
-    /// Section 9.56: only a Ganesh context applies a clip of several rectangles to every draw on
-    /// its own, so only its frames are drawn as one rectangle. Graphite keeps the rectangles of
-    /// the frame, and so does a target whose context is not known yet.
+    /// Both Ganesh and Graphite convert multi-rect regions into non-convex boundary paths
+    /// (forcing stencil/MSAA passes), so both draw separate dirty rectangles under scissor clips.
     #[test]
-    fn only_a_ganesh_context_clips_regions_per_draw() {
+    fn gpu_backends_clip_regions_per_draw() {
         assert!(clips_regions_per_draw(Some(SkiaGpuBackend::Ganesh)));
-        assert!(!clips_regions_per_draw(Some(SkiaGpuBackend::Graphite)));
+        assert!(clips_regions_per_draw(Some(SkiaGpuBackend::Graphite)));
         assert!(!clips_regions_per_draw(None));
     }
 }
