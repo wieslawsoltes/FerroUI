@@ -2571,6 +2571,7 @@ pub fn property_accessors() -> Vec<(&'static ::ferroui_base::FerroProperty, &'st
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::tool_tip_property()), "ferroui_controls::ToolTip::tool_tip_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::ToolTip::vertical_offset_property()), "ferroui_controls::ToolTip::vertical_offset_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TopLevel::actual_transparency_level_property()), "ferroui_controls::TopLevel::actual_transparency_level_property"),
+        (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TopLevel::auto_input_pane_padding_property()), "ferroui_controls::TopLevel::auto_input_pane_padding_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TopLevel::auto_safe_area_padding_property()), "ferroui_controls::TopLevel::auto_safe_area_padding_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TopLevel::client_size_property()), "ferroui_controls::TopLevel::client_size_property"),
         (::ferroui_base::Registrable::as_registered_property(::ferroui_controls::TopLevel::frame_size_property()), "ferroui_controls::TopLevel::frame_size_property"),
