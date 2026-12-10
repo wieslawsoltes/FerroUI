@@ -40,7 +40,7 @@ struct MemoryBitmap {
 impl MemoryBitmap {
     fn new(size: PixelSize, format: PixelFormat, alpha: AlphaFormat) -> Arc<Self> {
         // Rows are padded, so that the stride is not the width of a row.
-        let stride = (size.width * format.bits_per_pixel() as i32).div_ceil(8) + 4;
+        let stride = (size.width * format.bits_per_pixel() as i32 + 7) / 8 + 4;
         Arc::new(Self {
             size,
             format,
@@ -255,7 +255,7 @@ impl IPlatformRenderInterface for MemoryRenderer {
         stride: i32,
     ) -> Arc<SharedBitmapImpl> {
         let bitmap = MemoryBitmap::new(size, format, alpha);
-        let row = (size.width * format.bits_per_pixel() as i32).div_ceil(8) as usize;
+        let row = ((size.width * format.bits_per_pixel() as i32 + 7) / 8) as usize;
         {
             let mut pixels = bitmap.pixels.lock().unwrap();
             for y in 0..size.height as usize {

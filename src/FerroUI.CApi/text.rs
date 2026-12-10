@@ -18,7 +18,7 @@ use ferroui_base::media::{FontStretch, FontStyle, FontWeight, IBrush, TextAlignm
 use ferroui_base::platform::IFontManagerImpl;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroLocator, FerroObject, FerroObjectImpl, LocatorExtensions, Point,
-    Rect, Ref, Upcast,
+    Rect, Ref,
 };
 use std::cell::RefCell;
 use std::ffi::c_char;
@@ -443,7 +443,8 @@ pub unsafe extern "C" fn ferro_text_layout_hit_test(layout: FerroHandle, x: f64,
             // SAFETY: checked for NULL; the caller passes a pointer to an `int32_t`.
             unsafe { flags.write(found) };
         }
-        Ok(to_utf8(&object.text(), position))
+        let offset = to_utf8(&object.text(), position);
+        Ok(offset)
     })
 }
 
