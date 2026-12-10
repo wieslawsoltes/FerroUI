@@ -45,9 +45,9 @@ pub fn register_types() {
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
         // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
-        // its nullable form, so that its code generic over the type is compiled here with the property
-        // (docs/binary-size.md, section 10, rule 6).
-        ValueTypes::register_global(|| ValueTypes::register_nullable::<DensityStyle>());
+        // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+        // section 4.36).
+        ValueTypes::register_global(|| ValueTypes::register_nullable_enum::<DensityStyle>());
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::assets::register();
         FerroXamlLoader::register_compiled_xaml(ASSEMBLY.name, crate::compiled_xaml::try_load);
