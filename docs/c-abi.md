@@ -655,6 +655,36 @@ emits functions of the shapes of the hand-written ABI, the one pair is the type 
 from its generated entry (`ferro_type_text_block`, section 16) against the hand-written lookup
 by name (`ferro_type_id`); each ticket of the generator adds the pairs of the shapes it emits.
 
+**The first baseline** (2026-12-10, main at `c1839d1226`, the second Mac of the project: Apple
+M1, `vcheck --bench`, 3 rounds; other builds ran on other cores, so the numbers say the size of
+each cost, and the gate compares the two sides measured together, not these numbers). Through
+the ABI, the median of the rounds:
+
+| Case | Rust | C |
+| --- | ---: | ---: |
+| `calls/write FontSize (double)` | 55.9 ns | 54.2 ns |
+| `calls/read FontSize (double)` | 14.0 ns | |
+| `calls/read FontSize with a fallback` | 13.9 ns | 14.3 ns |
+| `calls/check of the thread` | 1.16 ns | |
+| `calls/clear the error` | 0.60 ns | |
+| `strings/write Text (string with a length)` | 104.2 ns | |
+| `strings/read Text into a buffer (ferro_get_str)` | 49.6 ns | |
+| `strings/read Text as a C string (ferro_get_cstr)` | 37.6 ns | |
+| `handles/handle table` | 8.10 ns | |
+| `events/raise Click (ferro_raise, whole call)` | 73.3 ns | |
+| `events/call the frame dispatcher` | 7.72 ns | 8.51 ns |
+| `frames/frame: one text block, its text changes` | 290 ns | |
+| `frames/frame: 100 text blocks, one changes` | 4.47 us | 4.81 us |
+| `frames/frame: 1000 text blocks, one changes` | 42.1 us | |
+| `frames/frame: 100 memo text blocks, one changes` | 2.62 us | 2.66 us |
+| `frames/frame: 1000 memo text blocks, one changes` | 25.3 us | |
+| `signals/signal: a store and an apply (FontSize)` | 91.6 ns | 91.6 ns |
+| `signals/signal: 100 stores and one apply` | 6.97 us | 6.76 us |
+| `signals/signal: a load of a watched value (FontSize)` | 1.17 ns | 1.12 ns |
+| `controls/controls: measure and arrange 1000` | 93.1 us | |
+| `controls/controls: render 1000` | 50.3 us | |
+| `pairs/type ID of TextBlock`: generated entry, hand-written lookup | 50.3 ns, 58.2 ns (0.86 x) | |
+
 **Rules for a pull request of the C ABI.** Run the gate on the top of a stack before it lands
 (the reduced gate on a part that changes one group). A regression is fixed, not accepted; a
 case is not removed to pass. When main's numbers move (a change that makes the ABI faster),
