@@ -963,6 +963,81 @@ the machine, the emulator or the simulator; the browser suite counts what WebGL 
   same run, and never with the numbers of another platform. A virtual machine or an emulator runs
   alone while it is measured.
 
+#### 2026-11-29: the measurement pass of 0.6.0
+
+The main branch at `e89ccb555`, the comparison's program built from this checkout
+(`benchmarks/comparison/compare.py build local`, the published Skia binding), measured by the
+comparison's harness: three rounds, each a first start and a second start, the median of each.
+
+**This run is diagnostic, not one to publish.** The harness refused the display: another
+window was composited 36 to 47 times a second, where it allows 5. The machine also idled at 2 to
+3.6 cores of other work, with about 3 cores taken by other processes during each leg. The rates
+below are lower than in the tables above for the same scenes (the gauntlet's second start 41.5
+here against 52.4 there). They are what this machine gave, not a measured regression. The
+publishable run repeats this table on a quiet display.
+
+| Scene | Start | Frames a second | First frame | CPU a frame | 60 less the start |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Gauntlet, tier 16 | first | 33.9 | 1.32 s | 74.3 ms | 52.1 |
+| | second | 41.5 | 0.69 s | 68.2 ms | 55.9 |
+| Wall, tier 20 | first | 41.8 | 2.98 s | 16.6 ms | 42.1 |
+| | second | 45.0 | 2.49 s | 15.3 ms | 45.1 |
+| Patchwork, tier 12 | first | 54.1 | 1.00 s | 20.1 ms | 54.0 |
+| | second | 56.9 | 0.54 s | 19.0 ms | 56.8 |
+| Patchwork, tier 17 | first | 50.9 | 1.40 s | 45.8 ms | 51.6 |
+| | second | 54.1 | 0.85 s | 45.5 ms | 54.9 |
+| Patchwork, tier 20 | first | 31.8 | 1.88 s | 89.8 ms | 48.7 |
+| | second | 34.3 | 1.41 s | 88.8 ms | 51.5 |
+
+A run is 10 s, and its rate counts the time before the first frame. "60 less the start" is the
+rate of a program that loses no frame once it runs: 60 x (1 - first frame / 10 s).
+
+No scene holds 60 on a second start, and no first start is within two frames a second of its
+second start. What limits each:
+
+- **The gauntlet, tier 16: the UI thread**, about 14 frames a second once it runs, and the
+  start about 4.
+  - In a sample of 8 s of the second start (the program built with its symbols), the UI thread
+    is busy 71 % of the time: layout 35 % (measure 21 %) and the commit to the compositor 20 %.
+    The render thread does 48 % of work and the two bands 49 and 43 %.
+  - A frame, counted (`perf-counters`): 2,410 measures, 6,496 arranges, 8,351 property changes
+    (4,726 objects visited by walks of inherited values), 3,387 visuals recorded, 435 text
+    layouts made, 7,391 objects of a batch to the render thread.
+  - Its frames that miss the display are frames of the UI thread: it is the thread with the most
+    work, and a frame that misses takes two.
+- **The wall, tier 20: its first frame**, 2.49 s on a second start. Once it shows, the wall
+  draws nothing new: the UI thread waits in 6,253 of 6,284 samples, and a frame is one measure
+  and one recorded visual. A sample of the start, all on the UI thread:
+  - the tree built before the loop runs, about a quarter of the samples;
+  - the first layout, 18 %;
+  - the first frame rendered on the UI thread (`Compositor::render_on_this_thread`), 26 %.
+
+  The render thread reads the first batch and the bounds of its drawing items (18 %).
+- **The patchwork, tier 12: its first frame**, 0.54 s. Once it runs it loses no frame: the bands
+  are busy 19 and 22 %, the render thread 13 %, the UI thread 11 %.
+- **The patchwork, tier 17: its first frame**, 0.85 s, and about one frame a second once it runs.
+  It draws in three bands, busy 65 to 72 %; the render thread is busy 40 %, the UI thread 29 %.
+- **The patchwork, tier 20: the three threads that record the bands**, about 17 frames a second
+  once it runs.
+  - Each band is busy 81 to 83 %, replaying the picture of the frame into Skia's Graphite:
+    - text 47 % (glyph runs drawn from the atlas);
+    - rounded rectangles 15 %;
+    - ovals 7 %;
+    - the flush of the draw pass 10 %.
+  - The UI thread is busy 26 % (582 measures and 652 recorded visuals a frame), the render thread
+    51 %.
+
+How it was measured:
+- `benchmarks/comparison/compare.py run --diagnostic` with the five scenes and `--rounds 3`.
+- For the samples, the same program built with its symbols (the release profile with
+  `strip = false` for the program alone, which leaves the units of Skia as they are), started
+  directly with the scene's variables. `sample` ran 8 s after a warm-up of 6 s, or from the
+  launch for the start of the wall.
+- For the counts, the program built with `perf-counters` and run with `FERROUI_FRAME_TIMES=1`,
+  the counters of the UI thread over 300 passes.
+- A thread's busy share is its samples outside waits: the run loop, the drawable, and the band
+  queue that the render thread waits on.
+
 ### 8.3 The comparison's own FerroUI application, from this checkout and from the published crates
 
 The comparison publishes numbers for a FerroUI application of its own, written on the
@@ -8174,8 +8249,11 @@ it was asked for, whether a change reaches anything in an object of that class: 
 question to ask the object (three questions at most; more are a yes). It is found the first
 time an object of the class is reached (the handlers of the property for the class, then the
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
-walk finds it in a table of eight places by the address of the class, and in a map where two
-classes share a place. The two walks raise the change where the answer is yes or the object has
+walk finds it in a table of eight places, at the place of the class or the next one, and in a
+map past eight classes. The place is the top bits of the address of the class times a
+multiplier of the table: when a new class finds both of its places taken, the table chooses
+another multiplier that gives every class it holds a place of its own two (#1736), so which
+classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
 hear it is passed on as before, and reads of the value never depended on the notification.
 
@@ -8591,3 +8669,131 @@ hidden utility beside `HotValue`. The value store is not touched.
 **Tests.** `absent_cell.rs` (a cell holds none until a value is set, and after none is set, in
 the bytes of the value), `instance_data_adds_nothing_to_an_object` (`FerroObject` at 216 bytes),
 `element_size_tests.rs`. The base and control suites cover the rest.
+
+
+### 9.108 Cross-platform and all-backend startup optimization + Vello mega-scene chunking
+
+Startup latency across all rendering backends (`Skia`, `ProGPU C++`, `ProGPU Rust`, `Quartz Metal`,
+`Vello GPU`, `Vulkan`, `OpenGL/EGL`) and desktop/mobile hosts (`macOS`, `iOS`, `Win32`, `X11`) was
+profiled and optimized using the Cranpose desktop comparison harness (`gauntlet:12`, `wall:9`,
+`patchwork:17`), with visual rendering parity verified against Skia across all 5 macOS backends.
+
+**Changes by layer:**
+
+1. **Shared Metal PSO persistence & AOT shader lookup (`FerroUI.Metal`)**:
+   - Fixed `read_given()` lock race and language-version fallback in `shader_libraries.rs`.
+   - Swizzled `newLibraryWithSource:options:completionHandler:` in `shader_libraries.m` so Skia
+     Ganesh async library compilation hits bundled AOT `.fmz` tables.
+   - Added a persistent per-app, per-renderer `MTLBinaryArchive` PSO disk cache
+     (`~/Library/Caches/<exe_name>/metal-pso/pso-<renderer>-<registryID>-<osHash>.metallib`,
+     keyed by `arguments[0].lastPathComponent` so app cache state is cleanly isolated and reset on
+     fresh installs; disabled via `FERROUI_SHADER_CACHE=0`, `FERROUI_METAL_LIBRARIES=off`, or
+     `MTL_SHADER_CACHE_DISABLE=1`, overridable via `FERROUI_SHADER_CACHE_DIR`).
+2. **Core framework, declarative mount, and macOS host (`FerroUI.Base`, `FerroUI.View`, `FerroUI.Native`)**:
+   - Deferred system font enumeration (`SystemFontCollection::ensure_families_loaded`) and
+     `GlyphTypeface` `glyf`/localized-name/vertical-metric parsing until first access.
+   - Wired cross-platform `Compositor::prepare_render_interface()` (fixing a no-op on Win32, X11,
+     Wayland, Android, and LinuxFB) and immediate Frame-1 wake in `SleepLoopRenderTimer`.
+   - Batched `Host::Panel` child insertions via `add_range`/`insert_range` in `FerroUI.View/mount.rs`
+     and exposed optional multi-backend `FERROUI_RENDERER` selection (`skia`, `progpu`,
+     `progpu-rust`, `quartz-metal`, `vello-gpu`) in `FerroUI.View` and `benchmarks/comparison/compare.py`.
+   - Guarded `ThreadingInitializer`, removed macOS Dock activation bounce in `app.mm`/`main.mm`,
+     and reused the probed Metal device and CGL context in `FerroUI.Native`.
+3. **ProGPU C++ and Rust parity (`FerroUI.ProGPU`, `FerroUI.ProGPU.Rust`, `ProGPU#529`)**:
+   - Bypassed `wgpu-hal 31`'s unconditional 40–100 ms Metal ICB probe in `FerroUI.ProGPU.Rust`
+     (`InstanceFlags::STRICT_WEBGPU_COMPLIANCE` + direct `hal_adapter.open`) and enabled iOS Metal
+     parity.
+   - Replaced eager `FontCatalog::warm_system_async()` with fast multi-candidate default family lookup
+     (`FAST_DEFAULT_CANDIDATES`) and lazy per-character `cmap` `PlainAsciiTable` (eliminating 95×
+     eager `probe_native_ascii` per face) in both C++ and Rust backends.
+   - Enabled default per-app persistent `PGPR` pipeline records
+     (`~/Library/Caches/<exe_name>/progpu/{cpp,rust}-<fmt>-<exeHash>.pgpr`, hermetic under
+     `#[cfg(test)]`) with Frame-2/Frame-16 background async persistence and Frame-1 `LoadOp::Clear`
+     in `pipelined_layer.rs`.
+   - Split eager `ProGPU.Native` C++ pipeline bundles (`ensure_native_fast_pipelines`,
+     `ensure_native_text_clip_pipeline`, `Text.wgsl`, `Vector.wgsl`) into fine-grained lazy helpers
+     (`wieslawsoltes/ProGPU#529`).
+4. **Skia, Vulkan, Quartz Metal, Vello GPU, and other platform hosts**:
+   - **Skia**: Lazy `FontManagerImpl` with cached OS default family; moved Graphite Frame-2
+     `prewarm_runtime_effects()` off the live canvas into a background `GraphitePrewarmContext`;
+     enabled `skip_gl_error_checks` in release; removed duplicate `gr_context.flush()`; tried
+     `GL_DEPTH24_STENCIL8` first on desktop GL FBOs.
+   - **Vulkan**: Reused the probed `VulkanDevice` instead of disposing and recreating it; guarded
+     Frame-1 `vkDeviceWaitIdle` when no swapchain image has been acquired yet.
+   - **Quartz Metal**: Installed `ferroui_metal` PSO archive hooks; lazily compiled 8 of 11 Metal
+     pipelines and deferred 4096-slot `MTLCommandQueue` creation (removing a throwaway queue and
+     startup event sync); cached default font family name.
+   - **Vello GPU**: Fast-path OS default/common font lookup bypassing `fontique::Collection::new`
+     system disk scans; bypassed `wgpu-hal 31` Metal ICB probe + installed `ferroui_metal` PSO
+     archive hooks; skipped unused `VelloGlWindows` when GPU init succeeds; **fixed `patchwork:17`
+     GPU bump-allocator overflow** (`vello_encoding 0.11` fixed `bin_data`/`lines` limits caused a
+     blank white Frame 1 and huge white holes across subsequent dirty-rect frames, `MAE 111.99/255`)
+     by splitting oversized frames into automatic on-GPU `overflow_chunks` composited through a
+     scratch texture (`vello_gpu_scene_sink.rs`, zero overhead on normal frames).
+   - **X11 / OpenGL EGL / Win32 / iOS**: Lazy `XCreateFontSet` in `x11_info.rs`; single-config
+     `eglChooseConfig` fast path when `probe.is_none()` (with fallback when `single[0] == 0`);
+     skip monitor enumeration in `win32_platform.rs` when `sleep_loop_render_timer` is `None`;
+     guard Frame-1 `waitUntilCompleted()` in `FerroUI.iOS`.
+
+**Measured (macOS arm64, Cranpose comparison harness, diagnostic runs under background build load):**
+
+| Backend | Scenario | Baseline Cold / Warm First Frame | Optimized Cold / Warm First Frame | Baseline → Optimized Warm FPS | Visual Parity vs Skia (Frame 30 MAE) |
+|---|---|---:|---:|---:|---:|
+| Skia | `gauntlet:12` | 1.380s / 0.440s | 1.700s* / 0.510s* | 30.3 → 38.3 (+26%) | Reference |
+| Skia | `wall:9` | 1.210s / 0.470s | 1.210s / 0.480s | 50.7 → 50.7 | Reference |
+| Skia | `patchwork:17` | 1.560s / 0.840s | 1.700s* / 1.030s* | 6.3 → 9.7 (+54%) | Reference |
+| ProGPU (C++) | `gauntlet:12` | 2.600s / 0.570s | 1.900s (−27%) / 0.540s (−5%) | 30.7 → 45.3 (+48%) | 1.07 / 255 (`>64`: 0.02%) |
+| ProGPU (C++) | `wall:9` | 1.630s / 0.520s | 1.330s (−18%) / 0.480s (−8%) | 49.7 → 50.7 (+2%) | 0.79 / 255 (`>64`: 0.00%) |
+| ProGPU (C++) | `patchwork:17` | 2.450s / 0.990s | 1.840s (−25%) / 0.910s (−8%) | 21.0 → 29.7 (+41%) | 1.61 / 255 (`>64`: 0.35%) |
+| ProGPU (Rust) | `gauntlet:12` | 2.330s / 0.640s | 1.520s (−35%) / 0.440s (−31%) | 21.7 → 47.0 (+117%) | 1.07 / 255 (`>64`: 0.02%) |
+| ProGPU (Rust) | `wall:9` | 1.560s / 0.460s | 1.190s (−24%) / 0.440s (−4%) | 51.0 → 51.7 (+1%) | 0.79 / 255 (`>64`: 0.00%) |
+| ProGPU (Rust) | `patchwork:17` | 2.270s / 0.900s | 1.740s (−23%) / 0.850s (−6%) | 17.0 → 35.3 (+108%) | 1.56 / 255 (`>64`: 0.22%) |
+| Quartz Metal | `gauntlet:12` | 1.450s / 0.460s | 1.500s* / 0.540s* | 6.3 → 12.3 (+95%) | 1.70 / 255 |
+| Quartz Metal | `wall:9` | 1.460s / 0.540s | 1.300s (−11%) / 0.520s (−4%) | 49.0 → 49.7 (+1%) | 2.20 / 255 |
+| Quartz Metal | `patchwork:17` | 2.130s / 1.060s | 1.920s (−10%) / 1.150s* | 5.3 → 10.3 (+94%) | 3.03 / 255 |
+| Vello GPU | `gauntlet:12` | 2.320s / 0.510s | 2.600s* / 0.560s* | 12.3 → 21.7 (+76%) | 1.10 / 255 |
+| Vello GPU | `wall:9` | 2.250s / 0.550s | 2.380s* / 0.530s (−4%) | 48.0 → 49.3 (+3%) | 2.51 / 255 |
+| Vello GPU | `patchwork:17` | 2.800s / 1.450s | 2.860s* / 1.070s (−26%) | 4.0 → 8.3 (+108%) | 111.99 → **5.95 / 255** (white holes fixed) |
+
+*\*Measured while unrelated background builds held 8–10 CPU cores (`other_cores` 7.7–9.5 vs lighter baseline load).*
+
+**Tests.** 6,708 unit tests passed across all 9 modified crates (`ferroui-base`: 5,617, `ferroui-vello`: 548, `ferroui-view`: 146, `ferroui-progpu`: 103, `ferroui-progpu-rust`: 94, `ferroui-vulkan`: 88, `ferroui-opengl`: 78, `ferroui-quartz`: 31, `ferroui-metal`: 3); `private-references.py` and `size-rules.py --check --duplicates` pass.
+
+### 9.109 Full `gui-bench` Suite & Interactive Scaling Optimizations (Core Framework + All 5 GPU / 3 Raster Backends)
+
+To validate interactive scaling on realistic applications (33,228 real retained elements in `app:3000` with zero app-side virtualization/culling, and 1,000,000 virtualized rows in `list:1000000`) across every FerroUI backend and platform, we added [`benchmarks/gui-bench/`](../../benchmarks/gui-bench/README.md) implementing the full [`huacnlee/gui-bench`](https://huacnlee.github.io/gui-bench/) specification (`1280×800`, 17 `app` steps + 7 `list` steps, `APP_CHECKS` 9/9 + `LIST_CHECKS` 4/4 pixel verification, `idle_frames == 0`, standalone windowed mode + deterministic GPU/raster benchmark harness + `run.py` matrix driver) and executed three optimization waves across `FerroUI.Base`, `FerroUI.Controls`, `FerroUI.ProGPU`, `FerroUI.ProGPU.Rust`, `FerroUI.Quartz`, and `FerroUI.Vello`.
+
+**Changes:**
+1. **Core framework (`FerroUI.Base`, `FerroUI.Controls`):**
+   - **Zero-geometry sharp `BorderRenderHelper` fast path (`utils/border_render_helper.rs`)**: sharp-corner borders (`CornerRadius::default()`) of any non-uniform thickness or `BackgroundSizing` emit direct `fill_rectangle` calls instead of allocating 3 `StreamGeometry` + 1 `CombinedGeometry(Exclude)` per border (eliminated 12,000 geometry `FerroObject`s on `app:3000`).
+   - **In-place child reordering (`FerroList::reorder_by_indices`, `Panel::reorder_children`)**: permutes children, logical children, and visual children in place using `Move` semantics without tree detach/attach, style/inheritance churn, or `TextLayout` eviction; made `Panel::child_index_changed` lazy (`OnceCell`).
+   - **Per-item draw visibility (`DRAW_ITEM_VISIBLE`) & hidden-visual elision (`composition_draw_item.rs`, `server_draw_items.rs`, `visual.rs`, `compositing_renderer.rs`, `update.rs`)**: removed `is_visible` from `affects_render` and `needs_own_composition_visual`, skipped `visual.render()` on hidden visuals (`ELIDED_SKIPPED_HIDDEN_RENDER`), added `DRAW_ITEM_VISIBLE` so toggling elided visibility updates draw items in place without rebuilding `ScrollContentPresenter`'s draw-item list, raised `ELIDED_MOVE_VISUALS` (`8 -> 16`) & `ELIDED_MOVE_NODES` (`32 -> 48`), skipped no-op `PropertiesDirty` on non-drawing resized containers (gated on `ELIDED_SEEN`), and gated `drain_dirty_rects` `add` on `!are_dirty_regions_disabled()`.
+   - **Parent-grouped viewport-deferred offscreen recording (`visual.rs`, `compositing_renderer.rs`, `render_data_writer.rs`)**: defers `visual.render()` for elided visuals outside their `ClipToBounds` holder's 1-viewport padded rect (`ELIDED_DEFERRED_OFFSCREEN`), tracks only top-most deferred containers with targeted `DEFERRED_GEOMETRY_VERSION` (`ELIDED_HAS_DEFERRED`), caches holder clip rects per pass, prunes unrecorded offscreen branches in `collect_composition_entry`, and shrinks `RenderDataWriter` initial capacity (`256 -> 48` bytes).
+   - **Attach/styling/inheritance/events fast paths (`styled_element.rs`, `styles.rs`, `value_store.rs`, `control.rs`, `visual.rs`)**: added `Styles::has_any_rules()` and top-down `AttachStylingContext` caching `implicit_theme` by `style_key()`; batched all changed inherited properties into a single DFS + single `inheritance_generation::advance()`; skipped `SizeChanged`/`Loaded`/`Unloaded` `EventArgs` allocation & routing when unoverridden and unlistened; replaced `LoadedQueues`'s 33k-entry `HashMap` with an intrusive `loaded_queue_slot: Cell<u32>` inside existing `Control` alignment padding (0 net bytes added); fast-pathed `render_transform`, `z_index`, `invalidate_mirror_transform`, and subtree `recalculate_children`.
+   - **Layout & text caching (`text_layout.rs`, `text_layout_cache.rs`, `text_block.rs`, `canvas.rs`, `scroll_content_presenter.rs`)**: fast-rejected `try_create_single_line_ascii` when wrapping exceeds `max_width`; raised `MAX_TEXT_LENGTH` (`256 -> 1024`) & `IDLE_TEXT_CAPACITY` (`64 -> 256 KB`); canonicalized `NoWrap` + `TextTrimming::None` + `TextAlignment::Left` `max_width = INFINITY` in `TextBlock::create_text_layout_core`; avoided eager `TextRunCache` allocation for shareable plain text; bumped `SHARED_RUN_PROPERTIES` (`8 -> 32`); skipped `invalidate_arrange` on kept left-aligned text; added `Canvas` size-independent arrange fast path and `ScrollContentPresenter::measure_hold_override`.
+2. **ProGPU C++ & Rust (`FerroUI.ProGPU`, `FerroUI.ProGPU.Rust`):**
+   - Fixed `pipelined_layer.rs` frame-pacing stalls by raising `MIN_LATE_COST` (`250 µs -> 4 ms`) and measuring `last_frame_cost` before `session.dispose()` so GPU fence waits never false-trigger 2-tick `draw_ahead` + 8 ms sleep loops (`list:1M` `scroll` 5.0–5.6× faster, `click-menu` 4.4–6.4× faster).
+   - Guarded degenerate `> 8192 px` box-shadow targets in `drawing_context.rs`; raised `SHAPE_CACHE_MASK` (`4095 -> 8191`), `MAX_LEN` (`128 -> 256`), added isolated ASCII sub-slice caching, and added an all-ASCII fast path in `ProGPU.Rust/text_shaper.rs` bypassing `canonical_combining_class`/`script`/`itemize_scripts_into`.
+3. **Quartz Metal (`FerroUI.Quartz`):**
+   - Fixed CoreText default family resolution in `native.m` (`q_font` passed `kCTFontSymbolicTrait: @(0)` with no family name, causing CoreText on macOS to match the first alphabetical font `Academy Engraved LET` which lacks bold faces and forced every `SemiBold`/`Bold` label through synthetic-bold `CGPathCreateCopyByFlattening` + Metal compute passes instead of the glyph atlas) and guarded `FontSimulations::Bold` on `font.weight.0 < 600` in `fonts.rs`.
+   - Enabled `MetalTarget::clips_regions_per_draw() -> true` (`metal.rs`), made `BOX_SHADOWS` cache keys translation-invariant (`effects.rs`), and added a 4096-entry `ferro_thread_local!` `QUARTZ_SHAPE_CACHE` (`fonts.rs`).
+4. **Vello GPU (`FerroUI.Vello`):**
+   - Extended closed-form Gaussian box shadows to `radius <= min_edge / 3.0` (`drawing_context_impl/box_shadows.rs`), reused `platform_queue` directly in `gpu/metal.rs` so `order_platform_after_device` is a zero-cost no-op, bypassed intermediate `region_texture` + copy on full-target covered frames (`scene/vello_gpu_scene_sink.rs`), and skipped dead `rounded_rect_path(rect)` construction for plain rectangles.
+
+**Measured (`app:3000` = `33,228` elements, `1280×800`, macOS M3 Pro, 3 iterations, p50 ms, 100% Pixels `OK`, `idle_frames=0`):**
+
+| Backend (Surface) | `start` (base→opt) | `rss` (base→opt) | `h-nav` | `h-row` | `cmp` | `filt` | `sort` (base→opt) | `menu` (base→opt) | `srch` | `p-msg` | `p-ovw` | `rsz` | `rsz-m` | `scrl` | `live` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **skia** (Metal, quiet) | 517→**316.8** | 254→**159.6 MB** | **1.03** | **1.24** | **1.38** | **5.96** | 371→**5.09** | 1.90→**0.99** | **8.13** | 247.3 | **311.9** | **18.16** | 34.74 | **2.24** | 1.20 |
+| **progpu** (Metal, quiet) | 636→447.0 | 282→191.2 MB | 1.25 | 1.31 | 2.72 | 6.53 | 383→5.98 | 10.1→2.30 | 9.75 | 265.6 | 342.2 | 19.93 | **33.52** | 4.28 | 1.28 |
+| **progpu-rust** (Metal, quiet) | 666→461.1 | 278→186.0 MB | 1.39 | 1.43 | 3.32 | 6.79 | 386→5.59 | 9.76→1.52 | 8.24 | 255.0 | 326.3 | 19.46 | 35.37 | 3.68 | 1.28 |
+| **quartz-metal** (Metal, fat LTO*) | 950→**353.3** | 268→163.6 MB | 3.33* | 3.37* | 4.10* | 8.77* | 440→9.30* | 1.67→5.58* | 12.17* | **243.9** | 338.8 | 20.65 | 40.18 | 5.96* | 3.07* |
+| **vello-gpu** (Metal, quiet) | 543→336.0 | 257→162.5 MB | 2.48 | 3.00 | 3.98 | 7.81 | 382→6.53 | 3.37→2.66 | 9.55 | 247.9 | 353.7 | 20.34 | 36.85 | 3.90 | 2.26 |
+| **skia** (Raster, fat LTO) | 556→319.0 | 248→156.6 MB | 1.60 | 1.71 | 2.30 | 7.11 | 368→5.38 | 1.76 | 9.65 | 252.7 | 335.1 | 18.28 | 37.12 | 3.43 | 1.47 |
+| **vello** (CPU, fat LTO) | 515→**253.4** | 250→**154.8 MB** | 1.13 | 1.98 | 2.83 | 6.85 | 466→5.02 | 1.94 | 10.23 | **232.7** | 347.9 | 20.01 | 39.22 | 5.29 | 1.00 |
+| **vello-hybrid** (Raster, fat LTO) | 463→255.2 | 249→155.0 MB | **1.01** | 1.59 | 2.78 | 7.74 | 453→5.87 | 1.88 | 9.96 | 237.6 | 338.3 | 19.81 | 39.68 | 5.61 | **0.95** |
+
+`list:1,000,000` (with `IRecyclingDataTemplate` in-place row recycling): `skia` Metal `start=66.4 ms`, `rss=57.1 MB`, `scrl=2.55 ms`, `fling=3.45 ms` (`0%` missed @ 144 Hz); `progpu` `scrl=15.77→3.18 ms`, `progpu-rust` `scrl=16.27→2.89 ms` (`0%` missed); `quartz-metal` `start=148.6→46.4 ms` (#1 fastest GPU startup), `scrl=10.76→5.69 ms*`, `fling=19.32→6.73 ms*`; `vello` CPU `start=12.0 ms`, `rss=51.7 MB`, `scrl=3.90 ms`, `fling=4.41 ms` (`0%` missed).
+*\*`quartz-metal` final fat-LTO sweep ran under concurrent 4–8 core background `clang++` load (quiet `quartz-metal` `hover-nav` was `1.42 ms` and `live` `0.98 ms` prior to the CoreText fix).*
+
+**Tests.** Unit tests passed across every modified crate (`ferroui-base`: 271/271 targeted + 11/11 `text_layout_cache_tests`, `ferroui-controls`: 906/906 targeted including `element_size_tests`, `loaded_queue_tests`, `border_render_helper`, and `text_block_tests`, `ferroui-progpu`: 103/103, `ferroui-progpu-rust`: 94/94, `ferroui-quartz --features metal`: 70/70, `ferroui-vello --features gpu`: 620/620); all CI source convention and codegen checks (`private-references.py`, `size-rules.py --check --duplicates`, `convert-thread-locals.py --check`, `generate_composition.py --check`, `generate_view_builders.py --check`, `generate_api_model.py --check`, `idioms/inventory.py --check`) pass.

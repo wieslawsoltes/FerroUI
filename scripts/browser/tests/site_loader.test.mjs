@@ -196,6 +196,11 @@ check("without the headers the service worker isolates the page after one reload
     loads(page, 2);
     assert(await page.evaluate("navigator.serviceWorker.controller?.scriptURL.endsWith('/ferroui-sw.js?coi=1')") === true, "the page is not controlled by ferroui-sw.js?coi=1");
     assert(await page.evaluate(SERVICE_WORKERS) === 1, "the site does not have one service worker");
+    if (brotli) {
+        // The first visit keeps the decoded module in Cache Storage; the write ends after the compile.
+        await page.waitFor("ferrouiModule.wasm.kept !== undefined", START_TIMEOUT);
+        assert(await page.evaluate("ferrouiModule.wasm.kept") === true, "the first visit did not keep the decoded module in Cache Storage");
+    }
     // The second visit: the same session, the worker in place. (Chrome can answer this reload with
     // the first document of the page, kept by its back/forward cache, unless the loader keeps that
     // document out of it: "B2.8" of the document, "The reload that brought back the first document".)

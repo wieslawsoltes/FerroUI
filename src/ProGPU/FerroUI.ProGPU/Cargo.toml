@@ -51,6 +51,12 @@ x11-dl.workspace = true
 [target.'cfg(any(target_os = "linux", target_os = "android", windows))'.dependencies]
 ferroui-opengl.workspace = true
 
+# On wasm32-unknown-emscripten, bridge JS-WebGPU packet submission via wasm-bindgen instead of
+# Emscripten EM_JS so both single-threaded and threaded (--threads) WASM modules link cleanly.
+[target.'cfg(target_os = "emscripten")'.dependencies]
+progpu-native-sys = { workspace = true, features = ["external-browser-js"] }
+wasm-bindgen.workspace = true
+
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
