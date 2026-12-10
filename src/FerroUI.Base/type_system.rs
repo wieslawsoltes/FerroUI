@@ -99,6 +99,11 @@ pub struct TypeInfo {
     /// ([`with_constructor`](Self::with_constructor)).
     #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     constructor: Option<fn() -> Ref<FerroObject>>,
+    /// The registration of the properties the type registers on their first
+    /// use, kept only with the tables of types
+    /// ([`with_first_use_properties`](Self::with_first_use_properties)).
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    first_use_properties: Option<fn()>,
     handles: Option<fn() -> [TypeId; 2]>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
@@ -235,6 +240,8 @@ impl TypeInfo {
             class_init: None,
             #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
             constructor: None,
+            #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+            first_use_properties: None,
             handles: None,
             #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
@@ -336,6 +343,37 @@ impl TypeInfo {
     #[cfg(not(all(feature = "full-reflection", not(ferroui_bounded_reflection))))]
     pub const fn with_constructor(self, constructor: Option<fn() -> Ref<FerroObject>>) -> Self {
         let _ = constructor;
+        self
+    }
+
+    /// Attaches the registration of the properties the type registers on
+    /// their first use rather than with its static initialisation: the
+    /// `on_first_use` list of its [`ferro_properties!`] block, which a build
+    /// that never uses them does not link.
+    ///
+    /// The type keeps it only with the tables of types (the feature
+    /// `full-reflection` of this crate), as it keeps its default constructor
+    /// ([`with_constructor`](Self::with_constructor)). The lookups of the
+    /// property registry then register such a property before they answer
+    /// ([`ensure_first_use_properties`](Self::ensure_first_use_properties)),
+    /// so that markup loaded at run time, the run-time type system and the
+    /// tools find it by owner type and name as they find the other properties
+    /// of the type. Creating an instance does not register it. Without the
+    /// feature the registration is dropped here and nothing names it: such a
+    /// property is known once it is used. [`ferro_class!`] and
+    /// [`ferro_static_type!`] pass it to this function in the crate of the
+    /// type.
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    pub const fn with_first_use_properties(mut self, register: Option<fn()>) -> Self {
+        self.first_use_properties = register;
+        self
+    }
+
+    /// Without the tables of types the registration of the properties
+    /// registered on first use is not kept; see the other definition.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+    pub const fn with_first_use_properties(self, register: Option<fn()>) -> Self {
+        let _ = register;
         self
     }
 
@@ -465,6 +503,10 @@ impl TypeInfo {
     /// accessor of the type is first called and by the property registry when
     /// it is asked about the type; call it directly where the static
     /// constructor of a type must have run before none of these happened.
+    ///
+    /// The properties a type registers on their first use (the `on_first_use`
+    /// list of its [`ferro_properties!`] block) are not registered here; see
+    /// [`ensure_first_use_properties`](Self::ensure_first_use_properties).
     #[inline]
     pub fn ensure_class_init(&self) {
         let mut current = Some(self);
@@ -475,6 +517,32 @@ impl TypeInfo {
                 return;
             }
             current = type_.base;
+        }
+    }
+
+    /// Registers, on the current thread, the properties the type and its base
+    /// types register on their first use (the `on_first_use` lists of their
+    /// [`ferro_properties!`] blocks), after their static initialisation. Each
+    /// is registered once, as its accessor registers it.
+    ///
+    /// Only with the tables of types (the feature `full-reflection` of this
+    /// crate, [`with_first_use_properties`](Self::with_first_use_properties));
+    /// without them it does nothing, and such a property is known once it is
+    /// used. The lookups of the property registry call it with
+    /// [`ensure_class_init`](Self::ensure_class_init), so that reflection
+    /// lists and finds such a property as it does the others; creating an
+    /// instance does not call it.
+    #[inline]
+    pub fn ensure_first_use_properties(&self) {
+        #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+        {
+            let mut current = Some(self);
+            while let Some(type_) = current {
+                if let Some(register) = type_.first_use_properties {
+                    register();
+                }
+                current = type_.base;
+            }
         }
     }
 
@@ -950,6 +1018,9 @@ pub trait ClassDefaults {
 
     #[doc(hidden)]
     const __MARKUP: Option<&'static MarkupType> = None;
+
+    #[doc(hidden)]
+    const __FIRST_USE_PROPERTIES: Option<fn()> = None;
 
     #[doc(hidden)]
     #[inline]
@@ -1695,6 +1766,11 @@ macro_rules! ferro_class {
                     use $crate::ClassDefaults as _;
                     <$name>::__CONSTRUCTOR
                 })
+                .with_first_use_properties({
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__FIRST_USE_PROPERTIES
+                })
                 .with_handles(|| {
                     [
                         ::std::any::TypeId::of::<$crate::Ref<$name>>(),
@@ -2071,7 +2147,12 @@ macro_rules! ferro_static_type {
                 }
                 static TYPE: $crate::TypeInfo = $crate::TypeInfo::new(stringify!($name), None)
                     .with_module_path(::std::module_path!())
-                    .with_class_init(class_init);
+                    .with_class_init(class_init)
+                    .with_first_use_properties({
+                        #[allow(unused_imports)]
+                        use $crate::ClassDefaults as _;
+                        <$name>::__FIRST_USE_PROPERTIES
+                    });
                 &TYPE
             };
         }
