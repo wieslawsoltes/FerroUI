@@ -3022,6 +3022,7 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-markup",
  "ferroui-markup-xaml",
+ "ferroui-reload-protocol",
  "quote",
  "roxmltree 0.20.0",
  "syn 2.0.119",
@@ -3657,6 +3658,14 @@ dependencies = [
  "ferroui-splat",
  "ferroui-system",
  "uuid",
+]
+
+[[package]]
+name = "ferroui-reload-protocol"
+version = "0.7.0-preview.1"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -10143,6 +10152,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "ferroui-reload-protocol",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
  "url",
