@@ -97,46 +97,64 @@ fn a_layout_measures_wraps_and_has_lines() {
 
 #[test]
 fn positions_are_byte_offsets_into_the_utf8_text() {
-    ui(|| {
+    // What the layout answers, read on the UI thread and checked here, where a failure shows them.
+    let seen = ui(|| {
         let _fonts = TextTestScope::new();
         // "Zaż!": `ż` takes two bytes, the text five.
         let text = layout("Zaż!", 10.0);
         let step = advance(10.0);
         let mut caret = FerroRect::default();
-        // SAFETY: a pointer to a local.
+        let mut seen = Vec::new();
+        // SAFETY: a pointer to a local, or NULL where the call refuses it.
         unsafe {
-            assert_eq!(ferro_text_layout_caret_rect(text, 2, &mut caret), FERRO_OK, "{}", last_error());
-            assert!((caret.x - 2.0 * step).abs() < 1e-6, "{}", caret.x);
-            assert_eq!(ferro_text_layout_caret_rect(text, 4, &mut caret), FERRO_OK);
-            assert!((caret.x - 3.0 * step).abs() < 1e-6, "after the two bytes of one character: {}", caret.x);
-            // Inside the character: not a position.
-            assert_eq!(ferro_text_layout_caret_rect(text, 3, &mut caret), FERRO_INVALID_ARGUMENT);
-            assert_eq!(ferro_text_layout_caret_rect(text, 9, &mut caret), FERRO_INVALID_ARGUMENT);
-            assert_eq!(ferro_text_layout_caret_rect(text, 2, std::ptr::null_mut()), FERRO_NULL_POINTER);
+            seen.push(("caret at 2", f64::from(ferro_text_layout_caret_rect(text, 2, &mut caret)), caret.x / step));
+            seen.push(("caret at 4", f64::from(ferro_text_layout_caret_rect(text, 4, &mut caret)), caret.x / step));
+            seen.push(("caret inside", f64::from(ferro_text_layout_caret_rect(text, 3, &mut caret)), 0.0));
+            seen.push(("caret past", f64::from(ferro_text_layout_caret_rect(text, 9, &mut caret)), 0.0));
+            seen.push(("caret null", f64::from(ferro_text_layout_caret_rect(text, 2, std::ptr::null_mut())), 0.0));
         }
-        // A hit on the first half of `ż` is the caret before it, on the second half the one after it.
         let mut flags = 0;
         // SAFETY: a pointer to a local.
         let before = unsafe { ferro_text_layout_hit_test(text, 2.0 * step + 1.0, 5.0, &mut flags) };
-        assert_eq!(before, 2, "{}", last_error());
-        assert_ne!(flags & FERRO_HIT_INSIDE, 0);
+        seen.push(("hit before", before as f64, f64::from(flags)));
         // SAFETY: a pointer to a local.
         let after = unsafe { ferro_text_layout_hit_test(text, 3.0 * step - 1.0, 5.0, &mut flags) };
-        assert_eq!(after, 4);
-        assert_ne!(flags & FERRO_HIT_TRAILING, 0);
+        seen.push(("hit after", after as f64, f64::from(flags)));
         // SAFETY: NULL flags are allowed.
-        assert_eq!(unsafe { ferro_text_layout_hit_test(text, 1000.0, 5.0, std::ptr::null_mut()) }, 5);
-
-        // The boxes of a range: how many, then the boxes.
+        let end = unsafe { ferro_text_layout_hit_test(text, 1000.0, 5.0, std::ptr::null_mut()) };
+        seen.push(("hit end", end as f64, 0.0));
         // SAFETY: NULL with a capacity of 0 asks for the number.
         let count = unsafe { ferro_text_layout_range_rects(text, 0, 4, std::ptr::null_mut(), 0) };
-        assert!(count >= 1, "{}", last_error());
-        let mut rects = vec![FerroRect::default(); count as usize];
+        let mut rects = vec![FerroRect::default(); count.max(0) as usize];
         // SAFETY: a buffer of `count` rectangles.
-        assert_eq!(unsafe { ferro_text_layout_range_rects(text, 0, 4, rects.as_mut_ptr(), count) }, count);
-        assert!((rects.iter().map(|rect| rect.width).sum::<f64>() - 3.0 * step).abs() < 1e-6);
+        let written = unsafe { ferro_text_layout_range_rects(text, 0, 4, rects.as_mut_ptr(), count.max(0)) };
+        seen.push(("range", written as f64, rects.iter().map(|rect| rect.width).sum::<f64>() / step));
         assert_eq!(ferro_release(text), FERRO_OK);
+        seen
     });
+    let ok = f64::from(FERRO_OK);
+    let invalid = f64::from(FERRO_INVALID_ARGUMENT);
+    let expected = [
+        ("caret at 2", ok, 2.0),
+        ("caret at 4", ok, 3.0),
+        ("caret inside", invalid, 0.0),
+        ("caret past", invalid, 0.0),
+        ("caret null", f64::from(FERRO_NULL_POINTER), 0.0),
+    ];
+    for (what, code, value) in expected {
+        let found = seen.iter().find(|(name, _, _)| *name == what).expect("measured");
+        assert_eq!(found.1, code, "{what}: {seen:?}");
+        assert!((found.2 - value).abs() < 1e-6, "{what}: {seen:?}");
+    }
+    // A hit on the first half of `ż` is the caret before it (byte 2), on the second half the one
+    // after it (byte 4, trailing); past the end, the end of the text.
+    let hit = |what: &str| seen.iter().find(|(name, _, _)| *name == what).copied().expect("measured");
+    assert_eq!(hit("hit before").1, 2.0, "{seen:?}");
+    assert_ne!(hit("hit before").2 as i32 & FERRO_HIT_INSIDE, 0, "{seen:?}");
+    assert_eq!(hit("hit after").1, 4.0, "{seen:?}");
+    assert_ne!(hit("hit after").2 as i32 & FERRO_HIT_TRAILING, 0, "{seen:?}");
+    assert_eq!(hit("hit end").1, 5.0, "{seen:?}");
+    assert!(hit("range").1 >= 1.0 && (hit("range").2 - 3.0).abs() < 1e-6, "{seen:?}");
 }
 
 #[test]

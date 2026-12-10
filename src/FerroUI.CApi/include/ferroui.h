@@ -45,6 +45,67 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end.
+#define FERRO_BUFFER_LAYOUT 1
+
+// A pixel format the ABI does not name (the buffer is still mapped; its stride and length hold).
+#define FERRO_PIXEL_UNKNOWN 0
+
+// 32 bits a pixel: blue, green, red, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_BGRA8888 1
+
+// 32 bits a pixel: red, green, blue, alpha, one byte each in that order in memory.
+#define FERRO_PIXEL_RGBA8888 2
+
+// 16 bits a pixel: 5 bits of red, 6 of green, 5 of blue (little-endian).
+#define FERRO_PIXEL_RGB565 3
+
+// 8 bits a pixel: a grey level.
+#define FERRO_PIXEL_GRAY8 4
+
+// The colour components are premultiplied by the alpha.
+#define FERRO_ALPHA_PREMUL 0
+
+// The colour components are not premultiplied.
+#define FERRO_ALPHA_UNPREMUL 1
+
+// Every pixel is opaque; the alpha is ignored.
+#define FERRO_ALPHA_OPAQUE 2
+
+// [`ferro_buffer_lock`]: the memory is read.
+#define FERRO_BUFFER_READ 1
+
+// [`ferro_buffer_lock`]: the memory is written; the release raises the generation and invalidates
+// what shows the content.
+#define FERRO_BUFFER_WRITE 2
+
+// [`ferro_buffer_lock`]: the memory is read and written.
+#define FERRO_BUFFER_READ_WRITE 3
+
+// [`ferro_buffer_field`]: the address of the first row, as an integer.
+#define FERRO_BUFFER_FIELD_DATA 1
+
+// [`ferro_buffer_field`]: the bytes from one row to the next.
+#define FERRO_BUFFER_FIELD_STRIDE 2
+
+// [`ferro_buffer_field`]: the width in pixels.
+#define FERRO_BUFFER_FIELD_WIDTH 3
+
+// [`ferro_buffer_field`]: the height in pixels.
+#define FERRO_BUFFER_FIELD_HEIGHT 4
+
+// [`ferro_buffer_field`]: the pixel format (`FERRO_PIXEL_*`).
+#define FERRO_BUFFER_FIELD_FORMAT 5
+
+// [`ferro_buffer_field`]: the alpha format (`FERRO_ALPHA_*`).
+#define FERRO_BUFFER_FIELD_ALPHA 6
+
+// [`ferro_buffer_field`]: the length of the memory in bytes.
+#define FERRO_BUFFER_FIELD_LENGTH 7
+
+// [`ferro_buffer_field`]: the generation of the content when it was locked.
+#define FERRO_BUFFER_FIELD_GENERATION 8
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -87,6 +148,69 @@
 // A registered property is attached: it can be set on any control (`Owner.Name`).
 #define FERRO_PROPERTY_ATTACHED 16
 
+// A gradient repeats its last colour beyond its end.
+#define FERRO_SPREAD_PAD 0
+
+// A gradient is mirrored beyond its end.
+#define FERRO_SPREAD_REFLECT 1
+
+// A gradient starts again beyond its end.
+#define FERRO_SPREAD_REPEAT 2
+
+// [`ferro_draw_stroke`]: the line ends at its end point.
+#define FERRO_CAP_FLAT 0
+
+// [`ferro_draw_stroke`]: a half circle ends the line.
+#define FERRO_CAP_ROUND 1
+
+// [`ferro_draw_stroke`]: a half square ends the line.
+#define FERRO_CAP_SQUARE 2
+
+// [`ferro_draw_stroke`]: corners are cut off.
+#define FERRO_JOIN_BEVEL 0
+
+// [`ferro_draw_stroke`]: corners are sharp, up to the miter limit.
+#define FERRO_JOIN_MITER 1
+
+// [`ferro_draw_stroke`]: corners are rounded.
+#define FERRO_JOIN_ROUND 2
+
+// [`ferro_path_begin`]: a point is inside when a ray from it crosses an odd number of edges.
+#define FERRO_FILL_EVEN_ODD 0
+
+// [`ferro_path_begin`]: a point is inside when the edges around it do not cancel out.
+#define FERRO_FILL_NONZERO 1
+
+// [`ferro_geometry_combine`]: the area of either.
+#define FERRO_COMBINE_UNION 0
+
+// [`ferro_geometry_combine`]: the area of both.
+#define FERRO_COMBINE_INTERSECT 1
+
+// [`ferro_geometry_combine`]: the area of one of them only.
+#define FERRO_COMBINE_XOR 2
+
+// [`ferro_geometry_combine`]: the area of the first without the second.
+#define FERRO_COMBINE_EXCLUDE 3
+
+// [`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing).
+#define FERRO_BITMAP_WRITEABLE 1
+
+// [`ferro_draw_image`]: the interpolation of the element that renders (its render options).
+#define FERRO_INTERPOLATION_DEFAULT 0
+
+// [`ferro_draw_image`]: no interpolation (the nearest pixel).
+#define FERRO_INTERPOLATION_NONE 1
+
+// [`ferro_draw_image`]: a fast interpolation.
+#define FERRO_INTERPOLATION_LOW 2
+
+// [`ferro_draw_image`]: a balanced interpolation.
+#define FERRO_INTERPOLATION_MEDIUM 3
+
+// [`ferro_draw_image`]: the best interpolation.
+#define FERRO_INTERPOLATION_HIGH 4
+
 // A free slot.
 #define FERRO_SIGNAL_FREE 0
 
@@ -108,6 +232,53 @@
 // The version of the layout of [`FerroSignalTable`].
 #define FERRO_SIGNAL_LAYOUT 1
 
+// [`ferro_text_layout_set_wrapping`]: one line, cut at the maximum width.
+#define FERRO_TEXT_WRAP_NONE 0
+
+// [`ferro_text_layout_set_wrapping`]: lines break at the maximum width, inside a word if needed.
+#define FERRO_TEXT_WRAP 1
+
+// [`ferro_text_layout_set_wrapping`]: lines break at the maximum width; a word longer than a
+// line overflows it.
+#define FERRO_TEXT_WRAP_OVERFLOW 2
+
+// [`ferro_text_layout_set_trimming`]: what does not fit is cut.
+#define FERRO_TEXT_TRIM_NONE 0
+
+// [`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a character.
+#define FERRO_TEXT_TRIM_CHARACTER 1
+
+// [`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a word.
+#define FERRO_TEXT_TRIM_WORD 2
+
+// [`ferro_text_layout_set_alignment`]: lines start at the left.
+#define FERRO_TEXT_ALIGN_LEFT 0
+
+// [`ferro_text_layout_set_alignment`]: lines are centred.
+#define FERRO_TEXT_ALIGN_CENTER 1
+
+// [`ferro_text_layout_set_alignment`]: lines end at the right.
+#define FERRO_TEXT_ALIGN_RIGHT 2
+
+// [`ferro_text_layout_set_alignment`]: lines fill the maximum width (the last one starts at the
+// left).
+#define FERRO_TEXT_ALIGN_JUSTIFY 3
+
+// [`ferro_text_layout_create`]: an upright font.
+#define FERRO_FONT_NORMAL 0
+
+// [`ferro_text_layout_create`]: an italic font.
+#define FERRO_FONT_ITALIC 1
+
+// [`ferro_text_layout_create`]: an oblique font.
+#define FERRO_FONT_OBLIQUE 2
+
+// [`ferro_text_layout_hit_test`]: the point is inside the text.
+#define FERRO_HIT_INSIDE 1
+
+// [`ferro_text_layout_hit_test`]: the point is on the trailing half of the character.
+#define FERRO_HIT_TRAILING 2
+
 // The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
 typedef int32_t FerroStatus;
 
@@ -123,6 +294,31 @@ typedef int64_t (*FerroStartFn)(int64_t token);
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
+
+// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
+// up to the stride is padding.
+typedef struct {
+    // [`FERRO_BUFFER_LAYOUT`].
+    uint32_t layout;
+    // The pixel format (`FERRO_PIXEL_*`).
+    int32_t format;
+    // The alpha format (`FERRO_ALPHA_*`).
+    int32_t alpha;
+    // The width in pixels.
+    int32_t width;
+    // The height in pixels.
+    int32_t height;
+    // The bytes from the start of one row to the start of the next.
+    int32_t stride;
+    // The first byte of the first row.
+    uint8_t *data;
+    // The length of the memory in bytes: `stride * height`.
+    int64_t length;
+    // The generation of the content: raised by every release of a lock that wrote, starting at
+    // `1`. A reader that kept the generation of what it read knows whether anything changed.
+    uint64_t generation;
+} FerroBuffer;
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -180,6 +376,20 @@ typedef FerroStatus (*FerroKeyFn)(void *data,
 // Called when an instance goes away, with its data, so that the language releases it.
 typedef void (*FerroReleaseDataFn)(void *data);
 
+// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
+typedef struct {
+    double offset;
+    int64_t argb;
+} FerroGradientStop;
+
+// A rectangle: what the geometry and text calls give back.
+typedef struct {
+    double x;
+    double y;
+    double width;
+    double height;
+} FerroRect;
+
 // The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates
 // once, which stay at their addresses until the process ends. `capacity` is a multiple of 64;
 // `dirty` and `changed` have `capacity / 64` words.
@@ -200,6 +410,37 @@ typedef struct {
     // What each slot holds (`FERRO_SIGNAL_*`); written by the library only.
     const uint32_t *kinds;
 } FerroSignalTable;
+
+// The size and the lines of a text layout ([`ferro_text_layout_metrics`]).
+typedef struct {
+    // The width of the widest line, without its trailing white space.
+    double width;
+    // The height of all the lines.
+    double height;
+    // The width of the widest line with its trailing white space.
+    double width_with_whitespace;
+    // The distance from the top to the baseline of the first line.
+    double baseline;
+    // The distance from the top of the first line to the bottom of the last one's ink.
+    double extent;
+    // The number of lines.
+    int32_t line_count;
+    // `1` when lines were left out because of the maximum height.
+    int32_t truncated;
+} FerroTextMetrics;
+
+// One line of a text layout ([`ferro_text_layout_line`]): where its text starts and how long it
+// is (byte offsets into the UTF-8 text), and its box.
+typedef struct {
+    int64_t start;
+    int64_t length;
+    double x;
+    double y;
+    double width;
+    double height;
+    // The distance from the top of the line to its baseline.
+    double baseline;
+} FerroTextLine;
 
 // Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
 // ignored (a function that returns `int64_t` is what every language can make).
@@ -1864,6 +2105,58 @@ int64_t ferro_type_xaml_light(void);
 // Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
 int64_t ferro_type_xaml_ui_command(void);
 
+// Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or
+// [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When
+// `buffer` is not `NULL`, the memory is described there (a language that cannot read a structure
+// passes `NULL` and asks [`ferro_buffer_field`]).
+//
+// The memory stays mapped and valid until [`ferro_buffer_release`]: the language reads and
+// writes it in place, from any thread, as long as it is done before the release. An object has
+// one lock at a time ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted
+// reference to it. A bitmap that is not writeable is locked for reading only
+// ([`FERRO_NOT_SUPPORTED`] for a write). UI thread only.
+int64_t ferro_buffer_lock(FerroHandle object, int32_t access, FerroBuffer *buffer);
+
+// One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read a
+// [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that was
+// released or a field that does not exist. UI thread only.
+int64_t ferro_buffer_field(int64_t lock, int32_t field);
+
+// Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer
+// valid), and after a lock that could write the generation is raised and what shows the content
+// is invalidated, so the next frame draws the new pixels. The token is not valid afterwards
+// ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with
+// [`ferro_post`](crate::ferro_post).
+FerroStatus ferro_buffer_release(int64_t lock);
+
+// The generation of the content of `object`, without a lock: raised by every release of a lock
+// that wrote, starting at `1` (a negative status for an object without memory). A reader that
+// kept the generation of what it read knows whether anything changed. UI thread only.
+int64_t ferro_buffer_generation(FerroHandle object);
+
+// Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
+// `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a
+// release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_read(FerroHandle object,
+                              int32_t x,
+                              int32_t y,
+                              int32_t width,
+                              int32_t height,
+                              uint8_t *pixels,
+                              int32_t stride);
+
+// Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
+// rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
+// wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
+// that cannot use the pointer of a lock. UI thread only.
+FerroStatus ferro_buffer_write(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               const uint8_t *pixels,
+                               int32_t stride);
+
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
 // stays valid until the next failure on the thread. Any thread.
@@ -2241,6 +2534,188 @@ FerroHandle ferro_frame_find(FerroHandle root, int64_t key);
 // `root` go. UI thread only.
 FerroStatus ferro_frame_clear(FerroHandle root);
 
+// A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through
+// `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the
+// drawing calls, the same for the same parameters. UI thread only.
+int64_t ferro_draw_linear_gradient(double x1,
+                                   double y1,
+                                   double x2,
+                                   double y2,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+
+// A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting
+// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread
+// only.
+int64_t ferro_draw_radial_gradient(double center_x,
+                                   double center_y,
+                                   double radius_x,
+                                   double radius_y,
+                                   double origin_x,
+                                   double origin_y,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+
+// A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise
+// from the top), through `count` stops: a brush ID of the drawing calls. UI thread only.
+int64_t ferro_draw_conic_gradient(double center_x,
+                                  double center_y,
+                                  double angle,
+                                  const FerroGradientStop *stops,
+                                  int32_t count,
+                                  int32_t spread);
+
+// A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a
+// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive.
+// A stroke takes the brush as it is now. UI thread only.
+int64_t ferro_draw_brush_object(FerroHandle brush);
+
+// A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps
+// `cap` (`FERRO_CAP_*`), the joins `join` (`FERRO_JOIN_*`) and their miter limit, and dashes:
+// `dash_count` lengths of dash and gap in multiples of the thickness (`NULL` with `0`: solid),
+// starting `dash_offset` into the pattern. A pen ID of the drawing calls, the same for the same
+// parameters. UI thread only.
+int64_t ferro_draw_stroke(int64_t brush,
+                          double thickness,
+                          int32_t cap,
+                          int32_t join,
+                          double miter_limit,
+                          const double *dashes,
+                          int32_t dash_count,
+                          double dash_offset);
+
+// Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+int64_t ferro_path_begin(int32_t fill_rule);
+
+// Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
+// only.
+FerroStatus ferro_path_figure(int64_t path, double x, double y, bool filled);
+
+// A line of the figure to `x`, `y`. UI thread only.
+FerroStatus ferro_path_line_to(int64_t path, double x, double y);
+
+// A quadratic Bezier curve of the figure through the control point to `x`, `y`. UI thread only.
+FerroStatus ferro_path_quadratic_to(int64_t path,
+                                    double control_x,
+                                    double control_y,
+                                    double x,
+                                    double y);
+
+// A cubic Bezier curve of the figure through the two control points to `x`, `y`. UI thread only.
+FerroStatus ferro_path_cubic_to(int64_t path,
+                                double control1_x,
+                                double control1_y,
+                                double control2_x,
+                                double control2_y,
+                                double x,
+                                double y);
+
+// An elliptic arc of the figure to `x`, `y` on an ellipse with the radii `radius_x`, `radius_y`
+// turned by `rotation` degrees: the larger of the two arcs with `large_arc`, drawn clockwise with
+// `clockwise`. UI thread only.
+FerroStatus ferro_path_arc_to(int64_t path,
+                              double x,
+                              double y,
+                              double radius_x,
+                              double radius_y,
+                              double rotation,
+                              bool large_arc,
+                              bool clockwise);
+
+// Ends the figure of a path; `closed` joins its end to its start. UI thread only.
+FerroStatus ferro_path_end_figure(int64_t path, bool closed);
+
+// Makes the path of `path` a geometry and forgets the token: the handle of the geometry (a
+// `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only.
+FerroHandle ferro_path_finish(int64_t path);
+
+// A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference
+// counted, or `0`. UI thread only.
+FerroHandle ferro_geometry_rectangle(double x,
+                                     double y,
+                                     double width,
+                                     double height,
+                                     double radius_x,
+                                     double radius_y);
+
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only.
+FerroHandle ferro_geometry_ellipse(double x, double y, double width, double height);
+
+// The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
+// NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI
+// thread only.
+FerroHandle ferro_geometry_parse(const char *data, int64_t length);
+
+// Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
+// counted, or `0`. UI thread only.
+FerroHandle ferro_geometry_combine(FerroHandle first, FerroHandle second, int32_t mode);
+
+// Writes the bounds of the fill of a geometry into `bounds`. UI thread only.
+FerroStatus ferro_geometry_bounds(FerroHandle geometry, FerroRect *bounds);
+
+// Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into
+// `bounds`. UI thread only.
+FerroStatus ferro_geometry_stroke_bounds(FerroHandle geometry, int64_t pen, FerroRect *bounds);
+
+// `1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a negative
+// status. UI thread only.
+int32_t ferro_geometry_contains(FerroHandle geometry, double x, double y);
+
+// `1` when the point `x`, `y` is on the stroke of a geometry with the pen `pen`, `0` when it is
+// not, or a negative status. UI thread only.
+int32_t ferro_geometry_stroke_contains(FerroHandle geometry, int64_t pen, double x, double y);
+
+// Fills (`brush`) and strokes (`pen`) a geometry (IDs of the drawing calls, `0` for none). UI
+// thread only, in a render callback.
+FerroStatus ferro_draw_geometry(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+
+// Clips what is drawn next to a geometry, until `ferro_draw_pop`. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_push_geometry_clip(int64_t context, FerroHandle geometry);
+
+// Draws the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the
+// shadow alone): the shadow of the colour `argb`, moved by `offset_x`, `offset_y`, blurred by
+// `blur` and grown by `spread`; `inset` draws it inside the rectangle. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_shadow(int64_t context,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              double radius,
+                              int64_t brush,
+                              int64_t argb,
+                              double offset_x,
+                              double offset_y,
+                              double blur,
+                              double spread,
+                              bool inset);
+
+// Blurs what is drawn next in the rectangle by `radius`, until `ferro_draw_pop`: an effect of the
+// renderer on the GPU. UI thread only, in a render callback.
+FerroStatus ferro_draw_push_blur(int64_t context,
+                                 double radius,
+                                 double x,
+                                 double y,
+                                 double width,
+                                 double height);
+
+// Gives what is drawn next in the rectangle a drop shadow of the colour `argb`, moved by
+// `offset_x`, `offset_y` and blurred by `blur`, until `ferro_draw_pop`. UI thread only, in a render
+// callback.
+FerroStatus ferro_draw_push_drop_shadow(int64_t context,
+                                        double offset_x,
+                                        double offset_y,
+                                        double blur,
+                                        int64_t argb,
+                                        double x,
+                                        double y,
+                                        double width,
+                                        double height);
+
 // Creates an object of the type `type_id` ([`ferro_type_id`](crate::ferro_type_id)) with its
 // default constructor and returns its handle, with one reference counted. `0` on a failure
 // ([`ferro_last_error_code`](crate::ferro_last_error_code): [`FERRO_NOT_FOUND`] for an unknown
@@ -2292,6 +2767,60 @@ int64_t ferro_property_id(const char *name, int64_t length);
 // name, checked when it is first used with a class. Any thread.
 int64_t ferro_event_id(const char *name,
                        int64_t length);
+
+// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
+// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
+// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]
+// without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write its
+// pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without a
+// conversion. UI thread only.
+FerroHandle ferro_bitmap_create(int32_t width, int32_t height, int32_t format, int32_t alpha);
+
+// A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and
+// the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle
+// with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can
+// be locked for reading): the renderer keeps it as it draws it best. UI thread only.
+FerroHandle ferro_bitmap_from_pixels(int32_t width,
+                                     int32_t height,
+                                     int32_t format,
+                                     int32_t alpha,
+                                     const uint8_t *pixels,
+                                     int32_t stride);
+
+// A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the
+// renderer of the platform decodes): its handle with one reference counted, or `0` with
+// [`FERRO_INVALID_VALUE`] when the bytes do not decode. With [`FERRO_BITMAP_WRITEABLE`] in
+// `flags` the bitmap is writeable. UI thread only.
+FerroHandle ferro_bitmap_decode(const uint8_t *data, int64_t length, int32_t flags);
+
+// The width of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_width(FerroHandle bitmap);
+
+// The height of a bitmap in pixels, or a negative status. UI thread only.
+int64_t ferro_bitmap_pixel_height(FerroHandle bitmap);
+
+// The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion: a
+// writeable bitmap of it is written in place and drawn with no copy on the way; another format is
+// converted when the lock is released. A negative status without a renderer. UI thread only.
+int64_t ferro_bitmap_native_format(void);
+
+// Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap,
+// or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the
+// interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not
+// positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the
+// retained scene; the instance that draws it is invalidated when its pixels change. UI thread
+// only, in a render callback.
+FerroStatus ferro_draw_image(int64_t context,
+                             FerroHandle image,
+                             double source_x,
+                             double source_y,
+                             double source_width,
+                             double source_height,
+                             double x,
+                             double y,
+                             double width,
+                             double height,
+                             int32_t interpolation);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
@@ -2387,6 +2916,88 @@ int64_t ferro_signals_apply(void);
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
 // whether it was set. Any thread.
 bool ferro_signal_take_changed(int64_t slot);
+
+// A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font family
+// `family` (`NULL` or empty for the default family) at `size`, with the weight `weight` (100 to
+// 900, `400` normal, `700` bold) and the style `style` (`FERRO_FONT_*`): its handle with one
+// reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without the fonts of
+// a platform). It does not wrap and has no maximum size until it is given one. UI thread only.
+FerroHandle ferro_text_layout_create(const char *text,
+                                     int64_t length,
+                                     const char *family,
+                                     int64_t family_length,
+                                     double size,
+                                     int32_t weight,
+                                     int32_t style);
+
+// Sets the maximum width and height of a layout (`0` or infinity: none): wrapping breaks lines at
+// the width, and lines below the height are left out. UI thread only.
+FerroStatus ferro_text_layout_set_max_size(FerroHandle layout, double width, double height);
+
+// Sets how a layout wraps (`FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW`).
+// UI thread only.
+FerroStatus ferro_text_layout_set_wrapping(FerroHandle layout, int32_t wrapping);
+
+// Sets how a layout trims what does not fit (`FERRO_TEXT_TRIM_*`). UI thread only.
+FerroStatus ferro_text_layout_set_trimming(FerroHandle layout, int32_t trimming);
+
+// Sets how the lines of a layout are aligned (`FERRO_TEXT_ALIGN_*`). UI thread only.
+FerroStatus ferro_text_layout_set_alignment(FerroHandle layout, int32_t alignment);
+
+// Sets the height of every line of a layout (`0`: the height of the font), and the most lines it
+// has (`0`: no limit). UI thread only.
+FerroStatus ferro_text_layout_set_lines(FerroHandle layout, double line_height, int32_t max_lines);
+
+// Sets the brush a layout is drawn with (a brush ID of the drawing calls: `ferro_draw_brush`, a
+// gradient). UI thread only.
+FerroStatus ferro_text_layout_set_brush(FerroHandle layout, int64_t brush);
+
+// Writes the size and the line count of a layout into `metrics`. UI thread only.
+FerroStatus ferro_text_layout_metrics(FerroHandle layout, FerroTextMetrics *metrics);
+
+// The width of a layout (without trailing white space), for a language that cannot pass a
+// pointer; NaN on a failure (recorded). UI thread only.
+double ferro_text_layout_width(FerroHandle layout);
+
+// The height of a layout, for a language that cannot pass a pointer; NaN on a failure (recorded).
+// UI thread only.
+double ferro_text_layout_height(FerroHandle layout);
+
+// Writes the line `index` of a layout into `line`: its text (byte offsets) and its box.
+// [`FERRO_INVALID_ARGUMENT`] for an index past the last line. UI thread only.
+FerroStatus ferro_text_layout_line(FerroHandle layout, int64_t index, FerroTextLine *line);
+
+// The text position (a byte offset) of the caret nearest to the point `x`, `y` of a layout, or a
+// negative status. `flags`, when not `NULL`, gets [`FERRO_HIT_INSIDE`] when the point is on the
+// text and [`FERRO_HIT_TRAILING`] when it is on the trailing half of a character. UI thread only.
+int64_t ferro_text_layout_hit_test(FerroHandle layout, double x, double y, int32_t *flags);
+
+// Writes the box of the caret before the text position `offset` (a byte offset; negative: the end)
+// of a layout into `rect`: its left edge, the top and the height of its line, and the width of the
+// character after it. UI thread only.
+FerroStatus ferro_text_layout_caret_rect(FerroHandle layout, int64_t offset, FerroRect *rect);
+
+// The boxes of the text from `start` for `length` bytes of a layout (one per line or bidirectional
+// run it covers): their number, of which the first `capacity` are written into `rects` (`NULL`
+// with a capacity of `0` asks for the number), or a negative status. UI thread only.
+int64_t ferro_text_layout_range_rects(FerroHandle layout,
+                                      int64_t start,
+                                      int64_t length,
+                                      FerroRect *rects,
+                                      int64_t capacity);
+
+// Measures `text` (UTF-8, `length` bytes, negative for NUL-terminated) on one line in the default
+// typeface at `size`: its width and height into `width` and `height`. UI thread only.
+FerroStatus ferro_text_measure(const char *text,
+                               int64_t length,
+                               double size,
+                               double *width,
+                               double *height);
+
+// Draws a layout with its top left at `x`, `y`, with its brush ([`ferro_text_layout_set_brush`];
+// black without one). Text is drawn by the renderer of the platform as a `TextBlock` draws it, on
+// the GPU. UI thread only, in a render callback.
+FerroStatus ferro_draw_text_layout(int64_t context, FerroHandle layout, double x, double y);
 
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now on,
 // and on no other thread. Registers the tables of types, so that every type, property and event
