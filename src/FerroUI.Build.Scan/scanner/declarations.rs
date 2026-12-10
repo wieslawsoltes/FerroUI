@@ -196,7 +196,11 @@ fn read_class(cursor: &mut Cursor) -> Result<Declaration, ParseError> {
     Ok(Declaration::Class { name, base, virtual_trait: Some(virtual_trait) })
 }
 
-/// `impl Owner [, also [paths]] { accessors }` or `impl Owner, fn part { accessors }`.
+/// `impl Owner [, also [paths]] [, on_first_use [paths]] { accessors }` or
+/// `impl Owner, fn part { accessors }`. The lists name accessors and registration functions
+/// declared elsewhere (`ferro_property!(for Owner; ..)` and `fn` parts), which are read where
+/// they are declared: an accessor of the `on_first_use` list is a registered property of the
+/// owner like any other, as the run-time type system lists it with the tables of types.
 fn read_properties(cursor: &mut Cursor) -> Result<Declaration, ParseError> {
     if !cursor.eat_ident("impl") {
         return cursor.error("`impl`");
@@ -205,10 +209,18 @@ fn read_properties(cursor: &mut Cursor) -> Result<Declaration, ParseError> {
     if cursor.eat_punct(',') {
         if cursor.eat_ident("also") {
             cursor.take_group(Delimiter::Bracket, "the list of `also`")?;
+            if cursor.eat_punct(',') {
+                if !cursor.eat_ident("on_first_use") {
+                    return cursor.error("`on_first_use [..]`");
+                }
+                cursor.take_group(Delimiter::Bracket, "the list of `on_first_use`")?;
+            }
+        } else if cursor.eat_ident("on_first_use") {
+            cursor.take_group(Delimiter::Bracket, "the list of `on_first_use`")?;
         } else if cursor.eat_ident("fn") {
             cursor.take_ident("the name of the registration function")?;
         } else {
-            return cursor.error("`also [..]` or `fn name`");
+            return cursor.error("`also [..]`, `on_first_use [..]` or `fn name`");
         }
     }
     let (body, line) = cursor.take_group(Delimiter::Brace, "the accessors in braces")?;
