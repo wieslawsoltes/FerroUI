@@ -151,7 +151,7 @@ pub(crate) fn set_text_to(object: &Ref<FerroObject>, property: Property, text: &
 
 /// The untyped value text stands for in a property of the value type `type_id`: the member of an
 /// enumeration, the value its type parses from text, or the text.
-fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
+pub(crate) fn text_value(type_id: TypeId, text: &str) -> Result<BoxedValue> {
     if let Some(markup) = value_markup(type_id) {
         if let Some(member) = markup.find_enum_member(text.trim(), true) {
             if let Some(value) = member.get(markup) {

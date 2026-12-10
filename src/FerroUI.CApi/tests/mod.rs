@@ -3,6 +3,7 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+mod animations_tests;
 mod automation_tests;
 mod events_tests;
 mod foreign_tests;

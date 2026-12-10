@@ -3,7 +3,8 @@
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), the shared-buffer
  * pattern of images (section 20), text and geometry for custom drawing (section 21), the data
- * of input events (section 22) and the accessibility of classes written in C (section 23). No
+ * of input events (section 22), the accessibility of classes written in C (section 23) and
+ * animations on the manual clock (section 24). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -613,6 +614,49 @@ static void test_accessibility(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(object));
 }
 
+/* Animations on the manual clock (docs/c-abi.md, section 24): a run that the test advances, pauses,
+ * seeks and that completes. */
+static int64_t animation_done;
+
+static int64_t on_animation_done(int64_t token, int64_t run) {
+    (void)run;
+    animation_done += token;
+    return 0;
+}
+
+static void test_animations(void) {
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_manual(true));
+    FerroHandle text = create("TextBlock");
+    int64_t opacity = prop("Opacity");
+    FerroHandle fade = ferro_animation_create(1.0);
+    CHECK(fade != 0);
+    CHECK_STATUS(FERRO_OK, ferro_animation_key_frame(fade, 0, opacity, 0));
+    CHECK_STATUS(FERRO_OK, ferro_animation_key_frame(fade, 1, opacity, 1));
+    CHECK_STATUS(FERRO_OK, ferro_animation_set_easing(fade, "LinearEasing", -1));
+    CHECK_STATUS(FERRO_OK, ferro_animation_set_timing(fade, 0, 1, FERRO_DIRECTION_NORMAL, FERRO_ANIMATION_FILL_FORWARD, 1));
+    animation_done = 0;
+    int64_t run = ferro_animation_start(fade, text, on_animation_done, 5);
+    CHECK(run > 0);
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.25));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.25) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_pause(run));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.5));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.25) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_resume(run));
+    CHECK_STATUS(FERRO_OK, ferro_animation_seek(run, 0.9));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.9) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.5));
+    CHECK(animation_done == 5);
+    CHECK(ferro_animation_stop(run) == FERRO_NOT_FOUND);
+    CHECK_STATUS(FERRO_OK, ferro_transition_add(text, opacity, 0.2, 0, "CubicEaseOut", -1));
+    CHECK_STATUS(FERRO_OK, ferro_transition_clear(text));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_manual(false));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_animation_clock_advance(1));
+    CHECK_STATUS(FERRO_OK, ferro_release(fade));
+    CHECK_STATUS(FERRO_OK, ferro_release(text));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -638,6 +682,7 @@ int main(void) {
     test_text_and_geometry();
     test_input();
     test_accessibility();
+    test_animations();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

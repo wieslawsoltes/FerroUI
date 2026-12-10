@@ -44,6 +44,8 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+// Animations: key frames, runs, transitions, composition, the manual clock (#2078).
+mod animations;
 mod app;
 // Automation peers of classes written in another language (#2077).
 mod automation;
@@ -84,6 +86,7 @@ pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
 };
+pub use animations::*;
 pub use automation::*;
 pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};

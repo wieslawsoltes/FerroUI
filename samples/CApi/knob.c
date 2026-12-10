@@ -1,6 +1,6 @@
 /* A window with knobs, a control written in C and drawn with the calls for custom drawing
  * (knob.h, docs/c-abi.md, section 21): gradients, strokes, a path, a shadow and a text layout.
- * Drag a knob up or down to change its value.
+ * Drag a knob up or down to change its value; the first one sweeps by itself, animated.
  *
  *   make -C samples/CApi run-knob
  *
@@ -51,6 +51,16 @@ static int64_t on_start(int64_t token) {
         check(ferro_add_child(panel, knobs[n]), "ferro_add_child");
     }
     check(ferro_add_child(window, panel), "ferro_add_child");
+    /* The first knob sweeps back and forth by itself (docs/c-abi.md, section 24): an animation of
+     * its registered Value, eased, alternating, until the window closes. */
+    FerroHandle sweep = ferro_animation_create(2.0);
+    check(sweep == 0 ? ferro_last_error_code() : 0, "ferro_animation_create");
+    check(ferro_animation_key_frame(sweep, 0, knob_value, 0.1), "key frame");
+    check(ferro_animation_key_frame(sweep, 1, knob_value, 0.9), "key frame");
+    check(ferro_animation_set_easing(sweep, "SineEaseInOut", -1), "easing");
+    check(ferro_animation_set_timing(sweep, 0.5, 0, FERRO_DIRECTION_ALTERNATE, FERRO_ANIMATION_FILL_NONE, 1), "timing");
+    check(ferro_animation_start(sweep, knobs[0], NULL, 0), "ferro_animation_start");
+    ferro_release(sweep);
     check(ferro_show(window), "ferro_show");
     if (getenv("FERROUI_SAMPLE_SCRIPT") != NULL) {
         double width = 0, height = 0;

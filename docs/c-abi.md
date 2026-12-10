@@ -1538,3 +1538,63 @@ value read and set, a refused value, invoke, a pattern it does not have, `Automa
 the callback, changes, a live region, a class without automation) and `test_accessibility` of
 `samples/CApi/abi_test.c`. The knob of `samples/CApi/knob.h` is a slider with a range value for the
 screen readers, named by `AutomationProperties.Name` in `knob.c`.
+
+## 24. Animations
+
+Animations of the framework, the ones of styles and markup, started and controlled from another
+language (#2078).
+
+### 24.1 Key-frame animations and runs
+
+| Function | What it does |
+| --- | --- |
+| `ferro_animation_create(duration)` | an animation of `duration` seconds (an object with a handle) |
+| `ferro_animation_key_frame(animation, cue, property, value)` | at `cue` (`0` the start, `1` the end of an iteration) the property is the number, converted as `ferro_set_f64` converts |
+| `ferro_animation_key_frame_str(animation, cue, property, text, length)` | a value written as text, as `ferro_set_str` converts it (a colour, a thickness) |
+| `ferro_animation_set_easing(animation, easing, length)` | an easing of the framework by name (`LinearEasing`, `CubicEaseOut`, `BounceEaseOut`, `SpringEasing` ...) or the control points of a spline (`0.25,0.1,0.25,1`) |
+| `ferro_animation_set_timing(animation, delay, iterations, direction, fill, speed)` | a delay, the iterations (`0`: until stopped), `FERRO_DIRECTION_NORMAL`, `_REVERSE`, `_ALTERNATE`, `_ALTERNATE_REVERSE`, `FERRO_ANIMATION_FILL_NONE`, `_FORWARD`, `_BACKWARD`, `_BOTH`, and the speed |
+| `ferro_animation_start(animation, target, on_complete, token)` | starts it on an element: a run ID; `on_complete(token, run)` is called when it ends by itself |
+| `ferro_animation_pause(run)`, `_resume(run)` | the time of the run stands still, and goes on |
+| `ferro_animation_seek(run, position)` | moves the run to a time; its values apply at once, also while paused |
+| `ferro_animation_stop(run)` | removes the run: the element has its own values again, no completion |
+
+The animation keeps its key frames by property ID and becomes an animation of the framework for the
+class of the element it starts on, so the IDs are checked against that class (a registered property of
+a class written in another language animates as a built-in one). A run has a clock of its own, on the
+clock of the platform's frames, which is what pauses, resumes and seeks it alone. A run ID carries a
+generation as a lock does (section 20.1): a run that completed or was stopped is `FERRO_NOT_FOUND`.
+
+### 24.2 Transitions
+
+`ferro_transition_add(object, property, duration, delay, easing, length)` makes the changes of a
+property of an element animate instead of jump, whoever sets the value (the language, a style, a
+binding): numbers, integers, booleans, colours, brushes, thicknesses, corner radii, points, sizes,
+vectors and shadows have transitions; another type is `FERRO_NOT_SUPPORTED`. `ferro_transition_clear`
+removes the transitions of an element.
+
+### 24.3 Composition animations
+
+`ferro_composition_animate(object, property, length, keys, values, count, duration, iterations, easing,
+easing_length)` animates a scalar property of the composition visual of an element (`Opacity`,
+`Offset.X`, `Scale.Y`, `RotationAngleInDegrees`, `CenterPoint.X` ...) through key frames, `iterations`
+times (`0`: forever). The compositor runs it on the render thread, with no work of the UI thread per
+frame: a level meter, a spinner. `ferro_composition_stop(object, property, length)` stops it. An element
+has a composition visual once it is in a shown window (`FERRO_INVALID_STATE` before).
+
+### 24.4 The manual clock
+
+`ferro_animation_clock_manual(true)` makes the runs started from then on follow a clock the language
+advances with `ferro_animation_clock_advance(seconds)`, instead of the frames of the platform: a test
+steps an animation to exact times, and a host that renders frames at times of its own (the headless
+API of #2042) drives it. `ferro_animation_clock_attach(object, true)` makes it the clock of an element
+and its descendants, so their transitions and the animations of their styles follow it too. Runs keep
+the clock they started with.
+
+### 24.5 Tests and the sample
+
+`src/FerroUI.CApi/tests/animations_tests.rs`: a run on the manual clock at its half, paused, resumed,
+sought, completed with its callback and its fill; a run with key frames written as text and a spline
+easing, stopped, which gives the element its values back and does not complete; the checks of the
+calls, transitions and composition. `test_animations` of `samples/CApi/abi_test.c` runs an animation on
+the manual clock from C. The first knob of `samples/CApi/knob.c` sweeps by itself with an alternating,
+eased animation of its registered `Value`.
