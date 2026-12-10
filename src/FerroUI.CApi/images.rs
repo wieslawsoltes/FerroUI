@@ -93,7 +93,7 @@ impl BitmapSource {
     fn bitmap(&self) -> &Bitmap {
         match &self.pixels {
             Pixels::Fixed(bitmap) => bitmap,
-            Pixels::Writeable(bitmap) => &**bitmap,
+            Pixels::Writeable(bitmap) => bitmap,
         }
     }
 
@@ -380,8 +380,11 @@ pub extern "C" fn ferro_bitmap_native_format() -> i64 {
     crate::error::status_or_value(|| Ok(i64::from(buffers::format_code(renderer()?.default_pixel_format()))))
 }
 
+/// An image to draw, and the bitmap of this crate it is when it is one.
+type DrawnImage = (Rc<dyn IImage>, Option<Ref<BitmapSource>>);
+
 /// The image of a handle: a bitmap, or an object of an image class of the framework.
-fn image_of(image: FerroHandle) -> Result<(Rc<dyn IImage>, Option<Ref<BitmapSource>>)> {
+fn image_of(image: FerroHandle) -> Result<DrawnImage> {
     let object = handles::get(image)?;
     if let Some(bitmap) = object.cast::<BitmapSource>() {
         return Ok((Rc::new(ImageOf(bitmap.clone())), Some(bitmap)));
