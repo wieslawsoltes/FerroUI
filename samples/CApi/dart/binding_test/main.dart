@@ -149,6 +149,24 @@ void testImages() {
   button.release();
 }
 
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+void testEventData() {
+  final button = Button();
+  var handled = -1.0;
+  var fromSource = false;
+  button.onClick((sender) {
+    handled = Event.value(Event.handled);
+    final source = Event.source();
+    fromSource = source.handle == sender.handle;
+    source.release();
+    Event.setHandled();
+  });
+  raiseEvent(button, eventId('Click'));
+  check(handled == 0 && fromSource, 'the data of the event from a handler');
+  check(Event.value(Event.key).isNaN, 'no event outside a handler');
+  button.release();
+}
+
 void main() {
   init();
   checkLibrary();
@@ -159,5 +177,6 @@ void main() {
   testEvents();
   testErrors();
   testImages();
+  testEventData();
   print('ok: $checks checks');
 }

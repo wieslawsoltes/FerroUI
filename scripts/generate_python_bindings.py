@@ -385,6 +385,86 @@ def run_app(start):
     _check(_app_run(None, on_start, 0))
 '''
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r'''
+
+_event_value = _fn("ferro_event_value", _c.c_double, _S)
+_event_text = _fn("ferro_event_text", _c.c_char_p)
+_event_set_handled = _fn("ferro_event_set_handled", _S, _c.c_bool)
+_event_source = _fn("ferro_event_source", _H)
+_event_capture = _fn("ferro_event_capture", _S, _H)
+_focus_move = _fn("ferro_focus_move", _S, _H, _S)
+
+
+class Event:
+    """The event being handled (docs/c-abi.md, section 22): call these from inside a handler."""
+
+    MODIFIERS = 1
+    KEY = 2
+    PHYSICAL_KEY = 3
+    KEY_DEVICE = 4
+    REPEAT = 5
+    POINTER_ID = 6
+    POINTER_TYPE = 7
+    PRIMARY = 8
+    PRESSURE = 9
+    TWIST = 10
+    TILT_X = 11
+    TILT_Y = 12
+    CONTACT_WIDTH = 13
+    CONTACT_HEIGHT = 14
+    BUTTONS = 15
+    CLICK_COUNT = 16
+    TIMESTAMP = 17
+    WHEEL_X = 18
+    WHEEL_Y = 19
+    WHEEL_PIXELS_X = 20
+    WHEEL_PIXELS_Y = 21
+    SCALE = 22
+    ANGLE = 23
+    ANGLE_DELTA = 24
+    DELTA_X = 25
+    DELTA_Y = 26
+    HANDLED = 27
+    ROUTE = 28
+    NAVIGATION_METHOD = 29
+    CARET = 30
+    FROM_INPUT_METHOD = 31
+
+    @staticmethod
+    def value(field):
+        """One field of the event (`Event.MODIFIERS`, `Event.WHEEL_Y` ...): NaN when it has none."""
+        return _event_value(field)
+
+    @staticmethod
+    def text():
+        """The text of the event (text input, a composition, the character of a key), or None."""
+        text = _event_text()
+        return text.decode("utf-8", "replace") if text is not None else None
+
+    @staticmethod
+    def set_handled(handled=True):
+        _check(_event_set_handled(bool(handled)))
+
+    @staticmethod
+    def source():
+        """The element the event was raised on first (release it), or None."""
+        handle = _event_source()
+        return FerroObject(handle) if handle else None
+
+    @staticmethod
+    def capture(target):
+        """Captures the pointer of the event to `target` (None releases it)."""
+        _check(_event_capture(target.handle if target is not None else 0))
+
+
+def focus_move(element, direction):
+    """Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5
+    right, 6 up, 7 down (XY navigation)."""
+    _check(_focus_move(element.handle, direction))
+'''
+
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r'''
@@ -650,6 +730,7 @@ def generate(model, manifest=None):
               f"_BUFFER_TOO_SMALL = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"_API_FINGERPRINT = {model['fingerprint']}",
               f"_SELECTION_FINGERPRINT = {selection.fingerprint}", "", ""]
+    lines += INPUT.strip("\n").split("\n") + ["", ""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]

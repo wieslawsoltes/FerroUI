@@ -168,6 +168,24 @@ func testImages() {
 	check(errors.As(err, &failure) && failure.Status == -12, "a button has no memory to lock")
 }
 
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+func testEventData() {
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	handled, fromSource := -1.0, false
+	must(button.OnClick(func(sender ferroui.Button) {
+		handled = ferroui.EventValue(ferroui.EventHandled)
+		source := ferroui.EventSource()
+		fromSource = source.Handle() == sender.Handle()
+		ok(source.Release())
+		ok(ferroui.EventSetHandled(true))
+	}))
+	ok(ferroui.Raise(button, ferroui.EventID("Click")))
+	check(handled == 0 && fromSource, "the data of the event from a handler")
+	value := ferroui.EventValue(ferroui.EventKey)
+	check(value != value, "no event outside a handler")
+}
+
 func main() {
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
@@ -178,5 +196,6 @@ func main() {
 	testEvents()
 	testErrors()
 	testImages()
+	testEventData()
 	fmt.Printf("ok: %d checks\n", checks)
 }

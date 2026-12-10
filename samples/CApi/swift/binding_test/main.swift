@@ -150,6 +150,24 @@ func testImages() throws {
     try button.release()
 }
 
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+func testEventData() throws {
+    let button = Button()
+    var handled = -1.0
+    var fromSource = false
+    button.onClick { sender in
+        handled = Event.value(Event.handled)
+        let source = Event.source()
+        fromSource = source.handle == sender.handle
+        try? source.release()
+        try? Event.setHandled()
+    }
+    try raiseEvent(button, eventId("Click"))
+    check(handled == 0 && fromSource, "the data of the event from a handler")
+    check(Event.value(Event.key).isNaN, "no event outside a handler")
+    try button.release()
+}
+
 func testMarkup() throws {
     let root = try loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
@@ -171,6 +189,7 @@ do {
     try testEvents()
     try testErrors()
     try testImages()
+    try testEventData()
     if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
         try testMarkup()
     }

@@ -51,7 +51,91 @@ RUNTIME_NAMES = {"Object", "Error", "Subscription", "Wrapper", "As", "RunApp", "
                  # images.go
                  "Bitmap", "NewBitmap", "NewBitmapFromPixels", "DecodeBitmap", "BitmapNativeFormat", "BufferLock",
                  "LockBuffer", "PixelBGRA8888", "PixelRGBA8888", "PixelRGB565", "PixelGray8", "AlphaPremul",
-                 "AlphaUnpremul", "AlphaOpaque", "BufferRead", "BufferWrite", "BufferReadWrite"}
+                 "AlphaUnpremul", "AlphaOpaque", "BufferRead", "BufferWrite", "BufferReadWrite",
+                 # input.go
+                 "EventValue", "EventText", "EventSetHandled", "EventSource", "EventCapture", "FocusMove",
+                 "EventModifiers", "EventKey", "EventPhysicalKey", "EventKeyDevice", "EventRepeat", "EventPointerId", "EventPointerType", "EventPrimary", "EventPressure", "EventTwist", "EventTiltX", "EventTiltY", "EventContactWidth", "EventContactHeight", "EventButtons", "EventClickCount", "EventTimestamp", "EventWheelX", "EventWheelY", "EventWheelPixelsX", "EventWheelPixelsY", "EventScale", "EventAngle", "EventAngleDelta", "EventDeltaX", "EventDeltaY", "EventHandled", "EventRoute", "EventNavigationMethod", "EventCaret", "EventFromInputMethod"}
+
+# The data of the event being handled (docs/c-abi.md, section 22): `input.go`.
+INPUT = HEADER + r"""
+
+package ferroui
+
+/*
+#include <stdint.h>
+#include <stdbool.h>
+#include "ferroui.h"
+*/
+import "C"
+
+// The fields of the event being handled (docs/c-abi.md, section 22).
+const (
+	EventModifiers        int32 = 1
+	EventKey              int32 = 2
+	EventPhysicalKey      int32 = 3
+	EventKeyDevice        int32 = 4
+	EventRepeat           int32 = 5
+	EventPointerId        int32 = 6
+	EventPointerType      int32 = 7
+	EventPrimary          int32 = 8
+	EventPressure         int32 = 9
+	EventTwist            int32 = 10
+	EventTiltX            int32 = 11
+	EventTiltY            int32 = 12
+	EventContactWidth     int32 = 13
+	EventContactHeight    int32 = 14
+	EventButtons          int32 = 15
+	EventClickCount       int32 = 16
+	EventTimestamp        int32 = 17
+	EventWheelX           int32 = 18
+	EventWheelY           int32 = 19
+	EventWheelPixelsX     int32 = 20
+	EventWheelPixelsY     int32 = 21
+	EventScale            int32 = 22
+	EventAngle            int32 = 23
+	EventAngleDelta       int32 = 24
+	EventDeltaX           int32 = 25
+	EventDeltaY           int32 = 26
+	EventHandled          int32 = 27
+	EventRoute            int32 = 28
+	EventNavigationMethod int32 = 29
+	EventCaret            int32 = 30
+	EventFromInputMethod  int32 = 31
+)
+
+// EventValue is one field of the event being handled; NaN when it has none. From a handler.
+func EventValue(field int32) float64 { return float64(C.ferro_event_value(C.int32_t(field))) }
+
+// EventText is the text of the event being handled (text input, a composition, a key).
+func EventText() string {
+	text := C.ferro_event_text()
+	if text == nil {
+		return ""
+	}
+	return C.GoString(text)
+}
+
+// EventSetHandled marks the event being handled as handled, or not.
+func EventSetHandled(handled bool) error { return check(C.ferro_event_set_handled(C.bool(handled))) }
+
+// EventSource is the element the event being handled was raised on first, with one reference.
+func EventSource() Object { return Object{h: uint64(C.ferro_event_source())} }
+
+// EventCapture captures the pointer of the event being handled to target (nil releases it).
+func EventCapture(target Wrapper) error {
+	handle := uint64(0)
+	if target != nil {
+		handle = target.Handle()
+	}
+	return check(C.ferro_event_capture(C.FerroHandle(handle)))
+}
+
+// FocusMove moves the focus of the window of element: 0 next, 1 previous, 2 first, 3 last, 4 left,
+// 5 right, 6 up, 7 down (XY navigation).
+func FocusMove(element Wrapper, direction int32) error {
+	return check(C.ferro_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction)))
+}
+"""
 
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): `images.go`, written when the
 # selection has the group of calls `images` (a library built without it does not export them).
@@ -691,7 +775,7 @@ def generate_entries(model, selection):
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     files = [("runtime.go", RUNTIME), ("api.go", generate_api(model, selection)),
-             ("entries.go", generate_entries(model, selection))]
+             ("entries.go", generate_entries(model, selection)), ("input.go", INPUT)]
     if "images" in selection.groups:
         files.append(("images.go", IMAGES))
     return files

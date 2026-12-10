@@ -382,6 +382,82 @@ def strings(names):
     return "&.{" + ", ".join(f'"{name}"' for name in names) + "}"
 
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r"""
+/// The fields of the event being handled (docs/c-abi.md, section 22).
+pub const event_modifiers: i32 = 1;
+pub const event_key: i32 = 2;
+pub const event_physical_key: i32 = 3;
+pub const event_key_device: i32 = 4;
+pub const event_repeat: i32 = 5;
+pub const event_pointer_id: i32 = 6;
+pub const event_pointer_type: i32 = 7;
+pub const event_primary: i32 = 8;
+pub const event_pressure: i32 = 9;
+pub const event_twist: i32 = 10;
+pub const event_tilt_x: i32 = 11;
+pub const event_tilt_y: i32 = 12;
+pub const event_contact_width: i32 = 13;
+pub const event_contact_height: i32 = 14;
+pub const event_buttons: i32 = 15;
+pub const event_click_count: i32 = 16;
+pub const event_timestamp: i32 = 17;
+pub const event_wheel_x: i32 = 18;
+pub const event_wheel_y: i32 = 19;
+pub const event_wheel_pixels_x: i32 = 20;
+pub const event_wheel_pixels_y: i32 = 21;
+pub const event_scale: i32 = 22;
+pub const event_angle: i32 = 23;
+pub const event_angle_delta: i32 = 24;
+pub const event_delta_x: i32 = 25;
+pub const event_delta_y: i32 = 26;
+pub const event_handled: i32 = 27;
+pub const event_route: i32 = 28;
+pub const event_navigation_method: i32 = 29;
+pub const event_caret: i32 = 30;
+pub const event_from_input_method: i32 = 31;
+
+const input = struct {
+    extern "ferroui_capi" fn ferro_event_value(field: i32) f64;
+    extern "ferroui_capi" fn ferro_event_text() ?[*:0]const u8;
+    extern "ferroui_capi" fn ferro_event_set_handled(handled: bool) Status;
+    extern "ferroui_capi" fn ferro_event_source() Handle;
+    extern "ferroui_capi" fn ferro_event_capture(target: Handle) Status;
+    extern "ferroui_capi" fn ferro_focus_move(element: Handle, direction: i32) Status;
+};
+
+/// One field of the event being handled; NaN when it has none. From a handler.
+pub fn eventValue(field: i32) f64 {
+    return input.ferro_event_value(field);
+}
+
+/// The text of the event being handled (text input, a composition, a key), empty when none.
+pub fn eventText() []const u8 {
+    const text = input.ferro_event_text() orelse return "";
+    return std.mem.span(text);
+}
+
+pub fn eventSetHandled(handled: bool) Error!void {
+    return check(input.ferro_event_set_handled(handled));
+}
+
+/// The element the event being handled was raised on first, with one reference.
+pub fn eventSource() Object {
+    return .{ .handle = input.ferro_event_source() };
+}
+
+/// Captures the pointer of the event being handled to `target` (an object with `handle`, 0 releases).
+pub fn eventCapture(target: Handle) Error!void {
+    return check(input.ferro_event_capture(target));
+}
+
+/// Moves the focus of the window of `element`: 0 next, 1 previous, 2 first, 3 last, 4 left, 5 right,
+/// 6 up, 7 down (XY navigation).
+pub fn focusMove(element: anytype, direction: i32) Error!void {
+    return check(input.ferro_focus_move(element.handle, direction));
+}
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -527,6 +603,7 @@ def generate(model, manifest=None):
     lines += ["", f"const abi_version: i32 = {model['abi_version']};",
               f"const api_fingerprint: i64 = {model['fingerprint']};",
               f"const selection_fingerprint: i64 = {selection.fingerprint};", ""]
+    lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]

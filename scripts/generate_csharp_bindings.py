@@ -437,6 +437,77 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r"""
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_event_value(int field);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_event_text();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_event_set_handled(byte handled);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_event_source();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_event_capture(ulong target);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_focus_move(ulong element, int direction);
+    }
+
+    /// <summary>The event being handled (docs/c-abi.md, section 22): call these from inside a handler.</summary>
+    public static unsafe class Event
+    {
+        public const int Modifiers = 1;
+        public const int Key = 2;
+        public const int PhysicalKey = 3;
+        public const int KeyDevice = 4;
+        public const int Repeat = 5;
+        public const int PointerId = 6;
+        public const int PointerType = 7;
+        public const int Primary = 8;
+        public const int Pressure = 9;
+        public const int Twist = 10;
+        public const int TiltX = 11;
+        public const int TiltY = 12;
+        public const int ContactWidth = 13;
+        public const int ContactHeight = 14;
+        public const int Buttons = 15;
+        public const int ClickCount = 16;
+        public const int Timestamp = 17;
+        public const int WheelX = 18;
+        public const int WheelY = 19;
+        public const int WheelPixelsX = 20;
+        public const int WheelPixelsY = 21;
+        public const int Scale = 22;
+        public const int Angle = 23;
+        public const int AngleDelta = 24;
+        public const int DeltaX = 25;
+        public const int DeltaY = 26;
+        public const int Handled = 27;
+        public const int Route = 28;
+        public const int NavigationMethod = 29;
+        public const int Caret = 30;
+        public const int FromInputMethod = 31;
+
+        /// <summary>One field of the event; NaN when it has none.</summary>
+        public static double Value(int field) => Native.ferro_event_value(field);
+
+        /// <summary>The text of the event (text input, a composition, a key), or null.</summary>
+        public static string Text()
+        {
+            var text = Native.ferro_event_text();
+            return text == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)text);
+        }
+
+        public static void SetHandled(bool handled = true) => Native.Check(Native.ferro_event_set_handled(handled ? (byte)1 : (byte)0));
+
+        /// <summary>The element the event was raised on first (release it).</summary>
+        public static FerroObject Source() => new FerroObject(Native.ferro_event_source());
+
+        /// <summary>Captures the pointer of the event to the target (null releases it).</summary>
+        public static void Capture(IFerroObject target) => Native.Check(Native.ferro_event_capture(target?.Handle ?? 0));
+
+        /// <summary>Moves the focus of the window of the element: 0 next, 1 previous, 2 first, 3 last,
+        /// 4 left, 5 right, 6 up, 7 down (XY navigation).</summary>
+        public static void FocusMove(IFerroObject element, int direction) => Native.Check(Native.ferro_focus_move(element.Handle, direction));
+    }
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -615,6 +686,7 @@ def generate(model, manifest=None):
     lines.append("        {")
     lines += [f"            {entry}();" for entry in entries]
     lines += ["        }", "    }", ""]
+    lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     used = set()

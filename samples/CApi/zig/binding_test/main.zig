@@ -124,6 +124,27 @@ fn testImages() !void {
     try button.release();
 }
 
+var event_handled: f64 = -1;
+
+fn readsTheEvent(_: ?*anyopaque, sender: ui.Handle, _: i64) callconv(.c) i64 {
+    event_handled = ui.eventValue(ui.event_handled);
+    const source = ui.eventSource();
+    if (source.handle != sender) event_handled = -2;
+    source.release() catch {};
+    ui.eventSetHandled(true) catch {};
+    return 0;
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+fn testEventData() !void {
+    const button = try ui.Button.create();
+    _ = try button.on(ui.events.click, readsTheEvent, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(event_handled == 0, "the data of the event from a handler");
+    check(std.math.isNan(ui.eventValue(ui.event_key)), "no event outside a handler");
+    try button.release();
+}
+
 fn testMarkup() !void {
     const root = try ui.loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
@@ -146,6 +167,7 @@ pub fn main() !void {
     try testEvents();
     try testErrors();
     try testImages();
+    try testEventData();
     if (std.c.getenv("FERROUI_MARKUP")) |markup| {
         if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
     }
