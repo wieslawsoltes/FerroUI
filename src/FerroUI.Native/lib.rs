@@ -10,7 +10,8 @@
 //! [`FerroNativePlatformExtensions::use_ferro_native`] on its application
 //! builder; a host without one calls [`FerroNativePlatform::initialize`].
 //!
-//! The crate is empty on every other target.
+//! The crate is empty on every other target, but for the parts of the notification service that
+//! are not calls into the system, which build and are tested there too.
 
 #[cfg(target_os = "macos")]
 mod callback_base;
@@ -81,8 +82,6 @@ mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
 #[cfg(target_os = "macos")]
-mod mac_os_notifications;
-#[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
 mod metal;
@@ -101,7 +100,9 @@ mod popup_impl;
 mod predicate_callback;
 #[cfg(target_os = "macos")]
 mod screen_impl;
-#[cfg(target_os = "macos")]
+// The notification service: what is not a call into the system builds and is tested on every
+// system, and is used on macOS.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(target_os = "macos")]
 mod badge_notification_manager;
