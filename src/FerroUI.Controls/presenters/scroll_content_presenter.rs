@@ -1195,23 +1195,16 @@ impl ScrollContentPresenter {
             return;
         }
 
+        // The distance the inertia covers until its speed is down to the end speed: the integral
+        // of `speed * INERTIAL_RESISTANCE^t` up to that time, as the recognizer moves it (it
+        // integrates the speed between its frames). Differs from upstream, which sums the speed
+        // over frames of 16 ms, as its recognizer moved the inertia.
         fn get_distance(speed: f64) -> f64 {
-            let time =
-                (ScrollGestureRecognizer::INERTIAL_SCROLL_SPEED_END / speed.abs()).ln() / ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln();
-
-            let mut time_elapsed = 0.0;
-            let mut distance = 0.0;
-            let mut step = 0.0;
-
-            while time_elapsed <= time {
-                let s = speed * ScrollGestureRecognizer::INERTIAL_RESISTANCE.powf(time_elapsed);
-                distance += s * step;
-
-                time_elapsed += 0.016f32 as f64;
-                step = 0.016f32 as f64;
+            let end = ScrollGestureRecognizer::INERTIAL_SCROLL_SPEED_END;
+            if speed.is_nan() || speed.abs() <= end {
+                return 0.0;
             }
-
-            distance
+            (speed - end.copysign(speed)) / -ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln()
         }
 
         let mut x_distance = 0.0;

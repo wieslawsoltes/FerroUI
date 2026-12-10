@@ -72,10 +72,6 @@ const DOM_DELTA_LINE: i32 = 1;
 /// `deltaMode` of a wheel event: the deltas are pages.
 const DOM_DELTA_PAGE: i32 = 2;
 
-/// The oldest a pointer event of the page can be when it is handled; an
-/// older one has a time stamp of another origin.
-const MAX_EVENT_AGE_MILLISECONDS: f64 = 60_000.0;
-
 /// The pixels the wheel delta of the framework stands for: the scroll
 /// content presenter scrolls 50 units per delta of 1, and the reference
 /// implementation of this backend divides the pixel deltas by 50.
@@ -211,15 +207,29 @@ impl BrowserInputHandler {
     /// tracker takes the pointer for stopped (a page that draws on its own
     /// thread, on a slow phone), a finger lifted while it moves was stamped
     /// as if it had rested before, and a flick did not scroll on. The time
-    /// the browser raised the event is when the finger was there. An age
-    /// that is negative, not a number or older than a few seconds (a browser
-    /// whose time stamps have another origin) stands for an event raised now.
+    /// the browser raised the event is when the finger was there.
     fn event_timestamp(&self, event_age: f64) -> u64 {
         let now = self.sw.elapsed().as_secs_f64() * 1000.0;
-        let age = if (0.0..=MAX_EVENT_AGE_MILLISECONDS).contains(&event_age) { event_age } else { 0.0 };
-        let timestamp = ((now - age).max(0.0) as u64).max(self.last_pointer_timestamp.get());
+        let timestamp = Self::pointer_timestamp(now, event_age, self.last_pointer_timestamp.get());
         self.last_pointer_timestamp.set(timestamp);
         timestamp
+    }
+
+    /// The time stamp, on the clock of the handler (`now` milliseconds since
+    /// it was created), of a pointer event raised `event_age` milliseconds
+    /// ago, and not before `last`, the time stamp of the pointer event before
+    /// it. An age is one of the clock of the page when the event was raised
+    /// while the handler existed: from 0 to `now`. Any other (negative, not a
+    /// number, or older than the handler: a browser whose time stamps have
+    /// another origin) stands for an event raised now. An age is not cut off
+    /// at a length of its own: the events of one gesture that the page handles
+    /// late would get time stamps of two clocks, the ones before the cut of
+    /// the time they were raised and the ones after of the time they were
+    /// handled, and a flick whose last events were handled more than that
+    /// late was taken for a finger that rested before it was lifted.
+    fn pointer_timestamp(now: f64, event_age: f64, last: u64) -> u64 {
+        let age = if (0.0..=now).contains(&event_age) { event_age } else { 0.0 };
+        ((now - age).max(0.0) as u64).max(last)
     }
 
     pub(crate) fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
@@ -2019,6 +2029,24 @@ mod tests {
         assert!(fixture.event(1).timestamp() >= now);
         assert!(fixture.event(2).timestamp() >= fixture.event(1).timestamp());
         assert_eq!(fixture.event(2).timestamp(), fixture.event(3).timestamp());
+    }
+
+    #[test]
+    fn a_pointer_event_handled_long_after_it_was_raised_keeps_the_time_it_was_raised() {
+        // A gesture whose events are handled more than a minute late: each keeps its own time.
+        let now = 200_000.0;
+        let raised = [100_000u64, 100_016, 100_032, 100_048];
+        let mut last = 0;
+        for time in raised {
+            last = BrowserInputHandler::pointer_timestamp(now, now - time as f64, last);
+            assert_eq!(last, time);
+        }
+        // An age of another origin (older than the handler, negative, not a number) is now, and the
+        // time stamps do not go back.
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, now + 1.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, -5.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, f64::NAN, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, 150_000.0, 60_000), 60_000);
     }
 
     #[test]
