@@ -19,10 +19,10 @@ use crate::{
     FerroEventFn, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
     FERRO_TYPE_MISMATCH,
 };
-use ferroui_base::platform::{ColorContrastPreference, IPlatformSettings, PlatformThemeVariant};
+use ferroui_base::platform::{ColorContrastPreference, IPlatformSettings, PlatformColorValues, PlatformThemeVariant};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::{FerroLocator, FerroObject, LocatorExtensions, PixelPoint, PixelRect, Ref, Upcast};
-use ferroui_controls::platform::Screen;
+use ferroui_controls::platform::{SafeAreaChangedArgs, Screen};
 use ferroui_controls::{Screens, TopLevel, Window, WindowBase};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -290,7 +290,8 @@ pub extern "C" fn ferro_window_on_event(element: FerroHandle, function: FerroEve
         }
         if let Some(insets) = top_level.insets_manager() {
             let weak = weak.clone();
-            let disposable = insets.safe_area_changed(Rc::new(move |_| notify(&weak, FERRO_WINDOW_SAFE_AREA)));
+            let disposable =
+                insets.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| notify(&weak, FERRO_WINDOW_SAFE_AREA)));
             subscriptions.push(Subscription::new(disposable));
         }
         Ok(track(subscriptions))
@@ -429,7 +430,7 @@ pub extern "C" fn ferro_system_on_changed(function: FerroEventFn, token: i64) ->
             unsafe { function(token, 0, kind) };
         };
         let subscriptions: Vec<Rc<dyn IDisposable>> = vec![
-            settings.color_values_changed(Rc::new(move |_| notify(1))),
+            settings.color_values_changed(Rc::new(move |_: &PlatformColorValues| notify(1))),
             settings.accessibility_settings_changed(Rc::new(move || notify(2))),
             settings.energy_saver_changed(Rc::new(move || notify(3))),
         ];
