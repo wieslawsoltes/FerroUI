@@ -1404,3 +1404,84 @@ geometry in a property, and a render callback that draws text, geometry, a gradi
 effects. `test_text_and_geometry` of `samples/CApi/abi_test.c` checks the structures and the IDs from
 C. `samples/CApi/knob.h` with `knob.c` (`make -C samples/CApi run-knob`) is a knob drawn with all of
 it; the workflow `capi.yml` runs it on macOS.
+
+## 22. Complete input events
+
+A handler receives scalars (section 5); what an event carries is read from inside the handler, as
+`ferro_event_x` reads a position (#2070). The same calls work in the input callbacks of a class
+written in another language (`ferro_class_on_pointer`, `_on_key`, `_on_input`), whose events are the
+events being handled while the callbacks run.
+
+### 22.1 The fields of the event being handled
+
+`double ferro_event_value(int32_t field)` reads one field as a number (integers are exact); NaN on a
+failure, recorded: `FERRO_INVALID_STATE` outside a handler, `FERRO_NOT_SUPPORTED` for a field the
+event does not have.
+
+| Field | Events | What it is |
+| --- | --- | --- |
+| `FERRO_EVENT_MODIFIERS` | keys, pointers, focus | `FERRO_MODIFIER_ALT`, `_CONTROL`, `_SHIFT`, `_META` |
+| `FERRO_EVENT_KEY`, `_PHYSICAL_KEY` | keys | the value of `Key` (the key of the layout) and of `PhysicalKey` (where it is on the keyboard) |
+| `FERRO_EVENT_KEY_DEVICE` | keys | `FERRO_KEY_DEVICE_KEYBOARD`, `_GAMEPAD` (its buttons arrive as keys), `_REMOTE` |
+| `FERRO_EVENT_REPEAT` | key-down | `1` for a key held down, `0` for its first press |
+| `FERRO_EVENT_POINTER_ID`, `_POINTER_TYPE`, `_PRIMARY` | pointers | the ID (each touch contact has its own), `FERRO_POINTER_MOUSE`, `_TOUCH`, `_PEN`, the primary contact |
+| `FERRO_EVENT_PRESSURE`, `_TWIST`, `_TILT_X`, `_TILT_Y` | pointers | the pen or touch state |
+| `FERRO_EVENT_CONTACT_WIDTH`, `_CONTACT_HEIGHT` | pointers | the contact of a touch |
+| `FERRO_EVENT_BUTTONS` | pointers | `FERRO_BUTTON_LEFT`, `_RIGHT`, `_MIDDLE`, `_BARREL`, `_ERASER` |
+| `FERRO_EVENT_CLICK_COUNT`, `_TIMESTAMP` | presses, pointers | `2` for a double click; milliseconds |
+| `FERRO_EVENT_WHEEL_X`, `_WHEEL_Y` | wheel | the deltas in lines |
+| `FERRO_EVENT_WHEEL_PIXELS_X`, `_WHEEL_PIXELS_Y` | wheel | the deltas in pixels from a device that reports them (a trackpad on macOS) |
+| `FERRO_EVENT_SCALE`, `_ANGLE`, `_ANGLE_DELTA` | `Pinch` | the scale and the rotation of a pinch |
+| `FERRO_EVENT_DELTA_X`, `_DELTA_Y` | `ScrollGesture`, touchpad gestures | a pan, a swipe, a magnify or a rotation of a touchpad |
+| `FERRO_EVENT_HANDLED`, `_ROUTE` | every routed event | the handled flag; `FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE` |
+| `FERRO_EVENT_NAVIGATION_METHOD` | focus | `0` unspecified, `1` tab, `2` directional (XY), `3` a pointer |
+| `FERRO_EVENT_CARET` | composition | the caret of an input method's composition, a byte offset |
+| `FERRO_EVENT_FROM_INPUT_METHOD` | `TextInput` | `1` for a committed composition |
+
+`ferro_event_text()` is the text of the event: of text input (`TextInput`, a committed composition), of
+the composition of an input method, or the character of a key; NUL-terminated and owned by the library
+until the next call on the thread.
+
+**Repeats.** The platforms report a held key as key-down events without a key-up between them. The
+library tells a repeat from the first press by the keys it saw go down: a class handler of the key
+events of every input element runs on the element an event is raised on, before its handlers. It is
+installed by the first subscription to a key event or the first class with a key or input callback, so
+a program that takes no keys has none.
+
+### 22.2 Routes, the handled flag, the source and capture
+
+| Function | What it does |
+| --- | --- |
+| `ferro_subscribe_routes(object, event, routes, handled_too, function, token)` | a handler on the routes of a routed event: a tunnel handler on an ancestor sees the event before the element it is raised on; `handled_too` also calls it for events marked handled |
+| `ferro_event_set_handled(handled)` | marks the event handled, or not |
+| `ferro_event_source()` | the element the event was raised on first (one reference counted), which a handler on an ancestor tells apart from the sender |
+| `ferro_event_capture(object)` | captures the pointer of a pointer event to an element (`0` releases it): its moves and release go there until the capture ends, also outside the element |
+| `ferro_focus_move(from, direction)` | moves the focus of the window of `from`: `FERRO_NAVIGATE_NEXT`, `_PREVIOUS`, `_FIRST`, `_LAST` (the tab order) or `_LEFT`, `_RIGHT`, `_UP`, `_DOWN` (XY navigation, as the arrow keys, a gamepad's pad or a remote move it) |
+
+### 22.3 Input of a class
+
+`ferro_class_on_input(class, callback)` sets `FerroStatus callback(void *data, FerroHandle object, int32_t
+kind)` for the input of an instance beyond presses, moves and keys: `FERRO_INPUT_WHEEL`, `_TEXT`,
+`_GOT_FOCUS`, `_LOST_FOCUS`, `_CAPTURE_LOST`, `_POINTER_ENTERED`, `_POINTER_EXITED`, `_TAPPED`,
+`_DOUBLE_TAPPED`, `_RIGHT_TAPPED`, `_HOLDING` and `_COMPOSITION`. The callback reads the fields above;
+`1` marks the event handled.
+
+**Input methods.** `ferro_class_set_text_input(class, true)` makes the instances of a class take text
+from an input method while they have the focus (`Focusable`): the composition (a candidate window for
+Chinese, Japanese or Korean, dead keys, dictation) goes to the callback as `FERRO_INPUT_COMPOSITION`
+with its text and caret, empty when it ends, and the committed text as `FERRO_INPUT_TEXT`.
+`ferro_text_input_set_caret(object, x, y, width, height)` places the caret, where the input method
+shows its window.
+
+**Not reported.** The platforms do not report the phase of a wheel or a trackpad scroll (began,
+changed, momentum) to the framework yet, so the ABI has no field for it.
+
+### 22.4 Tests and the sample
+
+`src/FerroUI.CApi/tests/input_tests.rs`: the fields of key events with repeats, of pointer presses and
+the wheel, pointer capture from a handler, a tunnel handler that handles an event, a handler that
+asks for handled events with the source, the wheel, text and composition input of a class through the
+client of the input method, and the checks outside a handler. `test_input` of
+`samples/CApi/abi_test.c` checks the routes, the handled flag and the source from C. The knob of
+`samples/CApi/knob.h` captures the pointer for its drag and takes the wheel (finer with Shift) and the
+arrow keys.

@@ -2,7 +2,8 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), the shared-buffer
- * pattern of images (section 20) and text and geometry for custom drawing (section 21). No
+ * pattern of images (section 20), text and geometry for custom drawing (section 21) and the data
+ * of input events (section 22). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -548,6 +549,46 @@ static void test_text_and_geometry(void) {
     }
 }
 
+/* The data of input events (docs/c-abi.md, section 22): routes, the handled flag and the source
+ * from a handler, and the checks outside one. */
+static int64_t routed_seen;
+
+static int64_t on_routed_click(int64_t token, FerroHandle sender, int64_t arg) {
+    (void)arg;
+    FerroHandle source = ferro_event_source();
+    if (token == 1) {
+        /* The first handler marks the click handled; the second sees it because it asked to. */
+        CHECK_STATUS(FERRO_OK, ferro_event_set_handled(true));
+    } else {
+        CHECK(ferro_event_value(FERRO_EVENT_HANDLED) == 1);
+        CHECK(ferro_event_value(FERRO_EVENT_ROUTE) == FERRO_ROUTE_BUBBLE ||
+              ferro_event_value(FERRO_EVENT_ROUTE) == FERRO_ROUTE_DIRECT);
+    }
+    CHECK(source == sender);
+    if (source != 0) ferro_release(source);
+    routed_seen += token;
+    return 0;
+}
+
+static void test_input(void) {
+    CHECK(isnan(ferro_event_value(FERRO_EVENT_KEY)));
+    CHECK(ferro_last_error_code() == FERRO_INVALID_STATE);
+    CHECK(ferro_event_text() == NULL);
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_event_set_handled(true));
+    FerroHandle button = create("Button");
+    int64_t click = ferro_event_id("Click", -1);
+    int64_t first = ferro_subscribe(button, click, on_routed_click, 1);
+    int64_t second = ferro_subscribe_routes(button, click, FERRO_ROUTE_DIRECT | FERRO_ROUTE_BUBBLE, true, on_routed_click, 2);
+    int64_t skipped = ferro_subscribe(button, click, on_routed_click, 100);
+    CHECK(first > 0 && second > 0 && skipped > 0);
+    routed_seen = 0;
+    CHECK_STATUS(FERRO_OK, ferro_raise(button, click));
+    CHECK(routed_seen == 3);
+    CHECK(ferro_subscribe_routes(button, click, 0, false, on_routed_click, 0) == FERRO_INVALID_ARGUMENT);
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_focus_move(button, 99));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -571,6 +612,7 @@ int main(void) {
     test_controls();
     test_images();
     test_text_and_geometry();
+    test_input();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

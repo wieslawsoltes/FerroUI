@@ -64,6 +64,8 @@ mod handles;
 mod ids;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
 mod images;
+// The data of input events, pointer capture, the handled flag and routes, focus moves (#2070).
+mod input;
 mod markup;
 mod signals;
 mod strings;
@@ -83,7 +85,9 @@ pub use hosted::{
 pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
-pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
+pub use events::{
+    ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_subscribe_routes, ferro_unsubscribe,
+};
 pub use foreign::*;
 pub use geometry::*;
 pub use frame::{
@@ -94,6 +98,7 @@ pub use frame::{
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use images::*;
+pub use input::*;
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 pub use signals::{

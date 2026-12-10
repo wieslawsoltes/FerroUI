@@ -11,7 +11,10 @@ use crate::{
     FerroEventDataFn, FerroEventFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED,
     FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
-use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken};
+use ferroui_base::input::KeyEventArgs;
+use ferroui_base::interactivity::{
+    IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
+};
 use ferroui_base::metadata::{MarkupDelegate, MarkupValue};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, Upcast, WeakRef};
@@ -105,6 +108,16 @@ ferroui_base::ferro_thread_local! {
 }
 
 fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64> {
+    subscribe_routes(object, event, callback, Interactive::DEFAULT_ROUTES, false)
+}
+
+fn subscribe_routes(
+    object: FerroHandle,
+    event: i64,
+    callback: Callback,
+    routes: RoutingStrategies,
+    handled_too: bool,
+) -> Result<i64> {
     thread::check()?;
     let object = handles::get(object)?;
     let event = ids::event(object.get_type(), event)?;
@@ -121,8 +134,10 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
                         args.set_handled(true);
                     }
                 });
-            let token =
-                interactive.add_route_handler(&event, route_handler, Interactive::DEFAULT_ROUTES, false);
+            if event.event_args_is::<KeyEventArgs>() {
+                crate::input::track_keys();
+            }
+            let token = interactive.add_route_handler(&event, route_handler, routes, handled_too);
             Subscription::Routed { object: object.downgrade(), event, token }
         }
         Event::Plain(event) => {
@@ -159,6 +174,29 @@ pub extern "C" fn ferro_subscribe(object: FerroHandle, event: i64, function: Fer
     status_or_value(|| {
         let function = function.ok_or_else(|| Error::new(FERRO_NULL_POINTER, "the function is NULL"))?;
         subscribe(object, event, Callback::Token { function, token })
+    })
+}
+
+/// [`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`,
+/// `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is
+/// raised on (a preview: a container that takes the keys of its children); `handled_too` also
+/// calls it for events a handler before it marked handled. An event that is not routed has no
+/// routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_subscribe_routes(
+    object: FerroHandle,
+    event: i64,
+    routes: i32,
+    handled_too: bool,
+    function: FerroEventFn,
+    token: i64,
+) -> i64 {
+    status_or_value(|| {
+        let function = function.ok_or_else(|| Error::new(FERRO_NULL_POINTER, "the function is NULL"))?;
+        let strategies = RoutingStrategies::from_bits(routes)
+            .filter(|strategies| !strategies.is_empty())
+            .ok_or_else(|| Error::new(crate::FERRO_INVALID_ARGUMENT, format!("{routes} is not a set of routes")))?;
+        subscribe_routes(object, event, Callback::Token { function, token }, strategies, handled_too)
     })
 }
 

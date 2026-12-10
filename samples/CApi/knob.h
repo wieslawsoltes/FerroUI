@@ -2,7 +2,9 @@
  * drawn with the calls for custom drawing. A shadow and a radial gradient for its body, an arc
  * built as a path and stroked with round caps for its track and its value (the value with a
  * gradient), a line for its pointer and a text layout, centred with its metrics, for its value.
- * Dragging up or down changes the value.
+ * Dragging up or down changes the value (the pointer is captured for the drag, docs/c-abi.md,
+ * section 22), and so do the wheel (finer with Shift) and the arrow keys when the knob has the
+ * focus.
  *
  * One registered class on the base Control and one registered property (Value, from 0 to 1, which
  * affects the render). Used by knob.c (a window with knobs). */
@@ -13,6 +15,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "ferroui.h"
 
@@ -57,6 +60,7 @@ static inline FerroStatus knob_create(void *class_data, FerroHandle self) {
         free(knob);
         return FERRO_ERROR;
     }
+    ferro_set_bool(self, ferro_property_id("Focusable", -1), true);
     return ferro_object_set_data(self, knob, knob_release);
 }
 
@@ -133,7 +137,15 @@ static inline FerroStatus knob_render(void *data, FerroHandle self, int64_t cont
     return status;
 }
 
-/* A press starts a drag; moving up raises the value; a status of 1 marks the event as handled. */
+/* Sets the value, kept from 0 to 1. */
+static inline FerroStatus knob_set(FerroHandle self, double value) {
+    value = value < 0 ? 0 : value > 1 ? 1 : value;
+    FerroStatus status = ferro_set_f64(self, knob_value, value);
+    return status == FERRO_OK ? 1 : status;
+}
+
+/* A press starts a drag and captures the pointer, so that the drag goes on outside the knob;
+ * moving up raises the value; a status of 1 marks the event as handled. */
 static inline FerroStatus knob_pointer(void *data, FerroHandle self, int32_t kind, double x, double y, int64_t modifiers) {
     (void)x;
     (void)modifiers;
@@ -142,17 +154,41 @@ static inline FerroStatus knob_pointer(void *data, FerroHandle self, int32_t kin
         knob->dragging = 1;
         knob->drag_y = y;
         knob->drag_value = ferro_get_f64_or(self, knob_value, 0);
+        ferro_event_capture(self);
+        ferro_focus(self);
         return 1;
     }
     if (kind == FERRO_POINTER_RELEASED) {
         knob->dragging = 0;
+        ferro_event_capture(0);
         return 1;
     }
     if (!knob->dragging) return 0;
-    double value = knob->drag_value + (knob->drag_y - y) / 200.0;
-    value = value < 0 ? 0 : value > 1 ? 1 : value;
-    FerroStatus status = ferro_set_f64(self, knob_value, value);
-    return status == FERRO_OK ? 1 : status;
+    return knob_set(self, knob->drag_value + (knob->drag_y - y) / 200.0);
+}
+
+/* The wheel turns the knob, ten times finer with Shift. */
+static inline FerroStatus knob_input(void *data, FerroHandle self, int32_t kind) {
+    (void)data;
+    if (kind != FERRO_INPUT_WHEEL) return 0;
+    double lines = ferro_event_value(FERRO_EVENT_WHEEL_Y);
+    double modifiers = ferro_event_value(FERRO_EVENT_MODIFIERS);
+    double step = ((int64_t)modifiers & FERRO_MODIFIER_SHIFT) != 0 ? 0.005 : 0.05;
+    return knob_set(self, ferro_get_f64_or(self, knob_value, 0) + lines * step);
+}
+
+/* The arrow keys turn the knob; a held key repeats. */
+static inline FerroStatus knob_key(void *data, FerroHandle self, int32_t kind, int64_t key, int64_t modifiers) {
+    (void)data;
+    (void)key;
+    (void)modifiers;
+    if (kind != FERRO_KEY_DOWN) return 0;
+    const char *name = ferro_event_key();
+    if (name == NULL) return 0;
+    double value = ferro_get_f64_or(self, knob_value, 0);
+    if (strcmp(name, "Up") == 0 || strcmp(name, "Right") == 0) return knob_set(self, value + 0.05);
+    if (strcmp(name, "Down") == 0 || strcmp(name, "Left") == 0) return knob_set(self, value - 0.05);
+    return 0;
 }
 
 /* Registers the class and its property once; the type ID of the class, or a negative status. */
@@ -167,6 +203,8 @@ static inline int64_t knob_register(void) {
     ferro_class_on_arrange(class_id, knob_arrange);
     ferro_class_on_render(class_id, knob_render);
     ferro_class_on_pointer(class_id, knob_pointer);
+    ferro_class_on_input(class_id, knob_input);
+    ferro_class_on_key(class_id, knob_key);
     knob_class = class_id;
     return class_id;
 }
