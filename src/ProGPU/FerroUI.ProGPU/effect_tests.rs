@@ -853,3 +853,89 @@ fn source_over_compositing_layer_isolates_source_blend_from_backdrop_and_sibling
     assert!(mid[2] > 250 && (mid[0] as i32 - 127).abs() <= 4 && mid[3] == 255, "middle sibling must blend over white: {mid:?}");
     assert_eq!(right, [255, 255, 255, 255], "uncovered white backdrop must remain opaque white: {right:?}");
 }
+
+#[test]
+fn immutable_bitmap_lock_does_not_bump_version() {
+    use crate::ProGpuBitmap;
+    use ferroui_base::platform::{AlphaFormat, IBitmapImpl, IReadableBitmapImpl, PixelFormat};
+    use ferroui_base::Vector;
+
+    let pixels = [255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255];
+    let immutable = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &pixels,
+        PixelSize::new(2, 2),
+        Vector::new(96.0, 96.0),
+        8,
+    )
+    .expect("immutable bitmap");
+    let v0 = immutable.version();
+    let fb = immutable.lock();
+    fb.dispose();
+    assert_eq!(immutable.version(), v0, "read-only lock on immutable bitmap must not advance version");
+
+    let writeable = ProGpuBitmap::new(PixelSize::new(2, 2), Vector::new(96.0, 96.0), PixelFormat::RGBA8888, AlphaFormat::Premul);
+    let w0 = writeable.version();
+    let wfb = writeable.lock();
+    wfb.dispose();
+    assert_eq!(writeable.version(), w0 + 1, "writeable bitmap lock dispose must still advance version");
+}
+
+#[test]
+fn downsampled_large_blur_preserves_hard_border_without_edge_bleed() {
+    use ferroui_base::media::effects::ImmutableBlurEffect;
+
+    let Some(surface) = frame(|ctx| {
+        // Simulate WinUI Acrylic Hard-border blur: radius=30 -> sigma=9.16px (enters DownsampledBlur
+        // with downsample=2), 3*sigma=27.5px. Panel [32..64] has 32px (> 3*sigma) solid teal halo
+        // on all four sides inside wide=[0..96], so kDecal Gaussian blur must stay opaque teal.
+        let panel = Rect::new(32.0, 32.0, 32.0, 32.0);
+        let wide = Rect::new(0.0, 0.0, 96.0, 96.0);
+        fill(ctx, &solid(255, 255, 255), wide);
+        ctx.push_clip(panel);
+        ctx.as_drawing_context_impl_with_effects()
+            .expect("effects")
+            .push_effect(Some(wide), &ImmutableBlurEffect::new(30.0));
+        fill(ctx, &solid(40, 160, 220), wide);
+        ctx.as_drawing_context_impl_with_effects().expect("effects").pop_effect();
+        ctx.pop_clip();
+    }) else {
+        return;
+    };
+
+    // Every pixel inside the clipped panel (including its corners) must stay uniform teal without
+    // transparent/dark pool-padding bleed, while pixels outside stay crisp white.
+    for (x, y) in [(34, 34), (48, 48), (61, 61), (34, 61), (61, 34)] {
+        let px = surface.rgba(x, y);
+        assert!(
+            (px[0] as i32 - 40).abs() <= 4
+                && (px[1] as i32 - 160).abs() <= 4
+                && (px[2] as i32 - 220).abs() <= 4
+                && px[3] == 255,
+            "uniform Hard-border downsampled blur pixel ({x},{y}) bled: {px:?}"
+        );
+    }
+    assert_eq!(surface.rgba(4, 4), [255, 255, 255, 255], "outside clip must remain white");
+    assert_eq!(surface.rgba(90, 90), [255, 255, 255, 255], "outside clip must remain white");
+}
+
+#[test]
+fn quantized_isolated_layer_clips_composite_to_exact_bounds() {
+    let Some(surface) = frame(|ctx| {
+        let full = Rect::new(0.0, 0.0, 96.0, 96.0);
+        fill(ctx, &solid(255, 255, 255), full);
+        // Bounds width=30 quantizes up to 64px allocation bucket; COMPOSITE_STATE must clip strictly to width=30.
+        let exact = Rect::new(10.0, 10.0, 30.0, 30.0);
+        ctx.push_opacity(0.5, Some(exact));
+        fill(ctx, &solid(200, 20, 20), full);
+        ctx.pop_opacity();
+    }) else {
+        return;
+    };
+
+    let inside = surface.rgba(25, 25);
+    assert!(inside[0] > 200 && inside[1] < 160 && inside[3] == 255, "inside exact bounds must be blended: {inside:?}");
+    assert_eq!(surface.rgba(45, 25), [255, 255, 255, 255], "outside exact bounds inside 64px bucket must remain untouched white");
+    assert_eq!(surface.rgba(25, 45), [255, 255, 255, 255], "below exact bounds inside 64px bucket must remain untouched white");
+}
