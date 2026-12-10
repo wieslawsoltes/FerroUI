@@ -1485,3 +1485,56 @@ client of the input method, and the checks outside a handler. `test_input` of
 `samples/CApi/abi_test.c` checks the routes, the handled flag and the source from C. The knob of
 `samples/CApi/knob.h` captures the pointer for its drag and takes the wheel (finer with Shift) and the
 arrow keys.
+
+## 23. Accessibility of classes written in another language
+
+A knob, a fader or a piano roll drawn by a class written in another language (section 15) is read
+and operated by the screen readers of every platform as a built-in control is: the instances of the
+class get an automation peer whose answers come from one callback of the class (#2077).
+
+```c
+typedef FerroStatus (*FerroAutomationFn)(void *data, FerroHandle object, int32_t query, double argument);
+
+FerroStatus ferro_class_set_automation(int64_t class_id, int32_t control_type, int64_t patterns,
+                                       FerroAutomationFn callback);
+FerroStatus ferro_automation_result(double value);
+FerroStatus ferro_automation_result_text(const char *text, int64_t length);
+FerroStatus ferro_automation_result_rect(double x, double y, double width, double height);
+const char *ferro_automation_text(void);
+FerroStatus ferro_automation_changed(FerroHandle object, int32_t query);
+FerroStatus ferro_automation_announce(FerroHandle object, const char *text, int64_t length, int32_t politeness);
+```
+
+- **The class.** `ferro_class_set_automation` gives it a control type (`FERRO_CONTROL_SLIDER`,
+  `_BUTTON`, `_CHECK_BOX`, `_LIST_ITEM`, `_CUSTOM` ..., or any member of `AutomationControlType` by its
+  position) and the patterns it supports: `FERRO_PATTERN_INVOKE`, `_VALUE`, `_RANGE_VALUE`, `_TOGGLE`,
+  `_EXPAND_COLLAPSE`, `_SELECTION_ITEM`, combined. The peer is a `ControlAutomationPeer` of the
+  framework, so the automation ID, the labelled-by element, enabled, focus and the tree are those of
+  every control, and `AutomationProperties` set on an instance (its `Name`, `HelpText`) win over the
+  callback.
+- **Queries.** The screen reader asks; the callback answers with `ferro_automation_result*` before it
+  returns: `FERRO_AUTOMATION_NAME`, `_HELP_TEXT`, `_VALUE` (text), `_RANGE_VALUE`, `_RANGE_MINIMUM`,
+  `_RANGE_MAXIMUM`, `_RANGE_SMALL_CHANGE`, `_RANGE_LARGE_CHANGE`, `_TOGGLE_STATE` (`0` off, `1` on, `2`
+  indeterminate), `_EXPAND_STATE` (`0` collapsed, `1` expanded, `2` a leaf, `3` partially),
+  `_IS_SELECTED`, `_IS_READ_ONLY` (numbers), and `_BOUNDS` (`ferro_automation_result_rect`, in the
+  coordinates of the instance: the key of a piano drawn in one control). A query without an answer
+  gets the default (the bounds of the instance, `0`).
+- **Actions.** The screen reader acts; the callback does it and returns `0`, or a negative status that
+  the screen reader is told: `FERRO_AUTOMATION_INVOKE`, `_SET_VALUE` (the text is
+  `ferro_automation_text()`), `_SET_RANGE_VALUE` (the value is `argument`), `_TOGGLE`, `_EXPAND`,
+  `_COLLAPSE`, `_SELECT`, `_ADD_TO_SELECTION`, `_REMOVE_FROM_SELECTION`. A disabled instance is not
+  acted on.
+- **Changes.** `ferro_automation_changed(object, query)` tells the screen readers that an answer
+  changed (the value of a knob turned with the mouse): the peer raises the change with the new answer.
+  Nothing is raised before a screen reader asked for the peer.
+- **Live regions.** `ferro_automation_announce(object, text, length, politeness)` makes any element a
+  live region that says the text: `FERRO_LIVE_POLITE` when the reader is done with what it reads,
+  `FERRO_LIVE_ASSERTIVE` at once; `FERRO_LIVE_OFF` ends it. Its automation name becomes the text.
+
+The callback follows the rules of section 15.3: a plain C function with the data of the instance,
+synchronous on the UI thread, reentrant, a status for a failure. The tests are
+`src/FerroUI.CApi/tests/automation_tests.rs` (a fader's name, control type, class name, bounds, range
+value read and set, a refused value, invoke, a pattern it does not have, `AutomationProperties` over
+the callback, changes, a live region, a class without automation) and `test_accessibility` of
+`samples/CApi/abi_test.c`. The knob of `samples/CApi/knob.h` is a slider with a range value for the
+screen readers, named by `AutomationProperties.Name` in `knob.c`.

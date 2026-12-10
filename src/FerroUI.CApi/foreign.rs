@@ -55,7 +55,9 @@ use ferroui_base::{
     VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
 use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
-use ferroui_controls::{ContentControl, ContentControlImpl, Control, ControlImpl, Decorator, Panel, PanelImpl};
+use ferroui_controls::{
+    ContentControl, ContentControlImpl, Control, ControlImpl, ControlImplExt, Decorator, Panel, PanelImpl,
+};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
@@ -176,7 +178,7 @@ pub const FERRO_PROPERTY_ATTACHED: i64 = 16;
 
 /// The callbacks of a class: set once, read on every virtual call.
 #[derive(Default)]
-struct Callbacks {
+pub(crate) struct Callbacks {
     create: Cell<FerroCreateFn>,
     measure: Cell<FerroLayoutFn>,
     arrange: Cell<FerroLayoutFn>,
@@ -190,6 +192,11 @@ struct Callbacks {
     input: Cell<FerroInputFn>,
     /// Whether instances take the composition of an input method ([`ferro_class_set_text_input`]).
     text_input: Cell<bool>,
+    /// The automation of the instances (`automation.rs`): the callback, the control type and the
+    /// patterns.
+    pub(crate) automation: Cell<crate::automation::FerroAutomationFn>,
+    pub(crate) automation_type: Cell<i32>,
+    pub(crate) patterns: Cell<i64>,
 }
 
 /// A property registered on a class: what a change of it does.
@@ -201,15 +208,15 @@ struct OwnProperty {
 }
 
 /// A class registered at run time. Made once, never freed (types live for the process).
-struct ForeignClass {
-    name: &'static str,
+pub(crate) struct ForeignClass {
+    pub(crate) name: &'static str,
     type_info: &'static TypeInfo,
     /// The virtual table of the instances: the one of the Rust class of the base, with the type
     /// of the object replaced.
     vtable: *const (),
     base: i32,
     class_data: Cell<*mut c_void>,
-    callbacks: Callbacks,
+    pub(crate) callbacks: Callbacks,
     properties: RefCell<Vec<OwnProperty>>,
 }
 
@@ -226,9 +233,9 @@ static CLASSES: UiCell<Vec<&'static ForeignClass>> = UiCell::new(Vec::new());
 
 /// What every foreign instance holds: its class and its data.
 #[derive(Default)]
-struct Instance {
-    class: Cell<Option<&'static ForeignClass>>,
-    data: Cell<*mut c_void>,
+pub(crate) struct Instance {
+    pub(crate) class: Cell<Option<&'static ForeignClass>>,
+    pub(crate) data: Cell<*mut c_void>,
     release: Cell<FerroReleaseDataFn>,
     /// The handle of the instance last passed to a callback: checked before it is used again.
     handle: Cell<FerroHandle>,
@@ -253,7 +260,7 @@ impl Drop for Instance {
 /// object (an index and a generation compared), the handle the object has, or one made for the
 /// call (released after it).
 #[inline]
-fn with_handle<R>(object: &FerroObject, instance: &Instance, call: impl FnOnce(FerroHandle) -> R) -> R {
+pub(crate) fn with_handle<R>(object: &FerroObject, instance: &Instance, call: impl FnOnce(FerroHandle) -> R) -> R {
     let address = handles::address(object);
     let remembered = instance.handle.get();
     if remembered != 0 && handles::is_handle_of(remembered, address) {
@@ -272,7 +279,7 @@ fn with_handle<R>(object: &FerroObject, instance: &Instance, call: impl FnOnce(F
 }
 
 #[cold]
-fn callback_failed(class: &ForeignClass, hook: &str, code: FerroStatus) {
+pub(crate) fn callback_failed(class: &ForeignClass, hook: &str, code: FerroStatus) {
     let code = if code < 0 { code } else { crate::FERRO_ERROR };
     Error::new(code, format!("the {hook} callback of the class {} failed ({code})", class.name)).record();
 }
@@ -390,7 +397,19 @@ macro_rules! foreign_class {
         }
 
         ferro_class!($name: $base);
-        ferro_impl_classes!($name: StyledElementImpl, InteractiveImpl, ControlImpl $(, $defaults)*);
+        ferro_impl_classes!($name: StyledElementImpl, InteractiveImpl $(, $defaults)*);
+
+        impl ControlImpl for $name {
+            fn on_create_automation_peer(this: &Self) -> Ref<ferroui_controls::automation::peers::AutomationPeer> {
+                if let Some(class) = this.class() {
+                    if class.callbacks.automation.get().is_some() {
+                        let control: &Control = this.upcast();
+                        return crate::automation::ForeignAutomationPeer::new(control).upcast();
+                    }
+                }
+                Self::parent_on_create_automation_peer(this)
+            }
+        }
 
         impl $name {
             fn construct_instance() -> Ref<FerroObject> {
@@ -793,7 +812,7 @@ ferro_class!(ForeignProperties: FerroObject);
 ferro_impl_classes!(ForeignProperties: FerroObjectImpl);
 
 /// The instance part of a foreign object, `None` for another object.
-fn instance_of(object: &Ref<FerroObject>) -> Option<(&Instance, i32)> {
+pub(crate) fn instance_of(object: &Ref<FerroObject>) -> Option<(&Instance, i32)> {
     let class = object.get_type();
     if class.derives_from(ForeignControl::__IDENTITY) {
         let this: &ForeignControl = object.downcast_ref()?;
@@ -940,7 +959,7 @@ pub unsafe extern "C" fn ferro_class_register(name: *const c_char, length: i64, 
 }
 
 /// The foreign class of a type ID.
-fn class_of(type_id: i64) -> Result<&'static ForeignClass> {
+pub(crate) fn class_of(type_id: i64) -> Result<&'static ForeignClass> {
     thread::check()?;
     let type_info = crate::ids::type_info(type_id)?;
     CLASSES

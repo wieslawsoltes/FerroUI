@@ -2,8 +2,8 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), the shared-buffer
- * pattern of images (section 20), text and geometry for custom drawing (section 21) and the data
- * of input events (section 22). No
+ * pattern of images (section 20), text and geometry for custom drawing (section 21), the data
+ * of input events (section 22) and the accessibility of classes written in C (section 23). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -589,6 +589,30 @@ static void test_input(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(button));
 }
 
+/* Accessibility of a class written in C (docs/c-abi.md, section 23): the checks of the calls; the
+ * peer and its patterns are tested in Rust, where the screen reader's side can be reached. */
+static FerroStatus automation_answers(void *data, FerroHandle object, int32_t query, double argument) {
+    (void)data;
+    (void)object;
+    (void)argument;
+    return query == FERRO_AUTOMATION_NAME ? ferro_automation_result_text("Dial", -1) : 0;
+}
+
+static void test_accessibility(void) {
+    int64_t dial = ferro_class_register("CDialA11y", -1, FERRO_BASE_CONTROL);
+    CHECK(dial > 0);
+    CHECK_STATUS(FERRO_OK, ferro_class_set_automation(dial, FERRO_CONTROL_SLIDER, FERRO_PATTERN_RANGE_VALUE,
+                                                      automation_answers));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_class_set_automation(dial, 1000, 0, automation_answers));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_automation_result(1));
+    FerroHandle object = ferro_create(dial);
+    CHECK(object != 0);
+    CHECK_STATUS(FERRO_OK, ferro_automation_changed(object, FERRO_AUTOMATION_RANGE_VALUE));
+    CHECK_STATUS(FERRO_OK, ferro_automation_announce(object, "50 percent", -1, FERRO_LIVE_POLITE));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_automation_announce(object, "x", -1, 7));
+    CHECK_STATUS(FERRO_OK, ferro_release(object));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -613,6 +637,7 @@ int main(void) {
     test_images();
     test_text_and_geometry();
     test_input();
+    test_accessibility();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

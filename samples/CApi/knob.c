@@ -46,6 +46,8 @@ static int64_t on_start(int64_t token) {
     for (int n = 0; n < 3; n++) {
         knobs[n] = create(knob_class);
         check(ferro_set_f64(knobs[n], knob_value, 0.2 + 0.3 * n), "Value");
+        static const char *names[] = {"Gain", "Pan", "Mix"};
+        check(ferro_set_str(knobs[n], ferro_property_id("AutomationProperties.Name", -1), names[n], -1), "Name");
         check(ferro_add_child(panel, knobs[n]), "ferro_add_child");
     }
     check(ferro_add_child(window, panel), "ferro_add_child");

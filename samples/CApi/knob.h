@@ -4,7 +4,8 @@
  * gradient), a line for its pointer and a text layout, centred with its metrics, for its value.
  * Dragging up or down changes the value (the pointer is captured for the drag, docs/c-abi.md,
  * section 22), and so do the wheel (finer with Shift) and the arrow keys when the knob has the
- * focus.
+ * focus. Screen readers see it as a slider with a range value (docs/c-abi.md, section 23): they
+ * read its name and value and set it.
  *
  * One registered class on the base Control and one registered property (Value, from 0 to 1, which
  * affects the render). Used by knob.c (a window with knobs). */
@@ -141,7 +142,28 @@ static inline FerroStatus knob_render(void *data, FerroHandle self, int64_t cont
 static inline FerroStatus knob_set(FerroHandle self, double value) {
     value = value < 0 ? 0 : value > 1 ? 1 : value;
     FerroStatus status = ferro_set_f64(self, knob_value, value);
-    return status == FERRO_OK ? 1 : status;
+    if (status != FERRO_OK) return status;
+    /* Screen readers that follow the knob read the new value. */
+    ferro_automation_changed(self, FERRO_AUTOMATION_RANGE_VALUE);
+    return 1;
+}
+
+/* What a screen reader asks: a slider from 0 to 100 percent, which it can set. */
+static inline FerroStatus knob_automation(void *data, FerroHandle self, int32_t query, double argument) {
+    (void)data;
+    switch (query) {
+    case FERRO_AUTOMATION_NAME: return ferro_automation_result_text("Knob", -1);
+    case FERRO_AUTOMATION_RANGE_VALUE: return ferro_automation_result(ferro_get_f64_or(self, knob_value, 0) * 100);
+    case FERRO_AUTOMATION_RANGE_MINIMUM: return ferro_automation_result(0);
+    case FERRO_AUTOMATION_RANGE_MAXIMUM: return ferro_automation_result(100);
+    case FERRO_AUTOMATION_RANGE_SMALL_CHANGE: return ferro_automation_result(5);
+    case FERRO_AUTOMATION_RANGE_LARGE_CHANGE: return ferro_automation_result(20);
+    case FERRO_AUTOMATION_SET_RANGE_VALUE: {
+        FerroStatus status = knob_set(self, argument / 100);
+        return status == 1 ? 0 : status;
+    }
+    default: return 0;
+    }
 }
 
 /* A press starts a drag and captures the pointer, so that the drag goes on outside the knob;
@@ -205,6 +227,7 @@ static inline int64_t knob_register(void) {
     ferro_class_on_pointer(class_id, knob_pointer);
     ferro_class_on_input(class_id, knob_input);
     ferro_class_on_key(class_id, knob_key);
+    ferro_class_set_automation(class_id, FERRO_CONTROL_SLIDER, FERRO_PATTERN_RANGE_VALUE, knob_automation);
     knob_class = class_id;
     return class_id;
 }
