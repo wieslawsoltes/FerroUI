@@ -692,7 +692,7 @@ mod imp {
         // SAFETY: the class and the factory live through the call; COM keeps a reference to the
         // factory until the class object is revoked.
         let result = unsafe {
-            CoRegisterClassObject(&clsid, factory.as_ptr().cast(), CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE, &mut cookie)
+            CoRegisterClassObject(&clsid, factory.as_ptr().cast(), CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE as u32, &mut cookie)
         };
         HResult::check(result as RawHResult).map(|()| cookie)
     }
@@ -845,7 +845,8 @@ mod imp {
                 let statics =
                     NativeWinRTMethods::create_activation_factory::<IPropertyValueStatics>("Windows.Foundation.PropertyValue")?;
                 let value = statics.create_date_time(win_rt_date_time(expiration))?.ok_or(HResult::POINTER)?;
-                toast.set_expiration_time(Some(&value.cast::<IReferenceDateTime>()?))?;
+                let reference = value.cast::<IReferenceDateTime>()?;
+                toast.set_expiration_time(Some(&reference))?;
             }
             Ok(toast)
         }
