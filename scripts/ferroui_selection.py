@@ -32,12 +32,16 @@ OPTIONAL_GROUPS = {
     # The function table and feature discovery (section 27, #2111): the table of a library for one
     # application holds the calls of its selection only.
     "api": ("ferro_get_api", "ferro_api_features"),
+    # Handle lifetimes for languages with a garbage collector (section 28, #2112).
+    "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
+                  "ferro_handle_count", "ferro_handle_counts"),
 }
 
 # The Cargo feature of `ferroui-capi` of each optional group.
 GROUP_FEATURES = {
     "values": "values",
     "api": "api-table",
+    "lifetimes": "lifetimes",
 }
 
 

@@ -71,6 +71,12 @@ pub(crate) fn on_ui_thread() -> bool {
     token != 0 && token == thread_token()
 }
 
+/// Whether a thread has been made the UI thread (any thread).
+#[cfg(feature = "lifetimes")]
+pub(crate) fn initialized() -> bool {
+    UI_THREAD.get().is_some()
+}
+
 /// Fails unless the calling thread is the UI thread.
 #[inline]
 pub(crate) fn check() -> Result<()> {

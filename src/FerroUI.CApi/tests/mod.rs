@@ -10,6 +10,8 @@ mod foreign_tests;
 mod frame_tests;
 mod header_tests;
 mod hosted_tests;
+#[cfg(feature = "lifetimes")]
+mod lifetimes_tests;
 mod markup_tests;
 mod osprey_tests;
 mod signals_tests;

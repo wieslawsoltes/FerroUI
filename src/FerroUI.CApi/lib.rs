@@ -42,6 +42,9 @@
 //!   (Flutter, a native application) sets the framework up without a loop, pumps it from its own
 //!   loop ([`ferro_app_pump`], [`ferro_app_next_wake`], [`ferro_app_set_wake`]) and shows content
 //!   in views placed in its windows ([`ferro_view_create`]).
+//! - **Lifetimes for garbage-collected languages**: [`ferro_release_any`] from a finalizer on any
+//!   thread, weak handles ([`ferro_weak_new`]), one wrapper pointer per object with a destroy
+//!   function ([`ferro_wrapper_set`]) and leak counts ([`ferro_handle_counts`]).
 //! - **Function table** ([`ferro_get_api`]): one versioned, append-only table of every call of the
 //!   library for a binding that opens it at run time, with what the library has (feature
 //!   discovery).
@@ -74,6 +77,9 @@ mod foreign;
 mod frame;
 mod handles;
 mod ids;
+// Handle lifetimes for languages with a garbage collector (#2112), behind the feature `lifetimes`.
+#[cfg(feature = "lifetimes")]
+mod lifetimes;
 mod markup;
 mod signals;
 mod strings;
@@ -106,6 +112,11 @@ pub use frame::{
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
+#[cfg(feature = "lifetimes")]
+pub use lifetimes::{
+    ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
+    ferro_weak_get, ferro_weak_new, ferro_wrapper_get, ferro_wrapper_set,
+};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 pub use signals::{

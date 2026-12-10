@@ -692,12 +692,15 @@ class SelectionTests(unittest.TestCase):
         import ferroui_selection
         plain = ferroui_selection.AppSelection(self.model, {"classes": ["Button"]})
         for group, names in ferroui_selection.OPTIONAL_GROUPS.items():
+            def has(exports, name):
+                # A name that ends with `_` is a prefix.
+                return any(export.startswith(name) if name.endswith("_") else export == name for export in exports)
             for name in names:
-                self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")
+                self.assertFalse(has(plain.exports, name), f"{name} of the optional group {group}")
             self.assertEqual(plain.features, [])
             named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
             for name in names:
-                self.assertIn(name, named.exports)
+                self.assertTrue(has(named.exports, name), name)
             self.assertEqual(named.features, [ferroui_selection.GROUP_FEATURES[group]])
         # A manifest without `abi` keeps the fingerprint it had before the optional groups.
         self.assertEqual(plain.fingerprint, ferroui_selection.AppSelection(

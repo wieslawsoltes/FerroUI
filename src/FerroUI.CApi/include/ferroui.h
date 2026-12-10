@@ -64,6 +64,9 @@
 // [`FerroApi::features`]: the function table (`ferro_get_api`).
 #define FERRO_FEATURE_API_TABLE 32
 
+// [`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`).
+#define FERRO_FEATURE_LIFETIMES 64
+
 // [`FerroApi::groups`]: frames (`ferro_frame_*`).
 #define FERRO_GROUP_FRAMES 1
 
@@ -78,6 +81,9 @@
 
 // [`FerroApi::groups`]: the function table and feature discovery.
 #define FERRO_GROUP_API 16
+
+// [`FerroApi::groups`]: handle lifetimes for garbage-collected languages.
+#define FERRO_GROUP_LIFETIMES 32
 
 // [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 #define FERRO_PLATFORM_OTHER 0
@@ -816,6 +822,26 @@ typedef struct {
                              int64_t property,
                              const uint16_t *text,
                              int64_t units);
+    // [`ferro_release_any`](crate::ferro_release_any).
+    FerroStatus (*release_any)(FerroHandle object);
+    // [`ferro_release_drain`](crate::ferro_release_drain).
+    int64_t (*release_drain)(void);
+    // [`ferro_release_pending`](crate::ferro_release_pending).
+    int64_t (*release_pending)(void);
+    // [`ferro_weak_new`](crate::ferro_weak_new).
+    int64_t (*weak_new)(FerroHandle object);
+    // [`ferro_weak_get`](crate::ferro_weak_get).
+    FerroHandle (*weak_get)(int64_t weak);
+    // [`ferro_weak_free`](crate::ferro_weak_free).
+    FerroStatus (*weak_free)(int64_t weak);
+    // [`ferro_wrapper_set`](crate::ferro_wrapper_set).
+    FerroStatus (*wrapper_set)(FerroHandle object, void *data, FerroReleaseFn destroy);
+    // [`ferro_wrapper_get`](crate::ferro_wrapper_get).
+    void *(*wrapper_get)(FerroHandle object);
+    // [`ferro_handle_count`](crate::ferro_handle_count).
+    int64_t (*handle_count)(void);
+    // [`ferro_handle_counts`](crate::ferro_handle_counts).
+    int64_t (*handle_counts)(int64_t *types, int64_t *counts, int64_t capacity);
 } FerroApi;
 
 // The call succeeded.
@@ -2913,6 +2939,62 @@ int64_t ferro_property_id(const char *name, int64_t length);
 // name, checked when it is first used with a class. Any thread.
 int64_t ferro_event_id(const char *name,
                        int64_t length);
+
+// Gives back one reference to `object`, from any thread: on the UI thread at once, as
+// [`ferro_release`](crate::ferro_release); on another thread (a finalizer of a garbage collector)
+// the release is queued without a lock and runs on the UI thread, in a job posted once per batch
+// or in [`ferro_release_drain`]. A handle that is not valid is [`FERRO_BAD_HANDLE`](crate::FERRO_BAD_HANDLE)
+// on the UI thread and ignored when it is queued. [`FERRO_NOT_INITIALIZED`](crate::FERRO_NOT_INITIALIZED)
+// before there is a UI thread. Any thread.
+FerroStatus ferro_release_any(FerroHandle object);
+
+// Gives back the releases other threads queued ([`ferro_release_any`], [`ferro_weak_free`]) now,
+// for a host that wants them at a point of its own (the end of a frame, before it measures leaks).
+// The number given back, or a negative status. UI thread only.
+int64_t ferro_release_drain(void);
+
+// The number of releases queued by other threads that the UI thread has not given back yet. Any
+// thread.
+int64_t ferro_release_pending(void);
+
+// A weak handle of `object`: a positive ID that does not keep the object alive and that
+// [`ferro_weak_get`] turns into a handle while the object lives, or a negative status. A binding
+// keeps it in a cache of wrappers that must not keep controls alive. Free it with
+// [`ferro_weak_free`]. UI thread only.
+int64_t ferro_weak_new(FerroHandle object);
+
+// The handle of the object of the weak handle `weak`, with one reference counted (release it), or
+// `0` when the object is gone ([`FERRO_NOT_FOUND`], recorded) or the weak handle is not valid. UI
+// thread only.
+FerroHandle ferro_weak_get(int64_t weak);
+
+// Frees the weak handle `weak`, from any thread (a finalizer queues it as [`ferro_release_any`]
+// does). [`FERRO_NOT_FOUND`] on the UI thread for a weak handle that is not valid. Any thread.
+FerroStatus ferro_weak_free(int64_t weak);
+
+// Gives `object` the pointer `data` of the binding's wrapper (its `GCHandle`, global reference,
+// `Unmanaged` reference, `cgo.Handle`), which [`ferro_wrapper_get`] returns for any handle of the
+// object. `destroy` (which may be `NULL`) is called once with `data` on the UI thread when the
+// framework drops the object, or when another pointer replaces it; `NULL` data removes it (and
+// calls its `destroy`). The function must not call the library for the object that is dropped.
+// UI thread only.
+FerroStatus ferro_wrapper_set(FerroHandle object, void *data, FerroReleaseFn destroy);
+
+// The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an
+// error) or on a failure (recorded). One call, with no lookup by the binding: the identity of an
+// object across every handle the library gives for it. UI thread only.
+void *ferro_wrapper_get(FerroHandle object);
+
+// The number of live handles of the UI thread (handles made and not given back), or a negative
+// status. UI thread only.
+int64_t ferro_handle_count(void);
+
+// The live handles by class: writes up to `capacity` pairs of a type ID
+// ([`ferro_type_id`](crate::ferro_type_id)) and the number of live handles of objects of that
+// class to `types` and `counts`, the classes with the most handles first, and returns the number
+// of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity
+// of `0` asks for it). A negative status on a failure. UI thread only.
+int64_t ferro_handle_counts(int64_t *types, int64_t *counts, int64_t capacity);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a

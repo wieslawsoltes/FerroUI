@@ -339,12 +339,32 @@ pub struct FerroApi {
     pub get_cstr_or: Option<unsafe extern "C" fn(object: FerroHandle, property: i64, fallback: *const c_char) -> *const c_char>,
     /// [`ferro_set_str16`](crate::ferro_set_str16).
     pub set_str16: Option<unsafe extern "C" fn(object: FerroHandle, property: i64, text: *const u16, units: i64) -> FerroStatus>,
+    /// [`ferro_release_any`](crate::ferro_release_any).
+    pub release_any: Option<unsafe extern "C" fn(object: FerroHandle) -> FerroStatus>,
+    /// [`ferro_release_drain`](crate::ferro_release_drain).
+    pub release_drain: Option<unsafe extern "C" fn() -> i64>,
+    /// [`ferro_release_pending`](crate::ferro_release_pending).
+    pub release_pending: Option<unsafe extern "C" fn() -> i64>,
+    /// [`ferro_weak_new`](crate::ferro_weak_new).
+    pub weak_new: Option<unsafe extern "C" fn(object: FerroHandle) -> i64>,
+    /// [`ferro_weak_get`](crate::ferro_weak_get).
+    pub weak_get: Option<unsafe extern "C" fn(weak: i64) -> FerroHandle>,
+    /// [`ferro_weak_free`](crate::ferro_weak_free).
+    pub weak_free: Option<unsafe extern "C" fn(weak: i64) -> FerroStatus>,
+    /// [`ferro_wrapper_set`](crate::ferro_wrapper_set).
+    pub wrapper_set: Option<unsafe extern "C" fn(object: FerroHandle, data: *mut c_void, destroy: FerroReleaseFn) -> FerroStatus>,
+    /// [`ferro_wrapper_get`](crate::ferro_wrapper_get).
+    pub wrapper_get: Option<unsafe extern "C" fn(object: FerroHandle) -> *mut c_void>,
+    /// [`ferro_handle_count`](crate::ferro_handle_count).
+    pub handle_count: Option<unsafe extern "C" fn() -> i64>,
+    /// [`ferro_handle_counts`](crate::ferro_handle_counts).
+    pub handle_counts: Option<unsafe extern "C" fn(types: *mut i64, counts: *mut i64, capacity: i64) -> i64>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 147;
+pub(crate) const ENTRIES: i32 = 157;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -502,4 +522,24 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, get_bool_or, ferro_get_bool_or);
     entry!(table, get_cstr_or, ferro_get_cstr_or);
     entry!(table, set_str16, ferro_set_str16);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, release_any, ferro_release_any);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, release_drain, ferro_release_drain);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, release_pending, ferro_release_pending);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, weak_new, ferro_weak_new);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, weak_get, ferro_weak_get);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, weak_free, ferro_weak_free);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, wrapper_set, ferro_wrapper_set);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, wrapper_get, ferro_wrapper_get);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, handle_count, ferro_handle_count);
+    #[cfg(feature = "lifetimes")]
+    entry!(table, handle_counts, ferro_handle_counts);
 }

@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables", "values", "api-table"]
+default = ["desktop", "type-tables", "values", "api-table", "lifetimes"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -69,6 +69,11 @@ values = []
 # manifest names the group `api`, and its table then holds the calls of the manifest only (the
 # others are null, `build.rs`). The type `FerroApi` is in every library.
 api-table = []
+# Handle lifetimes for languages with a garbage collector (#2112, docs/c-abi.md, section 28):
+# releases from any thread, weak handles, a wrapper pointer per object with a destroy function and
+# leak counts. In the full library; a library for one application has them with the group
+# `lifetimes` of its manifest.
+lifetimes = []
 
 [dependencies]
 ferroui-base = { workspace = true }

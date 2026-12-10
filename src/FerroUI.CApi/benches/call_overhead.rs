@@ -31,7 +31,11 @@
 //! - the function table (section 27, with the feature `api-table`): a write and the handle table
 //!   through entries of the table against the calls.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table --bench call_overhead`. No window and no
+//! - handle lifetimes (section 28, with the feature `lifetimes`): a release through
+//!   `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
+//!   handle read back.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds
@@ -532,6 +536,8 @@ fn main() {
     tagged_values(text_type, panel_type, text, font_size, click, root);
     #[cfg(feature = "api-table")]
     function_table(handle, font_size);
+    #[cfg(feature = "lifetimes")]
+    lifetimes(handle);
     controls();
 }
 
@@ -864,6 +870,72 @@ fn function_table(handle: FerroHandle, font_size: i64) {
                 black_box(table);
             }),
         );
+    }
+}
+
+/// Handle lifetimes (#2112, docs/c-abi.md, section 28): a release on the UI thread through
+/// `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
+/// handle read back.
+#[cfg(feature = "lifetimes")]
+fn lifetimes(handle: FerroHandle) {
+    if selected("lifetimes: release") {
+        let call = measure(|_| {
+            ferro_retain(handle);
+            ferro_release(handle);
+        });
+        let any = measure(|_| {
+            ferro_retain(handle);
+            ferro_release_any(handle);
+        });
+        report("lifetimes: retain + release (release / release_any)", call, any);
+    }
+    if selected("lifetimes: queued") {
+        // The releases of a collector's thread: each is one compare-and-swap there, and the UI
+        // thread gives them back in one drain.
+        let count = 10_000u32 * scale();
+        let mut queue = Vec::new();
+        let mut drain = Vec::new();
+        for _ in 0..SAMPLES {
+            for _ in 0..count {
+                ferro_retain(handle);
+            }
+            let started = Instant::now();
+            std::thread::spawn(move || {
+                for _ in 0..count {
+                    ferro_release_any(handle);
+                }
+            })
+            .join()
+            .expect("the releasing thread");
+            queue.push(started.elapsed().as_nanos() as f64 / f64::from(count));
+            let started = Instant::now();
+            assert_eq!(ferro_release_drain(), i64::from(count));
+            drain.push(started.elapsed().as_nanos() as f64 / f64::from(count));
+        }
+        let median = |samples: &mut Vec<f64>| {
+            samples.sort_by(f64::total_cmp);
+            samples[SAMPLES / 2]
+        };
+        report_abi("lifetimes: release_any from another thread", median(&mut queue));
+        report_abi("lifetimes: the drain, per release", median(&mut drain));
+        ferro_run_jobs();
+    }
+    if selected("lifetimes: wrapper") {
+        assert_eq!(ferro_wrapper_set(handle, 1 as *mut c_void, None), FERRO_OK);
+        let get = measure(|_| {
+            black_box(ferro_wrapper_get(black_box(handle)));
+        });
+        report_abi("lifetimes: ferro_wrapper_get", get);
+        assert_eq!(ferro_wrapper_set(handle, std::ptr::null_mut(), None), FERRO_OK);
+    }
+    if selected("lifetimes: weak") {
+        let weak = ferro_weak_new(handle);
+        let get = measure(|_| {
+            let strong = ferro_weak_get(black_box(weak));
+            ferro_release(strong);
+        });
+        report_abi("lifetimes: ferro_weak_get + release", get);
+        assert_eq!(ferro_weak_free(weak), FERRO_OK);
     }
 }
 

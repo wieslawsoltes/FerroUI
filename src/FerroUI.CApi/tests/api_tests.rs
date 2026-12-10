@@ -32,7 +32,10 @@ fn the_head_of_the_table_says_what_the_library_has() {
     assert_eq!(head, 48);
     assert_eq!(table.size as usize, head + table.count as usize * std::mem::size_of::<usize>());
     // The same table every time, from any thread.
-    assert!(std::ptr::eq(table, std::thread::spawn(|| api() as *const FerroApi as usize).join().unwrap() as *const FerroApi));
+    assert!(std::ptr::eq(
+        table,
+        std::thread::spawn(|| api() as *const FerroApi as usize).join().unwrap() as *const FerroApi
+    ));
 }
 
 #[test]

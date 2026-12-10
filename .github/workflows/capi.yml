@@ -88,7 +88,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
-        run: cargo test --locked -p ferroui-capi --no-default-features --features values,api-table --lib
+        run: cargo test --locked -p ferroui-capi --no-default-features --features values,api-table,lifetimes --lib
       # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 27).
       - name: The function table
         run: python3 scripts/capi/generate_api_table.py --check
@@ -99,26 +99,26 @@ jobs:
           git fetch --no-tags --depth=1 origin main
           python3 scripts/release/capi_abi_check.py --git FETCH_HEAD
       - name: C tests of the ABI
-        run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,values,api-table"
+        run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,values,api-table,lifetimes"
       - name: Tests of the C++ bindings
-        run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,values,api-table"
+        run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,values,api-table,lifetimes"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
-        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table --lib markup
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table,lifetimes --lib markup
       # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
       - name: Tests of the Python bindings
         env:
           FERROUI_MARKUP: 1
-        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup,values,api-table"
+        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup,values,api-table,lifetimes"
       # The Swift bindings (#1490): the toolchain of the runner image.
       - name: Tests of the Swift bindings
         env:
           FERROUI_MARKUP: 1
-        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup,values,api-table"
+        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup,values,api-table,lifetimes"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
-        run: cargo bench --locked -p ferroui-capi --no-default-features --features values,api-table --bench call_overhead
+        run: cargo bench --locked -p ferroui-capi --no-default-features --features values,api-table,lifetimes --bench call_overhead
 
   # The C hello world on the desktop platform: the library with Skia, the sample compiled and
   # linked against it, and a smoke run of three seconds (FERROUI_SMOKE_EXIT_MS); on macOS also the
