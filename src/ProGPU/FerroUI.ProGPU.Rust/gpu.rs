@@ -233,7 +233,8 @@ impl Recording {
     }
 }
 
-const POOLED_TEXTURES: usize = 32;
+const POOLED_TEXTURES: usize = 96;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 192 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 const CACHED_BITMAP_TEXTURES: usize = 128;
 
@@ -335,10 +336,14 @@ impl Gpu {
         {
             return texture.clone();
         }
-        while textures.len() >= POOLED_TEXTURES {
+        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
+        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
+        while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {
                 Some(index) => {
-                    textures.remove(index);
+                    let removed = textures.remove(index);
+                    total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
                 }
                 None => break,
             }
