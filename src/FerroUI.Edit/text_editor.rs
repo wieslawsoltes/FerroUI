@@ -105,6 +105,9 @@ pub struct TextEditor {
     folding_subscription: RefCell<Option<FoldingSubscription>>,
     language_folding: Cell<bool>,
     language_folding_pending: Cell<bool>,
+    /// The kept line classes of the language folding, for one document and one configuration,
+    /// with the registration of its line tracker.
+    language_folding_cache: RefCell<Option<LanguageFoldingCache>>,
     highlighter: RefCell<Option<Rc<DocumentHighlighter>>>,
     snippet: Cell<Option<Rc<crate::SnippetController>>>,
     snippet_insertion: RefCell<()>,
@@ -393,6 +396,7 @@ impl TextEditor {
             folding_subscription: RefCell::new(None),
             language_folding: Cell::new(false),
             language_folding_pending: Cell::new(false),
+            language_folding_cache: RefCell::new(None),
             highlighter: RefCell::new(None),
             snippet: Cell::new(None),
             snippet_insertion: RefCell::new(()),
@@ -1066,15 +1070,56 @@ impl TextEditor {
         let input = self.textmate_installation().map(|installation| installation.input_languages());
         let fallback = ferroui_textmate::FoldingRules::default();
         let rules = input.as_ref().map_or(&fallback, |input| &input.folding);
-        let snapshot = manager.document().create_snapshot();
-        let result = crate::language_folding::compute_foldings(
-            &snapshot,
-            rules,
-            self.session().options().indentation_size,
-        )
-        .and_then(|ranges| Ok(manager.update_foldings(&ranges, None)?));
+        let document = manager.document().clone();
+        let cache = self.language_folding_cache(&document, input.as_ref());
+        let result = cache
+            .compute(&document, rules, self.session().options().indentation_size)
+            .and_then(|ranges| Ok(manager.update_foldings(&ranges, None)?));
         if let Err(error) = result {
             self.report_error(error.to_string());
+        }
+    }
+
+    /// The kept line classes for `document` and the input languages `input` (none is the
+    /// default rules): the same cache while both stay, a new one for another document or another
+    /// configuration, so an update reads only the lines that changed since the last one.
+    fn language_folding_cache(
+        &self,
+        document: &TextDocument,
+        input: Option<&Rc<crate::input_languages::InputLanguages>>,
+    ) -> Rc<crate::language_folding::FoldingLineCache> {
+        {
+            let current = self.language_folding_cache.borrow();
+            if let Some(current) = current.as_ref() {
+                let same_input = match (&current.input, input) {
+                    (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                };
+                if current.document == *document && same_input {
+                    return current.lines.clone();
+                }
+            }
+        }
+        let lines = Rc::new(crate::language_folding::FoldingLineCache::new());
+        let tracker: Rc<dyn ferroui_edit_core::document::ILineTracker> = lines.clone();
+        let registration = document.add_line_tracker(tracker);
+        let previous = self.language_folding_cache.replace(Some(LanguageFoldingCache {
+            document: document.clone(),
+            input: input.cloned(),
+            lines: lines.clone(),
+            registration,
+        }));
+        if let Some(previous) = previous {
+            previous.registration.dispose();
+        }
+        lines
+    }
+
+    fn drop_language_folding_cache(&self) {
+        let previous = self.language_folding_cache.borrow_mut().take();
+        if let Some(previous) = previous {
+            previous.registration.dispose();
         }
     }
 
@@ -1098,6 +1143,7 @@ impl TextEditor {
 
     pub fn uninstall_folding(&self) {
         self.language_folding.set(false);
+        self.drop_language_folding_cache();
         self.folding_subscription.borrow_mut().take();
         self.folding.borrow_mut().take();
         self.text_area().update_folding_gutter(self);
@@ -1511,4 +1557,15 @@ impl Drop for TextEditor {
             subscription.dispose();
         }
     }
+}
+
+/// The line classes of the language folding of an editor, kept for one document and one
+/// configuration (`TextEditor::language_folding_cache`).
+struct LanguageFoldingCache {
+    document: TextDocument,
+    /// The input languages the classes were read with (kept, so their rules stay where the
+    /// cache found them); none for the default rules.
+    input: Option<Rc<crate::input_languages::InputLanguages>>,
+    lines: Rc<crate::language_folding::FoldingLineCache>,
+    registration: ferroui_edit_core::document::DocumentSubscription,
 }
