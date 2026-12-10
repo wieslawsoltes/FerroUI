@@ -31,6 +31,10 @@ DEFAULT_GROUPS = ("controls", "frames", "signals")
 OPT_IN = {
     # Asynchronous operations (docs/c-abi.md, section 20).
     "operations": ("ferro_operation_",),
+    # The platform services (section 21): data in several formats, the clipboard, drag and drop, the pickers, the
+    # launcher, notifications.
+    "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
+                 "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
 }
 GROUPS.update(OPT_IN)
 
