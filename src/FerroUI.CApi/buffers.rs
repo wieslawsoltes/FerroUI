@@ -316,22 +316,26 @@ pub extern "C" fn ferro_buffer_field(lock: i64, field: i32) -> i64 {
 /// [`ferro_post`](crate::ferro_post).
 #[no_mangle]
 pub extern "C" fn ferro_buffer_release(lock: i64) -> FerroStatus {
-    status(|| {
-        let taken = LOCKS.with(|locks| {
-            let (index, generation) = split(lock)?;
-            let slot = locks.slots.get_mut(index).filter(|slot| slot.generation == generation)?;
-            let taken = slot.lock.take()?;
-            slot.generation = slot.generation.wrapping_add(1).max(1);
-            locks.free.push(index as u32);
-            Some(taken)
-        })?;
-        let taken = taken.ok_or_else(|| bad_lock(lock))?;
-        // Out of the table: what the release runs (an invalidation) may lock again.
-        taken.framebuffer.dispose();
-        taken.provider.unlocked(taken.access & FERRO_BUFFER_WRITE != 0);
-        drop(taken);
-        Ok(())
-    })
+    status(|| release(lock, None))
+}
+
+/// Releases `lock`: as a lock that wrote when it was locked for writing, or as `wrote` says (a
+/// copy that was refused writes nothing).
+fn release(lock: i64, wrote: Option<bool>) -> Result<()> {
+    let taken = LOCKS.with(|locks| {
+        let (index, generation) = split(lock)?;
+        let slot = locks.slots.get_mut(index).filter(|slot| slot.generation == generation)?;
+        let taken = slot.lock.take()?;
+        slot.generation = slot.generation.wrapping_add(1).max(1);
+        locks.free.push(index as u32);
+        Some(taken)
+    })?;
+    let taken = taken.ok_or_else(|| bad_lock(lock))?;
+    // Out of the table: what the release runs (an invalidation) may lock again.
+    taken.framebuffer.dispose();
+    taken.provider.unlocked(wrote.unwrap_or(taken.access & FERRO_BUFFER_WRITE != 0));
+    drop(taken);
+    Ok(())
 }
 
 /// The generation of the content of `object`, without a lock: raised by every release of a lock
@@ -416,11 +420,9 @@ unsafe fn copy(
         }
         Ok(())
     });
-    let released = ferro_buffer_release(lock);
+    let released = release(lock, Some(to_buffer && result.is_ok()));
     result?;
-    if released < 0 {
-        return Err(Error::new(released, crate::error::last_message()));
-    }
+    released?;
     Ok(())
 }
 
