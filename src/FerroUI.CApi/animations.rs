@@ -18,7 +18,7 @@ use ferroui_base::animation::easings::Easing;
 use ferroui_base::animation::{
     Animatable, Animation, BoolTransition, BoxShadowsTransition, BrushTransition, ColorTransition,
     CornerRadiusTransition, Cue, DoubleTransition, FillMode, FloatTransition, IClock, IGlobalClock, ITransition,
-    IntegerTransition, IterationCount, KeyFrame, PlayState, PlaybackDirection, PointTransition,
+    IntegerTransition, IterationCount, KeyFrame, PlayState, PlaybackBehavior, PlaybackDirection, PointTransition,
     RelativePointTransition, SignedDuration, SizeTransition, ThicknessTransition, Transitions, VectorTransition,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -380,14 +380,14 @@ fn bad_run(run: i64) -> Error {
     Error::new(FERRO_NOT_FOUND, format!("the run {run:#x} ended or never started"))
 }
 
-/// The clock of a run: from the manual clock when it is on, else from the global clock.
-fn parent_clock() -> Result<Rc<dyn IClock>> {
+/// The clock of a run: from the manual clock when it is on (`true`), else from the global clock.
+fn parent_clock() -> Result<(Rc<dyn IClock>, bool)> {
     if let Some(manual) = RUNS.with(|runs| runs.manual.clone())? {
-        return Ok(manual);
+        return Ok((manual, true));
     }
     FerroLocator::current()
         .get_service::<dyn IGlobalClock>()
-        .map(|clock| clock as Rc<dyn IClock>)
+        .map(|clock| (clock as Rc<dyn IClock>, false))
         .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "no clock: animations need the platform of an application, or the manual clock"))
 }
 
@@ -407,7 +407,9 @@ fn frame_value(property: &'static FerroProperty, value: &FrameValue) -> Result<B
 }
 
 /// The animation of the framework of an animation of the ABI, for the class of `target`.
-fn build(animation: &AnimationObject, target: &FerroObject) -> Result<Ref<Animation>> {
+/// On the manual clock the animation plays whether the element is visible or not: the time is the
+/// test's or the host's, not the one of the frames of a window.
+fn build(animation: &AnimationObject, target: &FerroObject, manual: bool) -> Result<Ref<Animation>> {
     let settings = animation.settings.borrow();
     if settings.frames.is_empty() {
         return Err(Error::new(FERRO_INVALID_STATE, "the animation has no key frames"));
@@ -423,6 +425,9 @@ fn build(animation: &AnimationObject, target: &FerroObject) -> Result<Ref<Animat
     built.set_playback_direction(settings.direction);
     built.set_fill_mode(settings.fill);
     built.set_speed_ratio(settings.speed);
+    if manual {
+        built.set_playback_behavior(PlaybackBehavior::Always);
+    }
     if let Some(easing) = &settings.easing {
         built.set_easing(easing.clone());
     }
@@ -461,8 +466,9 @@ pub extern "C" fn ferro_animation_start(
         let animatable = target
             .cast::<Animatable>()
             .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the target cannot be animated"))?;
-        let built = build(&animation, &target)?;
-        let clock = RunClock::new(&parent_clock()?);
+        let (parent, manual) = parent_clock()?;
+        let built = build(&animation, &target, manual)?;
+        let clock = RunClock::new(&parent);
         let id = RUNS.with(|runs| {
             let index = match runs.free.pop() {
                 Some(index) => index as usize,
