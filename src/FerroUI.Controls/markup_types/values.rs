@@ -213,7 +213,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Symbol>();
     // The themes, whose property it is, register the nullable form of DensityStyle at start-up;
     // with the tables of types it is registered here too.
-    ValueTypes::register_nullable::<crate::DensityStyle>();
+    ValueTypes::register_nullable_enum::<crate::DensityStyle>();
     ValueTypes::register_used::<InfoBarSeverity>();
     ValueTypes::register_used::<crate::ZoomMode>();
     ValueTypes::register_used::<crate::ListViewSelectionMode>();
