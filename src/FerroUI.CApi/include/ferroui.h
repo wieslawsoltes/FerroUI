@@ -45,6 +45,137 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`].
+#define FERRO_PATTERN_INVOKE 1
+
+// The pattern of an element with a text value: [`FERRO_AUTOMATION_VALUE`],
+// [`FERRO_AUTOMATION_SET_VALUE`].
+#define FERRO_PATTERN_VALUE 2
+
+// The pattern of an element with a value in a range (a knob, a fader, a slider).
+#define FERRO_PATTERN_RANGE_VALUE 4
+
+// The pattern of an element that is on, off or neither (a check box, a switch).
+#define FERRO_PATTERN_TOGGLE 8
+
+// The pattern of an element that expands and collapses (a tree node, a group).
+#define FERRO_PATTERN_EXPAND_COLLAPSE 16
+
+// The pattern of an element that is selected or not (a piano-roll note, a list item).
+#define FERRO_PATTERN_SELECTION_ITEM 32
+
+// Query: the name (text). `AutomationProperties.Name` of the instance wins over it.
+#define FERRO_AUTOMATION_NAME 1
+
+// Query: the help text (text).
+#define FERRO_AUTOMATION_HELP_TEXT 2
+
+// Query: the text value ([`FERRO_PATTERN_VALUE`]).
+#define FERRO_AUTOMATION_VALUE 3
+
+// Query: the value in the range ([`FERRO_PATTERN_RANGE_VALUE`]).
+#define FERRO_AUTOMATION_RANGE_VALUE 4
+
+// Query: the minimum of the range.
+#define FERRO_AUTOMATION_RANGE_MINIMUM 5
+
+// Query: the maximum of the range.
+#define FERRO_AUTOMATION_RANGE_MAXIMUM 6
+
+// Query: the small step of the range (an arrow key).
+#define FERRO_AUTOMATION_RANGE_SMALL_CHANGE 7
+
+// Query: the large step of the range (a page key).
+#define FERRO_AUTOMATION_RANGE_LARGE_CHANGE 8
+
+// Query: the toggle state: `0` off, `1` on, `2` indeterminate.
+#define FERRO_AUTOMATION_TOGGLE_STATE 9
+
+// Query: the expand state: `0` collapsed, `1` expanded, `2` a leaf, `3` partially expanded.
+#define FERRO_AUTOMATION_EXPAND_STATE 10
+
+// Query: `1` when the element is selected.
+#define FERRO_AUTOMATION_IS_SELECTED 11
+
+// Query: `1` when the value cannot be changed (value and range value).
+#define FERRO_AUTOMATION_IS_READ_ONLY 12
+
+// Query: the bounds of the element, in its coordinates
+// ([`ferro_automation_result_rect`]); without an answer, the element's own.
+#define FERRO_AUTOMATION_BOUNDS 13
+
+// Action: do the one thing ([`FERRO_PATTERN_INVOKE`]).
+#define FERRO_AUTOMATION_INVOKE 20
+
+// Action: set the text value; [`ferro_automation_text`] is the text.
+#define FERRO_AUTOMATION_SET_VALUE 21
+
+// Action: set the value in the range; the argument is the value.
+#define FERRO_AUTOMATION_SET_RANGE_VALUE 22
+
+// Action: toggle.
+#define FERRO_AUTOMATION_TOGGLE 23
+
+// Action: expand.
+#define FERRO_AUTOMATION_EXPAND 24
+
+// Action: collapse.
+#define FERRO_AUTOMATION_COLLAPSE 25
+
+// Action: select the element alone.
+#define FERRO_AUTOMATION_SELECT 26
+
+// Action: add the element to the selection.
+#define FERRO_AUTOMATION_ADD_TO_SELECTION 27
+
+// Action: remove the element from the selection.
+#define FERRO_AUTOMATION_REMOVE_FROM_SELECTION 28
+
+// [`ferro_automation_announce`]: not a live region.
+#define FERRO_LIVE_OFF 0
+
+// [`ferro_automation_announce`]: read when the reader is done with what it reads.
+#define FERRO_LIVE_POLITE 1
+
+// [`ferro_automation_announce`]: read at once.
+#define FERRO_LIVE_ASSERTIVE 2
+
+// Control types of [`ferro_class_set_automation`]: every member of `AutomationControlType`, by its
+// position (`0` none, `1` button ... `42` scroll viewer); the ones a custom control is most often.
+#define FERRO_CONTROL_BUTTON 1
+
+#define FERRO_CONTROL_CHECK_BOX 3
+
+#define FERRO_CONTROL_COMBO_BOX 4
+
+#define FERRO_CONTROL_EDIT 6
+
+#define FERRO_CONTROL_IMAGE 8
+
+#define FERRO_CONTROL_LIST_ITEM 9
+
+#define FERRO_CONTROL_LIST 10
+
+#define FERRO_CONTROL_PROGRESS_BAR 14
+
+#define FERRO_CONTROL_RADIO_BUTTON 15
+
+#define FERRO_CONTROL_SLIDER 17
+
+#define FERRO_CONTROL_SPINNER 18
+
+#define FERRO_CONTROL_TEXT 22
+
+#define FERRO_CONTROL_TREE_ITEM 26
+
+#define FERRO_CONTROL_CUSTOM 27
+
+#define FERRO_CONTROL_GROUP 28
+
+#define FERRO_CONTROL_DOCUMENT 32
+
+#define FERRO_CONTROL_PANE 35
+
 // The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end.
 #define FERRO_BUFFER_LAYOUT 1
 
@@ -508,6 +639,15 @@ typedef uint64_t FerroHandle;
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
 
+// The automation callback of a class: `query` is a `FERRO_AUTOMATION_*` question or action,
+// `argument` the number of an action that takes one (`FERRO_AUTOMATION_SET_RANGE_VALUE`). A query
+// answers with `ferro_automation_result*` before it returns; an action returns `0` when it was
+// done, or a negative status (the screen reader is told it failed).
+typedef FerroStatus (*FerroAutomationFn)(void *data,
+                                         FerroHandle object,
+                                         int32_t query,
+                                         double argument);
+
 // The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
@@ -770,6 +910,47 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Answers the query of the running automation callback with a number. UI thread only, in the
+// callback.
+FerroStatus ferro_automation_result(double value);
+
+// Answers the query of the running automation callback with a text (UTF-8, `length` bytes,
+// negative for NUL-terminated). UI thread only, in the callback.
+FerroStatus ferro_automation_result_text(const char *text, int64_t length);
+
+// Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the
+// element in its own coordinates (a key of a piano drawn in one control). UI thread only, in the
+// callback.
+FerroStatus ferro_automation_result_rect(double x, double y, double width, double height);
+
+// The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by the
+// library until the callback returns; `NULL` (recorded) outside it. UI thread only.
+const char *ferro_automation_text(void);
+
+// Gives the instances of a class an automation peer: the control type `control_type`
+// (`FERRO_CONTROL_*`, or any member of `AutomationControlType` by its position), the patterns
+// `patterns` (`FERRO_PATTERN_*`, combined) and the callback that answers and acts (`NULL`: the
+// peer of the base class). Instances made before keep the peer they have. UI thread only.
+FerroStatus ferro_class_set_automation(int64_t class_id,
+                                       int32_t control_type,
+                                       int64_t patterns,
+                                       FerroAutomationFn callback);
+
+// Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to
+// `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new
+// answer. Nothing is raised before a screen reader asked for the peer. UI thread only.
+FerroStatus ferro_automation_changed(FerroHandle object, int32_t query);
+
+// Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for
+// NUL-terminated): its automation name becomes the text and the screen readers read it, at once
+// with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any element can
+// announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`] with `NULL` and
+// `0` ends the live region. UI thread only.
+FerroStatus ferro_automation_announce(FerroHandle object,
+                                      const char *text,
+                                      int64_t length,
+                                      int32_t politeness);
 
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as

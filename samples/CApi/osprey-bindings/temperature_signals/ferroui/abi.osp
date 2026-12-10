@@ -273,6 +273,29 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Answers the query of the running automation callback with a number. UI thread only, in the
+// callback.
+extern fn ferro_automation_result(value: float) -> int32
+// Answers the query of the running automation callback with a text (UTF-8, `length` bytes,
+// negative for NUL-terminated). UI thread only, in the callback.
+extern fn ferro_automation_result_text(text: string, length: int) -> int32
+// Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the
+// element in its own coordinates (a key of a piano drawn in one control). UI thread only, in
+// the callback.
+extern fn ferro_automation_result_rect(x: float, y: float, width: float, height: float) -> int32
+// The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by
+// the library until the callback returns; `NULL` (recorded) outside it. UI thread only.
+extern fn ferro_automation_text() -> string
+// Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to
+// `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new
+// answer. Nothing is raised before a screen reader asked for the peer. UI thread only.
+extern fn ferro_automation_changed(object: int, query: int32) -> int32
+// Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for
+// NUL-terminated): its automation name becomes the text and the screen readers read it, at
+// once with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any
+// element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`]
+// with `NULL` and `0` ends the live region. UI thread only.
+extern fn ferro_automation_announce(object: int, text: string, length: int, politeness: int32) -> int32
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -965,7 +988,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_class_on_input, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_draw_linear_gradient, ferro_draw_radial_gradient, ferro_draw_conic_gradient, ferro_draw_stroke, ferro_geometry_bounds, ferro_geometry_stroke_bounds, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_text_layout_metrics, ferro_text_layout_line, ferro_text_layout_hit_test, ferro_text_layout_caret_rect, ferro_text_layout_range_rects, ferro_text_measure, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_class_set_automation, ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_class_on_input, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_draw_linear_gradient, ferro_draw_radial_gradient, ferro_draw_conic_gradient, ferro_draw_stroke, ferro_geometry_bounds, ferro_geometry_stroke_bounds, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_text_layout_metrics, ferro_text_layout_line, ferro_text_layout_hit_test, ferro_text_layout_caret_rect, ferro_text_layout_range_rects, ferro_text_measure, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 
