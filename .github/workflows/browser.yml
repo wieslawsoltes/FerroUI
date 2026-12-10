@@ -14,10 +14,15 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Browser/**'
+      # ProGPU browser WebGPU bridge and renderer.
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
       # The Vello backend and the CDP bridge in the browser: checked here, not by every pull request.
       - 'src/Vello/**'
       - 'src/FerroUI.DevTools/**'
       - 'samples/ControlCatalog.Browser/**'
+      - 'samples/GauntletBenchmark/**'
+      - 'samples/GauntletBenchmark.Browser/**'
       # The ItemsRepeater page of the browser catalog (scripts/browser/tests/repeater.test.mjs).
       - 'src/FerroUI.Controls.Repeater/**'
       - 'scripts/browser/**'
@@ -87,7 +92,7 @@ jobs:
     if: needs.gate.outputs.run == 'true'
     name: Check (browser, every site)
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -125,6 +130,26 @@ jobs:
           -p ferroui-browser --features vello --examples
           && cargo check --locked --target wasm32-unknown-emscripten
           -p control-catalog-browser --features vello
+      # A module on ProGPU alone (the ControlCatalog.Browser default): compiles without Skia,
+      # HarfBuzz, or wgpu (zero native WebGPU crate — uses ProGPU's JS-WebGPU binary bridge).
+      - name: Check the browser crates and catalog with ProGPU alone (zero Skia, HarfBuzz, or wgpu)
+        run: |
+          cargo check --locked --target wasm32-unknown-emscripten --no-default-features --features progpu \
+            -p ferroui-browser -p ferroui-media-browser -p ferroui-media-video-browser -p ferroui-media-camera-browser
+          for pkg in control-catalog-browser gauntlet-benchmark-browser ferroui-browser ferroui-media-browser ferroui-media-video-browser ferroui-media-camera-browser; do
+            extra=()
+            if [ "$pkg" != "control-catalog-browser" ] && [ "$pkg" != "gauntlet-benchmark-browser" ]; then
+              extra=(--no-default-features --features progpu)
+            fi
+            for forbidden in ferroui-skia ferroui-harfbuzz wgpu wgpu-native; do
+              if [ -n "$(cargo tree --locked --target wasm32-unknown-emscripten -e normal -p "$pkg" "${extra[@]}" -i "$forbidden" 2>/dev/null)" ]; then
+                echo "$pkg with ProGPU links forbidden dependency $forbidden"
+                exit 1
+              fi
+            done
+          done
+          cargo check --locked --target wasm32-unknown-emscripten -p gauntlet-benchmark-browser
+          cargo check --locked --target wasm32-unknown-emscripten -p gauntlet-benchmark-browser --no-default-features --features skia
       # A module on Vello alone: the browser crates and the facade compile without Skia and do not
       # link it (#306).
       - name: Check the browser crates with Vello alone, without Skia
@@ -162,6 +187,12 @@ jobs:
         run: node scripts/browser/tests/navigation_cost.test.mjs
       - name: ItemsRepeater rendering, recycling and collection mutations in headless Chrome
         run: node scripts/browser/tests/repeater.test.mjs target/browser/control-catalog-browser --screenshot-dir target/browser/screenshots/repeater
+      - name: Build and run Cranpose benchmark in browser (ProGPU WebGPU and Skia WebGL2)
+        run: |
+          scripts/build-browser.sh gauntlet-benchmark-browser --webapp-prebuilt --out target/browser/gauntlet-progpu
+          scripts/build-browser.sh gauntlet-benchmark-browser --no-default-features --features skia --webapp-prebuilt --out target/browser/gauntlet-skia
+          node scripts/browser/gauntlet-bench.mjs target/browser/gauntlet-progpu --renderer ProGPU --mode WebGPU --tier 3 --frames 15 --warmup 5 --out target/browser/screenshots/gauntlet-progpu
+          node scripts/browser/gauntlet-bench.mjs target/browser/gauntlet-skia --renderer Skia --mode WebGL2 --tier 3 --frames 15 --warmup 5 --out target/browser/screenshots/gauntlet-skia
       - name: Sizes of the published modules
         run: node scripts/browser/module-sizes.mjs target/browser/control-catalog-browser >> "$GITHUB_STEP_SUMMARY"
       # The decoder of sites packaged with --brotli (#1550), built here from src/Browser/FerroUI.Browser.Brotli:

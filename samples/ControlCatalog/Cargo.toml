@@ -56,6 +56,8 @@ runtime-markup = [
     "ferroui-controls-markdown/document-assets",
     "ferroui-controls-pdf/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
+    "ferroui-controls-context-help/document-assets",
+    "ferroui-controls-wizard/document-assets",
 ]
 
 [dependencies]
@@ -95,10 +97,17 @@ custom-effects = { path = "../CustomEffects", default-features = false }
 # The ItemsRepeater (the page ItemsRepeater, not in the original).
 ferroui-controls-repeater = { workspace = true }
 ferroui-controls-motion = { workspace = true }
+# Contextual help and guided workflows (the pages HelpCard, HelpOverlay and Wizard, not in the
+# original) and their styles for the theme of the catalog.
+ferroui-controls-context-help = { workspace = true }
+ferroui-controls-wizard = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
 # The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
 ferroui-controls-markdown = { workspace = true }
+# AnimatedIcon, AnimatedVisualPlayer and the animated visuals of WinUI (the pages AnimatedIcon and
+# AnimatedVisualPlayer, not in the original).
+ferroui-animated-visuals = { workspace = true }
 # The PDF control and its control themes, with the generated documents of its tests (the page
 # PdfView, not in the original). Without a linked PDFium the page shows why no document opens.
 ferroui-controls-pdf = { workspace = true, features = ["testing"] }
@@ -164,6 +173,8 @@ ferroui-controls-color-picker = { workspace = true, features = ["document-assets
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
 ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
+ferroui-controls-context-help = { workspace = true, features = ["document-assets"] }
+ferroui-controls-wizard = { workspace = true, features = ["document-assets"] }
 ferroui-controls-pdf = { workspace = true, features = ["document-assets", "testing"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);

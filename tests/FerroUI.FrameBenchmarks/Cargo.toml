@@ -38,13 +38,15 @@ url = { workspace = true }
 # `tests/FerroUI.FrameBenchmarks.Android` and `tests/FerroUI.FrameBenchmarks.iOS`.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
+ferroui-skia = { workspace = true, optional = true }
 # The ProGPU render backend (the feature `progpu`).
 ferroui-progpu = { workspace = true, optional = true }
+# The pure-Rust ProGPU render backend running in parallel with C++ `progpu`.
+ferroui-progpu-rust = { workspace = true, optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
-ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -63,7 +65,7 @@ ferroui-win32 = { workspace = true }
 
 [features]
 default = ["skia"]
-skia = ["ferroui-desktop/skia"]
+skia = ["ferroui-desktop/skia", "dep:ferroui-skia"]
 quartz = ["ferroui-desktop/quartz", "dep:ferroui-native"]
 quartz-metal = ["quartz", "ferroui-desktop/quartz-metal"]
 # The framework's work counters: `--features counters` prints them per frame.
@@ -72,3 +74,5 @@ counters = ["ferroui-base/perf-counters"]
 # the frames test and the window program with it (`scripts/perf/gate.py --backend progpu`). It
 # builds the native engine of the backend, which needs CMake and a C++ toolchain.
 progpu = ["dep:ferroui-progpu"]
+# Pure-Rust ProGPU backend beside C++ `progpu`: `FERROUI_RENDERER=progpu-rust`.
+progpu-rust = ["dep:ferroui-progpu-rust"]

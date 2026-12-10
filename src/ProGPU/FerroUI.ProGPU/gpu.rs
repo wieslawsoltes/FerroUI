@@ -30,7 +30,7 @@ impl GpuTexture {
         Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn new_with_format(device: &Rc<ProGpuDevice>, width: u32, height: u32, format: WGPUTextureFormat) -> Rc<Self> {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target_with_format(width, height, format);
@@ -114,7 +114,7 @@ pub(crate) struct SampledTexture {
 }
 
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
     /// Already rendered into `texture`; copy to drawable, invoke `post_blit()` before waiting on
     /// the GPU, then invoke `on_present_done()` after `session.dispose()` finishes waiting.
@@ -143,7 +143,7 @@ pub(crate) struct Recording {
     /// blends that cannot be split independently across horizontal parallel render bands.
     pub(crate) has_effects: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
@@ -240,10 +240,10 @@ pub(crate) struct Gpu {
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    /// Shared `BGRA8Unorm` engine reused across window backing layers (`ProGpuPipelinedLayer`)
-    /// so resizing a window does not recreate Dawn/Metal pipelines or re-upload glyph outlines on
-    /// every resize tick.
-    #[cfg(target_os = "macos")]
+    /// Shared `BGRA8Unorm` engine reused across window targets and backing layers so resizing a
+    /// window or opening the first Metal/swapchain target reuses prewarmed pipelines and glyph
+    /// outlines.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// The textures of the effects, reused once nothing draws with them.
     textures: RefCell<Vec<Rc<GpuTexture>>>,
@@ -263,7 +263,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -429,10 +429,9 @@ impl Gpu {
         self.offscreen.get_or_init(|| self.engine(TargetFormat::Rgba8)).as_ref()
     }
 
-    /// The shared `BGRA8Unorm` engine for window backing layers, created once per device so
-    /// recreating the backing layer on window resize reuses compiled pipelines and registered
-    /// glyph outlines.
-    #[cfg(target_os = "macos")]
+    /// The shared `BGRA8Unorm` engine for window targets and backing layers, created once per
+    /// device so prewarmed pipelines and registered glyph outlines are reused across resizes.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
     }
