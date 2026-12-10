@@ -3367,9 +3367,9 @@ mod custom_shader_effects {
         }
     }
 
-    /// A content-sampling program cannot take images on Skia (skia-safe binds
-    /// no setter for the children of the builder of a runtime shader image
-    /// filter): it is refused and draws the content unchanged.
+    // A content-sampling program cannot take images on Skia (skia-safe binds
+    // no setter for the children of the builder of a runtime shader image
+    // filter): it is refused and draws the content unchanged.
     test_effect!(
         SamplingWithImages,
         "skia-test-sampling-with-images",

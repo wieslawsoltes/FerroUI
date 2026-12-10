@@ -15,6 +15,7 @@ pub use windows_keyboard_device::WindowsKeyboardDevice;
 #[cfg(windows)]
 pub use windows_mouse_device::{WindowsMouseDevice, WindowsMousePointer};
 
+#[cfg(windows)]
 pub(crate) use imm32_input_method::{Imm32InputMethod, Imm32Parent};
 #[cfg(windows)]
 pub(crate) use windows_input_pane::WindowsInputPane;

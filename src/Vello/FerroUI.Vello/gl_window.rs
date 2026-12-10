@@ -85,7 +85,7 @@ pub(crate) fn gl_render_target(
 }
 
 /// Whether a context of OpenGL has a surface among `surfaces` to render to.
-#[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+#[cfg(all(any(feature = "hybrid", feature = "gpu"), any(target_os = "linux", windows)))]
 pub(crate) fn has_gl_surface(gl_context: &Rc<dyn IGlContext>, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Option<bool> {
     let features: &dyn IOptionalFeatureProvider = &**gl_context;
     let factory = features.try_get::<dyn IGlPlatformSurfaceRenderTargetFactory>();

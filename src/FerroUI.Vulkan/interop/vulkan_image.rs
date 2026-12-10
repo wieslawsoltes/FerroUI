@@ -359,6 +359,7 @@ impl VulkanImage {
     /// attachment. With `mip_levels` zero it gets the full chain of its size;
     /// an image that is never sampled with mips (the image a window's frame
     /// is rendered to) takes one.
+    #[cfg(test)]
     pub fn new(
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         command_buffer_pool: Rc<VulkanCommandBufferPool>,
@@ -369,7 +370,8 @@ impl VulkanImage {
         Self::with_usage(context, command_buffer_pool, format, size, mip_levels, vk::ImageUsageFlags::empty())
     }
 
-    /// [`new`](Self::new) with usage flags beyond the default ones.
+    /// Creates the image with usage flags beyond the default ones and brings it into the layout
+    /// of a colour attachment. With `mip_levels` zero it gets the full chain of its size.
     pub fn with_usage(
         context: Rc<dyn IVulkanPlatformGraphicsContext>,
         command_buffer_pool: Rc<VulkanCommandBufferPool>,

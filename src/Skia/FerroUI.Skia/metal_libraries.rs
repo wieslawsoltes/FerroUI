@@ -31,7 +31,7 @@ const MAGIC: &[u8; 4] = ferroui_metal::shader_libraries::MAGIC_V1;
 
 /// The first bytes of a packed table: then the length of the table (u32, little endian) and the
 /// table as an LZFSE stream, which the system unpacks (Apple platforms).
-#[cfg(test)]
+#[cfg(all(test, target_vendor = "apple"))]
 const PACKED: &[u8; 4] = ferroui_metal::shader_libraries::PACKED;
 
 /// `MTLLanguageVersion2_3`: what Skia asks for on every system this crate supports, and what

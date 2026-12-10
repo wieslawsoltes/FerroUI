@@ -6,7 +6,6 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::{CompositionSurfaceVisual, Compositor, ElementComposition};
 use ferroui_base::rendering::IPresentationSource;
 use ferroui_base::{

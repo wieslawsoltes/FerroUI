@@ -222,12 +222,8 @@ impl Drop for Font {
 pub struct Language(sys::hb_language_t);
 
 impl Language {
-    /// The interned language as a number, for hashing: one value per language.
-    pub fn key(self) -> u64 {
-        self.0 as usize as u64
-    }
-
     /// The language of a BCP 47 language tag.
+    #[cfg(test)]
     pub fn from_tag(tag: &str) -> Self {
         Self::from_bytes(tag.as_bytes())
     }

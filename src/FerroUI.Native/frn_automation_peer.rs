@@ -22,7 +22,7 @@ use ferroui_controls::automation::provider::{
 #[cfg(feature = "text-editor")]
 use ferroui_controls::automation::provider::{ITextProvider, ITextProvider2, TextSpanOps, TextStyleSpan, TextUnit};
 use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs, ElementNotEnabledError,
+    AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs,
     ExpandCollapsePatternIdentifiers, ExpandCollapseState,
     RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers,
     TogglePatternIdentifiers, ValuePatternIdentifiers,
@@ -1220,7 +1220,7 @@ mod tests {
 
     use crate::frn_string::frn_string_to_string;
     use ferroui_base::threading::Dispatcher;
-    use ferroui_controls::automation::AutomationProperties;
+    use ferroui_controls::automation::{AutomationProperties, ElementNotEnabledError};
     use ferroui_controls::{Border, Button, CheckBox, Expander, Panel, TextBlock};
     use std::cell::Cell;
 

@@ -4,8 +4,12 @@
 
 use super::angle_d3d_texture_feature::AngleD3DTextureFeature;
 use super::angle_external_objects_feature::AngleExternalObjectsFeature;
-use super::{AngleWin32EglDisplay, D3D11Adapter, Win32AngleEglInterface};
+use super::AngleWin32EglDisplay;
+#[cfg(windows)]
+use super::{D3D11Adapter, Win32AngleEglInterface};
+#[cfg(windows)]
 use crate::win32_platform_options::GraphicsAdapterSelectionCallback;
+#[cfg(windows)]
 use ferroui_base::logging::{LogEventLevel, Logger};
 use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
 use ferroui_base::reactive::{Disposable, IDisposable};

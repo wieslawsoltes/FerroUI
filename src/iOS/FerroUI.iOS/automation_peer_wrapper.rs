@@ -9,19 +9,27 @@
 //! `FerroAutomationPeerElement`, in the module `uikit`) answers every
 //! question of the accessibility protocol from its wrapper.
 
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::reactive::Subscription;
+#[cfg(any(target_os = "ios", test))]
 use ferroui_base::{PixelPoint, PixelRect, Point, Rect, Ref};
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer};
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::provider::{
     IInvokeProvider, IRangeValueProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, IValueProvider,
     ScrollAmount,
 };
+#[cfg(any(target_os = "ios", test))]
 use ferroui_controls::automation::{
     AutomationElementIdentifiers, AutomationProperty, RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers,
     ValuePatternIdentifiers,
 };
+#[cfg(any(target_os = "ios", test))]
 use std::cell::{Cell, RefCell};
+#[cfg(any(target_os = "ios", test))]
 use std::collections::{HashMap, HashSet};
+#[cfg(any(target_os = "ios", test))]
 use std::rc::{Rc, Weak};
 
 bitflags::bitflags! {
@@ -85,6 +93,7 @@ pub const NOT_FOUND: isize = isize::MAX;
 
 /// Whether a peer of the control type is a container of other elements
 /// and not an element of its own.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
     matches!(
         control_type,
@@ -116,6 +125,7 @@ pub(crate) fn is_container_type(control_type: AutomationControlType) -> bool {
 }
 
 /// The traits of a peer of the control type that is enabled or not.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -> AccessibilityTraits {
     let mut traits = AccessibilityTraits::empty();
 
@@ -136,6 +146,7 @@ pub(crate) fn traits_of(control_type: AutomationControlType, is_enabled: bool) -
 
 /// The frame of an element: the rectangle between the two corners of its
 /// bounds on the screen.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
     let screen_rect = PixelRect::from_points(top_left, bottom_right);
     Rect::new(
@@ -148,6 +159,7 @@ pub(crate) fn frame_of(top_left: PixelPoint, bottom_right: PixelPoint) -> Rect {
 
 /// The value of a range as the element says it: at most two decimals,
 /// none that are zero (the format `0.##` of the reference).
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn format_range_value(value: f64) -> String {
     if !value.is_finite() {
         return value.to_string();
@@ -170,6 +182,7 @@ pub(crate) fn format_range_value(value: f64) -> String {
 
 /// The amounts (horizontal, vertical) of a scroll in a direction, and
 /// whether the direction is one the wrapper scrolls in.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) -> (ScrollAmount, ScrollAmount, bool) {
     match direction {
         Some(AccessibilityScrollDirection::Up) => (ScrollAmount::NoAmount, ScrollAmount::LargeIncrement, true),
@@ -181,6 +194,7 @@ pub(crate) fn scroll_amounts(direction: Option<AccessibilityScrollDirection>) ->
 }
 
 /// What a wrapper asks of the view it belongs to.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) trait IWrapperView {
     /// A point of the root element of the top-level of the view in the
     /// coordinates of the screen, or `None` while the top-level has no
@@ -188,6 +202,7 @@ pub(crate) trait IWrapperView {
     fn point_to_screen(&self, point: Point) -> Option<PixelPoint>;
 
     /// Tells assistive technology that a page was scrolled.
+    #[cfg(target_os = "ios")]
     fn post_page_scrolled(&self);
 
     /// The view, as the accessibility container of the root wrapper.
@@ -198,6 +213,7 @@ pub(crate) trait IWrapperView {
 /// The setters of the properties of an element, in the order the
 /// reference declares them for the automation properties.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg(any(target_os = "ios", test))]
 enum PropertySetter {
     AutomationId,
     Name,
@@ -209,6 +225,7 @@ enum PropertySetter {
 }
 
 /// The automation properties a wrapper follows, each with its setter.
+#[cfg(any(target_os = "ios", test))]
 fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 10] {
     [
         (AutomationElementIdentifiers::automation_id_property(), PropertySetter::AutomationId),
@@ -225,11 +242,13 @@ fn property_setters() -> [(&'static AutomationProperty, PropertySetter); 10] {
     ]
 }
 
+#[cfg(any(target_os = "ios", test))]
 fn peer_key(peer: &AutomationPeer) -> usize {
     peer as *const AutomationPeer as usize
 }
 
 /// Wraps an automation peer for the accessibility of UIKit.
+#[cfg(any(target_os = "ios", test))]
 pub(crate) struct AutomationPeerWrapper {
     this: Weak<AutomationPeerWrapper>,
     view: Rc<dyn IWrapperView>,
@@ -259,6 +278,7 @@ pub(crate) struct AutomationPeerWrapper {
     element: std::cell::OnceCell<objc2::rc::Retained<uikit::AutomationPeerElement>>,
 }
 
+#[cfg(any(target_os = "ios", test))]
 impl AutomationPeerWrapper {
     /// The wrapper of a child of `parent`.
     fn new_child(
@@ -591,10 +611,12 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_is_focused(&self) -> bool {
         self.peer.has_keyboard_focus()
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_element_did_become_focused(&self) {
         self.peer.bring_into_view();
     }
@@ -613,6 +635,7 @@ impl AutomationPeerWrapper {
         }
     }
 
+    #[cfg(target_os = "ios")]
     pub(crate) fn accessibility_scroll(&self, direction: Option<AccessibilityScrollDirection>) -> bool {
         if let Some(scroll_provider) = self.peer.get_provider::<dyn IScrollProvider>() {
             let (horizontal_amount, vertical_amount, did_scroll) = scroll_amounts(direction);
@@ -662,6 +685,7 @@ impl AutomationPeerWrapper {
 
 /// `implicit operator AutomationPeer(AutomationPeerWrapper instance)`: the
 /// peer of the wrapper.
+#[cfg(any(target_os = "ios", test))]
 impl From<&AutomationPeerWrapper> for Ref<AutomationPeer> {
     fn from(instance: &AutomationPeerWrapper) -> Self {
         instance.peer.clone()
@@ -934,6 +958,7 @@ mod tests {
             ))
         }
 
+        #[cfg(target_os = "ios")]
         fn post_page_scrolled(&self) {
             self.page_scrolled.set(self.page_scrolled.get() + 1);
         }

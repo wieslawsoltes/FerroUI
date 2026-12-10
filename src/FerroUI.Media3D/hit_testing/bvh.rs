@@ -28,6 +28,7 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// How many hierarchies of meshes were built on this thread.
+#[cfg(test)]
 pub(crate) fn hierarchies_built() -> u64 {
     BUILT.with(Cell::get)
 }
@@ -136,6 +137,7 @@ impl MeshBvh {
     }
 
     /// The number of triangles.
+    #[cfg(test)]
     pub(crate) fn triangle_count(&self) -> usize {
         self.triangles.len()
     }

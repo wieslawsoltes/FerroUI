@@ -49,14 +49,16 @@ pub(crate) fn preedit_from_parts(str: &FormattedPreedit, cursorpos: i32) -> (Opt
 }
 
 /// The capability flags of the options of a text input
-/// (`UpdateOptionsField`).
+/// (`UpdateOptionsField`), without an input scope.
+#[cfg(test)]
 pub(crate) fn option_flags(options: &TextInputOptions) -> FcitxCapabilityFlags {
     option_flags_with_input_scope(options, None)
 }
 
-/// [`option_flags`] with the first input scope of the owner of a client of the exact-edit
-/// connection, which wins over the content type (not in the reference; decisions D5 and D8 of
-/// `docs/porting/winui-rich-text.md`). Without a scope the flags are those of the reference.
+/// The capability flags of the options of a text input (`UpdateOptionsField`) with the first
+/// input scope of the owner of a client of the exact-edit connection, which wins over the content
+/// type (not in the reference; decisions D5 and D8 of `docs/porting/winui-rich-text.md`). Without
+/// a scope the flags are those of the reference.
 pub(crate) fn option_flags_with_input_scope(
     options: &TextInputOptions,
     scope: Option<InputScopeNameValue>,

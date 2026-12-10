@@ -197,16 +197,6 @@ struct ClipRecord {
     pushed: Option<(BezPath, Fill, Affine, bool)>,
 }
 
-/// The stage of the design document a feature that is not built belongs to.
-///
-/// # Panics
-/// Always: a member of the contract that is not built yet fails rather than
-/// draw something else or nothing.
-#[track_caller]
-pub(crate) fn not_built(feature: &str, stage: &str) -> ! {
-    panic!("The Vello backend does not draw {feature} yet: {stage} of docs/porting/vello-backend.md")
-}
-
 /// What a pushed state has to end in the scene when it is popped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SavedKind {
