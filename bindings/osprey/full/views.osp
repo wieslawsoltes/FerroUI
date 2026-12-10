@@ -3114,400 +3114,405 @@ fn textInputOptionsUppercase(value) = AttrBool { attrBoolProperty: 979, attrBool
 fn textLineBounds(value) = AttrText { attrTextProperty: 980, attrTextValue: textLineBoundsName(value: value) }
 // textMemberPath(value: string) -> Attr<M>: sets TextMemberPath (AutoSuggestBox).
 fn textMemberPath(value) = AttrText { attrTextProperty: 981, attrTextValue: value }
+// textMenuUseSystemMenu(value: bool) -> Attr<M>: sets TextMenu.UseSystemMenu (TextMenu).
+fn textMenuUseSystemMenu(value) = AttrBool { attrBoolProperty: 982, attrBoolValue: value }
 // textParagraphStyles(value: string) -> Attr<M>: sets TextParagraphStyles (TextBox,
 // TextPresenter).
-fn textParagraphStyles(value) = AttrText { attrTextProperty: 982, attrTextValue: value }
+fn textParagraphStyles(value) = AttrText { attrTextProperty: 983, attrTextValue: value }
 // textPresenterLetterSpacing(value: float) -> Attr<M>: sets TextPresenter.LetterSpacing
 // (TextPresenter).
-fn textPresenterLetterSpacing(value) = AttrNumber { attrNumberProperty: 983, attrNumberValue: value }
+fn textPresenterLetterSpacing(value) = AttrNumber { attrNumberProperty: 984, attrNumberValue: value }
 // textPresenterLineHeight(value: float) -> Attr<M>: sets TextPresenter.LineHeight
 // (TextPresenter).
-fn textPresenterLineHeight(value) = AttrNumber { attrNumberProperty: 984, attrNumberValue: value }
+fn textPresenterLineHeight(value) = AttrNumber { attrNumberProperty: 985, attrNumberValue: value }
 // textPresenterTextAlignment(value: TextAlignment) -> Attr<M>: sets
 // TextPresenter.TextAlignment (TextPresenter).
-fn textPresenterTextAlignment(value) = AttrText { attrTextProperty: 985, attrTextValue: textAlignmentName(value: value) }
+fn textPresenterTextAlignment(value) = AttrText { attrTextProperty: 986, attrTextValue: textAlignmentName(value: value) }
 // textPresenterTextWrapping(value: TextWrapping) -> Attr<M>: sets TextPresenter.TextWrapping
 // (TextPresenter).
-fn textPresenterTextWrapping(value) = AttrText { attrTextProperty: 986, attrTextValue: textWrappingName(value: value) }
+fn textPresenterTextWrapping(value) = AttrText { attrTextProperty: 987, attrTextValue: textWrappingName(value: value) }
 // textSearchText(value: string) -> Attr<M>: sets TextSearch.Text (TextSearch).
-fn textSearchText(value) = AttrText { attrTextProperty: 987, attrTextValue: value }
+fn textSearchText(value) = AttrText { attrTextProperty: 988, attrTextValue: value }
 // textSearchTextBinding(value: string) -> Attr<M>: sets TextSearch.TextBinding (TextSearch).
-fn textSearchTextBinding(value) = AttrText { attrTextProperty: 988, attrTextValue: value }
+fn textSearchTextBinding(value) = AttrText { attrTextProperty: 989, attrTextValue: value }
 // textStyleOverrides(value: string) -> Attr<M>: sets TextStyleOverrides (TextBox,
 // TextPresenter).
-fn textStyleOverrides(value) = AttrText { attrTextProperty: 990, attrTextValue: value }
+fn textStyleOverrides(value) = AttrText { attrTextProperty: 991, attrTextValue: value }
 // textWrapping(value: TextWrapping) -> Attr<M>: sets TextWrapping (ContentPresenter,
 // RichEditBox, RichTextBlock).
-fn textWrapping(value) = AttrText { attrTextProperty: 992, attrTextValue: textWrappingName(value: value) }
+fn textWrapping(value) = AttrText { attrTextProperty: 993, attrTextValue: textWrappingName(value: value) }
 // thickness(value: float) -> Attr<M>: sets Thickness (Pen).
-fn thickness(value) = AttrNumber { attrNumberProperty: 994, attrNumberValue: value }
+fn thickness(value) = AttrNumber { attrNumberProperty: 995, attrNumberValue: value }
 // threshold(value: float) -> Attr<M>: sets Threshold (SwipeGestureRecognizer).
-fn threshold(value) = AttrNumber { attrNumberProperty: 995, attrNumberValue: value }
+fn threshold(value) = AttrNumber { attrNumberProperty: 996, attrNumberValue: value }
 // tickFrequency(value: float) -> Attr<M>: sets TickFrequency (Slider, TickBar).
-fn tickFrequency(value) = AttrNumber { attrNumberProperty: 998, attrNumberValue: value }
+fn tickFrequency(value) = AttrNumber { attrNumberProperty: 999, attrNumberValue: value }
 // tickPlacement(value: TickPlacement) -> Attr<M>: sets TickPlacement (Slider).
-fn tickPlacement(value) = AttrText { attrTextProperty: 999, attrTextValue: tickPlacementName(value: value) }
+fn tickPlacement(value) = AttrText { attrTextProperty: 1000, attrTextValue: tickPlacementName(value: value) }
 // ticks(value: string) -> Attr<M>: sets Ticks (Slider, TickBar).
-fn ticks(value) = AttrText { attrTextProperty: 1000, attrTextValue: value }
+fn ticks(value) = AttrText { attrTextProperty: 1001, attrTextValue: value }
 // tileMode(value: TileMode) -> Attr<M>: sets TileMode (TileBrush).
-fn tileMode(value) = AttrText { attrTextProperty: 1001, attrTextValue: tileModeName(value: value) }
+fn tileMode(value) = AttrText { attrTextProperty: 1002, attrTextValue: tileModeName(value: value) }
 // time(value: string) -> Attr<M>: sets Time (TimePickerPresenter).
-fn time(value) = AttrText { attrTextProperty: 1002, attrTextValue: value }
+fn time(value) = AttrText { attrTextProperty: 1003, attrTextValue: value }
 // tintColor(value: string) -> Attr<M>: sets TintColor (AcrylicBrush,
 // ExperimentalAcrylicMaterial).
-fn tintColor(value) = AttrText { attrTextProperty: 1003, attrTextValue: value }
+fn tintColor(value) = AttrText { attrTextProperty: 1004, attrTextValue: value }
 // tintLuminosityOpacity(value: float) -> Attr<M>: sets TintLuminosityOpacity (AcrylicBrush).
-fn tintLuminosityOpacity(value) = AttrNumber { attrNumberProperty: 1004, attrNumberValue: value }
+fn tintLuminosityOpacity(value) = AttrNumber { attrNumberProperty: 1005, attrNumberValue: value }
 // tintOpacity(value: float) -> Attr<M>: sets TintOpacity (AcrylicBrush,
 // ExperimentalAcrylicMaterial).
-fn tintOpacity(value) = AttrNumber { attrNumberProperty: 1005, attrNumberValue: value }
+fn tintOpacity(value) = AttrNumber { attrNumberProperty: 1006, attrNumberValue: value }
 // tintTransitionDuration(value: string) -> Attr<M>: sets TintTransitionDuration
 // (AcrylicBrush).
-fn tintTransitionDuration(value) = AttrText { attrTextProperty: 1006, attrTextValue: value }
+fn tintTransitionDuration(value) = AttrText { attrTextProperty: 1007, attrTextValue: value }
 // title(value: string) -> Attr<M>: sets Title (ContentDialog, InfoBar, Pivot, TitleBar,
 // Window, WindowDrawnDecorations).
-fn title(value) = AttrText { attrTextProperty: 1007, attrTextValue: value }
+fn title(value) = AttrText { attrTextProperty: 1008, attrTextValue: value }
 // titleBarIsDragRegion(value: bool) -> Attr<M>: sets TitleBar.IsDragRegion (TitleBar).
-fn titleBarIsDragRegion(value) = AttrBool { attrBoolProperty: 1008, attrBoolValue: value }
+fn titleBarIsDragRegion(value) = AttrBool { attrBoolProperty: 1009, attrBoolValue: value }
 // to(value: string) -> Attr<M>: sets To (ColorAnimation, DoubleAnimation, PointAnimation).
-fn to(value) = AttrText { attrTextProperty: 1011, attrTextValue: value }
+fn to(value) = AttrText { attrTextProperty: 1012, attrTextValue: value }
 // toNumber(value: float) -> Attr<M>: sets To (ColorAnimation, DoubleAnimation,
 // PointAnimation).
-fn toNumber(value) = AttrNumber { attrNumberProperty: 1011, attrNumberValue: value }
+fn toNumber(value) = AttrNumber { attrNumberProperty: 1012, attrNumberValue: value }
 // toggleType(value: MenuItemToggleType) -> Attr<M>: sets ToggleType (MenuItem,
 // NativeMenuItem).
-fn toggleType(value) = AttrText { attrTextProperty: 1012, attrTextValue: menuItemToggleTypeName(value: value) }
+fn toggleType(value) = AttrText { attrTextProperty: 1013, attrTextValue: menuItemToggleTypeName(value: value) }
 // toolTipOf(value: string) -> Attr<M>: sets ToolTip (NativeMenuItem).
-fn toolTipOf(value) = AttrText { attrTextProperty: 1013, attrTextValue: value }
+fn toolTipOf(value) = AttrText { attrTextProperty: 1014, attrTextValue: value }
 // toolTipBetweenShowDelay(value: int) -> Attr<M>: sets ToolTip.BetweenShowDelay (ToolTip).
-fn toolTipBetweenShowDelay(value) = AttrInteger { attrIntegerProperty: 1014, attrIntegerValue: value }
+fn toolTipBetweenShowDelay(value) = AttrInteger { attrIntegerProperty: 1015, attrIntegerValue: value }
 // toolTipCustomPopupPlacementCallback(value: string) -> Attr<M>: sets
 // ToolTip.CustomPopupPlacementCallback (ToolTip).
-fn toolTipCustomPopupPlacementCallback(value) = AttrText { attrTextProperty: 1015, attrTextValue: value }
+fn toolTipCustomPopupPlacementCallback(value) = AttrText { attrTextProperty: 1016, attrTextValue: value }
 // toolTipHorizontalOffset(value: float) -> Attr<M>: sets ToolTip.HorizontalOffset (ToolTip).
-fn toolTipHorizontalOffset(value) = AttrNumber { attrNumberProperty: 1016, attrNumberValue: value }
+fn toolTipHorizontalOffset(value) = AttrNumber { attrNumberProperty: 1017, attrNumberValue: value }
 // toolTipIsOpen(value: bool) -> Attr<M>: sets ToolTip.IsOpen (ToolTip).
-fn toolTipIsOpen(value) = AttrBool { attrBoolProperty: 1017, attrBoolValue: value }
+fn toolTipIsOpen(value) = AttrBool { attrBoolProperty: 1018, attrBoolValue: value }
 // toolTipKeyboardAcceleratorPlacementMode(value: KeyboardAcceleratorPlacementMode) -> Attr<M>:
 // sets ToolTip.KeyboardAcceleratorPlacementMode (ToolTip).
-fn toolTipKeyboardAcceleratorPlacementMode(value) = AttrText { attrTextProperty: 1018, attrTextValue: keyboardAcceleratorPlacementModeName(value: value) }
+fn toolTipKeyboardAcceleratorPlacementMode(value) = AttrText { attrTextProperty: 1019, attrTextValue: keyboardAcceleratorPlacementModeName(value: value) }
 // toolTipPlacement(value: PlacementMode) -> Attr<M>: sets ToolTip.Placement (ToolTip).
-fn toolTipPlacement(value) = AttrText { attrTextProperty: 1019, attrTextValue: placementModeName(value: value) }
+fn toolTipPlacement(value) = AttrText { attrTextProperty: 1020, attrTextValue: placementModeName(value: value) }
 // toolTipServiceEnabled(value: bool) -> Attr<M>: sets ToolTip.ServiceEnabled (ToolTip).
-fn toolTipServiceEnabled(value) = AttrBool { attrBoolProperty: 1020, attrBoolValue: value }
+fn toolTipServiceEnabled(value) = AttrBool { attrBoolProperty: 1021, attrBoolValue: value }
 // toolTipShouldUseOverlayLayer(value: bool) -> Attr<M>: sets ToolTip.ShouldUseOverlayLayer
 // (ToolTip).
-fn toolTipShouldUseOverlayLayer(value) = AttrBool { attrBoolProperty: 1021, attrBoolValue: value }
+fn toolTipShouldUseOverlayLayer(value) = AttrBool { attrBoolProperty: 1022, attrBoolValue: value }
 // toolTipShowDelay(value: int) -> Attr<M>: sets ToolTip.ShowDelay (ToolTip).
-fn toolTipShowDelay(value) = AttrInteger { attrIntegerProperty: 1022, attrIntegerValue: value }
+fn toolTipShowDelay(value) = AttrInteger { attrIntegerProperty: 1023, attrIntegerValue: value }
 // toolTipShowOnDisabled(value: bool) -> Attr<M>: sets ToolTip.ShowOnDisabled (ToolTip).
-fn toolTipShowOnDisabled(value) = AttrBool { attrBoolProperty: 1023, attrBoolValue: value }
+fn toolTipShowOnDisabled(value) = AttrBool { attrBoolProperty: 1024, attrBoolValue: value }
 // toolTipTip(value: string) -> Attr<M>: sets ToolTip.Tip (ToolTip).
-fn toolTipTip(value) = AttrText { attrTextProperty: 1024, attrTextValue: value }
+fn toolTipTip(value) = AttrText { attrTextProperty: 1025, attrTextValue: value }
 // toolTipVerticalOffset(value: float) -> Attr<M>: sets ToolTip.VerticalOffset (ToolTip).
-fn toolTipVerticalOffset(value) = AttrNumber { attrNumberProperty: 1026, attrNumberValue: value }
+fn toolTipVerticalOffset(value) = AttrNumber { attrNumberProperty: 1027, attrNumberValue: value }
 // toolTipText(value: string) -> Attr<M>: sets ToolTipText (TrayIcon).
-fn toolTipText(value) = AttrText { attrTextProperty: 1027, attrTextValue: value }
+fn toolTipText(value) = AttrText { attrTextProperty: 1028, attrTextValue: value }
 // topCommandBar(value: string) -> Attr<M>: sets TopCommandBar (ContentPage).
-fn topCommandBar(value) = AttrText { attrTextProperty: 1028, attrTextValue: value }
+fn topCommandBar(value) = AttrText { attrTextProperty: 1029, attrTextValue: value }
+// topLevelAutoInputPanePadding(value: bool) -> Attr<M>: sets TopLevel.AutoInputPanePadding
+// (TopLevel).
+fn topLevelAutoInputPanePadding(value) = AttrBool { attrBoolProperty: 1031, attrBoolValue: value }
 // topLevelAutoSafeAreaPadding(value: bool) -> Attr<M>: sets TopLevel.AutoSafeAreaPadding
 // (TopLevel).
-fn topLevelAutoSafeAreaPadding(value) = AttrBool { attrBoolProperty: 1030, attrBoolValue: value }
+fn topLevelAutoSafeAreaPadding(value) = AttrBool { attrBoolProperty: 1032, attrBoolValue: value }
 // topPadding(value: float) -> Attr<M>: sets TopPadding (NavigationViewTemplateSettings).
-fn topPadding(value) = AttrNumber { attrNumberProperty: 1032, attrNumberValue: value }
+fn topPadding(value) = AttrNumber { attrNumberProperty: 1034, attrNumberValue: value }
 // topPaneVisibility(value: bool) -> Attr<M>: sets TopPaneVisibility
 // (NavigationViewTemplateSettings).
-fn topPaneVisibility(value) = AttrBool { attrBoolProperty: 1033, attrBoolValue: value }
+fn topPaneVisibility(value) = AttrBool { attrBoolProperty: 1035, attrBoolValue: value }
 // topmost(value: bool) -> Attr<M>: sets Topmost (Popup, WindowBase).
-fn topmost(value) = AttrBool { attrBoolProperty: 1034, attrBoolValue: value }
+fn topmost(value) = AttrBool { attrBoolProperty: 1036, attrBoolValue: value }
 // transform(value: string) -> Attr<M>: sets Transform (Brush, DrawingGroup, Geometry,
 // OverlayPopupHost, PopupRoot).
-fn transform(value) = AttrText { attrTextProperty: 1035, attrTextValue: value }
+fn transform(value) = AttrText { attrTextProperty: 1037, attrTextValue: value }
 // transformOrigin(value: string) -> Attr<M>: sets TransformOrigin (Brush).
-fn transformOrigin(value) = AttrText { attrTextProperty: 1036, attrTextValue: value }
+fn transformOrigin(value) = AttrText { attrTextProperty: 1038, attrTextValue: value }
 // transitions(value: string) -> Attr<M>: sets Transitions (Animatable).
-fn transitions(value) = AttrText { attrTextProperty: 1037, attrTextValue: value }
+fn transitions(value) = AttrText { attrTextProperty: 1039, attrTextValue: value }
 // transparencyBackgroundFallback(value: string) -> Attr<M>: sets
 // TransparencyBackgroundFallback (TopLevel).
-fn transparencyBackgroundFallback(value) = AttrText { attrTextProperty: 1039, attrTextValue: value }
+fn transparencyBackgroundFallback(value) = AttrText { attrTextProperty: 1041, attrTextValue: value }
 // transparencyLevelHint(value: string) -> Attr<M>: sets TransparencyLevelHint (TopLevel).
-fn transparencyLevelHint(value) = AttrText { attrTextProperty: 1040, attrTextValue: value }
+fn transparencyLevelHint(value) = AttrText { attrTextProperty: 1042, attrTextValue: value }
 // typographyAnnotationAlternates(value: int) -> Attr<M>: sets Typography.AnnotationAlternates
 // (Typography).
-fn typographyAnnotationAlternates(value) = AttrInteger { attrIntegerProperty: 1042, attrIntegerValue: value }
+fn typographyAnnotationAlternates(value) = AttrInteger { attrIntegerProperty: 1044, attrIntegerValue: value }
 // typographyCapitalSpacing(value: bool) -> Attr<M>: sets Typography.CapitalSpacing
 // (Typography).
-fn typographyCapitalSpacing(value) = AttrBool { attrBoolProperty: 1043, attrBoolValue: value }
+fn typographyCapitalSpacing(value) = AttrBool { attrBoolProperty: 1045, attrBoolValue: value }
 // typographyCapitals(value: FontCapitals) -> Attr<M>: sets Typography.Capitals (Typography).
-fn typographyCapitals(value) = AttrText { attrTextProperty: 1044, attrTextValue: fontCapitalsName(value: value) }
+fn typographyCapitals(value) = AttrText { attrTextProperty: 1046, attrTextValue: fontCapitalsName(value: value) }
 // typographyCaseSensitiveForms(value: bool) -> Attr<M>: sets Typography.CaseSensitiveForms
 // (Typography).
-fn typographyCaseSensitiveForms(value) = AttrBool { attrBoolProperty: 1045, attrBoolValue: value }
+fn typographyCaseSensitiveForms(value) = AttrBool { attrBoolProperty: 1047, attrBoolValue: value }
 // typographyContextualAlternates(value: bool) -> Attr<M>: sets Typography.ContextualAlternates
 // (Typography).
-fn typographyContextualAlternates(value) = AttrBool { attrBoolProperty: 1046, attrBoolValue: value }
+fn typographyContextualAlternates(value) = AttrBool { attrBoolProperty: 1048, attrBoolValue: value }
 // typographyContextualLigatures(value: bool) -> Attr<M>: sets Typography.ContextualLigatures
 // (Typography).
-fn typographyContextualLigatures(value) = AttrBool { attrBoolProperty: 1047, attrBoolValue: value }
+fn typographyContextualLigatures(value) = AttrBool { attrBoolProperty: 1049, attrBoolValue: value }
 // typographyContextualSwashes(value: int) -> Attr<M>: sets Typography.ContextualSwashes
 // (Typography).
-fn typographyContextualSwashes(value) = AttrInteger { attrIntegerProperty: 1048, attrIntegerValue: value }
+fn typographyContextualSwashes(value) = AttrInteger { attrIntegerProperty: 1050, attrIntegerValue: value }
 // typographyDiscretionaryLigatures(value: bool) -> Attr<M>: sets
 // Typography.DiscretionaryLigatures (Typography).
-fn typographyDiscretionaryLigatures(value) = AttrBool { attrBoolProperty: 1049, attrBoolValue: value }
+fn typographyDiscretionaryLigatures(value) = AttrBool { attrBoolProperty: 1051, attrBoolValue: value }
 // typographyEastAsianExpertForms(value: bool) -> Attr<M>: sets Typography.EastAsianExpertForms
 // (Typography).
-fn typographyEastAsianExpertForms(value) = AttrBool { attrBoolProperty: 1050, attrBoolValue: value }
+fn typographyEastAsianExpertForms(value) = AttrBool { attrBoolProperty: 1052, attrBoolValue: value }
 // typographyEastAsianLanguage(value: FontEastAsianLanguage) -> Attr<M>: sets
 // Typography.EastAsianLanguage (Typography).
-fn typographyEastAsianLanguage(value) = AttrText { attrTextProperty: 1051, attrTextValue: fontEastAsianLanguageName(value: value) }
+fn typographyEastAsianLanguage(value) = AttrText { attrTextProperty: 1053, attrTextValue: fontEastAsianLanguageName(value: value) }
 // typographyEastAsianWidths(value: FontEastAsianWidths) -> Attr<M>: sets
 // Typography.EastAsianWidths (Typography).
-fn typographyEastAsianWidths(value) = AttrText { attrTextProperty: 1052, attrTextValue: fontEastAsianWidthsName(value: value) }
+fn typographyEastAsianWidths(value) = AttrText { attrTextProperty: 1054, attrTextValue: fontEastAsianWidthsName(value: value) }
 // typographyFraction(value: FontFraction) -> Attr<M>: sets Typography.Fraction (Typography).
-fn typographyFraction(value) = AttrText { attrTextProperty: 1053, attrTextValue: fontFractionName(value: value) }
+fn typographyFraction(value) = AttrText { attrTextProperty: 1055, attrTextValue: fontFractionName(value: value) }
 // typographyHistoricalForms(value: bool) -> Attr<M>: sets Typography.HistoricalForms
 // (Typography).
-fn typographyHistoricalForms(value) = AttrBool { attrBoolProperty: 1054, attrBoolValue: value }
+fn typographyHistoricalForms(value) = AttrBool { attrBoolProperty: 1056, attrBoolValue: value }
 // typographyHistoricalLigatures(value: bool) -> Attr<M>: sets Typography.HistoricalLigatures
 // (Typography).
-fn typographyHistoricalLigatures(value) = AttrBool { attrBoolProperty: 1055, attrBoolValue: value }
+fn typographyHistoricalLigatures(value) = AttrBool { attrBoolProperty: 1057, attrBoolValue: value }
 // typographyKerning(value: bool) -> Attr<M>: sets Typography.Kerning (Typography).
-fn typographyKerning(value) = AttrBool { attrBoolProperty: 1056, attrBoolValue: value }
+fn typographyKerning(value) = AttrBool { attrBoolProperty: 1058, attrBoolValue: value }
 // typographyMathematicalGreek(value: bool) -> Attr<M>: sets Typography.MathematicalGreek
 // (Typography).
-fn typographyMathematicalGreek(value) = AttrBool { attrBoolProperty: 1057, attrBoolValue: value }
+fn typographyMathematicalGreek(value) = AttrBool { attrBoolProperty: 1059, attrBoolValue: value }
 // typographyNumeralAlignment(value: FontNumeralAlignment) -> Attr<M>: sets
 // Typography.NumeralAlignment (Typography).
-fn typographyNumeralAlignment(value) = AttrText { attrTextProperty: 1058, attrTextValue: fontNumeralAlignmentName(value: value) }
+fn typographyNumeralAlignment(value) = AttrText { attrTextProperty: 1060, attrTextValue: fontNumeralAlignmentName(value: value) }
 // typographyNumeralStyle(value: FontNumeralStyle) -> Attr<M>: sets Typography.NumeralStyle
 // (Typography).
-fn typographyNumeralStyle(value) = AttrText { attrTextProperty: 1059, attrTextValue: fontNumeralStyleName(value: value) }
+fn typographyNumeralStyle(value) = AttrText { attrTextProperty: 1061, attrTextValue: fontNumeralStyleName(value: value) }
 // typographySlashedZero(value: bool) -> Attr<M>: sets Typography.SlashedZero (Typography).
-fn typographySlashedZero(value) = AttrBool { attrBoolProperty: 1060, attrBoolValue: value }
+fn typographySlashedZero(value) = AttrBool { attrBoolProperty: 1062, attrBoolValue: value }
 // typographyStandardLigatures(value: bool) -> Attr<M>: sets Typography.StandardLigatures
 // (Typography).
-fn typographyStandardLigatures(value) = AttrBool { attrBoolProperty: 1061, attrBoolValue: value }
+fn typographyStandardLigatures(value) = AttrBool { attrBoolProperty: 1063, attrBoolValue: value }
 // typographyStandardSwashes(value: int) -> Attr<M>: sets Typography.StandardSwashes
 // (Typography).
-fn typographyStandardSwashes(value) = AttrInteger { attrIntegerProperty: 1062, attrIntegerValue: value }
+fn typographyStandardSwashes(value) = AttrInteger { attrIntegerProperty: 1064, attrIntegerValue: value }
 // typographyStylisticAlternates(value: int) -> Attr<M>: sets Typography.StylisticAlternates
 // (Typography).
-fn typographyStylisticAlternates(value) = AttrInteger { attrIntegerProperty: 1063, attrIntegerValue: value }
+fn typographyStylisticAlternates(value) = AttrInteger { attrIntegerProperty: 1065, attrIntegerValue: value }
 // typographyStylisticSet1(value: bool) -> Attr<M>: sets Typography.StylisticSet1 (Typography).
-fn typographyStylisticSet1(value) = AttrBool { attrBoolProperty: 1064, attrBoolValue: value }
+fn typographyStylisticSet1(value) = AttrBool { attrBoolProperty: 1066, attrBoolValue: value }
 // typographyStylisticSet10(value: bool) -> Attr<M>: sets Typography.StylisticSet10
 // (Typography).
-fn typographyStylisticSet10(value) = AttrBool { attrBoolProperty: 1065, attrBoolValue: value }
+fn typographyStylisticSet10(value) = AttrBool { attrBoolProperty: 1067, attrBoolValue: value }
 // typographyStylisticSet11(value: bool) -> Attr<M>: sets Typography.StylisticSet11
 // (Typography).
-fn typographyStylisticSet11(value) = AttrBool { attrBoolProperty: 1066, attrBoolValue: value }
+fn typographyStylisticSet11(value) = AttrBool { attrBoolProperty: 1068, attrBoolValue: value }
 // typographyStylisticSet12(value: bool) -> Attr<M>: sets Typography.StylisticSet12
 // (Typography).
-fn typographyStylisticSet12(value) = AttrBool { attrBoolProperty: 1067, attrBoolValue: value }
+fn typographyStylisticSet12(value) = AttrBool { attrBoolProperty: 1069, attrBoolValue: value }
 // typographyStylisticSet13(value: bool) -> Attr<M>: sets Typography.StylisticSet13
 // (Typography).
-fn typographyStylisticSet13(value) = AttrBool { attrBoolProperty: 1068, attrBoolValue: value }
+fn typographyStylisticSet13(value) = AttrBool { attrBoolProperty: 1070, attrBoolValue: value }
 // typographyStylisticSet14(value: bool) -> Attr<M>: sets Typography.StylisticSet14
 // (Typography).
-fn typographyStylisticSet14(value) = AttrBool { attrBoolProperty: 1069, attrBoolValue: value }
+fn typographyStylisticSet14(value) = AttrBool { attrBoolProperty: 1071, attrBoolValue: value }
 // typographyStylisticSet15(value: bool) -> Attr<M>: sets Typography.StylisticSet15
 // (Typography).
-fn typographyStylisticSet15(value) = AttrBool { attrBoolProperty: 1070, attrBoolValue: value }
+fn typographyStylisticSet15(value) = AttrBool { attrBoolProperty: 1072, attrBoolValue: value }
 // typographyStylisticSet16(value: bool) -> Attr<M>: sets Typography.StylisticSet16
 // (Typography).
-fn typographyStylisticSet16(value) = AttrBool { attrBoolProperty: 1071, attrBoolValue: value }
+fn typographyStylisticSet16(value) = AttrBool { attrBoolProperty: 1073, attrBoolValue: value }
 // typographyStylisticSet17(value: bool) -> Attr<M>: sets Typography.StylisticSet17
 // (Typography).
-fn typographyStylisticSet17(value) = AttrBool { attrBoolProperty: 1072, attrBoolValue: value }
+fn typographyStylisticSet17(value) = AttrBool { attrBoolProperty: 1074, attrBoolValue: value }
 // typographyStylisticSet18(value: bool) -> Attr<M>: sets Typography.StylisticSet18
 // (Typography).
-fn typographyStylisticSet18(value) = AttrBool { attrBoolProperty: 1073, attrBoolValue: value }
+fn typographyStylisticSet18(value) = AttrBool { attrBoolProperty: 1075, attrBoolValue: value }
 // typographyStylisticSet19(value: bool) -> Attr<M>: sets Typography.StylisticSet19
 // (Typography).
-fn typographyStylisticSet19(value) = AttrBool { attrBoolProperty: 1074, attrBoolValue: value }
+fn typographyStylisticSet19(value) = AttrBool { attrBoolProperty: 1076, attrBoolValue: value }
 // typographyStylisticSet2(value: bool) -> Attr<M>: sets Typography.StylisticSet2 (Typography).
-fn typographyStylisticSet2(value) = AttrBool { attrBoolProperty: 1075, attrBoolValue: value }
+fn typographyStylisticSet2(value) = AttrBool { attrBoolProperty: 1077, attrBoolValue: value }
 // typographyStylisticSet20(value: bool) -> Attr<M>: sets Typography.StylisticSet20
 // (Typography).
-fn typographyStylisticSet20(value) = AttrBool { attrBoolProperty: 1076, attrBoolValue: value }
+fn typographyStylisticSet20(value) = AttrBool { attrBoolProperty: 1078, attrBoolValue: value }
 // typographyStylisticSet3(value: bool) -> Attr<M>: sets Typography.StylisticSet3 (Typography).
-fn typographyStylisticSet3(value) = AttrBool { attrBoolProperty: 1077, attrBoolValue: value }
+fn typographyStylisticSet3(value) = AttrBool { attrBoolProperty: 1079, attrBoolValue: value }
 // typographyStylisticSet4(value: bool) -> Attr<M>: sets Typography.StylisticSet4 (Typography).
-fn typographyStylisticSet4(value) = AttrBool { attrBoolProperty: 1078, attrBoolValue: value }
+fn typographyStylisticSet4(value) = AttrBool { attrBoolProperty: 1080, attrBoolValue: value }
 // typographyStylisticSet5(value: bool) -> Attr<M>: sets Typography.StylisticSet5 (Typography).
-fn typographyStylisticSet5(value) = AttrBool { attrBoolProperty: 1079, attrBoolValue: value }
+fn typographyStylisticSet5(value) = AttrBool { attrBoolProperty: 1081, attrBoolValue: value }
 // typographyStylisticSet6(value: bool) -> Attr<M>: sets Typography.StylisticSet6 (Typography).
-fn typographyStylisticSet6(value) = AttrBool { attrBoolProperty: 1080, attrBoolValue: value }
+fn typographyStylisticSet6(value) = AttrBool { attrBoolProperty: 1082, attrBoolValue: value }
 // typographyStylisticSet7(value: bool) -> Attr<M>: sets Typography.StylisticSet7 (Typography).
-fn typographyStylisticSet7(value) = AttrBool { attrBoolProperty: 1081, attrBoolValue: value }
+fn typographyStylisticSet7(value) = AttrBool { attrBoolProperty: 1083, attrBoolValue: value }
 // typographyStylisticSet8(value: bool) -> Attr<M>: sets Typography.StylisticSet8 (Typography).
-fn typographyStylisticSet8(value) = AttrBool { attrBoolProperty: 1082, attrBoolValue: value }
+fn typographyStylisticSet8(value) = AttrBool { attrBoolProperty: 1084, attrBoolValue: value }
 // typographyStylisticSet9(value: bool) -> Attr<M>: sets Typography.StylisticSet9 (Typography).
-fn typographyStylisticSet9(value) = AttrBool { attrBoolProperty: 1083, attrBoolValue: value }
+fn typographyStylisticSet9(value) = AttrBool { attrBoolProperty: 1085, attrBoolValue: value }
 // typographyVariants(value: FontVariants) -> Attr<M>: sets Typography.Variants (Typography).
-fn typographyVariants(value) = AttrText { attrTextProperty: 1084, attrTextValue: fontVariantsName(value: value) }
+fn typographyVariants(value) = AttrText { attrTextProperty: 1086, attrTextValue: fontVariantsName(value: value) }
 // underlineStyle(value: UnderlineStyle) -> Attr<M>: sets UnderlineStyle (Hyperlink).
-fn underlineStyle(value) = AttrText { attrTextProperty: 1086, attrTextValue: underlineStyleName(value: value) }
+fn underlineStyle(value) = AttrText { attrTextProperty: 1088, attrTextValue: underlineStyleName(value: value) }
 // undoLimit(value: int) -> Attr<M>: sets UndoLimit (RichEditBox, TextBox).
-fn undoLimit(value) = AttrInteger { attrIntegerProperty: 1087, attrIntegerValue: value }
+fn undoLimit(value) = AttrInteger { attrIntegerProperty: 1089, attrIntegerValue: value }
 // unsetGlyph(value: string) -> Attr<M>: sets UnsetGlyph (RatingItemFontInfo).
-fn unsetGlyph(value) = AttrText { attrTextProperty: 1088, attrTextValue: value }
+fn unsetGlyph(value) = AttrText { attrTextProperty: 1090, attrTextValue: value }
 // unsetImage(value: string) -> Attr<M>: sets UnsetImage (RatingItemImageInfo).
-fn unsetImage(value) = AttrText { attrTextProperty: 1089, attrTextValue: value }
+fn unsetImage(value) = AttrText { attrTextProperty: 1091, attrTextValue: value }
 // updateTextOnSelect(value: bool) -> Attr<M>: sets UpdateTextOnSelect (AutoSuggestBox).
-fn updateTextOnSelect(value) = AttrBool { attrBoolProperty: 1090, attrBoolValue: value }
+fn updateTextOnSelect(value) = AttrBool { attrBoolProperty: 1092, attrBoolValue: value }
 // useFloatingPlaceholder(value: bool) -> Attr<M>: sets UseFloatingPlaceholder
 // (CalendarDatePicker, TextBox).
-fn useFloatingPlaceholder(value) = AttrBool { attrBoolProperty: 1091, attrBoolValue: value }
+fn useFloatingPlaceholder(value) = AttrBool { attrBoolProperty: 1093, attrBoolValue: value }
 // useLayoutRounding(value: bool) -> Attr<M>: sets UseLayoutRounding (Layoutable).
-fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1092, attrBoolValue: value }
+fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1094, attrBoolValue: value }
 // useLightDismissOverlayMode(value: bool) -> Attr<M>: sets UseLightDismissOverlayMode
 // (SplitView).
-fn useLightDismissOverlayMode(value) = AttrBool { attrBoolProperty: 1093, attrBoolValue: value }
+fn useLightDismissOverlayMode(value) = AttrBool { attrBoolProperty: 1095, attrBoolValue: value }
 // useRenderTransform(value: bool) -> Attr<M>: sets UseRenderTransform
 // (LayoutTransformControl).
-fn useRenderTransform(value) = AttrBool { attrBoolProperty: 1094, attrBoolValue: value }
+fn useRenderTransform(value) = AttrBool { attrBoolProperty: 1096, attrBoolValue: value }
 // useSeconds(value: bool) -> Attr<M>: sets UseSeconds (TimePicker, TimePickerPresenter).
-fn useSeconds(value) = AttrBool { attrBoolProperty: 1095, attrBoolValue: value }
+fn useSeconds(value) = AttrBool { attrBoolProperty: 1097, attrBoolValue: value }
 // useWinUiMeasureRounding(value: bool) -> Attr<M>: sets UseWinUiMeasureRounding (Layoutable).
-fn useWinUiMeasureRounding(value) = AttrBool { attrBoolProperty: 1096, attrBoolValue: value }
+fn useWinUiMeasureRounding(value) = AttrBool { attrBoolProperty: 1098, attrBoolValue: value }
 // validSpinDirection(value: string) -> Attr<M>: sets ValidSpinDirection (Spinner).
-fn validSpinDirection(value) = AttrText { attrTextProperty: 1097, attrTextValue: value }
+fn validSpinDirection(value) = AttrText { attrTextProperty: 1099, attrTextValue: value }
 // validationMode(value: NumberBoxValidationMode) -> Attr<M>: sets ValidationMode (NumberBox).
-fn validationMode(value) = AttrText { attrTextProperty: 1098, attrTextValue: numberBoxValidationModeName(value: value) }
+fn validationMode(value) = AttrText { attrTextProperty: 1100, attrTextValue: numberBoxValidationModeName(value: value) }
 // value(value: string) -> Attr<M>: sets Value (AnimatorKeyFrame, BindingEvaluator,
 // ColorKeyFrame, DoubleKeyFrame, InfoBadge, NumberBox, NumericUpDown, ObjectKeyFrame,
 // PointKeyFrame, ProgressRing, RangeBase, RatingControl, TableViewBindingProbe, Track).
-fn value(value) = AttrText { attrTextProperty: 1099, attrTextValue: value }
+fn value(value) = AttrText { attrTextProperty: 1101, attrTextValue: value }
 // valueNumber(value: float) -> Attr<M>: sets Value (AnimatorKeyFrame, BindingEvaluator,
 // ColorKeyFrame, DoubleKeyFrame, InfoBadge, NumberBox, NumericUpDown, ObjectKeyFrame,
 // PointKeyFrame, ProgressRing, RangeBase, RatingControl, TableViewBindingProbe, Track).
-fn valueNumber(value) = AttrNumber { attrNumberProperty: 1099, attrNumberValue: value }
+fn valueNumber(value) = AttrNumber { attrNumberProperty: 1101, attrNumberValue: value }
 // valueMemberBinding(value: string) -> Attr<M>: sets ValueMemberBinding (AutoCompleteBox).
-fn valueMemberBinding(value) = AttrText { attrTextProperty: 1100, attrTextValue: value }
+fn valueMemberBinding(value) = AttrText { attrTextProperty: 1102, attrTextValue: value }
 // variableSizedWrapGridColumnSpan(value: int) -> Attr<M>: sets
 // VariableSizedWrapGrid.ColumnSpan (VariableSizedWrapGrid).
-fn variableSizedWrapGridColumnSpan(value) = AttrInteger { attrIntegerProperty: 1101, attrIntegerValue: value }
+fn variableSizedWrapGridColumnSpan(value) = AttrInteger { attrIntegerProperty: 1103, attrIntegerValue: value }
 // variableSizedWrapGridRowSpan(value: int) -> Attr<M>: sets VariableSizedWrapGrid.RowSpan
 // (VariableSizedWrapGrid).
-fn variableSizedWrapGridRowSpan(value) = AttrInteger { attrIntegerProperty: 1102, attrIntegerValue: value }
+fn variableSizedWrapGridRowSpan(value) = AttrInteger { attrIntegerProperty: 1104, attrIntegerValue: value }
 // verticalAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalAlignment (Layoutable).
-fn verticalAlignment(value) = AttrText { attrTextProperty: 1103, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalAlignment(value) = AttrText { attrTextProperty: 1105, attrTextValue: verticalAlignmentName(value: value) }
 // verticalAnchorRatio(value: float) -> Attr<M>: sets VerticalAnchorRatio (ScrollPresenter,
 // ScrollView).
-fn verticalAnchorRatio(value) = AttrNumber { attrNumberProperty: 1104, attrNumberValue: value }
+fn verticalAnchorRatio(value) = AttrNumber { attrNumberProperty: 1106, attrNumberValue: value }
 // verticalChildrenAlignment(value: VerticalAlignment) -> Attr<M>: sets
 // VerticalChildrenAlignment (VariableSizedWrapGrid).
-fn verticalChildrenAlignment(value) = AttrText { attrTextProperty: 1105, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalChildrenAlignment(value) = AttrText { attrTextProperty: 1107, attrTextValue: verticalAlignmentName(value: value) }
 // verticalContentAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalContentAlignment
 // (CalendarDatePicker, ComboBox, ContentControl, ContentPage, ContentPresenter, DatePicker,
 // DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
-fn verticalContentAlignment(value) = AttrText { attrTextProperty: 1106, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalContentAlignment(value) = AttrText { attrTextProperty: 1108, attrTextValue: verticalAlignmentName(value: value) }
 // verticalOffset(value: float) -> Attr<M>: sets VerticalOffset (ContextMenu, Popup,
 // PopupFlyoutBase).
-fn verticalOffset(value) = AttrNumber { attrNumberProperty: 1107, attrNumberValue: value }
+fn verticalOffset(value) = AttrNumber { attrNumberProperty: 1109, attrNumberValue: value }
 // verticalOrientationPadding(value: string) -> Attr<M>: sets VerticalOrientationPadding
 // (InfoBarPanel).
-fn verticalOrientationPadding(value) = AttrText { attrTextProperty: 1108, attrTextValue: value }
+fn verticalOrientationPadding(value) = AttrText { attrTextProperty: 1110, attrTextValue: value }
 // verticalScrollBarVisibility(value: ScrollingScrollBarVisibility) -> Attr<M>: sets
 // VerticalScrollBarVisibility (ScrollView).
-fn verticalScrollBarVisibility(value) = AttrText { attrTextProperty: 1109, attrTextValue: scrollingScrollBarVisibilityName(value: value) }
+fn verticalScrollBarVisibility(value) = AttrText { attrTextProperty: 1111, attrTextValue: scrollingScrollBarVisibilityName(value: value) }
 // verticalScrollChainMode(value: ScrollingChainMode) -> Attr<M>: sets VerticalScrollChainMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollChainMode(value) = AttrText { attrTextProperty: 1110, attrTextValue: scrollingChainModeName(value: value) }
+fn verticalScrollChainMode(value) = AttrText { attrTextProperty: 1112, attrTextValue: scrollingChainModeName(value: value) }
 // verticalScrollMode(value: ScrollingScrollMode) -> Attr<M>: sets VerticalScrollMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollMode(value) = AttrText { attrTextProperty: 1111, attrTextValue: scrollingScrollModeName(value: value) }
+fn verticalScrollMode(value) = AttrText { attrTextProperty: 1113, attrTextValue: scrollingScrollModeName(value: value) }
 // verticalScrollRailMode(value: ScrollingRailMode) -> Attr<M>: sets VerticalScrollRailMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollRailMode(value) = AttrText { attrTextProperty: 1112, attrTextValue: scrollingRailModeName(value: value) }
+fn verticalScrollRailMode(value) = AttrText { attrTextProperty: 1114, attrTextValue: scrollingRailModeName(value: value) }
 // verticalSpacing(value: float) -> Attr<M>: sets VerticalSpacing (DockPanel).
-fn verticalSpacing(value) = AttrNumber { attrNumberProperty: 1113, attrNumberValue: value }
+fn verticalSpacing(value) = AttrNumber { attrNumberProperty: 1115, attrNumberValue: value }
 // viewboxOf(value: string) -> Attr<M>: sets Viewbox (DrawingImage).
-fn viewboxOf(value) = AttrText { attrTextProperty: 1114, attrTextValue: value }
+fn viewboxOf(value) = AttrText { attrTextProperty: 1116, attrTextValue: value }
 // viewport(value: string) -> Attr<M>: sets Viewport (ScrollContentPresenter,
 // ScrollGestureRecognizer, ScrollViewer).
-fn viewport(value) = AttrText { attrTextProperty: 1115, attrTextValue: value }
+fn viewport(value) = AttrText { attrTextProperty: 1117, attrTextValue: value }
 // viewportFraction(value: float) -> Attr<M>: sets ViewportFraction (Carousel).
-fn viewportFraction(value) = AttrNumber { attrNumberProperty: 1116, attrNumberValue: value }
+fn viewportFraction(value) = AttrNumber { attrNumberProperty: 1118, attrNumberValue: value }
 // viewportSize(value: float) -> Attr<M>: sets ViewportSize (ScrollBar, Track).
-fn viewportSize(value) = AttrNumber { attrNumberProperty: 1117, attrNumberValue: value }
+fn viewportSize(value) = AttrNumber { attrNumberProperty: 1119, attrNumberValue: value }
 // visibility(value: ScrollBarVisibility) -> Attr<M>: sets Visibility (ScrollBar).
-fn visibility(value) = AttrText { attrTextProperty: 1118, attrTextValue: scrollBarVisibilityName(value: value) }
+fn visibility(value) = AttrText { attrTextProperty: 1120, attrTextValue: scrollBarVisibilityName(value: value) }
 // visualFlowDirection(value: FlowDirection) -> Attr<M>: sets Visual.FlowDirection (Visual).
-fn visualFlowDirection(value) = AttrText { attrTextProperty: 1120, attrTextValue: flowDirectionName(value: value) }
+fn visualFlowDirection(value) = AttrText { attrTextProperty: 1122, attrTextValue: flowDirectionName(value: value) }
 // visualStateManagerVisualStateGroups(value: string) -> Attr<M>: sets
 // VisualStateManager.VisualStateGroups (VisualStateManager).
-fn visualStateManagerVisualStateGroups(value) = AttrText { attrTextProperty: 1123, attrTextValue: value }
+fn visualStateManagerVisualStateGroups(value) = AttrText { attrTextProperty: 1125, attrTextValue: value }
 // waylandPropertiesAppId(value: string) -> Attr<M>: sets WaylandProperties.AppId
 // (WaylandProperties).
-fn waylandPropertiesAppId(value) = AttrText { attrTextProperty: 1125, attrTextValue: value }
+fn waylandPropertiesAppId(value) = AttrText { attrTextProperty: 1127, attrTextValue: value }
 // weekNumberRule(value: CalendarWeekRule) -> Attr<M>: sets WeekNumberRule (Calendar,
 // CalendarDatePicker).
-fn weekNumberRule(value) = AttrText { attrTextProperty: 1126, attrTextValue: calendarWeekRuleName(value: value) }
+fn weekNumberRule(value) = AttrText { attrTextProperty: 1128, attrTextValue: calendarWeekRuleName(value: value) }
 // width(value: float) -> Attr<M>: sets Width (ColumnDefinition, Layoutable, TableViewColumn).
-fn width(value) = AttrNumber { attrNumberProperty: 1127, attrNumberValue: value }
+fn width(value) = AttrNumber { attrNumberProperty: 1129, attrNumberValue: value }
 // widthText(value: string) -> Attr<M>: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn).
-fn widthText(value) = AttrText { attrTextProperty: 1127, attrTextValue: value }
+fn widthText(value) = AttrText { attrTextProperty: 1129, attrTextValue: value }
 // win32PropertiesNonClientHitTestResult(value: Win32HitTestValue) -> Attr<M>: sets
 // Win32Properties.NonClientHitTestResult (Win32Properties).
-fn win32PropertiesNonClientHitTestResult(value) = AttrText { attrTextProperty: 1128, attrTextValue: win32HitTestValueName(value: value) }
+fn win32PropertiesNonClientHitTestResult(value) = AttrText { attrTextProperty: 1130, attrTextValue: win32HitTestValueName(value: value) }
 // win32PropertiesWindowCornerPreference(value: WindowCornerPreference) -> Attr<M>: sets
 // Win32Properties.WindowCornerPreference (Win32Properties).
-fn win32PropertiesWindowCornerPreference(value) = AttrText { attrTextProperty: 1129, attrTextValue: windowCornerPreferenceName(value: value) }
+fn win32PropertiesWindowCornerPreference(value) = AttrText { attrTextProperty: 1131, attrTextValue: windowCornerPreferenceName(value: value) }
 // windowDecorationPropertiesElementRole(value: WindowDecorationsElementRole) -> Attr<M>: sets
 // WindowDecorationProperties.ElementRole (WindowDecorationProperties).
-fn windowDecorationPropertiesElementRole(value) = AttrText { attrTextProperty: 1131, attrTextValue: windowDecorationsElementRoleName(value: value) }
+fn windowDecorationPropertiesElementRole(value) = AttrText { attrTextProperty: 1133, attrTextValue: windowDecorationsElementRoleName(value: value) }
 // windowDecorations(value: WindowDecorations) -> Attr<M>: sets WindowDecorations (Window).
-fn windowDecorations(value) = AttrText { attrTextProperty: 1132, attrTextValue: windowDecorationsName(value: value) }
+fn windowDecorations(value) = AttrText { attrTextProperty: 1134, attrTextValue: windowDecorationsName(value: value) }
 // windowDrawnDecorationsTitleBarDecorations(value: string) -> Attr<M>: sets
 // WindowDrawnDecorations.TitleBarDecorations (WindowDrawnDecorations).
-fn windowDrawnDecorationsTitleBarDecorations(value) = AttrText { attrTextProperty: 1134, attrTextValue: value }
+fn windowDrawnDecorationsTitleBarDecorations(value) = AttrText { attrTextProperty: 1136, attrTextValue: value }
 // windowManagerAddShadowHint(value: bool) -> Attr<M>: sets WindowManagerAddShadowHint
 // (ContextMenu, Popup, PopupRoot).
-fn windowManagerAddShadowHint(value) = AttrBool { attrBoolProperty: 1135, attrBoolValue: value }
+fn windowManagerAddShadowHint(value) = AttrBool { attrBoolProperty: 1137, attrBoolValue: value }
 // windowStartupLocation(value: WindowStartupLocation) -> Attr<M>: sets WindowStartupLocation
 // (Window).
-fn windowStartupLocation(value) = AttrText { attrTextProperty: 1136, attrTextValue: windowStartupLocationName(value: value) }
+fn windowStartupLocation(value) = AttrText { attrTextProperty: 1138, attrTextValue: windowStartupLocationName(value: value) }
 // windowState(value: WindowState) -> Attr<M>: sets WindowState (Window).
-fn windowState(value) = AttrText { attrTextProperty: 1137, attrTextValue: windowStateName(value: value) }
+fn windowState(value) = AttrText { attrTextProperty: 1139, attrTextValue: windowStateName(value: value) }
 // wrap(value: FlexWrap) -> Attr<M>: sets Wrap (FlexPanel).
-fn wrap(value) = AttrText { attrTextProperty: 1138, attrTextValue: flexWrapName(value: value) }
+fn wrap(value) = AttrText { attrTextProperty: 1140, attrTextValue: flexWrapName(value: value) }
 // wrapMode(value: PipsPagerWrapMode) -> Attr<M>: sets WrapMode (PipsPager).
-fn wrapMode(value) = AttrText { attrTextProperty: 1139, attrTextValue: pipsPagerWrapModeName(value: value) }
+fn wrapMode(value) = AttrText { attrTextProperty: 1141, attrTextValue: pipsPagerWrapModeName(value: value) }
 // wrapSelection(value: bool) -> Attr<M>: sets WrapSelection (SelectingItemsControl).
-fn wrapSelection(value) = AttrBool { attrBoolProperty: 1140, attrBoolValue: value }
+fn wrapSelection(value) = AttrBool { attrBoolProperty: 1142, attrBoolValue: value }
 // x(value: float) -> Attr<M>: sets X (TranslateTransform).
-fn x(value) = AttrNumber { attrNumberProperty: 1141, attrNumberValue: value }
+fn x(value) = AttrNumber { attrNumberProperty: 1143, attrNumberValue: value }
 // x11PropertiesNetWmWindowType(value: X11NetWmWindowType) -> Attr<M>: sets
 // X11Properties.NetWmWindowType (X11Properties).
-fn x11PropertiesNetWmWindowType(value) = AttrText { attrTextProperty: 1142, attrTextValue: x11NetWmWindowTypeName(value: value) }
+fn x11PropertiesNetWmWindowType(value) = AttrText { attrTextProperty: 1144, attrTextValue: x11NetWmWindowTypeName(value: value) }
 // x11PropertiesWmClass(value: string) -> Attr<M>: sets X11Properties.WmClass (X11Properties).
-fn x11PropertiesWmClass(value) = AttrText { attrTextProperty: 1143, attrTextValue: value }
+fn x11PropertiesWmClass(value) = AttrText { attrTextProperty: 1145, attrTextValue: value }
 // xyFocusNavigationModes(value: string) -> Attr<M>: sets XYFocus.NavigationModes (XYFocus).
-fn xyFocusNavigationModes(value) = AttrText { attrTextProperty: 1144, attrTextValue: value }
+fn xyFocusNavigationModes(value) = AttrText { attrTextProperty: 1146, attrTextValue: value }
 // xamlAmbientLightIsTarget(value: bool) -> Attr<M>: sets XamlAmbientLight.IsTarget
 // (XamlAmbientLight).
-fn xamlAmbientLightIsTarget(value) = AttrBool { attrBoolProperty: 1145, attrBoolValue: value }
+fn xamlAmbientLightIsTarget(value) = AttrBool { attrBoolProperty: 1147, attrBoolValue: value }
 // y(value: float) -> Attr<M>: sets Y (TranslateTransform).
-fn y(value) = AttrNumber { attrNumberProperty: 1147, attrNumberValue: value }
+fn y(value) = AttrNumber { attrNumberProperty: 1149, attrNumberValue: value }
 // yearFormat(value: string) -> Attr<M>: sets YearFormat (DatePicker, DatePickerPresenter).
-fn yearFormat(value) = AttrText { attrTextProperty: 1148, attrTextValue: value }
+fn yearFormat(value) = AttrText { attrTextProperty: 1150, attrTextValue: value }
 // yearVisible(value: bool) -> Attr<M>: sets YearVisible (DatePicker, DatePickerPresenter).
-fn yearVisible(value) = AttrBool { attrBoolProperty: 1149, attrBoolValue: value }
+fn yearVisible(value) = AttrBool { attrBoolProperty: 1151, attrBoolValue: value }
 // zIndex(value: int) -> Attr<M>: sets ZIndex (Visual).
-fn zIndex(value) = AttrInteger { attrIntegerProperty: 1150, attrIntegerValue: value }
+fn zIndex(value) = AttrInteger { attrIntegerProperty: 1152, attrIntegerValue: value }
 // zoomChainMode(value: ScrollingChainMode) -> Attr<M>: sets ZoomChainMode (ScrollPresenter,
 // ScrollView).
-fn zoomChainMode(value) = AttrText { attrTextProperty: 1151, attrTextValue: scrollingChainModeName(value: value) }
+fn zoomChainMode(value) = AttrText { attrTextProperty: 1153, attrTextValue: scrollingChainModeName(value: value) }
 // zoomMode(value: ScrollingZoomMode) -> Attr<M>: sets ZoomMode (ScrollPresenter, ScrollView,
 // ScrollViewer).
-fn zoomMode(value) = AttrText { attrTextProperty: 1153, attrTextValue: scrollingZoomModeName(value: value) }
+fn zoomMode(value) = AttrText { attrTextProperty: 1155, attrTextValue: scrollingZoomModeName(value: value) }
 // zoomModeZoomMode(value: ZoomMode) -> Attr<M>: sets ZoomMode (ScrollPresenter, ScrollView,
 // ScrollViewer).
-fn zoomModeZoomMode(value) = AttrText { attrTextProperty: 1153, attrTextValue: zoomModeName(value: value) }
+fn zoomModeZoomMode(value) = AttrText { attrTextProperty: 1155, attrTextValue: zoomModeName(value: value) }
 
 // ---- attributes of events ------------------------------------------------------------------
 
@@ -3777,7 +3782,7 @@ fn onTransitionCompleted(message) = AttrOn { attrOnEvent: 98, attrOnMessage: mes
 fn onUnloaded(message) = AttrOn { attrOnEvent: 99, attrOnMessage: message }
 // onValueChanged(message: M) -> Attr<M>: sends the message on every ValueChanged
 // (NumericUpDown, RangeBase); `eventText()` is the Value of the sender while `update` runs.
-fn onValueChanged(message) = AttrOnValue { attrValueEvent: 100, attrValueProperty: 1099, attrValueMessage: message }
+fn onValueChanged(message) = AttrOnValue { attrValueEvent: 100, attrValueProperty: 1101, attrValueMessage: message }
 // onVerticalSnapPointsChanged(message: M) -> Attr<M>: sends the message on every
 // VerticalSnapPointsChanged (PivotPanel, StackPanel, VirtualizingStackPanel).
 fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 101, attrOnMessage: message }

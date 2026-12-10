@@ -29577,6 +29577,16 @@
         "values": [],
         "attached": true
       },
+      "AutoInputPanePadding": {
+        "name": "AutoInputPanePadding",
+        "type_name": "bool",
+        "documentation": "TopLevel.AutoInputPanePadding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
       "AutoSafeAreaPadding": {
         "name": "AutoSafeAreaPadding",
         "type_name": "bool",
