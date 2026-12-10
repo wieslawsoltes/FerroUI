@@ -39,6 +39,9 @@ OPT_IN = {
     # call.
     "collections": ("ferro_list_", "ferro_items_", "ferro_selection_count", "ferro_selection_index",
                     "ferro_selection_select", "ferro_selection_deselect", "ferro_selection_clear", "ferro_command_"),
+    # Themes, resources, style classes and styles at run time (section 23).
+    "theming": ("ferro_theme_", "ferro_resource_", "ferro_resources_", "ferro_style_class_", "ferro_pseudo_class_",
+                "ferro_styles_"),
 }
 GROUPS.update(OPT_IN)
 
