@@ -234,10 +234,7 @@ pub(crate) fn set_i64_to(object: &Ref<FerroObject>, property: Property, value: i
 /// The untyped value an integer stands for in a property of the value type `type_id`: the member
 /// of an enumeration, or the integer.
 fn integer_value(type_id: TypeId, value: i64) -> BoxedValue {
-    value_markup(type_id)
-        .and_then(|markup| markup.enum_from_value)
-        .and_then(|from_value| from_value(value))
-        .unwrap_or_else(|| Rc::new(value))
+    value_markup(type_id).and_then(|markup| markup.enum_from_value(value)).unwrap_or_else(|| Rc::new(value))
 }
 
 /// Writes a boolean to `property` of `object`. UI thread only.
@@ -372,8 +369,7 @@ fn integer_of(value: &BoxedValue) -> Option<i64> {
     if let Some(value) = value.downcast_ref::<u8>() {
         return Some(i64::from(*value));
     }
-    let markup = MarkupType::find_by_handle(value.value_type_id())?;
-    (markup.enum_to_value?)(&**value)
+    MarkupType::find_by_handle(value.value_type_id())?.enum_to_value(&**value)
 }
 
 /// Reads a number from `property` of `object` into `*result`: a `double` property directly, any
