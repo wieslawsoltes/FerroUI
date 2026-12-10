@@ -191,11 +191,20 @@ enum Acquired {
 }
 
 fn acquired(status: WGPUSurfaceGetCurrentTextureStatus) -> Acquired {
+    // The constants of the C header under upper-case names, as constants in patterns are named.
+    use progpu_native_sys::webgpu::{
+        WGPUSurfaceGetCurrentTextureStatus_Lost as LOST,
+        WGPUSurfaceGetCurrentTextureStatus_Occluded as OCCLUDED,
+        WGPUSurfaceGetCurrentTextureStatus_Outdated as OUTDATED,
+        WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal as SUCCESS_OPTIMAL,
+        WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal as SUCCESS_SUBOPTIMAL,
+        WGPUSurfaceGetCurrentTextureStatus_Timeout as TIMEOUT,
+    };
     match status {
-        WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal => Acquired::Texture,
-        WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal => Acquired::Suboptimal,
-        WGPUSurfaceGetCurrentTextureStatus_Outdated | WGPUSurfaceGetCurrentTextureStatus_Lost => Acquired::Reconfigure,
-        WGPUSurfaceGetCurrentTextureStatus_Timeout | WGPUSurfaceGetCurrentTextureStatus_Occluded => Acquired::Skip,
+        SUCCESS_OPTIMAL => Acquired::Texture,
+        SUCCESS_SUBOPTIMAL => Acquired::Suboptimal,
+        OUTDATED | LOST => Acquired::Reconfigure,
+        TIMEOUT | OCCLUDED => Acquired::Skip,
         _ => Acquired::Failed,
     }
 }

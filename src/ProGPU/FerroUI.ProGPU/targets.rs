@@ -774,7 +774,8 @@ mod metal {
                                     };
                                     if let Some(drawable_texture) = wrapped {
                                         gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
-                                        gpu.device().release_texture_only(drawable_texture);
+                                        // SAFETY: the wrapper of the drawable's texture made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture_only(drawable_texture) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -805,7 +806,8 @@ mod metal {
                                                 notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                             }
                                         }
-                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                        // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture(drawable_texture, drawable_view) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -827,7 +829,8 @@ mod metal {
                                     };
                                     if let Some(drawable_texture) = wrapped {
                                         on_present_done = Some(render_and_copy(drawable_texture, None, width, height));
-                                        gpu.device().release_texture_only(drawable_texture);
+                                        // SAFETY: the wrapper of the drawable's texture made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture_only(drawable_texture) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -849,7 +852,8 @@ mod metal {
                                                 notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                             }
                                         }
-                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                        // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture(drawable_texture, drawable_view) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -876,7 +880,8 @@ mod metal {
                             if let Err(error) = result {
                                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
                             }
-                            gpu.device().release_texture(texture, view);
+                            // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                            unsafe { gpu.device().release_texture(texture, view) };
                         } else {
                             notes::failure("the texture of a drawable could not be drawn to");
                         }
