@@ -4962,7 +4962,13 @@ which is why the gate counts them.
   `scripts/browser/navigation-cost.mjs`: about twice what a frame of one rectangle
   uploads, a third of what the frames of regions did). It also checks that the frames are
   drawn with WebGL on the thread of the page, where they are counted, and that a page
-  shown again links no program and uploads no more than its first visit. It runs in the
+  shown again links no program and uploads no more than its first visit. On a ProGPU site
+  (WebGPU) the check is that no switch links a pipeline again (one of a descriptor it linked
+  before: `scripts/browser/gpu-pipelines.mjs`); the pipelines a switch links for the first
+  time are printed. A pipeline that only a state of an animation needs (the composite of an
+  opacity group, for the selection indicator of the drawer that fades out; the clip masks of
+  such a group under a clip) is linked by the first frame that draws that state, and the few
+  frames of a switch on SwiftShader fall on it by chance, in any switch. It runs in the
   browser job of every pull request, in the browser workflow for the modules without and
   with threads, and in the Pages workflow before the site is published.
 - `scripts/perf/gate.py --only browser --browser-site <folder or address>` puts the same
