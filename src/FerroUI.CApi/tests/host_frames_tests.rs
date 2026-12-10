@@ -36,9 +36,9 @@ impl IRenderTimer for PlatformTimer {
 }
 
 /// A task that wants `frames` frames.
-struct Task(AtomicI64);
+struct CountedFrames(AtomicI64);
 
-impl IRenderLoopTask for Task {
+impl IRenderLoopTask for CountedFrames {
     fn render(&self) -> bool {
         self.0.fetch_sub(1, Ordering::SeqCst) > 1
     }
@@ -58,7 +58,7 @@ fn the_host_paces_the_frames_of_the_render_loops() {
         let render_loop = RenderLoop::from_timer(Arc::new(PlatformTimer));
         assert!(!render_loop.runs_in_background());
         assert!(!ferro_app_wants_frame());
-        let task = Arc::new(Task(AtomicI64::new(2)));
+        let task = Arc::new(CountedFrames(AtomicI64::new(2)));
         let before = REQUESTS.load(Ordering::SeqCst);
         render_loop.add(task.clone());
         assert_eq!(REQUESTS.load(Ordering::SeqCst), before + 1, "the loop asks the host for a frame");
