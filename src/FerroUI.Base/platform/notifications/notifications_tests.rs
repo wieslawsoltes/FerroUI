@@ -437,7 +437,7 @@ fn register_with_gives_the_service_the_name_and_the_icon() {
         service.launch.replace(Some(launch.clone()));
         let received = Rc::new(RefCell::new(Vec::new()));
         let sink = received.clone();
-        let manager = AppNotificationManager::default();
+        let manager = AppNotificationManager;
         let _subscription = manager.notification_invoked(move |args| sink.borrow_mut().push(args.clone()));
 
         assert!(!AppNotificationManager::is_supported());
@@ -449,18 +449,19 @@ fn register_with_gives_the_service_the_name_and_the_icon() {
         );
         assert_eq!(service.registered.get(), 1);
         // The click that started the application is raised and kept, as by `register`.
-        assert_eq!(*received.borrow(), [launch.clone()]);
+        assert_eq!(received.borrow().len(), 1);
+        assert_eq!(received.borrow()[0], launch);
         assert_eq!(manager.launch_activated_event_args(), Some(launch));
     });
     with_service(false, |service| {
-        let manager = AppNotificationManager::default();
+        let manager = AppNotificationManager;
         assert_eq!(manager.register_with("Contoso Mail", None), Err(AppNotificationError::NotSupported));
         assert_eq!(service.registered_with.borrow().len(), 1);
         assert_eq!(service.registered.get(), 0);
     });
     let scope = FerroLocator::enter_scope();
     assert_eq!(
-        AppNotificationManager::default().register_with("Contoso Mail", None),
+        AppNotificationManager.register_with("Contoso Mail", None),
         Err(AppNotificationError::NotSupported)
     );
     scope.dispose();
@@ -472,7 +473,7 @@ fn the_default_register_with_ignores_the_name_and_registers() {
         let scope = FerroLocator::enter_scope();
         let service = Rc::new(BundledService { supported, registered: Cell::new(0) });
         register_app_notification_manager_impl(service.clone());
-        let result = AppNotificationManager::default().register_with("Contoso Mail", None);
+        let result = AppNotificationManager.register_with("Contoso Mail", None);
         if supported {
             assert_eq!(result, Ok(()));
             assert_eq!(service.registered.get(), 1);
