@@ -838,6 +838,76 @@ extern fn ferro_signals_apply() -> int
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
 // whether it was set. Any thread.
 extern fn ferro_signal_take_changed(slot: int) -> int8
+// Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
+// `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the
+// theme in use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the
+// application's theme dictionaries. `target` is `0` for the application, or a theme variant
+// root: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one).
+// UI thread only.
+extern fn ferro_theme_set_variant(target: int, variant: string, length: int) -> int32
+// The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of
+// another variant. NUL-terminated, owned by the library until the next `ferro_theme_variant`
+// on the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread
+// only.
+extern fn ferro_theme_variant(target: int) -> string
+// Sets the accent colour of the Fluent theme of the application to `argb` (`0xAARRGGBB`; its
+// lighter and darker shades follow), for the light and the dark variant; a negative value
+// gives the accent back to the platform. [`FERRO_NOT_SUPPORTED`] where the application has no
+// Fluent theme (a library without the desktop platform). UI thread only.
+extern fn ferro_theme_set_accent(argb: int) -> int32
+// Sets the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) of `target`
+// (`0`: the application; a resource dictionary, a style or a styled element) to the colour
+// `argb` (`0xAARRGGBB`). Elements that use the resource follow. UI thread only.
+extern fn ferro_resource_set_color(target: int, key: string, length: int, argb: int) -> int32
+// Sets the resource `key` of `target` to the number `value` (a `double`). UI thread only.
+extern fn ferro_resource_set_f64(target: int, key: string, length: int, value: float) -> int32
+// Sets the resource `key` of `target` to the text `value` (UTF-8, `value_length` bytes,
+// negative for NUL-terminated). UI thread only.
+extern fn ferro_resource_set_str(target: int, key: string, length: int, value: string, valueLength: int) -> int32
+// Sets the resource `key` of `target` to the object `object` (a brush, a style, a control
+// theme, any object of the UI thread); the dictionary holds it. UI thread only.
+extern fn ferro_resource_set_handle(target: int, key: string, length: int, object: int) -> int32
+// Removes the resource `key` from `target`; [`FERRO_NOT_FOUND`] when it has none. UI thread
+// only.
+extern fn ferro_resource_remove(target: int, key: string, length: int) -> int32
+// Merges the resource dictionary `dictionary` (an object: made with `ferro_create`, or loaded
+// from markup) into the resources of `target` (`0`: the application): its resources are found
+// as the target's, after the target's own. With a variant (UTF-8, `variant_length` bytes;
+// `NULL` with `0` for none) it is the theme dictionary of that variant (`Light`, `Dark`, the
+// key of a custom variant), used only while the variant is in effect. UI thread only.
+extern fn ferro_resources_add_dictionary(target: int, dictionary: int, variant: string, variantLength: int) -> int32
+// Takes the merged dictionary `dictionary` (or, with a variant, the theme dictionary of that
+// variant) out of the resources of `target`; [`FERRO_NOT_FOUND`] when it is not there. UI
+// thread only.
+extern fn ferro_resources_remove_dictionary(target: int, dictionary: int, variant: string, variantLength: int) -> int32
+// Calls `function(token, sender, arg)` on the UI thread when what custom drawing reads for
+// `element` (`0`: the application) changes: `arg` is `1` when the theme variant it is in
+// changed, `2` when its resources or an ancestor's changed. The sender is the element's
+// handle, borrowed for the call (`0` for the application). Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+extern fn ferro_theme_on_changed(element: int, function: fn(int, int, int) -> int, token: int) -> int
+// Adds the style class `name` (UTF-8, `length` bytes, negative for NUL-terminated) to
+// `element`: styles with the selector `.name` apply to it. A name that starts with `:` is a
+// pseudo-class, which [`ferro_pseudo_class_set`] sets. UI thread only.
+extern fn ferro_style_class_add(element: int, name: string, length: int) -> int32
+// Removes the style class `name` from `element`; [`FERRO_NOT_FOUND`] when it does not have it.
+// UI thread only.
+extern fn ferro_style_class_remove(element: int, name: string, length: int) -> int32
+// Whether `element` has the style class or pseudo-class `name`; `false` on a failure, which is
+// recorded. UI thread only.
+extern fn ferro_style_class_has(element: int, name: string, length: int) -> int8
+// Sets (`value` true) or clears the pseudo-class `name` (with its `:`, such as `:recording`)
+// of `element`: what a control written in C sets for its states, which styles select with
+// `:recording`. UI thread only.
+extern fn ferro_pseudo_class_set(element: int, name: string, length: int, value: int8) -> int32
+// Adds `styles` (a `Styles` or a `Style` object: loaded from markup with
+// [`ferro_markup_load`](crate::ferro_markup_load), or made with `ferro_create`) to the styles
+// of `target` (`0`: the application, a styled element): they apply at once to the target and
+// what it holds. UI thread only.
+extern fn ferro_styles_add(target: int, styles: int) -> int32
+// Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`]
+// when it is not there. UI thread only.
+extern fn ferro_styles_remove(target: int, styles: int) -> int32
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now
 // on, and on no other thread. Registers the tables of types, so that every type, property and
 // event of the framework can be found by name. Calling it again on the UI thread does nothing;
@@ -1018,7 +1088,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

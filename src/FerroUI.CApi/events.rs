@@ -148,6 +148,17 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
     Ok(id)
 }
 
+/// Records a subscription another module made (a change notification of a theme) under an ID of
+/// [`ferro_unsubscribe`]: `disposable` is disposed when it is removed.
+pub(crate) fn track(disposable: Rc<dyn IDisposable>) -> i64 {
+    SUBSCRIPTIONS.with_borrow_mut(|subscriptions| {
+        subscriptions.next += 1;
+        let id = subscriptions.next;
+        subscriptions.map.insert(id, Subscription::Plain(Some(disposable)));
+        id
+    })
+}
+
 /// Attaches `function` to the event `event` ([`ferro_event_id`](crate::ferro_event_id)) of
 /// `object`: it is called with `token` on every raise of the event, on the UI thread (see
 /// [`FerroEventFn`]). For a routed event the handler listens to the direct and the bubbling route

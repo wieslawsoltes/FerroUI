@@ -15,6 +15,7 @@ mod osprey_tests;
 mod services_tests;
 mod signals_tests;
 mod support;
+mod theming_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

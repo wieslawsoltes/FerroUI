@@ -2784,6 +2784,137 @@ int64_t ferro_signals_apply(void);
 // whether it was set. Any thread.
 bool ferro_signal_take_changed(int64_t slot);
 
+// Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
+// `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in
+// use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the application's theme
+// dictionaries. `target` is `0` for the application, or a theme variant root: a window, a
+// `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one). UI thread only.
+FerroStatus ferro_theme_set_variant(FerroHandle target, const char *variant, int64_t length);
+
+// The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of
+// another variant. NUL-terminated, owned by the library until the next `ferro_theme_variant` on
+// the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread only.
+const char *ferro_theme_variant(FerroHandle target);
+
+// Sets the accent colour of the Fluent theme of the application to `argb` (`0xAARRGGBB`; its
+// lighter and darker shades follow), for the light and the dark variant; a negative value gives
+// the accent back to the platform. [`FERRO_NOT_SUPPORTED`] where the application has no Fluent
+// theme (a library without the desktop platform). UI thread only.
+FerroStatus ferro_theme_set_accent(int64_t argb);
+
+// Sets the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) of `target` (`0`:
+// the application; a resource dictionary, a style or a styled element) to the colour `argb`
+// (`0xAARRGGBB`). Elements that use the resource follow. UI thread only.
+FerroStatus ferro_resource_set_color(FerroHandle target,
+                                     const char *key,
+                                     int64_t length,
+                                     int64_t argb);
+
+// Sets the resource `key` of `target` to the number `value` (a `double`). UI thread only.
+FerroStatus ferro_resource_set_f64(FerroHandle target,
+                                   const char *key,
+                                   int64_t length,
+                                   double value);
+
+// Sets the resource `key` of `target` to the text `value` (UTF-8, `value_length` bytes, negative
+// for NUL-terminated). UI thread only.
+FerroStatus ferro_resource_set_str(FerroHandle target,
+                                   const char *key,
+                                   int64_t length,
+                                   const char *value,
+                                   int64_t value_length);
+
+// Sets the resource `key` of `target` to the object `object` (a brush, a style, a control theme,
+// any object of the UI thread); the dictionary holds it. UI thread only.
+FerroStatus ferro_resource_set_handle(FerroHandle target,
+                                      const char *key,
+                                      int64_t length,
+                                      FerroHandle object);
+
+// Removes the resource `key` from `target`; [`FERRO_NOT_FOUND`] when it has none. UI thread only.
+FerroStatus ferro_resource_remove(FerroHandle target, const char *key, int64_t length);
+
+// Merges the resource dictionary `dictionary` (an object: made with `ferro_create`, or loaded
+// from markup) into the resources of `target` (`0`: the application): its resources are found as
+// the target's, after the target's own. With a variant (UTF-8, `variant_length` bytes; `NULL`
+// with `0` for none) it is the theme dictionary of that variant (`Light`, `Dark`, the key of a
+// custom variant), used only while the variant is in effect. UI thread only.
+FerroStatus ferro_resources_add_dictionary(FerroHandle target,
+                                           FerroHandle dictionary,
+                                           const char *variant,
+                                           int64_t variant_length);
+
+// Takes the merged dictionary `dictionary` (or, with a variant, the theme dictionary of that
+// variant) out of the resources of `target`; [`FERRO_NOT_FOUND`] when it is not there. UI thread
+// only.
+FerroStatus ferro_resources_remove_dictionary(FerroHandle target,
+                                              FerroHandle dictionary,
+                                              const char *variant,
+                                              int64_t variant_length);
+
+// Finds the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) for `element`
+// (`0`: the application) in the theme variant it is in, and writes it as a colour `0xAARRGGBB` to
+// `*argb`: a colour, or the colour of a solid colour brush. [`FERRO_NOT_FOUND`] when there is no
+// such resource, [`FERRO_TYPE_MISMATCH`] when it is not a colour. For custom drawing: read it again
+// when [`ferro_theme_on_changed`] reports a change. UI thread only.
+FerroStatus ferro_resource_find_color(FerroHandle element,
+                                      const char *key,
+                                      int64_t length,
+                                      int64_t *argb);
+
+// Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes it as a
+// number to `*value`. UI thread only.
+FerroStatus ferro_resource_find_f64(FerroHandle element,
+                                    const char *key,
+                                    int64_t length,
+                                    double *value);
+
+// Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes the
+// handle of the object it is (a brush, a style) to `*object`, with one reference counted.
+// [`FERRO_TYPE_MISMATCH`] for a value that is not an object. UI thread only.
+FerroStatus ferro_resource_find_handle(FerroHandle element,
+                                       const char *key,
+                                       int64_t length,
+                                       FerroHandle *object);
+
+// Calls `function(token, sender, arg)` on the UI thread when what custom drawing reads for
+// `element` (`0`: the application) changes: `arg` is `1` when the theme variant it is in changed,
+// `2` when its resources or an ancestor's changed. The sender is the element's handle, borrowed
+// for the call (`0` for the application). Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+int64_t ferro_theme_on_changed(FerroHandle element, FerroEventFn function, int64_t token);
+
+// Adds the style class `name` (UTF-8, `length` bytes, negative for NUL-terminated) to `element`:
+// styles with the selector `.name` apply to it. A name that starts with `:` is a pseudo-class,
+// which [`ferro_pseudo_class_set`] sets. UI thread only.
+FerroStatus ferro_style_class_add(FerroHandle element, const char *name, int64_t length);
+
+// Removes the style class `name` from `element`; [`FERRO_NOT_FOUND`] when it does not have it. UI
+// thread only.
+FerroStatus ferro_style_class_remove(FerroHandle element, const char *name, int64_t length);
+
+// Whether `element` has the style class or pseudo-class `name`; `false` on a failure, which is
+// recorded. UI thread only.
+bool ferro_style_class_has(FerroHandle element, const char *name, int64_t length);
+
+// Sets (`value` true) or clears the pseudo-class `name` (with its `:`, such as `:recording`) of
+// `element`: what a control written in C sets for its states, which styles select with
+// `:recording`. UI thread only.
+FerroStatus ferro_pseudo_class_set(FerroHandle element,
+                                   const char *name,
+                                   int64_t length,
+                                   bool value);
+
+// Adds `styles` (a `Styles` or a `Style` object: loaded from markup with
+// [`ferro_markup_load`](crate::ferro_markup_load), or made with `ferro_create`) to the styles of
+// `target` (`0`: the application, a styled element): they apply at once to the target and what it
+// holds. UI thread only.
+FerroStatus ferro_styles_add(FerroHandle target, FerroHandle styles);
+
+// Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`] when it
+// is not there. UI thread only.
+FerroStatus ferro_styles_remove(FerroHandle target, FerroHandle styles);
+
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now on,
 // and on no other thread. Registers the tables of types, so that every type, property and event
 // of the framework can be found by name. Calling it again on the UI thread does nothing; on

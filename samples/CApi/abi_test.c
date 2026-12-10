@@ -2,7 +2,8 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), asynchronous
- * operations (section 20), the platform services (section 21) and collections (section 22). No
+ * operations (section 20), the platform services (section 21), collections (section 22) and
+ * themes and resources (section 23). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -638,6 +639,29 @@ static void test_collections(void) {
     CHECK(executed == 0);
 }
 
+static void test_theming(void) {
+    FerroHandle scope = create("ThemeVariantScope");
+    FerroHandle border = create("Border");
+    CHECK_STATUS(FERRO_OK, ferro_add_child(scope, border));
+    CHECK_STATUS(FERRO_OK, ferro_theme_set_variant(scope, "Dark", -1));
+    CHECK(strcmp(ferro_theme_variant(border), "Dark") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_resource_set_color(scope, "TrackColor", -1, 0xFF336699));
+    int64_t argb = 0;
+    CHECK_STATUS(FERRO_OK, ferro_resource_find_color(border, "TrackColor", -1, &argb));
+    CHECK(argb == 0xFF336699);
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_resource_find_color(border, "Missing", -1, &argb));
+    CHECK_STATUS(FERRO_OK, ferro_style_class_add(border, "meter", -1));
+    CHECK(ferro_style_class_has(border, "meter", -1));
+    CHECK_STATUS(FERRO_OK, ferro_pseudo_class_set(border, ":recording", -1, true));
+    CHECK(ferro_style_class_has(border, ":recording", -1));
+    FerroHandle styles = create("Styles");
+    CHECK_STATUS(FERRO_OK, ferro_styles_add(border, styles));
+    CHECK_STATUS(FERRO_OK, ferro_styles_remove(border, styles));
+    CHECK_STATUS(FERRO_OK, ferro_release(styles));
+    CHECK_STATUS(FERRO_OK, ferro_release(border));
+    CHECK_STATUS(FERRO_OK, ferro_release(scope));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -662,6 +686,7 @@ int main(void) {
     test_operations();
     test_services();
     test_collections();
+    test_theming();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

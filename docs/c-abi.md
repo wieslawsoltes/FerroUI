@@ -1416,3 +1416,55 @@ release; a list of texts in a combo box; a template that makes a control and upd
 one; a tree template that gives an item its children; the selection by index in a list box of
 multiple selection; a command with its parameter, its can-execute and `CanExecuteChanged`.
 `abi_test.c` tests lists, a template, the selection and a command from C.
+
+## 23. Themes, resources and styles at run time
+
+The theme of an application, its resources and its styles change at run time from C (#2075). The
+target `0` is the application (`ferro_app_run` or the host-driven mode makes it).
+
+**Theme variants.** `ferro_theme_set_variant(target, variant, length)` requests `Default` (the
+platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has a high
+contrast variant, else `FERRO_NOT_SUPPORTED`) or the key of a variant of the application's own theme
+dictionaries, for the application or a theme variant root (a window, a `ThemeVariantScope`).
+`ferro_theme_variant(element)` is the variant an element is in. `ferro_theme_set_accent(argb)` sets
+the accent colour of the Fluent theme (`0xAARRGGBB`; the lighter and darker shades follow; a
+negative value gives the accent back to the platform).
+
+**Resources.** The target of a resource is `0`, a resource dictionary object, a style or a styled
+element:
+
+| Function | What it does |
+| --- | --- |
+| `ferro_resource_set_color(target, key, length, argb)` | a colour |
+| `ferro_resource_set_f64(target, key, length, value)` | a number |
+| `ferro_resource_set_str(target, key, length, text, length)` | a text |
+| `ferro_resource_set_handle(target, key, length, object)` | an object (a brush, a style) |
+| `ferro_resource_remove(target, key, length)` | removes one |
+| `ferro_resources_add_dictionary(target, dictionary, variant, length)` | merges a dictionary object; with a variant, the theme dictionary of that variant |
+| `ferro_resources_remove_dictionary(target, dictionary, variant, length)` | takes it out again |
+
+Elements that use a resource (`{DynamicResource}` in markup) follow its changes.
+
+**Resources for custom drawing.** `ferro_resource_find_color(element, key, length, &argb)` finds a
+resource for an element in the theme variant it is in (the element's resources, its ancestors',
+the application's, the theme's) and gives it as a colour: a colour, or the colour of a solid colour
+brush. `ferro_resource_find_f64` gives a number and `ferro_resource_find_handle` the object.
+`ferro_theme_on_changed(element, function, token)` calls `function(token, element, arg)` when what
+the element reads changes: `arg` is `1` for its theme variant and `2` for its resources or an
+ancestor's. The ID it returns is removed with `ferro_unsubscribe`. A control written in C reads its
+colours in its render callback and invalidates itself from this callback.
+
+**Style classes.** `ferro_style_class_add`, `ferro_style_class_remove` and `ferro_style_class_has`
+change the classes that `.name` selectors match; `ferro_pseudo_class_set(element, ":name", length,
+on)` sets a pseudo-class (with its `:`), as a control written in C does for its states.
+
+**Styles from markup.** `ferro_markup_load` (section 18) loads `<Styles>` or `<Style>` markup into an
+object; `ferro_styles_add(target, styles)` adds it to the styles of the application (`0`) or of an
+element, where it applies at once, and `ferro_styles_remove` takes it out. A `<ResourceDictionary>`
+loaded the same way is merged with `ferro_resources_add_dictionary`.
+
+**Tests.** `src/FerroUI.CApi/tests/theming_tests.rs`: the variant of a `ThemeVariantScope` in the
+element it holds, the checks of roots and names; colours, numbers, texts and brushes set and found
+for an element, removed; merged dictionaries, and theme dictionaries that follow the variant;
+change notifications for a variant and for a resource of an ancestor, and none after the
+unsubscription; classes, pseudo-classes and styles. `abi_test.c` tests the same from C.

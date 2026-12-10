@@ -2614,6 +2614,406 @@
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
    },
    {
+    "name": "ferro_theme_set_variant",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated): `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the application's theme dictionaries. `target` is `0` for the application, or a theme variant root: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one). UI thread only."
+   },
+   {
+    "name": "ferro_theme_variant",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     }
+    ],
+    "doc": "The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of another variant. NUL-terminated, owned by the library until the next `ferro_theme_variant` on the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_theme_set_accent",
+    "returns": "status",
+    "params": [
+     {
+      "name": "argb",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the accent colour of the Fluent theme of the application to `argb` (`0xAARRGGBB`; its lighter and darker shades follow), for the light and the dark variant; a negative value gives the accent back to the platform. [`FERRO_NOT_SUPPORTED`] where the application has no Fluent theme (a library without the desktop platform). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_color",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) of `target` (`0`: the application; a resource dictionary, a style or a styled element) to the colour `argb` (`0xAARRGGBB`). Elements that use the resource follow. UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_f64",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "f64"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the number `value` (a `double`). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "utf8"
+     },
+     {
+      "name": "value_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the text `value` (UTF-8, `value_length` bytes, negative for NUL-terminated). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_handle",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the object `object` (a brush, a style, a control theme, any object of the UI thread); the dictionary holds it. UI thread only."
+   },
+   {
+    "name": "ferro_resource_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes the resource `key` from `target`; [`FERRO_NOT_FOUND`] when it has none. UI thread only."
+   },
+   {
+    "name": "ferro_resources_add_dictionary",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "dictionary",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "variant_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Merges the resource dictionary `dictionary` (an object: made with `ferro_create`, or loaded from markup) into the resources of `target` (`0`: the application): its resources are found as the target's, after the target's own. With a variant (UTF-8, `variant_length` bytes; `NULL` with `0` for none) it is the theme dictionary of that variant (`Light`, `Dark`, the key of a custom variant), used only while the variant is in effect. UI thread only."
+   },
+   {
+    "name": "ferro_resources_remove_dictionary",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "dictionary",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "variant_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Takes the merged dictionary `dictionary` (or, with a variant, the theme dictionary of that variant) out of the resources of `target`; [`FERRO_NOT_FOUND`] when it is not there. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_color",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Finds the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) for `element` (`0`: the application) in the theme variant it is in, and writes it as a colour `0xAARRGGBB` to `*argb`: a colour, or the colour of a solid colour brush. [`FERRO_NOT_FOUND`] when there is no such resource, [`FERRO_TYPE_MISMATCH`] when it is not a colour. For custom drawing: read it again when [`ferro_theme_on_changed`] reports a change. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_f64",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes it as a number to `*value`. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_handle",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "object",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes the handle of the object it is (a brush, a style) to `*object`, with one reference counted. [`FERRO_TYPE_MISMATCH`] for a value that is not an object. UI thread only."
+   },
+   {
+    "name": "ferro_theme_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, sender, arg)` on the UI thread when what custom drawing reads for `element` (`0`: the application) changes: `arg` is `1` when the theme variant it is in changed, `2` when its resources or an ancestor's changed. The sender is the element's handle, borrowed for the call (`0` for the application). Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_add",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds the style class `name` (UTF-8, `length` bytes, negative for NUL-terminated) to `element`: styles with the selector `.name` apply to it. A name that starts with `:` is a pseudo-class, which [`ferro_pseudo_class_set`] sets. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes the style class `name` from `element`; [`FERRO_NOT_FOUND`] when it does not have it. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_has",
+    "returns": "bool",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Whether `element` has the style class or pseudo-class `name`; `false` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_pseudo_class_set",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "bool"
+     }
+    ],
+    "doc": "Sets (`value` true) or clears the pseudo-class `name` (with its `:`, such as `:recording`) of `element`: what a control written in C sets for its states, which styles select with `:recording`. UI thread only."
+   },
+   {
+    "name": "ferro_styles_add",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "styles",
+      "type": "handle"
+     }
+    ],
+    "doc": "Adds `styles` (a `Styles` or a `Style` object: loaded from markup with [`ferro_markup_load`](crate::ferro_markup_load), or made with `ferro_create`) to the styles of `target` (`0`: the application, a styled element): they apply at once to the target and what it holds. UI thread only."
+   },
+   {
+    "name": "ferro_styles_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "styles",
+      "type": "handle"
+     }
+    ],
+    "doc": "Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`] when it is not there. UI thread only."
+   },
+   {
     "name": "ferro_init",
     "returns": "status",
     "params": [],

@@ -48,6 +48,10 @@
 //! - **Collections**: lists of keys or texts that feed items controls ([`ferro_list_new`],
 //!   [`ferro_items_set_list`]), templates that make the control of a visible item
 //!   ([`ferro_items_set_template`]), selection by index, and commands ([`ferro_command_new`]).
+//! - **Themes and resources**: the theme variant and the accent colour ([`ferro_theme_set_variant`]),
+//!   resources and dictionaries ([`ferro_resource_set_color`], [`ferro_resource_find_color`]),
+//!   style classes and pseudo-classes, styles from markup ([`ferro_styles_add`]) and change
+//!   notifications ([`ferro_theme_on_changed`]).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -76,6 +80,8 @@ mod operation;
 mod services;
 mod signals;
 mod strings;
+// Themes, resources and styles at run time (#2075).
+mod theming;
 mod thread;
 mod timer;
 // Data in several formats: the clipboard, drag and drop (#2072).
@@ -130,6 +136,13 @@ pub use services::{
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
     ferro_pick_save_file,
+};
+pub use theming::{
+    ferro_pseudo_class_set, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle,
+    ferro_resource_remove, ferro_resource_set_color, ferro_resource_set_f64, ferro_resource_set_handle,
+    ferro_resource_set_str, ferro_resources_add_dictionary, ferro_resources_remove_dictionary, ferro_style_class_add,
+    ferro_style_class_has, ferro_style_class_remove, ferro_styles_add, ferro_styles_remove, ferro_theme_on_changed,
+    ferro_theme_set_accent, ferro_theme_set_variant, ferro_theme_variant,
 };
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
