@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::layer::ProGpuLayer;
-use ferroui_base::media::{Colors, ISceneBrushContent, ITileBrush, MediaExtensions, StretchDirection, TileMode};
+use ferroui_base::media::{Colors, GradientSpreadMethod, IConicGradientBrush, ISceneBrushContent, ITileBrush, MediaExtensions, StretchDirection, TileMode};
 use ferroui_base::rendering::utilities::TileBrushCalculator;
 use ferroui_base::RelativeUnit;
 
@@ -20,9 +20,11 @@ const MAX_SCALABLE_TILE_PIXELS: f64 = 4.0 * 1024.0 * 1024.0;
 /// The largest side of the layer of a tile.
 const MAX_TILE_SIDE: i32 = 8192;
 
-/// Whether the brush paints with a tile.
+/// Whether the brush paints with a tile or a rasterized gradient texture.
 pub(super) fn is_tile_brush(brush: &dyn IBrush) -> bool {
-    brush.as_scene_brush().is_some() || brush.as_image_brush().is_some()
+    brush.as_scene_brush().is_some()
+        || brush.as_image_brush().is_some()
+        || brush.as_conic_gradient_brush().is_some()
 }
 
 /// A tile ready to paint with.
@@ -114,7 +116,7 @@ impl ProGpuDrawingContext {
         if !has_area(bounds) || !invertible(&self.current.transform) {
             return false;
         }
-        let Some(paint) = self.tile_paint(brush, target) else { return false };
+        let Some(paint) = self.tile_paint(brush, target, bounds) else { return false };
         let mask = self.vector_mask(data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
         self.push_mask_clip(mask);
         let drawn = self.draw_tiles(&paint, bounds);
@@ -126,7 +128,7 @@ impl ProGpuDrawingContext {
     /// the content with destination-in, which keeps the content where the tile has alpha.
     pub(super) fn push_tile_mask(&mut self, mask: &dyn IBrush, bounds: Rect) {
         self.refuse_fragment();
-        let paint = self.tile_paint(mask, bounds);
+        let paint = self.tile_paint(mask, bounds, bounds);
         let target = transform_bounds(bounds, &self.current.transform);
         self.push_isolated_layer(target);
         self.layers.push(LayerEntry::TileMask(Box::new(TileMask { paint, bounds, transform: self.current.transform })));
@@ -168,8 +170,11 @@ impl ProGpuDrawingContext {
         layer.texture().is_some().then_some(layer)
     }
 
-    fn tile_paint(&mut self, brush: &dyn IBrush, target: Rect) -> Option<TilePaint> {
+    fn tile_paint(&mut self, brush: &dyn IBrush, target: Rect, shape: Rect) -> Option<TilePaint> {
         let opacity = brush.opacity().clamp(0.0, 1.0) as f32;
+        if let Some(conic) = brush.as_conic_gradient_brush() {
+            return self.conic_tile(brush, conic, target, shape, opacity);
+        }
         if let Some(scene) = brush.as_scene_brush() {
             // A scene brush without content paints nothing.
             let content = scene.create_content()?;
@@ -185,6 +190,91 @@ impl ProGpuDrawingContext {
         // A tile brush without an image paints nothing.
         let bitmap = image_brush.source().and_then(|source| source.get_bitmap())?;
         self.image_tile(image_brush, &*bitmap, target, opacity)
+    }
+
+    /// Rasterizes a conic (sweep) gradient into a tile texture at target resolution, matching
+    /// Skia's CSS angle convention (0 degrees at top, increasing clockwise).
+    fn conic_tile(
+        &mut self,
+        brush: &dyn IBrush,
+        conic: &dyn IConicGradientBrush,
+        target: Rect,
+        shape: Rect,
+        opacity: f32,
+    ) -> Option<TilePaint> {
+        let gradient = brush.as_gradient_brush()?;
+        let mut stops: Vec<(f64, [f64; 4])> = gradient
+            .gradient_stops()
+            .iter()
+            .map(|stop| {
+                let c = stop.color();
+                (
+                    stop.offset(),
+                    [f64::from(c.r) / 255.0, f64::from(c.g) / 255.0, f64::from(c.b) / 255.0, f64::from(c.a) / 255.0],
+                )
+            })
+            .collect();
+        if stops.is_empty() || !has_area(shape) {
+            return None;
+        }
+        stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+        let (mut scale_x, mut scale_y) = self.tile_scale();
+        let wanted_pixels = (shape.width * scale_x) * (shape.height * scale_y);
+        if wanted_pixels > MAX_SCALABLE_TILE_PIXELS {
+            let fit = (MAX_SCALABLE_TILE_PIXELS / wanted_pixels).sqrt();
+            scale_x *= fit;
+            scale_y *= fit;
+        }
+        let width = (shape.width * scale_x).ceil().clamp(1.0, f64::from(MAX_TILE_SIDE)) as u32;
+        let height = (shape.height * scale_y).ceil().clamp(1.0, f64::from(MAX_TILE_SIDE)) as u32;
+        let layer = self.tile_layer(PixelSize::new(width as i32, height as i32))?;
+        let texture = layer.texture()?.clone();
+
+        let center = conic.center().to_pixels_rect(target);
+        // CSS conic convention: 0 degrees points up (-Y); atan2(dy, dx) = 0 points right (+X).
+        let angle_rad = (conic.angle() - 90.0).to_radians();
+        let rotation = Matrix::create_translation(-center.x, -center.y)
+            * Matrix::create_rotation(angle_rad)
+            * Matrix::create_translation(center.x, center.y);
+        let brush_transform = with_brush_transforms(rotation, brush, target);
+        let inv = brush_transform.try_invert().unwrap_or(Matrix::IDENTITY);
+
+        let per_unit_x = f64::from(width) / shape.width;
+        let per_unit_y = f64::from(height) / shape.height;
+        let spread = gradient.spread_method();
+        let mut pixels = vec![0u8; (width as usize) * (height as usize) * 4];
+        let tau = std::f64::consts::TAU;
+
+        for py in 0..height {
+            let sy = shape.y + (f64::from(py) + 0.5) / per_unit_y;
+            let row = (py as usize) * (width as usize) * 4;
+            for px in 0..width {
+                let sx = shape.x + (f64::from(px) + 0.5) / per_unit_x;
+                let bp = inv.transform(Point::new(sx, sy));
+                let theta = (bp.y - center.y).atan2(bp.x - center.x);
+                let mut t = theta.rem_euclid(tau) / tau;
+                t = match spread {
+                    GradientSpreadMethod::Pad => t.clamp(0.0, 1.0),
+                    GradientSpreadMethod::Repeat => t.rem_euclid(1.0),
+                    GradientSpreadMethod::Reflect => {
+                        let m = t.rem_euclid(2.0);
+                        if m <= 1.0 { m } else { 2.0 - m }
+                    }
+                };
+                let rgba = sample_gradient_stops(&stops, t);
+                let a = rgba[3].clamp(0.0, 1.0);
+                let off = row + (px as usize) * 4;
+                pixels[off] = (rgba[0].clamp(0.0, 1.0) * a * 255.0).round() as u8;
+                pixels[off + 1] = (rgba[1].clamp(0.0, 1.0) * a * 255.0).round() as u8;
+                pixels[off + 2] = (rgba[2].clamp(0.0, 1.0) * a * 255.0).round() as u8;
+                pixels[off + 3] = (a * 255.0).round() as u8;
+            }
+        }
+        texture.write(&pixels);
+        let to_shape = Matrix::create_scale(1.0 / per_unit_x, 1.0 / per_unit_y)
+            * Matrix::create_translation(shape.x, shape.y);
+        Some(TilePaint { width, height, layer, to_shape, mode: TileMode::None, opacity })
     }
 
     /// The tile of an image: the image placed in one tile by the stretch and alignment.
@@ -382,6 +472,34 @@ impl ProGpuDrawingContext {
         self.record(result);
         drawn
     }
+}
+
+fn sample_gradient_stops(stops: &[(f64, [f64; 4])], t: f64) -> [f64; 4] {
+    if t <= stops[0].0 {
+        return stops[0].1;
+    }
+    let last = stops.len() - 1;
+    if t >= stops[last].0 {
+        return stops[last].1;
+    }
+    for pair in stops.windows(2) {
+        let (t0, c0) = pair[0];
+        let (t1, c1) = pair[1];
+        if t <= t1 {
+            let span = t1 - t0;
+            if span <= 1e-12 {
+                return c1;
+            }
+            let u = ((t - t0) / span).clamp(0.0, 1.0);
+            return [
+                c0[0] + (c1[0] - c0[0]) * u,
+                c0[1] + (c1[1] - c0[1]) * u,
+                c0[2] + (c1[2] - c0[2]) * u,
+                c0[3] + (c1[3] - c0[3]) * u,
+            ];
+        }
+    }
+    stops[last].1
 }
 
 #[cfg(test)]
