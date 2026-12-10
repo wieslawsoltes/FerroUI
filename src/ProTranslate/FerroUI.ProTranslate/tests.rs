@@ -735,13 +735,15 @@ fn attached_refresh_allows_reentrant_culture_changes_and_unsetting_key_clears_er
     Translation::set_key(&target, Some("Title".into()));
     Translation::set_auto_flow_direction(&target, true);
     let update_source = source.clone();
-    let subscription = target.property_changed(move |change| {
-        if change.property() == Visual::flow_direction_property().as_property()
-            && update_source.culture().name() == "ar-SA"
-        {
-            update_source.set_culture(culture("en-US"));
-        }
-    }).detach();
+    let subscription = target
+        .property_changed(move |change| {
+            if change.property() == Visual::flow_direction_property().as_property()
+                && update_source.culture().name() == "ar-SA"
+            {
+                update_source.set_culture(culture("en-US"));
+            }
+        })
+        .detach();
     source.set_culture(culture("ar-SA"));
     assert_eq!(target.text().as_deref(), Some("Hello"));
     assert_eq!(target.flow_direction(), FlowDirection::LeftToRight);

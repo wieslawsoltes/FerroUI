@@ -39,14 +39,16 @@ impl SourceObservation {
         if this.explicit_source.is_none() {
             if let Some(target) = this.target.upgrade() {
                 let weak = Rc::downgrade(&this);
-                let subscription = target.property_changed(move |change| {
-                    if change.property() == Translation::source_property().as_property() {
-                        if let Some(this) = weak.upgrade() {
-                            this.reconnect();
-                            this.refresh();
+                let subscription = target
+                    .property_changed(move |change| {
+                        if change.property() == Translation::source_property().as_property() {
+                            if let Some(this) = weak.upgrade() {
+                                this.reconnect();
+                                this.refresh();
+                            }
                         }
-                    }
-                }).detach();
+                    })
+                    .detach();
                 this.target_subscription
                     .replace(Some(Subscription::new(subscription)));
             }
