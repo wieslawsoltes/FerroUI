@@ -25,7 +25,7 @@ export interface PasskeyResult {
     json: string;
 }
 
-type Json = { [key: string]: any };
+interface Json { [key: string]: any }
 
 export function toBase64Url(buffer: ArrayBuffer | ArrayBufferView): string {
     const bytes = buffer instanceof ArrayBuffer
@@ -145,47 +145,47 @@ export class Passkeys {
         return typeof PublicKeyCredential !== "undefined" &&
             typeof navigator !== "undefined" &&
             typeof navigator.credentials?.create === "function" &&
-            globalThis.isSecureContext !== false;
+            globalThis.isSecureContext;
     }
 
     // Creates a passkey. The browser is called before this returns.
-    public static create(optionsJson: string): Promise<PasskeyResult> {
+    public static async create(optionsJson: string): Promise<PasskeyResult> {
         try {
             const json = JSON.parse(optionsJson) as Json;
             const parse = (PublicKeyCredential as any).parseCreationOptionsFromJSON;
             const publicKey = typeof parse === "function" ? parse.call(PublicKeyCredential, json) : creationOptionsFromJson(json);
-            return navigator.credentials.create({ publicKey }).then(resultOf);
+            return await navigator.credentials.create({ publicKey }).then(resultOf);
         } catch (error: unknown) {
-            return Promise.reject(error);
+            return await Promise.reject(error);
         }
     }
 
     // Signs in with a passkey. The browser is called before this returns.
-    public static get(optionsJson: string): Promise<PasskeyResult> {
+    public static async get(optionsJson: string): Promise<PasskeyResult> {
         try {
             const publicKey = requestOptions(optionsJson);
-            return navigator.credentials.get({ publicKey }).then(resultOf);
+            return await navigator.credentials.get({ publicKey }).then(resultOf);
         } catch (error: unknown) {
-            return Promise.reject(error);
+            return await Promise.reject(error);
         }
     }
 
     // Whether the browser lists passkeys in its autofill suggestions (conditional mediation).
-    public static isConditionalMediationAvailable(): Promise<boolean> {
+    public static async isConditionalMediationAvailable(): Promise<boolean> {
         try {
-            if (!Passkeys.isSupported()) return Promise.resolve(false);
+            if (!Passkeys.isSupported()) return await Promise.resolve(false);
             const check = (PublicKeyCredential as any).isConditionalMediationAvailable;
-            if (typeof check !== "function") return Promise.resolve(false);
-            return Promise.resolve(check.call(PublicKeyCredential)).then((available: unknown) => available === true, () => false);
+            if (typeof check !== "function") return await Promise.resolve(false);
+            return await Promise.resolve(check.call(PublicKeyCredential)).then((available: unknown) => available === true, () => false);
         } catch {
-            return Promise.resolve(false);
+            return await Promise.resolve(false);
         }
     }
 
     // Signs in with a passkey the user picks from the autofill suggestions, as conditional request
     // `request`. Waits until the user picks one or abortConditional ends it (AbortError); rejects
     // with NotSupportedError where the browser has no conditional mediation.
-    public static getConditional(optionsJson: string, request: number): Promise<PasskeyResult> {
+    public static async getConditional(optionsJson: string, request: number): Promise<PasskeyResult> {
         const controller = new AbortController();
         conditionalRequests.set(request, controller);
         const settle = () => {
@@ -196,14 +196,14 @@ export class Passkeys {
             publicKey = requestOptions(optionsJson);
         } catch (error: unknown) {
             settle();
-            return Promise.reject(error);
+            return await Promise.reject(error);
         }
-        return Passkeys.isConditionalMediationAvailable()
-            .then((available) => {
+        return await Passkeys.isConditionalMediationAvailable()
+            .then(async (available) => {
                 if (controller.signal.aborted) throw new DOMException("The request was aborted", "AbortError");
                 if (!available) throw new DOMException("The browser has no conditional mediation", "NotSupportedError");
                 const options: any = { mediation: "conditional", publicKey, signal: controller.signal };
-                return navigator.credentials.get(options);
+                return await navigator.credentials.get(options);
             })
             .then(resultOf)
             .finally(settle);
