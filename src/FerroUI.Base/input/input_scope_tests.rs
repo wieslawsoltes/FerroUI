@@ -184,9 +184,9 @@ fn input_scope_metadata_converts_to_real_objects_and_checked_enum_values() {
         let object = from_markup_value::<crate::Ref<InputScope>>(&converted).unwrap();
         assert_eq!(&*object.snapshot(), &[value]);
         let enum_markup = <Scope as MarkupTyped>::MARKUP;
-        assert!(enum_markup.enum_from_value.unwrap()(value as i64).is_some());
+        assert!(enum_markup.enum_from_value(value as i64).is_some());
     }
-    assert!(<Scope as MarkupTyped>::MARKUP.enum_from_value.unwrap()(2).is_none());
+    assert!(<Scope as MarkupTyped>::MARKUP.enum_from_value(2).is_none());
     assert_eq!(
         InputScopeName::TYPE.markup().unwrap().content_property,
         Some("NameValue")
