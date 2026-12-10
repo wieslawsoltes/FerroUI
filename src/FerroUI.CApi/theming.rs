@@ -71,8 +71,9 @@ fn variant_of(name: &str) -> Result<Option<ThemeVariant>> {
 /// Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
 /// `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in
 /// use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the application's theme
-/// dictionaries. `target` is `0` for the application, or a theme variant root: a window, a
-/// `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one). UI thread only.
+/// dictionaries. `target` is `0` for the application, or a theme variant root, where the variant
+/// takes effect for what it holds: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an
+/// object without the property). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_theme_set_variant(
     target: FerroHandle,
@@ -92,7 +93,7 @@ pub unsafe extern "C" fn ferro_theme_set_variant(
         if !ferroui_base::FerroPropertyRegistry::instance().is_registered_for(&object, property.as_property()) {
             return Err(Error::new(
                 FERRO_NOT_FOUND,
-                format!("a {} is not a theme variant root (a window, a ThemeVariantScope)", object.get_type().name()),
+                format!("a {} has no requested theme variant", object.get_type().name()),
             ));
         }
         object.set_value(property, variant);

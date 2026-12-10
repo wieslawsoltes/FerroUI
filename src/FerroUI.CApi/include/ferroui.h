@@ -2920,8 +2920,9 @@ int64_t ferro_system_on_changed(FerroEventFn function, int64_t token);
 // Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
 // `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in
 // use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the application's theme
-// dictionaries. `target` is `0` for the application, or a theme variant root: a window, a
-// `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one). UI thread only.
+// dictionaries. `target` is `0` for the application, or a theme variant root, where the variant
+// takes effect for what it holds: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an
+// object without the property). UI thread only.
 FerroStatus ferro_theme_set_variant(FerroHandle target, const char *variant, int64_t length);
 
 // The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of

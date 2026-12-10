@@ -2535,8 +2535,8 @@ extern fn ferro_system_on_changed(function: fn(int, int, int) -> int, token: int
 // `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the
 // theme in use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the
 // application's theme dictionaries. `target` is `0` for the application, or a theme variant
-// root: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an element that is not one).
-// UI thread only.
+// root, where the variant takes effect for what it holds: a window, a `ThemeVariantScope`
+// ([`FERRO_NOT_FOUND`] for an object without the property). UI thread only.
 extern fn ferro_theme_set_variant(target: int, variant: string, length: int) -> int32
 // The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of
 // another variant. NUL-terminated, owned by the library until the next `ferro_theme_variant`
