@@ -1319,79 +1319,46 @@ typedef struct FerroControlsNumberExpressionError {
 extern "C" {
 #endif
 
-// Makes [`text_caret_ops`] answer: what the automation peer of a text control does when it is
-// created, before a bridge wraps it. The peer of a text control of another crate, whose text
-// provider's ranges report their offsets, calls it too.
-//
 // Calls `ferroui_controls::automation::provider::install_text_caret_ops`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_install_text_caret_ops(void);
 
-// The number of connected Reveal brushes (for tests).
-//
 // Calls `ferroui_controls::media::connected_reveal_brushes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_connected_reveal_brushes(int64_t* out);
 
-// `RevealMotion::CalculateFrom`: the direction focus moved in, from the
-// position of the element that had focus relative to the one that has it.
-//
 // Calls `ferroui_controls::media::direction_from`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_direction_from(FerroBasePoint previous_offset, int32_t* out);
 
-// `GetInsetsFromThickness`: how far the glow reaches beyond the element.
-//
 // Calls `ferroui_controls::media::glow_inset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_glow_inset(double primary_thickness, double* out);
 
-// `IsTravelingFocusEnabled`: the spot light travels across elements that
-// are large enough in the direction focus moved.
-//
 // Calls `ferroui_controls::media::is_traveling_focus_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_is_traveling_focus_enabled(int32_t direction, FerroBaseVector size, bool* out);
 
-// `GetSpotLightDuration`: the distance at 700 pixels a second.
-//
 // Calls `ferroui_controls::media::spot_light_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_spot_light_duration(int32_t direction, FerroBaseVector size, int64_t* out);
 
-// Registers the namespaces and the types of this crate (and of the crates
-// it is built on) with the table of known types ([`TypeInfo::find`]).
-// Cheap and idempotent; nothing is initialised until a type is used or
-// looked into.
-//
 // Calls `ferroui_controls::register_types`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_controls_register_types(void);
 
-// Gets the [`ConnectedAnimationService`] for the specified `top_level`.
-// Each top-level window has its own isolated instance.
-//
 // Calls `ferroui_controls::animation::ConnectedAnimationService::get_for_top_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_connected_animation_service_get_for_top_level(FerroHandle top_level, FerroHandle* out);
 
-// `GetForCurrentView`: the service of the thread. Animations prepared with it can fly in
-// any window of the thread (each flight uses the window of its elements).
-//
 // Calls `ferroui_controls::animation::ConnectedAnimationService::get_for_current_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_connected_animation_service_get_for_current_view(FerroHandle* out);
 
-// Gets the default duration applied to all animations whose
-// configuration does not specify one. Defaults to 300 ms.
-//
 // Calls `ferroui_controls::animation::ConnectedAnimationService::default_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_connected_animation_service_default_duration(FerroHandle object, int64_t* out);
 
-// Sets the default duration applied to all animations whose
-// configuration does not specify one.
-//
 // Calls `ferroui_controls::animation::ConnectedAnimationService::set_default_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_connected_animation_service_set_default_duration(FerroHandle object, int64_t value);
@@ -1512,8 +1479,6 @@ FerroStatus ferro_easing_function_base_easing_mode(FerroHandle object, int32_t* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_easing_function_base_set_easing_mode(FerroHandle object, int32_t value);
 
-// The eased progress for the linear progress `normalized_time` (WinUI's `Ease`).
-//
 // Calls `ferroui_controls::animation::EasingFunctionBase::ease`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_easing_function_base_ease(FerroHandle object, double normalized_time, double* out);
@@ -1522,8 +1487,6 @@ FerroStatus ferro_easing_function_base_ease(FerroHandle object, double normalize
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_circle_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::CircleEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_circle_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1532,8 +1495,6 @@ FerroStatus ferro_circle_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cubic_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::CubicEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cubic_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1542,8 +1503,6 @@ FerroStatus ferro_cubic_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::QuadraticEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1552,8 +1511,6 @@ FerroStatus ferro_quadratic_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quartic_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::QuarticEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quartic_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1562,8 +1519,6 @@ FerroStatus ferro_quartic_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quintic_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::QuinticEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quintic_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1572,8 +1527,6 @@ FerroStatus ferro_quintic_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sine_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::SineEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sine_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1582,8 +1535,6 @@ FerroStatus ferro_sine_ease_with_mode(int32_t mode, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_back_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::BackEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_back_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1600,8 +1551,6 @@ FerroStatus ferro_back_ease_set_amplitude(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bounce_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::BounceEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bounce_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1626,8 +1575,6 @@ FerroStatus ferro_bounce_ease_set_bounciness(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_elastic_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::ElasticEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_elastic_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1652,8 +1599,6 @@ FerroStatus ferro_elastic_ease_set_springiness(FerroHandle object, double value)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_exponential_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::ExponentialEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_exponential_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1670,8 +1615,6 @@ FerroStatus ferro_exponential_ease_set_exponent(FerroHandle object, double value
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_power_ease_new(FerroHandle* out);
 
-// Creates the function with a mode.
-//
 // Calls `ferroui_controls::animation::PowerEase::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_power_ease_with_mode(int32_t mode, FerroHandle* out);
@@ -1852,8 +1795,6 @@ FerroStatus ferro_object_animation_using_key_frames_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_new(FerroHandle* out);
 
-// The name of the target of `timeline` (`Storyboard.TargetName`).
-//
 // Calls `ferroui_controls::animation::Storyboard::get_target_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_get_target_name(FerroHandle timeline, char* buffer, int64_t capacity, int64_t* length);
@@ -1862,8 +1803,6 @@ FerroStatus ferro_storyboard_get_target_name(FerroHandle timeline, char* buffer,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_set_target_name(FerroHandle timeline, const char* value, int64_t value_length_);
 
-// The path of the property `timeline` animates (`Storyboard.TargetProperty`).
-//
 // Calls `ferroui_controls::animation::Storyboard::get_target_property`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_get_target_property(FerroHandle timeline, char* buffer, int64_t capacity, int64_t* length);
@@ -1872,54 +1811,34 @@ FerroStatus ferro_storyboard_get_target_property(FerroHandle timeline, char* buf
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_set_target_property(FerroHandle timeline, const char* value, int64_t value_length_);
 
-// Sets the object `timeline` animates (WinUI's `Storyboard.SetTarget`); it wins over a
-// `TargetName`. The storyboard does not keep the object alive.
-//
 // Calls `ferroui_controls::animation::Storyboard::set_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_set_target(FerroHandle timeline, FerroHandle target_);
 
-// The element whose name scope the `TargetName`s are looked up in: the elements of its
-// template when it is the root of a template, else the name scope of its document (a
-// FerroUI addition: WinUI looks names up in the name scope the storyboard was loaded in).
-//
 // Calls `ferroui_controls::animation::Storyboard::set_target_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_set_target_scope(FerroHandle object, FerroHandle element);
 
-// Starts the storyboard from its beginning (again, if it runs).
-//
 // Calls `ferroui_controls::animation::Storyboard::begin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_begin(FerroHandle object);
 
-// Stops the storyboard and removes the values of its animations.
-//
 // Calls `ferroui_controls::animation::Storyboard::stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_stop(FerroHandle object);
 
-// Pauses the storyboard: its time stands still and its values stay.
-//
 // Calls `ferroui_controls::animation::Storyboard::pause`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_pause(FerroHandle object);
 
-// Resumes a paused storyboard.
-//
 // Calls `ferroui_controls::animation::Storyboard::resume`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_resume(FerroHandle object);
 
-// Moves the storyboard to the end of its active period, which completes it.
-//
 // Calls `ferroui_controls::animation::Storyboard::skip_to_fill`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_skip_to_fill(FerroHandle object);
 
-// The state of the clock of the storyboard: [`ClockState::Stopped`] when it has not begun or
-// was stopped.
-//
 // Calls `ferroui_controls::animation::Storyboard::get_current_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_storyboard_get_current_state(FerroHandle object, int32_t* out);
@@ -1984,39 +1903,26 @@ FerroStatus ferro_swipe_control_bottom_items(FerroHandle object, FerroHandle* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_set_bottom_items(FerroHandle object, FerroHandle value);
 
-// Whether the items of a side are open.
-//
 // Calls `ferroui_controls::SwipeControl::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_is_open(FerroHandle object, bool* out);
 
-// Whether the interaction is at rest.
-//
 // Calls `ferroui_controls::SwipeControl::is_idle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_is_idle(FerroHandle object, bool* out);
 
-// The swipe control the user interacted with last (WinUI's test hook
-// `GetLastInteractedWithSwipeControl`).
-//
 // Calls `ferroui_controls::SwipeControl::last_interacted_with_swipe_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_last_interacted_with_swipe_control(FerroHandle* out);
 
-// The items of the side that is shown.
-//
 // Calls `ferroui_controls::SwipeControl::current_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_current_items(FerroHandle object, FerroHandle* out);
 
-// Whether the swipe has passed the threshold (execute items change their colours then).
-//
 // Calls `ferroui_controls::SwipeControl::is_threshold_reached`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_is_threshold_reached(FerroHandle object, bool* out);
 
-// Closes the open items, animated (WinUI's `Close`).
-//
 // Calls `ferroui_controls::SwipeControl::close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_control_close(FerroHandle object);
@@ -2025,8 +1931,6 @@ FerroStatus ferro_swipe_control_close(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_item_new(FerroHandle* out);
 
-// Creates an item with a text.
-//
 // Calls `ferroui_controls::SwipeItem::with_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_item_with_text(const char* text, int64_t text_length, FerroHandle* out);
@@ -2055,9 +1959,6 @@ FerroStatus ferro_swipe_item_behavior_on_invoked(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_item_set_behavior_on_invoked(FerroHandle object, int32_t value);
 
-// Invokes the item from `swipe_control` (WinUI's `InvokeSwipe`): raises `Invoked`, runs the
-// command when it can run, and closes the control for `Auto` and `Close`.
-//
 // Calls `ferroui_controls::SwipeItem::invoke_swipe`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_item_invoke_swipe(FerroHandle object, FerroHandle swipe_control);
@@ -2066,8 +1967,6 @@ FerroStatus ferro_swipe_item_invoke_swipe(FerroHandle object, FerroHandle swipe_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_new(FerroHandle* out);
 
-// Creates items of a mode.
-//
 // Calls `ferroui_controls::SwipeItems::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_with_mode(int32_t mode, FerroHandle* out);
@@ -2084,32 +1983,22 @@ FerroStatus ferro_swipe_items_get(FerroHandle object, int64_t index, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_mode(FerroHandle object, int32_t* out);
 
-// Sets the mode; execute mode with more than one item is refused.
-//
 // Calls `ferroui_controls::SwipeItems::try_set_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_try_set_mode(FerroHandle object, int32_t value);
 
-// Adds an item; a second item of execute items is refused.
-//
 // Calls `ferroui_controls::SwipeItems::try_add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_try_add(FerroHandle object, FerroHandle item);
 
-// Adds an item; a second item of execute items is logged and ignored.
-//
 // Calls `ferroui_controls::SwipeItems::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_items_add(FerroHandle object, FerroHandle item);
 
-// Creates a breadcrumb bar without items.
-//
 // Calls `ferroui_controls::BreadcrumbBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_new(FerroHandle* out);
 
-// Creates a breadcrumb bar item.
-//
 // Calls `ferroui_controls::BreadcrumbBarItem::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_item_new(FerroHandle* out);
@@ -2138,8 +2027,6 @@ FerroStatus ferro_keyboard_accelerator_set_is_enabled(FerroHandle object, bool v
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_standard_ui_command_new(FerroHandle* out);
 
-// Creates the command of a kind (WinUI's `StandardUICommand(StandardUICommandKind)`).
-//
 // Calls `ferroui_controls::StandardUICommand::with_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_standard_ui_command_with_kind(int32_t kind, FerroHandle* out);
@@ -2156,8 +2043,6 @@ FerroStatus ferro_standard_ui_command_set_kind(FerroHandle object, int32_t value
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ui_command_new(FerroHandle* out);
 
-// Creates a command with a label.
-//
 // Calls `ferroui_controls::XamlUICommand::with_label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ui_command_with_label(const char* label, int64_t label_length, FerroHandle* out);
@@ -2194,9 +2079,6 @@ FerroStatus ferro_xaml_ui_command_description(FerroHandle object, char* buffer, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ui_command_set_description(FerroHandle object, const char* value, int64_t value_length_);
 
-// Raises `CanExecuteChanged`: the sources of the command ask again whether it can run
-// (`NotifyCanExecuteChanged`).
-//
 // Calls `ferroui_controls::XamlUICommand::notify_can_execute_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ui_command_notify_can_execute_changed(FerroHandle object);
@@ -2213,8 +2095,6 @@ FerroStatus ferro_command_bar_flyout_always_expanded(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_flyout_set_always_expanded(FerroHandle object, bool value);
 
-// The command bar the flyout shows, once it was created.
-//
 // Calls `ferroui_controls::CommandBarFlyout::command_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_flyout_command_bar(FerroHandle object, FerroHandle* out);
@@ -2223,853 +2103,534 @@ FerroStatus ferro_command_bar_flyout_command_bar(FerroHandle object, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_flyout_command_bar_new(FerroHandle* out);
 
-// The flyout that shows the bar (`SetOwningFlyout`).
-//
 // Calls `ferroui_controls::primitives::CommandBarFlyoutCommandBar::owning_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_flyout_command_bar_owning_flyout(FerroHandle object, FerroHandle* out);
 
-// Helper for setting the value of the [`accelerator_key_property`](Self::accelerator_key_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_accelerator_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_accelerator_key(FerroHandle element, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`accelerator_key_property`](Self::accelerator_key_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_accelerator_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_accelerator_key(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`accessibility_view_property`](Self::accessibility_view_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_accessibility_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_accessibility_view(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`accessibility_view_property`](Self::accessibility_view_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_accessibility_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_accessibility_view(FerroHandle element, int32_t* out);
 
-// Helper for setting the value of the [`access_key_property`](Self::access_key_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_access_key(FerroHandle element, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`access_key_property`](Self::access_key_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_access_key(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_automation_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_automation_id(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`automation_id_property`](Self::automation_id_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_automation_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_automation_id(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`control_type_override_property`](Self::control_type_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_control_type_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_control_type_override(FerroHandle element, bool has_value, int32_t value);
 
-// Helper for reading the value of the [`control_type_override_property`](Self::control_type_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_control_type_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_control_type_override(FerroHandle element, int32_t* out, bool* present);
 
-// Helper for setting the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_class_name_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_class_name_override(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`class_name_override_property`](Self::class_name_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_class_name_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_class_name_override(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`is_control_element_override_property`](Self::is_control_element_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_control_element_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_control_element_override(FerroHandle element, bool has_value, bool value);
 
-// Helper for reading the value of the [`is_control_element_override_property`](Self::is_control_element_override_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_control_element_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_control_element_override(FerroHandle element, bool* out, bool* present);
 
-// Helper for setting the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_help_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_help_text(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`help_text_property`](Self::help_text_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_help_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_help_text(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`landmark_type_property`](Self::landmark_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_landmark_type(FerroHandle element, bool has_value, int32_t value);
 
-// Helper for reading the value of the [`landmark_type_property`](Self::landmark_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_landmark_type(FerroHandle element, int32_t* out, bool* present);
 
-// Helper for setting the value of the
-// [`localized_landmark_type_property`](Self::localized_landmark_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_localized_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_localized_landmark_type(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the
-// [`localized_landmark_type_property`](Self::localized_landmark_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_localized_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_localized_landmark_type(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`full_description_property`](Self::full_description_property)
-// on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_full_description`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_full_description(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`full_description_property`](Self::full_description_property)
-// on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_full_description`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_full_description(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`heading_level_property`](Self::heading_level_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_heading_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_heading_level(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`heading_level_property`](Self::heading_level_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_heading_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_heading_level(FerroHandle element, int32_t* out);
 
-// Sets the value of the [IsDialog property](Self::is_dialog_property).
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_dialog(FerroHandle element, bool value);
 
-// Reads the value of the [IsDialog property](Self::is_dialog_property).
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_dialog(FerroHandle element, bool* out);
 
-// Helper for setting the value of the [`is_column_header_property`](Self::is_column_header_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_column_header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_column_header(FerroHandle element, bool value);
 
-// Helper for reading the value of the [`is_column_header_property`](Self::is_column_header_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_column_header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_column_header(FerroHandle element, bool* out);
 
-// Helper for setting the value of the [`is_required_for_form_property`](Self::is_required_for_form_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_required_for_form`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_required_for_form(FerroHandle element, bool value);
 
-// Helper for reading the value of the [`is_required_for_form_property`](Self::is_required_for_form_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_required_for_form`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_required_for_form(FerroHandle element, bool* out);
 
-// Helper for reading the value of the [`is_row_header_property`](Self::is_row_header_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_row_header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_row_header(FerroHandle element, bool* out);
 
-// Helper for setting the value of the [`is_row_header_property`](Self::is_row_header_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_row_header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_row_header(FerroHandle element, bool value);
 
-// Helper for setting the value of the [`is_offscreen_behavior_property`](Self::is_offscreen_behavior_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_is_offscreen_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_is_offscreen_behavior(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`is_offscreen_behavior_property`](Self::is_offscreen_behavior_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_is_offscreen_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_is_offscreen_behavior(FerroHandle element, int32_t* out);
 
-// Helper for setting the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_item_status`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_item_status(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`item_status_property`](Self::item_status_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_item_status`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_item_status(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_item_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_item_type(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`item_type_property`](Self::item_type_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_item_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_item_type(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for reading the value of the [`labeled_by_property`](Self::labeled_by_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_labeled_by`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_labeled_by(FerroHandle element, FerroHandle* out);
 
-// Helper for setting the value of the [`live_setting_property`](Self::live_setting_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_live_setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_live_setting(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`live_setting_property`](Self::live_setting_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_live_setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_live_setting(FerroHandle element, int32_t* out);
 
-// Helper for setting the value of the [`name_property`](Self::name_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_name(FerroHandle element, bool has_value, const char* value, int64_t value_length_);
 
-// Helper for reading the value of the [`name_property`](Self::name_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_name(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Helper for setting the value of the [`position_in_set_property`](Self::position_in_set_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_position_in_set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_position_in_set(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`position_in_set_property`](Self::position_in_set_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_position_in_set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_position_in_set(FerroHandle element, int32_t* out);
 
-// Helper for setting the value of the [`size_of_set_property`](Self::size_of_set_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::set_size_of_set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_set_size_of_set(FerroHandle element, int32_t value);
 
-// Helper for reading the value of the [`size_of_set_property`](Self::size_of_set_property) on a StyledElement.
-//
 // Calls `ferroui_controls::automation::AutomationProperties::get_size_of_set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_automation_properties_get_size_of_set(FerroHandle element, int32_t* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning auto-complete box.
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The state, expanded or collapsed, of the drop-down (the expand and
-// collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Whether expanding the element shows a menu (the expand and collapse
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Closes the drop-down (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_collapse(FerroHandle object);
 
-// Opens the drop-down (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_expand(FerroHandle object);
 
-// Whether the value is read-only (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// The text of the auto-complete box.
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the text of the auto-complete box unless it is the text
-// already.
-//
 // Calls `ferroui_controls::automation::peers::AutoCompleteBoxAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::AutoSuggestBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning box.
-//
 // Calls `ferroui_controls::automation::peers::AutoSuggestBoxAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Whether the element of the peer still exists. The peer of a control
-// does not keep the control alive (the control owns its peer), so a
-// platform can still hold a peer whose control is gone; such a peer
-// answers every member below with an empty value (no name, no children,
-// no parent, no provider, not enabled) instead of reaching its control,
-// and a platform bridge reports the element as not available
-// (`UIA_E_ELEMENTNOTAVAILABLE` on Windows).
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_element_available`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_element_available(FerroHandle object, bool* out);
 
-// Attempts to bring the element associated with the automation peer into view.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::bring_into_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_bring_into_view(FerroHandle object);
 
-// Gets the accelerator key combinations for the element that is associated with the UI
-// Automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_accelerator_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_accelerator_key(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the access key for the element that is associated with the automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_access_key(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the control type for the element that is associated with the UI Automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_automation_control_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_automation_control_type(FerroHandle object, int32_t* out);
 
-// Gets the automation ID of the element that is associated with the automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_automation_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_automation_id(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the bounding rectangle of the element that is associated with the automation peer
-// in top-level coordinates.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_bounding_rectangle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_bounding_rectangle(FerroHandle object, FerroBaseRect* out);
 
-// Gets a string that describes the class of the element.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_class_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_class_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets the automation peer for the label that is targeted to the element.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_labeled_by`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_labeled_by(FerroHandle object, FerroHandle* out);
 
-// Gets a human-readable localized string that represents the type of the control that is
-// associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_localized_control_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_localized_control_type(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets text that describes the element that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets text that provides help for the element that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_help_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_help_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets the placeholder text for the element that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets the control type for the element that is associated with the UI Automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_landmark_type(FerroHandle object, int32_t* out, bool* present);
 
-// Gets the localized name of the landmark type of the element, when the application gives
-// one (WinUI's `GetLocalizedLandmarkType`). An empty name is no name.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_localized_landmark_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_localized_landmark_type(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the extended description of the element (WinUI's `GetFullDescription`). An empty
-// description is no description.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_full_description`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_full_description(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the heading level that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_heading_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_heading_level(FerroHandle object, int32_t* out);
 
-// Gets the item type that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_item_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_item_type(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the item status that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_item_status`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_item_status(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the automation peer that is the parent of this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_parent(FerroHandle object, FerroHandle* out);
 
-// Gets the automation peer that is the root of this automation peer's
-// visual tree (not for use outside the framework).
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_visual_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_visual_root(FerroHandle object, FerroHandle* out);
 
-// Gets the automation peer that is the root of this automation peer's
-// automation tree (not for use outside the framework).
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_automation_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_automation_root(FerroHandle object, FerroHandle* out);
 
-// Converts a rectangle in the coordinates of the visual root to screen
-// coordinates.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::to_screen`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_to_screen(FerroHandle object, FerroBaseRect rect, FerroBaseRect* out, bool* present);
 
-// Gets a value that indicates whether the element that is associated with this automation
-// peer currently has keyboard focus.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::has_keyboard_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_has_keyboard_focus(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the element that is associated with this automation
-// peer contains data that is presented to the user.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_content_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_content_element(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the element is understood by the user as
-// interactive or as contributing to the logical structure of the control in the GUI.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_control_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_control_element(FerroHandle object, bool* out);
 
-// Gets whether the element represents a dialog.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_dialog(FerroHandle object, bool* out);
 
-// Gets a value indicating whether the control is enabled for user interaction.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_enabled(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the element can accept keyboard focus.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_keyboard_focusable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_keyboard_focusable(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether an element is off the screen.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::is_offscreen`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_is_offscreen(FerroHandle object, bool* out);
 
-// Sets the keyboard focus on the element that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::set_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_set_focus(FerroHandle object);
 
-// Shows the context menu for the element that is associated with this automation peer.
-// Returns true if a context menu is present for the element; otherwise false.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::show_context_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_show_context_menu(FerroHandle object, bool* out);
 
-// Gets the current live setting that is associated with this automation peer.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::get_live_setting`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_get_live_setting(FerroHandle object, int32_t* out);
 
-// Raises an event to notify the automation client the peer's children have changed.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::raise_children_changed_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_raise_children_changed_event(FerroHandle object);
 
-// The peer used as the source of this peer's native text-edit events.
-// This relationship is weak: delegating an event never retains a control
-// tree, and self references or cycles do not create ownership cycles.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::events_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_events_source(FerroHandle object, FerroHandle* out);
 
-// Returns the error of an element that is not enabled unless the
-// element of the peer is enabled.
-//
 // Calls `ferroui_controls::automation::peers::AutomationPeer::ensure_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_automation_peer_ensure_enabled(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning button.
-//
 // Calls `ferroui_controls::automation::peers::ButtonAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Sends a request to activate the button.
-//
 // Calls `ferroui_controls::automation::peers::ButtonAutomationPeer::invoke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_automation_peer_invoke(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning calendar.
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets a value that indicates whether more than one day can be selected
-// at a time (the selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::can_select_multiple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_can_select_multiple(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether a day has to be selected (the
-// selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::is_selection_required`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_is_selection_required(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the value is read-only (the
-// value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// Gets the selected dates, formatted with the current culture and
-// joined with its list separator (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Not supported: the value of a calendar is read-only (the value
-// provider contract).
-// 
-// # Errors
-// 
-// Always [`AutomationError::NotSupported`].
-//
 // Calls `ferroui_controls::automation::peers::CalendarAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning calendar date picker.
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the state, expanded or collapsed, of the drop-down of the date
-// picker (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Gets a value indicating whether expanding the date picker shows a
-// menu (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the value is read-only (the
-// value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// Gets the text of the date picker (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Opens the drop-down (the invoke provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::invoke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_invoke(FerroHandle object);
 
-// Opens the drop-down (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_expand(FerroHandle object);
 
-// Closes the drop-down (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_collapse(FerroHandle object);
 
-// Sets the text of the date picker (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDatePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::CalendarDayButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_day_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning day button.
-//
 // Calls `ferroui_controls::automation::peers::CalendarDayButtonAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_day_button_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets a value that indicates whether the day is selected (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDayButtonAutomationPeer::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_day_button_automation_peer_is_selected(FerroHandle object, bool* out);
 
-// Clears any existing selection and then selects the day (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::CalendarDayButtonAutomationPeer::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_day_button_automation_peer_select(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::CarouselPageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning carousel page.
-//
 // Calls `ferroui_controls::automation::peers::CarouselPageAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning combo box.
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the state, expanded or collapsed, of the drop-down of the combo
-// box (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Gets a value indicating whether expanding the combo box shows a
-// menu of items (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Closes the drop-down (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_collapse(FerroHandle object);
 
-// Opens the drop-down (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ComboBoxAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_automation_peer_expand(FerroHandle object);
 
-// Gets the owning content control.
-//
 // Calls `ferroui_controls::automation::peers::ContentControlAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ContentPageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning content page.
-//
 // Calls `ferroui_controls::automation::peers::ContentPageAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning control.
-// 
-// A control owns its peer, so the peer holds the control weakly.
-// 
-// # Panics
-// 
-// Panics if the control no longer exists: a peer must not be used
-// after its control has been released (code that keeps a peer beyond
-// the life of the tree keeps the control with it, or asks
-// [`try_owner`](Self::try_owner)).
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the owning control, or `None` if it no longer exists.
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::try_owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_try_owner(FerroHandle object, FerroHandle* out);
@@ -3078,185 +2639,114 @@ FerroStatus ferro_control_automation_peer_try_owner(FerroHandle object, FerroHan
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_get_or_create(FerroHandle object, FerroHandle element, FerroHandle* out);
 
-// Gets an existing automation peer of a control, or creates a new
-// one if it does not yet exist.
-// 
-// Despite the name (which comes from the analogous WPF API), this
-// method does not create a new peer if one already exists: instead it
-// returns the existing peer.
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::create_peer_for_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_create_peer_for_element(FerroHandle element, FerroHandle* out);
 
-// Gets an existing automation peer of a control, or `None` if it does
-// not yet exist.
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::from_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_from_element(FerroHandle element, FerroHandle* out);
 
-// Invalidates the peer's children and causes a re-read from
-// [`get_children_core`](Self::get_children_core).
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::invalidate_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_invalidate_children(FerroHandle object);
 
-// Invalidates the peer's parent.
-//
 // Calls `ferroui_controls::automation::peers::ControlAutomationPeer::invalidate_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_automation_peer_invalidate_parent(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets a value that indicates whether the value is read-only (the
-// value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// Gets the owning date picker.
-//
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the selected date as text (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the selected date from text, if the text is a date (the value
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DatePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning drawer page.
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The state, expanded or collapsed, of the drawer (the expand and
-// collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Whether expanding the element shows a menu (the expand and collapse
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Closes the drawer (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_collapse(FerroHandle object);
 
-// Opens the drawer (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::DrawerPageAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_automation_peer_expand(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::EmbeddableControlRootAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning root.
-//
 // Calls `ferroui_controls::automation::peers::EmbeddableControlRootAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the currently focused element (the root provider
-// contracts).
-//
 // Calls `ferroui_controls::automation::peers::EmbeddableControlRootAutomationPeer::get_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_automation_peer_get_focus(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the element at the specified point, expressed in
-// top-level coordinates (the root provider contracts).
-//
 // Calls `ferroui_controls::automation::peers::EmbeddableControlRootAutomationPeer::get_peer_from_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_automation_peer_get_peer_from_point(FerroHandle object, FerroBasePoint p, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning expander.
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The state, expanded or collapsed, of the expander (the expand and
-// collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Whether expanding the element shows a menu (the expand and collapse
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Collapses the expander (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_collapse(FerroHandle object);
 
-// Expands the expander (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ExpanderAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_automation_peer_expand(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ImageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::InfoBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning info bar.
-//
 // Calls `ferroui_controls::automation::peers::InfoBarAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_automation_peer_owner(FerroHandle object, FerroHandle* out);
@@ -3265,8 +2755,6 @@ FerroStatus ferro_info_bar_automation_peer_owner(FerroHandle object, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// The tab view of the peer.
-//
 // Calls `ferroui_controls::automation::peers::TabViewAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_automation_peer_owner(FerroHandle object, FerroHandle* out);
@@ -3275,8 +2763,6 @@ FerroStatus ferro_tab_view_automation_peer_owner(FerroHandle object, FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::PersonPictureAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_automation_peer_new(FerroHandle owner, FerroHandle* out);
@@ -3289,150 +2775,94 @@ FerroStatus ferro_pivot_automation_peer_new(FerroHandle owner, FerroHandle* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Whether the item is the selected item of its pivot.
-//
 // Calls `ferroui_controls::automation::peers::PivotItemAutomationPeer::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_item_automation_peer_is_selected(FerroHandle object, bool* out);
 
-// Selects the item in its pivot (WinUI's `Select`, which moves to the item).
-//
 // Calls `ferroui_controls::automation::peers::PivotItemAutomationPeer::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_item_automation_peer_select(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::PagerControlAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::BreadcrumbBarItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning breadcrumb bar item.
-//
 // Calls `ferroui_controls::automation::peers::BreadcrumbBarItemAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_item_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Clicks the item (the invoke provider contract).
-//
 // Calls `ferroui_controls::automation::peers::BreadcrumbBarItemAutomationPeer::invoke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_item_automation_peer_invoke(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TitleBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// The title bar of the peer.
-//
 // Calls `ferroui_controls::automation::peers::TitleBarAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning items control.
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets a value that indicates whether the control can scroll
-// horizontally (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::horizontally_scrollable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_horizontally_scrollable(FerroHandle object, bool* out);
 
-// Gets the current horizontal scroll position (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::horizontal_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_horizontal_scroll_percent(FerroHandle object, double* out);
 
-// Gets the current horizontal view size (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::horizontal_view_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_horizontal_view_size(FerroHandle object, double* out);
 
-// Gets a value that indicates whether the control can scroll
-// vertically (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::vertically_scrollable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_vertically_scrollable(FerroHandle object, bool* out);
 
-// Gets the current vertical scroll position (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::vertical_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_vertical_scroll_percent(FerroHandle object, double* out);
 
-// Gets the vertical view size (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::vertical_view_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_vertical_view_size(FerroHandle object, double* out);
 
-// Scrolls the visible region of the content area horizontally and
-// vertically (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_scroll(FerroHandle object, int32_t horizontal_amount, int32_t vertical_amount);
 
-// Sets the horizontal and vertical scroll position as a percentage of
-// the total content area within the control (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ItemsControlAutomationPeer::set_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_automation_peer_set_scroll_percent(FerroHandle object, double horizontal_percent, double vertical_percent);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::LabelAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_label_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ListBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ListItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets a value that indicates whether the item is selected (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ListItemAutomationPeer::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_item_automation_peer_is_selected(FerroHandle object, bool* out);
 
-// Clears any existing selection and then selects the item (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ListItemAutomationPeer::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_item_automation_peer_select(FerroHandle object);
@@ -3449,14 +2879,10 @@ FerroStatus ferro_list_view_automation_peer_new(FerroHandle owner, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Whether the item can be invoked: its list raises item clicks (WinUI's Invoke pattern).
-//
 // Calls `ferroui_controls::automation::peers::ListViewBaseItemAutomationPeer::is_invokable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_item_automation_peer_is_invokable(FerroHandle object, bool* out);
 
-// Clicks the item (WinUI's `Invoke`, through `ItemClick`).
-//
 // Calls `ferroui_controls::automation::peers::ListViewBaseItemAutomationPeer::invoke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_item_automation_peer_invoke(FerroHandle object);
@@ -3473,528 +2899,310 @@ FerroStatus ferro_grid_view_automation_peer_new(FerroHandle owner, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_view_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning menu item.
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the state, expanded or collapsed, of the submenu of the item
-// (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Gets a value indicating whether expanding the item shows a menu
-// (the expand/collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Sends a request to activate the menu item (the invoke provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::invoke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_invoke(FerroHandle object);
 
-// Opens the submenu of the item (the expand/collapse provider
-// contract).
-// 
-// # Errors
-// 
-// [`AutomationError::ElementNotEnabled`] if the item is not enabled,
-// [`AutomationError::InvalidOperation`] if it has no submenu.
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_expand(FerroHandle object);
 
-// Closes the submenu of the item (the expand/collapse provider
-// contract).
-// 
-// # Errors
-// 
-// [`AutomationError::ElementNotEnabled`] if the item is not enabled,
-// [`AutomationError::InvalidOperation`] if it has no submenu.
-//
 // Calls `ferroui_controls::automation::peers::MenuItemAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_automation_peer_collapse(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NativeControlHostPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_control_host_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NativeMenuBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NavigationPageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning navigation page.
-//
 // Calls `ferroui_controls::automation::peers::NavigationPageAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NoneAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_none_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Creates the peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the navigation view of the peer.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// One item at most is selected.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewAutomationPeer::can_select_multiple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_automation_peer_can_select_multiple(FerroHandle object, bool* out);
 
-// No selection is required.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewAutomationPeer::is_selection_required`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_automation_peer_is_selection_required(FerroHandle object, bool* out);
 
-// Creates the peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the item of the peer.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewItemAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets whether the item is expanded.
-//
 // Calls `ferroui_controls::automation::peers::NavigationViewItemAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NumberBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning number box.
-//
 // Calls `ferroui_controls::automation::peers::NumberBoxAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning numeric up-down control.
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Whether the control is read-only (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// The maximum value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_maximum(FerroHandle object, double* out);
 
-// The minimum value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_minimum(FerroHandle object, double* out);
 
-// The value of the control, or zero clamped to the range of the control
-// if it has no value (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_value(FerroHandle object, double* out);
 
-// The increment of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_small_change(FerroHandle object, double* out);
 
-// The increment of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_large_change(FerroHandle object, double* out);
 
-// Sets the value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::NumericUpDownAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_automation_peer_set_value(FerroHandle object, double value);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::PipsPagerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets a value that indicates whether more than one pip can be selected
-// at a time (the selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::PipsPagerAutomationPeer::can_select_multiple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_automation_peer_can_select_multiple(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether a pip has to be selected (the
-// selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::PipsPagerAutomationPeer::is_selection_required`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_automation_peer_is_selection_required(FerroHandle object, bool* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::PopupAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::PopupRootAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ProgressBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ProgressRingAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning progress ring.
-//
 // Calls `ferroui_controls::automation::peers::ProgressRingAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Whether the radio button is checked (the selection item provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonAutomationPeer::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_automation_peer_is_selected(FerroHandle object, bool* out);
 
-// Adds the radio button to the selection (the selection item provider
-// contract).
-// 
-// # Errors
-// 
-// [`AutomationError::InvalidOperation`] if the radio button is not
-// checked.
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonAutomationPeer::add_to_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_automation_peer_add_to_selection(FerroHandle object);
 
-// Removes the radio button from the selection (the selection item
-// provider contract).
-// 
-// # Errors
-// 
-// [`AutomationError::InvalidOperation`] if the radio button is
-// checked.
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonAutomationPeer::remove_from_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_automation_peer_remove_from_selection(FerroHandle object);
 
-// Checks the radio button (the selection item provider contract).
-// 
-// # Errors
-// 
-// [`AutomationError::InvalidOperation`] if the radio button is
-// disabled (the reference throws an `InvalidOperationException`
-// here, not an `ElementNotEnabledException`).
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonAutomationPeer::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_automation_peer_select(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::RadioButtonsAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning range control.
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The maximum value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_maximum(FerroHandle object, double* out);
 
-// The minimum value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_minimum(FerroHandle object, double* out);
 
-// The value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_value(FerroHandle object, double* out);
 
-// The small change of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_small_change(FerroHandle object, double* out);
 
-// The large change of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_large_change(FerroHandle object, double* out);
 
-// Sets the value of the control (the range value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::RangeBaseAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_automation_peer_set_value(FerroHandle object, double value);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::RatingControlAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning rating control.
-//
 // Calls `ferroui_controls::automation::peers::RatingControlAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ScrollBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning scroll viewer.
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the horizontal scroll bar of the scroll viewer, if
-// it has one (not for use outside the framework).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::get_horizontal_scroll_bar_peer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_get_horizontal_scroll_bar_peer(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the vertical scroll bar of the scroll viewer, if it
-// has one (not for use outside the framework).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::get_vertical_scroll_bar_peer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_get_vertical_scroll_bar_peer(FerroHandle object, FerroHandle* out);
 
-// Gets a value that indicates whether the control can scroll
-// horizontally (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::horizontally_scrollable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_horizontally_scrollable(FerroHandle object, bool* out);
 
-// Gets the current horizontal scroll position (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::horizontal_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_horizontal_scroll_percent(FerroHandle object, double* out);
 
-// Gets the current horizontal view size (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::horizontal_view_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_horizontal_view_size(FerroHandle object, double* out);
 
-// Gets a value that indicates whether the control can scroll
-// vertically (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::vertically_scrollable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_vertically_scrollable(FerroHandle object, bool* out);
 
-// Gets the current vertical scroll position (the scroll provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::vertical_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_vertical_scroll_percent(FerroHandle object, double* out);
 
-// Gets the vertical view size (the scroll provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::vertical_view_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_vertical_view_size(FerroHandle object, double* out);
 
-// Scrolls the visible region of the content area horizontally and
-// vertically (the scroll provider contract).
-// 
-// # Errors
-// 
-// [`AutomationError::ElementNotEnabled`] if the control is not
-// enabled, [`AutomationError::InvalidOperation`] if a direction that
-// cannot scroll is asked to scroll.
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_scroll(FerroHandle object, int32_t horizontal_amount, int32_t vertical_amount);
 
-// Sets the horizontal and vertical scroll position as a percentage of
-// the total content area within the control (the scroll provider
-// contract).
-// 
-// # Errors
-// 
-// [`AutomationError::ElementNotEnabled`] if the control is not
-// enabled, [`AutomationError::InvalidOperation`] if a direction that
-// cannot scroll is asked to scroll, [`AutomationError::ArgumentOutOfRange`]
-// if a percentage is out of range.
-//
 // Calls `ferroui_controls::automation::peers::ScrollViewerAutomationPeer::set_scroll_percent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_automation_peer_set_scroll_percent(FerroHandle object, double horizontal_percent, double vertical_percent);
 
-// Gets a value that indicates whether more than one item can be
-// selected concurrently (the selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SelectingItemsControlAutomationPeer::can_select_multiple`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_automation_peer_can_select_multiple(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether at least one item is required
-// to be selected (the selection provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SelectingItemsControlAutomationPeer::is_selection_required`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_automation_peer_is_selection_required(FerroHandle object, bool* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::SliderAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning split button.
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The state, expanded or collapsed, of the flyout (the expand and
-// collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::expand_collapse_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_expand_collapse_state(FerroHandle object, int32_t* out);
 
-// Whether expanding the element shows a menu (the expand and collapse
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::shows_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_shows_menu(FerroHandle object, bool* out);
 
-// Closes the flyout (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_collapse(FerroHandle object);
 
-// Opens the flyout (the expand and collapse provider contract).
-//
 // Calls `ferroui_controls::automation::peers::SplitButtonAutomationPeer::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_automation_peer_expand(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TabbedPageAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning tabbed page.
-//
 // Calls `ferroui_controls::automation::peers::TabbedPageAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_automation_peer_owner(FerroHandle object, FerroHandle* out);
@@ -4039,254 +3247,162 @@ FerroStatus ferro_rich_text_block_automation_peer_new(FerroHandle owner, FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::SemanticZoomAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning semantic zoom.
-//
 // Calls `ferroui_controls::automation::peers::SemanticZoomAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// WinUI's `RaiseToggleStatePropertyChangedEvent`: the zoomed-in view became active when
-// `is_zoomed_in_view_active`.
-//
 // Calls `ferroui_controls::automation::peers::SemanticZoomAutomationPeer::raise_toggle_state_property_changed_event`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_automation_peer_raise_toggle_state_property_changed_event(FerroHandle object, bool is_zoomed_in_view_active);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TextBlockAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning text block.
-//
 // Calls `ferroui_controls::automation::peers::TextBlockAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning text box.
-//
 // Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Whether the text box is read-only (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// The text of an ordinary text box; password fields never disclose a value.
-// This guard also covers provider handles retained before entering password mode.
-//
 // Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the text of the text box (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TextBoxAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ThumbAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_thumb_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets a value that indicates whether the value is read-only (the
-// value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_is_read_only(FerroHandle object, bool* out);
 
-// Gets the owning time picker.
-//
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the selected time as text (the value provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_value(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the selected time from text, if the text is a time (the value
-// provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TimePickerAutomationPeer::set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_automation_peer_set_value(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ToggleButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning toggle button.
-//
 // Calls `ferroui_controls::automation::peers::ToggleButtonAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// The toggle state of the button (the toggle provider contract).
-//
 // Calls `ferroui_controls::automation::peers::ToggleButtonAutomationPeer::toggle_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_automation_peer_toggle_state(FerroHandle object, int32_t* out);
 
-// Cycles through the toggle states of the button (the toggle provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::ToggleButtonAutomationPeer::toggle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_automation_peer_toggle(FerroHandle object);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ToggleSplitButtonAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning toggle split button.
-//
 // Calls `ferroui_controls::automation::peers::ToggleSplitButtonAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::ToolTipAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning tool tip.
-//
 // Calls `ferroui_controls::automation::peers::ToolTipAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TreeViewAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::TreeViewItemAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets a value that indicates whether the item is selected (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TreeViewItemAutomationPeer::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_automation_peer_is_selected(FerroHandle object, bool* out);
 
-// Clears any existing selection and then selects the item (the
-// selection item provider contract).
-//
 // Calls `ferroui_controls::automation::peers::TreeViewItemAutomationPeer::select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_automation_peer_select(FerroHandle object);
 
-// Sets the parent of the peer.
-//
 // Calls `ferroui_controls::automation::peers::UnrealizedElementAutomationPeer::set_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_unrealized_element_automation_peer_set_parent(FerroHandle object, FerroHandle parent);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::UserControlAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_user_control_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::WindowAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning window.
-//
 // Calls `ferroui_controls::automation::peers::WindowAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Initializes a new peer of `owner`.
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_new(FerroHandle owner, FerroHandle* out);
 
-// Gets the owning window.
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the currently focused element (the root provider
-// contract).
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::get_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_get_focus(FerroHandle object, FerroHandle* out);
 
-// Gets the peer of the element at the specified point, expressed in
-// top-level coordinates (the root provider contract).
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::get_peer_from_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_get_peer_from_point(FerroHandle object, FerroBasePoint p, FerroHandle* out);
 
-// Starts following the focused element of the keyboard device.
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::start_tracking_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_start_tracking_focus(FerroHandle object);
 
-// Stops following the focused element of the keyboard device.
-//
 // Calls `ferroui_controls::automation::peers::WindowBaseAutomationPeer::stop_tracking_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_automation_peer_stop_tracking_focus(FerroHandle object);
 
-// Gets the [`WindowDecorationsElementRole`] for the specified element.
-//
 // Calls `ferroui_controls::chrome::WindowDecorationProperties::get_element_role`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_window_decoration_properties_get_element_role(FerroHandle element, int32_t* out);
 
-// Sets the [`WindowDecorationsElementRole`] for the specified element.
-// 
-// Setting an element role only has an effect if the
-// `ExtendClientAreaToDecorationsHint` of the window is true.
-//
 // Calls `ferroui_controls::chrome::WindowDecorationProperties::set_element_role`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_window_decoration_properties_set_element_role(FerroHandle element, int32_t value);
@@ -4295,9 +3411,6 @@ FerroStatus ferro_window_decoration_properties_set_element_role(FerroHandle elem
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_new(FerroHandle* out);
 
-// The current render scaling factor used for pixel-aligning decoration
-// geometry (title bar height, frame/shadow thickness).
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_render_scaling(FerroHandle object, double* out);
@@ -4306,8 +3419,6 @@ FerroStatus ferro_window_drawn_decorations_render_scaling(FerroHandle object, do
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_render_scaling(FerroHandle object, double value);
 
-// The theme-set default titlebar height.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::default_title_bar_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_default_title_bar_height(FerroHandle object, double* out);
@@ -4316,8 +3427,6 @@ FerroStatus ferro_window_drawn_decorations_default_title_bar_height(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_default_title_bar_height(FerroHandle object, double value);
 
-// The theme-set default frame thickness.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::default_frame_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_default_frame_thickness(FerroHandle object, FerroBaseThickness* out);
@@ -4326,8 +3435,6 @@ FerroStatus ferro_window_drawn_decorations_default_frame_thickness(FerroHandle o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_default_frame_thickness(FerroHandle object, FerroBaseThickness value);
 
-// The theme-set default shadow thickness.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::default_shadow_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_default_shadow_thickness(FerroHandle object, FerroBaseThickness* out);
@@ -4336,9 +3443,6 @@ FerroStatus ferro_window_drawn_decorations_default_shadow_thickness(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_default_shadow_thickness(FerroHandle object, FerroBaseThickness value);
 
-// The titlebar height override. When -1, falls back to
-// [`default_title_bar_height`](Self::default_title_bar_height).
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::title_bar_height_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_title_bar_height_override(FerroHandle object, double* out);
@@ -4347,23 +3451,14 @@ FerroStatus ferro_window_drawn_decorations_title_bar_height_override(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_title_bar_height_override(FerroHandle object, double value);
 
-// The frame thickness override. When set, takes precedence over
-// [`default_frame_thickness`](Self::default_frame_thickness).
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::frame_thickness_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_frame_thickness_override(FerroHandle object, FerroBaseThickness* out, bool* present);
 
-// The shadow thickness override. When set, takes precedence over
-// [`default_shadow_thickness`](Self::default_shadow_thickness).
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::shadow_thickness_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_shadow_thickness_override(FerroHandle object, FerroBaseThickness* out, bool* present);
 
-// The window title displayed in the decorations. Mirrors the value set
-// on the host window.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -4372,12 +3467,6 @@ FerroStatus ferro_window_drawn_decorations_title(FerroHandle object, char* buffe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_set_title(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The built template content.
-// The width the visible caption buttons (minimize, maximize, full screen, close) take at the
-// right of the title bar, from the left edge of the leftmost of them to the right edge of the
-// decorations; 0 without a visible caption button. Not in upstream: the caption-button inset
-// of a `TitleBar` drawn in the title bar of the window (WinUI's `AppWindowTitleBar.RightInset`).
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::caption_buttons_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_caption_buttons_width(FerroHandle object, double* out);
@@ -4386,41 +3475,26 @@ FerroStatus ferro_window_drawn_decorations_caption_buttons_width(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content(FerroHandle object, FerroHandle* out);
 
-// The effective titlebar height, resolving a -1 override to the
-// default. 0 if the titlebar part is disabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::title_bar_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_title_bar_height(FerroHandle object, double* out);
 
-// The effective frame thickness: the override if explicitly set,
-// otherwise the default. Zero if the border part is disabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::frame_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_frame_thickness(FerroHandle object, FerroBaseThickness* out);
 
-// The effective shadow thickness: the override if explicitly set,
-// otherwise the default. Zero if the shadow part is disabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::shadow_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_shadow_thickness(FerroHandle object, FerroBaseThickness* out);
 
-// Whether the shadow decoration part is enabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::has_shadow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_has_shadow(FerroHandle object, bool* out);
 
-// Whether the border decoration part is enabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::has_border`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_has_border(FerroHandle object, bool* out);
 
-// Whether the title bar decoration part is enabled.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorations::has_title_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_has_title_bar(FerroHandle object, bool* out);
@@ -4429,38 +3503,22 @@ FerroStatus ferro_window_drawn_decorations_has_title_bar(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content_new(FerroHandle* out);
 
-// The overlay layer content (titlebar, caption buttons). Positioned
-// above the client area.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorationsContent::overlay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content_overlay(FerroHandle object, FerroHandle* out);
 
-// The underlay layer content (borders, background, shadow area).
-// Positioned below the client area.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorationsContent::underlay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content_underlay(FerroHandle object, FerroHandle* out);
 
-// The fullscreen popover content. Shown when the user hovers the
-// pointer at the top of the window in fullscreen mode.
-//
 // Calls `ferroui_controls::chrome::WindowDrawnDecorationsContent::fullscreen_popover`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content_fullscreen_popover(FerroHandle object, FerroHandle* out);
 
-// Creates a root over an embeddable top-level of the windowing
-// platform.
-//
 // Calls `ferroui_controls::embedding::EmbeddableControlRoot::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_new(FerroHandle* out);
 
-// Whether the root is always measured with, and sized to, the client
-// size of the platform implementation (protected upstream: for
-// derived classes).
-//
 // Calls `ferroui_controls::embedding::EmbeddableControlRoot::enforce_client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_enforce_client_size(FerroHandle object, bool* out);
@@ -4469,33 +3527,18 @@ FerroStatus ferro_embeddable_control_root_enforce_client_size(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_set_enforce_client_size(FerroHandle object, bool value);
 
-// Initializes the root, applies its template and runs the initial
-// layout pass.
-//
 // Calls `ferroui_controls::embedding::EmbeddableControlRoot::prepare`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_embeddable_control_root_prepare(FerroHandle object);
 
-// Initializes the top-level, applies its template and runs the
-// initial layout pass.
-//
 // Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevel::prepare`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_offscreen_top_level_prepare(FerroHandle object);
 
-// Releases the platform implementation and tears the top-level down.
-//
 // Calls `ferroui_controls::embedding::offscreen::OffscreenTopLevel::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_offscreen_top_level_dispose(FerroHandle object);
 
-// `SetIsTranslationEnabled`.
-// 
-// In WinUI the handoff visual gains a `Translation` entry in its property set, which the
-// framework then folds into the transform of the element. Here every composition visual has
-// a `Translation` property, applied after its other transforms, so translation is always
-// enabled; the call records the request and changes nothing else.
-//
 // Calls `ferroui_controls::hosting::ElementCompositionPreview::set_is_translation_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_composition_preview_set_is_translation_enabled(FerroHandle element, bool value);
@@ -4524,32 +3567,18 @@ FerroStatus ferro_reveal_brush_always_use_fallback(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_brush_set_always_use_fallback(FerroHandle object, bool value);
 
-// `GetState`.
-//
 // Calls `ferroui_controls::media::RevealBrush::get_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_brush_get_state(FerroHandle element, int32_t* out);
 
-// `SetState`.
-//
 // Calls `ferroui_controls::media::RevealBrush::set_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_brush_set_state(FerroHandle element, int32_t value);
 
-// Whether the brush is a border brush.
-//
 // Calls `ferroui_controls::media::RevealBrush::is_border`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_brush_is_border(FerroHandle object, bool* out);
 
-// `IsInFallbackMode`: the policy disables materials or
-// `AlwaysUseFallback` is set.
-// 
-// Deviation (winui-materials.md): WinUI 3 always draws the fallback
-// colour (its policy callback passes `true`); FerroUI draws Reveal
-// unless the policy disables materials (energy saver, transparency
-// effects off) or the platform asks for high contrast.
-//
 // Calls `ferroui_controls::media::RevealBrush::is_in_fallback_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_brush_is_in_fallback_mode(FerroHandle object, bool* out);
@@ -4562,107 +3591,70 @@ FerroStatus ferro_reveal_background_brush_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_brush_new(FerroHandle* out);
 
-// `Application.FocusVisualKind`.
-//
 // Calls `ferroui_controls::media::RevealFocus::focus_visual_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_focus_focus_visual_kind(int32_t* out);
 
-// Sets `Application.FocusVisualKind`; a glow that is shown goes when
-// the kind is no longer `Reveal`.
-//
 // Calls `ferroui_controls::media::RevealFocus::set_focus_visual_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_focus_set_focus_visual_kind(int32_t kind);
 
-// The element the glow is shown around, if one is.
-//
 // Calls `ferroui_controls::media::RevealFocus::focused_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_focus_focused_element(FerroHandle* out);
 
-// Whether the press light of the glow is on.
-//
 // Calls `ferroui_controls::media::RevealFocus::is_pressed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_focus_is_pressed(bool* out);
 
-// The host of the glow in the adorner layer, if a glow is shown.
-//
 // Calls `ferroui_controls::media::RevealFocus::glow_host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_focus_glow_host(FerroHandle* out);
 
-// A press light.
-//
 // Calls `ferroui_controls::media::RevealPressLight::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reveal_press_light_new(FerroHandle* out);
 
-// A hover light.
-//
 // Calls `ferroui_controls::media::RevealHoverLight::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_hover_light_new(FerroHandle* out);
 
-// A press light (WinUI's `SetIsPressLight(true)`).
-//
 // Calls `ferroui_controls::media::RevealHoverLight::new_press_light`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_hover_light_new_press_light(FerroHandle* out);
 
-// Whether the light is a press light.
-//
 // Calls `ferroui_controls::media::RevealHoverLight::is_press_light`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_hover_light_is_press_light(FerroHandle object, bool* out);
 
-// Whether the light is switched on.
-//
 // Calls `ferroui_controls::media::RevealHoverLight::is_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_hover_light_is_on(FerroHandle object, bool* out);
 
-// `GoToState`: what the element's Reveal state asks of the light.
-//
 // Calls `ferroui_controls::media::RevealHoverLight::go_to_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_hover_light_go_to_state(FerroHandle object, int32_t state);
 
-// A border light of the dark theme.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_new(FerroHandle* out);
 
-// A border light: `light_theme` selects the id of the light theme, `wide`
-// the wide light.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::with_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_with_options(bool light_theme, bool wide, FerroHandle* out);
 
-// Whether the light has the id of the light theme.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::is_light_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_is_light_theme(FerroHandle object, bool* out);
 
-// Whether the light is the wide light.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::is_wide_light`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_is_wide_light(FerroHandle object, bool* out);
 
-// Whether the light is switched on.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::is_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_is_on(FerroHandle object, bool* out);
 
-// `SwitchLight`: animates the intensity of the light to 1 or 0 over
-// 250 ms; the light is disabled when the turn-off animation is done.
-//
 // Calls `ferroui_controls::media::RevealBorderLight::switch_light`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reveal_border_light_switch_light(FerroHandle object, bool turn_on);
@@ -4679,14 +3671,10 @@ FerroStatus ferro_xaml_ambient_light_color(FerroHandle object, FerroBaseColor* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ambient_light_set_color(FerroHandle object, FerroBaseColor value);
 
-// `GetIsTarget`.
-//
 // Calls `ferroui_controls::media::XamlAmbientLight::get_is_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ambient_light_get_is_target(FerroHandle object_, bool* out);
 
-// `SetIsTarget`.
-//
 // Calls `ferroui_controls::media::XamlAmbientLight::set_is_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_ambient_light_set_is_target(FerroHandle object_, bool value);
@@ -4711,8 +3699,6 @@ FerroStatus ferro_desktop_acrylic_backdrop_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reversible_stack_panel_new(FerroHandle* out);
 
-// Whether the order of the children is reversed when they are arranged.
-//
 // Calls `ferroui_controls::ReversibleStackPanel::reverse_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_reversible_stack_panel_reverse_order(FerroHandle object, bool* out);
@@ -4725,14 +3711,10 @@ FerroStatus ferro_reversible_stack_panel_set_reverse_order(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_new(FerroHandle* out);
 
-// Determines if the notification is already closing.
-//
 // Calls `ferroui_controls::NotificationCard::is_closing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_is_closing(FerroHandle object, bool* out);
 
-// Determines if the notification is closed.
-//
 // Calls `ferroui_controls::NotificationCard::is_closed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_is_closed(FerroHandle object, bool* out);
@@ -4741,8 +3723,6 @@ FerroStatus ferro_notification_card_is_closed(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_set_is_closed(FerroHandle object, bool value);
 
-// The type of the notification.
-//
 // Calls `ferroui_controls::NotificationCard::notification_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_notification_type(FerroHandle object, int32_t* out);
@@ -4751,33 +3731,22 @@ FerroStatus ferro_notification_card_notification_type(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_set_notification_type(FerroHandle object, int32_t value);
 
-// Gets the value of the `CloseOnClick` attached property of a button.
-//
 // Calls `ferroui_controls::NotificationCard::get_close_on_click`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_get_close_on_click(FerroHandle obj, bool* out);
 
-// Sets the value of the `CloseOnClick` attached property of a button:
-// whether clicking the button closes the notification card it is in.
-//
 // Calls `ferroui_controls::NotificationCard::set_close_on_click`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_set_close_on_click(FerroHandle obj, bool value);
 
-// Closes the notification card.
-//
 // Calls `ferroui_controls::NotificationCard::close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_notification_card_close(FerroHandle object);
 
-// Creates a notification manager that is not hosted yet.
-//
 // Calls `ferroui_controls::WindowNotificationManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_new(FerroHandle* out);
 
-// Defines which corner of the screen notifications can be displayed in.
-//
 // Calls `ferroui_controls::WindowNotificationManager::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_position(FerroHandle object, int32_t* out);
@@ -4786,8 +3755,6 @@ FerroStatus ferro_window_notification_manager_position(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_set_position(FerroHandle object, int32_t value);
 
-// Defines the maximum number of notifications visible at once.
-//
 // Calls `ferroui_controls::WindowNotificationManager::max_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_max_items(FerroHandle object, int32_t* out);
@@ -4796,15 +3763,10 @@ FerroStatus ferro_window_notification_manager_max_items(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_set_max_items(FerroHandle object, int32_t value);
 
-// Closes all notifications.
-//
 // Calls `ferroui_controls::WindowNotificationManager::close_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_notification_manager_close_all(FerroHandle object);
 
-// The delay before a submenu opens or closes when the pointer hovers
-// over a menu item.
-//
 // Calls `ferroui_controls::platform::DefaultMenuInteractionHandler::menu_show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_default_menu_interaction_handler_menu_show_delay(int64_t* out);
@@ -4813,28 +3775,18 @@ FerroStatus ferro_default_menu_interaction_handler_menu_show_delay(int64_t* out)
 // ferro_last_error(). Any thread.
 FerroStatus ferro_default_menu_interaction_handler_set_menu_show_delay(int64_t value);
 
-// A Boolean value that determines whether the TrayIcon image
-// represents a template image.
-//
 // Calls `ferroui_controls::MacOSProperties::set_is_template_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mac_os_properties_set_is_template_icon(FerroHandle obj, bool value);
 
-// Returns a Boolean value that indicates whether the TrayIcon image is
-// a template image.
-//
 // Calls `ferroui_controls::MacOSProperties::get_is_template_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mac_os_properties_get_is_template_icon(FerroHandle obj, bool* out);
 
-// Sets the value of the attached `FeedbackType` property.
-//
 // Calls `ferroui_controls::PlatformFeedback::set_feedback_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_feedback_set_feedback_type(FerroHandle control, int32_t feedback_type);
 
-// Gets the value of the attached `FeedbackType` property.
-//
 // Calls `ferroui_controls::PlatformFeedback::get_feedback_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_feedback_get_feedback_type(FerroHandle control, int32_t* out);
@@ -4843,38 +3795,26 @@ FerroStatus ferro_platform_feedback_get_feedback_type(FerroHandle control, int32
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_manager_set_designer_scaling_factor(double factor);
 
-// Sets the value of the `AppId` attached property of the specified window.
-//
 // Calls `ferroui_controls::WaylandProperties::set_app_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_properties_set_app_id(FerroHandle obj, bool has_value, const char* value, int64_t value_length_);
 
-// Gets the value of the `AppId` attached property of the specified window.
-//
 // Calls `ferroui_controls::WaylandProperties::get_app_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_properties_get_app_id(FerroHandle obj, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the non-client hit test result for a visual.
-//
 // Calls `ferroui_controls::Win32Properties::set_non_client_hit_test_result`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win32_properties_set_non_client_hit_test_result(FerroHandle obj, int32_t value);
 
-// Gets the non-client hit test result for a visual.
-//
 // Calls `ferroui_controls::Win32Properties::get_non_client_hit_test_result`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win32_properties_get_non_client_hit_test_result(FerroHandle obj, int32_t* out);
 
-// Sets a hint for the corner preference of a window.
-//
 // Calls `ferroui_controls::Win32Properties::set_window_corner_preference`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win32_properties_set_window_corner_preference(FerroHandle window, int32_t value);
 
-// Gets the corner preference hint of a window.
-//
 // Calls `ferroui_controls::Win32Properties::get_window_corner_preference`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_win32_properties_get_window_corner_preference(FerroHandle window, int32_t* out);
@@ -4899,8 +3839,6 @@ FerroStatus ferro_x11_properties_get_wm_class(FerroHandle obj, char* buffer, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_new(FerroHandle* out);
 
-// How the background is drawn relative to the border.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::background_sizing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_background_sizing(FerroHandle object, int32_t* out);
@@ -4909,8 +3847,6 @@ FerroStatus ferro_content_presenter_background_sizing(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_background_sizing(FerroHandle object, int32_t value);
 
-// The thickness of the border.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::border_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_border_thickness(FerroHandle object, FerroBaseThickness* out);
@@ -4919,8 +3855,6 @@ FerroStatus ferro_content_presenter_border_thickness(FerroHandle object, FerroBa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_border_thickness(FerroHandle object, FerroBaseThickness value);
 
-// The radius of the border rounded corners.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
@@ -4929,8 +3863,6 @@ FerroStatus ferro_content_presenter_corner_radius(FerroHandle object, FerroBaseC
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_corner_radius(FerroHandle object, FerroBaseCornerRadius value);
 
-// The font size.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_font_size(FerroHandle object, double* out);
@@ -4939,8 +3871,6 @@ FerroStatus ferro_content_presenter_font_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_font_size(FerroHandle object, double value);
 
-// The font style.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_font_style(FerroHandle object, int32_t* out);
@@ -4949,8 +3879,6 @@ FerroStatus ferro_content_presenter_font_style(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_font_style(FerroHandle object, int32_t value);
 
-// The font weight.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_font_weight(FerroHandle object, FerroBaseFontWeight* out);
@@ -4959,8 +3887,6 @@ FerroStatus ferro_content_presenter_font_weight(FerroHandle object, FerroBaseFon
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_font_weight(FerroHandle object, FerroBaseFontWeight value);
 
-// The font stretch.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_font_stretch(FerroHandle object, int32_t* out);
@@ -4969,8 +3895,6 @@ FerroStatus ferro_content_presenter_font_stretch(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_font_stretch(FerroHandle object, int32_t value);
 
-// The text alignment.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_text_alignment(FerroHandle object, int32_t* out);
@@ -4979,8 +3903,6 @@ FerroStatus ferro_content_presenter_text_alignment(FerroHandle object, int32_t* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_text_alignment(FerroHandle object, int32_t value);
 
-// The text wrapping.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::text_wrapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_text_wrapping(FerroHandle object, int32_t* out);
@@ -4989,8 +3911,6 @@ FerroStatus ferro_content_presenter_text_wrapping(FerroHandle object, int32_t* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_text_wrapping(FerroHandle object, int32_t value);
 
-// The line height.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_line_height(FerroHandle object, double* out);
@@ -4999,8 +3919,6 @@ FerroStatus ferro_content_presenter_line_height(FerroHandle object, double* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_line_height(FerroHandle object, double value);
 
-// The letter spacing.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_letter_spacing(FerroHandle object, double* out);
@@ -5009,8 +3927,6 @@ FerroStatus ferro_content_presenter_letter_spacing(FerroHandle object, double* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_letter_spacing(FerroHandle object, double value);
 
-// The max lines.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_max_lines(FerroHandle object, int32_t* out);
@@ -5019,15 +3935,10 @@ FerroStatus ferro_content_presenter_max_lines(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_max_lines(FerroHandle object, int32_t value);
 
-// The control displayed by the presenter.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_child(FerroHandle object, FerroHandle* out);
 
-// The horizontal alignment of the content within the border the
-// control.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -5036,9 +3947,6 @@ FerroStatus ferro_content_presenter_horizontal_content_alignment(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// The vertical alignment of the content within the border of the
-// control.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -5047,8 +3955,6 @@ FerroStatus ferro_content_presenter_vertical_content_alignment(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// The space between the border and the child control.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_padding(FerroHandle object, FerroBaseThickness* out);
@@ -5057,8 +3963,6 @@ FerroStatus ferro_content_presenter_padding(FerroHandle object, FerroBaseThickne
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_padding(FerroHandle object, FerroBaseThickness value);
 
-// Determine if the presenter should use access text in its style.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::recognizes_access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_recognizes_access_key(FerroHandle object, bool* out);
@@ -5067,213 +3971,118 @@ FerroStatus ferro_content_presenter_recognizes_access_key(FerroHandle object, bo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_set_recognizes_access_key(FerroHandle object, bool value);
 
-// The host content control.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_host(FerroHandle object, FerroHandle* out);
 
-// Updates the `child` control based on the `content`.
-// 
-// Usually the child control is created automatically when
-// `apply_template` is called; however for this to happen, the control
-// needs to be attached to a logical tree (if the control is not attached
-// to the logical tree, it is reasonable to expect that the data
-// templates needed for the child are not yet available). This method
-// forces the child to be updated regardless.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::update_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_update_child(FerroHandle object);
 
-// The border thickness used for rendering: rounded to device pixels
-// when layout rounding is in use.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::layout_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_layout_thickness(FerroHandle object, FerroBaseThickness* out);
 
-// Arranges the child within `final_size`, with the origin of the
-// content area displaced by `offset`.
-//
 // Calls `ferroui_controls::presenters::ContentPresenter::arrange_override_impl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_presenter_arrange_override_impl(FerroHandle object, FerroBaseSize final_size, FerroBaseVector offset, FerroBaseSize* out);
 
-// Initializes a new instance of the class.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_new(FerroHandle* out);
 
-// Gets a value indicating whether the content can be scrolled
-// horizontally.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::can_horizontally_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_can_horizontally_scroll(FerroHandle object, bool* out);
 
-// Sets a value indicating whether the content can be scrolled
-// horizontally.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_can_horizontally_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_can_horizontally_scroll(FerroHandle object, bool value);
 
-// Gets a value indicating whether the content can be scrolled
-// vertically.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::can_vertically_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_can_vertically_scroll(FerroHandle object, bool* out);
 
-// Sets a value indicating whether the content can be scrolled
-// vertically.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_can_vertically_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_can_vertically_scroll(FerroHandle object, bool value);
 
-// Gets the extent of the scrollable content.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::extent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_extent(FerroHandle object, FerroBaseSize* out);
 
-// Gets the current scroll offset.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_offset(FerroHandle object, FerroBaseVector* out);
 
-// Sets the current scroll offset.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_offset(FerroHandle object, FerroBaseVector value);
 
-// Gets the size of the viewport on the scrollable content.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::viewport`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_viewport(FerroHandle object, FerroBaseSize* out);
 
-// Gets how scroll gesture reacts to the snap points along the
-// horizontal axis.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::horizontal_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_horizontal_snap_points_type(FerroHandle object, int32_t* out);
 
-// Sets how scroll gesture reacts to the snap points along the
-// horizontal axis.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_horizontal_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_horizontal_snap_points_type(FerroHandle object, int32_t value);
 
-// Gets how scroll gesture reacts to the snap points along the vertical
-// axis.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::vertical_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_vertical_snap_points_type(FerroHandle object, int32_t* out);
 
-// Sets how scroll gesture reacts to the snap points along the vertical
-// axis.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_vertical_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_vertical_snap_points_type(FerroHandle object, int32_t value);
 
-// Gets how the existing snap points are horizontally aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::horizontal_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_horizontal_snap_points_alignment(FerroHandle object, int32_t* out);
 
-// Sets how the existing snap points are horizontally aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_horizontal_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_horizontal_snap_points_alignment(FerroHandle object, int32_t value);
 
-// Gets how the existing snap points are vertically aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::vertical_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_vertical_snap_points_alignment(FerroHandle object, int32_t* out);
 
-// Sets how the existing snap points are vertically aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_vertical_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_vertical_snap_points_alignment(FerroHandle object, int32_t value);
 
-// Gets if scroll chaining is enabled. The default value is true.
-// 
-// After a user hits a scroll limit on an element that has been nested
-// within another scrollable element, you can specify whether that
-// parent element should continue the scrolling operation begun in its
-// child element. This is called scroll chaining.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::is_scroll_chaining_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_is_scroll_chaining_enabled(FerroHandle object, bool* out);
 
-// Sets if scroll chaining is enabled.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_is_scroll_chaining_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_is_scroll_chaining_enabled(FerroHandle object, bool value);
 
-// Attempts to bring a portion of the target visual into view by
-// scrolling the content.
-// 
-// `target` is the target visual and `target_rect` the portion of the
-// target visual to bring into view. Returns true if the scroll offset
-// was changed; otherwise false.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::bring_descendant_into_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_bring_descendant_into_view(FerroHandle object, FerroHandle target_, FerroBaseRect target_rect, bool* out);
 
-// Brings a descendant rectangle to the top or bottom of the viewport.
-// This uses extent coordinates, so repeated requests remain correct before
-// the next arrange pass applies a changed offset. Logical scrolling stays
-// delegated to the content's own scrolling contract.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::bring_descendant_into_view_aligned`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_bring_descendant_into_view_aligned(FerroHandle object, FerroHandle target_, FerroBaseRect target_rect, bool align_to_top, bool* out);
 
-// The zoom of the content: 1 unless the scroll viewer was zoomed (not upstream).
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_zoom_factor(FerroHandle object, double* out);
 
-// Zooms the content to `zoom` and scrolls to `offset` (in zoomed units), as the
-// `ChangeView` of WinUI's scroll viewer does (not upstream). The content keeps its layout:
-// the presenter scales it ([`Visual::manipulation_transform`]) and the extent is its zoomed
-// size. A content that scrolls logically (a virtualizing panel) is not zoomed.
-//
 // Calls `ferroui_controls::presenters::ScrollContentPresenter::set_zoom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_content_presenter_set_zoom(FerroHandle object, double zoom, FerroBaseVector offset);
 
-// Initializes a new instance of the `TextPresenter` class.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_new(FerroHandle* out);
 
-// Whether the presenter shows a selection highlight.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::show_selection_highlight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_show_selection_highlight(FerroHandle object, bool* out);
@@ -5282,8 +4091,6 @@ FerroStatus ferro_text_presenter_show_selection_highlight(FerroHandle object, bo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_show_selection_highlight(FerroHandle object, bool value);
 
-// The text.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -5292,8 +4099,6 @@ FerroStatus ferro_text_presenter_text(FerroHandle object, char* buffer, int64_t 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The text an input method is composing, displayed at the caret.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::preedit_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_preedit_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -5302,8 +4107,6 @@ FerroStatus ferro_text_presenter_preedit_text(FerroHandle object, char* buffer, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_preedit_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The position of the cursor within the pre-edit text.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::preedit_text_cursor_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_preedit_text_cursor_position(FerroHandle object, int32_t* out, bool* present);
@@ -5312,8 +4115,6 @@ FerroStatus ferro_text_presenter_preedit_text_cursor_position(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_preedit_text_cursor_position(FerroHandle object, bool has_value, int32_t value);
 
-// The font size.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_size(FerroHandle object, double* out);
@@ -5322,8 +4123,6 @@ FerroStatus ferro_text_presenter_font_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_size(FerroHandle object, double value);
 
-// The font style.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_style(FerroHandle object, int32_t* out);
@@ -5332,8 +4131,6 @@ FerroStatus ferro_text_presenter_font_style(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_style(FerroHandle object, int32_t value);
 
-// The font weight.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_weight(FerroHandle object, FerroBaseFontWeight* out);
@@ -5342,8 +4139,6 @@ FerroStatus ferro_text_presenter_font_weight(FerroHandle object, FerroBaseFontWe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_weight(FerroHandle object, FerroBaseFontWeight value);
 
-// The font stretch.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_font_stretch(FerroHandle object, int32_t* out);
@@ -5352,8 +4147,6 @@ FerroStatus ferro_text_presenter_font_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_font_stretch(FerroHandle object, int32_t value);
 
-// The control's text wrapping mode.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::text_wrapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_text_wrapping(FerroHandle object, int32_t* out);
@@ -5362,9 +4155,6 @@ FerroStatus ferro_text_presenter_text_wrapping(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_text_wrapping(FerroHandle object, int32_t value);
 
-// The line height. By default, this is set to NaN, which determines the
-// appropriate height automatically.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_line_height(FerroHandle object, double* out);
@@ -5373,8 +4163,6 @@ FerroStatus ferro_text_presenter_line_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_line_height(FerroHandle object, double value);
 
-// The letter spacing.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_letter_spacing(FerroHandle object, double* out);
@@ -5383,8 +4171,6 @@ FerroStatus ferro_text_presenter_letter_spacing(FerroHandle object, double* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_letter_spacing(FerroHandle object, double value);
 
-// The text alignment.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_text_alignment(FerroHandle object, int32_t* out);
@@ -5401,18 +4187,10 @@ FerroStatus ferro_text_presenter_caret_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_caret_index(FerroHandle object, int32_t value);
 
-// The caret rectangle relative to this presenter.
-// 
-// The rectangle has zero width. Its X/Y position and height describe the
-// caret location within the presenter's text layout coordinates.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::cursor_rectangle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_cursor_rectangle(FerroHandle object, FerroBaseRect* out);
 
-// The character displayed in place of every character of the text
-// (`'\0'`: none).
-//
 // Calls `ferroui_controls::presenters::TextPresenter::password_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_password_char(FerroHandle object, uint32_t* out);
@@ -5429,8 +4207,6 @@ FerroStatus ferro_text_presenter_reveal_password(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_set_reveal_password(FerroHandle object, bool value);
 
-// The caret blink rate.
-//
 // Calls `ferroui_controls::presenters::TextPresenter::caret_blink_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_presenter_caret_blink_interval(FerroHandle object, int64_t* out);
@@ -5483,8 +4259,6 @@ FerroStatus ferro_text_presenter_move_caret_horizontal(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_presenter_new(FerroHandle* out);
 
-// Gets the panel used to display the items.
-//
 // Calls `ferroui_controls::presenters::ItemsPresenter::panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_presenter_panel(FerroHandle object, FerroHandle* out);
@@ -5501,15 +4275,10 @@ FerroStatus ferro_table_view_column_headers_presenter_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_content_control_new(FerroHandle* out);
 
-// The header presenter from the control's template.
-//
 // Calls `ferroui_controls::primitives::HeaderedContentControl::header_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_content_control_header_presenter(FerroHandle object, FerroHandle* out);
 
-// Calculates the clip of an adorner from the clips of the adorned
-// element and its ancestors, in the coordinates of the adorned element.
-//
 // Calls `ferroui_controls::primitives::AdornerHelper::calculate_adorner_clip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_adorner_helper_calculate_adorner_clip(FerroHandle adorned_element, FerroHandle* out);
@@ -5518,10 +4287,6 @@ FerroStatus ferro_adorner_helper_calculate_adorner_clip(FerroHandle adorned_elem
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_adorner_layer_get_adorned_element(FerroHandle adorner, FerroHandle* out);
 
-// Gets the adorner layer of a visual: the dedicated layer of the
-// overlay layer the visual is in, otherwise the layer of the nearest
-// layer manager, otherwise the first one found in its top-level.
-//
 // Calls `ferroui_controls::primitives::AdornerLayer::get_adorner_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_adorner_layer_get_adorner_layer(FerroHandle visual, FerroHandle* out);
@@ -5542,43 +4307,26 @@ FerroStatus ferro_adorner_layer_get_adorner(FerroHandle visual, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_light_dismiss_overlay_layer_new(FerroHandle* out);
 
-// The element of the most recent registration that still receives
-// input while the layer is shown.
-//
 // Calls `ferroui_controls::primitives::LightDismissOverlayLayer::input_pass_through_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_light_dismiss_overlay_layer_input_pass_through_element(FerroHandle object, FerroHandle* out);
 
-// Returns the light dismiss overlay for a specified visual, or `None`
-// if none found.
-//
 // Calls `ferroui_controls::primitives::LightDismissOverlayLayer::get_light_dismiss_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_light_dismiss_overlay_layer_get_light_dismiss_overlay_layer(FerroHandle visual, FerroHandle* out);
 
-// Whether the layer is hit at the specified point, in coordinates
-// relative to the layer.
-//
 // Calls `ferroui_controls::primitives::LightDismissOverlayLayer::hit_test`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_light_dismiss_overlay_layer_hit_test(FerroHandle object, FerroBasePoint point, bool* out);
 
-// The size the layer was last arranged with.
-//
 // Calls `ferroui_controls::primitives::OverlayLayer::available_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_layer_available_size(FerroHandle object, FerroBaseSize* out);
 
-// The dedicated adorner layer for this overlay layer (internal
-// upstream).
-//
 // Calls `ferroui_controls::primitives::OverlayLayer::adorner_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_layer_adorner_layer(FerroHandle object, FerroHandle* out);
 
-// Retrieves the overlay layer associated with the specified visual, if
-// any.
-//
 // Calls `ferroui_controls::primitives::OverlayLayer::get_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_layer_get_overlay_layer(FerroHandle visual, FerroHandle* out);
@@ -5587,15 +4335,10 @@ FerroStatus ferro_overlay_layer_get_overlay_layer(FerroHandle visual, FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_overlay_layer_new(FerroHandle* out);
 
-// The size the layer was last arranged with.
-//
 // Calls `ferroui_controls::primitives::PopupOverlayLayer::available_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_overlay_layer_available_size(FerroHandle object, FerroBaseSize* out);
 
-// Retrieves the popup overlay layer associated with the specified
-// visual, if any.
-//
 // Calls `ferroui_controls::primitives::PopupOverlayLayer::get_popup_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_overlay_layer_get_popup_overlay_layer(FerroHandle visual, FerroHandle* out);
@@ -5604,15 +4347,10 @@ FerroStatus ferro_popup_overlay_layer_get_popup_overlay_layer(FerroHandle visual
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_selector_layer_new(FerroHandle* out);
 
-// The size the layer was last arranged with.
-//
 // Calls `ferroui_controls::primitives::TextSelectorLayer::available_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_selector_layer_available_size(FerroHandle object, FerroBaseSize* out);
 
-// Retrieves the text selector layer associated with the specified
-// visual, if any.
-//
 // Calls `ferroui_controls::primitives::TextSelectorLayer::get_text_selector_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_selector_layer_get_text_selector_layer(FerroHandle visual, FerroHandle* out);
@@ -5621,10 +4359,6 @@ FerroStatus ferro_text_selector_layer_get_text_selector_layer(FerroHandle visual
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_new(FerroHandle* out);
 
-// Whether an [`AdornerLayer`] is created for this manager. When
-// enabled, the adorner layer is added to the visual tree, providing a
-// dedicated layer for rendering adorners.
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::enable_adorner_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_enable_adorner_layer(FerroHandle object, bool* out);
@@ -5633,10 +4367,6 @@ FerroStatus ferro_visual_layer_manager_enable_adorner_layer(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_set_enable_adorner_layer(FerroHandle object, bool value);
 
-// Whether an [`OverlayLayer`] is created for this manager. When
-// enabled, the overlay layer is added to the visual tree, providing a
-// dedicated layer for rendering overlay visuals.
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::enable_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_enable_overlay_layer(FerroHandle object, bool* out);
@@ -5645,10 +4375,6 @@ FerroStatus ferro_visual_layer_manager_enable_overlay_layer(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_set_enable_overlay_layer(FerroHandle object, bool value);
 
-// Whether a [`PopupOverlayLayer`] is created for this manager
-// (internal upstream: set by the top-levels that host their popups in
-// an overlay).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::enable_popup_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_enable_popup_overlay_layer(FerroHandle object, bool* out);
@@ -5657,10 +4383,6 @@ FerroStatus ferro_visual_layer_manager_enable_popup_overlay_layer(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_set_enable_popup_overlay_layer(FerroHandle object, bool value);
 
-// Whether a [`TextSelectorLayer`] is created for this manager. When
-// enabled, the layer is added to the visual tree, providing a
-// dedicated layer for rendering text selection handles.
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::enable_text_selector_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_enable_text_selector_layer(FerroHandle object, bool* out);
@@ -5669,75 +4391,46 @@ FerroStatus ferro_visual_layer_manager_enable_text_selector_layer(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_set_enable_text_selector_layer(FerroHandle object, bool value);
 
-// The adorner layer, created on first use; `None` when the layer is
-// not enabled (internal upstream).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::adorner_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_adorner_layer(FerroHandle object, FerroHandle* out);
 
-// The layer that hosts popups shown inside the top-level, created on
-// first use; `None` when the layer is not enabled (internal upstream).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::popup_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_popup_overlay_layer(FerroHandle object, FerroHandle* out);
 
-// The overlay layer, created on first use together with its dedicated
-// adorner layer; `None` when the layer is not enabled (internal
-// upstream).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_overlay_layer(FerroHandle object, FerroHandle* out);
 
-// The layer of the text selection handles, created on first use;
-// `None` when the layer is not enabled (internal upstream).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::text_selector_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_text_selector_layer(FerroHandle object, FerroHandle* out);
 
-// The layer that dismisses popups when the user clicks outside them,
-// created on first use (internal upstream).
-//
 // Calls `ferroui_controls::primitives::VisualLayerManager::light_dismiss_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_light_dismiss_overlay_layer(FerroHandle object, FerroHandle* out);
 
-// The root of the separate visual tree of the popup: none, an overlay
-// popup lives in the visual tree of its top-level.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::hosted_visual_tree_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_hosted_visual_tree_root(FerroHandle object, FerroHandle* out);
 
-// A transform that will be applied to the popup.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_transform(FerroHandle object, FerroHandle* out);
 
-// Hides the popup.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_dispose(FerroHandle object);
 
-// Shows the popup: adds the host to its overlay layer.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::show`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_show(FerroHandle object);
 
-// Hides the popup: removes the host from its overlay layer.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_hide(FerroHandle object);
 
-// Takes focus from any currently focused native control.
-//
 // Calls `ferroui_controls::primitives::OverlayPopupHost::take_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_overlay_popup_host_take_focus(FerroHandle object);
@@ -5746,20 +4439,10 @@ FerroStatus ferro_overlay_popup_host_take_focus(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_new(FerroHandle* out);
 
-// The order of this opening among successfully hosted popup openings.
-// 
-// Stable until the popup closes, including during `Opened` callbacks. A
-// reopened popup receives a new sequence. Closed or merely requested
-// openings return `None`. Consumers can sort popups collected from multiple
-// hosts without changing the per-parent `opened_popups` collection contract.
-//
 // Calls `ferroui_controls::primitives::Popup::opening_sequence`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_opening_sequence(FerroHandle object, uint64_t* out, bool* present);
 
-// A hint to the window manager that a shadow should be added to the
-// popup.
-//
 // Calls `ferroui_controls::primitives::Popup::window_manager_add_shadow_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_window_manager_add_shadow_hint(FerroHandle object, bool* out);
@@ -5768,15 +4451,10 @@ FerroStatus ferro_popup_window_manager_add_shadow_hint(FerroHandle object, bool*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_window_manager_add_shadow_hint(FerroHandle object, bool value);
 
-// The control to display in the popup.
-//
 // Calls `ferroui_controls::primitives::Popup::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_child(FerroHandle object, FerroHandle* out);
 
-// Determines whether the popup inherits the render transform from its
-// placement target. Defaults to false.
-//
 // Calls `ferroui_controls::primitives::Popup::inherits_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_inherits_transform(FerroHandle object, bool* out);
@@ -5785,11 +4463,6 @@ FerroStatus ferro_popup_inherits_transform(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_inherits_transform(FerroHandle object, bool value);
 
-// Determines how the popup can be dismissed.
-// 
-// Light dismiss is when the user taps on any area other than the
-// popup.
-//
 // Calls `ferroui_controls::primitives::Popup::is_light_dismiss_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_is_light_dismiss_enabled(FerroHandle object, bool* out);
@@ -5798,17 +4471,10 @@ FerroStatus ferro_popup_is_light_dismiss_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_is_light_dismiss_enabled(FerroHandle object, bool value);
 
-// Makes the pointer light-dismiss overlay use the value of
-// `IsLightDismissEnabled` at opening, as in WinUI.
-// 
-// Set this before opening. Other dismissal triggers use the current value.
-//
 // Calls `ferroui_controls::primitives::Popup::set_use_winui_light_dismiss_overlay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_use_winui_light_dismiss_overlay(FerroHandle object, bool value);
 
-// Whether the popup is currently open.
-//
 // Calls `ferroui_controls::primitives::Popup::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_is_open(FerroHandle object, bool* out);
@@ -5817,9 +4483,6 @@ FerroStatus ferro_popup_is_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_is_open(FerroHandle object, bool value);
 
-// The desired placement of the popup in relation to the placement
-// target.
-//
 // Calls `ferroui_controls::primitives::Popup::placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_placement(FerroHandle object, int32_t* out);
@@ -5828,35 +4491,14 @@ FerroStatus ferro_popup_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_placement(FerroHandle object, int32_t value);
 
-// The anchor rectangle within the parent that the popup will be placed
-// relative to when the placement is
-// [`PlacementMode::AnchorAndGravity`].
-// 
-// The placement rect defines a rectangle relative to the placement
-// target around which the popup will be opened, with the placement
-// anchor determining which edge of the placement target is used.
-// 
-// If unset, the anchor rectangle will be the bounds of the placement
-// target.
-//
 // Calls `ferroui_controls::primitives::Popup::placement_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_placement_rect(FerroHandle object, FerroBaseRect* out, bool* present);
 
-// The control that is used to determine the popup's position.
-//
 // Calls `ferroui_controls::primitives::Popup::placement_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_placement_target(FerroHandle object, FerroHandle* out);
 
-// Whether the event that closes the popup is passed through to the
-// parent window.
-// 
-// When light dismiss is enabled, clicks outside the popup cause the
-// popup to close. When this is false, these clicks will be handled by
-// the popup and not be registered by the parent window. When true, the
-// events will be passed through to the parent window.
-//
 // Calls `ferroui_controls::primitives::Popup::overlay_dismiss_event_pass_through`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_overlay_dismiss_event_pass_through(FerroHandle object, bool* out);
@@ -5865,30 +4507,14 @@ FerroStatus ferro_popup_overlay_dismiss_event_pass_through(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_overlay_dismiss_event_pass_through(FerroHandle object, bool value);
 
-// An element that should receive pointer input events even when
-// underneath the popup's overlay.
-//
 // Calls `ferroui_controls::primitives::Popup::overlay_input_pass_through_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_overlay_input_pass_through_element(FerroHandle object, FerroHandle* out);
 
-// The horizontal offset of the popup in relation to the placement
-// target.
-// Whether the open popup is positioned again when a layout pass moves
-// an ancestor of its placement target (its bounds change), once per
-// frame and only when the place of the target in the root changed.
-// Off by default: as upstream, a popup then follows the layout bounds
-// of its target only (`DEVIATIONS.md`, Popup). The code editor's
-// popups (completion list, insight, search panel) turn it on, since a
-// scroll or a reflow of the editor moves the caret they are anchored to.
-//
 // Calls `ferroui_controls::primitives::Popup::follows_placement_target_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_follows_placement_target_layout(FerroHandle object, bool* out);
 
-// Sets [`follows_placement_target_layout`](Self::follows_placement_target_layout).
-// It takes effect at the next opening.
-//
 // Calls `ferroui_controls::primitives::Popup::set_follows_placement_target_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_follows_placement_target_layout(FerroHandle object, bool value);
@@ -5901,9 +4527,6 @@ FerroStatus ferro_popup_horizontal_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_horizontal_offset(FerroHandle object, double value);
 
-// The vertical offset of the popup in relation to the placement
-// target.
-//
 // Calls `ferroui_controls::primitives::Popup::vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_vertical_offset(FerroHandle object, double* out);
@@ -5912,8 +4535,6 @@ FerroStatus ferro_popup_vertical_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_vertical_offset(FerroHandle object, double value);
 
-// Whether this popup appears on top of all other windows.
-//
 // Calls `ferroui_controls::primitives::Popup::topmost`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_topmost(FerroHandle object, bool* out);
@@ -5922,16 +4543,6 @@ FerroStatus ferro_popup_topmost(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_topmost(FerroHandle object, bool value);
 
-// Whether the popup, on show, transfers focus from any focused native
-// control to the toolkit. The default is `true`.
-// 
-// This property only applies to advanced native control embedding
-// scenarios. By default, if a popup is shown when a native control is
-// focused, focus is transferred back to the toolkit in order for the
-// popup to receive input. If this property is set to `false`, then the
-// shown popup will not receive input until it receives an interaction
-// which explicitly focuses the popup, such as a mouse click.
-//
 // Calls `ferroui_controls::primitives::Popup::takes_focus_from_native_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_takes_focus_from_native_control(FerroHandle object, bool* out);
@@ -5940,14 +4551,6 @@ FerroStatus ferro_popup_takes_focus_from_native_control(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_takes_focus_from_native_control(FerroHandle object, bool value);
 
-// Whether the popup should be shown in the overlay layer of the parent
-// window.
-// 
-// When this is false the implementation depends on the platform. Use
-// [`is_using_overlay_layer`](Self::is_using_overlay_layer) to get the
-// actual popup behavior. This is an equivalent of the overlay popups
-// platform option, but settable independently per each popup.
-//
 // Calls `ferroui_controls::primitives::Popup::should_use_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_should_use_overlay_layer(FerroHandle object, bool* out);
@@ -5956,74 +4559,46 @@ FerroStatus ferro_popup_should_use_overlay_layer(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_should_use_overlay_layer(FerroHandle object, bool value);
 
-// Whether the popup is shown in the overlay layer of the parent
-// window.
-//
 // Calls `ferroui_controls::primitives::Popup::is_using_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_is_using_overlay_layer(FerroHandle object, bool* out);
 
-// Opens the popup.
-//
 // Calls `ferroui_controls::primitives::Popup::open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_open(FerroHandle object);
 
-// Closes the popup.
-//
 // Calls `ferroui_controls::primitives::Popup::close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_close(FerroHandle object);
 
-// Gets the value of the `TakesFocusFromNativeControl` attached
-// property on the specified control.
-//
 // Calls `ferroui_controls::primitives::Popup::get_takes_focus_from_native_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_get_takes_focus_from_native_control(FerroHandle control, bool* out);
 
-// Sets the value of the `TakesFocusFromNativeControl` attached
-// property on the specified control.
-//
 // Calls `ferroui_controls::primitives::Popup::set_takes_focus_from_native_control_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_set_takes_focus_from_native_control_on(FerroHandle control, bool value);
 
-// Whether `visual` is inside the open popup.
-//
 // Calls `ferroui_controls::primitives::Popup::is_inside_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_is_inside_popup(FerroHandle object, FerroHandle visual, bool* out);
 
-// Whether the pointer is over the open popup.
-//
 // Calls `ferroui_controls::primitives::Popup::is_pointer_over_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_is_pointer_over_popup(FerroHandle object, bool* out);
 
-// Records a popup opened directly inside this popup (internal
-// upstream).
-//
 // Calls `ferroui_controls::primitives::Popup::add_opened_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_add_opened_popup(FerroHandle object, FerroHandle popup);
 
-// Forgets a popup opened directly inside this popup (internal
-// upstream).
-//
 // Calls `ferroui_controls::primitives::Popup::remove_opened_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_remove_opened_popup(FerroHandle object, FerroHandle popup);
 
-// A transform that will be applied to the popup.
-//
 // Calls `ferroui_controls::primitives::PopupRoot::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_transform(FerroHandle object, FerroHandle* out);
 
-// A hint to the window manager that a shadow should be added to the
-// popup.
-//
 // Calls `ferroui_controls::primitives::PopupRoot::window_manager_add_shadow_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_window_manager_add_shadow_hint(FerroHandle object, bool* out);
@@ -6032,21 +4607,14 @@ FerroStatus ferro_popup_root_window_manager_add_shadow_hint(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_set_window_manager_add_shadow_hint(FerroHandle object, bool value);
 
-// The top-level the popup belongs to; `None` once that top-level is
-// gone (the popup root does not keep its parent alive).
-//
 // Calls `ferroui_controls::primitives::PopupRoot::parent_top_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_parent_top_level(FerroHandle object, FerroHandle* out);
 
-// Releases the platform implementation and closes the popup root.
-//
 // Calls `ferroui_controls::primitives::PopupRoot::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_dispose(FerroHandle object);
 
-// Takes focus from any currently focused native control.
-//
 // Calls `ferroui_controls::primitives::PopupRoot::take_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_root_take_focus(FerroHandle object);
@@ -6055,26 +4623,18 @@ FerroStatus ferro_popup_root_take_focus(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_panel_new(FerroHandle* out);
 
-// Gets the space between the columns.
-//
 // Calls `ferroui_controls::primitives::RadioButtonsPanel::column_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_panel_column_spacing(FerroHandle object, double* out);
 
-// Sets the space between the columns.
-//
 // Calls `ferroui_controls::primitives::RadioButtonsPanel::set_column_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_panel_set_column_spacing(FerroHandle object, double value);
 
-// Gets the space between the rows.
-//
 // Calls `ferroui_controls::primitives::RadioButtonsPanel::row_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_panel_row_spacing(FerroHandle object, double* out);
 
-// Sets the space between the rows.
-//
 // Calls `ferroui_controls::primitives::RadioButtonsPanel::set_row_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_panel_set_row_spacing(FerroHandle object, double value);
@@ -6083,9 +4643,6 @@ FerroStatus ferro_radio_buttons_panel_set_row_spacing(FerroHandle object, double
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_new(FerroHandle* out);
 
-// How the control's background is drawn relative to the control's
-// border.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::background_sizing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_background_sizing(FerroHandle object, int32_t* out);
@@ -6094,8 +4651,6 @@ FerroStatus ferro_templated_control_background_sizing(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_background_sizing(FerroHandle object, int32_t value);
 
-// The thickness of the control's border.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::border_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_border_thickness(FerroHandle object, FerroBaseThickness* out);
@@ -6104,8 +4659,6 @@ FerroStatus ferro_templated_control_border_thickness(FerroHandle object, FerroBa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_border_thickness(FerroHandle object, FerroBaseThickness value);
 
-// The radius of the border rounded corners.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
@@ -6114,8 +4667,6 @@ FerroStatus ferro_templated_control_corner_radius(FerroHandle object, FerroBaseC
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_corner_radius(FerroHandle object, FerroBaseCornerRadius value);
 
-// The size of the control's text in points.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_font_size(FerroHandle object, double* out);
@@ -6124,8 +4675,6 @@ FerroStatus ferro_templated_control_font_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_size(FerroHandle object, double value);
 
-// The font style used to draw the control's text.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_font_style(FerroHandle object, int32_t* out);
@@ -6134,8 +4683,6 @@ FerroStatus ferro_templated_control_font_style(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_style(FerroHandle object, int32_t value);
 
-// The font weight used to draw the control's text.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_font_weight(FerroHandle object, FerroBaseFontWeight* out);
@@ -6144,8 +4691,6 @@ FerroStatus ferro_templated_control_font_weight(FerroHandle object, FerroBaseFon
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_weight(FerroHandle object, FerroBaseFontWeight value);
 
-// The font stretch used to draw the control's text.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_font_stretch(FerroHandle object, int32_t* out);
@@ -6154,8 +4699,6 @@ FerroStatus ferro_templated_control_font_stretch(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_font_stretch(FerroHandle object, int32_t value);
 
-// The letter spacing for the control's text content.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_letter_spacing(FerroHandle object, double* out);
@@ -6164,8 +4707,6 @@ FerroStatus ferro_templated_control_letter_spacing(FerroHandle object, double* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_letter_spacing(FerroHandle object, double value);
 
-// The padding placed between the border of the control and its content.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_padding(FerroHandle object, FerroBaseThickness* out);
@@ -6174,21 +4715,10 @@ FerroStatus ferro_templated_control_padding(FerroHandle object, FerroBaseThickne
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_padding(FerroHandle object, FerroBaseThickness value);
 
-// Gets the value of the `IsTemplateFocusTarget` attached property on a
-// control.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::get_is_template_focus_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_get_is_template_focus_target(FerroHandle control, bool* out);
 
-// Sets the value of the `IsTemplateFocusTarget` attached property on a
-// control.
-// 
-// When a control is navigated to using the keyboard, a focus adorner is
-// shown - usually around the control itself. However if the templated
-// control has a template child with this attached property set to true,
-// the focus adorner is shown around that control instead.
-//
 // Calls `ferroui_controls::primitives::TemplatedControl::set_is_template_focus_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_templated_control_set_is_template_focus_target(FerroHandle control, bool value);
@@ -6197,9 +4727,6 @@ FerroStatus ferro_templated_control_set_is_template_focus_target(FerroHandle con
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_new(FerroHandle* out);
 
-// The number of rows in each column. A value of zero indicates that the
-// number of rows is computed.
-//
 // Calls `ferroui_controls::primitives::UniformGrid::rows`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_rows(FerroHandle object, int32_t* out);
@@ -6208,9 +4735,6 @@ FerroStatus ferro_uniform_grid_rows(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_set_rows(FerroHandle object, int32_t value);
 
-// The number of columns in each row. A value of zero indicates that the
-// number of columns is computed.
-//
 // Calls `ferroui_controls::primitives::UniformGrid::columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_columns(FerroHandle object, int32_t* out);
@@ -6219,9 +4743,6 @@ FerroStatus ferro_uniform_grid_columns(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_set_columns(FerroHandle object, int32_t value);
 
-// The number of columns that are left blank in the first row of the
-// grid.
-//
 // Calls `ferroui_controls::primitives::UniformGrid::first_column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_first_column(FerroHandle object, int32_t* out);
@@ -6230,8 +4751,6 @@ FerroStatus ferro_uniform_grid_first_column(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_set_first_column(FerroHandle object, int32_t value);
 
-// The spacing between rows.
-//
 // Calls `ferroui_controls::primitives::UniformGrid::row_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_row_spacing(FerroHandle object, double* out);
@@ -6240,8 +4759,6 @@ FerroStatus ferro_uniform_grid_row_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_set_row_spacing(FerroHandle object, double value);
 
-// The spacing between columns.
-//
 // Calls `ferroui_controls::primitives::UniformGrid::column_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_column_spacing(FerroHandle object, double* out);
@@ -6250,32 +4767,22 @@ FerroStatus ferro_uniform_grid_column_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_uniform_grid_set_column_spacing(FerroHandle object, double value);
 
-// Creates the settings of a badge.
-//
 // Calls `ferroui_controls::primitives::InfoBadgeTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings_new(FerroHandle* out);
 
-// Gets the corner radius of the badge.
-//
 // Calls `ferroui_controls::primitives::InfoBadgeTemplateSettings::info_badge_corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings_info_badge_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
 
-// Sets the corner radius of the badge.
-//
 // Calls `ferroui_controls::primitives::InfoBadgeTemplateSettings::set_info_badge_corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings_set_info_badge_corner_radius(FerroHandle object, FerroBaseCornerRadius value);
 
-// Gets the icon element of the icon source of the badge.
-//
 // Calls `ferroui_controls::primitives::InfoBadgeTemplateSettings::icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings_icon_element(FerroHandle object, FerroHandle* out);
 
-// Sets the icon element of the icon source of the badge.
-//
 // Calls `ferroui_controls::primitives::InfoBadgeTemplateSettings::set_icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings_set_icon_element(FerroHandle object, FerroHandle value);
@@ -6292,14 +4799,10 @@ FerroStatus ferro_title_bar_template_settings_icon_element(FerroHandle object, F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_template_settings_set_icon_element(FerroHandle object, FerroHandle value);
 
-// Creates an InfoBar panel.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_new(FerroHandle* out);
 
-// The padding of the panel when its children are on one line.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::horizontal_orientation_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_horizontal_orientation_padding(FerroHandle object, FerroBaseThickness* out);
@@ -6308,8 +4811,6 @@ FerroStatus ferro_info_bar_panel_horizontal_orientation_padding(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_set_horizontal_orientation_padding(FerroHandle object, FerroBaseThickness value);
 
-// The padding of the panel when its children are below each other.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::vertical_orientation_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_vertical_orientation_padding(FerroHandle object, FerroBaseThickness* out);
@@ -6318,197 +4819,130 @@ FerroStatus ferro_info_bar_panel_vertical_orientation_padding(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_set_vertical_orientation_padding(FerroHandle object, FerroBaseThickness value);
 
-// Gets the margin of `control` when the children of the panel are on one line.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::get_horizontal_orientation_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_get_horizontal_orientation_margin(FerroHandle control, FerroBaseThickness* out);
 
-// Sets the margin of `control` when the children of the panel are on one line.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::set_horizontal_orientation_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_set_horizontal_orientation_margin(FerroHandle control, FerroBaseThickness value);
 
-// Gets the margin of `control` when the children of the panel are below each other.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::get_vertical_orientation_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_get_vertical_orientation_margin(FerroHandle control, FerroBaseThickness* out);
 
-// Sets the margin of `control` when the children of the panel are below each other.
-//
 // Calls `ferroui_controls::primitives::InfoBarPanel::set_vertical_orientation_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_panel_set_vertical_orientation_margin(FerroHandle control, FerroBaseThickness value);
 
-// Creates a breadcrumb bar panel.
-//
 // Calls `ferroui_controls::primitives::BreadcrumbBarPanel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_panel_new(FerroHandle* out);
 
-// Whether the last arrange showed the ellipsis item (`EllipsisIsRendered`).
-//
 // Calls `ferroui_controls::primitives::BreadcrumbBarPanel::ellipsis_is_rendered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_panel_ellipsis_is_rendered(FerroHandle object, bool* out);
 
-// The index of the child shown right after the ellipsis item in the last arrange
-// (`FirstRenderedItemIndexAfterEllipsis`); the last child while the ellipsis is not shown.
-//
 // Calls `ferroui_controls::primitives::BreadcrumbBarPanel::first_rendered_item_index_after_ellipsis`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_panel_first_rendered_item_index_after_ellipsis(FerroHandle object, int64_t* out);
 
-// The number of items, the ellipsis item left out, the last arrange showed
-// (`GetVisibleItemsCount`).
-//
 // Calls `ferroui_controls::primitives::BreadcrumbBarPanel::visible_items_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_breadcrumb_bar_panel_visible_items_count(FerroHandle object, int64_t* out);
 
-// Creates the settings of a bar.
-//
 // Calls `ferroui_controls::primitives::InfoBarTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_template_settings_new(FerroHandle* out);
 
-// Gets the icon element of the icon source of the bar.
-//
 // Calls `ferroui_controls::primitives::InfoBarTemplateSettings::icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_template_settings_icon_element(FerroHandle object, FerroHandle* out);
 
-// Sets the icon element of the icon source of the bar.
-//
 // Calls `ferroui_controls::primitives::InfoBarTemplateSettings::set_icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_template_settings_set_icon_element(FerroHandle object, FerroHandle value);
 
-// Creates the settings of a picture.
-//
 // Calls `ferroui_controls::primitives::PersonPictureTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_template_settings_new(FerroHandle* out);
 
-// Gets the initials the picture shows.
-//
 // Calls `ferroui_controls::primitives::PersonPictureTemplateSettings::actual_initials`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_template_settings_actual_initials(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets the brush of the picture.
-//
 // Calls `ferroui_controls::primitives::PersonPictureTemplateSettings::actual_image_brush`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_template_settings_actual_image_brush(FerroHandle object, FerroHandle* out);
 
-// Creates the settings of a pager.
-//
 // Calls `ferroui_controls::primitives::PagerControlTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_template_settings_new(FerroHandle* out);
 
-// Creates the settings of a navigation view.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_new(FerroHandle* out);
 
-// Gets the height above the pane and the content.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::top_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_top_padding(FerroHandle object, double* out);
 
-// Gets whether the overflow button of the top pane is shown.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::overflow_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_overflow_button_visibility(FerroHandle object, bool* out);
 
-// Gets whether the pane toggle button is shown.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::pane_toggle_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_pane_toggle_button_visibility(FerroHandle object, bool* out);
 
-// Gets whether the back button is shown.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::back_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_back_button_visibility(FerroHandle object, bool* out);
 
-// Gets whether the top pane is shown.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::top_pane_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_top_pane_visibility(FerroHandle object, bool* out);
 
-// Gets whether the left pane is shown.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::left_pane_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_left_pane_visibility(FerroHandle object, bool* out);
 
-// Gets whether the selection follows the focus.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::single_selection_follows_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_single_selection_follows_focus(FerroHandle object, bool* out);
 
-// Gets the width of the pane toggle button.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::pane_toggle_button_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_pane_toggle_button_width(FerroHandle object, double* out);
 
-// Gets the compact pane length less 8.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::smaller_pane_toggle_button_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_smaller_pane_toggle_button_width(FerroHandle object, double* out);
 
-// Gets the open pane length, at most the width of the navigation view.
-//
 // Calls `ferroui_controls::primitives::NavigationViewTemplateSettings::open_pane_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings_open_pane_length(FerroHandle object, double* out);
 
-// Creates the settings of a ring.
-//
 // Calls `ferroui_controls::primitives::ProgressRingTemplateSettings::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_template_settings_new(FerroHandle* out);
 
-// Gets the diameter of the ellipses: a tenth of the width, one more up to a width of 40.
-//
 // Calls `ferroui_controls::primitives::ProgressRingTemplateSettings::ellipse_diameter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_template_settings_ellipse_diameter(FerroHandle object, double* out);
 
-// Gets the offset of the ellipses: half the width less their diameter, at the top.
-//
 // Calls `ferroui_controls::primitives::ProgressRingTemplateSettings::ellipse_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_template_settings_ellipse_offset(FerroHandle object, FerroBaseThickness* out);
 
-// Gets the side of the ring: its width.
-//
 // Calls `ferroui_controls::primitives::ProgressRingTemplateSettings::max_side_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_template_settings_max_side_length(FerroHandle object, double* out);
 
-// Creates a toggle button.
-//
 // Calls `ferroui_controls::primitives::ToggleButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_new(FerroHandle* out);
 
-// Whether the toggle button is checked; `None` is the indeterminate
-// state.
-//
 // Calls `ferroui_controls::primitives::ToggleButton::is_checked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_is_checked(FerroHandle object, bool* out, bool* present);
@@ -6517,8 +4951,6 @@ FerroStatus ferro_toggle_button_is_checked(FerroHandle object, bool* out, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_set_is_checked(FerroHandle object, bool has_value, bool value);
 
-// A value that indicates whether the control supports three states.
-//
 // Calls `ferroui_controls::primitives::ToggleButton::is_three_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_is_three_state(FerroHandle object, bool* out);
@@ -6527,8 +4959,6 @@ FerroStatus ferro_toggle_button_is_three_state(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_button_set_is_three_state(FerroHandle object, bool value);
 
-// The minimum possible value.
-//
 // Calls `ferroui_controls::primitives::RangeBase::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_minimum(FerroHandle object, double* out);
@@ -6537,8 +4967,6 @@ FerroStatus ferro_range_base_minimum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_minimum(FerroHandle object, double value);
 
-// The maximum possible value.
-//
 // Calls `ferroui_controls::primitives::RangeBase::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_maximum(FerroHandle object, double* out);
@@ -6547,8 +4975,6 @@ FerroStatus ferro_range_base_maximum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_maximum(FerroHandle object, double value);
 
-// The current value.
-//
 // Calls `ferroui_controls::primitives::RangeBase::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_value(FerroHandle object, double* out);
@@ -6557,8 +4983,6 @@ FerroStatus ferro_range_base_value(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_range_value(FerroHandle object, double value);
 
-// The small increment value added to or subtracted from the value.
-//
 // Calls `ferroui_controls::primitives::RangeBase::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_small_change(FerroHandle object, double* out);
@@ -6567,8 +4991,6 @@ FerroStatus ferro_range_base_small_change(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_small_change(FerroHandle object, double value);
 
-// The large increment value added to or subtracted from the value.
-//
 // Calls `ferroui_controls::primitives::RangeBase::large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_large_change(FerroHandle object, double* out);
@@ -6577,14 +4999,10 @@ FerroStatus ferro_range_base_large_change(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_range_base_set_large_change(FerroHandle object, double value);
 
-// The old value of the range value property.
-//
 // Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::old_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_range_base_value_changed_event_args_old_value(double* out);
 
-// The new value of the range value property.
-//
 // Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::new_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_range_base_value_changed_event_args_new_value(double* out);
@@ -6593,8 +5011,6 @@ FerroStatus ferro_event_range_base_value_changed_event_args_new_value(double* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_new(FerroHandle* out);
 
-// The amount of the scrollable content that is currently visible.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::viewport_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_viewport_size(FerroHandle object, double* out);
@@ -6603,9 +5019,6 @@ FerroStatus ferro_scroll_bar_viewport_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_viewport_size(FerroHandle object, double value);
 
-// Indicates whether the scrollbar should hide itself when it is not
-// needed.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_visibility(FerroHandle object, int32_t* out);
@@ -6614,8 +5027,6 @@ FerroStatus ferro_scroll_bar_visibility(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_visibility(FerroHandle object, int32_t value);
 
-// The orientation of the scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_orientation(FerroHandle object, int32_t* out);
@@ -6624,15 +5035,10 @@ FerroStatus ferro_scroll_bar_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_orientation(FerroHandle object, int32_t value);
 
-// Indicates whether the scrollbar is expanded.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_is_expanded(FerroHandle object, bool* out);
 
-// Indicates whether the scrollbar can hide itself when the user is not
-// interacting with it.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::allow_auto_hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_allow_auto_hide(FerroHandle object, bool* out);
@@ -6641,9 +5047,6 @@ FerroStatus ferro_scroll_bar_allow_auto_hide(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_allow_auto_hide(FerroHandle object, bool value);
 
-// Determines how long the hide delay will be after the user stops
-// interacting with the scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::hide_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_hide_delay(FerroHandle object, int64_t* out);
@@ -6652,9 +5055,6 @@ FerroStatus ferro_scroll_bar_hide_delay(FerroHandle object, int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_hide_delay(FerroHandle object, int64_t value);
 
-// Determines how long the show delay will be when the user starts
-// interacting with the scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_show_delay(FerroHandle object, int64_t* out);
@@ -6663,211 +5063,138 @@ FerroStatus ferro_scroll_bar_show_delay(FerroHandle object, int64_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_set_show_delay(FerroHandle object, int64_t value);
 
-// Raises the scroll event.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::on_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_on_scroll(FerroHandle object, int32_t scroll_event_type);
 
-// Scrolls to the location at which the context menu was most recently
-// requested.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::scroll_here`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_scroll_here(FerroHandle object);
 
-// Scrolls to the top (or left edge) of the scrollbar by setting the
-// value to the minimum.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::scroll_to_home`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_scroll_to_home(FerroHandle object);
 
-// Scrolls to the bottom (or right edge) of the scrollbar by setting the
-// value to the maximum.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::scroll_to_end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_scroll_to_end(FerroHandle object);
 
-// Scrolls up by one large change (a page) on a vertical scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::page_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_page_up(FerroHandle object);
 
-// Scrolls down by one large change (a page) on a vertical scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::page_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_page_down(FerroHandle object);
 
-// Scrolls left by one large change (a page) on a horizontal scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::page_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_page_left(FerroHandle object);
 
-// Scrolls right by one large change (a page) on a horizontal scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::page_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_page_right(FerroHandle object);
 
-// Scrolls up by one small change on a vertical scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::line_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_line_up(FerroHandle object);
 
-// Scrolls down by one small change on a vertical scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::line_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_line_down(FerroHandle object);
 
-// Scrolls left by one small change on a horizontal scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::line_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_line_left(FerroHandle object);
 
-// Scrolls right by one small change on a horizontal scrollbar.
-//
 // Calls `ferroui_controls::primitives::ScrollBar::line_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_bar_line_right(FerroHandle object);
 
-// Creates a scroll presenter without content.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_new(FerroHandle* out);
 
-// `HorizontalScrollMode` with `Auto` resolved (`ComputedHorizontalScrollMode`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::computed_horizontal_scroll_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_computed_horizontal_scroll_mode(FerroHandle object, int32_t* out);
 
-// `VerticalScrollMode` with `Auto` resolved (`ComputedVerticalScrollMode`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::computed_vertical_scroll_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_computed_vertical_scroll_mode(FerroHandle object, int32_t* out);
 
-// The horizontal offset of the view, in zoomed units (`HorizontalOffset`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_horizontal_offset(FerroHandle object, double* out);
 
-// The vertical offset of the view, in zoomed units (`VerticalOffset`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_vertical_offset(FerroHandle object, double* out);
 
-// The zoom factor of the content (`ZoomFactor`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_zoom_factor(FerroHandle object, float* out);
 
-// The width of the content, zoomed (`ExtentWidth`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::extent_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_extent_width(FerroHandle object, double* out);
 
-// The height of the content, zoomed (`ExtentHeight`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::extent_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_extent_height(FerroHandle object, double* out);
 
-// The width of the viewport (`ViewportWidth`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::viewport_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_viewport_width(FerroHandle object, double* out);
 
-// The height of the viewport (`ViewportHeight`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::viewport_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_viewport_height(FerroHandle object, double* out);
 
-// The largest horizontal offset (`ScrollableWidth`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scrollable_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scrollable_width(FerroHandle object, double* out);
 
-// The largest vertical offset (`ScrollableHeight`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scrollable_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scrollable_height(FerroHandle object, double* out);
 
-// What moves the view (`State`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_state(FerroHandle object, int32_t* out);
 
-// The element the view is anchored to (`CurrentAnchor`).
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::current_anchor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_current_anchor(FerroHandle object, FerroHandle* out);
 
-// `RegisterAnchorCandidate`.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::register_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_register_anchor_candidate(FerroHandle object, FerroHandle element);
 
-// `UnregisterAnchorCandidate`.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::unregister_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_unregister_anchor_candidate(FerroHandle object, FerroHandle element);
 
-// `ScrollTo(horizontalOffset, verticalOffset)`: an animated scroll to the offsets; the
-// correlation id of the scroll.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scroll_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scroll_to(FerroHandle object, double horizontal_offset, double vertical_offset, int32_t* out);
 
-// `ScrollTo(horizontalOffset, verticalOffset, options)`.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scroll_to_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scroll_to_with(FerroHandle object, double horizontal_offset, double vertical_offset, FerroControlsScrollingScrollOptions options, int32_t* out);
 
-// `ScrollBy(horizontalOffsetDelta, verticalOffsetDelta)`.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scroll_by`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scroll_by(FerroHandle object, double horizontal_offset_delta, double vertical_offset_delta, int32_t* out);
 
-// `ScrollBy(horizontalOffsetDelta, verticalOffsetDelta, options)`: from the offsets a
-// running scroll ends at.
-//
 // Calls `ferroui_controls::primitives::ScrollPresenter::scroll_by_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_presenter_scroll_by_with(FerroHandle object, double horizontal_offset_delta, double vertical_offset_delta, FerroControlsScrollingScrollOptions options, int32_t* out);
 
-// Gets the optional policy for starting a drag.
-//
 // Calls `ferroui_controls::primitives::Thumb::drag_start_policy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_thumb_drag_start_policy(FerroHandle object, int32_t* out);
 
-// Sets the optional policy for starting a drag.
-//
 // Calls `ferroui_controls::primitives::Thumb::set_drag_start_policy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_thumb_set_drag_start_policy(FerroHandle object, int32_t value);
@@ -6880,8 +5207,6 @@ FerroStatus ferro_thumb_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_new(FerroHandle* out);
 
-// The minimum possible value.
-//
 // Calls `ferroui_controls::primitives::Track::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_minimum(FerroHandle object, double* out);
@@ -6890,8 +5215,6 @@ FerroStatus ferro_track_minimum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_minimum(FerroHandle object, double value);
 
-// The maximum possible value.
-//
 // Calls `ferroui_controls::primitives::Track::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_maximum(FerroHandle object, double* out);
@@ -6900,8 +5223,6 @@ FerroStatus ferro_track_maximum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_maximum(FerroHandle object, double value);
 
-// The current value.
-//
 // Calls `ferroui_controls::primitives::Track::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_value(FerroHandle object, double* out);
@@ -6910,8 +5231,6 @@ FerroStatus ferro_track_value(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_range_value(FerroHandle object, double value);
 
-// The amount of the scrollable content that is currently visible.
-//
 // Calls `ferroui_controls::primitives::Track::viewport_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_viewport_size(FerroHandle object, double* out);
@@ -6920,8 +5239,6 @@ FerroStatus ferro_track_viewport_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_viewport_size(FerroHandle object, double value);
 
-// The orientation of the track.
-//
 // Calls `ferroui_controls::primitives::Track::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_orientation(FerroHandle object, int32_t* out);
@@ -6930,26 +5247,18 @@ FerroStatus ferro_track_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_orientation(FerroHandle object, int32_t value);
 
-// The thumb of the track: its content.
-//
 // Calls `ferroui_controls::primitives::Track::thumb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_thumb(FerroHandle object, FerroHandle* out);
 
-// The button that increases the value.
-//
 // Calls `ferroui_controls::primitives::Track::increase_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_increase_button(FerroHandle object, FerroHandle* out);
 
-// The button that decreases the value.
-//
 // Calls `ferroui_controls::primitives::Track::decrease_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_decrease_button(FerroHandle object, FerroHandle* out);
 
-// Whether the direction of increasing value is reversed.
-//
 // Calls `ferroui_controls::primitives::Track::is_direction_reversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_is_direction_reversed(FerroHandle object, bool* out);
@@ -6958,8 +5267,6 @@ FerroStatus ferro_track_is_direction_reversed(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_is_direction_reversed(FerroHandle object, bool value);
 
-// Whether drags of the thumb are ignored.
-//
 // Calls `ferroui_controls::primitives::Track::ignore_thumb_drag`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_ignore_thumb_drag(FerroHandle object, bool* out);
@@ -6968,8 +5275,6 @@ FerroStatus ferro_track_ignore_thumb_drag(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_ignore_thumb_drag(FerroHandle object, bool value);
 
-// Whether the value is only updated when a drag of the thumb completes.
-//
 // Calls `ferroui_controls::primitives::Track::defer_thumb_drag`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_defer_thumb_drag(FerroHandle object, bool* out);
@@ -6978,20 +5283,14 @@ FerroStatus ferro_track_defer_thumb_drag(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_track_set_defer_thumb_drag(FerroHandle object, bool value);
 
-// Initializes a new instance of the `AccessText` class.
-//
 // Calls `ferroui_controls::primitives::AccessText::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_new(FerroHandle* out);
 
-// The access key.
-//
 // Calls `ferroui_controls::primitives::AccessText::access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_access_key(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// A value indicating whether the access key should be underlined.
-//
 // Calls `ferroui_controls::primitives::AccessText::show_access_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_show_access_key(FerroHandle object, bool* out);
@@ -7000,17 +5299,10 @@ FerroStatus ferro_access_text_show_access_key(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_set_show_access_key(FerroHandle object, bool value);
 
-// Removes the first access key marker of a text and unescapes doubled
-// markers.
-//
 // Calls `ferroui_controls::primitives::AccessText::remove_access_key_marker`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_remove_access_key_marker(bool has_text, const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// The text of `text_block` as an automation peer names it: the text of an `AccessText`
-// without its access-key marker, as it is shown (`Standard _button` is named
-// `Standard button`, #1509), and the text of any other text block as it is.
-//
 // Calls `ferroui_controls::primitives::AccessText::automation_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_access_text_automation_text(FerroHandle text_block, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -7019,8 +5311,6 @@ FerroStatus ferro_access_text_automation_text(FerroHandle text_block, char* buff
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_items_control_new(FerroHandle* out);
 
-// Gets the header presenter from the control's template.
-//
 // Calls `ferroui_controls::primitives::HeaderedItemsControl::header_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_items_control_header_presenter(FerroHandle object, FerroHandle* out);
@@ -7029,8 +5319,6 @@ FerroStatus ferro_headered_items_control_header_presenter(FerroHandle object, Fe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_selecting_items_control_new(FerroHandle* out);
 
-// Gets the header presenter from the control's template.
-//
 // Calls `ferroui_controls::primitives::HeaderedSelectingItemsControl::header_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_headered_selecting_items_control_header_presenter(FerroHandle object, FerroHandle* out);
@@ -7039,9 +5327,6 @@ FerroStatus ferro_headered_selecting_items_control_header_presenter(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether to automatically scroll to
-// newly selected items.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::auto_scroll_to_selected_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_auto_scroll_to_selected_item(FerroHandle object, bool* out);
@@ -7050,8 +5335,6 @@ FerroStatus ferro_selecting_items_control_auto_scroll_to_selected_item(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_set_auto_scroll_to_selected_item(FerroHandle object, bool value);
 
-// Gets or sets the index of the selected item.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::selected_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_selected_index(FerroHandle object, int32_t* out);
@@ -7060,9 +5343,6 @@ FerroStatus ferro_selecting_items_control_selected_index(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_set_selected_index(FerroHandle object, int32_t value);
 
-// Gets or sets a value that specifies whether a user can jump to a
-// value by typing.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::is_text_search_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_is_text_search_enabled(FerroHandle object, bool* out);
@@ -7071,9 +5351,6 @@ FerroStatus ferro_selecting_items_control_is_text_search_enabled(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_set_is_text_search_enabled(FerroHandle object, bool value);
 
-// Gets or sets a value which indicates whether to wrap around when the
-// first or last item is reached.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::wrap_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_wrap_selection(FerroHandle object, bool* out);
@@ -7082,8 +5359,6 @@ FerroStatus ferro_selecting_items_control_wrap_selection(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_set_wrap_selection(FerroHandle object, bool value);
 
-// Gets a value indicating whether the `ALWAYS_SELECTED` flag is set.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::always_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_always_selected(FerroHandle object, bool* out);
@@ -7092,37 +5367,18 @@ FerroStatus ferro_selecting_items_control_always_selected(FerroHandle object, bo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_get_is_selected(FerroHandle control, bool* out);
 
-// Sets the value of the `IsSelected` attached property on a control.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::set_is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_set_is_selected(FerroHandle control, bool value);
 
-// Returns the [`SelectingItemsControl`] that owns the specified
-// container control.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::selecting_items_control_from_item_container`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_selecting_items_control_from_item_container(FerroHandle container, FerroHandle* out);
 
-// Moves the selection in the specified direction relative to the
-// current selection.
-// 
-// Returns true if the selection was moved; otherwise false.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::move_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_move_selection(FerroHandle object, int32_t direction, bool wrap, bool range_modifier, bool* out);
 
-// Updates the selection for an item based on user interaction.
-// 
-// `index` is the index of the item, `select` whether the item should
-// be selected or unselected, `range_modifier` whether the range
-// modifier is enabled (i.e. shift key), `toggle_modifier` whether the
-// toggle modifier is enabled (i.e. ctrl key), `right_button` whether
-// the event is a right-click and `from_focus` whether the event is a
-// focus event.
-//
 // Calls `ferroui_controls::primitives::SelectingItemsControl::update_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_items_control_update_selection(FerroHandle object, int32_t index, bool select, bool range_modifier, bool toggle_modifier, bool right_button, bool from_focus);
@@ -7135,14 +5391,10 @@ FerroStatus ferro_tab_strip_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_strip_item_new(FerroHandle* out);
 
-// Sets the value of the `Text` attached property to a given element.
-//
 // Calls `ferroui_controls::primitives::TextSearch::set_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_search_set_text(FerroHandle element, bool has_text, const char* text, int64_t text_length);
 
-// Gets the value of the `Text` attached property from a given element.
-//
 // Calls `ferroui_controls::primitives::TextSearch::get_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_search_get_text(FerroHandle element, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -7175,30 +5427,18 @@ FerroStatus ferro_remote_widget_set_mode(FerroHandle object, int32_t value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_new(FerroHandle* out);
 
-// Gets the angle at which the arc starts, in degrees.
-//
 // Calls `ferroui_controls::shapes::Arc::start_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_start_angle(FerroHandle object, double* out);
 
-// Sets the angle at which the arc starts, in degrees.
-//
 // Calls `ferroui_controls::shapes::Arc::set_start_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_set_start_angle(FerroHandle object, double value);
 
-// Gets the angle, in degrees, added to the `StartAngle` defining where
-// the arc ends. A positive value is clockwise, negative is
-// counter-clockwise.
-//
 // Calls `ferroui_controls::shapes::Arc::sweep_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_sweep_angle(FerroHandle object, double* out);
 
-// Sets the angle, in degrees, added to the `StartAngle` defining where
-// the arc ends. A positive value is clockwise, negative is
-// counter-clockwise.
-//
 // Calls `ferroui_controls::shapes::Arc::set_sweep_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_set_sweep_angle(FerroHandle object, double value);
@@ -7211,8 +5451,6 @@ FerroStatus ferro_ellipse_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_new(FerroHandle* out);
 
-// The point at which the line starts.
-//
 // Calls `ferroui_controls::shapes::Line::start_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_start_point(FerroHandle object, FerroBasePoint* out);
@@ -7221,8 +5459,6 @@ FerroStatus ferro_line_start_point(FerroHandle object, FerroBasePoint* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_set_start_point(FerroHandle object, FerroBasePoint value);
 
-// The point at which the line ends.
-//
 // Calls `ferroui_controls::shapes::Line::end_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_end_point(FerroHandle object, FerroBasePoint* out);
@@ -7235,8 +5471,6 @@ FerroStatus ferro_line_set_end_point(FerroHandle object, FerroBasePoint value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_new(FerroHandle* out);
 
-// The geometry drawn by the path.
-//
 // Calls `ferroui_controls::shapes::Path::data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_data(FerroHandle object, FerroHandle* out);
@@ -7245,16 +5479,10 @@ FerroStatus ferro_path_data(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polygon_new(FerroHandle* out);
 
-// Gets how the interior of the polygon is determined when a fill is
-// applied.
-//
 // Calls `ferroui_controls::shapes::Polygon::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polygon_fill_rule(FerroHandle object, int32_t* out);
 
-// Sets how the interior of the polygon is determined when a fill is
-// applied.
-//
 // Calls `ferroui_controls::shapes::Polygon::set_fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polygon_set_fill_rule(FerroHandle object, int32_t value);
@@ -7263,16 +5491,10 @@ FerroStatus ferro_polygon_set_fill_rule(FerroHandle object, int32_t value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_new(FerroHandle* out);
 
-// Gets how the interior of the polyline is determined when a fill is
-// applied.
-//
 // Calls `ferroui_controls::shapes::Polyline::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_fill_rule(FerroHandle object, int32_t* out);
 
-// Sets how the interior of the polyline is determined when a fill is
-// applied.
-//
 // Calls `ferroui_controls::shapes::Polyline::set_fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_set_fill_rule(FerroHandle object, int32_t value);
@@ -7281,30 +5503,18 @@ FerroStatus ferro_polyline_set_fill_rule(FerroHandle object, int32_t value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_new(FerroHandle* out);
 
-// Gets the radius in the X-axis of the ellipse that rounds the corners
-// of the rectangle.
-//
 // Calls `ferroui_controls::shapes::Rectangle::radius_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_radius_x(FerroHandle object, double* out);
 
-// Sets the radius in the X-axis of the ellipse that rounds the corners
-// of the rectangle.
-//
 // Calls `ferroui_controls::shapes::Rectangle::set_radius_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_set_radius_x(FerroHandle object, double value);
 
-// Gets the radius in the Y-axis of the ellipse that rounds the corners
-// of the rectangle.
-//
 // Calls `ferroui_controls::shapes::Rectangle::radius_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_radius_y(FerroHandle object, double* out);
 
-// Sets the radius in the Y-axis of the ellipse that rounds the corners
-// of the rectangle.
-//
 // Calls `ferroui_controls::shapes::Rectangle::set_radius_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_set_radius_y(FerroHandle object, double value);
@@ -7313,131 +5523,78 @@ FerroStatus ferro_rectangle_set_radius_y(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sector_new(FerroHandle* out);
 
-// Gets the angle at which the sector's arc starts, in degrees.
-//
 // Calls `ferroui_controls::shapes::Sector::start_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sector_start_angle(FerroHandle object, double* out);
 
-// Sets the angle at which the sector's arc starts, in degrees.
-//
 // Calls `ferroui_controls::shapes::Sector::set_start_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sector_set_start_angle(FerroHandle object, double value);
 
-// Gets the angle, in degrees, added to the `StartAngle` defining where
-// the sector's arc ends. A positive value is clockwise, negative is
-// counter-clockwise.
-//
 // Calls `ferroui_controls::shapes::Sector::sweep_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sector_sweep_angle(FerroHandle object, double* out);
 
-// Sets the angle, in degrees, added to the `StartAngle` defining where
-// the sector's arc ends. A positive value is clockwise, negative is
-// counter-clockwise.
-//
 // Calls `ferroui_controls::shapes::Sector::set_sweep_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_sector_set_sweep_angle(FerroHandle object, double value);
 
-// Gets a value that represents the [`Geometry`] of the shape.
-//
 // Calls `ferroui_controls::shapes::Shape::defining_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_defining_geometry(FerroHandle object, FerroHandle* out);
 
-// Gets a value that represents the final rendered [`Geometry`] of the
-// shape.
-//
 // Calls `ferroui_controls::shapes::Shape::rendered_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_rendered_geometry(FerroHandle object, FerroHandle* out);
 
-// Gets a [`Stretch`] value that describes how the shape fills its
-// allocated space.
-//
 // Calls `ferroui_controls::shapes::Shape::stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stretch(FerroHandle object, int32_t* out);
 
-// Sets a [`Stretch`] value that describes how the shape fills its
-// allocated space.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stretch(FerroHandle object, int32_t value);
 
-// Gets a value that specifies the distance within the dash pattern
-// where a dash begins.
-//
 // Calls `ferroui_controls::shapes::Shape::stroke_dash_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stroke_dash_offset(FerroHandle object, double* out);
 
-// Sets a value that specifies the distance within the dash pattern
-// where a dash begins.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stroke_dash_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stroke_dash_offset(FerroHandle object, double value);
 
-// Gets the width of the shape outline.
-//
 // Calls `ferroui_controls::shapes::Shape::stroke_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stroke_thickness(FerroHandle object, double* out);
 
-// Sets the width of the shape outline.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stroke_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stroke_thickness(FerroHandle object, double value);
 
-// Gets a [`PenLineCap`] value that describes the shape at the ends of a
-// line.
-//
 // Calls `ferroui_controls::shapes::Shape::stroke_line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stroke_line_cap(FerroHandle object, int32_t* out);
 
-// Sets a [`PenLineCap`] value that describes the shape at the ends of a
-// line.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stroke_line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stroke_line_cap(FerroHandle object, int32_t value);
 
-// Gets a [`PenLineJoin`] value that specifies the type of join that is
-// used at the vertices of a shape.
-//
 // Calls `ferroui_controls::shapes::Shape::stroke_join`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stroke_join(FerroHandle object, int32_t* out);
 
-// Sets a [`PenLineJoin`] value that specifies the type of join that is
-// used at the vertices of a shape.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stroke_join`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stroke_join(FerroHandle object, int32_t value);
 
-// Gets the limit on the ratio of the miter length to half the
-// `StrokeThickness` of the pen.
-//
 // Calls `ferroui_controls::shapes::Shape::stroke_miter_limit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_stroke_miter_limit(FerroHandle object, double* out);
 
-// Sets the limit on the ratio of the miter length to half the
-// `StrokeThickness` of the pen.
-//
 // Calls `ferroui_controls::shapes::Shape::set_stroke_miter_limit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_set_stroke_miter_limit(FerroHandle object, double value);
 
-// Invalidates the geometry of this shape.
-//
 // Calls `ferroui_controls::shapes::Shape::invalidate_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_shape_invalidate_geometry(FerroHandle object);
@@ -7466,41 +5623,26 @@ FerroStatus ferro_string_utils_previous_word(const uint16_t* text, int64_t text_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_utils_next_word(const uint16_t* text, int64_t text_count, int32_t cursor, int32_t* out);
 
-// The default password character (`*`).
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::default_password_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_default_password_char(uint32_t* out);
 
-// The index returned by the `find_*` methods when nothing is found (-1).
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::invalid_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_invalid_index(int32_t* out);
 
-// Whether a hint describes a success (positive) or a failure.
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::get_operation_result_from_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_get_operation_result_from_hint(int32_t hint, bool* out);
 
-// Whether `c` is a valid input character: a letter, digit, punctuation,
-// symbol or the space.
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::is_valid_input_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_is_valid_input_char(uint32_t c, bool* out);
 
-// Whether `c` is a valid mask character (the same set as
-// [`Self::is_valid_input_char`]).
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::is_valid_mask_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_is_valid_mask_char(uint32_t c, bool* out);
 
-// Whether `c` is a valid password character: a valid input character, or
-// `'\0'` (no password character).
-//
 // Calls `ferroui_controls::utils::MaskedTextProvider::is_valid_password_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_masked_text_provider_is_valid_password_char(uint32_t c, bool* out);
@@ -7509,14 +5651,10 @@ FerroStatus ferro_masked_text_provider_is_valid_password_char(uint32_t c, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_binding_evaluator_new(FerroHandle* out);
 
-// Clears the data context.
-//
 // Calls `ferroui_controls::utils::BindingEvaluator::clear_data_context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_binding_evaluator_clear_data_context(FerroHandle object);
 
-// Releases the binding.
-//
 // Calls `ferroui_controls::utils::BindingEvaluator::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_binding_evaluator_dispose(FerroHandle object);
@@ -7525,8 +5663,6 @@ FerroStatus ferro_binding_evaluator_dispose(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_new(FerroHandle* out);
 
-// How the background is drawn relative to the border.
-//
 // Calls `ferroui_controls::Border::background_sizing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_background_sizing(FerroHandle object, int32_t* out);
@@ -7535,8 +5671,6 @@ FerroStatus ferro_border_background_sizing(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_set_background_sizing(FerroHandle object, int32_t value);
 
-// The thickness of the border.
-//
 // Calls `ferroui_controls::Border::border_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_border_thickness(FerroHandle object, FerroBaseThickness* out);
@@ -7545,8 +5679,6 @@ FerroStatus ferro_border_border_thickness(FerroHandle object, FerroBaseThickness
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_set_border_thickness(FerroHandle object, FerroBaseThickness value);
 
-// The radius of the border rounded corners.
-//
 // Calls `ferroui_controls::Border::corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
@@ -7555,16 +5687,10 @@ FerroStatus ferro_border_corner_radius(FerroHandle object, FerroBaseCornerRadius
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_set_corner_radius(FerroHandle object, FerroBaseCornerRadius value);
 
-// The border thickness used for rendering: rounded to device pixels
-// when layout rounding is in use.
-//
 // Calls `ferroui_controls::Border::layout_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_layout_thickness(FerroHandle object, FerroBaseThickness* out);
 
-// The corner radius with which the visual is clipped when it clips to
-// its bounds.
-//
 // Calls `ferroui_controls::Border::clip_to_bounds_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_border_clip_to_bounds_radius(FerroHandle object, FerroBaseCornerRadius* out);
@@ -7573,74 +5699,50 @@ FerroStatus ferro_border_clip_to_bounds_radius(FerroHandle object, FerroBaseCorn
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_new(FerroHandle* out);
 
-// Gets the value of the `Left` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::get_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_get_left(FerroHandle element, double* out);
 
-// Sets the value of the `Left` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::set_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_set_left(FerroHandle element, double value);
 
-// Gets the value of the `Top` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::get_top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_get_top(FerroHandle element, double* out);
 
-// Sets the value of the `Top` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::set_top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_set_top(FerroHandle element, double value);
 
-// Gets the value of the `Right` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::get_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_get_right(FerroHandle element, double* out);
 
-// Sets the value of the `Right` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::set_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_set_right(FerroHandle element, double value);
 
-// Gets the value of the `Bottom` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::get_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_get_bottom(FerroHandle element, double* out);
 
-// Sets the value of the `Bottom` attached property for a control.
-//
 // Calls `ferroui_controls::Canvas::set_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_canvas_set_bottom(FerroHandle element, double value);
 
-// Creates a column definition.
-//
 // Calls `ferroui_controls::ColumnDefinition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_new(FerroHandle* out);
 
-// Creates a column definition with the given width value and unit.
-//
 // Calls `ferroui_controls::ColumnDefinition::with_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_with_value(double value, int32_t type_, FerroHandle* out);
 
-// The actual calculated width of the column.
-//
 // Calls `ferroui_controls::ColumnDefinition::actual_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_actual_width(FerroHandle object, double* out);
 
-// The maximum width of the column in DIPs.
-//
 // Calls `ferroui_controls::ColumnDefinition::max_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_max_width(FerroHandle object, double* out);
@@ -7649,8 +5751,6 @@ FerroStatus ferro_column_definition_max_width(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_set_max_width(FerroHandle object, double value);
 
-// The minimum width of the column in DIPs.
-//
 // Calls `ferroui_controls::ColumnDefinition::min_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_column_definition_min_width(FerroHandle object, double* out);
@@ -7663,14 +5763,10 @@ FerroStatus ferro_column_definition_set_min_width(FerroHandle object, double val
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_new(FerroHandle* out);
 
-// The presenter from the control's template.
-//
 // Calls `ferroui_controls::ContentControl::presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_presenter(FerroHandle object, FerroHandle* out);
 
-// The horizontal alignment of the content within the control.
-//
 // Calls `ferroui_controls::ContentControl::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -7679,8 +5775,6 @@ FerroStatus ferro_content_control_horizontal_content_alignment(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// The vertical alignment of the content within the control.
-//
 // Calls `ferroui_controls::ContentControl::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_control_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -7693,50 +5787,30 @@ FerroStatus ferro_content_control_set_vertical_content_alignment(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_new(FerroHandle* out);
 
-// Whether the data templates collection has been created.
-//
 // Calls `ferroui_controls::Control::is_data_templates_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_is_data_templates_initialized(FerroHandle object, bool* out);
 
-// A context menu to the control.
-//
 // Calls `ferroui_controls::Control::context_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_context_menu(FerroHandle object, FerroHandle* out);
 
-// A context flyout to the control.
-//
 // Calls `ferroui_controls::Control::context_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_context_flyout(FerroHandle object, FerroHandle* out);
 
-// Whether the control is fully constructed in the visual tree and both
-// layout and render are complete.
-// 
-// This is set to true while raising the `Loaded` event.
-//
 // Calls `ferroui_controls::Control::is_loaded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_is_loaded(FerroHandle object, bool* out);
 
-// Ensures that the control is initialized and laid out when it is used
-// as the source of a visual brush while not attached to a visual root.
-//
 // Calls `ferroui_controls::Control::ensure_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_ensure_initialized(FerroHandle object);
 
-// Tries to bring the control into view.
-//
 // Calls `ferroui_controls::Control::bring_into_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_bring_into_view(FerroHandle object);
 
-// Tries to bring the control into view.
-// 
-// `rect` is the area of the control to being into view.
-//
 // Calls `ferroui_controls::Control::bring_into_view_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_bring_into_view_rect(FerroHandle object, FerroBaseRect rect);
@@ -7745,14 +5819,10 @@ FerroStatus ferro_control_bring_into_view_rect(FerroHandle object, FerroBaseRect
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_new(FerroHandle* out);
 
-// The decorated control.
-//
 // Calls `ferroui_controls::Decorator::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_child(FerroHandle object, FerroHandle* out);
 
-// The padding to place around the child control.
-//
 // Calls `ferroui_controls::Decorator::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_padding(FerroHandle object, FerroBaseThickness* out);
@@ -7761,8 +5831,6 @@ FerroStatus ferro_decorator_padding(FerroHandle object, FerroBaseThickness* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_decorator_set_padding(FerroHandle object, FerroBaseThickness value);
 
-// The shared size group of the definition.
-//
 // Calls `ferroui_controls::DefinitionBase::shared_size_group`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_definition_base_shared_size_group(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -7775,23 +5843,14 @@ FerroStatus ferro_definition_base_set_shared_size_group(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_new(FerroHandle* out);
 
-// Gets the value of the `Dock` attached property on the specified
-// control.
-//
 // Calls `ferroui_controls::DockPanel::get_dock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_get_dock(FerroHandle control, int32_t* out);
 
-// Sets the value of the `Dock` attached property on the specified
-// control.
-//
 // Calls `ferroui_controls::DockPanel::set_dock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_set_dock(FerroHandle control, int32_t value);
 
-// Whether the last child of the panel fills the remaining space in the
-// panel.
-//
 // Calls `ferroui_controls::DockPanel::last_child_fill`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_last_child_fill(FerroHandle object, bool* out);
@@ -7800,8 +5859,6 @@ FerroStatus ferro_dock_panel_last_child_fill(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_set_last_child_fill(FerroHandle object, bool value);
 
-// The horizontal distance between the child objects.
-//
 // Calls `ferroui_controls::DockPanel::horizontal_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_horizontal_spacing(FerroHandle object, double* out);
@@ -7810,8 +5867,6 @@ FerroStatus ferro_dock_panel_horizontal_spacing(FerroHandle object, double* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_set_horizontal_spacing(FerroHandle object, double value);
 
-// The vertical distance between the child objects.
-//
 // Calls `ferroui_controls::DockPanel::vertical_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dock_panel_vertical_spacing(FerroHandle object, double* out);
@@ -7824,68 +5879,46 @@ FerroStatus ferro_dock_panel_set_vertical_spacing(FerroHandle object, double val
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_new(FerroHandle* out);
 
-// Sets the `Column` property on a control.
-//
 // Calls `ferroui_controls::Grid::set_column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_column(FerroHandle element, int32_t value);
 
-// Reads the `Column` property from a control.
-//
 // Calls `ferroui_controls::Grid::get_column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_get_column(FerroHandle element, int32_t* out);
 
-// Sets the `Row` property on a control.
-//
 // Calls `ferroui_controls::Grid::set_row`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_row(FerroHandle element, int32_t value);
 
-// Reads the `Row` property from a control.
-//
 // Calls `ferroui_controls::Grid::get_row`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_get_row(FerroHandle element, int32_t* out);
 
-// Sets the `ColumnSpan` property on a control.
-//
 // Calls `ferroui_controls::Grid::set_column_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_column_span(FerroHandle element, int32_t value);
 
-// Reads the `ColumnSpan` property from a control.
-//
 // Calls `ferroui_controls::Grid::get_column_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_get_column_span(FerroHandle element, int32_t* out);
 
-// Sets the `RowSpan` property on a control.
-//
 // Calls `ferroui_controls::Grid::set_row_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_row_span(FerroHandle element, int32_t value);
 
-// Reads the `RowSpan` property from a control.
-//
 // Calls `ferroui_controls::Grid::get_row_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_get_row_span(FerroHandle element, int32_t* out);
 
-// Sets the `IsSharedSizeScope` property on a control.
-//
 // Calls `ferroui_controls::Grid::set_is_shared_size_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_is_shared_size_scope(FerroHandle element, bool value);
 
-// Reads the `IsSharedSizeScope` property from a control.
-//
 // Calls `ferroui_controls::Grid::get_is_shared_size_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_get_is_shared_size_scope(FerroHandle element, bool* out);
 
-// Whether the grid lines are shown.
-//
 // Calls `ferroui_controls::Grid::show_grid_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_show_grid_lines(FerroHandle object, bool* out);
@@ -7894,8 +5927,6 @@ FerroStatus ferro_grid_show_grid_lines(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_show_grid_lines(FerroHandle object, bool value);
 
-// The size of the spacing to place between grid rows.
-//
 // Calls `ferroui_controls::Grid::row_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_row_spacing(FerroHandle object, double* out);
@@ -7904,8 +5935,6 @@ FerroStatus ferro_grid_row_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_row_spacing(FerroHandle object, double value);
 
-// The size of the spacing to place between grid columns.
-//
 // Calls `ferroui_controls::Grid::column_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_column_spacing(FerroHandle object, double* out);
@@ -7914,8 +5943,6 @@ FerroStatus ferro_grid_column_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_set_column_spacing(FerroHandle object, double value);
 
-// The inset between the grid bounds and its cells, in device-independent units.
-//
 // Calls `ferroui_controls::Grid::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_padding(FerroHandle object, FerroBaseThickness* out);
@@ -7928,9 +5955,6 @@ FerroStatus ferro_grid_set_padding(FerroHandle object, FerroBaseThickness value)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_transform_control_new(FerroHandle* out);
 
-// Whether the layout transform follows the render transform of the
-// control.
-//
 // Calls `ferroui_controls::LayoutTransformControl::use_render_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_transform_control_use_render_transform(FerroHandle object, bool* out);
@@ -7939,8 +5963,6 @@ FerroStatus ferro_layout_transform_control_use_render_transform(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_transform_control_set_use_render_transform(FerroHandle object, bool value);
 
-// The control the transformation is applied to: the child.
-//
 // Calls `ferroui_controls::LayoutTransformControl::transform_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_transform_control_transform_root(FerroHandle object, FerroHandle* out);
@@ -7949,15 +5971,10 @@ FerroStatus ferro_layout_transform_control_transform_root(FerroHandle object, Fe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_panel_new(FerroHandle* out);
 
-// Whether this panel hosts the items created by an items presenter.
-//
 // Calls `ferroui_controls::Panel::is_items_host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_panel_is_items_host(FerroHandle object, bool* out);
 
-// Marks the panel as the host of the items created by an items
-// presenter: its children are then not its logical children.
-//
 // Calls `ferroui_controls::Panel::set_is_items_host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_panel_set_is_items_host(FerroHandle object, bool value);
@@ -7966,112 +5983,74 @@ FerroStatus ferro_panel_set_is_items_host(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_new(FerroHandle* out);
 
-// Gets the value of the `AlignBottomWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_bottom_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_bottom_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignBottomWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_bottom_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_bottom_with_panel(FerroHandle obj, bool value);
 
-// Gets the value of the `AlignHorizontalCenterWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_horizontal_center_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_horizontal_center_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignHorizontalCenterWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_horizontal_center_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_horizontal_center_with_panel(FerroHandle obj, bool value);
 
-// Gets the value of the `AlignLeftWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_left_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_left_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignLeftWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_left_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_left_with_panel(FerroHandle obj, bool value);
 
-// Gets the value of the `AlignRightWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_right_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_right_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignRightWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_right_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_right_with_panel(FerroHandle obj, bool value);
 
-// Gets the value of the `AlignTopWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_top_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_top_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignTopWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_top_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_top_with_panel(FerroHandle obj, bool value);
 
-// Gets the value of the `AlignVerticalCenterWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::get_align_vertical_center_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_get_align_vertical_center_with_panel(FerroHandle obj, bool* out);
 
-// Sets the value of the `AlignVerticalCenterWithPanel` attached property for an object.
-//
 // Calls `ferroui_controls::RelativePanel::set_align_vertical_center_with_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_relative_panel_set_align_vertical_center_with_panel(FerroHandle obj, bool value);
 
-// The rectangle in the target object's coordinate space that should be
-// brought into view.
-//
 // Calls `ferroui_controls::RequestBringIntoViewEventArgs::target_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_request_bring_into_view_event_args_target_rect(FerroBaseRect* out);
 
-// Sets the rectangle in the target object's coordinate space that should
-// be brought into view. Handlers may adjust it while the event routes.
-//
 // Calls `ferroui_controls::RequestBringIntoViewEventArgs::set_target_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_request_bring_into_view_event_args_set_target_rect(FerroBaseRect value);
 
-// Creates a row definition.
-//
 // Calls `ferroui_controls::RowDefinition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_new(FerroHandle* out);
 
-// Creates a row definition with the given height value and unit.
-//
 // Calls `ferroui_controls::RowDefinition::with_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_with_value(double value, int32_t type_, FerroHandle* out);
 
-// The actual calculated height of the row.
-//
 // Calls `ferroui_controls::RowDefinition::actual_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_actual_height(FerroHandle object, double* out);
 
-// The maximum height of the row in DIPs.
-//
 // Calls `ferroui_controls::RowDefinition::max_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_max_height(FerroHandle object, double* out);
@@ -8080,8 +6059,6 @@ FerroStatus ferro_row_definition_max_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_set_max_height(FerroHandle object, double value);
 
-// The minimum height of the row in DIPs.
-//
 // Calls `ferroui_controls::RowDefinition::min_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_min_height(FerroHandle object, double* out);
@@ -8090,153 +6067,86 @@ FerroStatus ferro_row_definition_min_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_row_definition_set_min_height(FerroHandle object, double value);
 
-// Whether the height of the new size is considered different to the
-// previous size height.
-// 
-// This will take into account layout epsilon and will not be true if
-// both heights are considered equivalent for layout purposes. Remember
-// there can be small variations in the calculations between layout
-// cycles due to rounding and precision even when the size has not
-// otherwise changed.
-//
 // Calls `ferroui_controls::SizeChangedEventArgs::height_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_height_changed(bool* out);
 
-// The new size (or bounds) of the object.
-//
 // Calls `ferroui_controls::SizeChangedEventArgs::new_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_new_size(FerroBaseSize* out);
 
-// The previous size (or bounds) of the object.
-//
 // Calls `ferroui_controls::SizeChangedEventArgs::previous_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_previous_size(FerroBaseSize* out);
 
-// Whether the width of the new size is considered different to the
-// previous size width.
-// 
-// See [`height_changed`](Self::height_changed).
-//
 // Calls `ferroui_controls::SizeChangedEventArgs::width_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_width_changed(bool* out);
 
-// The layer manager of the control template, once the template is
-// applied (private protected upstream: for derived classes).
-//
 // Calls `ferroui_controls::TopLevel::visual_layer_manager`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_visual_layer_manager(FerroHandle object, FerroHandle* out);
 
-// Enables the overlay, popup overlay and text selector layers of the
-// layer manager of the control template (private protected upstream:
-// for the top-levels that host their popups and overlays themselves).
-//
 // Calls `ferroui_controls::TopLevel::enable_visual_layer_manager_layers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_enable_visual_layer_manager_layers(FerroHandle object);
 
-// The client size of the window.
-//
 // Calls `ferroui_controls::TopLevel::client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_client_size(FerroHandle object, FerroBaseSize* out);
 
-// Sets the client size of the window (protected upstream: for derived
-// classes).
-//
 // Calls `ferroui_controls::TopLevel::set_client_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_set_client_size(FerroHandle object, FerroBaseSize value);
 
-// The total size of the window.
-//
 // Calls `ferroui_controls::TopLevel::frame_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_frame_size(FerroHandle object, FerroBaseSize* out, bool* present);
 
-// The last known position of the pointer, in screen coordinates.
-//
 // Calls `ferroui_controls::TopLevel::last_pointer_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_last_pointer_position(FerroHandle object, FerroBasePixelPoint* out, bool* present);
 
-// Helper for setting the color of the platform's system bars.
-// `control` is the main view attached to the top-level, or the
-// top-level.
-//
 // Calls `ferroui_controls::TopLevel::set_system_bar_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_set_system_bar_color(FerroHandle control, FerroHandle color);
 
-// Helper for getting the color of the platform's system bars.
-// `control` is the main view attached to the top-level, or the
-// top-level.
-//
 // Calls `ferroui_controls::TopLevel::get_system_bar_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_get_system_bar_color(FerroHandle control, FerroHandle* out);
 
-// Enables or disables whenever the top-level should automatically
-// adjust paddings depending on the safe area. `control` is the main
-// view attached to the top-level, or the top-level.
-//
 // Calls `ferroui_controls::TopLevel::set_auto_safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_set_auto_safe_area_padding(FerroHandle control, bool value);
 
-// Gets if auto safe area padding is enabled. `control` is the main
-// view attached to the top-level, or the top-level.
-//
 // Calls `ferroui_controls::TopLevel::get_auto_safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_get_auto_safe_area_padding(FerroHandle control, bool* out);
 
-// The scaling factor to use in rendering.
-//
 // Calls `ferroui_controls::TopLevel::render_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_render_scaling(FerroHandle object, double* out);
 
-// Gets the top-level in which the given visual is hosted.
-//
 // Calls `ferroui_controls::TopLevel::get_top_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_get_top_level(FerroHandle visual, FerroHandle* out);
 
-// Registers the top-level with the media context, which starts its
-// renderer (private protected upstream: for derived classes).
-//
 // Calls `ferroui_controls::TopLevel::start_rendering`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_start_rendering(FerroHandle object);
 
-// Unregisters the top-level from the media context, which stops its
-// renderer (private protected upstream: for derived classes).
-//
 // Calls `ferroui_controls::TopLevel::stop_rendering`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_stop_rendering(FerroHandle object);
 
-// The key that identifies the top-level in the media context.
-//
 // Calls `ferroui_controls::TopLevel::media_context_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_media_context_key(FerroHandle object, int64_t* out);
 
-// Runs the top level teardown exactly once, no matter whether it was
-// initiated by the platform via the closed notification or by a
-// managed dispose (private protected upstream: for derived classes).
-//
 // Calls `ferroui_controls::TopLevel::ensure_closed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_ensure_closed(FerroHandle object);
 
-// `SystemBackdrop`.
-//
 // Calls `ferroui_controls::TopLevel::system_backdrop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_system_backdrop(FerroHandle object, FerroHandle* out);
@@ -8245,48 +6155,30 @@ FerroStatus ferro_top_level_system_backdrop(FerroHandle object, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_set_system_backdrop(FerroHandle object, FerroHandle value);
 
-// Records a popup opened directly in this top level (internal
-// upstream).
-//
 // Calls `ferroui_controls::TopLevel::add_opened_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_add_opened_popup(FerroHandle object, FerroHandle popup);
 
-// Forgets a popup opened directly in this top level (internal
-// upstream).
-//
 // Calls `ferroui_controls::TopLevel::remove_opened_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_top_level_remove_opened_popup(FerroHandle object, FerroHandle popup);
 
-// Whether visibility changes are currently ignored (protected
-// upstream).
-//
 // Calls `ferroui_controls::WindowBase::ignore_visibility_changes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_ignore_visibility_changes(FerroHandle object, bool* out);
 
-// Whether the window is active.
-//
 // Calls `ferroui_controls::WindowBase::is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_is_active(FerroHandle object, bool* out);
 
-// The owner of the window.
-//
 // Calls `ferroui_controls::WindowBase::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_owner(FerroHandle object, FerroHandle* out);
 
-// Sets the owner of the window (protected upstream: for derived
-// classes).
-//
 // Calls `ferroui_controls::WindowBase::set_owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_set_owner(FerroHandle object, FerroHandle value);
 
-// Whether this window appears on top of all other windows.
-//
 // Calls `ferroui_controls::WindowBase::topmost`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_topmost(FerroHandle object, bool* out);
@@ -8295,15 +6187,10 @@ FerroStatus ferro_window_base_topmost(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_set_topmost(FerroHandle object, bool value);
 
-// The scaling factor for window positioning and sizing.
-//
 // Calls `ferroui_controls::WindowBase::desktop_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_desktop_scaling(FerroHandle object, double* out);
 
-// The desktop scaling used instead of the platform's (private
-// protected upstream: for derived classes).
-//
 // Calls `ferroui_controls::WindowBase::desktop_scaling_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_desktop_scaling_override(FerroHandle object, double* out, bool* present);
@@ -8312,15 +6199,10 @@ FerroStatus ferro_window_base_desktop_scaling_override(FerroHandle object, doubl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_set_desktop_scaling_override(FerroHandle object, bool has_value, double value);
 
-// Activates the window.
-//
 // Calls `ferroui_controls::WindowBase::activate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_activate(FerroHandle object);
 
-// Ensures that the window is initialized (protected upstream: for
-// derived classes).
-//
 // Calls `ferroui_controls::WindowBase::ensure_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_base_ensure_initialized(FerroHandle object);
@@ -8329,8 +6211,6 @@ FerroStatus ferro_window_base_ensure_initialized(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_new(FerroHandle* out);
 
-// The size of the spacing to place between child controls.
-//
 // Calls `ferroui_controls::StackPanel::spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_spacing(FerroHandle object, double* out);
@@ -8339,8 +6219,6 @@ FerroStatus ferro_stack_panel_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_set_spacing(FerroHandle object, double value);
 
-// The orientation in which child controls will be layed out.
-//
 // Calls `ferroui_controls::StackPanel::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_orientation(FerroHandle object, int32_t* out);
@@ -8349,9 +6227,6 @@ FerroStatus ferro_stack_panel_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_set_orientation(FerroHandle object, int32_t value);
 
-// Whether the horizontal snap points for the panel are equidistant from
-// each other.
-//
 // Calls `ferroui_controls::StackPanel::are_horizontal_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_are_horizontal_snap_points_regular(FerroHandle object, bool* out);
@@ -8360,9 +6235,6 @@ FerroStatus ferro_stack_panel_are_horizontal_snap_points_regular(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_set_are_horizontal_snap_points_regular(FerroHandle object, bool value);
 
-// Whether the vertical snap points for the panel are equidistant from
-// each other.
-//
 // Calls `ferroui_controls::StackPanel::are_vertical_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_are_vertical_snap_points_regular(FerroHandle object, bool* out);
@@ -8371,20 +6243,10 @@ FerroStatus ferro_stack_panel_are_vertical_snap_points_regular(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_set_are_vertical_snap_points_regular(FerroHandle object, bool value);
 
-// Returns the set of distances between irregular snap points for a
-// specified orientation and alignment.
-// 
-// Panics if the snap points of the orientation are regular.
-//
 // Calls `ferroui_controls::StackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_get_irregular_snap_points(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, double* buffer, int64_t capacity, int64_t* count);
 
-// Returns the set of distances between irregular snap points for a
-// specified orientation and alignment.
-// 
-// Panics if the snap points of the orientation are regular.
-//
 // Calls `ferroui_controls::StackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stack_panel_get_irregular_snap_points_view(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, FerroSlice* out);
@@ -8393,9 +6255,6 @@ FerroStatus ferro_stack_panel_get_irregular_snap_points_view(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_new(FerroHandle* out);
 
-// The stretch mode, which determines how child fits into the available
-// space.
-//
 // Calls `ferroui_controls::Viewbox::stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_stretch(FerroHandle object, int32_t* out);
@@ -8404,8 +6263,6 @@ FerroStatus ferro_viewbox_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_set_stretch(FerroHandle object, int32_t value);
 
-// A value controlling in what direction contents will be stretched.
-//
 // Calls `ferroui_controls::Viewbox::stretch_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_stretch_direction(FerroHandle object, int32_t* out);
@@ -8414,8 +6271,6 @@ FerroStatus ferro_viewbox_stretch_direction(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_set_stretch_direction(FerroHandle object, int32_t value);
 
-// The child of the viewbox.
-//
 // Calls `ferroui_controls::Viewbox::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_viewbox_child(FerroHandle object, FerroHandle* out);
@@ -8424,8 +6279,6 @@ FerroStatus ferro_viewbox_child(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_new(FerroHandle* out);
 
-// The spacing between items.
-//
 // Calls `ferroui_controls::WrapPanel::item_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_item_spacing(FerroHandle object, double* out);
@@ -8434,8 +6287,6 @@ FerroStatus ferro_wrap_panel_item_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_item_spacing(FerroHandle object, double value);
 
-// The spacing between lines.
-//
 // Calls `ferroui_controls::WrapPanel::line_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_line_spacing(FerroHandle object, double* out);
@@ -8444,8 +6295,6 @@ FerroStatus ferro_wrap_panel_line_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_line_spacing(FerroHandle object, double value);
 
-// The orientation in which child controls will be layed out.
-//
 // Calls `ferroui_controls::WrapPanel::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_orientation(FerroHandle object, int32_t* out);
@@ -8454,8 +6303,6 @@ FerroStatus ferro_wrap_panel_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_orientation(FerroHandle object, int32_t value);
 
-// The alignment of items in the panel.
-//
 // Calls `ferroui_controls::WrapPanel::items_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_items_alignment(FerroHandle object, int32_t* out);
@@ -8464,8 +6311,6 @@ FerroStatus ferro_wrap_panel_items_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_items_alignment(FerroHandle object, int32_t value);
 
-// Whether the final item takes the rest of its line (WinUI `ItemsStretch`).
-//
 // Calls `ferroui_controls::WrapPanel::items_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_items_stretch(FerroHandle object, int32_t* out);
@@ -8474,8 +6319,6 @@ FerroStatus ferro_wrap_panel_items_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_items_stretch(FerroHandle object, int32_t value);
 
-// The width of all items in the panel.
-//
 // Calls `ferroui_controls::WrapPanel::item_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_item_width(FerroHandle object, double* out);
@@ -8484,8 +6327,6 @@ FerroStatus ferro_wrap_panel_item_width(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_item_width(FerroHandle object, double value);
 
-// The height of all items in the panel.
-//
 // Calls `ferroui_controls::WrapPanel::item_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_item_height(FerroHandle object, double* out);
@@ -8494,14 +6335,10 @@ FerroStatus ferro_wrap_panel_item_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_item_height(FerroHandle object, double value);
 
-// Creates an element without a backdrop.
-//
 // Calls `ferroui_controls::SystemBackdropElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_backdrop_element_new(FerroHandle* out);
 
-// `SystemBackdrop`: the backdrop the element draws.
-//
 // Calls `ferroui_controls::SystemBackdropElement::system_backdrop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_backdrop_element_system_backdrop(FerroHandle object, FerroHandle* out);
@@ -8510,8 +6347,6 @@ FerroStatus ferro_system_backdrop_element_system_backdrop(FerroHandle object, Fe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_backdrop_element_set_system_backdrop(FerroHandle object, FerroHandle value);
 
-// `CornerRadius`: the corners of the backdrop.
-//
 // Calls `ferroui_controls::SystemBackdropElement::corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_backdrop_element_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
@@ -8524,32 +6359,22 @@ FerroStatus ferro_system_backdrop_element_set_corner_radius(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_new(FerroHandle* out);
 
-// Gets the `RowSpan` of a child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::get_row_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_get_row_span(FerroHandle element, int32_t* out);
 
-// Sets the `RowSpan` of a child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::set_row_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_row_span(FerroHandle element, int32_t value);
 
-// Gets the `ColumnSpan` of a child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::get_column_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_get_column_span(FerroHandle element, int32_t* out);
 
-// Sets the `ColumnSpan` of a child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::set_column_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_column_span(FerroHandle element, int32_t value);
 
-// The height of a cell; NaN for the desired height of the first child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::item_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_item_height(FerroHandle object, double* out);
@@ -8558,8 +6383,6 @@ FerroStatus ferro_variable_sized_wrap_grid_item_height(FerroHandle object, doubl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_item_height(FerroHandle object, double value);
 
-// The width of a cell; NaN for the desired width of the first child.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::item_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_item_width(FerroHandle object, double* out);
@@ -8568,8 +6391,6 @@ FerroStatus ferro_variable_sized_wrap_grid_item_width(FerroHandle object, double
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_item_width(FerroHandle object, double value);
 
-// The direction the cells of a line follow.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_orientation(FerroHandle object, int32_t* out);
@@ -8578,8 +6399,6 @@ FerroStatus ferro_variable_sized_wrap_grid_orientation(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_orientation(FerroHandle object, int32_t value);
 
-// How the cells are aligned horizontally in the panel.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::horizontal_children_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_horizontal_children_alignment(FerroHandle object, int32_t* out);
@@ -8588,8 +6407,6 @@ FerroStatus ferro_variable_sized_wrap_grid_horizontal_children_alignment(FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_horizontal_children_alignment(FerroHandle object, int32_t value);
 
-// How the cells are aligned vertically in the panel.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::vertical_children_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_vertical_children_alignment(FerroHandle object, int32_t* out);
@@ -8598,8 +6415,6 @@ FerroStatus ferro_variable_sized_wrap_grid_vertical_children_alignment(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_vertical_children_alignment(FerroHandle object, int32_t value);
 
-// The most cells of a line; zero or less for as many as fit.
-//
 // Calls `ferroui_controls::VariableSizedWrapGrid::maximum_rows_or_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_maximum_rows_or_columns(FerroHandle object, int32_t* out);
@@ -8608,14 +6423,10 @@ FerroStatus ferro_variable_sized_wrap_grid_maximum_rows_or_columns(FerroHandle o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_variable_sized_wrap_grid_set_maximum_rows_or_columns(FerroHandle object, int32_t value);
 
-// Creates a button.
-//
 // Calls `ferroui_controls::Button::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_new(FerroHandle* out);
 
-// A value indicating how the button should react to clicks.
-//
 // Calls `ferroui_controls::Button::click_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_click_mode(FerroHandle object, int32_t* out);
@@ -8624,9 +6435,6 @@ FerroStatus ferro_button_click_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_set_click_mode(FerroHandle object, int32_t value);
 
-// A value indicating whether the button is the default button for the
-// root it is attached to.
-//
 // Calls `ferroui_controls::Button::is_default`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_is_default(FerroHandle object, bool* out);
@@ -8635,9 +6443,6 @@ FerroStatus ferro_button_is_default(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_set_is_default(FerroHandle object, bool value);
 
-// A value indicating whether the button is the Cancel button for the
-// root it is attached to.
-//
 // Calls `ferroui_controls::Button::is_cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_is_cancel(FerroHandle object, bool* out);
@@ -8646,26 +6451,18 @@ FerroStatus ferro_button_is_cancel(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_set_is_cancel(FerroHandle object, bool value);
 
-// A value indicating whether the button is currently pressed.
-//
 // Calls `ferroui_controls::Button::is_pressed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_is_pressed(FerroHandle object, bool* out);
 
-// The flyout that should be shown with this button.
-//
 // Calls `ferroui_controls::Button::flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_flyout(FerroHandle object, FerroHandle* out);
 
-// Creates a button spinner.
-//
 // Calls `ferroui_controls::ButtonSpinner::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_new(FerroHandle* out);
 
-// Whether the spinner should allow to spin.
-//
 // Calls `ferroui_controls::ButtonSpinner::allow_spin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_allow_spin(FerroHandle object, bool* out);
@@ -8674,8 +6471,6 @@ FerroStatus ferro_button_spinner_allow_spin(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_set_allow_spin(FerroHandle object, bool value);
 
-// Whether the spin buttons should be shown.
-//
 // Calls `ferroui_controls::ButtonSpinner::show_button_spinner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_show_button_spinner(FerroHandle object, bool* out);
@@ -8684,8 +6479,6 @@ FerroStatus ferro_button_spinner_show_button_spinner(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_set_show_button_spinner(FerroHandle object, bool value);
 
-// The current location of the spin buttons.
-//
 // Calls `ferroui_controls::ButtonSpinner::button_spinner_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_button_spinner_location(FerroHandle object, int32_t* out);
@@ -8694,57 +6487,38 @@ FerroStatus ferro_button_spinner_button_spinner_location(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_button_spinner_set_button_spinner_location(FerroHandle object, int32_t value);
 
-// The direction for the spin.
-//
 // Calls `ferroui_controls::SpinEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_spin_event_args_direction(int32_t* out);
 
-// Whether the spin event originated from a mouse wheel event.
-//
 // Calls `ferroui_controls::SpinEventArgs::using_mouse_wheel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_spin_event_args_using_mouse_wheel(bool* out);
 
-// Creates a split button.
-//
 // Calls `ferroui_controls::SplitButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_new(FerroHandle* out);
 
-// The flyout that will be shown when the secondary part is pressed.
-//
 // Calls `ferroui_controls::SplitButton::flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_flyout(FerroHandle object, FerroHandle* out);
 
-// Updates the visual state of the control by applying the latest
-// pseudoclasses.
-//
 // Calls `ferroui_controls::SplitButton::update_pseudo_classes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_update_pseudo_classes(FerroHandle object);
 
-// Opens the secondary button's flyout.
-//
 // Calls `ferroui_controls::SplitButton::open_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_open_flyout(FerroHandle object);
 
-// Closes the secondary button's flyout.
-//
 // Calls `ferroui_controls::SplitButton::close_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_button_close_flyout(FerroHandle object);
 
-// Creates a toggle split button.
-//
 // Calls `ferroui_controls::ToggleSplitButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_new(FerroHandle* out);
 
-// A value indicating whether the toggle split button is checked.
-//
 // Calls `ferroui_controls::ToggleSplitButton::is_checked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_is_checked(FerroHandle object, bool* out);
@@ -8753,26 +6527,18 @@ FerroStatus ferro_toggle_split_button_is_checked(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_set_is_checked(FerroHandle object, bool value);
 
-// Toggles the `IsChecked` property between true and false.
-//
 // Calls `ferroui_controls::ToggleSplitButton::toggle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_split_button_toggle(FerroHandle object);
 
-// Creates a check box.
-//
 // Calls `ferroui_controls::CheckBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_check_box_new(FerroHandle* out);
 
-// Initializes a new instance of the [`ContextMenu`] class.
-//
 // Calls `ferroui_controls::ContextMenu::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_new(FerroHandle* out);
 
-// `SystemBackdrop`: the system backdrop drawn as the background of the menu.
-//
 // Calls `ferroui_controls::ContextMenu::system_backdrop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_system_backdrop(FerroHandle object, FerroHandle* out);
@@ -8781,9 +6547,6 @@ FerroStatus ferro_context_menu_system_backdrop(FerroHandle object, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_set_system_backdrop(FerroHandle object, FerroHandle value);
 
-// The horizontal offset of the menu in relation to its target; see
-// [`Popup::horizontal_offset`].
-//
 // Calls `ferroui_controls::ContextMenu::horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_horizontal_offset(FerroHandle object, double* out);
@@ -8792,9 +6555,6 @@ FerroStatus ferro_context_menu_horizontal_offset(FerroHandle object, double* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_set_horizontal_offset(FerroHandle object, double value);
 
-// The vertical offset of the menu in relation to its target; see
-// [`Popup::vertical_offset`].
-//
 // Calls `ferroui_controls::ContextMenu::vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_vertical_offset(FerroHandle object, double* out);
@@ -8803,8 +6563,6 @@ FerroStatus ferro_context_menu_vertical_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_set_vertical_offset(FerroHandle object, double value);
 
-// See [`Popup::placement`].
-//
 // Calls `ferroui_controls::ContextMenu::placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_placement(FerroHandle object, int32_t* out);
@@ -8813,8 +6571,6 @@ FerroStatus ferro_context_menu_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_set_placement(FerroHandle object, int32_t value);
 
-// See [`Popup::window_manager_add_shadow_hint`].
-//
 // Calls `ferroui_controls::ContextMenu::window_manager_add_shadow_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_window_manager_add_shadow_hint(FerroHandle object, bool* out);
@@ -8823,32 +6579,22 @@ FerroStatus ferro_context_menu_window_manager_add_shadow_hint(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_set_window_manager_add_shadow_hint(FerroHandle object, bool value);
 
-// See [`Popup::placement_rect`].
-//
 // Calls `ferroui_controls::ContextMenu::placement_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_placement_rect(FerroHandle object, FerroBaseRect* out, bool* present);
 
-// See [`Popup::placement_target`].
-//
 // Calls `ferroui_controls::ContextMenu::placement_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_context_menu_placement_target(FerroHandle object, FerroHandle* out);
 
-// Creates a drop-down button.
-//
 // Calls `ferroui_controls::DropDownButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_down_button_new(FerroHandle* out);
 
-// Creates a hyperlink button.
-//
 // Calls `ferroui_controls::HyperlinkButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_button_new(FerroHandle* out);
 
-// A value indicating whether the `NavigateUri` has been visited.
-//
 // Calls `ferroui_controls::HyperlinkButton::is_visited`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_button_is_visited(FerroHandle object, bool* out);
@@ -8857,21 +6603,14 @@ FerroStatus ferro_hyperlink_button_is_visited(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_button_set_is_visited(FerroHandle object, bool value);
 
-// Initializes a new instance of the [`Menu`] class.
-//
 // Calls `ferroui_controls::Menu::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_new(FerroHandle* out);
 
-// Gets a value indicating whether the menu is open.
-//
 // Calls `ferroui_controls::MenuBase::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_base_is_open(FerroHandle object, bool* out);
 
-// Sets a value indicating whether the menu is open. For deriving
-// classes.
-//
 // Calls `ferroui_controls::MenuBase::set_is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_base_set_is_open(FerroHandle object, bool value);
@@ -8880,9 +6619,6 @@ FerroStatus ferro_menu_base_set_is_open(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether the [`MenuItem`] is
-// currently selected.
-//
 // Calls `ferroui_controls::MenuItem::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_is_selected(FerroHandle object, bool* out);
@@ -8891,9 +6627,6 @@ FerroStatus ferro_menu_item_is_selected(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_is_selected(FerroHandle object, bool value);
 
-// Gets or sets a value that indicates whether the submenu of the
-// [`MenuItem`] is open.
-//
 // Calls `ferroui_controls::MenuItem::is_sub_menu_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_is_sub_menu_open(FerroHandle object, bool* out);
@@ -8902,9 +6635,6 @@ FerroStatus ferro_menu_item_is_sub_menu_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_is_sub_menu_open(FerroHandle object, bool value);
 
-// Gets or sets a value that indicates the submenu that this
-// [`MenuItem`] is within should not close when this item is clicked.
-//
 // Calls `ferroui_controls::MenuItem::stays_open_on_click`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_stays_open_on_click(FerroHandle object, bool* out);
@@ -8913,8 +6643,6 @@ FerroStatus ferro_menu_item_stays_open_on_click(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_stays_open_on_click(FerroHandle object, bool value);
 
-// Gets or sets the toggle type of the menu item.
-//
 // Calls `ferroui_controls::MenuItem::toggle_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_toggle_type(FerroHandle object, int32_t* out);
@@ -8923,9 +6651,6 @@ FerroStatus ferro_menu_item_toggle_type(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_toggle_type(FerroHandle object, int32_t value);
 
-// Gets or sets if menu item is checked when the toggle type is
-// [`MenuItemToggleType::CheckBox`] or [`MenuItemToggleType::Radio`].
-//
 // Calls `ferroui_controls::MenuItem::is_checked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_is_checked(FerroHandle object, bool* out);
@@ -8934,9 +6659,6 @@ FerroStatus ferro_menu_item_is_checked(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_is_checked(FerroHandle object, bool value);
 
-// Gets or sets the menu item group name when the toggle type is
-// [`MenuItemToggleType::Radio`].
-//
 // Calls `ferroui_controls::MenuItem::group_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_group_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -8945,50 +6667,30 @@ FerroStatus ferro_menu_item_group_name(FerroHandle object, char* buffer, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_set_group_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets a value that indicates whether the [`MenuItem`] has a submenu.
-//
 // Calls `ferroui_controls::MenuItem::has_sub_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_has_sub_menu(FerroHandle object, bool* out);
 
-// Gets a value that indicates whether the [`MenuItem`] is a top-level
-// main menu item.
-//
 // Calls `ferroui_controls::MenuItem::is_top_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_is_top_level(FerroHandle object, bool* out);
 
-// Opens the submenu.
-// 
-// This has the same effect as setting `IsSubMenuOpen` to true.
-//
 // Calls `ferroui_controls::MenuItem::open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_open(FerroHandle object);
 
-// Closes the submenu.
-// 
-// This has the same effect as setting `IsSubMenuOpen` to false.
-//
 // Calls `ferroui_controls::MenuItem::close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_close(FerroHandle object);
 
-// The menu item viewed as [`IMenuItem`].
-// Closes the menu this item is in, as a click on an item without a submenu does.
-//
 // Calls `ferroui_controls::MenuItem::close_parent_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_item_close_parent_menu(FerroHandle object);
 
-// Sets the value of the attached [`menu_property`](Self::menu_property).
-//
 // Calls `ferroui_controls::NativeDock::set_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_native_dock_set_menu(FerroHandle o, FerroHandle menu);
 
-// Gets the value of the attached [`menu_property`](Self::menu_property).
-//
 // Calls `ferroui_controls::NativeDock::get_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_native_dock_get_menu(FerroHandle o, FerroHandle* out);
@@ -8997,8 +6699,6 @@ FerroStatus ferro_native_dock_get_menu(FerroHandle o, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_new(FerroHandle* out);
 
-// The item the menu is the submenu of.
-//
 // Calls `ferroui_controls::NativeMenu::parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_parent(FerroHandle object, FerroHandle* out);
@@ -9007,22 +6707,14 @@ FerroStatus ferro_native_menu_parent(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_bar_new(FerroHandle* out);
 
-// Whether the native menu of the top-level is exported to the
-// platform.
-//
 // Calls `ferroui_controls::NativeMenu::get_is_native_menu_exported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_get_is_native_menu_exported(FerroHandle tl, bool* out);
 
-// Sets the native menu of an object: a top-level, the application or
-// an object that provides a native menu exporter.
-//
 // Calls `ferroui_controls::NativeMenu::set_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_set_menu(FerroHandle o, FerroHandle menu);
 
-// Gets the native menu of an object.
-//
 // Calls `ferroui_controls::NativeMenu::get_menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_get_menu(FerroHandle o, FerroHandle* out);
@@ -9031,14 +6723,10 @@ FerroStatus ferro_native_menu_get_menu(FerroHandle o, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_new(FerroHandle* out);
 
-// Creates an item with the given header.
-//
 // Calls `ferroui_controls::NativeMenuItem::with_header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_with_header(const char* header, int64_t header_length, FerroHandle* out);
 
-// The submenu of the item.
-//
 // Calls `ferroui_controls::NativeMenuItem::menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_menu(FerroHandle object, FerroHandle* out);
@@ -9047,8 +6735,6 @@ FerroStatus ferro_native_menu_item_menu(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_menu(FerroHandle object, FerroHandle value);
 
-// The header of the item.
-//
 // Calls `ferroui_controls::NativeMenuItem::header`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_header(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -9057,10 +6743,6 @@ FerroStatus ferro_native_menu_item_header(FerroHandle object, char* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_header(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets the tooltip associated with the menu item. This may not be
-// supported by the native menu provider, but will be passed on to the
-// non-native fallback menu item if used.
-//
 // Calls `ferroui_controls::NativeMenuItem::tool_tip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_tool_tip(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -9069,8 +6751,6 @@ FerroStatus ferro_native_menu_item_tool_tip(FerroHandle object, char* buffer, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_tool_tip(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Whether the item is checked.
-//
 // Calls `ferroui_controls::NativeMenuItem::is_checked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_is_checked(FerroHandle object, bool* out);
@@ -9079,8 +6759,6 @@ FerroStatus ferro_native_menu_item_is_checked(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_is_checked(FerroHandle object, bool value);
 
-// How the item reacts to clicks.
-//
 // Calls `ferroui_controls::NativeMenuItem::toggle_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_toggle_type(FerroHandle object, int32_t* out);
@@ -9089,8 +6767,6 @@ FerroStatus ferro_native_menu_item_toggle_type(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_toggle_type(FerroHandle object, int32_t value);
 
-// Whether the item is enabled.
-//
 // Calls `ferroui_controls::NativeMenuItem::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_is_enabled(FerroHandle object, bool* out);
@@ -9099,8 +6775,6 @@ FerroStatus ferro_native_menu_item_is_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_is_enabled(FerroHandle object, bool value);
 
-// Gets a value indicating whether this menu item is visible.
-//
 // Calls `ferroui_controls::NativeMenuItem::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_is_visible(FerroHandle object, bool* out);
@@ -9109,14 +6783,10 @@ FerroStatus ferro_native_menu_item_is_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_set_is_visible(FerroHandle object, bool value);
 
-// Whether the `click` event has handlers.
-//
 // Calls `ferroui_controls::NativeMenuItem::has_click_handlers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_has_click_handlers(FerroHandle object, bool* out);
 
-// The menu that holds the item.
-//
 // Calls `ferroui_controls::NativeMenuItemBase::parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_item_base_parent(FerroHandle object, FerroHandle* out);
@@ -9129,8 +6799,6 @@ FerroStatus ferro_native_menu_item_separator_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_new(FerroHandle* out);
 
-// Gets the Menu of the TrayIcon.
-//
 // Calls `ferroui_controls::TrayIcon::menu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_menu(FerroHandle object, FerroHandle* out);
@@ -9139,8 +6807,6 @@ FerroStatus ferro_tray_icon_menu(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_set_menu(FerroHandle object, FerroHandle value);
 
-// Gets the tooltip text of the TrayIcon.
-//
 // Calls `ferroui_controls::TrayIcon::tool_tip_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_tool_tip_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -9149,8 +6815,6 @@ FerroStatus ferro_tray_icon_tool_tip_text(FerroHandle object, char* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_set_tool_tip_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets the visibility of the TrayIcon.
-//
 // Calls `ferroui_controls::TrayIcon::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_is_visible(FerroHandle object, bool* out);
@@ -9159,21 +6823,14 @@ FerroStatus ferro_tray_icon_is_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_set_is_visible(FerroHandle object, bool value);
 
-// Disposes the tray icon (removing it from the tray area).
-//
 // Calls `ferroui_controls::TrayIcon::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tray_icon_dispose(FerroHandle object);
 
-// Creates a radio button.
-//
 // Calls `ferroui_controls::RadioButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_new(FerroHandle* out);
 
-// The name that specifies which radio button controls are mutually
-// exclusive.
-//
 // Calls `ferroui_controls::RadioButton::group_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_group_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -9182,14 +6839,10 @@ FerroStatus ferro_radio_button_group_name(FerroHandle object, char* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_button_set_group_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Creates a repeat button.
-//
 // Calls `ferroui_controls::RepeatButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeat_button_new(FerroHandle* out);
 
-// The amount of time, in milliseconds, of repeating clicks.
-//
 // Calls `ferroui_controls::RepeatButton::interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeat_button_interval(FerroHandle object, int32_t* out);
@@ -9198,8 +6851,6 @@ FerroStatus ferro_repeat_button_interval(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeat_button_set_interval(FerroHandle object, int32_t value);
 
-// The amount of time, in milliseconds, to wait before repeating begins.
-//
 // Calls `ferroui_controls::RepeatButton::delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeat_button_delay(FerroHandle object, int32_t* out);
@@ -9212,8 +6863,6 @@ FerroStatus ferro_repeat_button_set_delay(FerroHandle object, int32_t value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_new(FerroHandle* out);
 
-// The direction in which the expander opens.
-//
 // Calls `ferroui_controls::Expander::expand_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_expand_direction(FerroHandle object, int32_t* out);
@@ -9222,8 +6871,6 @@ FerroStatus ferro_expander_expand_direction(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_set_expand_direction(FerroHandle object, int32_t value);
 
-// Whether the content area of the expander is open and visible.
-//
 // Calls `ferroui_controls::Expander::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_expander_is_expanded(FerroHandle object, bool* out);
@@ -9236,8 +6883,6 @@ FerroStatus ferro_expander_set_is_expanded(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_new(FerroHandle* out);
 
-// Indicates whether the splitter resizes the columns, rows, or both.
-//
 // Calls `ferroui_controls::GridSplitter::resize_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_resize_direction(FerroHandle object, int32_t* out);
@@ -9246,8 +6891,6 @@ FerroStatus ferro_grid_splitter_resize_direction(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_set_resize_direction(FerroHandle object, int32_t value);
 
-// Indicates which columns or rows the splitter resizes.
-//
 // Calls `ferroui_controls::GridSplitter::resize_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_resize_behavior(FerroHandle object, int32_t* out);
@@ -9256,9 +6899,6 @@ FerroStatus ferro_grid_splitter_resize_behavior(FerroHandle object, int32_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_set_resize_behavior(FerroHandle object, int32_t value);
 
-// Indicates whether to preview the column resizing without updating
-// layout.
-//
 // Calls `ferroui_controls::GridSplitter::shows_preview`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_shows_preview(FerroHandle object, bool* out);
@@ -9267,9 +6907,6 @@ FerroStatus ferro_grid_splitter_shows_preview(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_set_shows_preview(FerroHandle object, bool value);
 
-// The distance to move the splitter when pressing the keyboard arrow
-// keys.
-//
 // Calls `ferroui_controls::GridSplitter::keyboard_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_keyboard_increment(FerroHandle object, double* out);
@@ -9278,8 +6915,6 @@ FerroStatus ferro_grid_splitter_keyboard_increment(FerroHandle object, double* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_set_keyboard_increment(FerroHandle object, double value);
 
-// Restricts the splitter to move a multiple of the specified units.
-//
 // Calls `ferroui_controls::GridSplitter::drag_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_grid_splitter_drag_increment(FerroHandle object, double* out);
@@ -9296,9 +6931,6 @@ FerroStatus ferro_group_box_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_new(FerroHandle* out);
 
-// Used by the fluent theme to define the first indeterminate
-// indicator's width.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container_width(FerroHandle object, double* out);
@@ -9307,9 +6939,6 @@ FerroStatus ferro_progress_bar_template_settings_container_width(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container_width(FerroHandle object, double value);
 
-// Used by the fluent theme to define the second indeterminate
-// indicator's width.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container2_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container2_width(FerroHandle object, double* out);
@@ -9318,9 +6947,6 @@ FerroStatus ferro_progress_bar_template_settings_container2_width(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container2_width(FerroHandle object, double value);
 
-// Used by the fluent theme to define the first indeterminate
-// indicator's start position when animated.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container_animation_start_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container_animation_start_position(FerroHandle object, double* out);
@@ -9329,9 +6955,6 @@ FerroStatus ferro_progress_bar_template_settings_container_animation_start_posit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container_animation_start_position(FerroHandle object, double value);
 
-// Used by the fluent theme to define the first indeterminate
-// indicator's end position when animated.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container_animation_end_position(FerroHandle object, double* out);
@@ -9340,9 +6963,6 @@ FerroStatus ferro_progress_bar_template_settings_container_animation_end_positio
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container_animation_end_position(FerroHandle object, double value);
 
-// Used by the fluent theme to define the second indeterminate
-// indicator's start position when animated.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container2_animation_start_position(FerroHandle object, double* out);
@@ -9351,9 +6971,6 @@ FerroStatus ferro_progress_bar_template_settings_container2_animation_start_posi
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container2_animation_start_position(FerroHandle object, double value);
 
-// Used by the fluent theme to define the second indeterminate
-// indicator's end position when animated.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::container2_animation_end_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_container2_animation_end_position(FerroHandle object, double* out);
@@ -9362,9 +6979,6 @@ FerroStatus ferro_progress_bar_template_settings_container2_animation_end_positi
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_container2_animation_end_position(FerroHandle object, double value);
 
-// Used by the simple theme to define the starting point of its
-// indeterminate animation.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::indeterminate_starting_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_indeterminate_starting_offset(FerroHandle object, double* out);
@@ -9373,9 +6987,6 @@ FerroStatus ferro_progress_bar_template_settings_indeterminate_starting_offset(F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_set_indeterminate_starting_offset(FerroHandle object, double value);
 
-// Used by the simple theme to define the ending point of its
-// indeterminate animation.
-//
 // Calls `ferroui_controls::ProgressBarTemplateSettings::indeterminate_ending_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings_indeterminate_ending_offset(FerroHandle object, double* out);
@@ -9388,24 +6999,14 @@ FerroStatus ferro_progress_bar_template_settings_set_indeterminate_ending_offset
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_new(FerroHandle* out);
 
-// The overall percentage complete of the progress.
-// 
-// This read-only property is automatically calculated using the current
-// `Value` and the effective range (`Maximum` - `Minimum`).
-//
 // Calls `ferroui_controls::ProgressBar::percentage`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_percentage(FerroHandle object, double* out);
 
-// The template settings of the progress bar.
-//
 // Calls `ferroui_controls::ProgressBar::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_template_settings(FerroHandle object, FerroHandle* out);
 
-// Whether the progress bar shows the actual value or a generic,
-// continuous progress indicator (indeterminate state).
-//
 // Calls `ferroui_controls::ProgressBar::is_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_is_indeterminate(FerroHandle object, bool* out);
@@ -9414,8 +7015,6 @@ FerroStatus ferro_progress_bar_is_indeterminate(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_set_is_indeterminate(FerroHandle object, bool value);
 
-// Whether progress text will be shown.
-//
 // Calls `ferroui_controls::ProgressBar::show_progress_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_show_progress_text(FerroHandle object, bool* out);
@@ -9424,9 +7023,6 @@ FerroStatus ferro_progress_bar_show_progress_text(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_set_show_progress_text(FerroHandle object, bool value);
 
-// Whether the bar shows that the operation is paused (WinUI's `ShowPaused`). The `:paused`
-// pseudoclass is set while this is true and [`show_error`](Self::show_error) is not.
-//
 // Calls `ferroui_controls::ProgressBar::show_paused`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_show_paused(FerroHandle object, bool* out);
@@ -9435,9 +7031,6 @@ FerroStatus ferro_progress_bar_show_paused(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_set_show_paused(FerroHandle object, bool value);
 
-// Whether the bar shows that the operation failed (WinUI's `ShowError`), which takes
-// precedence over [`show_paused`](Self::show_paused). Sets the `:error` pseudoclass.
-//
 // Calls `ferroui_controls::ProgressBar::show_error`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_show_error(FerroHandle object, bool* out);
@@ -9446,9 +7039,6 @@ FerroStatus ferro_progress_bar_show_error(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_set_show_error(FerroHandle object, bool value);
 
-// The format string applied to the internally calculated progress text
-// before it is shown.
-//
 // Calls `ferroui_controls::ProgressBar::progress_text_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_progress_text_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -9457,8 +7047,6 @@ FerroStatus ferro_progress_bar_progress_text_format(FerroHandle object, char* bu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_set_progress_text_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// The orientation of the progress bar.
-//
 // Calls `ferroui_controls::ProgressBar::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_bar_orientation(FerroHandle object, int32_t* out);
@@ -9475,8 +7063,6 @@ FerroStatus ferro_separator_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_new(FerroHandle* out);
 
-// The orientation of the slider.
-//
 // Calls `ferroui_controls::Slider::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_orientation(FerroHandle object, int32_t* out);
@@ -9485,12 +7071,6 @@ FerroStatus ferro_slider_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_orientation(FerroHandle object, int32_t value);
 
-// The direction of increasing value.
-// 
-// True if the direction of increasing value is to the left for a
-// horizontal slider or down for a vertical slider; otherwise, false.
-// The default is false.
-//
 // Calls `ferroui_controls::Slider::is_direction_reversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_is_direction_reversed(FerroHandle object, bool* out);
@@ -9499,9 +7079,6 @@ FerroStatus ferro_slider_is_direction_reversed(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_is_direction_reversed(FerroHandle object, bool value);
 
-// Indicates whether the slider automatically moves the thumb to the
-// closest tick mark.
-//
 // Calls `ferroui_controls::Slider::is_snap_to_tick_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_is_snap_to_tick_enabled(FerroHandle object, bool* out);
@@ -9510,10 +7087,6 @@ FerroStatus ferro_slider_is_snap_to_tick_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_is_snap_to_tick_enabled(FerroHandle object, bool value);
 
-// The interval of the values the thumb stops at when [`snaps_to`](Self::snaps_to) is
-// `StepValues`, counted from the minimum. `0`, the default, is no steps (WinUI's default is
-// 1: a slider of FerroUI does not snap unless it is asked to).
-//
 // Calls `ferroui_controls::Slider::step_frequency`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_step_frequency(FerroHandle object, double* out);
@@ -9522,8 +7095,6 @@ FerroStatus ferro_slider_step_frequency(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_step_frequency(FerroHandle object, double value);
 
-// What the thumb stops at: the step values or the tick marks.
-//
 // Calls `ferroui_controls::Slider::snaps_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_snaps_to(FerroHandle object, int32_t* out);
@@ -9532,8 +7103,6 @@ FerroStatus ferro_slider_snaps_to(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_snaps_to(FerroHandle object, int32_t value);
 
-// The interval between tick marks.
-//
 // Calls `ferroui_controls::Slider::tick_frequency`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_tick_frequency(FerroHandle object, double* out);
@@ -9542,8 +7111,6 @@ FerroStatus ferro_slider_tick_frequency(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_tick_frequency(FerroHandle object, double value);
 
-// Indicates where to draw tick marks in relation to the track.
-//
 // Calls `ferroui_controls::Slider::tick_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_tick_placement(FerroHandle object, int32_t* out);
@@ -9552,14 +7119,10 @@ FerroStatus ferro_slider_tick_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_set_tick_placement(FerroHandle object, int32_t value);
 
-// Whether the slider is currently being dragged.
-//
 // Calls `ferroui_controls::Slider::is_dragging`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_is_dragging(FerroHandle object, bool* out);
 
-// The track part of the slider.
-//
 // Calls `ferroui_controls::Slider::track`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_slider_track(FerroHandle object, FerroHandle* out);
@@ -9572,8 +7135,6 @@ FerroStatus ferro_user_control_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_new(FerroHandle* out);
 
-// The logical position where the minimum tick will be drawn.
-//
 // Calls `ferroui_controls::TickBar::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_minimum(FerroHandle object, double* out);
@@ -9582,8 +7143,6 @@ FerroStatus ferro_tick_bar_minimum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_minimum(FerroHandle object, double value);
 
-// The logical position where the maximum tick will be drawn.
-//
 // Calls `ferroui_controls::TickBar::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_maximum(FerroHandle object, double* out);
@@ -9592,8 +7151,6 @@ FerroStatus ferro_tick_bar_maximum(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_maximum(FerroHandle object, double value);
 
-// The tick frequency defines how the ticks will be drawn.
-//
 // Calls `ferroui_controls::TickBar::tick_frequency`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_tick_frequency(FerroHandle object, double* out);
@@ -9602,8 +7159,6 @@ FerroStatus ferro_tick_bar_tick_frequency(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_tick_frequency(FerroHandle object, double value);
 
-// The orientation of the tick bar's parent.
-//
 // Calls `ferroui_controls::TickBar::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_orientation(FerroHandle object, int32_t* out);
@@ -9612,13 +7167,6 @@ FerroStatus ferro_tick_bar_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_orientation(FerroHandle object, int32_t value);
 
-// Defines the direction of value incrementation.
-// 
-// By default, if the orientation is horizontal, ticks will be drawn
-// from left to right (and from bottom to top for the vertical
-// orientation). If this is true the ticks are drawn in the opposite
-// direction.
-//
 // Calls `ferroui_controls::TickBar::is_direction_reversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_is_direction_reversed(FerroHandle object, bool* out);
@@ -9627,9 +7175,6 @@ FerroStatus ferro_tick_bar_is_direction_reversed(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_is_direction_reversed(FerroHandle object, bool value);
 
-// Specifies how the ticks will be placed. This property affects the
-// way ticks are drawn.
-//
 // Calls `ferroui_controls::TickBar::placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_placement(FerroHandle object, int32_t* out);
@@ -9638,11 +7183,6 @@ FerroStatus ferro_tick_bar_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_placement(FerroHandle object, int32_t value);
 
-// The tick bar uses the reserved space for left and right spacing (for
-// the horizontal orientation) or top and bottom spacing (for the
-// vertical orientation). The space on both sides of the tick bar is
-// half of the specified reserved space.
-//
 // Calls `ferroui_controls::TickBar::reserved_space`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_reserved_space(FerroHandle object, FerroBaseRect* out);
@@ -9651,259 +7191,166 @@ FerroStatus ferro_tick_bar_reserved_space(FerroHandle object, FerroBaseRect* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tick_bar_set_reserved_space(FerroHandle object, FerroBaseRect value);
 
-// Gets the change to the value of the `Extent` of the scroll viewer.
-//
 // Calls `ferroui_controls::ScrollChangedEventArgs::extent_delta`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_extent_delta(FerroBaseVector* out);
 
-// Gets the change to the value of the `Offset` of the scroll viewer.
-//
 // Calls `ferroui_controls::ScrollChangedEventArgs::offset_delta`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_offset_delta(FerroBaseVector* out);
 
-// Gets the change to the value of the `Viewport` of the scroll viewer.
-//
 // Calls `ferroui_controls::ScrollChangedEventArgs::viewport_delta`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_viewport_delta(FerroBaseVector* out);
 
-// Creates a bar without labels.
-//
 // Calls `ferroui_controls::AnnotatedScrollBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_annotated_scroll_bar_new(FerroHandle* out);
 
-// The scroll of a button (`SmallChange`).
-//
 // Calls `ferroui_controls::AnnotatedScrollBar::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_annotated_scroll_bar_small_change(FerroHandle object, double* out);
 
-// Sets the scroll of a button.
-//
 // Calls `ferroui_controls::AnnotatedScrollBar::set_small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_annotated_scroll_bar_set_small_change(FerroHandle object, double value);
 
-// Creates a scroll view without content.
-//
 // Calls `ferroui_controls::ScrollView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_new(FerroHandle* out);
 
-// Whether the horizontal bar shows (`ComputedHorizontalScrollBarVisibility`).
-//
 // Calls `ferroui_controls::ScrollView::computed_horizontal_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_computed_horizontal_scroll_bar_visibility(FerroHandle object, bool* out);
 
-// Whether the vertical bar shows (`ComputedVerticalScrollBarVisibility`).
-//
 // Calls `ferroui_controls::ScrollView::computed_vertical_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_computed_vertical_scroll_bar_visibility(FerroHandle object, bool* out);
 
-// `ComputedHorizontalScrollMode`.
-//
 // Calls `ferroui_controls::ScrollView::computed_horizontal_scroll_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_computed_horizontal_scroll_mode(FerroHandle object, int32_t* out);
 
-// `ComputedVerticalScrollMode`.
-//
 // Calls `ferroui_controls::ScrollView::computed_vertical_scroll_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_computed_vertical_scroll_mode(FerroHandle object, int32_t* out);
 
-// The presenter of the template (`ScrollPresenter`).
-//
 // Calls `ferroui_controls::ScrollView::scroll_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scroll_presenter(FerroHandle object, FerroHandle* out);
 
-// `HorizontalOffset`.
-//
 // Calls `ferroui_controls::ScrollView::horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_horizontal_offset(FerroHandle object, double* out);
 
-// `VerticalOffset`.
-//
 // Calls `ferroui_controls::ScrollView::vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_vertical_offset(FerroHandle object, double* out);
 
-// `ZoomFactor`.
-//
 // Calls `ferroui_controls::ScrollView::zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_zoom_factor(FerroHandle object, float* out);
 
-// `ExtentWidth`.
-//
 // Calls `ferroui_controls::ScrollView::extent_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_extent_width(FerroHandle object, double* out);
 
-// `ExtentHeight`.
-//
 // Calls `ferroui_controls::ScrollView::extent_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_extent_height(FerroHandle object, double* out);
 
-// `ViewportWidth`.
-//
 // Calls `ferroui_controls::ScrollView::viewport_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_viewport_width(FerroHandle object, double* out);
 
-// `ViewportHeight`.
-//
 // Calls `ferroui_controls::ScrollView::viewport_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_viewport_height(FerroHandle object, double* out);
 
-// `ScrollableWidth`.
-//
 // Calls `ferroui_controls::ScrollView::scrollable_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scrollable_width(FerroHandle object, double* out);
 
-// `ScrollableHeight`.
-//
 // Calls `ferroui_controls::ScrollView::scrollable_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scrollable_height(FerroHandle object, double* out);
 
-// `State`.
-//
 // Calls `ferroui_controls::ScrollView::state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_state(FerroHandle object, int32_t* out);
 
-// `CurrentAnchor`.
-//
 // Calls `ferroui_controls::ScrollView::current_anchor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_current_anchor(FerroHandle object, FerroHandle* out);
 
-// `RegisterAnchorCandidate`.
-//
 // Calls `ferroui_controls::ScrollView::register_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_register_anchor_candidate(FerroHandle object, FerroHandle element);
 
-// `UnregisterAnchorCandidate`.
-//
 // Calls `ferroui_controls::ScrollView::unregister_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_unregister_anchor_candidate(FerroHandle object, FerroHandle element);
 
-// `ScrollTo(horizontalOffset, verticalOffset)`; -1 before the template is applied.
-//
 // Calls `ferroui_controls::ScrollView::scroll_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scroll_to(FerroHandle object, double horizontal_offset, double vertical_offset, int32_t* out);
 
-// `ScrollTo(horizontalOffset, verticalOffset, options)`.
-//
 // Calls `ferroui_controls::ScrollView::scroll_to_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scroll_to_with(FerroHandle object, double horizontal_offset, double vertical_offset, FerroControlsScrollingScrollOptions options, int32_t* out);
 
-// `ScrollBy(horizontalOffsetDelta, verticalOffsetDelta)`.
-//
 // Calls `ferroui_controls::ScrollView::scroll_by`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scroll_by(FerroHandle object, double horizontal_offset_delta, double vertical_offset_delta, int32_t* out);
 
-// `ScrollBy(horizontalOffsetDelta, verticalOffsetDelta, options)`.
-//
 // Calls `ferroui_controls::ScrollView::scroll_by_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_view_scroll_by_with(FerroHandle object, double horizontal_offset_delta, double vertical_offset_delta, FerroControlsScrollingScrollOptions options, int32_t* out);
 
-// `ScrollingScrollOptions(animationMode)`.
-//
 // Calls `ferroui_controls::ScrollingScrollOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scrolling_scroll_options_new(int32_t animation_mode, FerroControlsScrollingScrollOptions* out);
 
-// `ScrollingScrollOptions(animationMode, snapPointsMode)`.
-//
 // Calls `ferroui_controls::ScrollingScrollOptions::with_snap_points_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scrolling_scroll_options_with_snap_points_mode(int32_t animation_mode, int32_t snap_points_mode, FerroControlsScrollingScrollOptions* out);
 
-// `ScrollingZoomOptions(animationMode)`.
-//
 // Calls `ferroui_controls::ScrollingZoomOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scrolling_zoom_options_new(int32_t animation_mode, FerroControlsScrollingZoomOptions* out);
 
-// `ScrollingZoomOptions(animationMode, snapPointsMode)`.
-//
 // Calls `ferroui_controls::ScrollingZoomOptions::with_snap_points_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scrolling_zoom_options_with_snap_points_mode(int32_t animation_mode, int32_t snap_points_mode, FerroControlsScrollingZoomOptions* out);
 
-// Initializes a new instance of the class.
-//
 // Calls `ferroui_controls::ScrollViewer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_new(FerroHandle* out);
 
-// Gets a value that determines whether the scroll viewer uses a
-// bring-into-view scroll behavior when an item in the view gets focus.
-// 
-// True to use a behavior that brings focused items into view. False to
-// use a behavior that focused items do not automatically scroll into
-// view. The default is true.
-// 
-// The value can either be set explicitly on a scroll viewer, or the
-// attached `ScrollViewer.BringIntoViewOnFocusChange` property can be
-// set on an element that hosts a scroll viewer.
-//
 // Calls `ferroui_controls::ScrollViewer::bring_into_view_on_focus_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_bring_into_view_on_focus_change(FerroHandle object, bool* out);
 
-// Sets a value that determines whether the scroll viewer uses a
-// bring-into-view scroll behavior when an item in the view gets focus.
-//
 // Calls `ferroui_controls::ScrollViewer::set_bring_into_view_on_focus_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_bring_into_view_on_focus_change(FerroHandle object, bool value);
 
-// Gets the extent of the scrollable content.
-//
 // Calls `ferroui_controls::ScrollViewer::extent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_extent(FerroHandle object, FerroBaseSize* out);
 
-// Gets the current scroll offset.
-//
 // Calls `ferroui_controls::ScrollViewer::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_offset(FerroHandle object, FerroBaseVector* out);
 
-// Sets the current scroll offset.
-//
 // Calls `ferroui_controls::ScrollViewer::set_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_offset(FerroHandle object, FerroBaseVector value);
 
-// Gets the size of the viewport on the scrollable content.
-//
 // Calls `ferroui_controls::ScrollViewer::viewport`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_viewport(FerroHandle object, FerroBaseSize* out);
 
-// `ZoomMode`: whether the user can zoom the content (Ctrl and the mouse wheel); a zoom
-// asked for by [`change_view`](Self::change_view) is applied either way.
-//
 // Calls `ferroui_controls::ScrollViewer::zoom_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_zoom_mode(FerroHandle object, int32_t* out);
@@ -9912,8 +7359,6 @@ FerroStatus ferro_scroll_viewer_zoom_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_zoom_mode(FerroHandle object, int32_t value);
 
-// `MinZoomFactor` (default 0.1).
-//
 // Calls `ferroui_controls::ScrollViewer::min_zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_min_zoom_factor(FerroHandle object, float* out);
@@ -9922,8 +7367,6 @@ FerroStatus ferro_scroll_viewer_min_zoom_factor(FerroHandle object, float* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_min_zoom_factor(FerroHandle object, float value);
 
-// `MaxZoomFactor` (default 10).
-//
 // Calls `ferroui_controls::ScrollViewer::max_zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_max_zoom_factor(FerroHandle object, float* out);
@@ -9932,451 +7375,262 @@ FerroStatus ferro_scroll_viewer_max_zoom_factor(FerroHandle object, float* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_max_zoom_factor(FerroHandle object, float value);
 
-// `ZoomFactor`: the zoom of the content (1 unless it was zoomed). The content keeps its
-// layout and is scaled about its top left corner; the extent and the offsets are in
-// zoomed units, as in WinUI.
-//
 // Calls `ferroui_controls::ScrollViewer::zoom_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_zoom_factor(FerroHandle object, float* out);
 
-// `ChangeView(horizontalOffset, verticalOffset, zoomFactor)`: scrolls and zooms the content
-// to the values given (`None` keeps the current one); the zoom factor is kept between the
-// minimum and the maximum, the offsets within the extent at that zoom. Returns `false` when
-// the scroll viewer has no scroll presenter to change.
-// 
-// Deviation (winui-composition.md): the change is applied at once; WinUI animates it unless
-// `disableAnimation` (see [`change_view_with`](Self::change_view_with)).
-//
 // Calls `ferroui_controls::ScrollViewer::change_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_change_view(FerroHandle object, bool has_horizontal_offset, double horizontal_offset, bool has_vertical_offset, double vertical_offset, bool has_zoom_factor, float zoom_factor, bool* out);
 
-// `ChangeView(horizontalOffset, verticalOffset, zoomFactor, disableAnimation)`.
-//
 // Calls `ferroui_controls::ScrollViewer::change_view_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_change_view_with(FerroHandle object, bool has_horizontal_offset, double horizontal_offset, bool has_vertical_offset, double vertical_offset, bool has_zoom_factor, float zoom_factor, bool disable_animation, bool* out);
 
-// `ZoomToFactor(factor)` (deprecated in WinUI for `ChangeView`): zooms to `factor`, keeping
-// the offsets.
-//
 // Calls `ferroui_controls::ScrollViewer::zoom_to_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_zoom_to_factor(FerroHandle object, float factor);
 
-// Gets the large (page) change value for the scroll viewer.
-//
 // Calls `ferroui_controls::ScrollViewer::large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_large_change(FerroHandle object, FerroBaseSize* out);
 
-// Gets the small (line) change value for the scroll viewer.
-//
 // Calls `ferroui_controls::ScrollViewer::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_small_change(FerroHandle object, FerroBaseSize* out);
 
-// Gets the horizontal scrollbar visibility.
-//
 // Calls `ferroui_controls::ScrollViewer::horizontal_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_horizontal_scroll_bar_visibility(FerroHandle object, int32_t* out);
 
-// Sets the horizontal scrollbar visibility.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_scroll_bar_visibility(FerroHandle object, int32_t value);
 
-// Gets the vertical scrollbar visibility.
-//
 // Calls `ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_vertical_scroll_bar_visibility(FerroHandle object, int32_t* out);
 
-// Sets the vertical scrollbar visibility.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_scroll_bar_visibility(FerroHandle object, int32_t value);
 
-// Gets a value indicating whether the viewer can scroll horizontally.
-//
 // Calls `ferroui_controls::ScrollViewer::can_horizontally_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_can_horizontally_scroll(FerroHandle object, bool* out);
 
-// Gets a value indicating whether the viewer can scroll vertically.
-//
 // Calls `ferroui_controls::ScrollViewer::can_vertically_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_can_vertically_scroll(FerroHandle object, bool* out);
 
-// The currently chosen anchor element to use for scroll anchoring.
-//
 // Calls `ferroui_controls::ScrollViewer::current_anchor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_current_anchor(FerroHandle object, FerroHandle* out);
 
-// Gets the maximum scrolling distance (which is the extent minus the
-// viewport).
-//
 // Calls `ferroui_controls::ScrollViewer::scroll_bar_maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_scroll_bar_maximum(FerroHandle object, FerroBaseVector* out);
 
-// Gets a value that indicates whether any scrollbar is expanded.
-//
 // Calls `ferroui_controls::ScrollViewer::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_is_expanded(FerroHandle object, bool* out);
 
-// Gets how scroll gesture reacts to the snap points along the
-// horizontal axis.
-//
 // Calls `ferroui_controls::ScrollViewer::horizontal_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_horizontal_snap_points_type(FerroHandle object, int32_t* out);
 
-// Sets how scroll gesture reacts to the snap points along the
-// horizontal axis.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_snap_points_type(FerroHandle object, int32_t value);
 
-// Gets how scroll gesture reacts to the snap points along the vertical
-// axis.
-//
 // Calls `ferroui_controls::ScrollViewer::vertical_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_vertical_snap_points_type(FerroHandle object, int32_t* out);
 
-// Sets how scroll gesture reacts to the snap points along the vertical
-// axis.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_snap_points_type(FerroHandle object, int32_t value);
 
-// Gets how the existing snap points are horizontally aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::ScrollViewer::horizontal_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_horizontal_snap_points_alignment(FerroHandle object, int32_t* out);
 
-// Sets how the existing snap points are horizontally aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_snap_points_alignment(FerroHandle object, int32_t value);
 
-// Gets how the existing snap points are vertically aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::ScrollViewer::vertical_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_vertical_snap_points_alignment(FerroHandle object, int32_t* out);
 
-// Sets how the existing snap points are vertically aligned versus the
-// initial viewport.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_snap_points_alignment(FerroHandle object, int32_t value);
 
-// Gets a value that indicates whether scrollbars can hide itself when
-// user is not interacting with it.
-//
 // Calls `ferroui_controls::ScrollViewer::allow_auto_hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_allow_auto_hide(FerroHandle object, bool* out);
 
-// Sets a value that indicates whether scrollbars can hide itself when
-// user is not interacting with it.
-//
 // Calls `ferroui_controls::ScrollViewer::set_allow_auto_hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_allow_auto_hide(FerroHandle object, bool value);
 
-// Gets if scroll chaining is enabled. The default value is true.
-// 
-// After a user hits a scroll limit on an element that has been nested
-// within another scrollable element, you can specify whether that
-// parent element should continue the scrolling operation begun in its
-// child element. This is called scroll chaining.
-//
 // Calls `ferroui_controls::ScrollViewer::is_scroll_chaining_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_is_scroll_chaining_enabled(FerroHandle object, bool* out);
 
-// Sets if scroll chaining is enabled.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_scroll_chaining_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_scroll_chaining_enabled(FerroHandle object, bool value);
 
-// Gets whether scroll gestures should include inertia in their behavior
-// and value.
-//
 // Calls `ferroui_controls::ScrollViewer::is_scroll_inertia_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_is_scroll_inertia_enabled(FerroHandle object, bool* out);
 
-// Sets whether scroll gestures should include inertia in their behavior
-// and value.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_scroll_inertia_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_scroll_inertia_enabled(FerroHandle object, bool value);
 
-// Gets whether dragging of thumb elements should update the scroll
-// viewer only when the user releases the mouse.
-//
 // Calls `ferroui_controls::ScrollViewer::is_deferred_scrolling_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_is_deferred_scrolling_enabled(FerroHandle object, bool* out);
 
-// Sets whether dragging of thumb elements should update the scroll
-// viewer only when the user releases the mouse.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_deferred_scrolling_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_deferred_scrolling_enabled(FerroHandle object, bool value);
 
-// Scrolls the content up one line.
-//
 // Calls `ferroui_controls::ScrollViewer::line_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_line_up(FerroHandle object);
 
-// Scrolls the content down one line.
-//
 // Calls `ferroui_controls::ScrollViewer::line_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_line_down(FerroHandle object);
 
-// Scrolls the content left one line.
-//
 // Calls `ferroui_controls::ScrollViewer::line_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_line_left(FerroHandle object);
 
-// Scrolls the content right one line.
-//
 // Calls `ferroui_controls::ScrollViewer::line_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_line_right(FerroHandle object);
 
-// Scrolls the content upward by one page.
-//
 // Calls `ferroui_controls::ScrollViewer::page_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_page_up(FerroHandle object);
 
-// Scrolls the content downward by one page.
-//
 // Calls `ferroui_controls::ScrollViewer::page_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_page_down(FerroHandle object);
 
-// Scrolls the content left by one page.
-//
 // Calls `ferroui_controls::ScrollViewer::page_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_page_left(FerroHandle object);
 
-// Scrolls the content right by one page.
-//
 // Calls `ferroui_controls::ScrollViewer::page_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_page_right(FerroHandle object);
 
-// Scrolls to the top-left corner of the content.
-//
 // Calls `ferroui_controls::ScrollViewer::scroll_to_home`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_scroll_to_home(FerroHandle object);
 
-// Scrolls to the bottom-left corner of the content.
-//
 // Calls `ferroui_controls::ScrollViewer::scroll_to_end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_scroll_to_end(FerroHandle object);
 
-// Gets the value of the `BringIntoViewOnFocusChange` attached property
-// of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_bring_into_view_on_focus_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_bring_into_view_on_focus_change(FerroHandle control, bool* out);
 
-// Sets the value of the `BringIntoViewOnFocusChange` attached property
-// on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_bring_into_view_on_focus_change_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_bring_into_view_on_focus_change_on(FerroHandle control, bool value);
 
-// Gets the value of the `HorizontalScrollBarVisibility` attached
-// property of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_horizontal_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_horizontal_scroll_bar_visibility(FerroHandle control, int32_t* out);
 
-// Sets the value of the `HorizontalScrollBarVisibility` attached
-// property on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_scroll_bar_visibility_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_scroll_bar_visibility_on(FerroHandle control, int32_t value);
 
-// Gets the value of the `HorizontalSnapPointsType` attached property of
-// `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_horizontal_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_horizontal_snap_points_type(FerroHandle control, int32_t* out);
 
-// Sets the value of the `HorizontalSnapPointsType` attached property on
-// `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_snap_points_type_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_snap_points_type_on(FerroHandle control, int32_t value);
 
-// Gets the value of the `VerticalSnapPointsType` attached property of
-// `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_vertical_snap_points_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_vertical_snap_points_type(FerroHandle control, int32_t* out);
 
-// Sets the value of the `VerticalSnapPointsType` attached property on
-// `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_snap_points_type_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_snap_points_type_on(FerroHandle control, int32_t value);
 
-// Gets the value of the `HorizontalSnapPointsAlignment` attached
-// property of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_horizontal_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_horizontal_snap_points_alignment(FerroHandle control, int32_t* out);
 
-// Sets the value of the `HorizontalSnapPointsAlignment` attached
-// property on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_horizontal_snap_points_alignment_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_horizontal_snap_points_alignment_on(FerroHandle control, int32_t value);
 
-// Gets the value of the `VerticalSnapPointsAlignment` attached property
-// of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_vertical_snap_points_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_vertical_snap_points_alignment(FerroHandle control, int32_t* out);
 
-// Sets the value of the `VerticalSnapPointsAlignment` attached property
-// on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_snap_points_alignment_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_snap_points_alignment_on(FerroHandle control, int32_t value);
 
-// Gets the value of the `VerticalScrollBarVisibility` attached property
-// of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_vertical_scroll_bar_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_vertical_scroll_bar_visibility(FerroHandle control, int32_t* out);
 
-// Sets the value of the `AllowAutoHide` attached property on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_allow_auto_hide_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_allow_auto_hide_on(FerroHandle control, bool value);
 
-// Gets the value of the `AllowAutoHide` attached property of `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::get_allow_auto_hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_allow_auto_hide(FerroHandle control, bool* out);
 
-// Sets the value of the `IsScrollChainingEnabled` attached property on
-// `control`.
-// 
-// After a user hits a scroll limit on an element that has been nested
-// within another scrollable element, you can specify whether that
-// parent element should continue the scrolling operation begun in its
-// child element. This is called scroll chaining.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_scroll_chaining_enabled_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_scroll_chaining_enabled_on(FerroHandle control, bool value);
 
-// Gets the value of the `IsScrollChainingEnabled` attached property of
-// `control`.
-// 
-// After a user hits a scroll limit on an element that has been nested
-// within another scrollable element, you can specify whether that
-// parent element should continue the scrolling operation begun in its
-// child element. This is called scroll chaining.
-//
 // Calls `ferroui_controls::ScrollViewer::get_is_scroll_chaining_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_is_scroll_chaining_enabled(FerroHandle control, bool* out);
 
-// Sets the value of the `VerticalScrollBarVisibility` attached property
-// on `control`.
-//
 // Calls `ferroui_controls::ScrollViewer::set_vertical_scroll_bar_visibility_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_vertical_scroll_bar_visibility_on(FerroHandle control, int32_t value);
 
-// Gets whether scroll gestures should include inertia in their behavior
-// and value.
-//
 // Calls `ferroui_controls::ScrollViewer::get_is_scroll_inertia_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_is_scroll_inertia_enabled(FerroHandle control, bool* out);
 
-// Sets whether scroll gestures should include inertia in their behavior
-// and value.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_scroll_inertia_enabled_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_scroll_inertia_enabled_on(FerroHandle control, bool value);
 
-// Gets whether dragging of thumb elements should update the scroll
-// viewer only when the user releases the mouse.
-//
 // Calls `ferroui_controls::ScrollViewer::get_is_deferred_scrolling_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_is_deferred_scrolling_enabled(FerroHandle control, bool* out);
 
-// Sets whether dragging of thumb elements should update the scroll
-// viewer only when the user releases the mouse.
-//
 // Calls `ferroui_controls::ScrollViewer::set_is_deferred_scrolling_enabled_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_set_is_deferred_scrolling_enabled_on(FerroHandle control, bool value);
 
-// Registers a control as a potential scroll anchor candidate.
-//
 // Calls `ferroui_controls::ScrollViewer::register_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_register_anchor_candidate(FerroHandle object, FerroHandle element);
 
-// Unregisters a control as a potential scroll anchor candidate.
-//
 // Calls `ferroui_controls::ScrollViewer::unregister_anchor_candidate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_unregister_anchor_candidate(FerroHandle object, FerroHandle element);
@@ -10385,26 +7639,18 @@ FerroStatus ferro_scroll_viewer_unregister_anchor_candidate(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_border_new(FerroHandle* out);
 
-// Gets the radius of the border rounded corners.
-//
 // Calls `ferroui_controls::ExperimentalAcrylicBorder::corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_border_corner_radius(FerroHandle object, FerroBaseCornerRadius* out);
 
-// Sets the radius of the border rounded corners.
-//
 // Calls `ferroui_controls::ExperimentalAcrylicBorder::set_corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_border_set_corner_radius(FerroHandle object, FerroBaseCornerRadius value);
 
-// Gets the material used to paint the background of the border.
-//
 // Calls `ferroui_controls::ExperimentalAcrylicBorder::material`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_border_material(FerroHandle object, FerroHandle* out);
 
-// The message reported by the current image source.
-//
 // Calls `ferroui_controls::ImageFailedEventArgs::error_message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_image_failed_event_args_error_message(char* buffer, int64_t capacity, int64_t* length);
@@ -10413,52 +7659,34 @@ FerroStatus ferro_event_image_failed_event_args_error_message(char* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_new(FerroHandle* out);
 
-// Gets the blend mode for the image.
-//
 // Calls `ferroui_controls::Image::blend_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_blend_mode(FerroHandle object, int32_t* out);
 
-// Sets the blend mode for the image.
-//
 // Calls `ferroui_controls::Image::set_blend_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_set_blend_mode(FerroHandle object, int32_t value);
 
-// Gets a value controlling how the image will be stretched.
-//
 // Calls `ferroui_controls::Image::stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_stretch(FerroHandle object, int32_t* out);
 
-// Sets a value controlling how the image will be stretched.
-//
 // Calls `ferroui_controls::Image::set_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_set_stretch(FerroHandle object, int32_t value);
 
-// Gets a value controlling in what direction the image will be
-// stretched.
-//
 // Calls `ferroui_controls::Image::stretch_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_stretch_direction(FerroHandle object, int32_t* out);
 
-// Sets a value controlling in what direction the image will be
-// stretched.
-//
 // Calls `ferroui_controls::Image::set_stretch_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_set_stretch_direction(FerroHandle object, int32_t value);
 
-// Initializes a new label.
-//
 // Calls `ferroui_controls::Label::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_label_new(FerroHandle* out);
 
-// Gets the label's target.
-//
 // Calls `ferroui_controls::Label::target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_label_target(FerroHandle object, FerroHandle* out);
@@ -10467,148 +7695,86 @@ FerroStatus ferro_label_target(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_new(FerroHandle* out);
 
-// Gets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
-// `KeyboardAcceleratorPlacementMode`).
-//
 // Calls `ferroui_controls::ToolTip::get_keyboard_accelerator_placement_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_keyboard_accelerator_placement_mode(FerroHandle element, int32_t* out);
 
-// Sets whether the tooltip of `element` shows its keyboard accelerator (WinUI's
-// `KeyboardAcceleratorPlacementMode`).
-//
 // Calls `ferroui_controls::ToolTip::set_keyboard_accelerator_placement_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_keyboard_accelerator_placement_mode(FerroHandle element, int32_t value);
 
-// Gets the value of the `ToolTip.IsOpen` attached property: whether
-// the tooltip of `element` is visible.
-//
 // Calls `ferroui_controls::ToolTip::get_is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_is_open(FerroHandle element, bool* out);
 
-// Sets the value of the `ToolTip.IsOpen` attached property: whether
-// the tooltip of `element` is visible.
-//
 // Calls `ferroui_controls::ToolTip::set_is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_is_open(FerroHandle element, bool value);
 
-// Gets the value of the `ToolTip.Placement` attached property: how the
-// tooltip of `element` is positioned.
-//
 // Calls `ferroui_controls::ToolTip::get_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_placement(FerroHandle element, int32_t* out);
 
-// Sets the value of the `ToolTip.Placement` attached property: how the
-// tooltip of `element` is positioned.
-//
 // Calls `ferroui_controls::ToolTip::set_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_placement(FerroHandle element, int32_t value);
 
-// Gets the value of the `ToolTip.HorizontalOffset` attached property.
-//
 // Calls `ferroui_controls::ToolTip::get_horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_horizontal_offset(FerroHandle element, double* out);
 
-// Sets the value of the `ToolTip.HorizontalOffset` attached property.
-//
 // Calls `ferroui_controls::ToolTip::set_horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_horizontal_offset(FerroHandle element, double value);
 
-// Gets the value of the `ToolTip.VerticalOffset` attached property.
-//
 // Calls `ferroui_controls::ToolTip::get_vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_vertical_offset(FerroHandle element, double* out);
 
-// Sets the value of the `ToolTip.VerticalOffset` attached property.
-//
 // Calls `ferroui_controls::ToolTip::set_vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_vertical_offset(FerroHandle element, double value);
 
-// Gets the value of the `ToolTip.ShowDelay` attached property: the
-// time, in milliseconds, before the tooltip of `element` opens.
-//
 // Calls `ferroui_controls::ToolTip::get_show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_show_delay(FerroHandle element, int32_t* out);
 
-// Sets the value of the `ToolTip.ShowDelay` attached property: the
-// time, in milliseconds, before the tooltip of `element` opens.
-//
 // Calls `ferroui_controls::ToolTip::set_show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_show_delay(FerroHandle element, int32_t value);
 
-// Gets the number of milliseconds since the last tooltip closed during
-// which the tooltip of `element` will open immediately, or a negative
-// value indicating that the tooltip will always wait for the show
-// delay before opening.
-//
 // Calls `ferroui_controls::ToolTip::get_between_show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_between_show_delay(FerroHandle element, int32_t* out);
 
-// Sets the number of milliseconds since the last tooltip closed during
-// which the tooltip of `element` will open immediately.
-// 
-// Setting a negative value disables the immediate opening behaviour.
-// The tooltip of `element` will then always wait until the show delay
-// elapses before showing.
-//
 // Calls `ferroui_controls::ToolTip::set_between_show_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_between_show_delay(FerroHandle element, int32_t value);
 
-// Gets whether a control will display a tooltip even if it disabled.
-//
 // Calls `ferroui_controls::ToolTip::get_show_on_disabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_show_on_disabled(FerroHandle element, bool* out);
 
-// Sets whether a control will display a tooltip even if it disabled.
-//
 // Calls `ferroui_controls::ToolTip::set_show_on_disabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_show_on_disabled(FerroHandle element, bool value);
 
-// Gets whether showing and hiding of a control's tooltip will be
-// automatically controlled by the tooltip service.
-//
 // Calls `ferroui_controls::ToolTip::get_service_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_service_enabled(FerroHandle element, bool* out);
 
-// Sets whether showing and hiding of a control's tooltip will be
-// automatically controlled by the tooltip service.
-//
 // Calls `ferroui_controls::ToolTip::set_service_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_service_enabled(FerroHandle element, bool value);
 
-// Gets whether the tooltip popup for `element` is shown in the overlay
-// layer. See [`Popup::should_use_overlay_layer`] for details.
-//
 // Calls `ferroui_controls::ToolTip::get_should_use_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_get_should_use_overlay_layer(FerroHandle element, bool* out);
 
-// Sets whether the tooltip popup for `element` is shown in the overlay
-// layer. See [`Popup::should_use_overlay_layer`] for details.
-//
 // Calls `ferroui_controls::ToolTip::set_should_use_overlay_layer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_set_should_use_overlay_layer(FerroHandle element, bool value);
 
-// The control this tooltip is shown for (internal upstream).
-//
 // Calls `ferroui_controls::ToolTip::adorned_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tool_tip_adorned_control(FerroHandle object, FerroHandle* out);
@@ -10617,8 +7783,6 @@ FerroStatus ferro_tool_tip_adorned_control(FerroHandle object, FerroHandle* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_icon_new(FerroHandle* out);
 
-// Gets the geometry drawn by the icon.
-//
 // Calls `ferroui_controls::PathIcon::data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_icon_data(FerroHandle object, FerroHandle* out);
@@ -10627,34 +7791,22 @@ FerroStatus ferro_path_icon_data(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_new(FerroHandle* out);
 
-// Gets the text drawn with the icon font.
-//
 // Calls `ferroui_controls::FontIcon::glyph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_glyph(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text drawn with the icon font.
-//
 // Calls `ferroui_controls::FontIcon::set_glyph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_set_glyph(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets whether the glyph is mirrored when the flow direction is right to left.
-//
 // Calls `ferroui_controls::FontIcon::mirrored_when_right_to_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_mirrored_when_right_to_left(FerroHandle object, bool* out);
 
-// Sets whether the glyph is mirrored when the flow direction is right to left.
-//
 // Calls `ferroui_controls::FontIcon::set_mirrored_when_right_to_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_font_icon_set_mirrored_when_right_to_left(FerroHandle object, bool value);
 
-// Creates an icon element with the values of the source (`IconSource::CreateIconElement`):
-// the foreground only when the source has one, so that an icon without inherits its
-// foreground. `None` for a source that creates no element.
-//
 // Calls `ferroui_controls::IconSource::create_icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_icon_source_create_icon_element(FerroHandle object, FerroHandle* out);
@@ -10727,10 +7879,6 @@ FerroStatus ferro_path_icon_source_data(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_icon_source_set_data(FerroHandle object, FerroHandle value);
 
-// The glyph `SymbolIcon` draws for the symbol: `CSymbolIcon::ConvertSymbolValueToGlyph`, which
-// maps most values to the code point of the same picture in Segoe Fluent Icons and keeps the
-// others.
-//
 // Calls `ferroui_controls::Symbol::glyph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_symbol_glyph(int32_t this, uint32_t* out);
@@ -10739,264 +7887,174 @@ FerroStatus ferro_symbol_glyph(int32_t this, uint32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_symbol_icon_new(FerroHandle* out);
 
-// Creates an icon that shows `symbol` (WinUI's `SymbolIcon(Symbol)`).
-//
 // Calls `ferroui_controls::SymbolIcon::with_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_symbol_icon_with_symbol(int32_t symbol, FerroHandle* out);
 
-// Gets the symbol the icon shows.
-//
 // Calls `ferroui_controls::SymbolIcon::symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_symbol_icon_symbol(FerroHandle object, int32_t* out);
 
-// Sets the symbol the icon shows.
-//
 // Calls `ferroui_controls::SymbolIcon::set_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_symbol_icon_set_symbol(FerroHandle object, int32_t value);
 
-// Creates an info badge.
-//
 // Calls `ferroui_controls::InfoBadge::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_new(FerroHandle* out);
 
-// Gets the number the badge shows (-1: the icon or the dot).
-//
 // Calls `ferroui_controls::InfoBadge::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_value(FerroHandle object, int32_t* out);
 
-// Sets the number the badge shows (-1: the icon or the dot). `set_value` is the setter of
-// properties of the object, so the setter of `Value` has this name.
-//
 // Calls `ferroui_controls::InfoBadge::set_numeric_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_set_numeric_value(FerroHandle object, int32_t value);
 
-// Gets the icon source.
-//
 // Calls `ferroui_controls::InfoBadge::icon_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_icon_source(FerroHandle object, FerroHandle* out);
 
-// Sets the icon source.
-//
 // Calls `ferroui_controls::InfoBadge::set_icon_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_set_icon_source(FerroHandle object, FerroHandle value);
 
-// Gets the values the template binds to; each badge has its own.
-//
 // Calls `ferroui_controls::InfoBadge::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_badge_template_settings(FerroHandle object, FerroHandle* out);
 
-// Creates an info bar.
-//
 // Calls `ferroui_controls::InfoBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_new(FerroHandle* out);
 
-// Gets whether the bar is shown.
-//
 // Calls `ferroui_controls::InfoBar::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_is_open(FerroHandle object, bool* out);
 
-// Sets whether the bar is shown.
-//
 // Calls `ferroui_controls::InfoBar::set_is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_is_open(FerroHandle object, bool value);
 
-// Gets the title.
-//
 // Calls `ferroui_controls::InfoBar::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the title.
-//
 // Calls `ferroui_controls::InfoBar::set_title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_title(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the message.
-//
 // Calls `ferroui_controls::InfoBar::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_message(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the message.
-//
 // Calls `ferroui_controls::InfoBar::set_message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_message(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the severity.
-//
 // Calls `ferroui_controls::InfoBar::severity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_severity(FerroHandle object, int32_t* out);
 
-// Sets the severity.
-//
 // Calls `ferroui_controls::InfoBar::set_severity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_severity(FerroHandle object, int32_t value);
 
-// Gets the icon of the application.
-//
 // Calls `ferroui_controls::InfoBar::icon_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_icon_source(FerroHandle object, FerroHandle* out);
 
-// Sets the icon of the application.
-//
 // Calls `ferroui_controls::InfoBar::set_icon_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_icon_source(FerroHandle object, FerroHandle value);
 
-// Gets whether an icon is shown.
-//
 // Calls `ferroui_controls::InfoBar::is_icon_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_is_icon_visible(FerroHandle object, bool* out);
 
-// Sets whether an icon is shown.
-//
 // Calls `ferroui_controls::InfoBar::set_is_icon_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_is_icon_visible(FerroHandle object, bool value);
 
-// Gets whether the close button is shown.
-//
 // Calls `ferroui_controls::InfoBar::is_closable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_is_closable(FerroHandle object, bool* out);
 
-// Sets whether the close button is shown.
-//
 // Calls `ferroui_controls::InfoBar::set_is_closable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_is_closable(FerroHandle object, bool value);
 
-// Gets the control theme of the close button.
-//
 // Calls `ferroui_controls::InfoBar::close_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_close_button_style(FerroHandle object, FerroHandle* out);
 
-// Sets the control theme of the close button.
-//
 // Calls `ferroui_controls::InfoBar::set_close_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_close_button_style(FerroHandle object, FerroHandle value);
 
-// Gets the action button.
-//
 // Calls `ferroui_controls::InfoBar::action_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_action_button(FerroHandle object, FerroHandle* out);
 
-// Sets the action button.
-//
 // Calls `ferroui_controls::InfoBar::set_action_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_set_action_button(FerroHandle object, FerroHandle value);
 
-// Gets the values the template binds to; each bar has its own.
-//
 // Calls `ferroui_controls::InfoBar::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_info_bar_template_settings(FerroHandle object, FerroHandle* out);
 
-// Whether the ring shows the animated visual of the host instead of its arc.
-//
 // Calls `ferroui_controls::ProgressRing::shows_animated_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_shows_animated_visual(FerroHandle object, bool* out);
 
-// Creates a progress ring.
-//
 // Calls `ferroui_controls::ProgressRing::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_new(FerroHandle* out);
 
-// Gets whether the ring is shown and moves.
-//
 // Calls `ferroui_controls::ProgressRing::is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_is_active(FerroHandle object, bool* out);
 
-// Sets whether the ring is shown and moves.
-//
 // Calls `ferroui_controls::ProgressRing::set_is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_set_is_active(FerroHandle object, bool value);
 
-// Gets whether the ring spins.
-//
 // Calls `ferroui_controls::ProgressRing::is_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_is_indeterminate(FerroHandle object, bool* out);
 
-// Sets whether the ring spins.
-//
 // Calls `ferroui_controls::ProgressRing::set_is_indeterminate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_set_is_indeterminate(FerroHandle object, bool value);
 
-// Gets the value.
-//
 // Calls `ferroui_controls::ProgressRing::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_value(FerroHandle object, double* out);
 
-// Sets the value (`set_range_value`, as `RangeBase` names it: `set_value` is the setter of
-// properties of the object).
-//
 // Calls `ferroui_controls::ProgressRing::set_range_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_set_range_value(FerroHandle object, double value);
 
-// Gets the minimum.
-//
 // Calls `ferroui_controls::ProgressRing::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_minimum(FerroHandle object, double* out);
 
-// Sets the minimum.
-//
 // Calls `ferroui_controls::ProgressRing::set_minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_set_minimum(FerroHandle object, double value);
 
-// Gets the maximum.
-//
 // Calls `ferroui_controls::ProgressRing::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_maximum(FerroHandle object, double* out);
 
-// Sets the maximum.
-//
 // Calls `ferroui_controls::ProgressRing::set_maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_set_maximum(FerroHandle object, double value);
 
-// Gets the values the template binds to; each ring has its own.
-//
 // Calls `ferroui_controls::ProgressRing::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_template_settings(FerroHandle object, FerroHandle* out);
 
-// The progress the determinate ring shows, between 0 and 1: `(value - minimum) / (maximum -
-// minimum)` (ProgressRing::UpdateLottieProgress). A value that is not a number and an empty
-// or infinite range show no progress; the properties keep their values.
-//
 // Calls `ferroui_controls::ProgressRing::normalized_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_progress_ring_normalized_value(FerroHandle object, double* out);
@@ -11069,8 +8127,6 @@ FerroStatus ferro_tab_view_selected_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_set_selected_index(FerroHandle object, int32_t value);
 
-// The container of the tab at `index` (WinUI's `ContainerFromIndex`).
-//
 // Calls `ferroui_controls::TabView::container_from_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_container_from_index(FerroHandle object, int32_t index, FerroHandle* out);
@@ -11079,8 +8135,6 @@ FerroStatus ferro_tab_view_container_from_index(FerroHandle object, int32_t inde
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_template_settings_new(FerroHandle* out);
 
-// The icon of the tab.
-//
 // Calls `ferroui_controls::TabViewItemTemplateSettings::icon_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_template_settings_icon_element(FerroHandle object, FerroHandle* out);
@@ -11089,8 +8143,6 @@ FerroStatus ferro_tab_view_item_template_settings_icon_element(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_template_settings_set_icon_element(FerroHandle object, FerroHandle value);
 
-// The outline of the selected tab: its rounded top corners and the curves at its foot.
-//
 // Calls `ferroui_controls::TabViewItemTemplateSettings::tab_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_template_settings_tab_geometry(FerroHandle object, FerroHandle* out);
@@ -11119,8 +8171,6 @@ FerroStatus ferro_tab_view_item_is_closable(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_set_is_closable(FerroHandle object, bool value);
 
-// WinUI's `TabViewTemplateSettings`.
-//
 // Calls `ferroui_controls::TabViewItem::tab_view_template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_view_item_tab_view_template_settings(FerroHandle object, FerroHandle* out);
@@ -11217,26 +8267,18 @@ FerroStatus ferro_items_stack_panel_are_sticky_group_headers_enabled(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_stack_panel_set_are_sticky_group_headers_enabled(FerroHandle object, bool value);
 
-// The first realized container, including the cache (WinUI's `FirstCacheIndex`).
-//
 // Calls `ferroui_controls::ItemsStackPanel::first_cache_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_stack_panel_first_cache_index(FerroHandle object, int32_t* out);
 
-// The last realized container, including the cache (WinUI's `LastCacheIndex`).
-//
 // Calls `ferroui_controls::ItemsStackPanel::last_cache_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_stack_panel_last_cache_index(FerroHandle object, int32_t* out);
 
-// The first item at least partly in the viewport (WinUI's `FirstVisibleIndex`), -1 without.
-//
 // Calls `ferroui_controls::ItemsStackPanel::first_visible_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_stack_panel_first_visible_index(FerroHandle object, int32_t* out);
 
-// The last item at least partly in the viewport (WinUI's `LastVisibleIndex`), -1 without.
-//
 // Calls `ferroui_controls::ItemsStackPanel::last_visible_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_stack_panel_last_visible_index(FerroHandle object, int32_t* out);
@@ -11285,8 +8327,6 @@ FerroStatus ferro_list_view_item_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_header_item_new(FerroHandle* out);
 
-// Whether the items come from a grouped source (WinUI's `IsGrouping`).
-//
 // Calls `ferroui_controls::ListViewBase::is_grouping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_is_grouping(FerroHandle object, bool* out);
@@ -11295,8 +8335,6 @@ FerroStatus ferro_list_view_base_is_grouping(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_new(FerroHandle* out);
 
-// WinUI's `SelectionMode`.
-//
 // Calls `ferroui_controls::ListViewBase::selection_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_selection_mode(FerroHandle object, int32_t* out);
@@ -11393,20 +8431,14 @@ FerroStatus ferro_list_view_base_data_fetch_size(FerroHandle object, double* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_set_data_fetch_size(FerroHandle object, double value);
 
-// The scroll viewer of the template.
-//
 // Calls `ferroui_controls::ListViewBase::scroll_viewer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_scroll_viewer(FerroHandle object, FerroHandle* out);
 
-// Clicks the item at `index` as a tap would (the automation Invoke of an item).
-//
 // Calls `ferroui_controls::ListViewBase::invoke_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_invoke_item(FerroHandle object, int32_t index);
 
-// Selects every item (WinUI's `SelectAll`; with `Multiple` and `Extended`).
-//
 // Calls `ferroui_controls::ListViewBase::select_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_view_base_select_all(FerroHandle object);
@@ -11423,9 +8455,6 @@ FerroStatus ferro_pivot_is_locked(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_set_is_locked(FerroHandle object, bool value);
 
-// Cancels a held pan or released scroll inertia, restoring the native
-// settled section without replacing selection bindings or viewport settings.
-//
 // Calls `ferroui_controls::Pivot::cancel_manipulation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_cancel_manipulation(FerroHandle object, bool* out);
@@ -11454,27 +8483,18 @@ FerroStatus ferro_pivot_get_slide_in_animation_group(FerroHandle element, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_set_slide_in_animation_group(FerroHandle element, int32_t value);
 
-// Moves to the item before the selected one (WinUI's `MoveToPreviousItem`); whether the
-// selection moved.
-//
 // Calls `ferroui_controls::Pivot::move_to_previous_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_move_to_previous_item(FerroHandle object, bool should_wrap, bool* out);
 
-// Moves to the item after the selected one (WinUI's `MoveToNextItem`).
-//
 // Calls `ferroui_controls::Pivot::move_to_next_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_move_to_next_item(FerroHandle object, bool should_wrap, bool* out);
 
-// Moves to the first item (WinUI's `MoveToFirstItem`).
-//
 // Calls `ferroui_controls::Pivot::move_to_first_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_move_to_first_item(FerroHandle object, bool* out);
 
-// Moves to the last item (WinUI's `MoveToLastItem`).
-//
 // Calls `ferroui_controls::Pivot::move_to_last_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_move_to_last_item(FerroHandle object, bool* out);
@@ -11483,14 +8503,10 @@ FerroStatus ferro_pivot_move_to_last_item(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_header_item_new(FerroHandle* out);
 
-// Whether the header is the header of the selected item.
-//
 // Calls `ferroui_controls::PivotHeaderItem::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_header_item_is_selected(FerroHandle object, bool* out);
 
-// WinUI's state of the header, by name.
-//
 // Calls `ferroui_controls::PivotHeaderItem::visual_state_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_header_item_visual_state_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -11499,8 +8515,6 @@ FerroStatus ferro_pivot_header_item_visual_state_name(FerroHandle object, char* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_header_panel_new(FerroHandle* out);
 
-// Whether the headers are wider than the room they have (WinUI's `IsContentClipped`).
-//
 // Calls `ferroui_controls::PivotHeaderPanel::is_content_clipped`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_header_panel_is_content_clipped(FerroHandle object, bool* out);
@@ -11509,8 +8523,6 @@ FerroStatus ferro_pivot_header_panel_is_content_clipped(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_item_new(FerroHandle* out);
 
-// The pivot that shows the item.
-//
 // Calls `ferroui_controls::PivotItem::parent_pivot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_item_parent_pivot(FerroHandle object, FerroHandle* out);
@@ -11519,20 +8531,14 @@ FerroStatus ferro_pivot_item_parent_pivot(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_panel_new(FerroHandle* out);
 
-// The width of a section.
-//
 // Calls `ferroui_controls::PivotPanel::section_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_panel_section_width(FerroHandle object, double* out);
 
-// Whether the horizontal snap points are regular: they are.
-//
 // Calls `ferroui_controls::PivotPanel::are_horizontal_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_panel_are_horizontal_snap_points_regular(FerroHandle object, bool* out);
 
-// Whether the vertical snap points are regular: they are.
-//
 // Calls `ferroui_controls::PivotPanel::are_vertical_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pivot_panel_are_vertical_snap_points_regular(FerroHandle object, bool* out);
@@ -11625,28 +8631,18 @@ FerroStatus ferro_title_bar_set_auto_refresh_drag_regions(FerroHandle object, bo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_template_settings(FerroHandle object, FerroHandle* out);
 
-// The `IsDragRegion` of `element`.
-//
 // Calls `ferroui_controls::TitleBar::get_is_drag_region`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_get_is_drag_region(FerroHandle element, bool* out, bool* present);
 
-// Sets the `IsDragRegion` of `element`; the title bar it is in finds its interactive
-// elements again.
-//
 // Calls `ferroui_controls::TitleBar::set_is_drag_region`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_set_is_drag_region(FerroHandle element, bool has_value, bool value);
 
-// Finds the interactive elements of the bar again after the application changed its
-// content (WinUI's `RecomputeDragRegions`).
-//
 // Calls `ferroui_controls::TitleBar::recompute_drag_regions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_recompute_drag_regions(FerroHandle object);
 
-// The window of the bar, while it is in one.
-//
 // Calls `ferroui_controls::TitleBar::window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_title_bar_window(FerroHandle object, FerroHandle* out);
@@ -11655,98 +8651,66 @@ FerroStatus ferro_title_bar_window(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_new(FerroHandle* out);
 
-// Gets the text of the box.
-//
 // Calls `ferroui_controls::AutoSuggestBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text of the box.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the path of the text of a chosen suggestion.
-//
 // Calls `ferroui_controls::AutoSuggestBox::text_member_path`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_text_member_path(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the path of the text of a chosen suggestion.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_text_member_path`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_text_member_path(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the text shown while the box is empty.
-//
 // Calls `ferroui_controls::AutoSuggestBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text shown while the box is empty.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_placeholder_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets whether choosing a suggestion puts its text in the box.
-//
 // Calls `ferroui_controls::AutoSuggestBox::update_text_on_select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_update_text_on_select(FerroHandle object, bool* out);
 
-// Sets whether choosing a suggestion puts its text in the box.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_update_text_on_select`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_update_text_on_select(FerroHandle object, bool value);
 
-// Gets whether the popup of the suggestions is open.
-//
 // Calls `ferroui_controls::AutoSuggestBox::is_suggestion_list_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_is_suggestion_list_open(FerroHandle object, bool* out);
 
-// Opens or closes the popup of the suggestions; opening it focuses the text box.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_is_suggestion_list_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_is_suggestion_list_open(FerroHandle object, bool value);
 
-// Gets the largest height of the list of the suggestions.
-//
 // Calls `ferroui_controls::AutoSuggestBox::max_suggestion_list_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_max_suggestion_list_height(FerroHandle object, double* out);
 
-// Sets the largest height of the list of the suggestions.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_max_suggestion_list_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_max_suggestion_list_height(FerroHandle object, double value);
 
-// Gets the icon of the query button.
-//
 // Calls `ferroui_controls::AutoSuggestBox::query_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_query_icon(FerroHandle object, FerroHandle* out);
 
-// Sets the icon of the query button.
-//
 // Calls `ferroui_controls::AutoSuggestBox::set_query_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_suggest_box_set_query_icon(FerroHandle object, FerroHandle value);
 
-// The value before the change.
-//
 // Calls `ferroui_controls::NumberBoxValueChangedEventArgs::old_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_number_box_value_changed_event_args_old_value(const FerroControlsNumberBoxValueChangedEventArgs* this, double* out);
 
-// The new value.
-//
 // Calls `ferroui_controls::NumberBoxValueChangedEventArgs::new_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_number_box_value_changed_event_args_new_value(const FerroControlsNumberBoxValueChangedEventArgs* this, double* out);
@@ -11755,167 +8719,106 @@ FerroStatus ferro_number_box_value_changed_event_args_new_value(const FerroContr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_new(FerroHandle* out);
 
-// Gets the smallest value.
-//
 // Calls `ferroui_controls::NumberBox::minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_minimum(FerroHandle object, double* out);
 
-// Sets the smallest value.
-//
 // Calls `ferroui_controls::NumberBox::set_minimum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_minimum(FerroHandle object, double value);
 
-// Gets the largest value.
-//
 // Calls `ferroui_controls::NumberBox::maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_maximum(FerroHandle object, double* out);
 
-// Sets the largest value.
-//
 // Calls `ferroui_controls::NumberBox::set_maximum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_maximum(FerroHandle object, double value);
 
-// Gets the value: NaN when the box is empty.
-//
 // Calls `ferroui_controls::NumberBox::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_value(FerroHandle object, double* out);
 
-// Sets the value (WinUI's `Value` setter). Setting NaN while the value is NaN does nothing:
-// "we are using nan as a value to represent value not set (cleared)", and NaN is not equal to
-// itself.
-//
 // Calls `ferroui_controls::NumberBox::set_numeric_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_numeric_value(FerroHandle object, double value);
 
-// Gets the step of the arrow keys, the spin buttons and the mouse wheel.
-//
 // Calls `ferroui_controls::NumberBox::small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_small_change(FerroHandle object, double* out);
 
-// Sets the step of the arrow keys, the spin buttons and the mouse wheel.
-//
 // Calls `ferroui_controls::NumberBox::set_small_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_small_change(FerroHandle object, double value);
 
-// Gets the step of PageUp and PageDown.
-//
 // Calls `ferroui_controls::NumberBox::large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_large_change(FerroHandle object, double* out);
 
-// Sets the step of PageUp and PageDown.
-//
 // Calls `ferroui_controls::NumberBox::set_large_change`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_large_change(FerroHandle object, double value);
 
-// Gets the text of the value.
-//
 // Calls `ferroui_controls::NumberBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text; it is committed as input.
-//
 // Calls `ferroui_controls::NumberBox::set_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the text shown while the box is empty.
-//
 // Calls `ferroui_controls::NumberBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text shown while the box is empty.
-//
 // Calls `ferroui_controls::NumberBox::set_placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_placeholder_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the alignment of the text.
-//
 // Calls `ferroui_controls::NumberBox::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_text_alignment(FerroHandle object, int32_t* out);
 
-// Sets the alignment of the text.
-//
 // Calls `ferroui_controls::NumberBox::set_text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_text_alignment(FerroHandle object, int32_t value);
 
-// Gets the validation mode.
-//
 // Calls `ferroui_controls::NumberBox::validation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_validation_mode(FerroHandle object, int32_t* out);
 
-// Sets the validation mode.
-//
 // Calls `ferroui_controls::NumberBox::set_validation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_validation_mode(FerroHandle object, int32_t value);
 
-// Gets where the spin buttons are.
-//
 // Calls `ferroui_controls::NumberBox::spin_button_placement_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_spin_button_placement_mode(FerroHandle object, int32_t* out);
 
-// Sets where the spin buttons are.
-//
 // Calls `ferroui_controls::NumberBox::set_spin_button_placement_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_spin_button_placement_mode(FerroHandle object, int32_t value);
 
-// Gets whether a step past one end of the range goes to the other end.
-//
 // Calls `ferroui_controls::NumberBox::is_wrap_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_is_wrap_enabled(FerroHandle object, bool* out);
 
-// Sets whether a step past one end of the range goes to the other end.
-//
 // Calls `ferroui_controls::NumberBox::set_is_wrap_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_is_wrap_enabled(FerroHandle object, bool value);
 
-// Gets whether the text is evaluated as an arithmetic expression.
-//
 // Calls `ferroui_controls::NumberBox::accepts_expression`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_accepts_expression(FerroHandle object, bool* out);
 
-// Sets whether the text is evaluated as an arithmetic expression.
-//
 // Calls `ferroui_controls::NumberBox::set_accepts_expression`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_set_accepts_expression(FerroHandle object, bool value);
 
-// Commits the text of the box (WinUI's `ValidateInput`): empty text clears the value; text
-// that is a number (or, with `AcceptsExpression`, an expression) becomes the value and is
-// formatted again; other text is replaced with the text of the value unless validation is
-// disabled. Returns whether the text was a number or empty.
-// 
-// Deviation (docs/porting/winui-controls.md, Input): without a template (no text box) the
-// text committed is the `Text` property.
-//
 // Calls `ferroui_controls::NumberBox::validate_input`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_validate_input(FerroHandle object, bool* out);
 
-// Commits the text and adds `change` to the value (WinUI's `StepValue`), wrapping past the
-// ends of the range when `IsWrapEnabled` is set. Nothing happens while the box is empty.
-//
 // Calls `ferroui_controls::NumberBox::step_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_number_box_step_value(FerroHandle object, double change);
@@ -11924,14 +8827,10 @@ FerroStatus ferro_number_box_step_value(FerroHandle object, double change);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_new(FerroHandle* out);
 
-// Gets the largest number of columns.
-//
 // Calls `ferroui_controls::RadioButtons::max_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_max_columns(FerroHandle object, int32_t* out);
 
-// Sets the largest number of columns.
-//
 // Calls `ferroui_controls::RadioButtons::set_max_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radio_buttons_set_max_columns(FerroHandle object, int32_t value);
@@ -11940,98 +8839,66 @@ FerroStatus ferro_radio_buttons_set_max_columns(FerroHandle object, int32_t valu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_new(FerroHandle* out);
 
-// Gets the text beside the items.
-//
 // Calls `ferroui_controls::RatingControl::caption`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_caption(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text beside the items.
-//
 // Calls `ferroui_controls::RatingControl::set_caption`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_caption(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the rating the keys start from while the rating is not set.
-//
 // Calls `ferroui_controls::RatingControl::initial_set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_initial_set_value(FerroHandle object, int32_t* out);
 
-// Sets the rating the keys start from while the rating is not set.
-//
 // Calls `ferroui_controls::RatingControl::set_initial_set_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_initial_set_value(FerroHandle object, int32_t value);
 
-// Gets whether choosing the rating again clears it.
-//
 // Calls `ferroui_controls::RatingControl::is_clear_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_is_clear_enabled(FerroHandle object, bool* out);
 
-// Sets whether choosing the rating again clears it.
-//
 // Calls `ferroui_controls::RatingControl::set_is_clear_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_is_clear_enabled(FerroHandle object, bool value);
 
-// Gets whether the user cannot change the rating.
-//
 // Calls `ferroui_controls::RatingControl::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_is_read_only(FerroHandle object, bool* out);
 
-// Sets whether the user cannot change the rating.
-//
 // Calls `ferroui_controls::RatingControl::set_is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_is_read_only(FerroHandle object, bool value);
 
-// Gets the number of items.
-//
 // Calls `ferroui_controls::RatingControl::max_rating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_max_rating(FerroHandle object, int32_t* out);
 
-// Sets the number of items.
-//
 // Calls `ferroui_controls::RatingControl::set_max_rating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_max_rating(FerroHandle object, int32_t value);
 
-// Gets the rating shown while the rating is not set.
-//
 // Calls `ferroui_controls::RatingControl::placeholder_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_placeholder_value(FerroHandle object, double* out);
 
-// Sets the rating shown while the rating is not set.
-//
 // Calls `ferroui_controls::RatingControl::set_placeholder_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_placeholder_value(FerroHandle object, double value);
 
-// Gets the glyphs or the images of the items.
-//
 // Calls `ferroui_controls::RatingControl::item_info`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_item_info(FerroHandle object, FerroHandle* out);
 
-// Sets the glyphs or the images of the items.
-//
 // Calls `ferroui_controls::RatingControl::set_item_info`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_item_info(FerroHandle object, FerroHandle value);
 
-// Gets the rating: -1 while it is not set.
-//
 // Calls `ferroui_controls::RatingControl::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_value(FerroHandle object, double* out);
 
-// Sets the rating. A change made here does not raise `ValueChanged`.
-//
 // Calls `ferroui_controls::RatingControl::set_rating_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_control_set_rating_value(FerroHandle object, double value);
@@ -12096,492 +8963,326 @@ FerroStatus ferro_rating_item_font_info_set_unset_glyph(FerroHandle object, cons
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rating_item_image_info_new(FerroHandle* out);
 
-// Creates an empty contact.
-//
 // Calls `ferroui_controls::Contact::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_new(FerroHandle* out);
 
-// Gets the identifier of the contact.
-//
 // Calls `ferroui_controls::Contact::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_id(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the identifier of the contact.
-//
 // Calls `ferroui_controls::Contact::set_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_set_id(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the first name.
-//
 // Calls `ferroui_controls::Contact::first_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_first_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the first name.
-//
 // Calls `ferroui_controls::Contact::set_first_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_set_first_name(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the last name.
-//
 // Calls `ferroui_controls::Contact::last_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_last_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the last name.
-//
 // Calls `ferroui_controls::Contact::set_last_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_set_last_name(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the display name override.
-//
 // Calls `ferroui_controls::Contact::display_name_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_display_name_override(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the display name override.
-//
 // Calls `ferroui_controls::Contact::set_display_name_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_set_display_name_override(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the display name: the override, or the first and the last names joined by a space.
-//
 // Calls `ferroui_controls::Contact::display_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_contact_display_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Creates a picture without a person.
-//
 // Calls `ferroui_controls::PersonPicture::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_new(FerroHandle* out);
 
-// Gets the number of the badge.
-//
 // Calls `ferroui_controls::PersonPicture::badge_number`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_badge_number(FerroHandle object, int32_t* out);
 
-// Sets the number of the badge.
-//
 // Calls `ferroui_controls::PersonPicture::set_badge_number`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_badge_number(FerroHandle object, int32_t value);
 
-// Gets the glyph of the badge.
-//
 // Calls `ferroui_controls::PersonPicture::badge_glyph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_badge_glyph(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the glyph of the badge.
-//
 // Calls `ferroui_controls::PersonPicture::set_badge_glyph`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_badge_glyph(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets what the badge stands for in the automation name.
-//
 // Calls `ferroui_controls::PersonPicture::badge_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_badge_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets what the badge stands for in the automation name.
-//
 // Calls `ferroui_controls::PersonPicture::set_badge_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_badge_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets whether the picture stands for a group.
-//
 // Calls `ferroui_controls::PersonPicture::is_group`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_is_group(FerroHandle object, bool* out);
 
-// Sets whether the picture stands for a group.
-//
 // Calls `ferroui_controls::PersonPicture::set_is_group`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_is_group(FerroHandle object, bool value);
 
-// Gets the contact.
-//
 // Calls `ferroui_controls::PersonPicture::contact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_contact(FerroHandle object, FerroHandle* out);
 
-// Sets the contact.
-//
 // Calls `ferroui_controls::PersonPicture::set_contact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_contact(FerroHandle object, FerroHandle value);
 
-// Gets the display name.
-//
 // Calls `ferroui_controls::PersonPicture::display_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_display_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the display name.
-//
 // Calls `ferroui_controls::PersonPicture::set_display_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_display_name(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the initials.
-//
 // Calls `ferroui_controls::PersonPicture::initials`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_initials(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the initials.
-//
 // Calls `ferroui_controls::PersonPicture::set_initials`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_initials(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets whether the small picture of the contact is shown before the large one.
-//
 // Calls `ferroui_controls::PersonPicture::prefer_small_image`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_prefer_small_image(FerroHandle object, bool* out);
 
-// Sets whether the small picture of the contact is shown before the large one.
-//
 // Calls `ferroui_controls::PersonPicture::set_prefer_small_image`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_set_prefer_small_image(FerroHandle object, bool value);
 
-// Gets the initials and the brush the template binds to.
-//
 // Calls `ferroui_controls::PersonPicture::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_person_picture_template_settings(FerroHandle object, FerroHandle* out);
 
-// The index of the page before the change, -1 before the first change.
-//
 // Calls `ferroui_controls::PagerControlSelectedIndexChangedEventArgs::previous_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pager_control_selected_index_changed_event_args_previous_page_index(const FerroControlsPagerControlSelectedIndexChangedEventArgs* this, int32_t* out);
 
-// The index of the selected page.
-//
 // Calls `ferroui_controls::PagerControlSelectedIndexChangedEventArgs::new_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pager_control_selected_index_changed_event_args_new_page_index(const FerroControlsPagerControlSelectedIndexChangedEventArgs* this, int32_t* out);
 
-// Creates a pager without pages.
-//
 // Calls `ferroui_controls::PagerControl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_new(FerroHandle* out);
 
-// Gets how the pages are shown.
-//
 // Calls `ferroui_controls::PagerControl::display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_display_mode(FerroHandle object, int32_t* out);
 
-// Sets how the pages are shown.
-//
 // Calls `ferroui_controls::PagerControl::set_display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_display_mode(FerroHandle object, int32_t value);
 
-// Gets the number of pages, -1 while it is not known.
-//
 // Calls `ferroui_controls::PagerControl::number_of_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_number_of_pages(FerroHandle object, int32_t* out);
 
-// Sets the number of pages, -1 while it is not known.
-//
 // Calls `ferroui_controls::PagerControl::set_number_of_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_number_of_pages(FerroHandle object, int32_t value);
 
-// Gets the index of the selected page.
-//
 // Calls `ferroui_controls::PagerControl::selected_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_selected_page_index(FerroHandle object, int32_t* out);
 
-// Sets the index of the selected page; raises `SelectedIndexChanged`.
-//
 // Calls `ferroui_controls::PagerControl::set_selected_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_selected_page_index(FerroHandle object, int32_t value);
 
-// Gets when the button to the first page is shown.
-//
 // Calls `ferroui_controls::PagerControl::first_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_first_button_visibility(FerroHandle object, int32_t* out);
 
-// Sets when the button to the first page is shown.
-//
 // Calls `ferroui_controls::PagerControl::set_first_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_first_button_visibility(FerroHandle object, int32_t value);
 
-// Gets when the button to the previous page is shown.
-//
 // Calls `ferroui_controls::PagerControl::previous_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_previous_button_visibility(FerroHandle object, int32_t* out);
 
-// Sets when the button to the previous page is shown.
-//
 // Calls `ferroui_controls::PagerControl::set_previous_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_previous_button_visibility(FerroHandle object, int32_t value);
 
-// Gets when the button to the next page is shown.
-//
 // Calls `ferroui_controls::PagerControl::next_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_next_button_visibility(FerroHandle object, int32_t* out);
 
-// Sets when the button to the next page is shown.
-//
 // Calls `ferroui_controls::PagerControl::set_next_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_next_button_visibility(FerroHandle object, int32_t value);
 
-// Gets when the button to the last page is shown.
-//
 // Calls `ferroui_controls::PagerControl::last_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_last_button_visibility(FerroHandle object, int32_t* out);
 
-// Sets when the button to the last page is shown.
-//
 // Calls `ferroui_controls::PagerControl::set_last_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_last_button_visibility(FerroHandle object, int32_t value);
 
-// Gets the control theme of the button to the first page.
-//
 // Calls `ferroui_controls::PagerControl::first_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_first_button_style(FerroHandle object, FerroHandle* out);
 
-// Sets the control theme of the button to the first page.
-//
 // Calls `ferroui_controls::PagerControl::set_first_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_first_button_style(FerroHandle object, FerroHandle value);
 
-// Gets the control theme of the button to the previous page.
-//
 // Calls `ferroui_controls::PagerControl::previous_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_previous_button_style(FerroHandle object, FerroHandle* out);
 
-// Sets the control theme of the button to the previous page.
-//
 // Calls `ferroui_controls::PagerControl::set_previous_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_previous_button_style(FerroHandle object, FerroHandle value);
 
-// Gets the control theme of the button to the next page.
-//
 // Calls `ferroui_controls::PagerControl::next_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_next_button_style(FerroHandle object, FerroHandle* out);
 
-// Sets the control theme of the button to the next page.
-//
 // Calls `ferroui_controls::PagerControl::set_next_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_next_button_style(FerroHandle object, FerroHandle value);
 
-// Gets the control theme of the button to the last page.
-//
 // Calls `ferroui_controls::PagerControl::last_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_last_button_style(FerroHandle object, FerroHandle* out);
 
-// Sets the control theme of the button to the last page.
-//
 // Calls `ferroui_controls::PagerControl::set_last_button_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_last_button_style(FerroHandle object, FerroHandle value);
 
-// Gets whether the button panel always shows the buttons of the first and the last page.
-//
 // Calls `ferroui_controls::PagerControl::button_panel_always_show_first_last_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_button_panel_always_show_first_last_page_index(FerroHandle object, bool* out);
 
-// Sets whether the button panel always shows the buttons of the first and the last page.
-//
 // Calls `ferroui_controls::PagerControl::set_button_panel_always_show_first_last_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_button_panel_always_show_first_last_page_index(FerroHandle object, bool value);
 
-// Gets the text before the combo box or the number box.
-//
 // Calls `ferroui_controls::PagerControl::prefix_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_prefix_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text before the combo box or the number box.
-//
 // Calls `ferroui_controls::PagerControl::set_prefix_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_prefix_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the text after the combo box or the number box.
-//
 // Calls `ferroui_controls::PagerControl::suffix_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_suffix_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the text after the combo box or the number box.
-//
 // Calls `ferroui_controls::PagerControl::set_suffix_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_set_suffix_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets the page numbers and the number panel items the template binds to.
-//
 // Calls `ferroui_controls::PagerControl::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pager_control_template_settings(FerroHandle object, FerroHandle* out);
 
-// The transition of the way back: a page that came from the right returns from the left.
-//
 // Calls `ferroui_controls::navigation::NavigationTransitionInfo::reversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_navigation_transition_info_reversed(int32_t this, int32_t* out);
 
-// The transition the entry was navigated to with (WinUI's `NavigationTransitionInfo` of
-// the entry), which a navigation back plays reversed.
-//
 // Calls `ferroui_controls::navigation::PageStackEntry::navigation_transition_info`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_stack_entry_navigation_transition_info(FerroHandle object, int32_t* out, bool* present);
 
-// Creates a frame with an empty journal.
-//
 // Calls `ferroui_controls::Frame::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_new(FerroHandle* out);
 
-// Gets whether the back stack has an entry.
-//
 // Calls `ferroui_controls::Frame::can_go_back`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_can_go_back(FerroHandle object, bool* out);
 
-// Gets whether the forward stack has an entry.
-//
 // Calls `ferroui_controls::Frame::can_go_forward`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_can_go_forward(FerroHandle object, bool* out);
 
-// Gets the number of entries of the back stack.
-//
 // Calls `ferroui_controls::Frame::back_stack_depth`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_back_stack_depth(FerroHandle object, int32_t* out);
 
-// Gets the number of pages of the cache mode `Enabled` the frame keeps.
-//
 // Calls `ferroui_controls::Frame::cache_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_cache_size(FerroHandle object, int32_t* out);
 
-// Gets whether navigations are recorded in the journal.
-//
 // Calls `ferroui_controls::Frame::is_navigation_stack_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_is_navigation_stack_enabled(FerroHandle object, bool* out);
 
-// Sets whether navigations are recorded in the journal.
-//
 // Calls `ferroui_controls::Frame::set_is_navigation_stack_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_set_is_navigation_stack_enabled(FerroHandle object, bool value);
 
-// Gets the page the frame shows.
-//
 // Calls `ferroui_controls::Frame::current_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_current_page(FerroHandle object, FerroHandle* out);
 
-// Sets the number of pages of the cache mode `Enabled` the frame keeps, and drops the least
-// recently shown pages beyond it (`NavigationCache::ChangeTransientCacheSize`). A negative size
-// is an error and changes nothing.
-//
 // Calls `ferroui_controls::Frame::set_cache_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_set_cache_size(FerroHandle object, int32_t value);
 
-// Navigates to the newest entry of the back stack (WinUI's `GoBack`).
-//
 // Calls `ferroui_controls::Frame::go_back`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_go_back(FerroHandle object);
 
-// Navigates to the newest entry of the forward stack (WinUI's `GoForward`).
-//
 // Calls `ferroui_controls::Frame::go_forward`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_go_forward(FerroHandle object);
 
-// Creates a page.
-//
 // Calls `ferroui_controls::FramePage::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_page_new(FerroHandle* out);
 
-// Gets whether the frame keeps the page to show it again.
-//
 // Calls `ferroui_controls::FramePage::navigation_cache_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_page_navigation_cache_mode(FerroHandle object, int32_t* out);
 
-// Sets whether the frame keeps the page to show it again.
-//
 // Calls `ferroui_controls::FramePage::set_navigation_cache_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_page_set_navigation_cache_mode(FerroHandle object, int32_t mode);
 
-// Gets the frame that shows the page, held weakly, so that a page in the content or the cache
-// of a frame keeps no cycle.
-//
 // Calls `ferroui_controls::FramePage::frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_frame_page_frame(FerroHandle object, FerroHandle* out);
 
-// Creates a navigation view.
-//
 // Calls `ferroui_controls::NavigationView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_new(FerroHandle* out);
 
-// Gets the settings item.
-//
 // Calls `ferroui_controls::NavigationView::settings_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_settings_item(FerroHandle object, FerroHandle* out);
 
-// Gets the values the template binds to.
-//
 // Calls `ferroui_controls::NavigationView::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_template_settings(FerroHandle object, FerroHandle* out);
 
-// Gets the display mode.
-//
 // Calls `ferroui_controls::NavigationView::display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_display_mode(FerroHandle object, int32_t* out);
@@ -12754,283 +9455,174 @@ FerroStatus ferro_navigation_view_menu_item_container_style(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_set_menu_item_container_style(FerroHandle object, FerroHandle value);
 
-// Expands an item that has children (`Expand`).
-//
 // Calls `ferroui_controls::NavigationView::expand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_expand(FerroHandle object, FerroHandle item);
 
-// Collapses an item that has children (`Collapse`).
-//
 // Calls `ferroui_controls::NavigationView::collapse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_collapse(FerroHandle object, FerroHandle item);
 
-// Gets whether the item is selected.
-//
 // Calls `ferroui_controls::NavigationViewItemBase::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_base_is_selected(FerroHandle object, bool* out);
 
-// Sets whether the item is selected.
-//
 // Calls `ferroui_controls::NavigationViewItemBase::set_is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_base_set_is_selected(FerroHandle object, bool value);
 
-// Creates an item.
-//
 // Calls `ferroui_controls::NavigationViewItem::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_new(FerroHandle* out);
 
-// Gets the icon.
-//
 // Calls `ferroui_controls::NavigationViewItem::icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_icon(FerroHandle object, FerroHandle* out);
 
-// Sets the icon.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_icon(FerroHandle object, FerroHandle value);
 
-// Gets the info badge.
-//
 // Calls `ferroui_controls::NavigationViewItem::info_badge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_info_badge(FerroHandle object, FerroHandle* out);
 
-// Sets the info badge.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_info_badge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_info_badge(FerroHandle object, FerroHandle value);
 
-// Gets the compact pane length of the navigation view of the item.
-//
 // Calls `ferroui_controls::NavigationViewItem::compact_pane_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_compact_pane_length(FerroHandle object, double* out);
 
-// Gets whether invoking the item selects it.
-//
 // Calls `ferroui_controls::NavigationViewItem::selects_on_invoked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_selects_on_invoked(FerroHandle object, bool* out);
 
-// Sets whether invoking the item selects it.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_selects_on_invoked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_selects_on_invoked(FerroHandle object, bool value);
 
-// Gets whether the child items are shown.
-//
 // Calls `ferroui_controls::NavigationViewItem::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_is_expanded(FerroHandle object, bool* out);
 
-// Sets whether the child items are shown.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_is_expanded(FerroHandle object, bool value);
 
-// Gets whether the item has children the application adds when it expands.
-//
 // Calls `ferroui_controls::NavigationViewItem::has_unrealized_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_has_unrealized_children(FerroHandle object, bool* out);
 
-// Sets whether the item has children the application adds when it expands.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_has_unrealized_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_has_unrealized_children(FerroHandle object, bool value);
 
-// Gets whether a descendant item is selected.
-//
 // Calls `ferroui_controls::NavigationViewItem::is_child_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_is_child_selected(FerroHandle object, bool* out);
 
-// Sets whether a descendant item is selected.
-//
 // Calls `ferroui_controls::NavigationViewItem::set_is_child_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_set_is_child_selected(FerroHandle object, bool value);
 
-// Creates a header.
-//
 // Calls `ferroui_controls::NavigationViewItemHeader::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_header_new(FerroHandle* out);
 
-// Creates a separator.
-//
 // Calls `ferroui_controls::NavigationViewItemSeparator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_view_item_separator_new(FerroHandle* out);
 
-// Creates an instance of the [`Application`] class.
-//
 // Calls `ferroui_controls::Application::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_new(FerroHandle* out);
 
-// The application is the root of the theme variant resolution.
-//
 // Calls `ferroui_controls::Application::is_theme_variant_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_is_theme_variant_root(FerroHandle object, bool* out);
 
-// The current instance of the [`Application`] class: the application
-// registered with the service locator (see
-// [`bind_current`](Self::bind_current)).
-//
 // Calls `ferroui_controls::Application::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_current(FerroHandle* out);
 
-// Registers `application` with the current service locator as the
-// application returned by [`current`](Self::current).
-//
 // Calls `ferroui_controls::Application::bind_current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_bind_current(FerroHandle application);
 
-// Whether the data templates collection has been created.
-//
 // Calls `ferroui_controls::Application::is_data_templates_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_is_data_templates_initialized(FerroHandle object, bool* out);
 
-// The application's global resource dictionary.
-//
 // Calls `ferroui_controls::Application::resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_resources(FerroHandle object, FerroHandle* out);
 
-// Sets the application's global resource dictionary.
-//
 // Calls `ferroui_controls::Application::set_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_set_resources(FerroHandle object, FerroHandle value);
 
-// The application's global styles.
-// 
-// Global styles apply to all windows in the application.
-//
 // Calls `ferroui_controls::Application::styles`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_styles(FerroHandle object, FerroHandle* out);
 
-// Whether the styles collection has been created.
-//
 // Calls `ferroui_controls::Application::is_styles_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_is_styles_initialized(FerroHandle object, bool* out);
 
-// Whether the application or its styles have resources.
-//
 // Calls `ferroui_controls::Application::has_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_has_resources(FerroHandle object, bool* out);
 
-// The application name to be used for various platform-specific
-// purposes.
-//
 // Calls `ferroui_controls::Application::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the application name.
-//
 // Calls `ferroui_controls::Application::set_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Establishes the actual theme variant of the application and keeps
-// it up to date with the color values of the platform settings (the theme
-// variant and the contrast preference of the system) and with the high
-// contrast variant of the theme ([`ThemeVariant::high_contrast_variant`]).
-// 
-// The subscription to the platform settings lasts as long as they do;
-// neither subscription keeps the application alive.
-//
 // Calls `ferroui_controls::Application::initialize_theme_variant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_application_initialize_theme_variant(FerroHandle object);
 
-// Whether the application is running in design mode.
-// 
-// This property is set by the previewer when it hosts the application;
-// it is false in a running application.
-//
 // Calls `ferroui_controls::Design::is_design_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_is_design_mode(bool* out);
 
-// Sets the design-time height for a control.
-//
 // Calls `ferroui_controls::Design::set_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_set_height(FerroHandle control, double value);
 
-// Gets the design-time height for a control.
-//
 // Calls `ferroui_controls::Design::get_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_get_height(FerroHandle control, double* out);
 
-// Sets the design-time width for a control.
-//
 // Calls `ferroui_controls::Design::set_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_set_width(FerroHandle control, double value);
 
-// Gets the design-time width for a control.
-//
 // Calls `ferroui_controls::Design::get_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_get_width(FerroHandle control, double* out);
 
-// Sets a preview control for the specified object at design time.
-// 
-// This method allows you to specify a substitute control to be used to
-// preview the given object in the previewer. A visual cannot be
-// previewed with a control: it needs a template.
-//
 // Calls `ferroui_controls::Design::set_preview_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_set_preview_with(FerroHandle target_, FerroHandle control);
 
-// Gets the preview control for the specified object at design time,
-// if one is set.
-//
 // Calls `ferroui_controls::Design::get_preview_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_get_preview_with(FerroHandle target_, FerroHandle* out);
 
-// Applies the design-time properties set on `source` to `target`.
-//
 // Calls `ferroui_controls::Design::apply_design_mode_properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_apply_design_mode_properties(FerroHandle target_, FerroHandle source);
 
-// Creates a window over a window of the windowing platform.
-// 
-// # Panics
-// Panics when no windowing platform is registered.
-//
 // Calls `ferroui_controls::Window::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_new(FerroHandle* out);
 
-// The title of the window.
-//
 // Calls `ferroui_controls::Window::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_title(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -13039,9 +9631,6 @@ FerroStatus ferro_window_title(FerroHandle object, char* buffer, int64_t capacit
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_title(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Whether the client area is extended into the window decorations
-// (chrome or border).
-//
 // Calls `ferroui_controls::Window::extend_client_area_to_decorations_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_extend_client_area_to_decorations_hint(FerroHandle object, bool* out);
@@ -13050,11 +9639,6 @@ FerroStatus ferro_window_extend_client_area_to_decorations_hint(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_extend_client_area_to_decorations_hint(FerroHandle object, bool value);
 
-// The title bar height hint for when the client area is extended. A
-// value of -1 will cause the title bar to be auto sized to the OS
-// default. Any other positive value will cause the title bar to assume
-// that height.
-//
 // Calls `ferroui_controls::Window::extend_client_area_title_bar_height_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_extend_client_area_title_bar_height_hint(FerroHandle object, double* out);
@@ -13063,40 +9647,22 @@ FerroStatus ferro_window_extend_client_area_title_bar_height_hint(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_extend_client_area_title_bar_height_hint(FerroHandle object, double value);
 
-// Whether the client area is extended into the window decorations.
-//
 // Calls `ferroui_controls::Window::is_extended_into_window_decorations`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_is_extended_into_window_decorations(FerroHandle object, bool* out);
 
-// The thickness around the window that is used by borders and the
-// title bar.
-//
 // Calls `ferroui_controls::Window::window_decoration_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_window_decoration_margin(FerroHandle object, FerroBaseThickness* out);
 
-// The room the caption buttons take at the left and the right of the title bar while the
-// client area is extended into the decorations: the traffic lights of macOS at the left, the
-// caption buttons the toolkit draws (Windows, Linux) at the right; zero otherwise. Not in
-// upstream: the insets of WinUI's `AppWindowTitleBar` (`LeftInset`, `RightInset`), which a
-// [`TitleBar`](crate::TitleBar) leaves free.
-//
 // Calls `ferroui_controls::Window::caption_button_insets`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_caption_button_insets(FerroHandle object, FerroBaseThickness* out);
 
-// The window margin that is hidden off the screen area. This is
-// generally only the case on Windows when maximized, where the window
-// border is hidden off the screen. This margin may be used to ensure
-// user content doesn't overlap this space.
-//
 // Calls `ferroui_controls::Window::off_screen_margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_off_screen_margin(FerroHandle object, FerroBaseThickness* out);
 
-// The window decorations (title bar, border, etc).
-//
 // Calls `ferroui_controls::Window::window_decorations`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_window_decorations(FerroHandle object, int32_t* out);
@@ -13105,15 +9671,10 @@ FerroStatus ferro_window_window_decorations(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_window_decorations(FerroHandle object, int32_t value);
 
-// The theme used to render the window decorations when they are not
-// drawn by the system.
-//
 // Calls `ferroui_controls::Window::window_decorations_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_window_decorations_theme(FerroHandle object, FerroHandle* out);
 
-// Whether a window is activated when first shown.
-//
 // Calls `ferroui_controls::Window::show_activated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_show_activated(FerroHandle object, bool* out);
@@ -13122,8 +9683,6 @@ FerroStatus ferro_window_show_activated(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_show_activated(FerroHandle object, bool value);
 
-// Enables or disables the taskbar icon.
-//
 // Calls `ferroui_controls::Window::show_in_taskbar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_show_in_taskbar(FerroHandle object, bool* out);
@@ -13132,9 +9691,6 @@ FerroStatus ferro_window_show_in_taskbar(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_show_in_taskbar(FerroHandle object, bool value);
 
-// A value indicating how the closing event behaves in the presence of
-// child windows.
-//
 // Calls `ferroui_controls::Window::closing_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_closing_behavior(FerroHandle object, int32_t* out);
@@ -13143,9 +9699,6 @@ FerroStatus ferro_window_closing_behavior(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_closing_behavior(FerroHandle object, int32_t value);
 
-// Represents the currently effective window state (normal, minimized,
-// maximized).
-//
 // Calls `ferroui_controls::Window::window_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_window_state(FerroHandle object, int32_t* out);
@@ -13154,8 +9707,6 @@ FerroStatus ferro_window_window_state(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_window_state(FerroHandle object, int32_t value);
 
-// Enables or disables resizing of the window.
-//
 // Calls `ferroui_controls::Window::can_resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_can_resize(FerroHandle object, bool* out);
@@ -13164,10 +9715,6 @@ FerroStatus ferro_window_can_resize(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_can_resize(FerroHandle object, bool value);
 
-// Enables or disables minimizing the window.
-// 
-// This property might be ignored by some window managers on Linux.
-//
 // Calls `ferroui_controls::Window::can_minimize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_can_minimize(FerroHandle object, bool* out);
@@ -13176,12 +9723,6 @@ FerroStatus ferro_window_can_minimize(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_can_minimize(FerroHandle object, bool value);
 
-// Enables or disables maximizing the window.
-// 
-// When `CanResize` is false, this property is always false. On macOS,
-// setting this property to false also disables the full screen mode.
-// This property might be ignored by some window managers on Linux.
-//
 // Calls `ferroui_controls::Window::can_maximize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_can_maximize(FerroHandle object, bool* out);
@@ -13190,8 +9731,6 @@ FerroStatus ferro_window_can_maximize(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_can_maximize(FerroHandle object, bool value);
 
-// The startup location of the window.
-//
 // Calls `ferroui_controls::Window::window_startup_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_window_startup_location(FerroHandle object, int32_t* out);
@@ -13200,8 +9739,6 @@ FerroStatus ferro_window_window_startup_location(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_window_startup_location(FerroHandle object, int32_t value);
 
-// The window position in screen coordinates.
-//
 // Calls `ferroui_controls::Window::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_position(FerroHandle object, FerroBasePixelPoint* out);
@@ -13210,38 +9747,22 @@ FerroStatus ferro_window_position(FerroHandle object, FerroBasePixelPoint* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_position(FerroHandle object, FerroBasePixelPoint value);
 
-// Whether this window was opened as a dialog.
-//
 // Calls `ferroui_controls::Window::is_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_is_dialog(FerroHandle object, bool* out);
 
-// Closes the window.
-//
 // Calls `ferroui_controls::Window::close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_close(FerroHandle object);
 
-// Closes the window for `reason`; with `ignore_cancel` the window
-// closes even when a closing handler cancels (internal upstream: for
-// the application lifetime).
-//
 // Calls `ferroui_controls::Window::close_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_close_core(FerroHandle object, int32_t reason, bool is_programmatic, bool ignore_cancel);
 
-// Shows the window as a child of `owner`.
-// 
-// # Panics
-// Panics when the window has already been closed, and when the owner
-// is closed, not visible or the window itself.
-//
 // Calls `ferroui_controls::Window::show_with_owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_show_with_owner(FerroHandle object, FerroHandle owner);
 
-// Length in UTF-16 code units, matching text formatter and document offsets.
-//
 // Calls `ferroui_controls::documents::Block::text_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_text_length(FerroHandle object, int64_t* out);
@@ -13254,8 +9775,6 @@ FerroStatus ferro_block_text_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_set_text_alignment(FerroHandle object, int32_t value);
 
-// Alias of TextAlignment, sharing its backing property and inheritance.
-//
 // Calls `ferroui_controls::documents::Block::horizontal_text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_horizontal_text_alignment(FerroHandle object, int32_t* out);
@@ -13264,8 +9783,6 @@ FerroStatus ferro_block_horizontal_text_alignment(FerroHandle object, int32_t* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_set_horizontal_text_alignment(FerroHandle object, int32_t value);
 
-// `NaN` chooses the natural line height, as in the shared text formatter properties.
-//
 // Calls `ferroui_controls::documents::Block::line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_line_height(FerroHandle object, double* out);
@@ -13298,8 +9815,6 @@ FerroStatus ferro_block_flow_direction(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_block_set_flow_direction(FerroHandle object, int32_t value);
 
-// Initializes a new instance of the `Bold` class.
-//
 // Calls `ferroui_controls::documents::Bold::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bold_new(FerroHandle* out);
@@ -13396,9 +9911,6 @@ FerroStatus ferro_hyperlink_set_is_pointer_over(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_set_is_focused(FerroHandle object, bool value);
 
-// Raises Click, then NavigationRequested. A handled event cancels default URI
-// launch. A relative URI remains available to an application navigation handler.
-//
 // Calls `ferroui_controls::documents::Hyperlink::navigate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_navigate(FerroHandle object, bool* out);
@@ -13427,9 +9939,6 @@ FerroStatus ferro_hyperlink_key_up(FerroHandle object, int32_t key, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_hyperlink_is_link_navigation_key(int32_t key, bool* out);
 
-// Describes how the baseline for a text-based element is positioned on
-// the vertical axis, relative to the established baseline for text.
-//
 // Calls `ferroui_controls::documents::Inline::baseline_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_baseline_alignment(FerroHandle object, int32_t* out);
@@ -13438,32 +9947,22 @@ FerroStatus ferro_inline_baseline_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_set_baseline_alignment(FerroHandle object, int32_t value);
 
-// Initializes a new instance of the `InlineUIContainer` class.
-//
 // Calls `ferroui_controls::documents::InlineUIContainer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_ui_container_new(FerroHandle* out);
 
-// The control of the container.
-//
 // Calls `ferroui_controls::documents::InlineUIContainer::child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_inline_ui_container_child(FerroHandle object, FerroHandle* out);
 
-// Initializes a new instance of the `Italic` class.
-//
 // Calls `ferroui_controls::documents::Italic::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_italic_new(FerroHandle* out);
 
-// Creates a new `LineBreak` instance.
-//
 // Calls `ferroui_controls::documents::LineBreak::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_break_new(FerroHandle* out);
 
-// Whether the marker is a number (every type but `None` and `Bullet`).
-//
 // Calls `ferroui_controls::documents::MarkerType::is_numbered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_marker_type_is_numbered(int32_t this, bool* out);
@@ -13480,16 +9979,10 @@ FerroStatus ferro_paragraph_with_text(const char* text, int64_t text_length, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_add_child_text(FerroHandle object, const char* text, int64_t text_length);
 
-// Spacing of implicit stops after the explicit configuration, in layout units.
-//
 // Calls `ferroui_controls::documents::Paragraph::default_tab_stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_default_tab_stop(FerroHandle object, double* out);
 
-// Assigns an explicit interval in DIPs. When unassigned, the layout host
-// supplies the interval: four paragraph ems in RichTextBlock, or the editable
-// document's default (initially 48 DIPs / 36 points) in RichEditBox.
-//
 // Calls `ferroui_controls::documents::Paragraph::set_default_tab_stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_default_tab_stop(FerroHandle object, double value);
@@ -13534,8 +10027,6 @@ FerroStatus ferro_paragraph_right_indent(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_right_indent(FerroHandle object, double value);
 
-// The kind of the paragraph's list marker; `MarkerType::None` is no list.
-//
 // Calls `ferroui_controls::documents::Paragraph::list_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_type(FerroHandle object, int32_t* out);
@@ -13544,8 +10035,6 @@ FerroStatus ferro_paragraph_list_type(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_type(FerroHandle object, int32_t value);
 
-// The punctuation around the paragraph's list number.
-//
 // Calls `ferroui_controls::documents::Paragraph::list_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_style(FerroHandle object, int32_t* out);
@@ -13554,9 +10043,6 @@ FerroStatus ferro_paragraph_list_style(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_style(FerroHandle object, int32_t value);
 
-// The number of the first paragraph of a numbered sequence (for `UnicodeSequence`, the
-// first code point).
-//
 // Calls `ferroui_controls::documents::Paragraph::list_start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_start(FerroHandle object, int32_t* out);
@@ -13565,10 +10051,6 @@ FerroStatus ferro_paragraph_list_start(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_start(FerroHandle object, int32_t value);
 
-// The space for the marker before the text and the indent of each nested level, in
-// layout units; 0 is two ems of the paragraph's font. A marker wider than the space
-// widens it for its paragraph.
-//
 // Calls `ferroui_controls::documents::Paragraph::list_tab`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_tab(FerroHandle object, double* out);
@@ -13577,8 +10059,6 @@ FerroStatus ferro_paragraph_list_tab(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_tab(FerroHandle object, double value);
 
-// The 1-based list level, up to 9; 0 lays out and numbers a list paragraph at level 1.
-//
 // Calls `ferroui_controls::documents::Paragraph::list_level_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_level_index(FerroHandle object, int32_t* out);
@@ -13587,8 +10067,6 @@ FerroStatus ferro_paragraph_list_level_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_level_index(FerroHandle object, int32_t value);
 
-// Where the marker sits in its space.
-//
 // Calls `ferroui_controls::documents::Paragraph::list_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_list_alignment(FerroHandle object, int32_t* out);
@@ -13597,21 +10075,14 @@ FerroStatus ferro_paragraph_list_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_paragraph_set_list_alignment(FerroHandle object, int32_t value);
 
-// Initializes an instance of the `Run` class.
-//
 // Calls `ferroui_controls::documents::Run::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_new(FerroHandle* out);
 
-// Initializes an instance of the `Run` class specifying its text
-// content.
-//
 // Calls `ferroui_controls::documents::Run::with_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_with_text(bool has_text, const char* text, int64_t text_length, FerroHandle* out);
 
-// The content spanned by this text pointer.
-//
 // Calls `ferroui_controls::documents::Run::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -13620,43 +10091,22 @@ FerroStatus ferro_run_text(FerroHandle object, char* buffer, int64_t capacity, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_run_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Initializes a new instance of a `Span` class.
-//
 // Calls `ferroui_controls::documents::Span::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_span_new(FerroHandle* out);
 
-// Adds a text child, wrapped in a `Run`.
-//
 // Calls `ferroui_controls::documents::Span::add_child_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_span_add_child_text(FerroHandle object, const char* text, int64_t text_length);
 
-// Finds a registered object in this element's nearest logical name scope.
-// 
-// The result may be a control or another text element. A missing name or
-// name scope returns `None`. The nearest scope controls lookup, including
-// `ChildNameScope`'s parent fallback after completion; no descendant tree
-// search or additional ancestor-scope search is performed here. XAML
-// registers names when it loads, while code-created content uses the
-// existing `NameScope` API. Each call follows the current parent chain.
-// Finds a named object in the nearest name scope of the element: a scope set on
-// the element or a logical ancestor, or, for an element in a control template,
-// the named parts of that template, as WinUI's `TextElement.FindName` finds
-// template names.
-//
 // Calls `ferroui_controls::documents::TextElement::find_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_find_name(FerroHandle object, const char* name, int64_t name_length, FerroHandle* out);
 
-// Whether `Language` is set on this element or on an element it inherits from.
-//
 // Calls `ferroui_controls::documents::TextElement::has_language`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_has_language(FerroHandle object, bool* out);
 
-// The font size.
-//
 // Calls `ferroui_controls::documents::TextElement::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_font_size(FerroHandle object, double* out);
@@ -13665,8 +10115,6 @@ FerroStatus ferro_text_element_font_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_size(FerroHandle object, double value);
 
-// The font style.
-//
 // Calls `ferroui_controls::documents::TextElement::font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_font_style(FerroHandle object, int32_t* out);
@@ -13675,8 +10123,6 @@ FerroStatus ferro_text_element_font_style(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_style(FerroHandle object, int32_t value);
 
-// The font weight.
-//
 // Calls `ferroui_controls::documents::TextElement::font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_font_weight(FerroHandle object, FerroBaseFontWeight* out);
@@ -13685,8 +10131,6 @@ FerroStatus ferro_text_element_font_weight(FerroHandle object, FerroBaseFontWeig
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_weight(FerroHandle object, FerroBaseFontWeight value);
 
-// The font stretch.
-//
 // Calls `ferroui_controls::documents::TextElement::font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_font_stretch(FerroHandle object, int32_t* out);
@@ -13695,8 +10139,6 @@ FerroStatus ferro_text_element_font_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_stretch(FerroHandle object, int32_t value);
 
-// The letter spacing.
-//
 // Calls `ferroui_controls::documents::TextElement::letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_letter_spacing(FerroHandle object, double* out);
@@ -13705,62 +10147,42 @@ FerroStatus ferro_text_element_letter_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_letter_spacing(FerroHandle object, double value);
 
-// Gets the value of the attached `LetterSpacing` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::get_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_letter_spacing(FerroHandle control, double* out);
 
-// Sets the value of the attached `LetterSpacing` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::set_letter_spacing_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_letter_spacing_on(FerroHandle control, double value);
 
-// Gets the value of the attached `FontSize` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::get_font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_font_size(FerroHandle control, double* out);
 
-// Sets the value of the attached `FontSize` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::set_font_size_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_size_on(FerroHandle control, double value);
 
-// Gets the value of the attached `FontStyle` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::get_font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_font_style(FerroHandle control, int32_t* out);
 
-// Sets the value of the attached `FontStyle` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::set_font_style_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_style_on(FerroHandle control, int32_t value);
 
-// Gets the value of the attached `FontWeight` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::get_font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_font_weight(FerroHandle control, FerroBaseFontWeight* out);
 
-// Sets the value of the attached `FontWeight` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::set_font_weight_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_weight_on(FerroHandle control, FerroBaseFontWeight value);
 
-// Gets the value of the attached `FontStretch` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::get_font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_get_font_stretch(FerroHandle control, int32_t* out);
 
-// Sets the value of the attached `FontStretch` property on a control.
-//
 // Calls `ferroui_controls::documents::TextElement::set_font_stretch_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_element_set_font_stretch_on(FerroHandle control, int32_t value);
@@ -14129,21 +10551,14 @@ FerroStatus ferro_typography_get_variants(FerroHandle element, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_typography_set_variants(FerroHandle element, int32_t value);
 
-// Initializes a new instance of the `Underline` class.
-//
 // Calls `ferroui_controls::documents::Underline::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_underline_new(FerroHandle* out);
 
-// Initializes a new instance of the `SelectableTextBlock` class.
-//
 // Calls `ferroui_controls::SelectableTextBlock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_new(FerroHandle* out);
 
-// Whether the text can be selected. The default is `true`; turning it off clears the
-// selection, and the block then takes no focus and leaves pointer and keys alone.
-//
 // Calls `ferroui_controls::SelectableTextBlock::is_text_selection_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_is_text_selection_enabled(FerroHandle object, bool* out);
@@ -14152,8 +10567,6 @@ FerroStatus ferro_selectable_text_block_is_text_selection_enabled(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_set_is_text_selection_enabled(FerroHandle object, bool value);
 
-// The character index of the beginning of the current selection.
-//
 // Calls `ferroui_controls::SelectableTextBlock::selection_start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_selection_start(FerroHandle object, int32_t* out);
@@ -14162,8 +10575,6 @@ FerroStatus ferro_selectable_text_block_selection_start(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_set_selection_start(FerroHandle object, int32_t value);
 
-// The character index of the end of the current selection.
-//
 // Calls `ferroui_controls::SelectableTextBlock::selection_end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_selection_end(FerroHandle object, int32_t* out);
@@ -14172,59 +10583,34 @@ FerroStatus ferro_selectable_text_block_selection_end(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_set_selection_end(FerroHandle object, int32_t value);
 
-// The content of the current selection.
-//
 // Calls `ferroui_controls::SelectableTextBlock::selected_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_selected_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Whether the copy command can be executed.
-//
 // Calls `ferroui_controls::SelectableTextBlock::can_copy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_can_copy(FerroHandle object, bool* out);
 
-// Copies the current selection to the clipboard.
-// 
-// Like the asynchronous method of the reference, everything up to the
-// clipboard call runs before this returns. A failure platform
-// clipboards are known for (see
-// `ClipboardHelper::is_expected_clipboard_exception`) is logged; any
-// other failure, and a panic of the clipboard, is raised on the
-// dispatcher.
-//
 // Calls `ferroui_controls::SelectableTextBlock::copy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_copy(FerroHandle object);
 
-// Selects all text of the text block.
-//
 // Calls `ferroui_controls::SelectableTextBlock::select_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_select_all(FerroHandle object);
 
-// Clears the current selection.
-//
 // Calls `ferroui_controls::SelectableTextBlock::clear_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selectable_text_block_clear_selection(FerroHandle object);
 
-// Whether the text does not fit and the layout trimmed it (WinUI's `IsTextTrimmed`): a line
-// was collapsed by [`text_trimming`](Self::text_trimming). Without trimming the text is
-// clipped, and this is false.
-//
 // Calls `ferroui_controls::TextBlock::is_text_trimmed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_is_text_trimmed(FerroHandle object, bool* out);
 
-// Initializes a new instance of the `TextBlock` class.
-//
 // Calls `ferroui_controls::TextBlock::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_new(FerroHandle* out);
 
-// The padding to place around the `Text`.
-//
 // Calls `ferroui_controls::TextBlock::padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_padding(FerroHandle object, FerroBaseThickness* out);
@@ -14233,8 +10619,6 @@ FerroStatus ferro_text_block_padding(FerroHandle object, FerroBaseThickness* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_padding(FerroHandle object, FerroBaseThickness value);
 
-// The text.
-//
 // Calls `ferroui_controls::TextBlock::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -14243,8 +10627,6 @@ FerroStatus ferro_text_block_text(FerroHandle object, char* buffer, int64_t capa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The size of the control's text in points.
-//
 // Calls `ferroui_controls::TextBlock::font_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_font_size(FerroHandle object, double* out);
@@ -14253,8 +10635,6 @@ FerroStatus ferro_text_block_font_size(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_font_size(FerroHandle object, double value);
 
-// The font style used to draw the control's text.
-//
 // Calls `ferroui_controls::TextBlock::font_style`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_font_style(FerroHandle object, int32_t* out);
@@ -14263,8 +10643,6 @@ FerroStatus ferro_text_block_font_style(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_font_style(FerroHandle object, int32_t value);
 
-// The font weight used to draw the control's text.
-//
 // Calls `ferroui_controls::TextBlock::font_weight`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_font_weight(FerroHandle object, FerroBaseFontWeight* out);
@@ -14273,8 +10651,6 @@ FerroStatus ferro_text_block_font_weight(FerroHandle object, FerroBaseFontWeight
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_font_weight(FerroHandle object, FerroBaseFontWeight value);
 
-// The font stretch used to draw the control's text.
-//
 // Calls `ferroui_controls::TextBlock::font_stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_font_stretch(FerroHandle object, int32_t* out);
@@ -14283,8 +10659,6 @@ FerroStatus ferro_text_block_font_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_font_stretch(FerroHandle object, int32_t value);
 
-// The height of each line of content.
-//
 // Calls `ferroui_controls::TextBlock::line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_line_height(FerroHandle object, double* out);
@@ -14293,8 +10667,6 @@ FerroStatus ferro_text_block_line_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_line_height(FerroHandle object, double value);
 
-// The extra distance between each line of content.
-//
 // Calls `ferroui_controls::TextBlock::line_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_line_spacing(FerroHandle object, double* out);
@@ -14303,8 +10675,6 @@ FerroStatus ferro_text_block_line_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_line_spacing(FerroHandle object, double value);
 
-// The letter spacing.
-//
 // Calls `ferroui_controls::TextBlock::letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_letter_spacing(FerroHandle object, double* out);
@@ -14313,8 +10683,6 @@ FerroStatus ferro_text_block_letter_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_letter_spacing(FerroHandle object, double value);
 
-// The maximum number of text lines.
-//
 // Calls `ferroui_controls::TextBlock::max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_max_lines(FerroHandle object, int32_t* out);
@@ -14323,8 +10691,6 @@ FerroStatus ferro_text_block_max_lines(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_max_lines(FerroHandle object, int32_t value);
 
-// The control's text wrapping mode.
-//
 // Calls `ferroui_controls::TextBlock::text_wrapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_text_wrapping(FerroHandle object, int32_t* out);
@@ -14333,8 +10699,6 @@ FerroStatus ferro_text_block_text_wrapping(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_wrapping(FerroHandle object, int32_t value);
 
-// The text alignment.
-//
 // Calls `ferroui_controls::TextBlock::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_text_alignment(FerroHandle object, int32_t* out);
@@ -14343,27 +10707,18 @@ FerroStatus ferro_text_block_text_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_alignment(FerroHandle object, int32_t value);
 
-// Whether the text block displays inlines rather than its `Text`.
-//
 // Calls `ferroui_controls::TextBlock::has_complex_content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_has_complex_content(FerroHandle object, bool* out);
 
-// The constraint of the text layout as a maximum size: an unset
-// constraint is zero.
-//
 // Calls `ferroui_controls::TextBlock::get_max_size_from_constraint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_max_size_from_constraint(FerroHandle object, FerroBaseSize* out);
 
-// The constraint the text layout is created for.
-//
 // Calls `ferroui_controls::TextBlock::constraint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_constraint(FerroHandle object, FerroBaseSize* out);
 
-// The baseline offset.
-//
 // Calls `ferroui_controls::TextBlock::baseline_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_baseline_offset(FerroHandle object, double* out);
@@ -14372,22 +10727,14 @@ FerroStatus ferro_text_block_baseline_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_baseline_offset(FerroHandle object, double value);
 
-// Reads the attached `BaselineOffset` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_baseline_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_baseline_offset(FerroHandle control, double* out);
 
-// Writes the attached `BaselineOffset` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_baseline_offset_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_baseline_offset_on(FerroHandle control, double value);
 
-// How the box of each line is bounded: by the ascent and the descent of the font (the
-// default), or trimmed to the cap height above the baseline, to the baseline below it, or
-// both. A FerroUI addition after WinUI's `TextLineBounds`.
-//
 // Calls `ferroui_controls::TextBlock::text_line_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_text_line_bounds(FerroHandle object, int32_t* out);
@@ -14396,21 +10743,14 @@ FerroStatus ferro_text_block_text_line_bounds(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_line_bounds(FerroHandle object, int32_t value);
 
-// Reads the attached `TextLineBounds` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_text_line_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_text_line_bounds(FerroHandle control, int32_t* out);
 
-// Writes the attached `TextLineBounds` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_text_line_bounds_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_line_bounds_on(FerroHandle control, int32_t value);
 
-// Where the text block puts the height layout rounding adds to it: below its text (the
-// default, as the reference) or above it (as WinUI). A FerroUI addition.
-//
 // Calls `ferroui_controls::TextBlock::layout_rounding_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_layout_rounding_placement(FerroHandle object, int32_t* out);
@@ -14419,98 +10759,62 @@ FerroStatus ferro_text_block_layout_rounding_placement(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_layout_rounding_placement(FerroHandle object, int32_t value);
 
-// Reads the attached `LayoutRoundingPlacement` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_layout_rounding_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_layout_rounding_placement(FerroHandle control, int32_t* out);
 
-// Writes the attached `LayoutRoundingPlacement` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_layout_rounding_placement_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_layout_rounding_placement_on(FerroHandle control, int32_t value);
 
-// How far down the text is drawn from the top of the content (the top padding) because
-// layout rounding added height to the block: the height of the text and the vertical
-// padding rounded up to whole device pixels, minus that height, when
-// [`layout_rounding_placement`](Self::layout_rounding_placement) is
-// [`Above`](TextLayoutRoundingPlacement::Above) and the block uses layout rounding; zero
-// otherwise. Rendering, hit testing and the access key underline add it to the top padding
-// (WinUI's `CTextBlock::GetContentRenderingOffset`). A FerroUI addition.
-//
 // Calls `ferroui_controls::TextBlock::layout_rounding_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_layout_rounding_offset(FerroHandle object, double* out);
 
-// Reads the attached `TextAlignment` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_text_alignment(FerroHandle control, int32_t* out);
 
-// Writes the attached `TextAlignment` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_text_alignment_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_alignment_on(FerroHandle control, int32_t alignment);
 
-// Reads the attached `TextWrapping` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_text_wrapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_text_wrapping(FerroHandle control, int32_t* out);
 
-// Writes the attached `TextWrapping` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_text_wrapping_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_text_wrapping_on(FerroHandle control, int32_t wrapping);
 
-// Reads the attached `LineHeight` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_line_height(FerroHandle control, double* out);
 
-// Writes the attached `LineHeight` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_line_height_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_line_height_on(FerroHandle control, double height);
 
-// Reads the attached `LetterSpacing` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_letter_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_letter_spacing(FerroHandle control, double* out);
 
-// Writes the attached `LetterSpacing` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_letter_spacing_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_letter_spacing_on(FerroHandle control, double letter_spacing);
 
-// Reads the attached `MaxLines` property from the given control.
-//
 // Calls `ferroui_controls::TextBlock::get_max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_get_max_lines(FerroHandle control, int32_t* out);
 
-// Writes the attached `MaxLines` property to the given control.
-//
 // Calls `ferroui_controls::TextBlock::set_max_lines_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_set_max_lines_on(FerroHandle control, int32_t max_lines);
 
-// Invalidates the text layout and the shaped runs it was built from.
-//
 // Calls `ferroui_controls::TextBlock::invalidate_text_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_invalidate_text_layout(FerroHandle object);
 
-// Builds the text runs of the inlines, unless they are up to date.
-//
 // Calls `ferroui_controls::TextBlock::ensure_text_runs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_block_ensure_text_runs(FerroHandle object);
@@ -14571,8 +10875,6 @@ FerroStatus ferro_rich_text_block_clear_selection(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_can_copy(FerroHandle object, bool* out);
 
-// Finds a hyperlink inside rendered content, excluding blank padding.
-//
 // Calls `ferroui_controls::RichTextBlock::hyperlink_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_hyperlink_at(FerroHandle object, FerroBasePoint point, FerroHandle* out);
@@ -14581,10 +10883,6 @@ FerroStatus ferro_rich_text_block_hyperlink_at(FerroHandle object, FerroBasePoin
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_copy(FerroHandle object);
 
-// Exports using the same resolved tab intervals as this view and its overflow
-// chain. RTF has one document-wide default interval, so paragraphs resolving
-// to different intervals return an unsupported-feature error.
-//
 // Calls `ferroui_controls::RichTextBlock::export_rtf`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_export_rtf(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -14597,17 +10895,10 @@ FerroStatus ferro_rich_text_block_hit_test_text_position(FerroHandle object, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_get_rect_from_character_index(FerroHandle object, int64_t index, FerroBaseRect* out);
 
-// Gets a caret rectangle at the leading or trailing character edge of the
-// same UTF-16 insertion position. Affinity matters at a bidi run boundary.
-//
 // Calls `ferroui_controls::RichTextBlock::get_rect_from_text_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_get_rect_from_text_position(FerroHandle object, FerroControlsTextPosition position, FerroBaseRect* out);
 
-// Finds the view containing a document insertion position. A terminal
-// insertion point belongs to the final column; an off-page position has no
-// view until enough overflow columns are linked and laid out.
-//
 // Calls `ferroui_controls::RichTextBlock::text_view_for_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_text_view_for_position(FerroHandle object, int64_t index, FerroHandle* out);
@@ -14740,9 +11031,6 @@ FerroStatus ferro_rich_text_block_line_stacking_strategy(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_line_stacking_strategy(FerroHandle object, int32_t value);
 
-// The shared formatter's bounds policy for every line in this document.
-// The value is inherited from the framework's TextBlock attached property.
-//
 // Calls `ferroui_controls::RichTextBlock::text_line_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_text_line_bounds(FerroHandle object, int32_t* out);
@@ -14779,9 +11067,6 @@ FerroStatus ferro_rich_text_block_set_max_lines(FerroHandle object, int64_t valu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_overflow_content_target(FerroHandle object, FerroHandle* out);
 
-// Links an overflow view. Cycles and a target already owned by another view
-// are rejected without changing either chain.
-//
 // Calls `ferroui_controls::RichTextBlock::try_set_overflow_content_target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_try_set_overflow_content_target(FerroHandle object, FerroHandle target_, bool* out);
@@ -14790,9 +11075,6 @@ FerroStatus ferro_rich_text_block_try_set_overflow_content_target(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_set_overflow_content_target(FerroHandle object, FerroHandle target_);
 
-// The primary rich-text view resolved by linked layout setup. Linking a
-// chain clears this cache; a getter does not force the chain to measure.
-//
 // Calls `ferroui_controls::RichTextBlockOverflow::content_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_text_block_overflow_content_source(FerroHandle object, FerroHandle* out);
@@ -14813,16 +11095,10 @@ FerroStatus ferro_editor_selection_caret(int64_t offset, FerroControlsEditorSele
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_selection_is_empty(const FerroControlsEditorSelection* this, bool* out);
 
-// UTF-16 start of the whole accepted composition, independently of its
-// current caret. An unavailable or unrepresentable range has index -1.
-//
 // Calls `ferroui_controls::RichEditCompositionEventArgs::start_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_composition_event_args_start_index(int32_t* out);
 
-// UTF-16 length of the whole accepted composition. Cancellation has an
-// empty range at its former start in the restored committed document.
-//
 // Calls `ferroui_controls::RichEditCompositionEventArgs::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_composition_event_args_length(int32_t* out);
@@ -14851,14 +11127,10 @@ FerroStatus ferro_event_rich_edit_box_text_changing_event_args_is_content_changi
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_new(FerroHandle* out);
 
-// The persistent rich document view used by the current control template.
-//
 // Calls `ferroui_controls::RichEditBox::text_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_text_presenter(FerroHandle object, FerroHandle* out);
 
-// The supported content host found in the applied template, if present.
-//
 // Calls `ferroui_controls::RichEditBox::content_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_content_element(FerroHandle object, FerroHandle* out);
@@ -14951,11 +11223,6 @@ FerroStatus ferro_rich_edit_box_line_stacking_strategy(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_line_stacking_strategy(FerroHandle object, int32_t value);
 
-// The caret rectangle in the owning control's coordinate system.
-// The caret rectangle. While an edit is being published (TextChanging handlers and
-// the input method run before the view takes the new selection) it is the caret of
-// the editor, not the view's earlier one (#243 review, N4).
-//
 // Calls `ferroui_controls::RichEditBox::cursor_rectangle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_cursor_rectangle(FerroHandle object, FerroBaseRect* out);
@@ -14996,8 +11263,6 @@ FerroStatus ferro_rich_edit_box_is_read_only(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_is_read_only(FerroHandle object, bool value);
 
-// The framework caret period. Zero or a negative interval keeps the caret steady.
-//
 // Calls `ferroui_controls::RichEditBox::caret_blink_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_caret_blink_interval(FerroHandle object, int64_t* out);
@@ -15070,8 +11335,6 @@ FerroStatus ferro_rich_edit_box_placeholder_text(FerroHandle object, char* buffe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_placeholder_text(FerroHandle object, const char* value, int64_t value_length_);
 
-// The framework presenter for header data or a HeaderTemplate.
-//
 // Calls `ferroui_controls::RichEditBox::header_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_header_presenter(FerroHandle object, FerroHandle* out);
@@ -15124,9 +11387,6 @@ FerroStatus ferro_rich_edit_box_can_paste(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Replaces all content programmatically. The public document is not limited by the UI's
-// input policies. Selection and user undo history are reset after replacement.
-//
 // Calls `ferroui_controls::RichEditBox::set_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_set_text(FerroHandle object, const char* text, int64_t text_length);
@@ -15139,10 +11399,6 @@ FerroStatus ferro_rich_edit_box_caret_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_insert_text(FerroHandle object, const char* text, int64_t text_length, bool* out);
 
-// Moves the list paragraphs of the selection `delta` levels deeper or shallower, between
-// level 1 and 9, as one undo unit (a FerroUI addition: what Tab and Shift+Tab do in a list,
-// #1257). Returns whether a level changed.
-//
 // Calls `ferroui_controls::RichEditBox::change_list_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_change_list_level(FerroHandle object, int32_t delta, bool* out);
@@ -15191,65 +11447,42 @@ FerroStatus ferro_rich_edit_box_cut(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_paste(FerroHandle object);
 
-// Whether the UI should enable formatting commands. Programmatic formatting
-// retains the normal editor error contract; disabled controls are not editable
-// through their command flyout.
-//
 // Calls `ferroui_controls::RichEditBox::can_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_can_format(FerroHandle object, bool* out);
 
-// `None` denotes mixed bold formatting across the selection.
-//
 // Calls `ferroui_controls::RichEditBox::bold_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_bold_state(FerroHandle object, bool* out, bool* present);
 
-// `None` denotes mixed italic formatting across the selection.
-//
 // Calls `ferroui_controls::RichEditBox::italic_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_italic_state(FerroHandle object, bool* out, bool* present);
 
-// `None` denotes mixed underline formatting across the selection.
-//
 // Calls `ferroui_controls::RichEditBox::underline_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_underline_state(FerroHandle object, bool* out, bool* present);
 
-// Checked only when every selected text run is bold.
-//
 // Calls `ferroui_controls::RichEditBox::is_bold`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_is_bold(FerroHandle object, bool* out);
 
-// Checked only when every selected text run is italic.
-//
 // Calls `ferroui_controls::RichEditBox::is_italic`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_is_italic(FerroHandle object, bool* out);
 
-// Checked only when every selected text run is underlined.
-//
 // Calls `ferroui_controls::RichEditBox::is_underlined`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_is_underlined(FerroHandle object, bool* out);
 
-// Toggle bold for the entire selection; a mixed selection becomes bold.
-//
 // Calls `ferroui_controls::RichEditBox::toggle_bold`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_toggle_bold(FerroHandle object);
 
-// Toggle italic for the entire selection; a mixed selection becomes italic.
-//
 // Calls `ferroui_controls::RichEditBox::toggle_italic`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_toggle_italic(FerroHandle object);
 
-// Toggle underline in one undo transaction. Existing strike-through,
-// overline and other decoration data remain specific to each selected run.
-//
 // Calls `ferroui_controls::RichEditBox::toggle_underline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_toggle_underline(FerroHandle object);
@@ -15262,34 +11495,18 @@ FerroStatus ferro_rich_edit_box_text_presenter_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rich_edit_box_text_presenter_owner(FerroHandle object, FerroHandle* out);
 
-// How far down a text block with layout rounding moves its text, in device-independent
-// pixels: `height` is the height of its content (the text and the vertical padding),
-// `scale` the layout scale. Zero for [`TextLayoutRoundingPlacement::Below`], and for a
-// height that is a whole number of device pixels already.
-//
 // Calls `ferroui_controls::TextLayoutRoundingPlacement::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_layout_rounding_placement_offset(int32_t this, double height, double scale, double* out);
 
-// Creates a flyout.
-//
 // Calls `ferroui_controls::Flyout::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_new(FerroHandle* out);
 
-// The control theme that is applied to the container element generated
-// for the flyout presenter.
-//
 // Calls `ferroui_controls::Flyout::flyout_presenter_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_flyout_presenter_theme(FerroHandle object, FerroHandle* out);
 
-// Whether this flyout is currently open.
-// 
-// Setting this property to `true` will show the flyout at the last
-// known placement target. If no target has been set via `show_at`,
-// setting this to `true` will have no effect.
-//
 // Calls `ferroui_controls::primitives::FlyoutBase::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_base_is_open(FerroHandle object, bool* out);
@@ -15298,53 +11515,34 @@ FerroStatus ferro_flyout_base_is_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_base_set_is_open(FerroHandle object, bool value);
 
-// The target used for showing the flyout.
-//
 // Calls `ferroui_controls::primitives::FlyoutBase::target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_base_target(FerroHandle object, FerroHandle* out);
 
-// Gets the flyout attached to `element`.
-//
 // Calls `ferroui_controls::primitives::FlyoutBase::get_attached_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_base_get_attached_flyout(FerroHandle element, FerroHandle* out);
 
-// Shows the flyout attached to `flyout_owner`, if any, at it.
-//
 // Calls `ferroui_controls::primitives::FlyoutBase::show_attached_flyout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_base_show_attached_flyout(FerroHandle flyout_owner);
 
-// Creates a flyout presenter.
-//
 // Calls `ferroui_controls::FlyoutPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flyout_presenter_new(FerroHandle* out);
 
-// Creates a menu flyout.
-//
 // Calls `ferroui_controls::MenuFlyout::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_new(FerroHandle* out);
 
-// Gets or sets the control theme that is applied to the container
-// element generated for each item.
-//
 // Calls `ferroui_controls::MenuFlyout::item_container_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_item_container_theme(FerroHandle object, FerroHandle* out);
 
-// Gets or sets the control theme that is applied to the container
-// element generated for the flyout presenter.
-//
 // Calls `ferroui_controls::MenuFlyout::flyout_presenter_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_flyout_presenter_theme(FerroHandle object, FerroHandle* out);
 
-// `SystemBackdrop` (WinUI `MenuFlyoutPresenter.SystemBackdrop`): the
-// system backdrop drawn as the background of the presenter.
-//
 // Calls `ferroui_controls::MenuFlyoutPresenter::system_backdrop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_presenter_system_backdrop(FerroHandle object, FerroHandle* out);
@@ -15353,21 +11551,14 @@ FerroStatus ferro_menu_flyout_presenter_system_backdrop(FerroHandle object, Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_presenter_set_system_backdrop(FerroHandle object, FerroHandle value);
 
-// Creates a menu flyout presenter.
-//
 // Calls `ferroui_controls::MenuFlyoutPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_menu_flyout_presenter_new(FerroHandle* out);
 
-// The popup the flyout is shown in, created on first use. For derived
-// classes.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_popup(FerroHandle object, FerroHandle* out);
 
-// The desired placement of the flyout in relation to its target.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_placement(FerroHandle object, int32_t* out);
@@ -15376,8 +11567,6 @@ FerroStatus ferro_popup_flyout_base_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_set_placement(FerroHandle object, int32_t value);
 
-// The horizontal offset of the flyout in relation to its target.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::horizontal_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_horizontal_offset(FerroHandle object, double* out);
@@ -15386,8 +11575,6 @@ FerroStatus ferro_popup_flyout_base_horizontal_offset(FerroHandle object, double
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_set_horizontal_offset(FerroHandle object, double value);
 
-// The vertical offset of the flyout in relation to its target.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::vertical_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_vertical_offset(FerroHandle object, double* out);
@@ -15396,8 +11583,6 @@ FerroStatus ferro_popup_flyout_base_vertical_offset(FerroHandle object, double* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_set_vertical_offset(FerroHandle object, double value);
 
-// The desired show mode.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::show_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_show_mode(FerroHandle object, int32_t* out);
@@ -15406,14 +11591,6 @@ FerroStatus ferro_popup_flyout_base_show_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_set_show_mode(FerroHandle object, int32_t value);
 
-// Whether the event that closes the flyout is passed through to the
-// parent window.
-// 
-// Clicks outside the popup cause the popup to close. When this is
-// false, these clicks will be handled by the popup and not be
-// registered by the parent window. When true, the events will be passed
-// through to the parent window.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::overlay_dismiss_event_pass_through`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_overlay_dismiss_event_pass_through(FerroHandle object, bool* out);
@@ -15422,29 +11599,18 @@ FerroStatus ferro_popup_flyout_base_overlay_dismiss_event_pass_through(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_set_overlay_dismiss_event_pass_through(FerroHandle object, bool value);
 
-// An element that should receive pointer input events even when
-// underneath the flyout's overlay.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::overlay_input_pass_through_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_overlay_input_pass_through_element(FerroHandle object, FerroHandle* out);
 
-// Shows the flyout for the given control at the current pointer
-// location when `show_at_pointer`, as in a context flyout.
-//
 // Calls `ferroui_controls::primitives::PopupFlyoutBase::show_at_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_popup_flyout_base_show_at_with(FerroHandle object, FerroHandle placement_target, bool show_at_pointer);
 
-// Initializes a new instance of the `TextBox` class.
-//
 // Calls `ferroui_controls::TextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_new(FerroHandle* out);
 
-// Whether the text box shows a selection highlight when it is not
-// focused.
-//
 // Calls `ferroui_controls::TextBox::is_inactive_selection_highlight_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_inactive_selection_highlight_enabled(FerroHandle object, bool* out);
@@ -15453,8 +11619,6 @@ FerroStatus ferro_text_box_is_inactive_selection_highlight_enabled(FerroHandle o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_is_inactive_selection_highlight_enabled(FerroHandle object, bool value);
 
-// Whether the text box clears its selection after it loses focus.
-//
 // Calls `ferroui_controls::TextBox::clear_selection_on_lost_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_clear_selection_on_lost_focus(FerroHandle object, bool* out);
@@ -15463,9 +11627,6 @@ FerroStatus ferro_text_box_clear_selection_on_lost_focus(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_clear_selection_on_lost_focus(FerroHandle object, bool value);
 
-// Whether the text box allows and displays newline or return
-// characters.
-//
 // Calls `ferroui_controls::TextBox::accepts_return`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_accepts_return(FerroHandle object, bool* out);
@@ -15474,8 +11635,6 @@ FerroStatus ferro_text_box_accepts_return(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_accepts_return(FerroHandle object, bool value);
 
-// Whether the text box allows and displays tabs.
-//
 // Calls `ferroui_controls::TextBox::accepts_tab`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_accepts_tab(FerroHandle object, bool* out);
@@ -15484,8 +11643,6 @@ FerroStatus ferro_text_box_accepts_tab(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_accepts_tab(FerroHandle object, bool value);
 
-// The index of the text caret.
-//
 // Calls `ferroui_controls::TextBox::caret_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_caret_index(FerroHandle object, int32_t* out);
@@ -15494,8 +11651,6 @@ FerroStatus ferro_text_box_caret_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_caret_index(FerroHandle object, int32_t value);
 
-// Whether this text box is read-only.
-//
 // Calls `ferroui_controls::TextBox::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_read_only(FerroHandle object, bool* out);
@@ -15504,9 +11659,6 @@ FerroStatus ferro_text_box_is_read_only(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_is_read_only(FerroHandle object, bool value);
 
-// The character that should be used for password masking (`'\0'`:
-// none).
-//
 // Calls `ferroui_controls::TextBox::password_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_password_char(FerroHandle object, uint32_t* out);
@@ -15515,8 +11667,6 @@ FerroStatus ferro_text_box_password_char(FerroHandle object, uint32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_password_char(FerroHandle object, uint32_t value);
 
-// The caret blink rate.
-//
 // Calls `ferroui_controls::TextBox::caret_blink_interval`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_caret_blink_interval(FerroHandle object, int64_t* out);
@@ -15525,8 +11675,6 @@ FerroStatus ferro_text_box_caret_blink_interval(FerroHandle object, int64_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_caret_blink_interval(FerroHandle object, int64_t value);
 
-// The starting position of the text selected in the text box.
-//
 // Calls `ferroui_controls::TextBox::selection_start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_selection_start(FerroHandle object, int32_t* out);
@@ -15535,19 +11683,10 @@ FerroStatus ferro_text_box_selection_start(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_selection_start(FerroHandle object, int32_t value);
 
-// Sets the UTF-16 range and caret as one native selection operation. Property
-// notifications retain their usual order; selection observers see the final
-// coerced range when the operation completes.
-//
 // Calls `ferroui_controls::TextBox::set_selection_and_caret`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_selection_and_caret(FerroHandle object, FerroBaseTextSelection selection, int32_t caret_index);
 
-// The end position of the text selected in the text box.
-// 
-// When the `SelectionEnd` is equal to `SelectionStart`, there is no
-// selected text and it marks the caret position.
-//
 // Calls `ferroui_controls::TextBox::selection_end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_selection_end(FerroHandle object, int32_t* out);
@@ -15556,9 +11695,6 @@ FerroStatus ferro_text_box_selection_end(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_selection_end(FerroHandle object, int32_t value);
 
-// The maximum number of characters that the text box can accept. This
-// constraint only applies for manually entered (user-inputted) text.
-//
 // Calls `ferroui_controls::TextBox::max_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_max_length(FerroHandle object, int32_t* out);
@@ -15567,8 +11703,6 @@ FerroStatus ferro_text_box_max_length(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_max_length(FerroHandle object, int32_t value);
 
-// The maximum number of visible lines to size to.
-//
 // Calls `ferroui_controls::TextBox::max_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_max_lines(FerroHandle object, int32_t* out);
@@ -15577,8 +11711,6 @@ FerroStatus ferro_text_box_max_lines(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_max_lines(FerroHandle object, int32_t value);
 
-// The minimum number of visible lines to size to.
-//
 // Calls `ferroui_controls::TextBox::min_lines`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_min_lines(FerroHandle object, int32_t* out);
@@ -15587,8 +11719,6 @@ FerroStatus ferro_text_box_min_lines(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_min_lines(FerroHandle object, int32_t value);
 
-// The line height.
-//
 // Calls `ferroui_controls::TextBox::line_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_line_height(FerroHandle object, double* out);
@@ -15597,8 +11727,6 @@ FerroStatus ferro_text_box_line_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_line_height(FerroHandle object, double value);
 
-// The text content of the text box.
-//
 // Calls `ferroui_controls::TextBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -15607,31 +11735,18 @@ FerroStatus ferro_text_box_text(FerroHandle object, char* buffer, int64_t capaci
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Whether the input method has supplied pending preedit text.
-// 
-// An empty preedit update is still pending. The input method clears this
-// state explicitly with `None`, or it is cleared when the client detaches
-// from its presenter. Unlike the presenter's visual preedit, this state
-// survives selection and caret synchronization during `TextChanging`.
-//
 // Calls `ferroui_controls::TextBox::is_composing_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_composing_text(FerroHandle object, bool* out);
 
-// The text selected in the text box.
-//
 // Calls `ferroui_controls::TextBox::selected_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_selected_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Replaces the selected text; a null or empty value deletes it.
-//
 // Calls `ferroui_controls::TextBox::set_selected_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_selected_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The horizontal alignment of the content within the control.
-//
 // Calls `ferroui_controls::TextBox::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -15640,8 +11755,6 @@ FerroStatus ferro_text_box_horizontal_content_alignment(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// The vertical alignment of the content within the control.
-//
 // Calls `ferroui_controls::TextBox::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -15650,8 +11763,6 @@ FerroStatus ferro_text_box_vertical_content_alignment(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// The text alignment of the text box.
-//
 // Calls `ferroui_controls::TextBox::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_text_alignment(FerroHandle object, int32_t* out);
@@ -15660,9 +11771,6 @@ FerroStatus ferro_text_box_text_alignment(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_text_alignment(FerroHandle object, int32_t value);
 
-// The placeholder or descriptive text that is displayed even if the
-// `Text` property is not yet set.
-//
 // Calls `ferroui_controls::TextBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -15671,9 +11779,6 @@ FerroStatus ferro_text_box_placeholder_text(FerroHandle object, char* buffer, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Whether the `PlaceholderText` will still be shown above the `Text`
-// even after a text value is set.
-//
 // Calls `ferroui_controls::TextBox::use_floating_placeholder`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_use_floating_placeholder(FerroHandle object, bool* out);
@@ -15682,8 +11787,6 @@ FerroStatus ferro_text_box_use_floating_placeholder(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_use_floating_placeholder(FerroHandle object, bool value);
 
-// Whether text masked by `PasswordChar` should be revealed.
-//
 // Calls `ferroui_controls::TextBox::reveal_password`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_reveal_password(FerroHandle object, bool* out);
@@ -15692,8 +11795,6 @@ FerroStatus ferro_text_box_reveal_password(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_reveal_password(FerroHandle object, bool value);
 
-// The text wrapping of the text box.
-//
 // Calls `ferroui_controls::TextBox::text_wrapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_text_wrapping(FerroHandle object, int32_t* out);
@@ -15702,9 +11803,6 @@ FerroStatus ferro_text_box_text_wrapping(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_text_wrapping(FerroHandle object, int32_t value);
 
-// Which characters are inserted when Enter is pressed. Default: the
-// line break of the platform.
-//
 // Calls `ferroui_controls::TextBox::new_line`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_new_line(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -15713,32 +11811,22 @@ FerroStatus ferro_text_box_new_line(FerroHandle object, char* buffer, int64_t ca
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_new_line(FerroHandle object, const char* value, int64_t value_length_);
 
-// Clears the current selection, maintaining the `CaretIndex`.
-//
 // Calls `ferroui_controls::TextBox::clear_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_clear_selection(FerroHandle object);
 
-// Whether the cut command can be executed.
-//
 // Calls `ferroui_controls::TextBox::can_cut`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_can_cut(FerroHandle object, bool* out);
 
-// Whether the copy command can be executed.
-//
 // Calls `ferroui_controls::TextBox::can_copy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_can_copy(FerroHandle object, bool* out);
 
-// Whether the paste command can be executed.
-//
 // Calls `ferroui_controls::TextBox::can_paste`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_can_paste(FerroHandle object, bool* out);
 
-// Whether undo/redo is enabled.
-//
 // Calls `ferroui_controls::TextBox::is_undo_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_undo_enabled(FerroHandle object, bool* out);
@@ -15747,14 +11835,6 @@ FerroStatus ferro_text_box_is_undo_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_is_undo_enabled(FerroHandle object, bool value);
 
-// Whether the text box checks its spelling and underlines the misspelled words (#1261).
-// 
-// The spelling is checked through the spell checker of the platform the application
-// registered ([`ferroui_base::platform::register_spell_checker`]; the desktop platforms do
-// it with `use_platform_spell_checker`), never for a password box or a read-only box. A
-// right click on an underlined word puts its suggestions, "Add to dictionary" and "Ignore"
-// at the top of the context menu flyout.
-//
 // Calls `ferroui_controls::TextBox::is_spell_check_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_spell_check_enabled(FerroHandle object, bool* out);
@@ -15763,8 +11843,6 @@ FerroStatus ferro_text_box_is_spell_check_enabled(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_is_spell_check_enabled(FerroHandle object, bool value);
 
-// The maximum number of items that can reside in the undo stack.
-//
 // Calls `ferroui_controls::TextBox::undo_limit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_undo_limit(FerroHandle object, int32_t* out);
@@ -15773,112 +11851,58 @@ FerroStatus ferro_text_box_undo_limit(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_set_undo_limit(FerroHandle object, int32_t value);
 
-// Whether the undo stack has an action that can be undone.
-//
 // Calls `ferroui_controls::TextBox::can_undo`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_can_undo(FerroHandle object, bool* out);
 
-// Whether the redo stack has an action that can be redone.
-//
 // Calls `ferroui_controls::TextBox::can_redo`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_can_redo(FerroHandle object, bool* out);
 
-// The number of lines in the text box, or -1 if no layout information
-// is available.
-// 
-// If the text wraps, changing the width of the text box may change this
-// value. The value returned is the number of lines in the entire text
-// box, regardless of how many are currently in view.
-//
 // Calls `ferroui_controls::TextBox::get_line_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_get_line_count(FerroHandle object, int32_t* out);
 
-// Cuts the current text onto the clipboard.
-// 
-// Like the asynchronous method of the reference, everything up to the
-// clipboard call runs before this returns; the selection is deleted
-// once the clipboard has taken the text, from a dispatcher job unless
-// the clipboard completed at once. A failure platform clipboards are
-// known for (see `ClipboardHelper::is_expected_clipboard_exception`)
-// is logged and leaves the selection in place; any other failure, and
-// a panic of the clipboard, is raised on the dispatcher.
-//
 // Calls `ferroui_controls::TextBox::cut`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_cut(FerroHandle object);
 
-// Copies the current text onto the clipboard.
-// 
-// See [`cut`](Self::cut) for how the clipboard operation runs.
-//
 // Calls `ferroui_controls::TextBox::copy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_copy(FerroHandle object);
 
-// Pastes the current clipboard text content into the text box.
-// 
-// See [`cut`](Self::cut) for how the clipboard operation runs.
-//
 // Calls `ferroui_controls::TextBox::paste`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_paste(FerroHandle object);
 
-// Clears the text in the text box.
-//
 // Calls `ferroui_controls::TextBox::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_clear(FerroHandle object);
 
-// Scrolls the text box to the specified line index.
-// 
-// # Panics
-// 
-// When `line_index` is less than zero, or larger than or equal to the
-// line count.
-//
 // Calls `ferroui_controls::TextBox::scroll_to_line`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_scroll_to_line(FerroHandle object, int32_t line_index);
 
-// Selects all text in the text box.
-//
 // Calls `ferroui_controls::TextBox::select_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_select_all(FerroHandle object);
 
-// Undoes the first action in the undo stack.
-//
 // Calls `ferroui_controls::TextBox::undo`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_undo(FerroHandle object);
 
-// Reapplies the first item on the redo stack.
-//
 // Calls `ferroui_controls::TextBox::redo`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_redo(FerroHandle object);
 
-// Whether native undo or redo is currently restoring a text snapshot.
-// 
-// This is intended for synchronous `TextChanging` handlers. The later,
-// asynchronous `TextChanged` notification runs after restoration has ended.
-//
 // Calls `ferroui_controls::TextBox::is_restoring_text_history`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_box_is_restoring_text_history(FerroHandle object, bool* out);
 
-// Initializes a new instance of the `MaskedTextBox` class.
-//
 // Calls `ferroui_controls::MaskedTextBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_new(FerroHandle* out);
 
-// Whether the masked text box is restricted to accept only ASCII
-// characters. Default value is false.
-//
 // Calls `ferroui_controls::MaskedTextBox::ascii_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_ascii_only(FerroHandle object, bool* out);
@@ -15887,9 +11911,6 @@ FerroStatus ferro_masked_text_box_ascii_only(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_ascii_only(FerroHandle object, bool value);
 
-// Whether the prompt character is hidden when the masked text box loses
-// focus.
-//
 // Calls `ferroui_controls::MaskedTextBox::hide_prompt_on_leave`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_hide_prompt_on_leave(FerroHandle object, bool* out);
@@ -15898,8 +11919,6 @@ FerroStatus ferro_masked_text_box_hide_prompt_on_leave(FerroHandle object, bool*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_hide_prompt_on_leave(FerroHandle object, bool value);
 
-// The mask to apply to the text box.
-//
 // Calls `ferroui_controls::MaskedTextBox::mask`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_mask(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -15908,23 +11927,14 @@ FerroStatus ferro_masked_text_box_mask(FerroHandle object, char* buffer, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_mask(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Specifies whether the test string required input positions, as
-// specified by the mask, have all been assigned.
-//
 // Calls `ferroui_controls::MaskedTextBox::mask_completed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_mask_completed(FerroHandle object, bool* out, bool* present);
 
-// Specifies whether all inputs (required and optional) have been
-// provided into the mask successfully.
-//
 // Calls `ferroui_controls::MaskedTextBox::mask_full`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_mask_full(FerroHandle object, bool* out, bool* present);
 
-// The character used to represent the absence of user input in the
-// masked text box.
-//
 // Calls `ferroui_controls::MaskedTextBox::prompt_char`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_prompt_char(FerroHandle object, uint32_t* out);
@@ -15933,9 +11943,6 @@ FerroStatus ferro_masked_text_box_prompt_char(FerroHandle object, uint32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_prompt_char(FerroHandle object, uint32_t value);
 
-// Whether selected characters should be reset when the prompt character
-// is pressed.
-//
 // Calls `ferroui_controls::MaskedTextBox::reset_on_prompt`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_reset_on_prompt(FerroHandle object, bool* out);
@@ -15944,9 +11951,6 @@ FerroStatus ferro_masked_text_box_reset_on_prompt(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_reset_on_prompt(FerroHandle object, bool value);
 
-// Whether selected characters should be reset when the space character
-// is pressed.
-//
 // Calls `ferroui_controls::MaskedTextBox::reset_on_space`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_reset_on_space(FerroHandle object, bool* out);
@@ -15955,14 +11959,10 @@ FerroStatus ferro_masked_text_box_reset_on_space(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_masked_text_box_set_reset_on_space(FerroHandle object, bool value);
 
-// Initializes a new instance of the `DataValidationErrors` class.
-//
 // Calls `ferroui_controls::DataValidationErrors::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_validation_errors_new(FerroHandle* out);
 
-// The control whose errors are displayed.
-//
 // Calls `ferroui_controls::DataValidationErrors::owner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_validation_errors_owner(FerroHandle object, FerroHandle* out);
@@ -15971,14 +11971,10 @@ FerroStatus ferro_data_validation_errors_owner(FerroHandle object, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_validation_errors_set_owner(FerroHandle object, FerroHandle value);
 
-// Clears the errors of a control.
-//
 // Calls `ferroui_controls::DataValidationErrors::clear_errors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_validation_errors_clear_errors(FerroHandle control);
 
-// Whether a control has errors.
-//
 // Calls `ferroui_controls::DataValidationErrors::get_has_errors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_data_validation_errors_get_has_errors(FerroHandle control, bool* out);
@@ -15987,9 +11983,6 @@ FerroStatus ferro_data_validation_errors_get_has_errors(FerroHandle control, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether the dropdown is currently
-// open.
-//
 // Calls `ferroui_controls::ComboBox::is_drop_down_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_is_drop_down_open(FerroHandle object, bool* out);
@@ -15998,8 +11991,6 @@ FerroStatus ferro_combo_box_is_drop_down_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_is_drop_down_open(FerroHandle object, bool value);
 
-// Gets or sets a value indicating whether the control is editable.
-//
 // Calls `ferroui_controls::ComboBox::is_editable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_is_editable(FerroHandle object, bool* out);
@@ -16008,8 +11999,6 @@ FerroStatus ferro_combo_box_is_editable(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_is_editable(FerroHandle object, bool value);
 
-// Gets or sets the maximum height for the dropdown list.
-//
 // Calls `ferroui_controls::ComboBox::max_drop_down_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_max_drop_down_height(FerroHandle object, double* out);
@@ -16018,8 +12007,6 @@ FerroStatus ferro_combo_box_max_drop_down_height(FerroHandle object, double* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_max_drop_down_height(FerroHandle object, double value);
 
-// Gets or sets the placeholder text.
-//
 // Calls `ferroui_controls::ComboBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16028,9 +12015,6 @@ FerroStatus ferro_combo_box_placeholder_text(FerroHandle object, char* buffer, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets or sets the horizontal alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::ComboBox::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -16039,9 +12023,6 @@ FerroStatus ferro_combo_box_horizontal_content_alignment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the vertical alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::ComboBox::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -16050,9 +12031,6 @@ FerroStatus ferro_combo_box_vertical_content_alignment(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the text used when the control is editable. Does
-// nothing if it is not editable.
-//
 // Calls `ferroui_controls::ComboBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16061,8 +12039,6 @@ FerroStatus ferro_combo_box_text(FerroHandle object, char* buffer, int64_t capac
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Clears the selection.
-//
 // Calls `ferroui_controls::ComboBox::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combo_box_clear(FerroHandle object);
@@ -16075,9 +12051,6 @@ FerroStatus ferro_combo_box_item_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_new(FerroHandle* out);
 
-// Gets or sets the [`ControlTheme`] that is applied to the container
-// element generated for each item.
-//
 // Calls `ferroui_controls::ItemsControl::item_container_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_item_container_theme(FerroHandle object, FerroHandle* out);
@@ -16086,27 +12059,18 @@ FerroStatus ferro_items_control_item_container_theme(FerroHandle object, FerroHa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_set_item_container_theme(FerroHandle object, FerroHandle value);
 
-// Gets the number of items being displayed by the [`ItemsControl`].
-//
 // Calls `ferroui_controls::ItemsControl::item_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_item_count(FerroHandle object, int32_t* out);
 
-// Gets the items presenter control.
-//
 // Calls `ferroui_controls::ItemsControl::presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_presenter(FerroHandle object, FerroHandle* out);
 
-// Gets the [`Panel`] specified by `items_panel`.
-//
 // Calls `ferroui_controls::ItemsControl::items_panel_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_items_panel_root(FerroHandle object, FerroHandle* out);
 
-// Whether directional navigation wraps around at the first and last
-// items.
-//
 // Calls `ferroui_controls::ItemsControl::wrap_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_wrap_focus(FerroHandle object, bool* out);
@@ -16115,45 +12079,22 @@ FerroStatus ferro_items_control_wrap_focus(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_set_wrap_focus(FerroHandle object, bool value);
 
-// Returns the container for the item at the specified index.
-// 
-// Returns the container for the item at the specified index within the
-// item collection, if the item has a container; otherwise, `None`.
-//
 // Calls `ferroui_controls::ItemsControl::container_from_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_container_from_index(FerroHandle object, int32_t index, FerroHandle* out);
 
-// Returns the index to the item that has the specified, generated
-// container.
-// 
-// Returns the index to the item that corresponds to the specified
-// generated container, or -1 if `container` is not found.
-//
 // Calls `ferroui_controls::ItemsControl::index_from_container`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_index_from_container(FerroHandle object, FerroHandle container, int32_t* out);
 
-// Scrolls the specified item into view.
-//
 // Calls `ferroui_controls::ItemsControl::scroll_into_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_scroll_into_view(FerroHandle object, int32_t index);
 
-// Returns the [`ItemsControl`] that owns the specified container
-// control.
-// 
-// Returns the owning [`ItemsControl`] or `None` if the control is not
-// an items container.
-//
 // Calls `ferroui_controls::ItemsControl::items_control_from_item_container`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_items_control_from_item_container(FerroHandle container, FerroHandle* out);
 
-// Refreshes the containers displayed by the control.
-// 
-// Causes all containers to be unrealized and re-realized.
-//
 // Calls `ferroui_controls::ItemsControl::refresh_containers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_items_control_refresh_containers(FerroHandle object);
@@ -16162,22 +12103,14 @@ FerroStatus ferro_items_control_refresh_containers(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_new(FerroHandle* out);
 
-// Gets the scroll information for the [`ListBox`]: the element of the
-// template that implements the scrollable contract (see
-// `InputElement::as_scrollable`).
-//
 // Calls `ferroui_controls::ListBox::scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_scroll(FerroHandle object, FerroHandle* out);
 
-// Selects all items in the [`ListBox`].
-//
 // Calls `ferroui_controls::ListBox::select_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_select_all(FerroHandle object);
 
-// Deselects all items in the [`ListBox`].
-//
 // Calls `ferroui_controls::ListBox::unselect_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_unselect_all(FerroHandle object);
@@ -16186,8 +12119,6 @@ FerroStatus ferro_list_box_unselect_all(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_item_new(FerroHandle* out);
 
-// Gets or sets the selection state of the item.
-//
 // Calls `ferroui_controls::ListBoxItem::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_list_box_item_is_selected(FerroHandle object, bool* out);
@@ -16204,8 +12135,6 @@ FerroStatus ferro_selection_indicator_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_new(FerroHandle* out);
 
-// The text of the primary button; the button is hidden without one.
-//
 // Calls `ferroui_controls::ContentDialog::primary_button_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_primary_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16214,8 +12143,6 @@ FerroStatus ferro_content_dialog_primary_button_text(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_primary_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The text of the secondary button; the button is hidden without one.
-//
 // Calls `ferroui_controls::ContentDialog::secondary_button_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_secondary_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16224,8 +12151,6 @@ FerroStatus ferro_content_dialog_secondary_button_text(FerroHandle object, char*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_secondary_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The text of the close button; the button is hidden without one.
-//
 // Calls `ferroui_controls::ContentDialog::close_button_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_close_button_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16234,8 +12159,6 @@ FerroStatus ferro_content_dialog_close_button_text(FerroHandle object, char* buf
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_close_button_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Whether the primary button is enabled. The default is `true`.
-//
 // Calls `ferroui_controls::ContentDialog::is_primary_button_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_is_primary_button_enabled(FerroHandle object, bool* out);
@@ -16244,8 +12167,6 @@ FerroStatus ferro_content_dialog_is_primary_button_enabled(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_is_primary_button_enabled(FerroHandle object, bool value);
 
-// Whether the secondary button is enabled. The default is `true`.
-//
 // Calls `ferroui_controls::ContentDialog::is_secondary_button_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_is_secondary_button_enabled(FerroHandle object, bool* out);
@@ -16254,8 +12175,6 @@ FerroStatus ferro_content_dialog_is_secondary_button_enabled(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_is_secondary_button_enabled(FerroHandle object, bool value);
 
-// The button Enter invokes.
-//
 // Calls `ferroui_controls::ContentDialog::default_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_default_button(FerroHandle object, int32_t* out);
@@ -16264,8 +12183,6 @@ FerroStatus ferro_content_dialog_default_button(FerroHandle object, int32_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_default_button(FerroHandle object, int32_t value);
 
-// Whether the dialog takes the full height of its window.
-//
 // Calls `ferroui_controls::ContentDialog::full_size_desired`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_full_size_desired(FerroHandle object, bool* out);
@@ -16274,40 +12191,26 @@ FerroStatus ferro_content_dialog_full_size_desired(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_set_full_size_desired(FerroHandle object, bool value);
 
-// Whether the dialog is open.
-//
 // Calls `ferroui_controls::ContentDialog::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_is_open(FerroHandle object, bool* out);
 
-// Closes the dialog with [`ContentDialogResult::None`]; `Closing` can still keep it open,
-// except the platform's alert (#1863), which closes.
-//
 // Calls `ferroui_controls::ContentDialog::hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_dialog_hide(FerroHandle object);
 
-// Whether the dialogs at and below `element` use the platform's alert; `None` for the
-// platform's choice.
-//
 // Calls `ferroui_controls::PlatformDialog::get_use_system_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_dialog_get_use_system_dialog(FerroHandle element, bool* out, bool* present);
 
-// Sets whether the dialogs at and below `element` use the platform's alert.
-//
 // Calls `ferroui_controls::PlatformDialog::set_use_system_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_dialog_set_use_system_dialog(FerroHandle element, bool has_value, bool value);
 
-// The destructive button of `dialog`.
-//
 // Calls `ferroui_controls::PlatformDialog::get_destructive_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_dialog_get_destructive_button(FerroHandle dialog, int32_t* out);
 
-// Sets the destructive button of `dialog`.
-//
 // Calls `ferroui_controls::PlatformDialog::set_destructive_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_dialog_set_destructive_button(FerroHandle dialog, int32_t value);
@@ -16316,8 +12219,6 @@ FerroStatus ferro_platform_dialog_set_destructive_button(FerroHandle dialog, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selector_bar_item_new(FerroHandle* out);
 
-// The text of the item.
-//
 // Calls `ferroui_controls::SelectorBarItem::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selector_bar_item_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16326,8 +12227,6 @@ FerroStatus ferro_selector_bar_item_text(FerroHandle object, char* buffer, int64
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selector_bar_item_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The icon of the item.
-//
 // Calls `ferroui_controls::SelectorBarItem::icon`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selector_bar_item_icon(FerroHandle object, FerroHandle* out);
@@ -16344,9 +12243,6 @@ FerroStatus ferro_selector_bar_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_new(FerroHandle* out);
 
-// Gets or sets the horizontal alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::TabControl::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -16355,9 +12251,6 @@ FerroStatus ferro_tab_control_horizontal_content_alignment(FerroHandle object, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the vertical alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::TabControl::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -16366,8 +12259,6 @@ FerroStatus ferro_tab_control_vertical_content_alignment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the tabstrip placement of the [`TabControl`].
-//
 // Calls `ferroui_controls::TabControl::tab_strip_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_control_tab_strip_placement(FerroHandle object, int32_t* out);
@@ -16380,15 +12271,10 @@ FerroStatus ferro_tab_control_set_tab_strip_placement(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_item_new(FerroHandle* out);
 
-// Gets the placement of this tab relative to the outer `TabControl`,
-// if there is one.
-//
 // Calls `ferroui_controls::TabItem::tab_strip_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_item_tab_strip_placement(FerroHandle object, int32_t* out, bool* present);
 
-// Gets or sets the selection state of the item.
-//
 // Calls `ferroui_controls::TabItem::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tab_item_is_selected(FerroHandle object, bool* out);
@@ -16401,13 +12287,6 @@ FerroStatus ferro_tab_item_set_is_selected(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether to automatically scroll to
-// newly selected items.
-// 
-// This property is of limited use with [`TreeView`] as it will only
-// scroll to realized items. To scroll to a non-expanded item, you need
-// to ensure that its ancestors are expanded.
-//
 // Calls `ferroui_controls::TreeView::auto_scroll_to_selected_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_auto_scroll_to_selected_item(FerroHandle object, bool* out);
@@ -16416,66 +12295,30 @@ FerroStatus ferro_tree_view_auto_scroll_to_selected_item(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_set_auto_scroll_to_selected_item(FerroHandle object, bool value);
 
-// Expands the specified [`TreeViewItem`] and all its descendent
-// [`TreeViewItem`]s.
-//
 // Calls `ferroui_controls::TreeView::expand_sub_tree`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_expand_sub_tree(FerroHandle object, FerroHandle item);
 
-// Collapses the specified [`TreeViewItem`] and all its descendent
-// [`TreeViewItem`]s.
-//
 // Calls `ferroui_controls::TreeView::collapse_sub_tree`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_collapse_sub_tree(FerroHandle object, FerroHandle item);
 
-// Selects all items in the [`TreeView`].
-// 
-// Note that this method only selects nodes currently visible due to
-// their parent nodes being expanded: it does not expand nodes.
-//
 // Calls `ferroui_controls::TreeView::select_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_select_all(FerroHandle object);
 
-// Deselects all items in the [`TreeView`].
-//
 // Calls `ferroui_controls::TreeView::unselect_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_unselect_all(FerroHandle object);
 
-// Updates the selection for an item based on user interaction.
-// 
-// `select` is whether the item should be selected or unselected,
-// `range_modifier` whether the range modifier is enabled (i.e. the
-// shift key), `toggle_modifier` whether the toggle modifier is enabled
-// (i.e. the control key) and `right_button` whether the event is a
-// right-click.
-//
 // Calls `ferroui_controls::TreeView::update_selection_from_container`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_update_selection_from_container(FerroHandle object, FerroHandle container, bool select, bool range_modifier, bool toggle_modifier, bool right_button);
 
-// Updates the selection based on an event that may have originated in
-// a container that belongs to the control.
-// 
-// `event_source` is the control that raised the event; the other
-// arguments are those of
-// [`update_selection_from_container`](Self::update_selection_from_container).
-// 
-// Returns true if the event originated from a container that belongs
-// to the control; otherwise false.
-//
 // Calls `ferroui_controls::TreeView::update_selection_from_event_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_update_selection_from_event_source(FerroHandle object, FerroHandle event_source, bool select, bool range_modifier, bool toggle_modifier, bool right_button, bool* out);
 
-// Tries to get the container that was the source of an event.
-// 
-// Returns the container or `None` if the event did not originate in a
-// container.
-//
 // Calls `ferroui_controls::TreeView::get_container_from_event_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_get_container_from_event_source(FerroHandle object, FerroHandle event_source, FerroHandle* out);
@@ -16484,9 +12327,6 @@ FerroStatus ferro_tree_view_get_container_from_event_source(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether the item is expanded to show
-// its children.
-//
 // Calls `ferroui_controls::TreeViewItem::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_is_expanded(FerroHandle object, bool* out);
@@ -16495,8 +12335,6 @@ FerroStatus ferro_tree_view_item_is_expanded(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_set_is_expanded(FerroHandle object, bool value);
 
-// Gets or sets the selection state of the item.
-//
 // Calls `ferroui_controls::TreeViewItem::is_selected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_is_selected(FerroHandle object, bool* out);
@@ -16505,40 +12343,26 @@ FerroStatus ferro_tree_view_item_is_selected(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_set_is_selected(FerroHandle object, bool value);
 
-// Gets the level/indentation of the item.
-//
 // Calls `ferroui_controls::TreeViewItem::level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tree_view_item_level(FerroHandle object, int32_t* out);
 
-// Gets the [`ItemsControl`] that the panel is displaying items for.
-//
 // Calls `ferroui_controls::VirtualizingPanel::items_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_panel_items_control(FerroHandle object, FerroHandle* out);
 
-// Adds the specified [`Control`] to the children collection of a
-// [`VirtualizingPanel`] element.
-//
 // Calls `ferroui_controls::VirtualizingPanel::add_internal_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_panel_add_internal_child(FerroHandle object, FerroHandle control);
 
-// Adds the specified [`Control`] to the children collection of a
-// [`VirtualizingPanel`] element at the specified index position.
-//
 // Calls `ferroui_controls::VirtualizingPanel::insert_internal_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_panel_insert_internal_child(FerroHandle object, int64_t index, FerroHandle control);
 
-// Removes a child element from the children collection.
-//
 // Calls `ferroui_controls::VirtualizingPanel::remove_internal_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_panel_remove_internal_child(FerroHandle object, FerroHandle child);
 
-// Removes child elements from the children collection.
-//
 // Calls `ferroui_controls::VirtualizingPanel::remove_internal_child_range`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_panel_remove_internal_child_range(FerroHandle object, int64_t index, int64_t count);
@@ -16547,11 +12371,6 @@ FerroStatus ferro_virtualizing_panel_remove_internal_child_range(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_new(FerroHandle* out);
 
-// Gets or sets the axis along which items are laid out.
-// 
-// One of the enumeration values that specifies the axis along which
-// items are laid out. The default is vertical.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_orientation(FerroHandle object, int32_t* out);
@@ -16560,9 +12379,6 @@ FerroStatus ferro_virtualizing_stack_panel_orientation(FerroHandle object, int32
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_set_orientation(FerroHandle object, int32_t value);
 
-// Gets or sets whether the horizontal snap points for the
-// [`VirtualizingStackPanel`] are equidistant from each other.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::are_horizontal_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_are_horizontal_snap_points_regular(FerroHandle object, bool* out);
@@ -16571,9 +12387,6 @@ FerroStatus ferro_virtualizing_stack_panel_are_horizontal_snap_points_regular(Fe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_set_are_horizontal_snap_points_regular(FerroHandle object, bool value);
 
-// Gets or sets whether the vertical snap points for the
-// [`VirtualizingStackPanel`] are equidistant from each other.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::are_vertical_snap_points_regular`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_are_vertical_snap_points_regular(FerroHandle object, bool* out);
@@ -16582,15 +12395,6 @@ FerroStatus ferro_virtualizing_stack_panel_are_vertical_snap_points_regular(Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_set_are_vertical_snap_points_regular(FerroHandle object, bool value);
 
-// Gets or sets the cache length.
-// 
-// The factor determines how much additional space to maintain above and
-// below the viewport. A value of 0.5 means half the viewport size will
-// be buffered on each side (up-down or left-right). This uses more
-// memory as more UI elements are realized, but greatly reduces the
-// number of measure-arrange cycles which can cause heavy memory
-// pressure depending on the complexity of the item layouts.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::cache_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_cache_length(FerroHandle object, double* out);
@@ -16599,30 +12403,18 @@ FerroStatus ferro_virtualizing_stack_panel_cache_length(FerroHandle object, doub
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_set_cache_length(FerroHandle object, double value);
 
-// Gets the index of the first realized element, or -1 if no elements
-// are realized.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::first_realized_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_first_realized_index(FerroHandle object, int32_t* out);
 
-// Gets the index of the last realized element, or -1 if no elements are
-// realized.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::last_realized_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_last_realized_index(FerroHandle object, int32_t* out);
 
-// Returns the set of distances between irregular snap points for a
-// specified orientation and alignment.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_get_irregular_snap_points(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, double* buffer, int64_t capacity, int64_t* count);
 
-// Returns the set of distances between irregular snap points for a
-// specified orientation and alignment.
-//
 // Calls `ferroui_controls::VirtualizingStackPanel::get_irregular_snap_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_stack_panel_get_irregular_snap_points_view(FerroHandle object, int32_t orientation, int32_t snap_points_alignment, FerroSlice* out);
@@ -16631,10 +12423,6 @@ FerroStatus ferro_virtualizing_stack_panel_get_irregular_snap_points_view(FerroH
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_new(FerroHandle* out);
 
-// Gets or sets whether swipe gestures are enabled for navigating
-// between pages. When enabled, mouse pointer events are also accepted
-// in addition to touch and pen.
-//
 // Calls `ferroui_controls::Carousel::is_swipe_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_is_swipe_enabled(FerroHandle object, bool* out);
@@ -16643,10 +12431,6 @@ FerroStatus ferro_carousel_is_swipe_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_set_is_swipe_enabled(FerroHandle object, bool value);
 
-// Gets or sets the fraction of the viewport occupied by each page. A
-// value of 1 shows a single full page; values below 1 reveal adjacent
-// pages.
-//
 // Calls `ferroui_controls::Carousel::viewport_fraction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_viewport_fraction(FerroHandle object, double* out);
@@ -16655,28 +12439,18 @@ FerroStatus ferro_carousel_viewport_fraction(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_set_viewport_fraction(FerroHandle object, double value);
 
-// Gets a value indicating whether a swipe gesture is currently in
-// progress.
-//
 // Calls `ferroui_controls::Carousel::is_swiping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_is_swiping(FerroHandle object, bool* out);
 
-// Cancels a held swipe or its pending completion without changing the
-// selected page, input settings, page transition or their bindings.
-//
 // Calls `ferroui_controls::Carousel::cancel_swipe`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_cancel_swipe(FerroHandle object, bool* out);
 
-// Moves to the next item in the carousel.
-//
 // Calls `ferroui_controls::Carousel::next`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_next(FerroHandle object);
 
-// Moves to the previous item in the carousel.
-//
 // Calls `ferroui_controls::Carousel::previous`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_previous(FerroHandle object);
@@ -16685,15 +12459,10 @@ FerroStatus ferro_carousel_previous(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_carousel_panel_new(FerroHandle* out);
 
-// Creates a numeric up-down control.
-//
 // Calls `ferroui_controls::NumericUpDown::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_new(FerroHandle* out);
 
-// Whether increment/decrement operations via the keyboard, the button
-// spinners or the mouse wheel are possible.
-//
 // Calls `ferroui_controls::NumericUpDown::allow_spin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_allow_spin(FerroHandle object, bool* out);
@@ -16702,8 +12471,6 @@ FerroStatus ferro_numeric_up_down_allow_spin(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_allow_spin(FerroHandle object, bool value);
 
-// The current location of the button spinner.
-//
 // Calls `ferroui_controls::NumericUpDown::button_spinner_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_button_spinner_location(FerroHandle object, int32_t* out);
@@ -16712,8 +12479,6 @@ FerroStatus ferro_numeric_up_down_button_spinner_location(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_button_spinner_location(FerroHandle object, int32_t value);
 
-// Whether the spin buttons should be shown.
-//
 // Calls `ferroui_controls::NumericUpDown::show_button_spinner`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_show_button_spinner(FerroHandle object, bool* out);
@@ -16722,9 +12487,6 @@ FerroStatus ferro_numeric_up_down_show_button_spinner(FerroHandle object, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_show_button_spinner(FerroHandle object, bool value);
 
-// Whether the value should be clipped when the minimum/maximum is
-// reached.
-//
 // Calls `ferroui_controls::NumericUpDown::clip_value_to_min_max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_clip_value_to_min_max(FerroHandle object, bool* out);
@@ -16733,32 +12495,22 @@ FerroStatus ferro_numeric_up_down_clip_value_to_min_max(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_clip_value_to_min_max(FerroHandle object, bool value);
 
-// Gets whether text that is not a number is evaluated as an arithmetic expression.
-//
 // Calls `ferroui_controls::NumericUpDown::accepts_expression`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_accepts_expression(FerroHandle object, bool* out);
 
-// Sets whether text that is not a number is evaluated as an arithmetic expression.
-//
 // Calls `ferroui_controls::NumericUpDown::set_accepts_expression`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_accepts_expression(FerroHandle object, bool value);
 
-// Gets whether a step past one bound goes to the other.
-//
 // Calls `ferroui_controls::NumericUpDown::is_wrap_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_is_wrap_enabled(FerroHandle object, bool* out);
 
-// Sets whether a step past one bound goes to the other.
-//
 // Calls `ferroui_controls::NumericUpDown::set_is_wrap_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_is_wrap_enabled(FerroHandle object, bool value);
 
-// The display format of the `Value`.
-//
 // Calls `ferroui_controls::NumericUpDown::format_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_format_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -16767,8 +12519,6 @@ FerroStatus ferro_numeric_up_down_format_string(FerroHandle object, char* buffer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_format_string(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the control is read only.
-//
 // Calls `ferroui_controls::NumericUpDown::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_is_read_only(FerroHandle object, bool* out);
@@ -16777,8 +12527,6 @@ FerroStatus ferro_numeric_up_down_is_read_only(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_is_read_only(FerroHandle object, bool value);
 
-// The formatted string representation of the value.
-//
 // Calls `ferroui_controls::NumericUpDown::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16787,8 +12535,6 @@ FerroStatus ferro_numeric_up_down_text(FerroHandle object, char* buffer, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The text to use as a placeholder if the `Value` is null.
-//
 // Calls `ferroui_controls::NumericUpDown::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -16797,8 +12543,6 @@ FerroStatus ferro_numeric_up_down_placeholder_text(FerroHandle object, char* buf
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// The horizontal alignment of the content within the control.
-//
 // Calls `ferroui_controls::NumericUpDown::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -16807,8 +12551,6 @@ FerroStatus ferro_numeric_up_down_horizontal_content_alignment(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// The vertical alignment of the content within the control.
-//
 // Calls `ferroui_controls::NumericUpDown::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -16817,8 +12559,6 @@ FerroStatus ferro_numeric_up_down_vertical_content_alignment(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// The text alignment of the control.
-//
 // Calls `ferroui_controls::NumericUpDown::text_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_numeric_up_down_text_alignment(FerroHandle object, int32_t* out);
@@ -16831,9 +12571,6 @@ FerroStatus ferro_numeric_up_down_set_text_alignment(FerroHandle object, int32_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_new(FerroHandle* out);
 
-// The length of the pane when in the compact overlay or the compact
-// inline mode.
-//
 // Calls `ferroui_controls::SplitView::compact_pane_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_compact_pane_length(FerroHandle object, double* out);
@@ -16842,8 +12579,6 @@ FerroStatus ferro_split_view_compact_pane_length(FerroHandle object, double* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_compact_pane_length(FerroHandle object, double value);
 
-// The display mode of the split view.
-//
 // Calls `ferroui_controls::SplitView::display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_display_mode(FerroHandle object, int32_t* out);
@@ -16852,8 +12587,6 @@ FerroStatus ferro_split_view_display_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_display_mode(FerroHandle object, int32_t value);
 
-// Whether the pane is open or closed.
-//
 // Calls `ferroui_controls::SplitView::is_pane_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_is_pane_open(FerroHandle object, bool* out);
@@ -16862,8 +12595,6 @@ FerroStatus ferro_split_view_is_pane_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_is_pane_open(FerroHandle object, bool value);
 
-// The length of the pane when open.
-//
 // Calls `ferroui_controls::SplitView::open_pane_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_open_pane_length(FerroHandle object, double* out);
@@ -16872,8 +12603,6 @@ FerroStatus ferro_split_view_open_pane_length(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_open_pane_length(FerroHandle object, double value);
 
-// The placement of the pane.
-//
 // Calls `ferroui_controls::SplitView::pane_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_pane_placement(FerroHandle object, int32_t* out);
@@ -16882,12 +12611,6 @@ FerroStatus ferro_split_view_pane_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_pane_placement(FerroHandle object, int32_t value);
 
-// Whether the light dismiss overlay mode is enabled.
-// 
-// When enabled, and the pane is open in the overlay or the compact
-// overlay mode, the contents of the split view are darkened to visually
-// separate the open pane and the rest of the split view.
-//
 // Calls `ferroui_controls::SplitView::use_light_dismiss_overlay_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_use_light_dismiss_overlay_mode(FerroHandle object, bool* out);
@@ -16896,20 +12619,14 @@ FerroStatus ferro_split_view_use_light_dismiss_overlay_mode(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_set_use_light_dismiss_overlay_mode(FerroHandle object, bool value);
 
-// The template settings of the split view.
-//
 // Calls `ferroui_controls::SplitView::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_template_settings(FerroHandle object, FerroHandle* out);
 
-// The width of the pane when it is closed.
-//
 // Calls `ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_template_settings_closed_pane_width(FerroHandle object, double* out);
 
-// The height of the pane when it is closed.
-//
 // Calls `ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_split_view_template_settings_closed_pane_height(FerroHandle object, double* out);
@@ -16918,8 +12635,6 @@ FerroStatus ferro_split_view_template_settings_closed_pane_height(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_pane_aware_decorator_new(FerroHandle* out);
 
-// How the view reacts to the input pane state.
-//
 // Calls `ferroui_controls::InputPaneAwareDecorator::behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_pane_aware_decorator_behavior(FerroHandle object, int32_t* out);
@@ -16936,21 +12651,14 @@ FerroStatus ferro_theme_variant_scope_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_switch_new(FerroHandle* out);
 
-// The presenter of the off content from the control's template.
-//
 // Calls `ferroui_controls::ToggleSwitch::off_content_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_switch_off_content_presenter(FerroHandle object, FerroHandle* out);
 
-// The presenter of the on content from the control's template.
-//
 // Calls `ferroui_controls::ToggleSwitch::on_content_presenter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_toggle_switch_on_content_presenter(FerroHandle object, FerroHandle* out);
 
-// Whether the transition ran to completion. If false, the transition
-// may have completed instantly or been cancelled.
-//
 // Calls `ferroui_controls::TransitionCompletedEventArgs::has_run_to_completion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_transition_completed_event_args_has_run_to_completion(bool* out);
@@ -16959,10 +12667,6 @@ FerroStatus ferro_event_transition_completed_event_args_has_run_to_completion(bo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transitioning_content_control_new(FerroHandle* out);
 
-// Whether the control is animated in the reverse direction.
-// 
-// May not apply to all transitions.
-//
 // Calls `ferroui_controls::TransitioningContentControl::is_transition_reversed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transitioning_content_control_is_transition_reversed(FerroHandle object, bool* out);
@@ -16971,322 +12675,194 @@ FerroStatus ferro_transitioning_content_control_is_transition_reversed(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transitioning_content_control_set_is_transition_reversed(FerroHandle object, bool value);
 
-// Creates a command bar.
-//
 // Calls `ferroui_controls::CommandBar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_new(FerroHandle* out);
 
-// Gets how labels are positioned on command buttons.
-//
 // Calls `ferroui_controls::CommandBar::default_label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_default_label_position(FerroHandle object, int32_t* out);
 
-// Sets how labels are positioned on command buttons.
-//
 // Calls `ferroui_controls::CommandBar::set_default_label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_default_label_position(FerroHandle object, int32_t value);
 
-// Gets whether primary commands are automatically moved to the
-// overflow menu when there is not enough space to display them.
-//
 // Calls `ferroui_controls::CommandBar::is_dynamic_overflow_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_is_dynamic_overflow_enabled(FerroHandle object, bool* out);
 
-// Sets whether primary commands are automatically moved to the
-// overflow menu when there is not enough space to display them.
-//
 // Calls `ferroui_controls::CommandBar::set_is_dynamic_overflow_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_is_dynamic_overflow_enabled(FerroHandle object, bool value);
 
-// Gets the visibility of the overflow button.
-//
 // Calls `ferroui_controls::CommandBar::overflow_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_overflow_button_visibility(FerroHandle object, int32_t* out);
 
-// Sets the visibility of the overflow button.
-//
 // Calls `ferroui_controls::CommandBar::set_overflow_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_overflow_button_visibility(FerroHandle object, int32_t value);
 
-// Gets whether the overflow menu is open.
-//
 // Calls `ferroui_controls::CommandBar::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_is_open(FerroHandle object, bool* out);
 
-// Sets whether the overflow menu is open.
-//
 // Calls `ferroui_controls::CommandBar::set_is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_is_open(FerroHandle object, bool value);
 
-// Gets whether the overflow menu stays open after a command is invoked
-// (disables light-dismiss behavior).
-//
 // Calls `ferroui_controls::CommandBar::is_sticky`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_is_sticky(FerroHandle object, bool* out);
 
-// Sets whether the overflow menu stays open after a command is invoked
-// (disables light-dismiss behavior).
-//
 // Calls `ferroui_controls::CommandBar::set_is_sticky`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_is_sticky(FerroHandle object, bool value);
 
-// Gets the estimated item width used in dynamic-overflow calculations
-// when the default label position is
-// [`CommandBarDefaultLabelPosition::Bottom`].
-//
 // Calls `ferroui_controls::CommandBar::item_width_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_item_width_bottom(FerroHandle object, double* out);
 
-// Sets the estimated item width used when the labels are at the
-// bottom.
-//
 // Calls `ferroui_controls::CommandBar::set_item_width_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_item_width_bottom(FerroHandle object, double value);
 
-// Gets the estimated item width used in dynamic-overflow calculations
-// when the default label position is
-// [`CommandBarDefaultLabelPosition::Right`].
-//
 // Calls `ferroui_controls::CommandBar::item_width_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_item_width_right(FerroHandle object, double* out);
 
-// Sets the estimated item width used when the labels are on the right.
-//
 // Calls `ferroui_controls::CommandBar::set_item_width_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_item_width_right(FerroHandle object, double value);
 
-// Gets the estimated item width used in dynamic-overflow calculations
-// when the default label position is
-// [`CommandBarDefaultLabelPosition::Collapsed`].
-//
 // Calls `ferroui_controls::CommandBar::item_width_collapsed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_item_width_collapsed(FerroHandle object, double* out);
 
-// Sets the estimated item width used when the labels are collapsed.
-//
 // Calls `ferroui_controls::CommandBar::set_item_width_collapsed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_set_item_width_collapsed(FerroHandle object, double value);
 
-// Gets whether there are any commands (secondary or overflowed
-// primary) in the overflow menu.
-//
 // Calls `ferroui_controls::CommandBar::has_secondary_commands`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_has_secondary_commands(FerroHandle object, bool* out);
 
-// Gets whether the overflow button is currently visible.
-//
 // Calls `ferroui_controls::CommandBar::is_overflow_button_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_is_overflow_button_visible(FerroHandle object, bool* out);
 
-// Creates the button.
-//
 // Calls `ferroui_controls::CommandBarButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_new(FerroHandle* out);
 
-// Gets the text label for the button.
-//
 // Calls `ferroui_controls::CommandBarButton::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_label(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the text label for the button.
-//
 // Calls `ferroui_controls::CommandBarButton::set_label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_set_label(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets whether the button is in compact mode (icon only, label
-// hidden).
-//
 // Calls `ferroui_controls::CommandBarButton::is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_is_compact(FerroHandle object, bool* out);
 
-// Sets whether the button is in compact mode (icon only, label
-// hidden).
-//
 // Calls `ferroui_controls::CommandBarButton::set_is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_set_is_compact(FerroHandle object, bool value);
 
-// Gets the order in which this button moves to the overflow menu when
-// space is limited. Lower values have higher priority (stay visible
-// longer).
-//
 // Calls `ferroui_controls::CommandBarButton::dynamic_overflow_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_dynamic_overflow_order(FerroHandle object, int32_t* out);
 
-// Sets the order in which this button moves to the overflow menu when
-// space is limited.
-//
 // Calls `ferroui_controls::CommandBarButton::set_dynamic_overflow_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_set_dynamic_overflow_order(FerroHandle object, int32_t value);
 
-// Gets the label position. This is set automatically by the parent
-// command bar.
-//
 // Calls `ferroui_controls::CommandBarButton::label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_label_position(FerroHandle object, int32_t* out);
 
-// Sets the label position. This is set automatically by the parent
-// command bar.
-//
 // Calls `ferroui_controls::CommandBarButton::set_label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_set_label_position(FerroHandle object, int32_t value);
 
-// Gets whether this button is displayed inside the overflow popup.
-//
 // Calls `ferroui_controls::CommandBarButton::is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_is_in_overflow(FerroHandle object, bool* out);
 
-// Sets whether this button is displayed inside the overflow popup. Set
-// automatically by the command bar when moving items between primary
-// and overflow.
-//
 // Calls `ferroui_controls::CommandBarButton::set_is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_button_set_is_in_overflow(FerroHandle object, bool value);
 
-// Creates a command bar separator.
-//
 // Calls `ferroui_controls::CommandBarSeparator::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_separator_new(FerroHandle* out);
 
-// Gets whether the separator is in compact mode.
-//
 // Calls `ferroui_controls::CommandBarSeparator::is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_separator_is_compact(FerroHandle object, bool* out);
 
-// Sets whether the separator is in compact mode.
-//
 // Calls `ferroui_controls::CommandBarSeparator::set_is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_separator_set_is_compact(FerroHandle object, bool value);
 
-// Gets whether the separator is displayed inside the overflow popup.
-//
 // Calls `ferroui_controls::CommandBarSeparator::is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_separator_is_in_overflow(FerroHandle object, bool* out);
 
-// Sets whether the separator is displayed inside the overflow popup.
-// Set automatically by the command bar when moving items between
-// primary and overflow.
-//
 // Calls `ferroui_controls::CommandBarSeparator::set_is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_separator_set_is_in_overflow(FerroHandle object, bool value);
 
-// Creates the button.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_new(FerroHandle* out);
 
-// Gets the text label for the button.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_label(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Sets the text label for the button.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::set_label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_set_label(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets whether the button is in compact mode (icon only, label
-// hidden).
-//
 // Calls `ferroui_controls::CommandBarToggleButton::is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_is_compact(FerroHandle object, bool* out);
 
-// Sets whether the button is in compact mode (icon only, label
-// hidden).
-//
 // Calls `ferroui_controls::CommandBarToggleButton::set_is_compact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_set_is_compact(FerroHandle object, bool value);
 
-// Gets the order in which this button moves to the overflow menu when
-// space is limited. Lower values have higher priority (stay visible
-// longer).
-//
 // Calls `ferroui_controls::CommandBarToggleButton::dynamic_overflow_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_dynamic_overflow_order(FerroHandle object, int32_t* out);
 
-// Sets the order in which this button moves to the overflow menu when
-// space is limited.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::set_dynamic_overflow_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_set_dynamic_overflow_order(FerroHandle object, int32_t value);
 
-// Gets the label position. This is set automatically by the parent
-// command bar.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_label_position(FerroHandle object, int32_t* out);
 
-// Sets the label position. This is set automatically by the parent
-// command bar.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::set_label_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_set_label_position(FerroHandle object, int32_t value);
 
-// Gets whether this button is displayed inside the overflow popup.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_is_in_overflow(FerroHandle object, bool* out);
 
-// Sets whether this button is displayed inside the overflow popup. Set
-// automatically by the command bar when moving items between primary
-// and overflow.
-//
 // Calls `ferroui_controls::CommandBarToggleButton::set_is_in_overflow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_command_bar_toggle_button_set_is_in_overflow(FerroHandle object, bool value);
 
-// Initializes a new instance of the [`AutoCompleteBox`] class.
-//
 // Calls `ferroui_controls::AutoCompleteBox::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_new(FerroHandle* out);
 
-// Gets or sets the caret index.
-//
 // Calls `ferroui_controls::AutoCompleteBox::caret_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_caret_index(FerroHandle object, int32_t* out);
@@ -17295,15 +12871,6 @@ FerroStatus ferro_auto_complete_box_caret_index(FerroHandle object, int32_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_caret_index(FerroHandle object, int32_t value);
 
-// Gets or sets the minimum number of characters required to be entered
-// in the text box before the [`AutoCompleteBox`] displays possible
-// matches. The default is 1.
-// 
-// If you set `MinimumPrefixLength` to -1, the control will not provide
-// possible matches. There is no maximum value, but setting it to a
-// value that is too large will prevent the control from providing
-// possible matches as well.
-//
 // Calls `ferroui_controls::AutoCompleteBox::minimum_prefix_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_minimum_prefix_length(FerroHandle object, int32_t* out);
@@ -17312,10 +12879,6 @@ FerroStatus ferro_auto_complete_box_minimum_prefix_length(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_minimum_prefix_length(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether the first possible match
-// found during the filtering process will be displayed automatically
-// in the text box. The default is `false`.
-//
 // Calls `ferroui_controls::AutoCompleteBox::is_text_completion_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_is_text_completion_enabled(FerroHandle object, bool* out);
@@ -17324,10 +12887,6 @@ FerroStatus ferro_auto_complete_box_is_text_completion_enabled(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_is_text_completion_enabled(FerroHandle object, bool value);
 
-// Gets or sets the minimum delay after text is typed in the text box
-// before the control populates the list of possible matches in the
-// drop-down. The default is zero.
-//
 // Calls `ferroui_controls::AutoCompleteBox::minimum_populate_delay`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_minimum_populate_delay(FerroHandle object, int64_t* out);
@@ -17336,9 +12895,6 @@ FerroStatus ferro_auto_complete_box_minimum_populate_delay(FerroHandle object, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_minimum_populate_delay(FerroHandle object, int64_t value);
 
-// Gets or sets the maximum height of the drop-down portion of the
-// [`AutoCompleteBox`] control. The default is infinity.
-//
 // Calls `ferroui_controls::AutoCompleteBox::max_drop_down_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_max_drop_down_height(FerroHandle object, double* out);
@@ -17347,9 +12903,6 @@ FerroStatus ferro_auto_complete_box_max_drop_down_height(FerroHandle object, dou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_max_drop_down_height(FerroHandle object, double value);
 
-// Gets or sets a value indicating whether the drop-down portion of the
-// control is open.
-//
 // Calls `ferroui_controls::AutoCompleteBox::is_drop_down_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_is_drop_down_open(FerroHandle object, bool* out);
@@ -17358,9 +12911,6 @@ FerroStatus ferro_auto_complete_box_is_drop_down_open(FerroHandle object, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_is_drop_down_open(FerroHandle object, bool value);
 
-// Gets or sets a value that determines whether the control clears its
-// selection after it loses focus.
-//
 // Calls `ferroui_controls::AutoCompleteBox::clear_selection_on_lost_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_clear_selection_on_lost_focus(FerroHandle object, bool* out);
@@ -17369,9 +12919,6 @@ FerroStatus ferro_auto_complete_box_clear_selection_on_lost_focus(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_clear_selection_on_lost_focus(FerroHandle object, bool value);
 
-// Gets or sets the text in the text box portion of the
-// [`AutoCompleteBox`] control.
-//
 // Calls `ferroui_controls::AutoCompleteBox::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -17380,26 +12927,10 @@ FerroStatus ferro_auto_complete_box_text(FerroHandle object, char* buffer, int64
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets the text that is used to filter items in the `ItemsSource` item
-// collection.
-// 
-// The search text value is typically the same as the `Text` property,
-// but is set after the text changed event occurs and before the
-// `Populating` event.
-//
 // Calls `ferroui_controls::AutoCompleteBox::search_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_search_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets or sets how the text in the text box is used to filter items
-// specified by the `ItemsSource` property for display in the
-// drop-down. The default is [`AutoCompleteFilterMode::StartsWith`].
-// 
-// Use the `FilterMode` property to specify how possible matches are
-// filtered. For example, possible matches can be filtered in a
-// predefined or custom way. `FilterMode` is automatically set to
-// `Custom` if you set the `ItemFilter` property.
-//
 // Calls `ferroui_controls::AutoCompleteBox::filter_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_filter_mode(FerroHandle object, int32_t* out);
@@ -17408,9 +12939,6 @@ FerroStatus ferro_auto_complete_box_filter_mode(FerroHandle object, int32_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_filter_mode(FerroHandle object, int32_t value);
 
-// Gets or sets the placeholder or descriptive text that is displayed
-// even if the `Text` property is not yet set.
-//
 // Calls `ferroui_controls::AutoCompleteBox::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -17419,10 +12947,6 @@ FerroStatus ferro_auto_complete_box_placeholder_text(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets or sets the maximum number of characters that the
-// [`AutoCompleteBox`] can accept. This constraint only applies for
-// manually entered (user-inputted) text.
-//
 // Calls `ferroui_controls::AutoCompleteBox::max_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_max_length(FerroHandle object, int32_t* out);
@@ -17431,124 +12955,50 @@ FerroStatus ferro_auto_complete_box_max_length(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_set_max_length(FerroHandle object, int32_t value);
 
-// Notifies the [`AutoCompleteBox`] that the `ItemsSource` property has
-// been set and the data can be filtered to provide possible matches in
-// the drop-down.
-// 
-// Call this method when you are providing custom population of the
-// drop-down portion of the control, to signal the control that you are
-// done with the population process. Typically, you use it when the
-// population process is a long-running process and you want to cancel
-// built-in filtering of the `ItemsSource` items. In this case, you can
-// handle the `Populating` event and set the cancel flag of its args.
-// When the long-running process has completed you call
-// `populate_complete` to indicate the drop-down is populated.
-//
 // Calls `ferroui_controls::AutoCompleteBox::populate_complete`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_auto_complete_box_populate_complete(FerroHandle object);
 
-// The text of the box when the query was submitted.
-//
 // Calls `ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_auto_complete_box_query_submitted_event_args_query_text(char* buffer, int64_t capacity, int64_t* length);
 
-// Creates a native control host.
-//
 // Calls `ferroui_controls::NativeControlHost::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_control_host_new(FerroHandle* out);
 
-// Moves the native control to the bounds of the host, or hides it
-// when the host is not visible. Returns `false` when there is no
-// native control host or the host has no size yet.
-//
 // Calls `ferroui_controls::NativeControlHost::try_update_native_control_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_control_host_try_update_native_control_position(FerroHandle object, bool* out);
 
-// Gets the cross-axis alignment override for a child item in a
-// `FlexPanel`.
-// 
-// This property is used to override the `AlignItems` property of the
-// panel for a specific child. When omitted, `AlignItems` is not
-// overridden. Equivalent to the CSS align-self property.
-//
 // Calls `ferroui_controls::Flex::get_align_self`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_get_align_self(FerroHandle layoutable, int32_t* out, bool* present);
 
-// Sets the cross-axis alignment override for a child item in a
-// `FlexPanel`.
-// 
-// This property is used to override the `AlignItems` property of the
-// panel for a specific child. When omitted, `AlignItems` is not
-// overridden. Equivalent to the CSS align-self property.
-//
 // Calls `ferroui_controls::Flex::set_align_self`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_set_align_self(FerroHandle layoutable, bool has_value, int32_t value);
 
-// Retrieves the order in which a child item appears within the
-// `FlexPanel`.
-// 
-// A lower order value means the item will be positioned earlier within
-// the container. Items with the same order value are laid out in their
-// source document order. When omitted, it is set to 0. Equivalent to the
-// CSS order property.
-//
 // Calls `ferroui_controls::Flex::get_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_get_order(FerroHandle layoutable, int32_t* out);
 
-// Sets the order in which a child item appears within the `FlexPanel`.
-// 
-// A lower order value means the item will be positioned earlier within
-// the container. Items with the same order value are laid out in their
-// source document order. When omitted, it is set to 0. Equivalent to the
-// CSS order property.
-//
 // Calls `ferroui_controls::Flex::set_order`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_set_order(FerroHandle layoutable, int32_t value);
 
-// Gets the factor by which an item can shrink along the main-axis,
-// relative to other items in a `FlexPanel`.
-// 
-// When omitted, it is set to 1. Equivalent to the CSS flex-shrink
-// property.
-//
 // Calls `ferroui_controls::Flex::get_shrink`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_get_shrink(FerroHandle layoutable, double* out);
 
-// Sets the factor by which an item can shrink along the main-axis,
-// relative to other items in a `FlexPanel`.
-// 
-// When omitted, it is set to 1. Equivalent to the CSS flex-shrink
-// property.
-//
 // Calls `ferroui_controls::Flex::set_shrink`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_set_shrink(FerroHandle layoutable, double value);
 
-// Gets the factor by which an item can grow along the main-axis,
-// relative to other items in a `FlexPanel`.
-// 
-// When omitted, it is set to 0. Equivalent to the CSS flex-grow
-// property.
-//
 // Calls `ferroui_controls::Flex::get_grow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_get_grow(FerroHandle layoutable, double* out);
 
-// Sets the factor by which an item can grow along the main-axis,
-// relative to other items in a `FlexPanel`.
-// 
-// When omitted, it is set to 0. Equivalent to the CSS flex-grow
-// property.
-//
 // Calls `ferroui_controls::Flex::set_grow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_flex_set_grow(FerroHandle layoutable, double value);
@@ -17557,12 +13007,6 @@ FerroStatus ferro_flex_set_grow(FerroHandle layoutable, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_new(FerroHandle* out);
 
-// The direction of the panel's main-axis, determining the orientation
-// in which child controls are laid out.
-// 
-// The default value is [`FlexDirection::Row`]. Equivalent to the CSS
-// flex-direction property.
-//
 // Calls `ferroui_controls::FlexPanel::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_direction(FerroHandle object, int32_t* out);
@@ -17571,13 +13015,6 @@ FerroStatus ferro_flex_panel_direction(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_direction(FerroHandle object, int32_t value);
 
-// The main-axis alignment of child items inside a line of the panel.
-// Typically used to distribute extra free space leftover after flexible
-// lengths and margins have been resolved.
-// 
-// The default value is [`FlexJustifyContent::FlexStart`]. Equivalent to
-// the CSS justify-content property.
-//
 // Calls `ferroui_controls::FlexPanel::justify_content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_justify_content(FerroHandle object, int32_t* out);
@@ -17586,13 +13023,6 @@ FerroStatus ferro_flex_panel_justify_content(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_justify_content(FerroHandle object, int32_t value);
 
-// The cross-axis alignment of all child items inside a line of the
-// panel. Similar to `justify_content`, but in the perpendicular
-// direction.
-// 
-// The default value is [`FlexAlignItems::Stretch`]. Equivalent to the
-// CSS align-items property.
-//
 // Calls `ferroui_controls::FlexPanel::align_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_align_items(FerroHandle object, int32_t* out);
@@ -17601,14 +13031,6 @@ FerroStatus ferro_flex_panel_align_items(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_align_items(FerroHandle object, int32_t value);
 
-// The cross-axis alignment of lines in the panel when there is extra
-// space. Similar to `align_items`, but for entire lines. The `wrap`
-// property set to [`FlexWrap::Wrap`] mode allows controls to be
-// arranged on multiple lines.
-// 
-// The default value is [`FlexAlignContent::Stretch`]. Equivalent to the
-// CSS align-content property.
-//
 // Calls `ferroui_controls::FlexPanel::align_content`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_align_content(FerroHandle object, int32_t* out);
@@ -17617,13 +13039,6 @@ FerroStatus ferro_flex_panel_align_content(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_align_content(FerroHandle object, int32_t value);
 
-// The wrap mode, controlling whether the panel is single-line or
-// multi-line. Additionally, it determines the cross-axis stacking
-// direction for new lines.
-// 
-// The default value is [`FlexWrap::NoWrap`]. Equivalent to the CSS
-// flex-wrap property.
-//
 // Calls `ferroui_controls::FlexPanel::wrap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_wrap(FerroHandle object, int32_t* out);
@@ -17632,11 +13047,6 @@ FerroStatus ferro_flex_panel_wrap(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_wrap(FerroHandle object, int32_t value);
 
-// The minimum horizontal spacing between child items or lines,
-// depending on the main-axis direction of the panel.
-// 
-// The default value is 0. Similar to the CSS column-gap property.
-//
 // Calls `ferroui_controls::FlexPanel::column_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_column_spacing(FerroHandle object, double* out);
@@ -17645,11 +13055,6 @@ FerroStatus ferro_flex_panel_column_spacing(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_set_column_spacing(FerroHandle object, double value);
 
-// The minimum vertical spacing between child items or lines, depending
-// on the main-axis direction of the panel.
-// 
-// The default value is 0. Similar to the CSS row-gap property.
-//
 // Calls `ferroui_controls::FlexPanel::row_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_flex_panel_row_spacing(FerroHandle object, double* out);
@@ -17662,10 +13067,6 @@ FerroStatus ferro_flex_panel_set_row_spacing(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_new(FerroHandle* out);
 
-// Gets or sets a value that indicates whether the pull-to-refresh
-// gesture is enabled for desktop devices. Allows to enable the pull to
-// refresh gesture for devices using a mouse. Disabled by default.
-//
 // Calls `ferroui_controls::RefreshContainer::is_mouse_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_is_mouse_enabled(FerroHandle object, bool* out);
@@ -17674,8 +13075,6 @@ FerroStatus ferro_refresh_container_is_mouse_enabled(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_set_is_mouse_enabled(FerroHandle object, bool value);
 
-// Gets or sets the [`RefreshVisualizer`] for this container.
-//
 // Calls `ferroui_controls::RefreshContainer::visualizer`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_visualizer(FerroHandle object, FerroHandle* out);
@@ -17684,9 +13083,6 @@ FerroStatus ferro_refresh_container_visualizer(FerroHandle object, FerroHandle* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_set_visualizer(FerroHandle object, FerroHandle value);
 
-// Gets or sets a value that specifies the direction to pull to
-// initiate a refresh.
-//
 // Calls `ferroui_controls::RefreshContainer::pull_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_pull_direction(FerroHandle object, int32_t* out);
@@ -17695,20 +13091,14 @@ FerroStatus ferro_refresh_container_pull_direction(FerroHandle object, int32_t* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_set_pull_direction(FerroHandle object, int32_t value);
 
-// Initiates an update of the content.
-//
 // Calls `ferroui_controls::RefreshContainer::request_refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_container_request_refresh(FerroHandle object);
 
-// Gets the state the visualizer left.
-//
 // Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::old_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_refresh_state_changed_event_args_old_state(int32_t* out);
 
-// Gets the state the visualizer entered.
-//
 // Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::new_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_refresh_state_changed_event_args_new_state(int32_t* out);
@@ -17717,24 +13107,14 @@ FerroStatus ferro_event_refresh_state_changed_event_args_new_state(int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_new(FerroHandle* out);
 
-// Gets a value that indicates the refresh state of the visualizer.
-// 
-// Protected upstream; the property itself is public.
-//
 // Calls `ferroui_controls::RefreshVisualizer::refresh_visualizer_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_refresh_visualizer_state(FerroHandle object, int32_t* out);
 
-// Gets the state of the visualizer (WinUI's `State`): the same value as
-// [`refresh_visualizer_state`](Self::refresh_visualizer_state).
-//
 // Calls `ferroui_controls::RefreshVisualizer::state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_state(FerroHandle object, int32_t* out);
 
-// Gets or sets a value that indicates the orientation of the
-// visualizer.
-//
 // Calls `ferroui_controls::RefreshVisualizer::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_orientation(FerroHandle object, int32_t* out);
@@ -17743,22 +13123,14 @@ FerroStatus ferro_refresh_visualizer_orientation(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_set_orientation(FerroHandle object, int32_t value);
 
-// Initiates an update of the content.
-//
 // Calls `ferroui_controls::RefreshVisualizer::request_refresh`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_refresh_visualizer_request_refresh(FerroHandle object);
 
-// Initializes a new instance of the [`Calendar`] class.
-//
 // Calls `ferroui_controls::Calendar::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_new(FerroHandle* out);
 
-// Gets or sets the day that is considered the beginning of the week.
-// The default is the first day of the week of the culture that was
-// current when the class was initialised.
-//
 // Calls `ferroui_controls::Calendar::first_day_of_week`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_first_day_of_week(FerroHandle object, int32_t* out);
@@ -17767,9 +13139,6 @@ FerroStatus ferro_calendar_first_day_of_week(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_first_day_of_week(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether the current date is
-// highlighted. The default is true.
-//
 // Calls `ferroui_controls::Calendar::is_today_highlighted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_is_today_highlighted(FerroHandle object, bool* out);
@@ -17778,10 +13147,6 @@ FerroStatus ferro_calendar_is_today_highlighted(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_is_today_highlighted(FerroHandle object, bool value);
 
-// Gets or sets the calendar system of the views, one of [`CalendarIdentifiers`]. An
-// unknown identifier is the Gregorian calendar. The default is
-// [`CalendarIdentifiers::GREGORIAN`].
-//
 // Calls `ferroui_controls::Calendar::calendar_identifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_calendar_identifier(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -17790,9 +13155,6 @@ FerroStatus ferro_calendar_calendar_identifier(FerroHandle object, char* buffer,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_calendar_identifier(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets or sets whether the days outside the displayed month are drawn as inactive. The
-// default is true.
-//
 // Calls `ferroui_controls::Calendar::is_out_of_scope_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_is_out_of_scope_enabled(FerroHandle object, bool* out);
@@ -17801,9 +13163,6 @@ FerroStatus ferro_calendar_is_out_of_scope_enabled(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_is_out_of_scope_enabled(FerroHandle object, bool value);
 
-// Gets or sets whether the first day of each month shows the abbreviated name of its month.
-// The default is false.
-//
 // Calls `ferroui_controls::Calendar::is_group_label_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_is_group_label_visible(FerroHandle object, bool* out);
@@ -17812,9 +13171,6 @@ FerroStatus ferro_calendar_is_group_label_visible(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_is_group_label_visible(FerroHandle object, bool value);
 
-// Gets or sets a value indicating whether week numbers are shown in
-// the month view.
-//
 // Calls `ferroui_controls::Calendar::is_week_number_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_is_week_number_visible(FerroHandle object, bool* out);
@@ -17823,14 +13179,6 @@ FerroStatus ferro_calendar_is_week_number_visible(FerroHandle object, bool* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_is_week_number_visible(FerroHandle object, bool value);
 
-// Gets or sets the rule used to determine the first week of the year
-// for week number display. The default is taken from the culture that
-// was current when the class was initialised.
-// 
-// Use [`CalendarWeekRule::FirstFourDayWeek`] in combination with a
-// first day of the week of [`DayOfWeek::Monday`] for ISO 8601 week
-// numbering.
-//
 // Calls `ferroui_controls::Calendar::week_number_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_week_number_rule(FerroHandle object, int32_t* out);
@@ -17839,9 +13187,6 @@ FerroStatus ferro_calendar_week_number_rule(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_week_number_rule(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether the calendar is displayed in
-// months, years, or decades.
-//
 // Calls `ferroui_controls::Calendar::display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_display_mode(FerroHandle object, int32_t* out);
@@ -17850,14 +13195,6 @@ FerroStatus ferro_calendar_display_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_display_mode(FerroHandle object, int32_t value);
 
-// Gets or sets a value that indicates what kind of selections are
-// allowed. The default is [`CalendarSelectionMode::SingleDate`].
-// 
-// This property determines whether the Calendar allows no selection,
-// selection of a single date, or selection of multiple dates.
-// 
-// When this property is changed, all selected dates will be cleared.
-//
 // Calls `ferroui_controls::Calendar::selection_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_selection_mode(FerroHandle object, int32_t* out);
@@ -17866,15 +13203,6 @@ FerroStatus ferro_calendar_selection_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_selection_mode(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether tap-to-select range mode is
-// enabled. When enabled, users can tap a start date and then tap an
-// end date to select a range. The default is true.
-// 
-// This feature only works when SelectionMode is set to a range mode.
-// When enabled, the first tap selects the start date, and the second
-// tap selects the end date to complete the range. Tapping a third date
-// starts a new range.
-//
 // Calls `ferroui_controls::Calendar::allow_tap_range_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_allow_tap_range_selection(FerroHandle object, bool* out);
@@ -17883,32 +13211,22 @@ FerroStatus ferro_calendar_allow_tap_range_selection(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_set_allow_tap_range_selection(FerroHandle object, bool value);
 
-// Initializes a new instance of the [`CalendarButton`] class.
-//
 // Calls `ferroui_controls::primitives::CalendarButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_button_new(FerroHandle* out);
 
-// Initializes a new instance of the [`CalendarDayButton`] class.
-//
 // Calls `ferroui_controls::primitives::CalendarDayButton::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_day_button_new(FerroHandle* out);
 
-// Initializes a new instance of the [`CalendarItem`] class.
-//
 // Calls `ferroui_controls::primitives::CalendarItem::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_item_new(FerroHandle* out);
 
-// Initializes a new instance of the [`CalendarDatePicker`] class.
-//
 // Calls `ferroui_controls::CalendarDatePicker::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_new(FerroHandle* out);
 
-// Gets or sets the day that is considered the beginning of the week.
-//
 // Calls `ferroui_controls::CalendarDatePicker::first_day_of_week`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_first_day_of_week(FerroHandle object, int32_t* out);
@@ -17917,9 +13235,6 @@ FerroStatus ferro_calendar_date_picker_first_day_of_week(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_first_day_of_week(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether the drop-down calendar is
-// open or closed.
-//
 // Calls `ferroui_controls::CalendarDatePicker::is_drop_down_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_is_drop_down_open(FerroHandle object, bool* out);
@@ -17928,9 +13243,6 @@ FerroStatus ferro_calendar_date_picker_is_drop_down_open(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_is_drop_down_open(FerroHandle object, bool value);
 
-// Gets or sets a value indicating whether the current date will be
-// highlighted.
-//
 // Calls `ferroui_controls::CalendarDatePicker::is_today_highlighted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_is_today_highlighted(FerroHandle object, bool* out);
@@ -17939,8 +13251,6 @@ FerroStatus ferro_calendar_date_picker_is_today_highlighted(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_is_today_highlighted(FerroHandle object, bool value);
 
-// Gets or sets the format that is used to display the selected date.
-//
 // Calls `ferroui_controls::CalendarDatePicker::selected_date_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_selected_date_format(FerroHandle object, int32_t* out);
@@ -17949,8 +13259,6 @@ FerroStatus ferro_calendar_date_picker_selected_date_format(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_selected_date_format(FerroHandle object, int32_t value);
 
-// Gets or sets the format string of the custom date format.
-//
 // Calls `ferroui_controls::CalendarDatePicker::custom_date_format_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_custom_date_format_string(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -17959,12 +13267,6 @@ FerroStatus ferro_calendar_date_picker_custom_date_format_string(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_custom_date_format_string(FerroHandle object, const char* value, int64_t value_length_);
 
-// Gets or sets the text that is displayed by the date picker.
-// 
-// Setting a text that is not in an acceptable format raises the
-// `DateValidationError` event (and panics when a handler asks for the
-// exception to be thrown).
-//
 // Calls `ferroui_controls::CalendarDatePicker::text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -17973,8 +13275,6 @@ FerroStatus ferro_calendar_date_picker_text(FerroHandle object, char* buffer, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets or sets the placeholder text.
-//
 // Calls `ferroui_controls::CalendarDatePicker::placeholder_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_placeholder_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -17983,9 +13283,6 @@ FerroStatus ferro_calendar_date_picker_placeholder_text(FerroHandle object, char
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_placeholder_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets or sets a value indicating whether the placeholder floats
-// above the text.
-//
 // Calls `ferroui_controls::CalendarDatePicker::use_floating_placeholder`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_use_floating_placeholder(FerroHandle object, bool* out);
@@ -17994,9 +13291,6 @@ FerroStatus ferro_calendar_date_picker_use_floating_placeholder(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_use_floating_placeholder(FerroHandle object, bool value);
 
-// Gets or sets the horizontal alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::CalendarDatePicker::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -18005,9 +13299,6 @@ FerroStatus ferro_calendar_date_picker_horizontal_content_alignment(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the vertical alignment of the content within the
-// control.
-//
 // Calls `ferroui_controls::CalendarDatePicker::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -18016,9 +13307,6 @@ FerroStatus ferro_calendar_date_picker_vertical_content_alignment(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets a value indicating whether week numbers are shown in
-// the calendar popup.
-//
 // Calls `ferroui_controls::CalendarDatePicker::is_week_number_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_is_week_number_visible(FerroHandle object, bool* out);
@@ -18027,10 +13315,6 @@ FerroStatus ferro_calendar_date_picker_is_week_number_visible(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_is_week_number_visible(FerroHandle object, bool value);
 
-// Gets or sets the rule used to determine the first week of the year
-// for week number display. The default is taken from the culture that
-// was current when the calendar class was initialised.
-//
 // Calls `ferroui_controls::CalendarDatePicker::week_number_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_week_number_rule(FerroHandle object, int32_t* out);
@@ -18039,15 +13323,10 @@ FerroStatus ferro_calendar_date_picker_week_number_rule(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_set_week_number_rule(FerroHandle object, int32_t value);
 
-// Updates the visual state of the control by applying the latest
-// pseudo classes.
-//
 // Calls `ferroui_controls::CalendarDatePicker::update_pseudo_classes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_update_pseudo_classes(FerroHandle object);
 
-// Clear the date picker.
-//
 // Calls `ferroui_controls::CalendarDatePicker::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_calendar_date_picker_clear(FerroHandle object);
@@ -18056,8 +13335,6 @@ FerroStatus ferro_calendar_date_picker_clear(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_new(FerroHandle* out);
 
-// The vertical alignment of the content within the control.
-//
 // Calls `ferroui_controls::DatePicker::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -18066,8 +13343,6 @@ FerroStatus ferro_date_picker_vertical_content_alignment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// The format of the day.
-//
 // Calls `ferroui_controls::DatePicker::day_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_day_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18076,8 +13351,6 @@ FerroStatus ferro_date_picker_day_format(FerroHandle object, char* buffer, int64
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_day_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the day is visible.
-//
 // Calls `ferroui_controls::DatePicker::day_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_day_visible(FerroHandle object, bool* out);
@@ -18086,8 +13359,6 @@ FerroStatus ferro_date_picker_day_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_day_visible(FerroHandle object, bool value);
 
-// The month format.
-//
 // Calls `ferroui_controls::DatePicker::month_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_month_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18096,8 +13367,6 @@ FerroStatus ferro_date_picker_month_format(FerroHandle object, char* buffer, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_month_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the month is visible.
-//
 // Calls `ferroui_controls::DatePicker::month_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_month_visible(FerroHandle object, bool* out);
@@ -18106,8 +13375,6 @@ FerroStatus ferro_date_picker_month_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_month_visible(FerroHandle object, bool value);
 
-// The year format.
-//
 // Calls `ferroui_controls::DatePicker::year_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_year_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18116,8 +13383,6 @@ FerroStatus ferro_date_picker_year_format(FerroHandle object, char* buffer, int6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_year_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the year is visible.
-//
 // Calls `ferroui_controls::DatePicker::year_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_year_visible(FerroHandle object, bool* out);
@@ -18126,8 +13391,6 @@ FerroStatus ferro_date_picker_year_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_set_year_visible(FerroHandle object, bool value);
 
-// Clears the selected date.
-//
 // Calls `ferroui_controls::DatePicker::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_clear(FerroHandle object);
@@ -18136,8 +13399,6 @@ FerroStatus ferro_date_picker_clear(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_new(FerroHandle* out);
 
-// The day format.
-//
 // Calls `ferroui_controls::DatePickerPresenter::day_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_day_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18146,8 +13407,6 @@ FerroStatus ferro_date_picker_presenter_day_format(FerroHandle object, char* buf
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_day_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the day selector is visible.
-//
 // Calls `ferroui_controls::DatePickerPresenter::day_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_day_visible(FerroHandle object, bool* out);
@@ -18156,8 +13415,6 @@ FerroStatus ferro_date_picker_presenter_day_visible(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_day_visible(FerroHandle object, bool value);
 
-// The month format.
-//
 // Calls `ferroui_controls::DatePickerPresenter::month_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_month_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18166,8 +13423,6 @@ FerroStatus ferro_date_picker_presenter_month_format(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_month_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the month selector is visible.
-//
 // Calls `ferroui_controls::DatePickerPresenter::month_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_month_visible(FerroHandle object, bool* out);
@@ -18176,8 +13431,6 @@ FerroStatus ferro_date_picker_presenter_month_visible(FerroHandle object, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_month_visible(FerroHandle object, bool value);
 
-// The year format.
-//
 // Calls `ferroui_controls::DatePickerPresenter::year_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_year_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18186,8 +13439,6 @@ FerroStatus ferro_date_picker_presenter_year_format(FerroHandle object, char* bu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_year_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the year selector is visible.
-//
 // Calls `ferroui_controls::DatePickerPresenter::year_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_year_visible(FerroHandle object, bool* out);
@@ -18196,8 +13447,6 @@ FerroStatus ferro_date_picker_presenter_year_visible(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_picker_presenter_set_year_visible(FerroHandle object, bool value);
 
-// The name of the member, as upstream `ToString()` gives it.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanelType::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_picker_panel_type_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -18206,8 +13455,6 @@ FerroStatus ferro_date_time_picker_panel_type_name(int32_t this, char* buffer, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_new(FerroHandle* out);
 
-// What this panel displays, in date or time units.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::panel_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_panel_type(FerroHandle object, int32_t* out);
@@ -18216,8 +13463,6 @@ FerroStatus ferro_date_time_picker_panel_panel_type(FerroHandle object, int32_t*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_panel_type(FerroHandle object, int32_t value);
 
-// The height of each item.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::item_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_item_height(FerroHandle object, double* out);
@@ -18226,9 +13471,6 @@ FerroStatus ferro_date_time_picker_panel_item_height(FerroHandle object, double*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_item_height(FerroHandle object, double value);
 
-// The string format for the items, using the standard date and time or
-// time span formatting. The format must match the panel type.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::item_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_item_format(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18237,8 +13479,6 @@ FerroStatus ferro_date_time_picker_panel_item_format(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_item_format(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the panel should loop.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::should_loop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_should_loop(FerroHandle object, bool* out);
@@ -18247,65 +13487,42 @@ FerroStatus ferro_date_time_picker_panel_should_loop(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_should_loop(FerroHandle object, bool value);
 
-// The minimum value.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::minimum_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_minimum_value(FerroHandle object, int32_t* out);
 
-// Sets the minimum value. Panics when it is greater than the maximum.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::set_minimum_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_minimum_value(FerroHandle object, int32_t value);
 
-// The maximum value.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::maximum_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_maximum_value(FerroHandle object, int32_t* out);
 
-// Sets the maximum value. Panics when it is less than the minimum.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::set_maximum_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_maximum_value(FerroHandle object, int32_t value);
 
-// The selected value.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::selected_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_selected_value(FerroHandle object, int32_t* out);
 
-// Sets the selected value. Panics when it is outside of the range of
-// the minimum and maximum values.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::set_selected_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_selected_value(FerroHandle object, int32_t value);
 
-// The increment.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_increment(FerroHandle object, int32_t* out);
 
-// Sets the increment. Panics when it is not positive or greater than
-// the range of the values.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::set_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_increment(FerroHandle object, int32_t value);
 
-// The current scroll offset.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_offset(FerroHandle object, FerroBaseVector* out);
 
-// Sets the scroll offset: moves the items and selects the value at the
-// offset.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::set_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_set_offset(FerroHandle object, FerroBaseVector value);
@@ -18346,20 +13563,14 @@ FerroStatus ferro_date_time_picker_panel_extent(FerroHandle object, FerroBaseSiz
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_viewport(FerroHandle object, FerroBaseSize* out);
 
-// Refreshes the content of the visible items.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::refresh_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_refresh_items(FerroHandle object);
 
-// Scrolls up the specified number of items.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::scroll_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_scroll_up(FerroHandle object, int32_t num_items);
 
-// Scrolls down the specified number of items.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::scroll_down`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_scroll_down(FerroHandle object, int32_t num_items);
@@ -18368,8 +13579,6 @@ FerroStatus ferro_date_time_picker_panel_scroll_down(FerroHandle object, int32_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_bring_into_view(FerroHandle object, FerroHandle target_, FerroBaseRect target_rect, bool* out);
 
-// Raises the `ScrollInvalidated` event.
-//
 // Calls `ferroui_controls::date_time_pickers::DateTimePickerPanel::raise_scroll_invalidated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_date_time_picker_panel_raise_scroll_invalidated(FerroHandle object);
@@ -18378,8 +13587,6 @@ FerroStatus ferro_date_time_picker_panel_raise_scroll_invalidated(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_new(FerroHandle* out);
 
-// The vertical alignment of the content within the control.
-//
 // Calls `ferroui_controls::TimePicker::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -18388,8 +13595,6 @@ FerroStatus ferro_time_picker_vertical_content_alignment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// The minute increment in the picker.
-//
 // Calls `ferroui_controls::TimePicker::minute_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_minute_increment(FerroHandle object, int32_t* out);
@@ -18398,8 +13603,6 @@ FerroStatus ferro_time_picker_minute_increment(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_set_minute_increment(FerroHandle object, int32_t value);
 
-// The second increment in the picker.
-//
 // Calls `ferroui_controls::TimePicker::second_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_second_increment(FerroHandle object, int32_t* out);
@@ -18408,8 +13611,6 @@ FerroStatus ferro_time_picker_second_increment(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_set_second_increment(FerroHandle object, int32_t value);
 
-// The clock identifier, either `12HourClock` or `24HourClock`.
-//
 // Calls `ferroui_controls::TimePicker::clock_identifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_clock_identifier(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18418,8 +13619,6 @@ FerroStatus ferro_time_picker_clock_identifier(FerroHandle object, char* buffer,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_set_clock_identifier(FerroHandle object, const char* value, int64_t value_length_);
 
-// The use seconds switch.
-//
 // Calls `ferroui_controls::TimePicker::use_seconds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_use_seconds(FerroHandle object, bool* out);
@@ -18428,8 +13627,6 @@ FerroStatus ferro_time_picker_use_seconds(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_set_use_seconds(FerroHandle object, bool value);
 
-// Clears the selected time.
-//
 // Calls `ferroui_controls::TimePicker::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_clear(FerroHandle object);
@@ -18438,8 +13635,6 @@ FerroStatus ferro_time_picker_clear(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_new(FerroHandle* out);
 
-// The minute increment in the selector.
-//
 // Calls `ferroui_controls::TimePickerPresenter::minute_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_minute_increment(FerroHandle object, int32_t* out);
@@ -18448,8 +13643,6 @@ FerroStatus ferro_time_picker_presenter_minute_increment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_set_minute_increment(FerroHandle object, int32_t value);
 
-// The second increment in the selector.
-//
 // Calls `ferroui_controls::TimePickerPresenter::second_increment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_second_increment(FerroHandle object, int32_t* out);
@@ -18458,8 +13651,6 @@ FerroStatus ferro_time_picker_presenter_second_increment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_set_second_increment(FerroHandle object, int32_t value);
 
-// The current clock identifier, either `12HourClock` or `24HourClock`.
-//
 // Calls `ferroui_controls::TimePickerPresenter::clock_identifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_clock_identifier(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -18468,8 +13659,6 @@ FerroStatus ferro_time_picker_presenter_clock_identifier(FerroHandle object, cha
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_set_clock_identifier(FerroHandle object, const char* value, int64_t value_length_);
 
-// Whether the seconds are selected too.
-//
 // Calls `ferroui_controls::TimePickerPresenter::use_seconds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_time_picker_presenter_use_seconds(FerroHandle object, bool* out);
@@ -18482,8 +13671,6 @@ FerroStatus ferro_time_picker_presenter_set_use_seconds(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_new(FerroHandle* out);
 
-// The horizontal alignment of the content within the page.
-//
 // Calls `ferroui_controls::ContentPage::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -18492,8 +13679,6 @@ FerroStatus ferro_content_page_horizontal_content_alignment(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// The vertical alignment of the content within the page.
-//
 // Calls `ferroui_controls::ContentPage::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -18502,9 +13687,6 @@ FerroStatus ferro_content_page_vertical_content_alignment(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// Whether safe-area padding is automatically applied to the content
-// presenter.
-//
 // Calls `ferroui_controls::ContentPage::automatically_apply_safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_automatically_apply_safe_area_padding(FerroHandle object, bool* out);
@@ -18513,20 +13695,14 @@ FerroStatus ferro_content_page_automatically_apply_safe_area_padding(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_content_page_set_automatically_apply_safe_area_padding(FerroHandle object, bool value);
 
-// Initializes a new instance of the navigation page.
-//
 // Calls `ferroui_controls::NavigationPage::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_new(FerroHandle* out);
 
-// The effective back-button visibility.
-//
 // Calls `ferroui_controls::NavigationPage::is_back_button_effectively_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_is_back_button_effectively_visible(FerroHandle object, bool* out);
 
-// Whether the navigation bar has a shadow.
-//
 // Calls `ferroui_controls::NavigationPage::has_shadow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_has_shadow(FerroHandle object, bool* out);
@@ -18535,8 +13711,6 @@ FerroStatus ferro_navigation_page_has_shadow(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_has_shadow(FerroHandle object, bool value);
 
-// The height of the navigation bar.
-//
 // Calls `ferroui_controls::NavigationPage::bar_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_bar_height(FerroHandle object, double* out);
@@ -18545,15 +13719,10 @@ FerroStatus ferro_navigation_page_bar_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_bar_height(FerroHandle object, double value);
 
-// The effective navigation bar height.
-//
 // Calls `ferroui_controls::NavigationPage::effective_bar_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_effective_bar_height(FerroHandle object, double* out);
 
-// Whether the back button is globally visible for this navigation
-// page.
-//
 // Calls `ferroui_controls::NavigationPage::is_back_button_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_is_back_button_visible(FerroHandle object, bool* out);
@@ -18562,8 +13731,6 @@ FerroStatus ferro_navigation_page_is_back_button_visible(FerroHandle object, boo
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_is_back_button_visible(FerroHandle object, bool value);
 
-// Whether edge-swipe gestures can be used to navigate back.
-//
 // Calls `ferroui_controls::NavigationPage::is_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_is_gesture_enabled(FerroHandle object, bool* out);
@@ -18572,99 +13739,66 @@ FerroStatus ferro_navigation_page_is_gesture_enabled(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_is_gesture_enabled(FerroHandle object, bool value);
 
-// Whether a navigation operation is currently in progress.
-//
 // Calls `ferroui_controls::NavigationPage::is_navigating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_is_navigating(FerroHandle object, bool* out);
 
-// Whether the navigation stack has more than one entry.
-//
 // Calls `ferroui_controls::NavigationPage::can_go_back`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_can_go_back(FerroHandle object, bool* out);
 
-// The number of pages in the navigation stack.
-//
 // Calls `ferroui_controls::NavigationPage::stack_depth`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_stack_depth(FerroHandle object, int32_t* out);
 
-// Gets whether the back button is visible for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_has_back_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_has_back_button(FerroHandle page, bool* out);
 
-// Sets whether the back button is visible for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::set_has_back_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_has_back_button(FerroHandle page, bool value);
 
-// Gets the top command bar assigned to the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_top_command_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_top_command_bar(FerroHandle page, FerroHandle* out);
 
-// Gets the bottom command bar assigned to the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_bottom_command_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_bottom_command_bar(FerroHandle page, FerroHandle* out);
 
-// Gets whether the navigation bar is visible for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_has_navigation_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_has_navigation_bar(FerroHandle page, bool* out);
 
-// Sets whether the navigation bar is visible for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::set_has_navigation_bar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_has_navigation_bar(FerroHandle page, bool value);
 
-// Gets the bar layout behavior for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_bar_layout_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_bar_layout_behavior(FerroHandle page, int32_t* out, bool* present);
 
-// Sets the bar layout behavior for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::set_bar_layout_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_bar_layout_behavior(FerroHandle page, bool has_value, int32_t value);
 
-// Gets the per-page navigation bar height override for the specified
-// page.
-//
 // Calls `ferroui_controls::NavigationPage::get_bar_height_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_bar_height_override(FerroHandle page, double* out, bool* present);
 
-// Sets the per-page navigation bar height override.
-//
 // Calls `ferroui_controls::NavigationPage::set_bar_height_override`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_bar_height_override(FerroHandle page, bool has_value, double value);
 
-// Gets whether the back button is enabled for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::get_is_back_button_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_get_is_back_button_enabled(FerroHandle page, bool* out);
 
-// Sets whether the back button is enabled for the specified page.
-//
 // Calls `ferroui_controls::NavigationPage::set_is_back_button_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_navigation_page_set_is_back_button_enabled(FerroHandle page, bool value);
 
-// The safe-area padding applied to this page's content.
-//
 // Calls `ferroui_controls::Page::safe_area_padding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_safe_area_padding(FerroHandle object, FerroBaseThickness* out);
@@ -18673,14 +13807,10 @@ FerroStatus ferro_page_safe_area_padding(FerroHandle object, FerroBaseThickness*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_set_safe_area_padding(FerroHandle object, FerroBaseThickness value);
 
-// The currently active child page.
-//
 // Calls `ferroui_controls::Page::current_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_current_page(FerroHandle object, FerroHandle* out);
 
-// Whether this page is currently hosted inside a navigation page.
-//
 // Calls `ferroui_controls::Page::is_in_navigation_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_is_in_navigation_page(FerroHandle object, bool* out);
@@ -18693,21 +13823,14 @@ FerroStatus ferro_page_set_is_in_navigation_page(FerroHandle object, bool value)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_navigation_host_new(FerroHandle* out);
 
-// The page hosted by the control.
-//
 // Calls `ferroui_controls::PageNavigationHost::page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_page_navigation_host_page(FerroHandle object, FerroHandle* out);
 
-// Initializes a new instance of the [`CarouselPage`] class.
-//
 // Calls `ferroui_controls::CarouselPage::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_new(FerroHandle* out);
 
-// Gets or sets whether swipe and scroll gestures can be used to
-// navigate between pages.
-//
 // Calls `ferroui_controls::CarouselPage::is_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_is_gesture_enabled(FerroHandle object, bool* out);
@@ -18716,9 +13839,6 @@ FerroStatus ferro_carousel_page_is_gesture_enabled(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_set_is_gesture_enabled(FerroHandle object, bool value);
 
-// Gets or sets whether keyboard shortcuts (arrow keys, Home/End) can
-// be used to navigate between pages.
-//
 // Calls `ferroui_controls::CarouselPage::is_keyboard_navigation_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_is_keyboard_navigation_enabled(FerroHandle object, bool* out);
@@ -18727,20 +13847,14 @@ FerroStatus ferro_carousel_page_is_keyboard_navigation_enabled(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_carousel_page_set_is_keyboard_navigation_enabled(FerroHandle object, bool value);
 
-// Gets the page that was selected before the change.
-//
 // Calls `ferroui_controls::PageSelectionChangedEventArgs::previous_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_page_selection_changed_event_args_previous_page(FerroHandle* out);
 
-// Gets the page that is now selected.
-//
 // Calls `ferroui_controls::PageSelectionChangedEventArgs::current_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_page_selection_changed_event_args_current_page(FerroHandle* out);
 
-// Gets or sets the zero-based index of the selected page.
-//
 // Calls `ferroui_controls::SelectingMultiPage::selected_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_selected_index(FerroHandle object, int32_t* out);
@@ -18749,59 +13863,34 @@ FerroStatus ferro_selecting_multi_page_selected_index(FerroHandle object, int32_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_set_selected_index(FerroHandle object, int32_t value);
 
-// Gets the currently selected page, or `None` if no page is selected.
-//
 // Calls `ferroui_controls::SelectingMultiPage::selected_page`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_selected_page(FerroHandle object, FerroHandle* out);
 
-// Commits a selection change and fires lifecycle events on the
-// outgoing and incoming pages.
-// 
-// Raises `SelectionChanged`, then `NavigatedFrom` on the outgoing page
-// and `NavigatedTo` on the incoming page. If the incoming and outgoing
-// pages are the same object no events are fired. Subclasses should
-// call this method rather than modifying selection state directly.
-//
 // Calls `ferroui_controls::SelectingMultiPage::commit_selection`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_commit_selection(FerroHandle object, int32_t new_index, FerroHandle new_page, int32_t navigation_type);
 
-// Stores the selected index without routing through a child control.
-//
 // Calls `ferroui_controls::SelectingMultiPage::store_selected_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_store_selected_index(FerroHandle object, int32_t index);
 
-// Returns the page at `index` from the `Pages` collection, or `None`
-// if the index is out of range.
-//
 // Calls `ferroui_controls::SelectingMultiPage::resolve_page_at_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_selecting_multi_page_resolve_page_at_index(FerroHandle object, int32_t index, FerroHandle* out);
 
-// Initializes a new instance of the [`TabbedPage`] class.
-//
 // Calls `ferroui_controls::TabbedPage::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_new(FerroHandle* out);
 
-// Gets the value of the `IsTabEnabled` attached property for a page:
-// true if the tab is enabled.
-//
 // Calls `ferroui_controls::TabbedPage::get_is_tab_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_get_is_tab_enabled(FerroHandle page, bool* out);
 
-// Sets the value of the `IsTabEnabled` attached property for a page.
-// Disabled tabs are skipped during keyboard and swipe navigation.
-//
 // Calls `ferroui_controls::TabbedPage::set_is_tab_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_set_is_tab_enabled(FerroHandle page, bool value);
 
-// Gets or sets the tab bar placement.
-//
 // Calls `ferroui_controls::TabbedPage::tab_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_tab_placement(FerroHandle object, int32_t* out);
@@ -18810,8 +13899,6 @@ FerroStatus ferro_tabbed_page_tab_placement(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_set_tab_placement(FerroHandle object, int32_t value);
 
-// Gets or sets whether keyboard navigation can switch tabs.
-//
 // Calls `ferroui_controls::TabbedPage::is_keyboard_navigation_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_is_keyboard_navigation_enabled(FerroHandle object, bool* out);
@@ -18820,14 +13907,6 @@ FerroStatus ferro_tabbed_page_is_keyboard_navigation_enabled(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_set_is_keyboard_navigation_enabled(FerroHandle object, bool value);
 
-// Gets or sets whether swipe gestures can be used to navigate between
-// tabs.
-// 
-// Defaults to false because tab strips do not respond to swipe
-// gestures on most platforms (iOS, desktop). Enable this only when the
-// host platform and the content inside each tab page do not conflict
-// with horizontal swipe input.
-//
 // Calls `ferroui_controls::TabbedPage::is_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_is_gesture_enabled(FerroHandle object, bool* out);
@@ -18836,34 +13915,18 @@ FerroStatus ferro_tabbed_page_is_gesture_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tabbed_page_set_is_gesture_enabled(FerroHandle object, bool value);
 
-// Whether the closing should be cancelled.
-//
 // Calls `ferroui_controls::DrawerClosingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_drawer_closing_event_args_cancel(bool* out);
 
-// Sets whether the closing should be cancelled.
-//
 // Calls `ferroui_controls::DrawerClosingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_drawer_closing_event_args_set_cancel(bool value);
 
-// Initializes a new instance of the [`DrawerPage`] class.
-//
 // Calls `ferroui_controls::DrawerPage::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_new(FerroHandle* out);
 
-// Gets or sets whether the drawer pane is currently open.
-// 
-// Setting this property to true while the drawer behavior is
-// [`DrawerBehavior::Disabled`] is a no-op; the value is coerced back
-// to false. When closing programmatically, the `Closing` event is
-// raised and can be cancelled; if cancelled, the property reverts to
-// true. The `Closing` event is not raised when the drawer is forced
-// closed because the drawer behavior is set to
-// [`DrawerBehavior::Disabled`].
-//
 // Calls `ferroui_controls::DrawerPage::is_open`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_is_open(FerroHandle object, bool* out);
@@ -18872,8 +13935,6 @@ FerroStatus ferro_drawer_page_is_open(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_is_open(FerroHandle object, bool value);
 
-// Gets or sets the width of the drawer pane.
-//
 // Calls `ferroui_controls::DrawerPage::drawer_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_drawer_length(FerroHandle object, double* out);
@@ -18882,8 +13943,6 @@ FerroStatus ferro_drawer_page_drawer_length(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_drawer_length(FerroHandle object, double value);
 
-// Gets or sets the compact drawer width.
-//
 // Calls `ferroui_controls::DrawerPage::compact_drawer_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_compact_drawer_length(FerroHandle object, double* out);
@@ -18892,9 +13951,6 @@ FerroStatus ferro_drawer_page_compact_drawer_length(FerroHandle object, double* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_compact_drawer_length(FerroHandle object, double value);
 
-// Gets or sets the size threshold for switching to overlay mode. Set
-// to 0 to disable.
-//
 // Calls `ferroui_controls::DrawerPage::drawer_breakpoint_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_drawer_breakpoint_length(FerroHandle object, double* out);
@@ -18903,8 +13959,6 @@ FerroStatus ferro_drawer_page_drawer_breakpoint_length(FerroHandle object, doubl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_drawer_breakpoint_length(FerroHandle object, double value);
 
-// Gets or sets whether swipe gestures can open or close the drawer.
-//
 // Calls `ferroui_controls::DrawerPage::is_gesture_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_is_gesture_enabled(FerroHandle object, bool* out);
@@ -18913,8 +13967,6 @@ FerroStatus ferro_drawer_page_is_gesture_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_is_gesture_enabled(FerroHandle object, bool value);
 
-// Gets or sets the open/close behavior of the drawer pane.
-//
 // Calls `ferroui_controls::DrawerPage::drawer_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_drawer_behavior(FerroHandle object, int32_t* out);
@@ -18923,8 +13975,6 @@ FerroStatus ferro_drawer_page_drawer_behavior(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_drawer_behavior(FerroHandle object, int32_t value);
 
-// Gets or sets the layout behavior of the drawer.
-//
 // Calls `ferroui_controls::DrawerPage::drawer_layout_behavior`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_drawer_layout_behavior(FerroHandle object, int32_t* out);
@@ -18933,8 +13983,6 @@ FerroStatus ferro_drawer_page_drawer_layout_behavior(FerroHandle object, int32_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_drawer_layout_behavior(FerroHandle object, int32_t value);
 
-// Gets or sets which edge of the control the drawer appears from.
-//
 // Calls `ferroui_controls::DrawerPage::drawer_placement`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_drawer_placement(FerroHandle object, int32_t* out);
@@ -18943,8 +13991,6 @@ FerroStatus ferro_drawer_page_drawer_placement(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_drawer_placement(FerroHandle object, int32_t value);
 
-// Gets or sets the horizontal alignment of the detail content.
-//
 // Calls `ferroui_controls::DrawerPage::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -18953,8 +13999,6 @@ FerroStatus ferro_drawer_page_horizontal_content_alignment(FerroHandle object, i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the vertical alignment of the detail content.
-//
 // Calls `ferroui_controls::DrawerPage::vertical_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_vertical_content_alignment(FerroHandle object, int32_t* out);
@@ -18963,8 +14007,6 @@ FerroStatus ferro_drawer_page_vertical_content_alignment(FerroHandle object, int
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_vertical_content_alignment(FerroHandle object, int32_t value);
 
-// Gets or sets the display mode of the split view.
-//
 // Calls `ferroui_controls::DrawerPage::display_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_display_mode(FerroHandle object, int32_t* out);
@@ -18973,14 +14015,10 @@ FerroStatus ferro_drawer_page_display_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawer_page_set_display_mode(FerroHandle object, int32_t value);
 
-// Initializes a new instance of the pips pager.
-//
 // Calls `ferroui_controls::PipsPager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_new(FerroHandle* out);
 
-// Gets or sets the maximum number of visible pips.
-//
 // Calls `ferroui_controls::PipsPager::max_visible_pips`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_max_visible_pips(FerroHandle object, int32_t* out);
@@ -18989,8 +14027,6 @@ FerroStatus ferro_pips_pager_max_visible_pips(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_max_visible_pips(FerroHandle object, int32_t value);
 
-// Gets or sets the visibility of the next button.
-//
 // Calls `ferroui_controls::PipsPager::is_next_button_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_is_next_button_visible(FerroHandle object, bool* out);
@@ -18999,9 +14035,6 @@ FerroStatus ferro_pips_pager_is_next_button_visible(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_is_next_button_visible(FerroHandle object, bool value);
 
-// When the previous button is shown. `Collapsed` also makes
-// [`is_previous_button_visible`](Self::is_previous_button_visible) false.
-//
 // Calls `ferroui_controls::PipsPager::previous_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_previous_button_visibility(FerroHandle object, int32_t* out);
@@ -19010,9 +14043,6 @@ FerroStatus ferro_pips_pager_previous_button_visibility(FerroHandle object, int3
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_previous_button_visibility(FerroHandle object, int32_t value);
 
-// When the next button is shown. `Collapsed` also makes
-// [`is_next_button_visible`](Self::is_next_button_visible) false.
-//
 // Calls `ferroui_controls::PipsPager::next_button_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_next_button_visibility(FerroHandle object, int32_t* out);
@@ -19021,9 +14051,6 @@ FerroStatus ferro_pips_pager_next_button_visibility(FerroHandle object, int32_t*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_next_button_visibility(FerroHandle object, int32_t value);
 
-// What the navigation buttons do at the first and last page. With `Wrap` and more than one
-// page no page is an edge: `:first-page` and `:last-page`, which hide a button, are not set.
-//
 // Calls `ferroui_controls::PipsPager::wrap_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_wrap_mode(FerroHandle object, int32_t* out);
@@ -19032,8 +14059,6 @@ FerroStatus ferro_pips_pager_wrap_mode(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_wrap_mode(FerroHandle object, int32_t value);
 
-// Gets or sets the number of pages.
-//
 // Calls `ferroui_controls::PipsPager::number_of_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_number_of_pages(FerroHandle object, int32_t* out);
@@ -19042,8 +14067,6 @@ FerroStatus ferro_pips_pager_number_of_pages(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_number_of_pages(FerroHandle object, int32_t value);
 
-// Gets or sets the orientation of the pips.
-//
 // Calls `ferroui_controls::PipsPager::orientation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_orientation(FerroHandle object, int32_t* out);
@@ -19052,8 +14075,6 @@ FerroStatus ferro_pips_pager_orientation(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_orientation(FerroHandle object, int32_t value);
 
-// Gets or sets the visibility of the previous button.
-//
 // Calls `ferroui_controls::PipsPager::is_previous_button_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_is_previous_button_visible(FerroHandle object, bool* out);
@@ -19062,8 +14083,6 @@ FerroStatus ferro_pips_pager_is_previous_button_visible(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_is_previous_button_visible(FerroHandle object, bool value);
 
-// Gets or sets the current selected page index.
-//
 // Calls `ferroui_controls::PipsPager::selected_page_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_selected_page_index(FerroHandle object, int32_t* out);
@@ -19072,32 +14091,22 @@ FerroStatus ferro_pips_pager_selected_page_index(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_set_selected_page_index(FerroHandle object, int32_t value);
 
-// Gets the template settings.
-//
 // Calls `ferroui_controls::PipsPager::template_settings`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_template_settings(FerroHandle object, FerroHandle* out);
 
-// Gets or sets the theme for the previous button.
-//
 // Calls `ferroui_controls::PipsPager::previous_button_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_previous_button_theme(FerroHandle object, FerroHandle* out);
 
-// Gets or sets the theme for the next button.
-//
 // Calls `ferroui_controls::PipsPager::next_button_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pips_pager_next_button_theme(FerroHandle object, FerroHandle* out);
 
-// Gets the previous selected index.
-//
 // Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::old_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_old_index(int32_t* out);
 
-// Gets the new selected index.
-//
 // Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::new_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_new_index(int32_t* out);
@@ -19146,21 +14155,14 @@ FerroStatus ferro_semantic_zoom_is_zoom_out_button_enabled(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_set_is_zoom_out_button_enabled(FerroHandle object, bool value);
 
-// Shows the other view (WinUI's `ToggleActiveView`). Does nothing when
-// [`can_change_views`](Self::can_change_views) is false (WinUI fails the call).
-//
 // Calls `ferroui_controls::SemanticZoom::toggle_active_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_toggle_active_view(FerroHandle object);
 
-// Whether a zoom between the views runs.
-//
 // Calls `ferroui_controls::SemanticZoom::is_view_change_animating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_is_view_change_animating(FerroHandle object, bool* out);
 
-// Whether the zoom-out button is in its `ZoomOutButtonVisible` state.
-//
 // Calls `ferroui_controls::SemanticZoom::is_zoom_out_button_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_semantic_zoom_is_zoom_out_button_visible(FerroHandle object, bool* out);
@@ -19169,9 +14171,6 @@ FerroStatus ferro_semantic_zoom_is_zoom_out_button_visible(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_new(FerroHandle* out);
 
-// Gets or sets a value indicating whether the user can resize columns
-// by dragging the separator between column headers.
-//
 // Calls `ferroui_controls::TableView::can_user_resize_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_can_user_resize_columns(FerroHandle object, bool* out);
@@ -19180,10 +14179,6 @@ FerroStatus ferro_table_view_can_user_resize_columns(FerroHandle object, bool* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_set_can_user_resize_columns(FerroHandle object, bool value);
 
-// Gets or sets whether a click on the header of a column sorts the rows by it (WinUI's
-// `CanUserSortColumns`). The default is `false`, where WinUI's is `true`: an upstream table
-// does not sort. A column decides for itself with [`TableViewColumn::can_sort`].
-//
 // Calls `ferroui_controls::TableView::can_user_sort_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_can_user_sort_columns(FerroHandle object, bool* out);
@@ -19192,28 +14187,14 @@ FerroStatus ferro_table_view_can_user_sort_columns(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_set_can_user_sort_columns(FerroHandle object, bool value);
 
-// Sorts the rows by `column` in `direction`, or puts them in the order of the source with
-// [`None`](TableViewSortDirection::None), and raises `Sorted`. The other columns are no
-// longer sorted. The items source is not changed: the table presents a sorted view of it,
-// or sets the order of a [`TableViewSource`]. The selected items stay selected.
-// 
-// The column must belong to the table.
-//
 // Calls `ferroui_controls::TableView::sort`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_sort(FerroHandle object, FerroHandle column, int32_t direction);
 
-// Puts the rows in the order of the source (no column is sorted); raises no event.
-//
 // Calls `ferroui_controls::TableView::clear_sort`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_clear_sort(FerroHandle object);
 
-// Gets or sets which grid lines the table draws (WinUI's `GridLinesVisibility`). The default
-// is [`All`](TableViewGridLinesVisibility::All): the lines of the theme. The other values
-// set the pseudo-classes `:nohorizontalgridlines` and `:noverticalgridlines`, which the
-// themes that draw grid lines honour.
-//
 // Calls `ferroui_controls::TableView::grid_lines_visibility`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_grid_lines_visibility(FerroHandle object, int32_t* out);
@@ -19222,10 +14203,6 @@ FerroStatus ferro_table_view_grid_lines_visibility(FerroHandle object, int32_t* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_set_grid_lines_visibility(FerroHandle object, int32_t value);
 
-// Gets or sets the sizes of the rows, the cells and the headers (WinUI's `Density`). The
-// default is [`Standard`](TableViewDensity::Standard): the sizes of the theme. The other
-// values set the pseudo-classes `:compact` and `:comfortable`.
-//
 // Calls `ferroui_controls::TableView::density`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_density(FerroHandle object, int32_t* out);
@@ -19234,13 +14211,6 @@ FerroStatus ferro_table_view_density(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_set_density(FerroHandle object, int32_t value);
 
-// Gets or sets whether the cells are not edited (WinUI's `IsReadOnly`). The default is
-// `true`, where WinUI's is `false`: an upstream table does not edit. While it is `false`, a
-// double click on a cell or F2 on the current cell edit a cell of an editable column
-// ([`TableViewColumn::is_read_only`], `CellEditingTemplate`, the text box of a
-// [`TableViewTextColumn`](crate::TableViewTextColumn)); `Enter` commits, `Escape` cancels and
-// moving the focus off the text box commits. Setting it to `true` cancels the open edit.
-//
 // Calls `ferroui_controls::TableView::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_is_read_only(FerroHandle object, bool* out);
@@ -19249,40 +14219,22 @@ FerroStatus ferro_table_view_is_read_only(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_set_is_read_only(FerroHandle object, bool value);
 
-// Gets whether a cell is being edited (WinUI's `IsEditing`).
-//
 // Calls `ferroui_controls::TableView::is_editing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_is_editing(FerroHandle object, bool* out);
 
-// Closes the open edit, writing the value to the item (WinUI's `CommitEdit`). Returns
-// `false` when no cell is edited, a `CellEditEnding` handler cancelled the close, or the
-// value was rejected: the binding could not convert it, or the item reports a validation
-// error (`INotifyDataErrorInfo`) for the edited property. The editor then stays open.
-//
 // Calls `ferroui_controls::TableView::commit_edit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_commit_edit(FerroHandle object, bool* out);
 
-// Closes the open edit, discarding the editor (WinUI's `CancelEdit`). Returns `false` when
-// no cell is edited or a `CellEditEnding` handler cancelled the close.
-//
 // Calls `ferroui_controls::TableView::cancel_edit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_cancel_edit(FerroHandle object, bool* out);
 
-// Expands every group of the items source, also the groups that appear later (WinUI's
-// `ExpandAllGroups`). Nothing happens unless the items source is a grouped
-// [`TableViewSource`].
-//
 // Calls `ferroui_controls::TableView::expand_all_groups`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_expand_all_groups(FerroHandle object);
 
-// Collapses every group of the items source, also the groups that appear later (WinUI's
-// `CollapseAllGroups`). Nothing happens unless the items source is a grouped
-// [`TableViewSource`].
-//
 // Calls `ferroui_controls::TableView::collapse_all_groups`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_collapse_all_groups(FerroHandle object);
@@ -19291,15 +14243,10 @@ FerroStatus ferro_table_view_collapse_all_groups(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_cell_new(FerroHandle* out);
 
-// Gets the column associated with this cell.
-//
 // Calls `ferroui_controls::TableViewCell::column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_cell_column(FerroHandle object, FerroHandle* out);
 
-// Gets whether the cell is being edited (WinUI's in-place editing); the cell then has the
-// pseudo-class `:editing`.
-//
 // Calls `ferroui_controls::TableViewCell::is_editing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_cell_is_editing(FerroHandle object, bool* out);
@@ -19308,8 +14255,6 @@ FerroStatus ferro_table_view_cell_is_editing(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_new(FerroHandle* out);
 
-// Gets or sets whether the column is visible. The default is true.
-//
 // Calls `ferroui_controls::TableViewColumn::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_is_visible(FerroHandle object, bool* out);
@@ -19318,24 +14263,14 @@ FerroStatus ferro_table_view_column_is_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_is_visible(FerroHandle object, bool value);
 
-// Gets or sets the theme to apply to the header. It must target
-// [`TableViewColumnHeader`](crate::TableViewColumnHeader).
-//
 // Calls `ferroui_controls::TableViewColumn::header_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_header_theme(FerroHandle object, FerroHandle* out);
 
-// Gets or sets the theme to apply to the cells. It must target
-// [`TableViewCell`](crate::TableViewCell).
-//
 // Calls `ferroui_controls::TableViewColumn::cell_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_cell_theme(FerroHandle object, FerroHandle* out);
 
-// Gets or sets whether the column can be resized. Set to `None` to use
-// the value of [`TableView::can_user_resize_columns`]. The default is
-// `None`.
-//
 // Calls `ferroui_controls::TableViewColumn::can_user_resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_can_user_resize(FerroHandle object, bool* out, bool* present);
@@ -19344,10 +14279,6 @@ FerroStatus ferro_table_view_column_can_user_resize(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_can_user_resize(FerroHandle object, bool has_value, bool value);
 
-// Gets or sets whether a click on the header sorts the rows by the column (WinUI's
-// `CanSort`). Set to `None` to use the value of [`TableView::can_user_sort_columns`]. The
-// default is `None`.
-//
 // Calls `ferroui_controls::TableViewColumn::can_sort`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_can_sort(FerroHandle object, bool* out, bool* present);
@@ -19356,8 +14287,6 @@ FerroStatus ferro_table_view_column_can_sort(FerroHandle object, bool* out, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_can_sort(FerroHandle object, bool has_value, bool value);
 
-// Gets or sets the directions a click on the header goes through (WinUI's `SortCycle`).
-//
 // Calls `ferroui_controls::TableViewColumn::sort_cycle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_sort_cycle(FerroHandle object, int32_t* out);
@@ -19366,10 +14295,6 @@ FerroStatus ferro_table_view_column_sort_cycle(FerroHandle object, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_sort_cycle(FerroHandle object, int32_t value);
 
-// Gets the direction the rows are sorted by this column in (WinUI's `SortDirection`),
-// [`None`](TableViewSortDirection::None) when they are not sorted by it. The table sets it
-// when it sorts; to sort, use [`TableView::sort`].
-//
 // Calls `ferroui_controls::TableViewColumn::sort_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_sort_direction(FerroHandle object, int32_t* out);
@@ -19378,10 +14303,6 @@ FerroStatus ferro_table_view_column_sort_direction(FerroHandle object, int32_t* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_sort_direction(FerroHandle object, int32_t value);
 
-// Gets or sets the path of the property of the items the column sorts by (WinUI's
-// `SortMemberPath`). `None`, the default, sorts by the value of
-// [`binding`](Self::binding), or by the item itself without a binding.
-//
 // Calls `ferroui_controls::TableViewColumn::sort_member_path`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_sort_member_path(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -19390,15 +14311,10 @@ FerroStatus ferro_table_view_column_sort_member_path(FerroHandle object, char* b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_sort_member_path(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
-// Gets whether a click on the header sorts the rows: [`can_sort`](Self::can_sort), or
-// [`TableView::can_user_sort_columns`] when it is `None`.
-//
 // Calls `ferroui_controls::TableViewColumn::can_user_effectively_sort`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_can_user_effectively_sort(FerroHandle object, bool* out);
 
-// Gets or sets the horizontal alignment of the content within a cell.
-//
 // Calls `ferroui_controls::TableViewColumn::horizontal_content_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_horizontal_content_alignment(FerroHandle object, int32_t* out);
@@ -19407,43 +14323,26 @@ FerroStatus ferro_table_view_column_horizontal_content_alignment(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_horizontal_content_alignment(FerroHandle object, int32_t value);
 
-// Gets the [`TableView`] associated with this column.
-//
 // Calls `ferroui_controls::TableViewColumn::table_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_table_view(FerroHandle object, FerroHandle* out);
 
-// Gets the actual width of the column, in device independent pixels.
-// If the column hasn't yet been measured, returns NaN.
-//
 // Calls `ferroui_controls::TableViewColumn::actual_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_actual_width(FerroHandle object, double* out);
 
-// Gets whether the column can be effectively resized. The value of
-// this property depends on both [`can_user_resize`](Self::can_user_resize)
-// and [`TableView::can_user_resize_columns`].
-//
 // Calls `ferroui_controls::TableViewColumn::can_user_effectively_resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_can_user_effectively_resize(FerroHandle object, bool* out);
 
-// The edge the column stays at while the rows scroll horizontally.
-//
 // Calls `ferroui_controls::TableViewColumn::frozen_edge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_frozen_edge(FerroHandle object, int32_t* out);
 
-// Sets the edge the column stays at while the rows scroll horizontally.
-//
 // Calls `ferroui_controls::TableViewColumn::set_frozen_edge`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_set_frozen_edge(FerroHandle object, int32_t value);
 
-// Gets or sets whether the cells of the column are not edited (WinUI's `IsReadOnly` of a
-// column). The default is `false`; the table edits only while its own
-// [`TableView::is_read_only`] is `false`.
-//
 // Calls `ferroui_controls::TableViewColumn::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_is_read_only(FerroHandle object, bool* out);
@@ -19456,8 +14355,6 @@ FerroStatus ferro_table_view_column_set_is_read_only(FerroHandle object, bool va
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_header_new(FerroHandle* out);
 
-// Gets the column associated with this header.
-//
 // Calls `ferroui_controls::TableViewColumnHeader::column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_column_header_column(FerroHandle object, FerroHandle* out);
@@ -19470,14 +14367,10 @@ FerroStatus ferro_table_view_text_column_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_template_column_new(FerroHandle* out);
 
-// The column of the cell.
-//
 // Calls `ferroui_controls::TableViewBeginningEditEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_column(FerroHandle* out);
 
-// Gets or sets whether the edit is not begun.
-//
 // Calls `ferroui_controls::TableViewBeginningEditEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_cancel(bool* out);
@@ -19486,20 +14379,14 @@ FerroStatus ferro_event_table_view_beginning_edit_event_args_cancel(bool* out);
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_set_cancel(bool value);
 
-// The column of the cell.
-//
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_column(FerroHandle* out);
 
-// How the edit is closed.
-//
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::edit_action`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_edit_action(int32_t* out);
 
-// Gets or sets whether the editor stays open.
-//
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_cancel(bool* out);
@@ -19508,40 +14395,26 @@ FerroStatus ferro_event_table_view_cell_edit_ending_event_args_cancel(bool* out)
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_set_cancel(bool value);
 
-// Gets the number of items of the group, the filtered ones not counted (WinUI's
-// `ItemCount`).
-//
 // Calls `ferroui_controls::TableViewGroupInfo::item_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_item_count(FerroHandle object, int32_t* out);
 
-// Gets the nesting level of the group (WinUI's `Level`): `0`, one level of groups.
-//
 // Calls `ferroui_controls::TableViewGroupInfo::level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_level(FerroHandle object, int32_t* out);
 
-// Gets whether the items of the group are presented (WinUI's `IsExpanded`).
-//
 // Calls `ferroui_controls::TableViewGroupInfo::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_is_expanded(FerroHandle object, bool* out);
 
-// Gets whether the group can be expanded (WinUI's `IsExpandable`): `false` for a group
-// without items.
-//
 // Calls `ferroui_controls::TableViewGroupInfo::is_expandable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_is_expandable(FerroHandle object, bool* out);
 
-// Gets the text of the key (WinUI's `KeyText`).
-//
 // Calls `ferroui_controls::TableViewGroupInfo::key_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_key_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets the text of the number of items (WinUI's `ItemCountText`).
-//
 // Calls `ferroui_controls::TableViewGroupInfo::item_count_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_info_item_count_text(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -19550,9 +14423,6 @@ FerroStatus ferro_table_view_group_info_item_count_text(FerroHandle object, char
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_new(FerroHandle* out);
 
-// Gets or sets whether the items of the group are presented (WinUI's `IsExpanded`). The
-// table sets it from the group.
-//
 // Calls `ferroui_controls::TableViewGroupHeader::is_expanded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_is_expanded(FerroHandle object, bool* out);
@@ -19561,8 +14431,6 @@ FerroStatus ferro_table_view_group_header_is_expanded(FerroHandle object, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_set_is_expanded(FerroHandle object, bool value);
 
-// Gets or sets whether the group can be expanded (WinUI's `IsExpandable`).
-//
 // Calls `ferroui_controls::TableViewGroupHeader::is_expandable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_is_expandable(FerroHandle object, bool* out);
@@ -19571,8 +14439,6 @@ FerroStatus ferro_table_view_group_header_is_expandable(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_set_is_expandable(FerroHandle object, bool value);
 
-// The group the header presents.
-//
 // Calls `ferroui_controls::TableViewGroupHeader::group`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_group_header_group(FerroHandle object, FerroHandle* out);
@@ -19581,27 +14447,18 @@ FerroStatus ferro_table_view_group_header_group(FerroHandle object, FerroHandle*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_table_view_row_new(FerroHandle* out);
 
-// The direction that follows `current` in the cycle.
-//
 // Calls `ferroui_controls::TableViewSortCycle::next`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_table_view_sort_cycle_next(int32_t this, int32_t current, int32_t* out);
 
-// The column the rows were sorted by.
-//
 // Calls `ferroui_controls::TableViewSortedEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_sorted_event_args_column(FerroHandle* out);
 
-// The direction of the sort.
-//
 // Calls `ferroui_controls::TableViewSortedEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_sorted_event_args_direction(int32_t* out);
 
-// Sets whether the trigger is active (WinUI's protected `SetActive`). The group of the
-// trigger selects its state again when the value changes.
-//
 // Calls `ferroui_controls::StateTriggerBase::set_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_state_trigger_base_set_active(FerroHandle object, bool value);
@@ -19610,8 +14467,6 @@ FerroStatus ferro_state_trigger_base_set_active(FerroHandle object, bool value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_state_trigger_new(FerroHandle* out);
 
-// Whether the trigger is active.
-//
 // Calls `ferroui_controls::StateTrigger::is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_state_trigger_is_active(FerroHandle object, bool* out);
@@ -19644,34 +14499,22 @@ FerroStatus ferro_adaptive_trigger_set_min_window_height(FerroHandle object, dou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_new(FerroHandle* out);
 
-// Creates a state with a name.
-//
 // Calls `ferroui_controls::VisualState::with_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_with_name(const char* name, int64_t name_length, FerroHandle* out);
 
-// The name of the state, which `VisualStateManager::go_to_state` is given.
-//
 // Calls `ferroui_controls::VisualState::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the name (WinUI's `x:Name`; the name is read-only in WinUI once the state is
-// loaded).
-//
 // Calls `ferroui_controls::VisualState::set_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_set_name(FerroHandle object, const char* value, int64_t value_length_);
 
-// The storyboard that runs while the state is current (WinUI's content property).
-//
 // Calls `ferroui_controls::VisualState::storyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_storyboard(FerroHandle object, FerroHandle* out);
 
-// Sets the storyboard. A new storyboard of the current state starts the next time the state
-// is entered.
-//
 // Calls `ferroui_controls::VisualState::set_storyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_set_storyboard(FerroHandle object, FerroHandle value);
@@ -19680,26 +14523,18 @@ FerroStatus ferro_visual_state_set_storyboard(FerroHandle object, FerroHandle va
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_new(FerroHandle* out);
 
-// Creates a group with a name.
-//
 // Calls `ferroui_controls::VisualStateGroup::with_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_with_name(const char* name, int64_t name_length, FerroHandle* out);
 
-// The name of the group.
-//
 // Calls `ferroui_controls::VisualStateGroup::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Sets the name (WinUI's `x:Name`).
-//
 // Calls `ferroui_controls::VisualStateGroup::set_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_set_name(FerroHandle object, const char* value, int64_t value_length_);
 
-// The current state of the group: `None` until a state is entered.
-//
 // Calls `ferroui_controls::VisualStateGroup::current_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_current_state(FerroHandle object, FerroHandle* out);
@@ -19708,40 +14543,22 @@ FerroStatus ferro_visual_state_group_current_state(FerroHandle object, FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_new(FerroHandle* out);
 
-// The custom manager set on `element`, if any.
-//
 // Calls `ferroui_controls::VisualStateManager::get_custom_visual_state_manager`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_get_custom_visual_state_manager(FerroHandle element, FerroHandle* out);
 
-// Sets the custom manager of the groups of `element`.
-//
 // Calls `ferroui_controls::VisualStateManager::set_custom_visual_state_manager`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_set_custom_visual_state_manager(FerroHandle element, FerroHandle value);
 
-// Makes the state named `state_name` the current state of its group (WinUI's `GoToState`).
-// 
-// The groups are those of the root of the visual states of `control` (see the type). Returns
-// `false`, and changes nothing, when there is no such root or no group has a state of that
-// name (names are case-sensitive); a custom manager on the root decides instead. Entering
-// the current state again with `use_transitions == false` applies its values again; with
-// transitions it does nothing. Either way it returns `true`.
-//
 // Calls `ferroui_controls::VisualStateManager::go_to_state`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_go_to_state(FerroHandle control, const char* state_name, int64_t state_name_length, bool use_transitions, bool* out);
 
-// Raises `CurrentStateChanging` of `group` (for derived managers; WinUI's protected
-// `RaiseCurrentStateChanging`).
-//
 // Calls `ferroui_controls::VisualStateManager::raise_current_state_changing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_raise_current_state_changing(FerroHandle object, FerroHandle group, FerroHandle old_state, FerroHandle new_state, FerroHandle control);
 
-// Raises `CurrentStateChanged` of `group` (for derived managers; WinUI's protected
-// `RaiseCurrentStateChanged`).
-//
 // Calls `ferroui_controls::VisualStateManager::raise_current_state_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_raise_current_state_changed(FerroHandle object, FerroHandle group, FerroHandle old_state, FerroHandle new_state, FerroHandle control);
@@ -19750,8 +14567,6 @@ FerroStatus ferro_visual_state_manager_raise_current_state_changed(FerroHandle o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_new(FerroHandle* out);
 
-// The name of the state the transition applies from; empty for any state.
-//
 // Calls `ferroui_controls::VisualTransition::from`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_from(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -19760,8 +14575,6 @@ FerroStatus ferro_visual_transition_from(FerroHandle object, char* buffer, int64
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_set_from(FerroHandle object, const char* value, int64_t value_length_);
 
-// The name of the state the transition applies to; empty for any state.
-//
 // Calls `ferroui_controls::VisualTransition::to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_to(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
@@ -19770,8 +14583,6 @@ FerroStatus ferro_visual_transition_to(FerroHandle object, char* buffer, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_set_to(FerroHandle object, const char* value, int64_t value_length_);
 
-// The easing of the generated animations that last the full duration. Default `None`.
-//
 // Calls `ferroui_controls::VisualTransition::generated_easing_function`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_generated_easing_function(FerroHandle object, FerroHandle* out);
@@ -19780,8 +14591,6 @@ FerroStatus ferro_visual_transition_generated_easing_function(FerroHandle object
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_set_generated_easing_function(FerroHandle object, FerroHandle value);
 
-// The storyboard the transition runs. Default `None`.
-//
 // Calls `ferroui_controls::VisualTransition::storyboard`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transition_storyboard(FerroHandle object, FerroHandle* out);

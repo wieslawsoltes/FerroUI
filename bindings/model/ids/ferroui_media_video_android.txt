@@ -1,4 +1,0 @@
-# The stable IDs of the items of `ferroui_media_video_android` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_media_video_android::AndroidVideoProvider
-2	function ferroui_media_video_android::native_diagnostics
-3	function ferroui_media_video_android::live_native_players

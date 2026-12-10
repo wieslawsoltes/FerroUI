@@ -1,1 +1,0 @@
-# The stable IDs of the items of `ferroui` (append-only; written by ferroui-capi-gen).

@@ -354,7 +354,7 @@ impl ApiItem {
     /// The item as one JSON object of a crate file of the model.
     pub fn to_json(&self, id: i64) -> Json {
         let mut value = Json::object()
-            .with("id", id)
+            .with_some("id", (id != 0).then_some(id))
             .with("kind", self.kind)
             .with("name", &self.name)
             .with("path", &self.path)

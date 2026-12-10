@@ -11,9 +11,9 @@ parts that build them.
 ## 1. Two stages
 
 1. **The extractor** (`ferroui-capi-gen extract`, `src/tools/FerroUI.CApi.Generator`) reads the
-   Rust code of every public crate of the workspace (published, with a library) and writes API
-   model format 2: one file per crate with every item of its public API, and the append-only ID
-   tables. It builds nothing.
+   Rust code of every public crate of the workspace (published, with a library) into API model
+   format 2: every item of the public API, with its signature, documentation and file. It builds
+   nothing.
 2. **The generators** read the model: the typed functions of the C ABI, the bindings of every
    language (bindings/README.md) and the reference documentation.
 
@@ -21,15 +21,24 @@ parts that build them.
 (`bindings/model/ferroui-api.json`) from what it hands over and from the C header, as before.
 
 ```sh
-python3 scripts/generate_api_model.py           # runs the extractor, writes every file of the model
-python3 scripts/generate_api_model.py --check   # fails when a file is stale (CI runs it)
+python3 scripts/generate_api_model.py           # runs the extractor, writes the generated ABI and the model
+python3 scripts/generate_api_model.py --check   # fails when the generated ABI changes (CI runs it)
+cargo run --profile fast-release -p ferroui-capi-gen -- extract --full-model target/capi-model  # every item
 cargo run --profile fast-release -p ferroui-capi-gen -- coverage                   # the coverage by crate
 cargo run --profile fast-release -p ferroui-capi-gen -- coverage --crate ferroui_controls --list pending,exportable
 ```
 
-A change of the public API of any crate (a function, a type, its documentation) changes the
-model: run the first command and commit what it writes. The extractor reads the 69,000 items of
-the workspace in about 12 seconds.
+**Only the generated ABI is committed.** The repository holds what the C ABI depends on: the area
+crates with their generated functions and headers (section 7), the append-only ID tables of the
+generated items, and the main file of the model. A pull request trips the check only when the
+generated ABI changes: a generated function, C struct, constant or ID is added, removed or
+changed. A doc comment, the place of an item, or a public item the ABI does not export (yet)
+changes nothing that is committed. The model of every item, with its documentation and file, is
+written on request (`--full-model <dir>`): for the reference documentation (#2106), the bindings
+and the coverage waves. The extractor reads the 69,000 items of the workspace in about 12
+seconds. When the check fails, `python3 scripts/generate_api_model.py` writes what changed (it
+runs the tool with cargo; nothing of the workspace is built), and CI uploads the same files as the
+artifact `generated-c-abi`.
 
 ### 1.1 Why `syn`, and not rustdoc JSON
 
@@ -49,10 +58,12 @@ macros make are not in the model (section 5).
 `bindings/model/ferroui-api.json` keeps every key of format 1 (bindings/README.md, "The model")
 and adds:
 
-- `crates`: each member of the workspace, with the file of its items and their counts, or why
-  it has none (not published, a program, a procedural macro crate);
-- `coverage`: the items of every public crate by what the ABI does with them (section 2.4);
-- `model_fingerprint`: a hash of the ID tables of the items.
+- `areas`: the generated areas (section 7.1), each with its crate, feature, header, C structs and
+  functions;
+- `model_fingerprint`: a hash of the ID tables of the generated items.
+
+The format-1 sections keep their documentation, as they did before format 2: the bindings show
+it.
 
 The classes, properties, events and enumerations of format 1 come from the extractor's facts of
 the object model of `ferroui-base` and `ferroui-controls` (the classes the generic calls reach),
@@ -60,15 +71,15 @@ with the same IDs. The facts are read from tokens, so one declaration the old wa
 missed (an event accessor whose parentheses are on two lines) is in the model now, with the
 next ID.
 
-### 2.2 The file of a crate
+### 2.2 The file of a crate (the full model, on request)
 
-`bindings/model/crates/<crate>.json`: the crate (`crate`, `package`, `id`, `dir`, `features`),
+`ferroui-capi-gen extract --full-model <dir>` writes `<dir>/<crate>.json` (not committed): the crate (`crate`, `package`, `id`, `dir`, `features`),
 the `counts` of its items, its `reexports` of items of other crates, and its `items`, one per
 line:
 
 | Key | What it holds |
 | --- | --- |
-| `id` | The stable ID: the crate ID times 2^20 plus the item ID (section 2.3). |
+| `id` | For a generated item, its stable ID: the crate ID times 2^20 plus the item ID (section 2.3). |
 | `kind` | `function`, `method`, `constructor`, `static_method`, `assoc_const`, `struct`, `enum`, `union`, `trait`, `trait_method`, `const`, `static`, `type_alias`, `class`, `macro`. |
 | `name`, `path` | The name, and the shortest public path (`ferroui_controls::Button::click`); `paths` holds the other public paths. |
 | `module` | The module the item is written in, when it is not the one of its path (a re-export). |
@@ -83,8 +94,9 @@ line:
 
 ### 2.3 Stable IDs
 
-`bindings/model/ids/crates.txt` numbers the crates and `bindings/model/ids/<crate>.txt` the
-items of each crate by their key (`<kind> <path>`); `types.txt`, `properties.txt` and
+`bindings/model/ids/crates.txt` numbers the crates that have generated items and
+`bindings/model/ids/<crate>.txt` the generated items of each by their key (`<kind> <path>`): an
+item gets its ID when it is first generated. `types.txt`, `properties.txt` and
 `events.txt` number the names the generic calls intern. Every table is append-only: an ID is
 never given to another key, a key that goes away keeps its line, and a new key gets the next ID.
 The tables started from the IDs of format 1 (the order of the sorted names), so no ID of format
@@ -137,9 +149,12 @@ are conversions is not generic at the boundary.
 
 ## 4. CI
 
-The conventions job runs the extractor with `--check` (the crate files and ID tables) and the
-script with `--check` (the main file, `api_ids.rs`, the tables of the generic calls), then the
-generators of the bindings and their tests.
+The conventions job builds the extractor alone (`cargo run -p ferroui-capi-gen`: `syn` and `toml`,
+no crate of the workspace) and runs it with `--check` (the area crates, their headers and the ID
+tables) and the script with `--check` (the main file, `api_ids.rs`, the tables of the generic
+calls), then the generators of the bindings and their tests. On a failure it says which command
+writes the files again and uploads them as the artifact `generated-c-abi`. The extractor is in no
+default build: nothing depends on it.
 
 ## 5. Limits
 
@@ -220,6 +235,10 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
 | `Duration` | microseconds, `int64_t`. |
 | `Result<T, E>` | the status: `FERRO_ERROR` with the text of the error in `ferro_last_error()`. |
+
+**Comments.** The header says of each function what it calls, its status and its thread. The
+documentation of the framework item is in the reference documentation (#2106), not in the
+committed header, so an edit of a doc comment does not change the generated ABI.
 
 **Names.** `ferro_<type>_<member>` for a member, `ferro_<area>_<function>` for a free function;
 a name a hand-written function has, or another generated function took, gets the area in front.

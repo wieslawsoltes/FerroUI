@@ -2006,7 +2006,9 @@ impl Generator<'_> {
             c_name,
             params,
             body,
-            doc: item.doc.clone(),
+            // The documentation of the item is in the reference documentation (#2106), not in the
+            // committed header: an edit of a doc comment does not change the generated ABI.
+            doc: String::new(),
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: fails,

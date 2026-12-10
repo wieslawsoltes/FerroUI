@@ -84,16 +84,17 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(MODEL.extend_table(names, {"C", "B", "A", "D"}), ["A", "C", "B", "D"])
         self.assertEqual(MODEL.table_text("types", ["A", "B"]).splitlines()[1:], ["1\tA", "2\tB"])
 
-    def test_format_2_lists_the_crates(self):
+    def test_format_2_commits_only_the_generated_abi(self):
         self.assertEqual(self.document["format"], 2)
-        crates = {entry["name"]: entry for entry in self.document["crates"]}
-        self.assertEqual(crates["ferroui_base"]["file"], "crates/ferroui_base.json")
-        self.assertIn("skipped", crates["ferroui-capi-gen".replace("-", "_")])
-        with open(os.path.join(MODEL.ROOT, "bindings", "model", "crates", "ferroui_controls.json"), encoding="utf-8") as file:
-            controls = json.load(file)
-        items = {item["path"]: item for item in controls["items"]}
-        self.assertEqual(items["ferroui_controls::Button"]["kind"], "class")
-        self.assertEqual(items["ferroui_controls::Button"]["abi"], "covered")
+        # What the generated ABI does not depend on is not in the committed model.
+        self.assertNotIn("crates", self.document)
+        self.assertNotIn("coverage", self.document)
+        self.assertFalse(os.path.isdir(os.path.join(MODEL.ROOT, "bindings", "model", "crates")))
+        tables = sorted(os.listdir(os.path.join(MODEL.ROOT, "bindings", "model", "ids")))
+        self.assertIn("ferroui_controls.txt", tables)
+        self.assertNotIn("ferroui_view.txt", tables, "a crate with no generated item has no ID table")
+        header = MODEL.meta.read(os.path.join(MODEL.ROOT, "src", "FerroUI.CApi.Controls", "include", "ferroui_controls.h"))
+        self.assertNotIn("Defines the `ClickMode` property", header, "doc comments of the framework stay out")
 
     def test_the_areas_list_their_generated_functions(self):
         areas = {area["name"]: area for area in self.document["areas"]}

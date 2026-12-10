@@ -202,14 +202,22 @@ jobs:
       # Rust code of the framework and the C header, and the bindings written from the model
       # (bindings/README.md, docs/osprey.md). The extractor runs once; its summary is handed to the
       # script and to the tests of the generators.
+      # The check fails only when the generated C ABI changes (a function, C struct or ID added,
+      # removed or changed): a doc comment or a public item the ABI does not export changes
+      # nothing it compares. The fix is `python3 scripts/generate_api_model.py`; on a failure the
+      # files it would write are also uploaded as the artifact `generated-c-abi`.
       - name: Generated API model and bindings are up to date
+        id: model
         run: |
           cargo run --locked --quiet --profile fast-release -p ferroui-capi-gen -- \
             extract --check --summary "$RUNNER_TEMP/api-summary.json" || {
-            echo "::error::the API model is stale: python3 scripts/generate_api_model.py (it runs the extractor)"
+            echo "::error::the generated C ABI changes with this code: run python3 scripts/generate_api_model.py and commit what it writes (or take the files from the artifact generated-c-abi)"
             exit 1
           }
-          python3 scripts/generate_api_model.py --check --summary "$RUNNER_TEMP/api-summary.json"
+          python3 scripts/generate_api_model.py --check --summary "$RUNNER_TEMP/api-summary.json" || {
+            echo "::error::the API model is stale: run python3 scripts/generate_api_model.py and commit what it writes (or take the files from the artifact generated-c-abi)"
+            exit 1
+          }
           python3 scripts/generate_osprey_bindings.py --check
           python3 scripts/generate_cpp_bindings.py --check
           python3 scripts/generate_go_bindings.py --check
@@ -218,6 +226,21 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+      - name: The generated C ABI as it should be (on a failure)
+        if: failure() && steps.model.outcome == 'failure'
+        run: |
+          python3 scripts/generate_api_model.py
+          mkdir -p "$RUNNER_TEMP/generated-c-abi"
+          git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi \
+            | cut -c4- | while read -r path; do
+              [ -e "$path" ] && mkdir -p "$RUNNER_TEMP/generated-c-abi/$(dirname "$path")" && cp "$path" "$RUNNER_TEMP/generated-c-abi/$path"
+            done
+      - name: Upload the generated C ABI (on a failure)
+        if: failure() && steps.model.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: generated-c-abi
+          path: ${{ runner.temp }}/generated-c-abi
       - name: Tests of the binding generators
         env:
           FERROUI_API_SUMMARY: ${{ runner.temp }}/api-summary.json

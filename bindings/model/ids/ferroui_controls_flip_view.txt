@@ -1,6 +1,0 @@
-# The stable IDs of the items of `ferroui_controls_flip_view` (append-only; written by ferroui-capi-gen).
-1	class ferroui_controls_flip_view::FlipView
-2	static ferroui_controls_flip_view::ASSEMBLY
-3	function ferroui_controls_flip_view::register_types
-4	constructor ferroui_controls_flip_view::FlipView::construct
-5	constructor ferroui_controls_flip_view::FlipView::new
