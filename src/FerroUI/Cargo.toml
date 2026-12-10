@@ -42,6 +42,11 @@ pretext = ["dep:ferroui-pretext", "dep:ferroui-pretext-layout", "dep:ferroui-pre
 livecharts = ["dep:ferroui-livecharts", "dep:ferroui-controls-livecharts"]
 treedatagrid = ["dep:ferroui-controls-treedatagrid", "dep:ferroui-treedatagrid-core"]
 dialogs = ["dep:ferroui-dialogs"]
+# The components (docs/release-components.md, section 3): the Ribbon, and the FerroBoard on-screen
+# keyboard. The FerroBoard crates are Apache-2.0, not MIT: an application that turns on `board`
+# ships code under that licence (its LICENSE and NOTICE are in the packages of those crates).
+ribbon = ["dep:ferroribbon", "dep:ferroribbon-core"]
+board = ["dep:ferroboard-controls", "dep:ferroboard-core", "dep:ferroboard-core-ferro"]
 # The developer tools (F12 on a window or an application in debug builds).
 diagnostics = ["dep:ferroui-diagnostics"]
 # The visual designer of FerroUI Designer Studio: the designer surface, its document, tools and
@@ -78,6 +83,9 @@ headless = ["dep:ferroui-headless"]
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
+# The alerts of the platform for a text-only ContentDialog on the desktop (#1864,
+# `ferroui-desktop/alerts`). Android and iOS have theirs by default.
+alerts = ["ferroui-desktop?/alerts"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -106,6 +114,11 @@ ferroui-controls-livecharts = { workspace = true, optional = true }
 ferroui-controls-treedatagrid = { workspace = true, optional = true }
 ferroui-treedatagrid-core = { workspace = true, optional = true }
 ferroui-dialogs = { workspace = true, optional = true }
+ferroribbon = { workspace = true, optional = true }
+ferroribbon-core = { workspace = true, optional = true }
+ferroboard-controls = { workspace = true, optional = true }
+ferroboard-core = { workspace = true, optional = true }
+ferroboard-core-ferro = { workspace = true, optional = true }
 ferroui-diagnostics = { workspace = true, optional = true }
 ferroui-designer = { workspace = true, optional = true, features = ["collaboration-client"] }
 ferroui-devtools = { workspace = true, optional = true, features = ["server"] }
