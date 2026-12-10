@@ -18153,6 +18153,26 @@
     ]
   },
   {
+    "name": "PlatformPicker",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::PlatformPicker",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemPicker": {
+        "name": "UseSystemPicker",
+        "type_name": "Option<bool>",
+        "documentation": "PlatformPicker.UseSystemPicker: Option<bool>",
+        "values": [],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "PointAnimation",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::animation::PointAnimation",
