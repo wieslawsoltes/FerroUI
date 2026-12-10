@@ -15,6 +15,8 @@ from ferroui import (  # noqa: E402
     check_library, event_id, init, load_markup, raise_event,
 )
 
+import ferroui as _ferroui  # noqa: E402
+
 checks = 0
 
 
@@ -157,6 +159,35 @@ def test_markup():
     root.release()
 
 
+def test_operations():
+    """An asynchronous operation (docs/c-abi.md, section 20) over the raw calls of the library."""
+    import ctypes as c
+
+    fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
+    completion = c.CFUNCTYPE(i64, i64, i64, s32)
+    new = fn("ferro_operation_new", i64)
+    status = fn("ferro_operation_status", s32, i64)
+    on_complete = fn("ferro_operation_on_complete", s32, i64, completion, i64)
+    add_str = fn("ferro_operation_add_str", s32, i64, c.c_char_p, i64)
+    complete = fn("ferro_operation_complete", s32, i64, s32, c.c_char_p, i64)
+    cstr = fn("ferro_operation_cstr", c.c_char_p, i64, i64)
+    release = fn("ferro_operation_release", s32, i64)
+    run_jobs = fn("ferro_run_jobs", s32)
+    seen = []
+    callback = completion(lambda token, operation, code: seen.append((token, code)) or 0)
+    operation = new()
+    check(operation > 0, "an operation")
+    check(status(operation) == 1, "pending")
+    check(on_complete(operation, callback, 5) == 0, "a completion callback")
+    check(add_str(operation, b"picked.wav", -1) == 0, "a text result")
+    check(complete(operation, 0, None, 0) == 0, "completed")
+    check(seen == [], "not inside the call")
+    check(run_jobs() == 0, "the dispatcher runs")
+    check(seen == [(5, 0)], "called once with FERRO_OK")
+    check(cstr(operation, 0) == b"picked.wav", "the result")
+    check(release(operation) == 0, "released")
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -166,6 +197,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_operations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")
