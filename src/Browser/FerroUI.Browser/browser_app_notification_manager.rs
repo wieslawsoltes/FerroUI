@@ -29,17 +29,19 @@
 //! the only time browsers show the prompt: call it from a click or key handler. `show` fails with
 //! `Disabled` until the user allowed notifications.
 //!
-//! While the service is registered, a click on a notification focuses the page and raises
-//! `AppNotificationManager::raise_notification_invoked` with the arguments of the notification or
-//! of its button, on the UI thread (the main thread of the page). A button with an invoke URI
-//! opens the URI and activates nothing. The FerroUI service worker (`ferroui-sw.ts`) sends the
+//! From the first `show` or `register` of the service, a click on a notification focuses the page
+//! and raises `AppNotificationManager::raise_notification_invoked` with the arguments of the
+//! notification or of its button, on the UI thread (the main thread of the page). Unlike the
+//! wording of the contract, the browser reports clicks from the first show without `register`,
+//! and `unregister` does not stop them, as #1276 did. A button with an invoke URI opens the URI
+//! and activates nothing. The FerroUI service worker (`ferroui-sw.ts`) sends the
 //! clicks of its notifications to an open page of the application; with no page open it opens
 //! one with the arguments in the fragment of its address (`#ferroui-notification=`, never sent to
 //! a server), which `take_launch_activation` reads once and removes from the address.
 //!
 //! The removals close the notifications of the page and those of the service worker's
 //! registration, so that a removal by tag or group also reaches the notifications of an earlier
-//! page. `unregister_all` stops reporting clicks and removes every notification.
+//! page. `unregister_all` removes every notification.
 
 use crate::interop::{completion_helper, notification_helper};
 use ferroui_base::platform::notifications::{
@@ -47,7 +49,7 @@ use ferroui_base::platform::notifications::{
     AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
 };
 use ferroui_base::utilities::DateTime;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -178,9 +180,9 @@ pub(crate) trait INotificationPage {
     fn show(&self, notification: &ShownNotification) -> Result<(), String>;
     /// Closes the shown notifications that match `removal`.
     fn remove(&self, removal: &Removal);
-    /// Reports the clicks of notifications to `on_activated`, with the arguments string of what
-    /// was clicked; `None` stops reporting them.
-    fn listen(&self, on_activated: Option<ActivatedHandler>);
+    /// Reports the clicks of notifications to `on_activated` from now on, with the arguments
+    /// string of what was clicked.
+    fn listen(&self, on_activated: ActivatedHandler);
     /// The arguments of the notification whose click opened the page, once.
     fn take_launch_argument(&self) -> Option<String>;
 }
@@ -191,7 +193,7 @@ type ActivatedFunction = Closure<dyn Fn(String)>;
 /// The page, through `NotificationHelper` of the script module.
 #[derive(Default)]
 struct Page {
-    /// The function the page reports clicks to, while the service is registered.
+    /// The function the page reports clicks to, once the service gave it.
     on_activated: RefCell<Option<ActivatedFunction>>,
 }
 
@@ -251,19 +253,11 @@ impl INotificationPage for Page {
         }
     }
 
-    fn listen(&self, on_activated: Option<ActivatedHandler>) {
-        match on_activated {
-            Some(on_activated) => {
-                let closure = ActivatedFunction::new(move |argument: String| on_activated(argument));
-                notification_helper::listen(Some(closure.as_ref().unchecked_ref()));
-                // The page calls the new function only: the one before can go.
-                self.on_activated.replace(Some(closure));
-            }
-            None => {
-                notification_helper::listen(None);
-                self.on_activated.take();
-            }
-        }
+    fn listen(&self, on_activated: ActivatedHandler) {
+        let closure = ActivatedFunction::new(move |argument: String| on_activated(argument));
+        notification_helper::listen(Some(closure.as_ref().unchecked_ref()));
+        // The page calls the new function only: the one before can go.
+        self.on_activated.replace(Some(closure));
     }
 
     fn take_launch_argument(&self) -> Option<String> {
@@ -286,6 +280,8 @@ impl Drop for Page {
 /// `use_platform_app_notifications()` of the browser platform.
 pub struct BrowserAppNotificationManager {
     page: Box<dyn INotificationPage>,
+    /// Whether the page reports the clicks: from the first `show` or `register`.
+    reports_clicks: Cell<bool>,
 }
 
 impl Default for BrowserAppNotificationManager {
@@ -302,7 +298,7 @@ impl BrowserAppNotificationManager {
 
     /// The service over `page`.
     pub(crate) fn with_page(page: Box<dyn INotificationPage>) -> Self {
-        Self { page }
+        Self { page, reports_clicks: Cell::new(false) }
     }
 
     /// Registers the Notifications API as the notification service of the application.
@@ -313,6 +309,13 @@ impl BrowserAppNotificationManager {
     fn remove(&self, removal: Removal) {
         if self.page.has_notification_api() {
             self.page.remove(&removal);
+        }
+    }
+
+    /// Has the page report the clicks of notifications from now on, once.
+    fn report_clicks(&self) {
+        if !self.reports_clicks.replace(true) {
+            self.page.listen(Rc::new(activated));
         }
     }
 }
@@ -338,17 +341,10 @@ impl IAppNotificationManagerImpl for BrowserAppNotificationManager {
             // The browser asks the user; the answer is the permission `show` reads.
             drop(self.page.request_permission());
         }
-        self.page.listen(Some(Rc::new(activated)));
-    }
-
-    fn unregister(&self) {
-        if self.page.has_notification_api() {
-            self.page.listen(None);
-        }
+        self.report_clicks();
     }
 
     fn unregister_all(&self) {
-        self.unregister();
         self.remove(Removal::All);
     }
 
@@ -386,6 +382,7 @@ impl IAppNotificationManagerImpl for BrowserAppNotificationManager {
         if self.page.permission() != NotificationPermission::Granted {
             return Err(AppNotificationError::Disabled);
         }
+        self.report_clicks();
         self.page.show(&ShownNotification::of(notification)).map_err(AppNotificationError::Failed)
     }
 

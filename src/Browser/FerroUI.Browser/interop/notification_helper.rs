@@ -2,8 +2,8 @@
 //! Notifications API, for `BrowserAppNotificationManager`. Not in the original (see
 //! `browser_app_notification_manager.rs`).
 //!
-//! The clicks come back through the function given to [`listen`], a closure of the service, so
-//! that an application that does not register the service links none of it.
+//! The clicks come back through the function given to [`listen`], a closure the service gives on
+//! its first `show` or `register`, so that an application that does neither links none of it.
 
 use super::JsObject;
 use wasm_bindgen::prelude::*;
@@ -37,8 +37,8 @@ extern "C" {
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = remove)]
     pub fn remove(kind: i32, id: u32, tag: &str, group: &str);
 
-    /// Reports the clicks of notifications to `handler`, with the arguments string of what was
-    /// clicked; `None` stops reporting them.
+    /// Reports the clicks of notifications to `handler` from now on, with the arguments string of
+    /// what was clicked; `None` stops reporting them (when the service goes).
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = listen)]
     pub fn listen(handler: Option<&js_sys::Function>);
 

@@ -600,8 +600,8 @@ service of #1276, registered only by `use_platform_app_notifications()` of `Brow
 stack extends it. The page side is `NotificationHelper` of the script module
 (`webapp/modules/ferroui/notifications.ts`, with the data of `notificationData.ts`), reached through
 `interop::notification_helper`, and the click handler of the FerroUI service worker
-(`ferroui-sw.ts`). The clicks come back to a closure the service gives the page in `register`, so
-an application that does not register the service links none of it.
+(`ferroui-sw.ts`). The clicks come back to a closure the service gives the page on its first
+`show` or `register`, so an application that does neither links and runs none of it.
 
 - **Show.** Where a service worker controls the page, the service worker's registration shows the
   notification (`ServiceWorkerRegistration.showNotification`), with the buttons as its actions, as
@@ -630,9 +630,11 @@ an application that does not register the service links none of it.
   prompt: call it from a click or key handler. `show` fails with `NotSupported` without the API and
   with `Disabled` until the user allowed notifications, as in #1276, and with `Failed` when the page
   refuses the notification.
-- **Clicks.** While the service is registered, a click focuses the page and raises
-  `AppNotificationManager::raise_notification_invoked` with the arguments of the notification or
-  of its button, on the UI thread (the main thread of the page); `unregister` stops it. A button
+- **Clicks.** From the first `show` or `register` of the service, a click focuses the page and
+  raises `AppNotificationManager::raise_notification_invoked` with the arguments of the
+  notification or of its button, on the UI thread (the main thread of the page). Unlike the
+  wording of the contract, the browser reports clicks from the first show without `register`, and
+  `unregister` does not stop them, as #1276 did. A button
   with an invoke URI opens the URI (`clients.openWindow`) and activates nothing. The FerroUI
   service worker sends the clicks of its notifications to an open page of the application (a
   message the page reports); with no page open it opens one at its scope with the arguments in the
@@ -644,15 +646,15 @@ an application that does not register the service links none of it.
 - **Removal.** By id (the notifications of this page), tag, tag and group, group or all, from the
   notifications of the page and from those of the service worker's registration, so a removal by
   tag or group also reaches the notifications of an earlier page. The removals return nothing.
-  `unregister_all` stops reporting clicks and removes every notification: a page cannot take its
-  permission back.
+  `unregister_all` removes every notification: a page cannot take its permission back.
 - **Not shown.** Text boxes and combo boxes (the Notifications API has no inputs), the progress
   bar, sound events, the priority, the expiration, the expiry on reboot, the alternate texts of the
   images, and the styles and tool tips of the buttons.
 
 Tests: `browser_app_notification_manager_tests.rs` (the content, the images, the setting, the
-errors of `show`, the request of `register`, the removals, the clicks while registered, the launch
-activation and `unregister_all`, through a double of the page), on every system;
+errors of `show`, the request of `register`, the removals, the clicks from the first show or
+`register`, the launch activation and `unregister_all`, through a double of the page), on every
+system;
 `webapp/tests/notifications.test.mjs` (the tags, the removals, the clicks and the fragment), with
 node.
 

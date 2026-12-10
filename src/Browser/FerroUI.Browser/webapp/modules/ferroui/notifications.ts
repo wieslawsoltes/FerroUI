@@ -24,7 +24,7 @@ type ShowOptions = NotificationOptions & {
 // The page: the ids of its notifications are its own.
 const session = Date.now().toString(36) + "." + Math.floor(Math.random() * 0x100000000).toString(36);
 const shown = new Map<string, { notification: Notification; data: FerroNotificationData }>();
-// The function of the service the clicks go to while it is registered.
+// The function of the service the clicks go to, from its first show or register.
 let onActivated: ((argument: string) => void) | null = null;
 let messagesInstalled = false;
 

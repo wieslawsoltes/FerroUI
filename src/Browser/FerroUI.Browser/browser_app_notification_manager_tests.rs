@@ -108,6 +108,7 @@ struct Page {
     shown: RefCell<Vec<ShownNotification>>,
     removed: RefCell<Vec<Removal>>,
     on_activated: RefCell<Option<ActivatedHandler>>,
+    listens: Cell<u32>,
     launch: RefCell<Option<String>>,
 }
 
@@ -157,8 +158,9 @@ impl INotificationPage for SharedPage {
         self.0.removed.borrow_mut().push(removal.clone());
     }
 
-    fn listen(&self, on_activated: Option<ActivatedHandler>) {
-        *self.0.on_activated.borrow_mut() = on_activated;
+    fn listen(&self, on_activated: ActivatedHandler) {
+        self.0.listens.set(self.0.listens.get() + 1);
+        *self.0.on_activated.borrow_mut() = Some(on_activated);
     }
 
     fn take_launch_argument(&self) -> Option<String> {
@@ -285,23 +287,49 @@ fn removals_reach_the_page_by_their_kind() {
 }
 
 #[test]
-fn clicks_raise_notification_invoked_while_the_service_is_registered() {
+fn clicks_raise_notification_invoked_from_the_first_show_without_register_as_in_1276() {
     let (page, _scope) = registered();
     page.permission.set(Some(NotificationPermission::Granted));
     let (clicks, _subscription) = received();
     let manager = AppNotificationManager;
 
-    page.click("before=register");
+    // Nothing is set up before the first show or register.
+    page.click("before=show");
     assert!(clicks.borrow().is_empty());
+    assert_eq!(page.listens.get(), 0);
+
+    manager.show(&mut simple()).unwrap();
+    page.click("action=open");
+    assert_eq!(*clicks.borrow(), ["action=open"]);
+
+    // `unregister` does not stop them, and the page is given the function once.
+    manager.unregister();
+    page.click("late=1");
+    manager.register();
+    manager.show(&mut simple()).unwrap();
+    assert_eq!(*clicks.borrow(), ["action=open", "late=1"]);
+    assert_eq!(page.listens.get(), 1);
+    assert_eq!(manager.launch_activated_event_args(), None);
+}
+
+#[test]
+fn register_reports_the_clicks_before_the_first_show() {
+    let (page, _scope) = registered();
+    page.permission.set(Some(NotificationPermission::Granted));
+    let (clicks, _subscription) = received();
+    let manager = AppNotificationManager;
 
     manager.register();
     page.click("action=open");
     assert_eq!(*clicks.borrow(), ["action=open"]);
-    assert_eq!(manager.launch_activated_event_args(), None);
+    assert_eq!(page.listens.get(), 1);
+}
 
-    manager.unregister();
-    page.click("late=1");
-    assert_eq!(clicks.borrow().len(), 1);
+#[test]
+fn a_notification_the_user_does_not_allow_sets_up_nothing() {
+    let (service, page) = service();
+    assert_eq!(service.show(&simple()), Err(AppNotificationError::Disabled));
+    assert_eq!(page.listens.get(), 0);
 }
 
 #[test]
@@ -324,15 +352,12 @@ fn the_click_that_opened_the_page_is_given_once_by_register() {
 }
 
 #[test]
-fn unregister_all_stops_the_clicks_and_removes_every_notification() {
+fn unregister_all_removes_every_notification() {
     let (page, _scope) = registered();
     page.permission.set(Some(NotificationPermission::Granted));
-    let (clicks, _subscription) = received();
     let manager = AppNotificationManager;
     manager.register();
 
     manager.unregister_all();
-    page.click("action=open");
-    assert!(clicks.borrow().is_empty());
     assert_eq!(*page.removed.borrow(), [Removal::All]);
 }
