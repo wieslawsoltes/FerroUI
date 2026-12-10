@@ -125,12 +125,13 @@ fn focused(window: &Window) -> Option<Ref<InputElement>> {
 }
 
 /// Raises a key press of `device` on `target`, as the input of a window does.
-fn press(target: &InputElement, key: Key, device: KeyDeviceType) {
+fn press(target: &(impl IntoRef<InputElement> + Clone), key: Key, device: KeyDeviceType) {
+    let target = el(target);
     let mut args = KeyEventArgs::new();
     args.set_routed_event(Some(InputElement::key_down_event()));
     args.key = key;
     args.key_device_type = device;
-    args.set_source(target);
+    args.set_source(&target);
     target.raise_event(&args);
 }
 
