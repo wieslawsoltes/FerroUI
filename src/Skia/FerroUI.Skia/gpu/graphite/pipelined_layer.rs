@@ -399,6 +399,7 @@ fn wrap_texture(
 /// The `bands` bands of a layer of the given size as equal strips, which is what a layer begins with
 /// ([`BandBalance`]): the index of each band and the rows it draws, from the top. The bands are disjoint and
 /// cover the layer.
+#[cfg(test)]
 pub(crate) fn band_clips(size: (i32, i32), bands: usize) -> Vec<(usize, IRect)> {
     let (width, height) = size;
     BandBalance::new(height, bands).clips(width)
@@ -611,14 +612,15 @@ impl BandBalance {
     }
 
     /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top.
+    #[cfg(test)]
     fn clips(&self, width: i32) -> Vec<(usize, IRect)> {
         let mut clips = Vec::with_capacity(self.bands());
         self.clips_into(width, &mut clips);
         clips
     }
 
-    /// [`clips`](Self::clips) into `clips`, which is emptied first: a frame reuses the vector of
-    /// the frame before.
+    /// The index of each band and the rows it draws in a layer `width` pixels wide, from the top,
+    /// into `clips`, which is emptied first: a frame reuses the vector of the frame before.
     fn clips_into(&self, width: i32, clips: &mut Vec<(usize, IRect)>) {
         clips.clear();
         let mut top = 0;
