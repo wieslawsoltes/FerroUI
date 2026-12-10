@@ -78,7 +78,7 @@
     "name": "ferro_api_features",
     "returns": "u64",
     "params": [],
-    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread."
+    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any thread."
    },
    {
     "name": "ferro_app_init_hosted",

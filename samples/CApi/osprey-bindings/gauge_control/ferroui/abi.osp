@@ -232,7 +232,8 @@ extern fn ferro_quit() -> int32
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
 // The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table
-// of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
+// of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails.
+// Any thread.
 extern fn ferro_api_features() -> int
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as

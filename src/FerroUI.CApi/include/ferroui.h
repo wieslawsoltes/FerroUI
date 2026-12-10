@@ -925,7 +925,8 @@ FerroStatus ferro_get_api(int32_t abi_version,
                           const FerroApi **table);
 
 // The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of
-// [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
+// [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any
+// thread.
 uint64_t ferro_api_features(void);
 
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
