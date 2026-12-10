@@ -326,14 +326,24 @@ if [ -n "$THREADS" ]; then
     # A piece of the list of flags below, as it is written there.
     NO_CHECK_FEATURES='"-Clink-arg=-Wl,--no-check-features", '
   else
-    SKIA_THREADS="${FERROUI_BROWSER_SKIA_THREADS:-${EMSDK:+$(dirname "$EMSDK")/skia-threads}}"
-    [ -n "$SKIA_THREADS" ] || { echo "EMSDK is not set: activate the Emscripten SDK first, or set FERROUI_BROWSER_SKIA_THREADS" >&2; exit 1; }
-    SKIA_THREADS="$SKIA_THREADS/$("$ROOT/scripts/browser/skia-threads-shim.sh" --id)"
-    if [ ! -f "$SKIA_THREADS/complete" ] || ! compgen -G "$SKIA_THREADS/skia-binaries-*.tar.gz" >/dev/null; then
-      echo "no Skia binaries with a bindings shim compiled for threads at $SKIA_THREADS: run scripts/browser/setup.sh --threads" >&2
-      exit 1
+    TREE_FLAGS=()
+    [ -n "$FEATURES" ] && TREE_FLAGS+=(--features "$FEATURES")
+    [ -n "$NO_DEFAULT_FEATURES" ] && TREE_FLAGS+=(--no-default-features)
+    NEEDS_SKIA=1
+    if ! (cd "$WORKSPACE" && cargo tree -p "${CARGO_SELECTION[1]}" ${TREE_FLAGS[@]+"${TREE_FLAGS[@]}"} \
+      --target wasm32-unknown-emscripten --prefix none -e normal 2>/dev/null | grep -q '^skia-bindings '); then
+      NEEDS_SKIA=0
     fi
-    export SKIA_BINARIES_URL="file://$SKIA_THREADS/skia-binaries-{key}.tar.gz"
+    if [ "$NEEDS_SKIA" = "1" ]; then
+      SKIA_THREADS="${FERROUI_BROWSER_SKIA_THREADS:-${EMSDK:+$(dirname "$EMSDK")/skia-threads}}"
+      [ -n "$SKIA_THREADS" ] || { echo "EMSDK is not set: activate the Emscripten SDK first, or set FERROUI_BROWSER_SKIA_THREADS" >&2; exit 1; }
+      SKIA_THREADS="$SKIA_THREADS/$("$ROOT/scripts/browser/skia-threads-shim.sh" --id)"
+      if [ ! -f "$SKIA_THREADS/complete" ] || ! compgen -G "$SKIA_THREADS/skia-binaries-*.tar.gz" >/dev/null; then
+        echo "no Skia binaries with a bindings shim compiled for threads at $SKIA_THREADS: run scripts/browser/setup.sh --threads" >&2
+        exit 1
+      fi
+      export SKIA_BINARIES_URL="file://$SKIA_THREADS/skia-binaries-{key}.tar.gz"
+    fi
   fi
 fi
 
