@@ -1868,12 +1868,21 @@ impl Generator<'_> {
                 return Err(format!("the receiver {} of a {kind:?}", receiver.name()))
             }
         }
+        // A sequence changed in place is an in-out parameter: after the other inputs, before the
+        // out-parameters (the convention of the header, #2109).
+        let mut in_place = Vec::new();
         for param in &signature.params {
             let plan = self.param(&param.name, &param.ty, &param.shape, area.name, &mut used)?;
-            params.extend(plan.params);
+            let late = matches!(&param.shape, Shape::Ref { inner, mutable: true } if matches!(**inner, Shape::Slice(_)));
+            if late {
+                in_place.extend(plan.params);
+            } else {
+                params.extend(plan.params);
+            }
             prelude.extend(plan.prelude);
             arguments.push(plan.argument);
         }
+        params.extend(in_place);
         // The result: unwrapped from a `Result`, then written to out-parameters.
         let (result_ty, result_shape, error) = match &signature.output.shape {
             Shape::Result(ok, error) => {
@@ -1991,7 +2000,7 @@ impl Generator<'_> {
             fails_without_arguments: fails,
             view,
             thread: if event_form {
-                "In a handler of the event, on the UI thread."
+                "UI thread only. In a handler of the event."
             } else if item.thread == "ui" {
                 "UI thread only."
             } else {

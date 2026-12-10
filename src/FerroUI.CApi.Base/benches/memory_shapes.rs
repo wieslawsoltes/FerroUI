@@ -92,16 +92,16 @@ fn main() {
         black_box(unsafe {
             ferro_color_matrix_apply_to_rgba8(
                 &c_matrix,
+                mode,
                 pixels.as_mut_ptr(),
                 pixels.len() as i64,
-                mode,
             )
         });
     });
     let copying = measure(50, |_| {
         let mut copy = black_box(pixels.to_vec());
         black_box(unsafe {
-            ferro_color_matrix_apply_to_rgba8(&c_matrix, copy.as_mut_ptr(), copy.len() as i64, mode)
+            ferro_color_matrix_apply_to_rgba8(&c_matrix, mode, copy.as_mut_ptr(), copy.len() as i64)
         });
         copy_back.copy_from_slice(&copy);
     });

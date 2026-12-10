@@ -4176,7 +4176,7 @@ FerroStatus ferro_text_input_options_get_show_suggestions(FerroHandle ferro_obje
 // when it was requested with the keyboard.
 //
 // Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_try_get_position(FerroHandle relative_to, FerroBasePoint* out, bool* present);
 
 // Supplies an explicit anchor for this menu request in `relative_to`'s
@@ -4186,7 +4186,7 @@ FerroStatus ferro_event_context_requested_event_args_try_get_position(FerroHandl
 // keyboard. The owner is weak, and shared event handles see the same anchor.
 //
 // Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_set_placement_rect(FerroHandle relative_to, FerroBaseRect rect);
 
 // Gets this request's explicit anchor in the recipient's coordinates.
@@ -4194,13 +4194,13 @@ FerroStatus ferro_event_context_requested_event_args_set_placement_rect(FerroHan
 // recipient and owner do not share a visual coordinate system.
 //
 // Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_try_get_placement_rect(FerroHandle relative_to, FerroBaseRect* out, bool* present);
 
 // Restores the ordinary pointer or keyboard placement for this request.
 //
 // Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_clear_placement_rect(void);
 
 // Whether the context was requested by holding a pointer down.
@@ -4208,11 +4208,11 @@ FerroStatus ferro_event_context_requested_event_args_clear_placement_rect(void);
 // Internal in the reference, where the controls assembly sees it.
 //
 // Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_is_holding(bool* out);
 
 // Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_requested_event_args_pointer_type(int32_t* out, bool* present);
 
 // The name of the cursor type.
@@ -4250,20 +4250,20 @@ FerroStatus ferro_drag_drop_set_allow_drop(FerroHandle interactive, bool value);
 // The element that focus will move to.
 //
 // Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_focus_changing_event_args_new_focused_element(FerroHandle* out);
 
 // Whether the focus change is canceled.
 //
 // Calls `ferroui_base::input::FocusChangingEventArgs::canceled`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_focus_changing_event_args_canceled(bool* out);
 
 // Attempts to cancel the current focus change. Returns true if the
 // focus change was cancelled; otherwise, false.
 //
 // Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_focus_changing_event_args_try_cancel(bool* out);
 
 // Whether an element is a focus scope.
@@ -4296,19 +4296,19 @@ FerroStatus ferro_focus_manager_find_last_focusable_element_in(FerroHandle searc
 // The state of the holding gesture.
 //
 // Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_holding_routed_event_args_holding_state(int32_t* out);
 
 // The location of the touch, mouse, or pen/stylus contact.
 //
 // Calls `ferroui_base::input::HoldingRoutedEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_holding_routed_event_args_position(FerroBasePoint* out);
 
 // The pointer type of the input source.
 //
 // Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_holding_routed_event_args_pointer_type(int32_t* out);
 
 // Calls `ferroui_base::input::InputElement::new`. Returns FERRO_OK, or a negative status with the message in
@@ -4705,13 +4705,13 @@ FerroStatus ferro_physical_key_to_qwerty_key_symbol(int32_t this, bool use_shift
 // The scale of the pinch relative to its start.
 //
 // Calls `ferroui_base::input::PinchEventArgs::scale`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pinch_event_args_scale(double* out);
 
 // The origin of the scale.
 //
 // Calls `ferroui_base::input::PinchEventArgs::scale_origin`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pinch_event_args_scale_origin(FerroBasePoint* out);
 
 // The angle of the pinch gesture, in degrees.
@@ -4721,7 +4721,7 @@ FerroStatus ferro_event_pinch_event_args_scale_origin(FerroBasePoint* out);
 // those two points. Remember zero degrees is a line pointing up.
 //
 // Calls `ferroui_base::input::PinchEventArgs::angle`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pinch_event_args_angle(double* out);
 
 // The difference from the previous and current pinch angle.
@@ -4730,7 +4730,7 @@ FerroStatus ferro_event_pinch_event_args_angle(double* out);
 // negative counterclockwise.
 //
 // Calls `ferroui_base::input::PinchEventArgs::angle_delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pinch_event_args_angle_delta(double* out);
 
 // Returns a pointer identifier that is not in use.
@@ -4742,14 +4742,14 @@ FerroStatus ferro_pointer_get_next_free_id(int32_t* out);
 // The amount of the gesture.
 //
 // Calls `ferroui_base::input::PointerDeltaEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_delta_event_args_delta(FerroBaseVector* out);
 
 // The time when the pointer event occurred, as reported by the
 // platform.
 //
 // Calls `ferroui_base::input::PointerEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_event_args_timestamp(uint64_t* out);
 
 // Gets the pointer position relative to a control, or relative to the
@@ -4757,7 +4757,7 @@ FerroStatus ferro_event_pointer_event_args_timestamp(uint64_t* out);
 // `None`.
 //
 // Calls `ferroui_base::input::PointerEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
 
 // Gets a continuous pointer position without crossing integer `PixelPoint`.
@@ -4766,40 +4766,40 @@ FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to,
 // no platform conversion. Existing pixel-based APIs retain their behavior.
 //
 // Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_event_args_try_get_position_precise(FerroHandle relative_to, FerroBasePoint* out, bool* present);
 
 // Prevents this event from being handled by other gesture recognizers
 // in the route.
 //
 // Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_event_args_prevent_gesture_recognition(void);
 
 // The state of the pointer device at the time of the event.
 //
 // Calls `ferroui_base::input::PointerEventArgs::properties`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_event_args_properties(FerroBasePointerPointProperties* out);
 
 // The number of clicks: 1 for a single click, 2 for a double click and
 // so on.
 //
 // Calls `ferroui_base::input::PointerPressedEventArgs::click_count`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_pressed_event_args_click_count(int32_t* out);
 
 // The mouse button that triggered the corresponding pointer pressed
 // event.
 //
 // Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_released_event_args_initial_press_mouse_button(int32_t* out);
 
 // What requested the capture change.
 //
 // Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_capture_changing_event_args_capture_source(int32_t* out);
 
 // The mouse button whose state the update changed.
@@ -4811,37 +4811,37 @@ FerroStatus ferro_pointer_update_kind_get_mouse_button(int32_t this, int32_t* ou
 // The amount the wheel was scrolled by.
 //
 // Calls `ferroui_base::input::PointerWheelEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pointer_wheel_event_args_delta(FerroBaseVector* out);
 
 // The identifier of the gesture.
 //
 // Calls `ferroui_base::input::PullGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pull_gesture_event_args_id(int32_t* out);
 
 // The distance pulled so far.
 //
 // Calls `ferroui_base::input::PullGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pull_gesture_event_args_delta(FerroBaseVector* out);
 
 // The direction of the pull.
 //
 // Calls `ferroui_base::input::PullGestureEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pull_gesture_event_args_pull_direction(int32_t* out);
 
 // The identifier of the gesture.
 //
 // Calls `ferroui_base::input::PullGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pull_gesture_ended_event_args_id(int32_t* out);
 
 // The direction of the pull.
 //
 // Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pull_gesture_ended_event_args_pull_direction(int32_t* out);
 
 // Returns a new gesture identifier.
@@ -4853,109 +4853,109 @@ FerroStatus ferro_scroll_gesture_event_args_get_next_free_id(int32_t* out);
 // The identifier of the gesture.
 //
 // Calls `ferroui_base::input::ScrollGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_event_args_id(int32_t* out);
 
 // The distance scrolled since the previous event.
 //
 // Calls `ferroui_base::input::ScrollGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_event_args_delta(FerroBaseVector* out);
 
 // When set, the scroll gesture recognizer should stop its current
 // active scroll gesture.
 //
 // Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_event_args_should_end_scroll_gesture(bool* out);
 
 // Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_event_args_set_should_end_scroll_gesture(bool value);
 
 // The identifier of the gesture.
 //
 // Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_ended_event_args_id(int32_t* out);
 
 // The identifier of the gesture.
 //
 // Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_id(int32_t* out);
 
 // The velocity the inertia starts with.
 //
 // Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_inertia(FerroBaseVector* out);
 
 // The unique identifier for this gesture sequence.
 //
 // Calls `ferroui_base::input::SwipeGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_event_args_id(int32_t* out);
 
 // The pixel delta since the last event.
 //
 // Calls `ferroui_base::input::SwipeGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_event_args_delta(FerroBaseVector* out);
 
 // The current swipe velocity in pixels per second.
 //
 // Calls `ferroui_base::input::SwipeGestureEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_event_args_velocity(FerroBaseVector* out);
 
 // The direction of the dominant swipe axis.
 //
 // Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_event_args_swipe_direction(int32_t* out);
 
 // The unique identifier for this gesture sequence.
 //
 // Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_ended_event_args_id(int32_t* out);
 
 // The swipe velocity at release in pixels per second.
 //
 // Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_swipe_gesture_ended_event_args_velocity(FerroBaseVector* out);
 
 // The platform time stamp of the pointer event that completed the
 // gesture.
 //
 // Calls `ferroui_base::input::TappedEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_tapped_event_args_timestamp(uint64_t* out);
 
 // Gets the pointer position relative to a control.
 //
 // Calls `ferroui_base::input::TappedEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_tapped_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
 
 // Indicates an input-method commit even after the platform cleared preedit.
 //
 // Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_text_input_event_args_is_from_input_method(bool* out);
 
 // Whether the routed event should be canceled.
 //
 // Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_cancel_routed_event_args_cancel(bool* out);
 
 // Sets whether the routed event should be canceled.
 //
 // Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_cancel_routed_event_args_set_cancel(bool value);
 
 // Calls `ferroui_base::interactivity::Interactive::new`. Returns FERRO_OK, or a negative status with the message in
@@ -4975,25 +4975,25 @@ FerroStatus ferro_interactive_get_interactive_parent(FerroHandle object, FerroHa
 // delivered to handlers registered for handled events too.
 //
 // Calls `ferroui_base::interactivity::RoutedEventArgs::handled`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_routed_event_args_handled(bool* out);
 
 // Marks the routed event as handled or unhandled.
 //
 // Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_routed_event_args_set_handled(bool value);
 
 // The object that raised the event.
 //
 // Calls `ferroui_base::interactivity::RoutedEventArgs::source`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_routed_event_args_source(FerroHandle* out);
 
 // Whether `object` is the source of the event (C# `e.Source == object`).
 //
 // Calls `ferroui_base::interactivity::RoutedEventArgs::is_source`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_routed_event_args_is_source(FerroHandle object_, bool* out);
 
 // Aligns a rect in a constraining rect according to horizontal and
@@ -5513,7 +5513,7 @@ FerroStatus ferro_color_matrix_apply_premultiplied_view(const FerroBaseColorMatr
 //
 // Calls `ferroui_base::media::ColorMatrix::apply_to_rgba8`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this, uint8_t* pixels, int64_t pixels_count, int32_t mode);
+FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this, int32_t mode, uint8_t* pixels, int64_t pixels_count);
 
 // Applies the matrix to premultiplied RGBA pixels of eight bits a
 // channel, in place: each pixel is unpremultiplied, transformed and

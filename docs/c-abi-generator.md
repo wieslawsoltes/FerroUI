@@ -257,7 +257,7 @@ measured against the copying form in `src/FerroUI.CApi.Base/benches/memory_shape
 | Rust | C | Copies |
 | --- | --- | --- |
 | `&[T]` (numbers, `bool`) | `const T* name, int64_t name_count`: a borrowed view for the call | none |
-| `&mut [T]` | `T* name, int64_t name_count`: changed in place | none |
+| `&mut [T]` | `T* name, int64_t name_count`: changed in place, after the other inputs (an in-out parameter) | none |
 | `Vec<T>` in | `const T* name, int64_t name_count` | one, into the framework's storage |
 | `&[S]`, `Vec<S>` of value structs | `const Ferro<Area><S>* name, int64_t name_count` | one conversion |
 | `[T; N]` in | `const T* name` (N items) | the N items |

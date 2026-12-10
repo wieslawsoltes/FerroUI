@@ -6586,13 +6586,13 @@ FerroStatus ferro_range_base_set_large_change(FerroHandle object, double value);
 // The old value of the range value property.
 //
 // Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::old_value`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_range_base_value_changed_event_args_old_value(double* out);
 
 // The new value of the range value property.
 //
 // Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::new_value`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_range_base_value_changed_event_args_new_value(double* out);
 
 // Calls `ferroui_controls::primitives::ScrollBar::new`. Returns FERRO_OK, or a negative status with the message in
@@ -8048,14 +8048,14 @@ FerroStatus ferro_relative_panel_set_align_vertical_center_with_panel(FerroHandl
 // brought into view.
 //
 // Calls `ferroui_controls::RequestBringIntoViewEventArgs::target_rect`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_request_bring_into_view_event_args_target_rect(FerroBaseRect* out);
 
 // Sets the rectangle in the target object's coordinate space that should
 // be brought into view. Handlers may adjust it while the event routes.
 //
 // Calls `ferroui_controls::RequestBringIntoViewEventArgs::set_target_rect`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_request_bring_into_view_event_args_set_target_rect(FerroBaseRect value);
 
 // Creates a row definition.
@@ -8106,19 +8106,19 @@ FerroStatus ferro_row_definition_set_min_height(FerroHandle object, double value
 // otherwise changed.
 //
 // Calls `ferroui_controls::SizeChangedEventArgs::height_changed`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_height_changed(bool* out);
 
 // The new size (or bounds) of the object.
 //
 // Calls `ferroui_controls::SizeChangedEventArgs::new_size`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_new_size(FerroBaseSize* out);
 
 // The previous size (or bounds) of the object.
 //
 // Calls `ferroui_controls::SizeChangedEventArgs::previous_size`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_previous_size(FerroBaseSize* out);
 
 // Whether the width of the new size is considered different to the
@@ -8127,7 +8127,7 @@ FerroStatus ferro_event_size_changed_event_args_previous_size(FerroBaseSize* out
 // See [`height_changed`](Self::height_changed).
 //
 // Calls `ferroui_controls::SizeChangedEventArgs::width_changed`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_size_changed_event_args_width_changed(bool* out);
 
 // The layer manager of the control template, once the template is
@@ -8703,13 +8703,13 @@ FerroStatus ferro_button_spinner_set_button_spinner_location(FerroHandle object,
 // The direction for the spin.
 //
 // Calls `ferroui_controls::SpinEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_spin_event_args_direction(int32_t* out);
 
 // Whether the spin event originated from a mouse wheel event.
 //
 // Calls `ferroui_controls::SpinEventArgs::using_mouse_wheel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_spin_event_args_using_mouse_wheel(bool* out);
 
 // Creates a split button.
@@ -9660,19 +9660,19 @@ FerroStatus ferro_tick_bar_set_reserved_space(FerroHandle object, FerroBaseRect 
 // Gets the change to the value of the `Extent` of the scroll viewer.
 //
 // Calls `ferroui_controls::ScrollChangedEventArgs::extent_delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_extent_delta(FerroBaseVector* out);
 
 // Gets the change to the value of the `Offset` of the scroll viewer.
 //
 // Calls `ferroui_controls::ScrollChangedEventArgs::offset_delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_offset_delta(FerroBaseVector* out);
 
 // Gets the change to the value of the `Viewport` of the scroll viewer.
 //
 // Calls `ferroui_controls::ScrollChangedEventArgs::viewport_delta`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_scroll_changed_event_args_viewport_delta(FerroBaseVector* out);
 
 // Creates a bar without labels.
@@ -10412,7 +10412,7 @@ FerroStatus ferro_experimental_acrylic_border_material(FerroHandle object, Ferro
 // The message reported by the current image source.
 //
 // Calls `ferroui_controls::ImageFailedEventArgs::error_message`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_image_failed_event_args_error_message(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::Image::new`. Returns FERRO_OK, or a negative status with the message in
@@ -14522,11 +14522,11 @@ FerroStatus ferro_text_block_invalidate_text_layout(FerroHandle object);
 FerroStatus ferro_text_block_ensure_text_runs(FerroHandle object);
 
 // Calls `ferroui_controls::ContextMenuEventArgs::cursor_left`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_menu_event_args_cursor_left(double* out);
 
 // Calls `ferroui_controls::ContextMenuEventArgs::cursor_top`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_context_menu_event_args_cursor_top(double* out);
 
 // Calls `ferroui_controls::RichTextBlock::new`. Returns FERRO_OK, or a negative status with the message in
@@ -14823,34 +14823,34 @@ FerroStatus ferro_editor_selection_is_empty(const FerroControlsEditorSelection* 
 // current caret. An unavailable or unrepresentable range has index -1.
 //
 // Calls `ferroui_controls::RichEditCompositionEventArgs::start_index`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_composition_event_args_start_index(int32_t* out);
 
 // UTF-16 length of the whole accepted composition. Cancellation has an
 // empty range at its former start in the restored committed document.
 //
 // Calls `ferroui_controls::RichEditCompositionEventArgs::length`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_composition_event_args_length(int32_t* out);
 
 // Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_start`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_selection_start(int64_t* out);
 
 // Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_length`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_selection_length(int64_t* out);
 
 // Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_cancel(bool* out);
 
 // Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_box_selection_changing_event_args_set_cancel(bool value);
 
 // Calls `ferroui_controls::RichEditBoxTextChangingEventArgs::is_content_changing`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_rich_edit_box_text_changing_event_args_is_content_changing(bool* out);
 
 // Calls `ferroui_controls::RichEditBox::new`. Returns FERRO_OK, or a negative status with the message in
@@ -16958,7 +16958,7 @@ FerroStatus ferro_toggle_switch_on_content_presenter(FerroHandle object, FerroHa
 // may have completed instantly or been cancelled.
 //
 // Calls `ferroui_controls::TransitionCompletedEventArgs::has_run_to_completion`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_transition_completed_event_args_has_run_to_completion(bool* out);
 
 // Calls `ferroui_controls::TransitioningContentControl::new`. Returns FERRO_OK, or a negative status with the message in
@@ -17457,7 +17457,7 @@ FerroStatus ferro_auto_complete_box_populate_complete(FerroHandle object);
 // The text of the box when the query was submitted.
 //
 // Calls `ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_auto_complete_box_query_submitted_event_args_query_text(char* buffer, int64_t capacity, int64_t* length);
 
 // Creates a native control host.
@@ -17710,13 +17710,13 @@ FerroStatus ferro_refresh_container_request_refresh(FerroHandle object);
 // Gets the state the visualizer left.
 //
 // Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::old_state`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_refresh_state_changed_event_args_old_state(int32_t* out);
 
 // Gets the state the visualizer entered.
 //
 // Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::new_state`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_refresh_state_changed_event_args_new_state(int32_t* out);
 
 // Calls `ferroui_controls::RefreshVisualizer::new`. Returns FERRO_OK, or a negative status with the message in
@@ -18736,13 +18736,13 @@ FerroStatus ferro_carousel_page_set_is_keyboard_navigation_enabled(FerroHandle o
 // Gets the page that was selected before the change.
 //
 // Calls `ferroui_controls::PageSelectionChangedEventArgs::previous_page`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_page_selection_changed_event_args_previous_page(FerroHandle* out);
 
 // Gets the page that is now selected.
 //
 // Calls `ferroui_controls::PageSelectionChangedEventArgs::current_page`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_page_selection_changed_event_args_current_page(FerroHandle* out);
 
 // Gets or sets the zero-based index of the selected page.
@@ -18845,13 +18845,13 @@ FerroStatus ferro_tabbed_page_set_is_gesture_enabled(FerroHandle object, bool va
 // Whether the closing should be cancelled.
 //
 // Calls `ferroui_controls::DrawerClosingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_drawer_closing_event_args_cancel(bool* out);
 
 // Sets whether the closing should be cancelled.
 //
 // Calls `ferroui_controls::DrawerClosingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_drawer_closing_event_args_set_cancel(bool value);
 
 // Initializes a new instance of the [`DrawerPage`] class.
@@ -19099,13 +19099,13 @@ FerroStatus ferro_pips_pager_next_button_theme(FerroHandle object, FerroHandle* 
 // Gets the previous selected index.
 //
 // Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::old_index`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_old_index(int32_t* out);
 
 // Gets the new selected index.
 //
 // Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::new_index`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_pips_pager_selected_index_changed_event_args_new_index(int32_t* out);
 
 // Calls `ferroui_controls::SemanticZoom::new`. Returns FERRO_OK, or a negative status with the message in
@@ -19479,39 +19479,39 @@ FerroStatus ferro_table_view_template_column_new(FerroHandle* out);
 // The column of the cell.
 //
 // Calls `ferroui_controls::TableViewBeginningEditEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_column(FerroHandle* out);
 
 // Gets or sets whether the edit is not begun.
 //
 // Calls `ferroui_controls::TableViewBeginningEditEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_cancel(bool* out);
 
 // Calls `ferroui_controls::TableViewBeginningEditEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_beginning_edit_event_args_set_cancel(bool value);
 
 // The column of the cell.
 //
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_column(FerroHandle* out);
 
 // How the edit is closed.
 //
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::edit_action`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_edit_action(int32_t* out);
 
 // Gets or sets whether the editor stays open.
 //
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_cancel(bool* out);
 
 // Calls `ferroui_controls::TableViewCellEditEndingEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_cell_edit_ending_event_args_set_cancel(bool value);
 
 // Gets the number of items of the group, the filtered ones not counted (WinUI's
@@ -19596,13 +19596,13 @@ FerroStatus ferro_table_view_sort_cycle_next(int32_t this, int32_t current, int3
 // The column the rows were sorted by.
 //
 // Calls `ferroui_controls::TableViewSortedEventArgs::column`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_sorted_event_args_column(FerroHandle* out);
 
 // The direction of the sort.
 //
 // Calls `ferroui_controls::TableViewSortedEventArgs::direction`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). In a handler of the event, on the UI thread.
+// ferro_last_error(). UI thread only. In a handler of the event.
 FerroStatus ferro_event_table_view_sorted_event_args_direction(int32_t* out);
 
 // Sets whether the trigger is active (WinUI's protected `SetActive`). The group of the

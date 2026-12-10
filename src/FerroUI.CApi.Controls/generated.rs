@@ -14928,7 +14928,7 @@ pub extern "C" fn ferro_range_base_set_large_change(object: FerroHandle, value: 
     })
 }
 
-/// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::old_value` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::old_value` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_range_base_value_changed_event_args_old_value(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -14942,7 +14942,7 @@ pub unsafe extern "C" fn ferro_event_range_base_value_changed_event_args_old_val
     })
 }
 
-/// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::new_value` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::primitives::RangeBaseValueChangedEventArgs::new_value` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_range_base_value_changed_event_args_new_value(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -17875,7 +17875,7 @@ pub extern "C" fn ferro_relative_panel_set_align_vertical_center_with_panel(obj:
     })
 }
 
-/// Calls `ferroui_controls::RequestBringIntoViewEventArgs::target_rect` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RequestBringIntoViewEventArgs::target_rect` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_request_bring_into_view_event_args_target_rect(out: *mut ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
     shim::run(|| {
@@ -17889,7 +17889,7 @@ pub unsafe extern "C" fn ferro_event_request_bring_into_view_event_args_target_r
     })
 }
 
-/// Calls `ferroui_controls::RequestBringIntoViewEventArgs::set_target_rect` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RequestBringIntoViewEventArgs::set_target_rect` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_request_bring_into_view_event_args_set_target_rect(value: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
     shim::run(|| {
@@ -17982,7 +17982,7 @@ pub extern "C" fn ferro_row_definition_set_min_height(object: FerroHandle, value
     })
 }
 
-/// Calls `ferroui_controls::SizeChangedEventArgs::height_changed` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SizeChangedEventArgs::height_changed` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_size_changed_event_args_height_changed(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -17996,7 +17996,7 @@ pub unsafe extern "C" fn ferro_event_size_changed_event_args_height_changed(out:
     })
 }
 
-/// Calls `ferroui_controls::SizeChangedEventArgs::new_size` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SizeChangedEventArgs::new_size` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_size_changed_event_args_new_size(out: *mut ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
     shim::run(|| {
@@ -18010,7 +18010,7 @@ pub unsafe extern "C" fn ferro_event_size_changed_event_args_new_size(out: *mut 
     })
 }
 
-/// Calls `ferroui_controls::SizeChangedEventArgs::previous_size` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SizeChangedEventArgs::previous_size` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_size_changed_event_args_previous_size(out: *mut ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
     shim::run(|| {
@@ -18024,7 +18024,7 @@ pub unsafe extern "C" fn ferro_event_size_changed_event_args_previous_size(out: 
     })
 }
 
-/// Calls `ferroui_controls::SizeChangedEventArgs::width_changed` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SizeChangedEventArgs::width_changed` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_size_changed_event_args_width_changed(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -19180,7 +19180,7 @@ pub extern "C" fn ferro_button_spinner_set_button_spinner_location(object: Ferro
     })
 }
 
-/// Calls `ferroui_controls::SpinEventArgs::direction` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SpinEventArgs::direction` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_spin_event_args_direction(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -19194,7 +19194,7 @@ pub unsafe extern "C" fn ferro_event_spin_event_args_direction(out: *mut i32) ->
     })
 }
 
-/// Calls `ferroui_controls::SpinEventArgs::using_mouse_wheel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::SpinEventArgs::using_mouse_wheel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_spin_event_args_using_mouse_wheel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -21173,7 +21173,7 @@ pub extern "C" fn ferro_tick_bar_set_reserved_space(object: FerroHandle, value: 
     })
 }
 
-/// Calls `ferroui_controls::ScrollChangedEventArgs::extent_delta` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ScrollChangedEventArgs::extent_delta` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_changed_event_args_extent_delta(out: *mut ::ferroui_capi_base::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -21187,7 +21187,7 @@ pub unsafe extern "C" fn ferro_event_scroll_changed_event_args_extent_delta(out:
     })
 }
 
-/// Calls `ferroui_controls::ScrollChangedEventArgs::offset_delta` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ScrollChangedEventArgs::offset_delta` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_changed_event_args_offset_delta(out: *mut ::ferroui_capi_base::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -21201,7 +21201,7 @@ pub unsafe extern "C" fn ferro_event_scroll_changed_event_args_offset_delta(out:
     })
 }
 
-/// Calls `ferroui_controls::ScrollChangedEventArgs::viewport_delta` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ScrollChangedEventArgs::viewport_delta` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_changed_event_args_viewport_delta(out: *mut ::ferroui_capi_base::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -22495,7 +22495,7 @@ pub unsafe extern "C" fn ferro_experimental_acrylic_border_material(object: Ferr
     })
 }
 
-/// Calls `ferroui_controls::ImageFailedEventArgs::error_message` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ImageFailedEventArgs::error_message` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_image_failed_event_args_error_message(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
@@ -31485,7 +31485,7 @@ pub extern "C" fn ferro_text_block_ensure_text_runs(object: FerroHandle) -> Ferr
     })
 }
 
-/// Calls `ferroui_controls::ContextMenuEventArgs::cursor_left` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ContextMenuEventArgs::cursor_left` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_menu_event_args_cursor_left(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -31499,7 +31499,7 @@ pub unsafe extern "C" fn ferro_event_context_menu_event_args_cursor_left(out: *m
     })
 }
 
-/// Calls `ferroui_controls::ContextMenuEventArgs::cursor_top` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::ContextMenuEventArgs::cursor_top` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_menu_event_args_cursor_top(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -32276,7 +32276,7 @@ pub unsafe extern "C" fn ferro_editor_selection_is_empty(this: *const crate::Fer
     })
 }
 
-/// Calls `ferroui_controls::RichEditCompositionEventArgs::start_index` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditCompositionEventArgs::start_index` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_composition_event_args_start_index(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -32290,7 +32290,7 @@ pub unsafe extern "C" fn ferro_event_rich_edit_composition_event_args_start_inde
     })
 }
 
-/// Calls `ferroui_controls::RichEditCompositionEventArgs::length` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditCompositionEventArgs::length` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_composition_event_args_length(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -32304,7 +32304,7 @@ pub unsafe extern "C" fn ferro_event_rich_edit_composition_event_args_length(out
     })
 }
 
-/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_start` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_start` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args_selection_start(out: *mut i64) -> FerroStatus {
     shim::run(|| {
@@ -32318,7 +32318,7 @@ pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args
     })
 }
 
-/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_length` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::selection_length` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args_selection_length(out: *mut i64) -> FerroStatus {
     shim::run(|| {
@@ -32332,7 +32332,7 @@ pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args
     })
 }
 
-/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -32346,7 +32346,7 @@ pub unsafe extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args
     })
 }
 
-/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditBoxSelectionChangingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args_set_cancel(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -32359,7 +32359,7 @@ pub extern "C" fn ferro_event_rich_edit_box_selection_changing_event_args_set_ca
     })
 }
 
-/// Calls `ferroui_controls::RichEditBoxTextChangingEventArgs::is_content_changing` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::RichEditBoxTextChangingEventArgs::is_content_changing` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_rich_edit_box_text_changing_event_args_is_content_changing(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -36760,7 +36760,7 @@ pub unsafe extern "C" fn ferro_toggle_switch_on_content_presenter(object: FerroH
     })
 }
 
-/// Calls `ferroui_controls::TransitionCompletedEventArgs::has_run_to_completion` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TransitionCompletedEventArgs::has_run_to_completion` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_transition_completed_event_args_has_run_to_completion(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -37605,7 +37605,7 @@ pub extern "C" fn ferro_auto_complete_box_populate_complete(object: FerroHandle)
     })
 }
 
-/// Calls `ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_auto_complete_box_query_submitted_event_args_query_text(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
@@ -37988,7 +37988,7 @@ pub extern "C" fn ferro_refresh_container_request_refresh(object: FerroHandle) -
     })
 }
 
-/// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::old_state` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::old_state` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_refresh_state_changed_event_args_old_state(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -38002,7 +38002,7 @@ pub unsafe extern "C" fn ferro_event_refresh_state_changed_event_args_old_state(
     })
 }
 
-/// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::new_state` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::pull_to_refresh::RefreshStateChangedEventArgs::new_state` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_refresh_state_changed_event_args_new_state(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -40117,7 +40117,7 @@ pub extern "C" fn ferro_carousel_page_set_is_keyboard_navigation_enabled(object:
     })
 }
 
-/// Calls `ferroui_controls::PageSelectionChangedEventArgs::previous_page` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::PageSelectionChangedEventArgs::previous_page` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_page_selection_changed_event_args_previous_page(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -40131,7 +40131,7 @@ pub unsafe extern "C" fn ferro_event_page_selection_changed_event_args_previous_
     })
 }
 
-/// Calls `ferroui_controls::PageSelectionChangedEventArgs::current_page` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::PageSelectionChangedEventArgs::current_page` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_page_selection_changed_event_args_current_page(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -40314,7 +40314,7 @@ pub extern "C" fn ferro_tabbed_page_set_is_gesture_enabled(object: FerroHandle, 
     })
 }
 
-/// Calls `ferroui_controls::DrawerClosingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::DrawerClosingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_drawer_closing_event_args_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -40328,7 +40328,7 @@ pub unsafe extern "C" fn ferro_event_drawer_closing_event_args_cancel(out: *mut 
     })
 }
 
-/// Calls `ferroui_controls::DrawerClosingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::DrawerClosingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_drawer_closing_event_args_set_cancel(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -40841,7 +40841,7 @@ pub unsafe extern "C" fn ferro_pips_pager_next_button_theme(object: FerroHandle,
     })
 }
 
-/// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::old_index` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::old_index` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pips_pager_selected_index_changed_event_args_old_index(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -40855,7 +40855,7 @@ pub unsafe extern "C" fn ferro_event_pips_pager_selected_index_changed_event_arg
     })
 }
 
-/// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::new_index` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::PipsPagerSelectedIndexChangedEventArgs::new_index` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pips_pager_selected_index_changed_event_args_new_index(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -41596,7 +41596,7 @@ pub unsafe extern "C" fn ferro_table_view_template_column_new(out: *mut FerroHan
     })
 }
 
-/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::column` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::column` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_beginning_edit_event_args_column(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -41610,7 +41610,7 @@ pub unsafe extern "C" fn ferro_event_table_view_beginning_edit_event_args_column
     })
 }
 
-/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_beginning_edit_event_args_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -41624,7 +41624,7 @@ pub unsafe extern "C" fn ferro_event_table_view_beginning_edit_event_args_cancel
     })
 }
 
-/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewBeginningEditEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_table_view_beginning_edit_event_args_set_cancel(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -41637,7 +41637,7 @@ pub extern "C" fn ferro_event_table_view_beginning_edit_event_args_set_cancel(va
     })
 }
 
-/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::column` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::column` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_column(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -41651,7 +41651,7 @@ pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_colu
     })
 }
 
-/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::edit_action` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::edit_action` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_edit_action(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -41665,7 +41665,7 @@ pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_edit
     })
 }
 
-/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -41679,7 +41679,7 @@ pub unsafe extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_canc
     })
 }
 
-/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewCellEditEndingEventArgs::set_cancel` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_table_view_cell_edit_ending_event_args_set_cancel(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -41856,7 +41856,7 @@ pub unsafe extern "C" fn ferro_table_view_sort_cycle_next(this: i32, current: i3
     })
 }
 
-/// Calls `ferroui_controls::TableViewSortedEventArgs::column` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewSortedEventArgs::column` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_sorted_event_args_column(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -41870,7 +41870,7 @@ pub unsafe extern "C" fn ferro_event_table_view_sorted_event_args_column(out: *m
     })
 }
 
-/// Calls `ferroui_controls::TableViewSortedEventArgs::direction` (generated; see `include/ferroui_controls.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_controls::TableViewSortedEventArgs::direction` (generated; see `include/ferroui_controls.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_table_view_sorted_event_args_direction(out: *mut i32) -> FerroStatus {
     shim::run(|| {

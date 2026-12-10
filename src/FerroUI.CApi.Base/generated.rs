@@ -10975,7 +10975,7 @@ pub unsafe extern "C" fn ferro_text_input_options_get_show_suggestions(ferro_obj
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint, present: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -10992,7 +10992,7 @@ pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_positi
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_context_requested_event_args_set_placement_rect(relative_to: FerroHandle, rect: crate::FerroBaseRect) -> FerroStatus {
     shim::run(|| {
@@ -11007,7 +11007,7 @@ pub extern "C" fn ferro_event_context_requested_event_args_set_placement_rect(re
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_placement_rect(relative_to: FerroHandle, out: *mut crate::FerroBaseRect, present: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -11024,7 +11024,7 @@ pub unsafe extern "C" fn ferro_event_context_requested_event_args_try_get_placem
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_context_requested_event_args_clear_placement_rect() -> FerroStatus {
     shim::run(|| {
@@ -11036,7 +11036,7 @@ pub extern "C" fn ferro_event_context_requested_event_args_clear_placement_rect(
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_requested_event_args_is_holding(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -11050,7 +11050,7 @@ pub unsafe extern "C" fn ferro_event_context_requested_event_args_is_holding(out
     })
 }
 
-/// Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_context_requested_event_args_pointer_type(out: *mut i32, present: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -11124,7 +11124,7 @@ pub extern "C" fn ferro_drag_drop_set_allow_drop(interactive: FerroHandle, value
     })
 }
 
-/// Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_focus_changing_event_args_new_focused_element(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -11138,7 +11138,7 @@ pub unsafe extern "C" fn ferro_event_focus_changing_event_args_new_focused_eleme
     })
 }
 
-/// Calls `ferroui_base::input::FocusChangingEventArgs::canceled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::FocusChangingEventArgs::canceled` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_focus_changing_event_args_canceled(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -11152,7 +11152,7 @@ pub unsafe extern "C" fn ferro_event_focus_changing_event_args_canceled(out: *mu
     })
 }
 
-/// Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_focus_changing_event_args_try_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -11214,7 +11214,7 @@ pub unsafe extern "C" fn ferro_focus_manager_find_last_focusable_element_in(sear
     })
 }
 
-/// Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_holding_routed_event_args_holding_state(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -11228,7 +11228,7 @@ pub unsafe extern "C" fn ferro_event_holding_routed_event_args_holding_state(out
     })
 }
 
-/// Calls `ferroui_base::input::HoldingRoutedEventArgs::position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_holding_routed_event_args_position(out: *mut crate::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
@@ -11242,7 +11242,7 @@ pub unsafe extern "C" fn ferro_event_holding_routed_event_args_position(out: *mu
     })
 }
 
-/// Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_holding_routed_event_args_pointer_type(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12023,7 +12023,7 @@ pub unsafe extern "C" fn ferro_physical_key_to_qwerty_key_symbol(this: i32, use_
     })
 }
 
-/// Calls `ferroui_base::input::PinchEventArgs::scale` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PinchEventArgs::scale` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pinch_event_args_scale(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -12037,7 +12037,7 @@ pub unsafe extern "C" fn ferro_event_pinch_event_args_scale(out: *mut f64) -> Fe
     })
 }
 
-/// Calls `ferroui_base::input::PinchEventArgs::scale_origin` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PinchEventArgs::scale_origin` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pinch_event_args_scale_origin(out: *mut crate::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
@@ -12051,7 +12051,7 @@ pub unsafe extern "C" fn ferro_event_pinch_event_args_scale_origin(out: *mut cra
     })
 }
 
-/// Calls `ferroui_base::input::PinchEventArgs::angle` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PinchEventArgs::angle` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pinch_event_args_angle(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -12065,7 +12065,7 @@ pub unsafe extern "C" fn ferro_event_pinch_event_args_angle(out: *mut f64) -> Fe
     })
 }
 
-/// Calls `ferroui_base::input::PinchEventArgs::angle_delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PinchEventArgs::angle_delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pinch_event_args_angle_delta(out: *mut f64) -> FerroStatus {
     shim::run(|| {
@@ -12090,7 +12090,7 @@ pub unsafe extern "C" fn ferro_pointer_get_next_free_id(out: *mut i32) -> FerroS
     })
 }
 
-/// Calls `ferroui_base::input::PointerDeltaEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerDeltaEventArgs::delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_delta_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12104,7 +12104,7 @@ pub unsafe extern "C" fn ferro_event_pointer_delta_event_args_delta(out: *mut cr
     })
 }
 
-/// Calls `ferroui_base::input::PointerEventArgs::timestamp` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerEventArgs::timestamp` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_event_args_timestamp(out: *mut u64) -> FerroStatus {
     shim::run(|| {
@@ -12118,7 +12118,7 @@ pub unsafe extern "C" fn ferro_event_pointer_event_args_timestamp(out: *mut u64)
     })
 }
 
-/// Calls `ferroui_base::input::PointerEventArgs::get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerEventArgs::get_position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_event_args_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
@@ -12134,7 +12134,7 @@ pub unsafe extern "C" fn ferro_event_pointer_event_args_get_position(relative_to
     })
 }
 
-/// Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_event_args_try_get_position_precise(relative_to: FerroHandle, out: *mut crate::FerroBasePoint, present: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -12151,7 +12151,7 @@ pub unsafe extern "C" fn ferro_event_pointer_event_args_try_get_position_precise
     })
 }
 
-/// Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_pointer_event_args_prevent_gesture_recognition() -> FerroStatus {
     shim::run(|| {
@@ -12163,7 +12163,7 @@ pub extern "C" fn ferro_event_pointer_event_args_prevent_gesture_recognition() -
     })
 }
 
-/// Calls `ferroui_base::input::PointerEventArgs::properties` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerEventArgs::properties` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_event_args_properties(out: *mut crate::FerroBasePointerPointProperties) -> FerroStatus {
     shim::run(|| {
@@ -12177,7 +12177,7 @@ pub unsafe extern "C" fn ferro_event_pointer_event_args_properties(out: *mut cra
     })
 }
 
-/// Calls `ferroui_base::input::PointerPressedEventArgs::click_count` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerPressedEventArgs::click_count` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_pressed_event_args_click_count(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12191,7 +12191,7 @@ pub unsafe extern "C" fn ferro_event_pointer_pressed_event_args_click_count(out:
     })
 }
 
-/// Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_released_event_args_initial_press_mouse_button(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12205,7 +12205,7 @@ pub unsafe extern "C" fn ferro_event_pointer_released_event_args_initial_press_m
     })
 }
 
-/// Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_capture_changing_event_args_capture_source(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12231,7 +12231,7 @@ pub unsafe extern "C" fn ferro_pointer_update_kind_get_mouse_button(this: i32, o
     })
 }
 
-/// Calls `ferroui_base::input::PointerWheelEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PointerWheelEventArgs::delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pointer_wheel_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12245,7 +12245,7 @@ pub unsafe extern "C" fn ferro_event_pointer_wheel_event_args_delta(out: *mut cr
     })
 }
 
-/// Calls `ferroui_base::input::PullGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PullGestureEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12259,7 +12259,7 @@ pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_id(out: *mut i32) -
     })
 }
 
-/// Calls `ferroui_base::input::PullGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PullGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12273,7 +12273,7 @@ pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_delta(out: *mut cra
     })
 }
 
-/// Calls `ferroui_base::input::PullGestureEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PullGestureEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_pull_direction(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12287,7 +12287,7 @@ pub unsafe extern "C" fn ferro_event_pull_gesture_event_args_pull_direction(out:
     })
 }
 
-/// Calls `ferroui_base::input::PullGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PullGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pull_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12301,7 +12301,7 @@ pub unsafe extern "C" fn ferro_event_pull_gesture_ended_event_args_id(out: *mut 
     })
 }
 
-/// Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_pull_gesture_ended_event_args_pull_direction(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12326,7 +12326,7 @@ pub unsafe extern "C" fn ferro_scroll_gesture_event_args_get_next_free_id(out: *
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12340,7 +12340,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_id(out: *mut i32)
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12354,7 +12354,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_delta(out: *mut c
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_should_end_scroll_gesture(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -12368,7 +12368,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_event_args_should_end_scroll
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_scroll_gesture_event_args_set_should_end_scroll_gesture(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -12381,7 +12381,7 @@ pub extern "C" fn ferro_event_scroll_gesture_event_args_set_should_end_scroll_ge
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12395,7 +12395,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_ended_event_args_id(out: *mu
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12409,7 +12409,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_
     })
 }
 
-/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_inertia(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12423,7 +12423,7 @@ pub unsafe extern "C" fn ferro_event_scroll_gesture_inertia_starting_event_args_
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12437,7 +12437,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_id(out: *mut i32) 
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::delta` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_delta(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12451,7 +12451,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_delta(out: *mut cr
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEventArgs::velocity` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::velocity` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_velocity(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12465,7 +12465,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_velocity(out: *mut
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_swipe_direction(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12479,7 +12479,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_event_args_swipe_direction(ou
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_id(out: *mut i32) -> FerroStatus {
     shim::run(|| {
@@ -12493,7 +12493,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_id(out: *mut
     })
 }
 
-/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_velocity(out: *mut crate::FerroBaseVector) -> FerroStatus {
     shim::run(|| {
@@ -12507,7 +12507,7 @@ pub unsafe extern "C" fn ferro_event_swipe_gesture_ended_event_args_velocity(out
     })
 }
 
-/// Calls `ferroui_base::input::TappedEventArgs::timestamp` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::TappedEventArgs::timestamp` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_tapped_event_args_timestamp(out: *mut u64) -> FerroStatus {
     shim::run(|| {
@@ -12521,7 +12521,7 @@ pub unsafe extern "C" fn ferro_event_tapped_event_args_timestamp(out: *mut u64) 
     })
 }
 
-/// Calls `ferroui_base::input::TappedEventArgs::get_position` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::TappedEventArgs::get_position` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_tapped_event_args_get_position(relative_to: FerroHandle, out: *mut crate::FerroBasePoint) -> FerroStatus {
     shim::run(|| {
@@ -12537,7 +12537,7 @@ pub unsafe extern "C" fn ferro_event_tapped_event_args_get_position(relative_to:
     })
 }
 
-/// Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_text_input_event_args_is_from_input_method(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -12551,7 +12551,7 @@ pub unsafe extern "C" fn ferro_event_text_input_event_args_is_from_input_method(
     })
 }
 
-/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_cancel_routed_event_args_cancel(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -12565,7 +12565,7 @@ pub unsafe extern "C" fn ferro_event_cancel_routed_event_args_cancel(out: *mut b
     })
 }
 
-/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_cancel_routed_event_args_set_cancel(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -12602,7 +12602,7 @@ pub unsafe extern "C" fn ferro_interactive_get_interactive_parent(object: FerroH
     })
 }
 
-/// Calls `ferroui_base::interactivity::RoutedEventArgs::handled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::handled` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_routed_event_args_handled(out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -12616,7 +12616,7 @@ pub unsafe extern "C" fn ferro_event_routed_event_args_handled(out: *mut bool) -
     })
 }
 
-/// Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub extern "C" fn ferro_event_routed_event_args_set_handled(value: bool) -> FerroStatus {
     shim::run(|| {
@@ -12629,7 +12629,7 @@ pub extern "C" fn ferro_event_routed_event_args_set_handled(value: bool) -> Ferr
     })
 }
 
-/// Calls `ferroui_base::interactivity::RoutedEventArgs::source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::source` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_routed_event_args_source(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
@@ -12643,7 +12643,7 @@ pub unsafe extern "C" fn ferro_event_routed_event_args_source(out: *mut FerroHan
     })
 }
 
-/// Calls `ferroui_base::interactivity::RoutedEventArgs::is_source` (generated; see `include/ferroui_base.h`). In a handler of the event, on the UI thread.
+/// Calls `ferroui_base::interactivity::RoutedEventArgs::is_source` (generated; see `include/ferroui_base.h`). UI thread only. In a handler of the event.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_routed_event_args_is_source(object_: FerroHandle, out: *mut bool) -> FerroStatus {
     shim::run(|| {
@@ -13607,7 +13607,7 @@ pub unsafe extern "C" fn ferro_color_matrix_apply_premultiplied_view(this: *cons
 
 /// Calls `ferroui_base::media::ColorMatrix::apply_to_rgba8` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_color_matrix_apply_to_rgba8(this: *const crate::FerroBaseColorMatrix, pixels: *mut u8, pixels_count: i64, mode: i32) -> FerroStatus {
+pub unsafe extern "C" fn ferro_color_matrix_apply_to_rgba8(this: *const crate::FerroBaseColorMatrix, mode: i32, pixels: *mut u8, pixels_count: i64) -> FerroStatus {
     shim::run(|| {
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let pixels = unsafe { shim::slice_mut(pixels, pixels_count) }?;
