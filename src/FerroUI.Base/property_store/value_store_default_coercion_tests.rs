@@ -2,7 +2,7 @@
 //! observable across coercion, metadata replacement, creation and cleanup.
 
 use super::*;
-use crate::{FerroObjectImpl, Ref, StaticType, StyledPropertyMetadata, StyledPropertyOptions};
+use crate::{FerroObjectImpl, Ref, StyledPropertyMetadata, StyledPropertyOptions};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Weak;
 use std::sync::atomic::{AtomicUsize, Ordering};

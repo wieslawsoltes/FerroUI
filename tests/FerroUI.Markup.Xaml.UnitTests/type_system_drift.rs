@@ -48,7 +48,7 @@ use ferroui_markup_xaml_loader::rust_emitter::emit_types::EmitTypes;
 use ferroui_markup_xaml_loader::rust_emitter::runtime_types::RuntimeEmitTypes;
 use ferroui_markup_xaml_loader::runtime::type_system::{RuntimeType, RuntimeTypeOrigin, RuntimeTypeSystem};
 use xamlx::type_system::{
-    IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty, IXamlType,
+    IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMethod, IXamlProperty, IXamlType,
     XamlValue,
 };
 

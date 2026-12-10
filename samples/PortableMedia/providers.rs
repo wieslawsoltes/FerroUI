@@ -50,7 +50,8 @@ pub fn video(
 }
 pub fn camera(
     interop: &dyn ICompositionGpuInterop,
-    budget: FrameBudget,
+    // The camera provider of Apple platforms takes no frame budget; the other platforms do.
+    #[cfg_attr(target_os = "macos", allow(unused_variables))] budget: FrameBudget,
 ) -> Result<Rc<dyn CameraProvider>, MediaError> {
     #[cfg(target_os = "macos")]
     {
