@@ -230,34 +230,31 @@ When the app is not in front, the only way to reach the user is the platform's n
 1. #1867 Notifications on Android and iOS
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
-The core (#1866) is `ferroui_controls::app_notifications`. `AppNotificationBuilder` builds an
-`AppNotification` (up to three lines of text, an attribution line, a logo, hero and inline image,
-up to five buttons with their own arguments, styles and quick-reply inputs, up to five text boxes,
-a scenario, a tag and a group); `AppNotificationManager::default()` shows and removes them,
-asks for permission (`request_permission`, a future of `bool`) and raises `notification_invoked`
-with an `AppNotificationActivatedEventArgs` (the encoded `argument`, the `arguments` by key and the
-`user_input` of the text boxes). Arguments are encoded as the Windows App SDK encodes them
-(`key=value;key=value`, with `%`, `;` and `=` escaped), so a platform stores one string per
-notification and per button and gives it back on activation. Subscribe before `register`:
-`register` delivers the activation that started the application and keeps it in
-`launch_activated_event_args`.
+The core (#1866) extends the system notifications of `ferroui_base::platform::notifications`
+(#1276): there is one `AppNotificationManager`, `AppNotificationBuilder` and `AppNotification`, and
+the platforms implement its contract, `IAppNotificationManagerImpl`, registered by their
+`use_platform_app_notifications()`. The stack adds to them:
 
-Notifications belong to the application, not to a window, so the platform contract,
-`platform::INotificationImpl`, is an application-wide service: a platform binds it with the
-service locator (`bind::<dyn INotificationImpl>().to_lazy(...)`, created on first use), and the
-application offers it as a feature (`Application::try_get::<dyn INotificationImpl>()`), as it does
-`IPlatformSettings` and `IActivatableLifetime`. The platform calls the activation callback on the
-UI thread and holds the activation that started the application until `take_launch_activation`.
-Without a service the manager reports `is_supported() == false` and `AppNotificationSetting::Unsupported`;
-in-app notifications (`WindowNotificationManager`) are unchanged. The divergences from the Windows
-App SDK are rows in DEVIATIONS.md (structured content instead of toast XML, synchronous removal,
-the permission request).
+- **The content.** An inline image (`set_inline_image`), the priority (`AppNotificationPriority`),
+  the expiration, the expiry on reboot and the suppressed display of `AppNotification`, and the
+  invoke URI, icon, tool tip and style (`AppNotificationButtonStyle`) of `AppNotificationButton`;
+  the toast XML (`payload`) writes them. `add_encoded_arguments` takes the arguments in the
+  encoded form (`key=value;key=value`), as markup gives them.
+- **The manager.** `setting()` (`AppNotificationSetting`, with `NotDetermined` for a platform that
+  has not asked yet), `request_permission()` (a future of `bool`; `register` asks too, as before),
+  `unregister_all()`, and the activation that started the application: `register` takes it from the
+  platform (`IAppNotificationManagerImpl::take_launch_activation`), raises `notification_invoked`
+  with it and keeps it in `launch_activated_event_args`. Subscribe before `register`.
+- **The contract.** `IAppNotificationManagerImpl` gains `setting`, `request_permission`,
+  `unregister_all` and `take_launch_activation`, each with a default, so a platform implements
+  what it has.
 
 The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
 notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
 in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
-`AppNotificationManager::default()`, and `AppNotificationScenario` and `AppNotificationButtonStyle`
-are in the default XML namespace:
+`AppNotificationManager`, and `AppNotificationScenario` and `AppNotificationButtonStyle` are in the
+default XML namespace (registered by the behaviors library, so an application without it links none
+of their markup):
 
 ```xml
 <Button Content="Remind me">

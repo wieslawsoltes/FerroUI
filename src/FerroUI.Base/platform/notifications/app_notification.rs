@@ -1,5 +1,6 @@
 //! What a notification shows (`AppNotification`) and its builder (`AppNotificationBuilder`).
 
+use crate::data::core::ValueTypes;
 use crate::utilities::DateTime;
 use std::fmt::Write;
 
@@ -103,6 +104,62 @@ impl AppNotificationScenario {
     }
 }
 
+// The members in markup (the `Scenario` of `ShowAppNotificationAction`); registered by the crate
+// that uses them in markup, so that an application without it links none of this.
+crate::ferro_markup_enum!(
+    AppNotificationScenario { Default, Reminder, Alarm, IncomingCall, Urgent },
+    { namespace: "FerroUI.Controls" }
+);
+
+impl crate::data::core::ValueTypeRegistration for AppNotificationScenario {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<AppNotificationScenario>();
+    }
+}
+
+/// The look of a button of a notification (`AppNotificationButtonStyle`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum AppNotificationButtonStyle {
+    /// The button of the platform.
+    #[default]
+    Default,
+    /// An action that confirms: green on Windows.
+    Success,
+    /// An action that destroys or declines: red on Windows, a destructive action on iOS and
+    /// macOS.
+    Critical,
+}
+
+impl AppNotificationButtonStyle {
+    /// The `hint-buttonStyle` of a Windows notification; `None` for the default.
+    pub const fn toast_button_style(self) -> Option<&'static str> {
+        match self {
+            Self::Default => None,
+            Self::Success => Some("Success"),
+            Self::Critical => Some("Critical"),
+        }
+    }
+}
+
+crate::ferro_markup_enum!(AppNotificationButtonStyle { Default, Success, Critical }, { namespace: "FerroUI.Controls" });
+
+impl crate::data::core::ValueTypeRegistration for AppNotificationButtonStyle {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<AppNotificationButtonStyle>();
+    }
+}
+
+/// The priority of a notification (`AppNotificationPriority`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum AppNotificationPriority {
+    /// The priority of an ordinary notification.
+    #[default]
+    Default,
+    /// Shown above the notifications of the default priority, and as a banner where the platform
+    /// shows banners for important notifications only.
+    High,
+}
+
 /// A button of a notification (`AppNotificationButton`): its content and the arguments the
 /// application is activated with when it is clicked.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -110,6 +167,10 @@ pub struct AppNotificationButton {
     content: String,
     arguments: Vec<(String, String)>,
     input_id: Option<String>,
+    invoke_uri: Option<String>,
+    icon: Option<String>,
+    tool_tip: Option<String>,
+    button_style: AppNotificationButtonStyle,
 }
 
 impl AppNotificationButton {
@@ -124,9 +185,42 @@ impl AppNotificationButton {
         self
     }
 
+    /// Adds the arguments of an arguments string (`key=value;key=value`, escaped as
+    /// [`argument_string`](Self::argument_string) writes them), in their order. Not in the
+    /// Windows App SDK: the form markup gives them in (`ShowAppNotificationAction`).
+    pub fn add_encoded_arguments(mut self, arguments: &str) -> Self {
+        self.arguments.extend(parse_arguments(arguments));
+        self
+    }
+
     /// Places the button next to the text box `id` (`SetInputId`).
     pub fn set_input_id(mut self, id: impl Into<String>) -> Self {
         self.input_id = Some(id.into());
+        self
+    }
+
+    /// Opens `uri` when the button is clicked, in place of activating the application
+    /// (`SetInvokeUri`).
+    pub fn set_invoke_uri(mut self, uri: impl Into<String>) -> Self {
+        self.invoke_uri = Some(uri.into());
+        self
+    }
+
+    /// Shows the image at `uri` on the button (`SetIcon`).
+    pub fn set_icon(mut self, uri: impl Into<String>) -> Self {
+        self.icon = Some(uri.into());
+        self
+    }
+
+    /// Sets the text shown when the pointer is over the button (`SetToolTip`).
+    pub fn set_tool_tip(mut self, tool_tip: impl Into<String>) -> Self {
+        self.tool_tip = Some(tool_tip.into());
+        self
+    }
+
+    /// Sets the look of the button (`SetButtonStyle`).
+    pub fn set_button_style(mut self, style: AppNotificationButtonStyle) -> Self {
+        self.button_style = style;
         self
     }
 
@@ -149,6 +243,26 @@ impl AppNotificationButton {
     /// The text box the button is placed next to.
     pub fn input_id(&self) -> Option<&str> {
         self.input_id.as_deref()
+    }
+
+    /// The URI the button opens, in place of activating the application.
+    pub fn invoke_uri(&self) -> Option<&str> {
+        self.invoke_uri.as_deref()
+    }
+
+    /// The URI of the image on the button.
+    pub fn icon(&self) -> Option<&str> {
+        self.icon.as_deref()
+    }
+
+    /// The text shown when the pointer is over the button.
+    pub fn tool_tip(&self) -> Option<&str> {
+        self.tool_tip.as_deref()
+    }
+
+    /// The look of the button.
+    pub fn button_style(&self) -> AppNotificationButtonStyle {
+        self.button_style
     }
 }
 
@@ -316,6 +430,7 @@ pub struct AppNotification {
     attribution_text: Option<String>,
     app_logo: Option<(String, AppNotificationImageCrop)>,
     hero_image: Option<String>,
+    inline_image: Option<(String, AppNotificationImageCrop)>,
     time_stamp: Option<DateTime>,
     audio_event: Option<AppNotificationSoundEvent>,
     mute_audio: bool,
@@ -325,6 +440,10 @@ pub struct AppNotification {
     text_boxes: Vec<AppNotificationTextBox>,
     combo_boxes: Vec<AppNotificationComboBox>,
     progress: Option<AppNotificationProgressBar>,
+    priority: AppNotificationPriority,
+    expiration: Option<DateTime>,
+    expires_on_reboot: bool,
+    suppress_display: bool,
 }
 
 impl AppNotification {
@@ -384,6 +503,11 @@ impl AppNotification {
         self.hero_image.as_deref()
     }
 
+    /// The URI of the image shown among the texts, and its crop.
+    pub fn inline_image(&self) -> Option<(&str, AppNotificationImageCrop)> {
+        self.inline_image.as_ref().map(|(uri, crop)| (uri.as_str(), *crop))
+    }
+
     /// The time the notification shows in place of the time it was shown.
     pub fn time_stamp(&self) -> Option<DateTime> {
         self.time_stamp
@@ -434,6 +558,49 @@ impl AppNotification {
         self.progress.as_ref()
     }
 
+    /// The priority of the notification (`Priority`).
+    pub fn priority(&self) -> AppNotificationPriority {
+        self.priority
+    }
+
+    /// Sets the priority (`Priority`).
+    pub fn set_priority(&mut self, priority: AppNotificationPriority) {
+        self.priority = priority;
+    }
+
+    /// When the platform removes the notification; `None` for the platform's own time
+    /// (`Expiration`).
+    pub fn expiration(&self) -> Option<DateTime> {
+        self.expiration
+    }
+
+    /// Sets when the platform removes the notification (`Expiration`).
+    pub fn set_expiration(&mut self, expiration: Option<DateTime>) {
+        self.expiration = expiration;
+    }
+
+    /// Whether the notification is removed when the device restarts (`ExpiresOnReboot`).
+    pub fn expires_on_reboot(&self) -> bool {
+        self.expires_on_reboot
+    }
+
+    /// Sets whether the notification is removed when the device restarts (`ExpiresOnReboot`).
+    pub fn set_expires_on_reboot(&mut self, value: bool) {
+        self.expires_on_reboot = value;
+    }
+
+    /// Whether the notification goes to the notification center without a banner or a sound
+    /// (`SuppressDisplay`).
+    pub fn suppress_display(&self) -> bool {
+        self.suppress_display
+    }
+
+    /// Sets whether the notification goes to the notification center without a banner or a
+    /// sound (`SuppressDisplay`).
+    pub fn set_suppress_display(&mut self, value: bool) {
+        self.suppress_display = value;
+    }
+
     /// Whether the notification has inputs, which keep it until the user acts on it.
     pub fn has_inputs(&self) -> bool {
         !self.text_boxes.is_empty() || !self.combo_boxes.is_empty()
@@ -456,6 +623,9 @@ impl AppNotification {
         if let Some(time) = self.time_stamp {
             attribute(&mut xml, "displayTimestamp", &iso_8601_utc(time));
         }
+        if self.buttons.iter().any(|button| button.button_style.toast_button_style().is_some()) {
+            xml.push_str(" useButtonStyle=\"true\"");
+        }
         xml.push_str("><visual><binding template=\"ToastGeneric\">");
         for text in &self.texts {
             element_text(&mut xml, "text", "", text);
@@ -474,6 +644,14 @@ impl AppNotification {
         if let Some(uri) = self.hero_image.as_deref().filter(|uri| is_toast_image_uri(uri)) {
             xml.push_str("<image placement=\"hero\"");
             attribute(&mut xml, "src", uri);
+            xml.push_str("/>");
+        }
+        if let Some((uri, crop)) = self.inline_image.as_ref().filter(|(uri, _)| is_toast_image_uri(uri)) {
+            xml.push_str("<image");
+            attribute(&mut xml, "src", uri);
+            if *crop == AppNotificationImageCrop::Circle {
+                xml.push_str(" hint-crop=\"circle\"");
+            }
             xml.push_str("/>");
         }
         if let Some(progress) = &self.progress {
@@ -523,9 +701,24 @@ impl AppNotification {
             for button in &self.buttons {
                 xml.push_str("<action");
                 attribute(&mut xml, "content", &button.content);
-                attribute(&mut xml, "arguments", &button.argument_string());
+                match &button.invoke_uri {
+                    Some(uri) => {
+                        attribute(&mut xml, "arguments", uri);
+                        xml.push_str(" activationType=\"protocol\"");
+                    }
+                    None => attribute(&mut xml, "arguments", &button.argument_string()),
+                }
                 if let Some(input_id) = &button.input_id {
                     attribute(&mut xml, "hint-inputId", input_id);
+                }
+                if let Some(icon) = button.icon.as_deref().filter(|uri| is_toast_image_uri(uri)) {
+                    attribute(&mut xml, "imageUri", icon);
+                }
+                if let Some(tool_tip) = &button.tool_tip {
+                    attribute(&mut xml, "hint-toolTip", tool_tip);
+                }
+                if let Some(style) = button.button_style.toast_button_style() {
+                    attribute(&mut xml, "hint-buttonStyle", style);
                 }
                 xml.push_str("/>");
             }
@@ -579,6 +772,12 @@ impl AppNotificationBuilder {
         self
     }
 
+    /// Shows the image at `uri` among the texts (`SetInlineImage`).
+    pub fn set_inline_image(mut self, uri: impl Into<String>, crop: AppNotificationImageCrop) -> Self {
+        self.notification.inline_image = Some((uri.into(), crop));
+        self
+    }
+
     /// Shows `time` in place of the time the notification is shown (`SetTimeStamp`).
     pub fn set_time_stamp(mut self, time: DateTime) -> Self {
         self.notification.time_stamp = Some(time);
@@ -608,6 +807,13 @@ impl AppNotificationBuilder {
     /// (`AddArgument`).
     pub fn add_argument(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.notification.arguments.push((key.into(), value.into()));
+        self
+    }
+
+    /// Adds the arguments of an arguments string (see
+    /// [`AppNotificationButton::add_encoded_arguments`]).
+    pub fn add_encoded_arguments(mut self, arguments: &str) -> Self {
+        self.notification.arguments.extend(parse_arguments(arguments));
         self
     }
 

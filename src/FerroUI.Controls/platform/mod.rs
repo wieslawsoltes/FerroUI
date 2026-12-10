@@ -7,7 +7,6 @@ mod i_insets_manager;
 mod i_menu_interaction_handler;
 mod i_native_application_commands;
 mod i_native_control_host_impl;
-mod i_notification_impl;
 mod i_platform_dialog_impl;
 mod i_platform_feedback;
 mod i_platform_handle;
@@ -58,7 +57,6 @@ pub use i_native_application_commands::INativeApplicationCommands;
 pub use i_native_control_host_impl::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
 };
-pub use i_notification_impl::{AppNotificationRemoval, INotificationImpl};
 pub use i_platform_dialog_impl::{
     IPlatformDialogImpl, PlatformActionSheetItem, PlatformActionSheetRequest, PlatformAlertRequest,
     PlatformDialogCompletion, PlatformDialogOperation,

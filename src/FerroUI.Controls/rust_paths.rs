@@ -590,8 +590,6 @@ ferroui_base::ferro_rust_paths! {
         crate::WrapPanelItemsStretch,
         crate::ZoomMode,
         crate::animation::EasingMode,
-        crate::app_notifications::AppNotificationButtonStyle,
-        crate::app_notifications::AppNotificationScenario,
         crate::automation::AccessibilityView,
         crate::automation::AutomationLiveSetting,
         crate::automation::ExpandCollapseState,
