@@ -3,6 +3,7 @@
 //! rendered on the device and read back) and the target of a context that cannot draw.
 
 use crate::bitmap::{is_supported, write_frame};
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten"))]
 use crate::device::ProGpuEngine;
 use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
@@ -593,10 +594,10 @@ export function progpuJsPendingAsyncPipelineCount() {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) use metal::MetalRenderTarget;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod metal {
     use super::*;
     use crate::device::TargetFormat;

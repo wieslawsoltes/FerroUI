@@ -126,6 +126,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibility",
     "UIAccessibilityConstants",
     "UIAccessibilityElement",
+    "UIAlertController",
     "UIApplication",
     "UIColor",
     "UICommand",
@@ -156,6 +157,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIOrientation",
     "UIPanGestureRecognizer",
     "UIPasteboard",
+    "UIPopoverPresentationController",
     "UIPresentationController",
     "UIPress",
     "UIPressesEvent",
@@ -181,7 +183,13 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "autofill", "passkeys"]
+default = ["skia", "alerts", "autofill", "passkeys"]
+# The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
+# (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
+# On by default, as users of a phone expect the alerts of the platform; an application built
+# without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
+# drawn by the framework.
+alerts = []
 # The password AutoFill of the system for the text boxes of the framework (#1819,
 # docs/porting/native-os-integration.md, section 3.1): the autofill feature of the top level and the
 # text content type of the focused field of a form. On by default, as users of a phone expect their

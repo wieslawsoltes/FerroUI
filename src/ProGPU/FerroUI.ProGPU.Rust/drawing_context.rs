@@ -106,9 +106,9 @@ fn rects_intersect(a: Rect, b: Rect) -> bool {
 /// actually crosses the clip boundary (i.e. `!analytic_clips_strictly_contain(bounds)`).
 const PENDING_ANALYTIC_MASK: u32 = NO_INDEX - 1;
 
-/// The coverage sampling of path fills and clips: a 4x4 grid per pixel (the engine accepts 1, 4
-/// or 8).
-const PATH_SAMPLE_GRID: u32 = 4;
+/// The coverage sampling of path fills and clips: an 8x8 grid per pixel (the engine accepts 1, 4
+/// or 8), giving 64 coverage levels for smooth vector silhouettes.
+const PATH_SAMPLE_GRID: u32 = 8;
 
 /// The coverage transfers of greyscale text (`progpu_native_scene_text_style::coverage_transfer`)
 /// by the lightness of its colour, darkest first: alpha = 1 - (1 - coverage)^e with e = 0.5 +
@@ -435,10 +435,10 @@ pub struct ProGpuDrawingContext {
     has_effects: bool,
     /// True when this context belongs to `MetalRenderTarget` so `create_layer` returns an
     /// adaptive `ProGpuPipelinedLayer`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal_target: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     present_blit: Option<crate::gpu::PresentBlit>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
@@ -667,9 +667,9 @@ impl ProGpuDrawingContext {
             frame_clear: None,
             defer_frame_clear_to_scene: false,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal_target: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
             effects: Vec::new(),
             perspectives: Vec::new(),
@@ -893,19 +893,19 @@ impl ProGpuDrawingContext {
         self.record(result);
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn with_metal_target(mut self) -> Self {
         self.metal_target = true;
         self
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn with_band_clear(mut self) -> Self {
         self.defer_frame_clear_to_scene = true;
         self
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn set_present_blit(&mut self, blit: crate::gpu::PresentBlit) {
         self.present_blit = Some(blit);
     }
@@ -2032,8 +2032,17 @@ impl ProGpuDrawingContext {
     /// segments, no coverage pass): false, with nothing recorded, where the figures are not
     /// polylines and flattened curves (`PathData::stroke_polylines`), which are widened then.
     fn stroke_path(&mut self, data: &PathData, pen: &dyn IPen, brush: &dyn IBrush) -> bool {
+        if is_tile_brush(brush) || brush.as_solid_color_brush().is_none() {
+            return false;
+        }
         let transform = self.current.transform;
         let (native, dashes) = crate::geometry::stroke_pen(pen);
+        // `ProGPU.Rust`'s fast instanced stroke batch (`compile_stroke_draw`) emits undashed
+        // solid-color segments with round interior joins. Route dashed strokes and multi-segment
+        // miter/bevel strokes through `PathData::widen` + `fill_path` for exact Skia/C++ parity.
+        if !dashes.is_empty() {
+            return false;
+        }
         let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
         let mut bounds = data.bounds();
         if !bounds.width.is_finite() || !bounds.height.is_finite() {
@@ -2065,6 +2074,11 @@ impl ProGpuDrawingContext {
         let Some(cached) = data.cached_stroke_polylines(tolerance) else { return false };
         if cached.spans.is_empty() {
             return true;
+        }
+        if native.line_join != PROGPU_NATIVE_STROKE_JOIN_ROUND as u32
+            && cached.spans.iter().any(|&(_, count, closed)| count > 2 || closed)
+        {
+            return false;
         }
         let Some(brush_index) = self.brush(brush, bounds) else { return true };
         let is_solid = brush.as_solid_color_brush().is_some();
@@ -3067,7 +3081,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let line = PathData::line(p1, p2);
         if !self.stroke_path(&line, pen, brush.as_ref()) {
             let outline = line.widen(pen);
-            self.fill_path(&outline, brush.as_ref());
+            if is_tile_brush(brush.as_ref()) {
+                self.fill_with_tile_brush(&outline, brush.as_ref(), line.bounds().inflate(pen.thickness() / 2.0));
+            } else {
+                self.fill_path(&outline, brush.as_ref());
+            }
         }
     }
 
@@ -3080,7 +3098,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             if let Some(stroke_brush) = pen.brush() {
                 if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
                     let outline = data.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), data.bounds().inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
@@ -3109,7 +3131,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 if let Some(stroke_brush) = pen.brush() {
                     if is_tile_brush(stroke_brush.as_ref()) {
                         let outline = Self::rounded_rect_path(&rect).widen(pen);
-                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local);
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
                     } else if let Some(index) = self.brush(stroke_brush.as_ref(), local) {
                         let half = pen.thickness() / 2.0;
                         let outer = transform_bounds(Rect::new(local.x - half, local.y - half, local.width + pen.thickness(), local.height + pen.thickness()), &self.current.transform);
@@ -3128,7 +3150,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 let path = Self::rounded_rect_path(&rect);
                 if !self.stroke_path(&path, pen, stroke_brush.as_ref()) {
                     let outline = path.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
@@ -3201,7 +3227,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.metal_target {
             return Rc::new(crate::pipelined_layer::ProGpuPipelinedLayer::new(
                 self.gpu.clone(),
@@ -3596,7 +3622,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 groups,
                 frame_clear: self.frame_clear.take(),
                 has_effects: self.has_effects,
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 present_blit: self.present_blit.take(),
             });
         }
@@ -4466,7 +4492,7 @@ impl ProGpuDrawingContext {
             groups: None,
             frame_clear,
             has_effects: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
         };
         let content = gpu.pooled_texture(frame.area.width, frame.area.height);

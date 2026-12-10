@@ -11,7 +11,7 @@ fn device() -> Option<Rc<ProGpuDevice>> {
     match ProGpuDevice::new() {
         Ok(device) => Some(Rc::new(device)),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -106,7 +106,7 @@ fn the_engine_renders_into_a_host_metal_texture_on_the_host_queue() {
         MTLCreateSystemDefaultDevice, MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTextureDescriptor, MTLTextureUsage,
     };
     let Some(mtl_device) = MTLCreateSystemDefaultDevice() else {
-        eprintln!("skipped: no Metal device");
+        crate::skip_or_fail_gpu_test("no Metal device");
         return;
     };
     let mtl_queue = mtl_device.newCommandQueue().expect("a command queue");
