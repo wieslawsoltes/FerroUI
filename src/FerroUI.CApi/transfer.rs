@@ -311,11 +311,12 @@ pub unsafe extern "C" fn ferro_data_add_file(data: i64, path: *const c_char, len
 fn storage_item(path: &str) -> Result<Rc<dyn IStorageItem>> {
     use ferroui_base::platform::storage::file_io::{BclStorageFile, BclStorageFolder, FileSystemInfo};
     let directory = FileSystemInfo::directory(path);
-    Ok(if directory.exists() {
+    let item: Rc<dyn IStorageItem> = if directory.exists() {
         BclStorageFolder::new(directory)
     } else {
         BclStorageFile::new(FileSystemInfo::file(path))
-    })
+    };
+    Ok(item)
 }
 
 #[cfg(target_arch = "wasm32")]
