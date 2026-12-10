@@ -258,8 +258,17 @@ fn gamepad_navigation_stays_inside_an_open_menu() {
     settle(&window);
     assert!(items[0].focus());
 
-    let inside: Vec<Ref<InputElement>> = items.iter().map(el).collect();
+    // Left and Right in a submenu of the menu bar move to the neighbouring menu bar item, as with
+    // the keyboard (here the only one, which wraps to itself): the menu bar is part of the open
+    // menu, the window behind it is not.
+    let mut inside: Vec<Ref<InputElement>> = items.iter().map(el).collect();
+    inside.push(el(&file));
     assert_gamepad_stays_inside(&window, &inside);
+
+    // Down past the last item wraps inside the submenu instead of leaving it.
+    assert!(items[2].focus());
+    press(&items[2], Key::Down, KeyDeviceType::Gamepad);
+    assert_eq!(focused(&window), Some(el(&items[0])));
     file.set_is_sub_menu_open(false);
     window.close();
 }
