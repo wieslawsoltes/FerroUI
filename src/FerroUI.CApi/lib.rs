@@ -52,6 +52,10 @@
 //!   resources and dictionaries ([`ferro_resource_set_color`], [`ferro_resource_find_color`]),
 //!   style classes and pseudo-classes, styles from markup ([`ferro_styles_add`]) and change
 //!   notifications ([`ferro_theme_on_changed`]).
+//! - **Screens, windows and system settings**: screens and their scaling ([`ferro_screen_rect`]),
+//!   window position, events and close requests ([`ferro_window_on_event`],
+//!   [`ferro_window_on_closing`]), safe areas, and settings such as dark mode and reduced motion
+//!   ([`ferro_system_setting`]).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -80,6 +84,8 @@ mod operation;
 mod services;
 mod signals;
 mod strings;
+// Screens, windows and system settings (#2076).
+mod system;
 // Themes, resources and styles at run time (#2075).
 mod theming;
 mod thread;
@@ -136,6 +142,15 @@ pub use services::{
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
     ferro_pick_save_file,
+};
+pub use system::{
+    ferro_screen_count, ferro_screen_of, ferro_screen_primary, ferro_screen_rect, ferro_screen_scaling,
+    ferro_screens_on_changed, ferro_system_on_changed, ferro_system_setting, ferro_window_activate,
+    ferro_window_client_size, ferro_window_on_closing, ferro_window_on_event, ferro_window_position,
+    ferro_window_safe_area, ferro_window_set_position, ferro_window_set_title_bar, FERRO_SCREEN_BOUNDS,
+    FERRO_SCREEN_WORKING_AREA, FERRO_SETTING_ACCENT_COLOR, FERRO_SETTING_DARK_MODE, FERRO_SETTING_ENERGY_SAVER,
+    FERRO_SETTING_HIGH_CONTRAST, FERRO_SETTING_REDUCED_MOTION, FERRO_SETTING_TRANSPARENCY, FERRO_WINDOW_ACTIVATED,
+    FERRO_WINDOW_DEACTIVATED, FERRO_WINDOW_MOVED, FERRO_WINDOW_RESIZED, FERRO_WINDOW_SAFE_AREA, FERRO_WINDOW_SCALING,
 };
 pub use theming::{
     ferro_pseudo_class_set, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle,

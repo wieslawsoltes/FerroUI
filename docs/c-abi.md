@@ -1468,3 +1468,49 @@ element it holds, the checks of roots and names; colours, numbers, texts and bru
 for an element, removed; merged dictionaries, and theme dictionaries that follow the variant;
 change notifications for a variant and for a resource of an ancestor, and none after the
 unsubscription; classes, pseudo-classes and styles. `abi_test.c` tests the same from C.
+
+## 24. Screens, windows and system settings
+
+What an application needs to place its windows and to follow the settings of the user (#2076).
+The screens, the safe area and the events are those of the window an element is in
+(`FERRO_INVALID_STATE` for an element in none).
+
+**Screens.**
+
+| Function | What it gives |
+| --- | --- |
+| `ferro_screen_count(element)` | the number of screens (`FERRO_NOT_SUPPORTED` where the platform does not tell them) |
+| `ferro_screen_primary(element)`, `ferro_screen_of(element)` | the index of the primary screen, of the screen the window is on |
+| `ferro_screen_rect(element, index, kind, &x, &y, &width, &height)` | `FERRO_SCREEN_BOUNDS` or `FERRO_SCREEN_WORKING_AREA`, in physical pixels |
+| `ferro_screen_scaling(element, index)` | the scaling: `1.0` at 96 DPI (DPI is 96 times it) |
+| `ferro_screens_on_changed(element, function, token)` | `function(token, 0, 0)` when the screens change |
+
+**Windows.** The state and size of a window are properties (`WindowState`, `Width`, `Height`,
+`MinWidth`, `CanResize`) written with the setters of section 4.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_window_position(window, &x, &y)`, `ferro_window_set_position(window, x, y)` | the position in physical pixels of the desktop |
+| `ferro_window_client_size(element, &width, &height, &scaling)` | the client area in device-independent pixels, and the scaling |
+| `ferro_window_activate(window)` | brings it to the front where the platform lets an application |
+| `ferro_window_on_event(element, function, token)` | `function(token, window, event)`: `FERRO_WINDOW_ACTIVATED`, `_DEACTIVATED`, `_MOVED`, `_RESIZED`, `_SCALING`, `_SAFE_AREA` |
+| `ferro_window_on_closing(window, function, token)` | `function(token, window, reason)` when the window is asked to close; a result other than `0` keeps it open |
+| `ferro_window_safe_area(element, &left, &top, &right, &bottom)` | the padding that keeps content clear of a notch and the system bars |
+| `ferro_window_set_title_bar(window, extend, height)` | draws the content under the title bar, whose buttons stay |
+
+The reason of a close request is `1` (the window), `2` (its owner), `3` (the end of the
+application) or `0` (the platform does not tell), plus `256` when the application itself asked.
+The IDs of the subscriptions are removed with `ferro_unsubscribe`.
+
+**System settings.** `ferro_system_setting(setting)` reads `FERRO_SETTING_DARK_MODE`,
+`FERRO_SETTING_HIGH_CONTRAST`, `FERRO_SETTING_REDUCED_MOTION`, `FERRO_SETTING_TRANSPARENCY`,
+`FERRO_SETTING_ENERGY_SAVER` (each `1` or `0`) and `FERRO_SETTING_ACCENT_COLOR` (`0xAARRGGBB`)
+from the platform settings of the framework; `ferro_system_on_changed(function, token)` calls
+`function(token, 0, kind)` when they change (`1` the colours, `2` the accessibility settings, `3`
+the energy saver). The text scale factor of the user follows when the framework has it (#1829).
+
+**Tests.** `src/FerroUI.CApi/tests/system_tests.rs`: every window and screen call refused for an
+element without a window and for an object that is not a window, with the checks of pointers and
+ranges; the system settings read through the platform settings of the framework, their
+notification, and the thread rule. The screens and the window events need a platform: the C hello
+world and the samples run them on the desktop.

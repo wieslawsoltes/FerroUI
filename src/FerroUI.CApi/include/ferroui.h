@@ -114,6 +114,49 @@
 // The version of the layout of [`FerroSignalTable`].
 #define FERRO_SIGNAL_LAYOUT 1
 
+// [`ferro_screen_rect`]: the bounds of the screen.
+#define FERRO_SCREEN_BOUNDS 0
+
+// [`ferro_screen_rect`]: the working area of the screen (without the task bar, the dock, the menu
+// bar).
+#define FERRO_SCREEN_WORKING_AREA 1
+
+// [`ferro_window_on_event`]: the window became the active window.
+#define FERRO_WINDOW_ACTIVATED 1
+
+// The window stopped being the active window.
+#define FERRO_WINDOW_DEACTIVATED 2
+
+// The window moved ([`ferro_window_position`]).
+#define FERRO_WINDOW_MOVED 3
+
+// The window was resized ([`ferro_window_client_size`]), also by a change of its state.
+#define FERRO_WINDOW_RESIZED 4
+
+// The scaling of the window changed (it moved to a screen of another scaling).
+#define FERRO_WINDOW_SCALING 5
+
+// The safe area of the window changed ([`ferro_window_safe_area`]).
+#define FERRO_WINDOW_SAFE_AREA 6
+
+// [`ferro_system_setting`]: `1` when the platform is in dark mode.
+#define FERRO_SETTING_DARK_MODE 1
+
+// `1` when the platform asks for high contrast.
+#define FERRO_SETTING_HIGH_CONTRAST 2
+
+// `1` when the user asked for reduced motion (animations off).
+#define FERRO_SETTING_REDUCED_MOTION 3
+
+// `1` when the platform draws transparency effects.
+#define FERRO_SETTING_TRANSPARENCY 4
+
+// `1` when the energy saver is on.
+#define FERRO_SETTING_ENERGY_SAVER 5
+
+// The accent colour of the platform, `0xAARRGGBB`.
+#define FERRO_SETTING_ACCENT_COLOR 6
+
 // A format of the application: an identifier of ASCII letters, digits, dots and hyphens, which
 // other applications that use the same identifier read.
 #define FERRO_FORMAT_APPLICATION 0
@@ -2783,6 +2826,96 @@ int64_t ferro_signals_apply(void);
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
 // whether it was set. Any thread.
 bool ferro_signal_take_changed(int64_t slot);
+
+// The number of screens, as the window of `element` sees them, or a negative status
+// ([`FERRO_NOT_SUPPORTED`] where the platform does not tell them, as on a phone). UI thread only.
+int64_t ferro_screen_count(FerroHandle element);
+
+// The index of the primary screen, or a negative status. UI thread only.
+int64_t ferro_screen_primary(FerroHandle element);
+
+// The index of the screen the window of `element` is on (the one with most of it), or a negative
+// status. UI thread only.
+int64_t ferro_screen_of(FerroHandle element);
+
+// Writes a rectangle of the screen `index` of the window of `element` in physical pixels:
+// [`FERRO_SCREEN_BOUNDS`] or [`FERRO_SCREEN_WORKING_AREA`]. UI thread only.
+FerroStatus ferro_screen_rect(FerroHandle element,
+                              int64_t index,
+                              int64_t kind,
+                              int64_t *x,
+                              int64_t *y,
+                              int64_t *width,
+                              int64_t *height);
+
+// The scaling of the screen `index` of the window of `element` (`1.0` at 96 DPI, `2.0` on a
+// display of double density); NaN on a failure, which is recorded. UI thread only.
+double ferro_screen_scaling(FerroHandle element, int64_t index);
+
+// Calls `function(token, 0, 0)` on the UI thread when the screens change (one is added, removed,
+// or changes its bounds or scaling). Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+int64_t ferro_screens_on_changed(FerroHandle element, FerroEventFn function, int64_t token);
+
+// Writes the position of the window `window` (its top left corner, in physical pixels of the
+// desktop) to `*x` and `*y`. UI thread only.
+FerroStatus ferro_window_position(FerroHandle window, int64_t *x, int64_t *y);
+
+// Moves the window `window` to `x`, `y` (physical pixels of the desktop). UI thread only.
+FerroStatus ferro_window_set_position(FerroHandle window, int64_t x, int64_t y);
+
+// Writes the size of the client area of the window of `element` (device-independent pixels) to
+// `*width` and `*height`, and its scaling (physical pixels per device-independent pixel) to
+// `*scaling` when it is not `NULL`. UI thread only.
+FerroStatus ferro_window_client_size(FerroHandle element,
+                                     double *width,
+                                     double *height,
+                                     double *scaling);
+
+// Activates the window `window`: brings it to the front and gives it the keyboard focus, where the
+// platform lets an application do that. UI thread only.
+FerroStatus ferro_window_activate(FerroHandle window);
+
+// Calls `function(token, window, event)` on the UI thread for the events of the window of
+// `element`: [`FERRO_WINDOW_ACTIVATED`], [`FERRO_WINDOW_DEACTIVATED`], [`FERRO_WINDOW_MOVED`],
+// [`FERRO_WINDOW_RESIZED`], [`FERRO_WINDOW_SCALING`], [`FERRO_WINDOW_SAFE_AREA`]. The window's
+// handle is borrowed for the call. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+int64_t ferro_window_on_event(FerroHandle element, FerroEventFn function, int64_t token);
+
+// Calls `function(token, window, reason)` on the UI thread when the window `window` is asked to
+// close (by the user, by its owner, by the end of the application: `reason` is `1`, `2`, `3`, `0`
+// when the platform does not tell, plus `256` when the application itself asked); a result other
+// than `0` keeps the window open. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+int64_t ferro_window_on_closing(FerroHandle window, FerroEventFn function, int64_t token);
+
+// Writes the safe area padding of the window of `element` (device-independent pixels the content
+// keeps clear of a notch, rounded corners, system bars) to the four pointers; zeros where the
+// platform has no insets. UI thread only.
+FerroStatus ferro_window_safe_area(FerroHandle element,
+                                   double *left,
+                                   double *top,
+                                   double *right,
+                                   double *bottom);
+
+// Extends the client area of the window `window` into its title bar (`extend` true): the content
+// draws under the title bar, whose buttons stay, `title_bar_height` device-independent pixels high
+// (negative for the platform's height). `false` gives the title bar back. UI thread only.
+FerroStatus ferro_window_set_title_bar(FerroHandle window, bool extend, double title_bar_height);
+
+// The system setting `setting`: [`FERRO_SETTING_DARK_MODE`], [`FERRO_SETTING_HIGH_CONTRAST`],
+// [`FERRO_SETTING_REDUCED_MOTION`], [`FERRO_SETTING_TRANSPARENCY`], [`FERRO_SETTING_ENERGY_SAVER`]
+// (each `1` or `0`) or [`FERRO_SETTING_ACCENT_COLOR`] (`0xAARRGGBB`); a negative status where no
+// platform is set up. UI thread only.
+int64_t ferro_system_setting(int64_t setting);
+
+// Calls `function(token, 0, kind)` on the UI thread when system settings change: `kind` is `1` for
+// the colours (dark mode, high contrast, the accent colour), `2` for the accessibility settings
+// (reduced motion, transparency), `3` for the energy saver. Read the settings again with
+// [`ferro_system_setting`]. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+int64_t ferro_system_on_changed(FerroEventFn function, int64_t token);
 
 // Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
 // `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in

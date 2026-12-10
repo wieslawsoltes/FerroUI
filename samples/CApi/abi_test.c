@@ -2,8 +2,8 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), asynchronous
- * operations (section 20), the platform services (section 21), collections (section 22) and
- * themes and resources (section 23). No
+ * operations (section 20), the platform services (section 21), collections (section 22),
+ * themes and resources (section 23) and screens, windows and system settings (section 24). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -662,6 +662,20 @@ static void test_theming(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(scope));
 }
 
+static void test_system(void) {
+    FerroHandle button = create("Button");
+    int64_t x = 0, y = 0;
+    double width = 0, height = 0;
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_window_position(button, &x, &y));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_window_client_size(button, &width, &height, NULL));
+    CHECK(ferro_screen_count(button) == FERRO_INVALID_STATE);
+    CHECK(ferro_window_on_closing(button, on_click, 0) == FERRO_TYPE_MISMATCH);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    int64_t dark = ferro_system_setting(FERRO_SETTING_DARK_MODE);
+    CHECK(dark == 0 || dark == 1 || dark == FERRO_NOT_SUPPORTED);
+    CHECK(ferro_system_setting(99) == FERRO_INVALID_ARGUMENT || ferro_system_setting(99) == FERRO_NOT_SUPPORTED);
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -687,6 +701,7 @@ int main(void) {
     test_services();
     test_collections();
     test_theming();
+    test_system();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

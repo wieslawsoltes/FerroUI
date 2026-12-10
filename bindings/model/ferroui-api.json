@@ -2614,6 +2614,290 @@
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
    },
    {
+    "name": "ferro_screen_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The number of screens, as the window of `element` sees them, or a negative status ([`FERRO_NOT_SUPPORTED`] where the platform does not tell them, as on a phone). UI thread only."
+   },
+   {
+    "name": "ferro_screen_primary",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The index of the primary screen, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_screen_of",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The index of the screen the window of `element` is on (the one with most of it), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_screen_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "out_i64"
+     },
+     {
+      "name": "y",
+      "type": "out_i64"
+     },
+     {
+      "name": "width",
+      "type": "out_i64"
+     },
+     {
+      "name": "height",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Writes a rectangle of the screen `index` of the window of `element` in physical pixels: [`FERRO_SCREEN_BOUNDS`] or [`FERRO_SCREEN_WORKING_AREA`]. UI thread only."
+   },
+   {
+    "name": "ferro_screen_scaling",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The scaling of the screen `index` of the window of `element` (`1.0` at 96 DPI, `2.0` on a display of double density); NaN on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_screens_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, 0, 0)` on the UI thread when the screens change (one is added, removed, or changes its bounds or scaling). Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_position",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "out_i64"
+     },
+     {
+      "name": "y",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Writes the position of the window `window` (its top left corner, in physical pixels of the desktop) to `*x` and `*y`. UI thread only."
+   },
+   {
+    "name": "ferro_window_set_position",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i64"
+     },
+     {
+      "name": "y",
+      "type": "i64"
+     }
+    ],
+    "doc": "Moves the window `window` to `x`, `y` (physical pixels of the desktop). UI thread only."
+   },
+   {
+    "name": "ferro_window_client_size",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "width",
+      "type": "out_f64"
+     },
+     {
+      "name": "height",
+      "type": "out_f64"
+     },
+     {
+      "name": "scaling",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the size of the client area of the window of `element` (device-independent pixels) to `*width` and `*height`, and its scaling (physical pixels per device-independent pixel) to `*scaling` when it is not `NULL`. UI thread only."
+   },
+   {
+    "name": "ferro_window_activate",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     }
+    ],
+    "doc": "Activates the window `window`: brings it to the front and gives it the keyboard focus, where the platform lets an application do that. UI thread only."
+   },
+   {
+    "name": "ferro_window_on_event",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, window, event)` on the UI thread for the events of the window of `element`: [`FERRO_WINDOW_ACTIVATED`], [`FERRO_WINDOW_DEACTIVATED`], [`FERRO_WINDOW_MOVED`], [`FERRO_WINDOW_RESIZED`], [`FERRO_WINDOW_SCALING`], [`FERRO_WINDOW_SAFE_AREA`]. The window's handle is borrowed for the call. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_on_closing",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, window, reason)` on the UI thread when the window `window` is asked to close (by the user, by its owner, by the end of the application: `reason` is `1`, `2`, `3`, `0` when the platform does not tell, plus `256` when the application itself asked); a result other than `0` keeps the window open. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_safe_area",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "left",
+      "type": "out_f64"
+     },
+     {
+      "name": "top",
+      "type": "out_f64"
+     },
+     {
+      "name": "right",
+      "type": "out_f64"
+     },
+     {
+      "name": "bottom",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the safe area padding of the window of `element` (device-independent pixels the content keeps clear of a notch, rounded corners, system bars) to the four pointers; zeros where the platform has no insets. UI thread only."
+   },
+   {
+    "name": "ferro_window_set_title_bar",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "extend",
+      "type": "bool"
+     },
+     {
+      "name": "title_bar_height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Extends the client area of the window `window` into its title bar (`extend` true): the content draws under the title bar, whose buttons stay, `title_bar_height` device-independent pixels high (negative for the platform's height). `false` gives the title bar back. UI thread only."
+   },
+   {
+    "name": "ferro_system_setting",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "setting",
+      "type": "i64"
+     }
+    ],
+    "doc": "The system setting `setting`: [`FERRO_SETTING_DARK_MODE`], [`FERRO_SETTING_HIGH_CONTRAST`], [`FERRO_SETTING_REDUCED_MOTION`], [`FERRO_SETTING_TRANSPARENCY`], [`FERRO_SETTING_ENERGY_SAVER`] (each `1` or `0`) or [`FERRO_SETTING_ACCENT_COLOR`] (`0xAARRGGBB`); a negative status where no platform is set up. UI thread only."
+   },
+   {
+    "name": "ferro_system_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, 0, kind)` on the UI thread when system settings change: `kind` is `1` for the colours (dark mode, high contrast, the accent colour), `2` for the accessibility settings (reduced motion, transparency), `3` for the energy saver. Read the settings again with [`ferro_system_setting`]. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
     "name": "ferro_theme_set_variant",
     "returns": "status",
     "params": [
@@ -4232,6 +4516,76 @@
     "name": "FERRO_SIGNAL_LAYOUT",
     "value": 1,
     "doc": "The version of the layout of [`FerroSignalTable`]."
+   },
+   {
+    "name": "FERRO_SCREEN_BOUNDS",
+    "value": 0,
+    "doc": "[`ferro_screen_rect`]: the bounds of the screen."
+   },
+   {
+    "name": "FERRO_SCREEN_WORKING_AREA",
+    "value": 1,
+    "doc": "[`ferro_screen_rect`]: the working area of the screen (without the task bar, the dock, the menu bar)."
+   },
+   {
+    "name": "FERRO_WINDOW_ACTIVATED",
+    "value": 1,
+    "doc": "[`ferro_window_on_event`]: the window became the active window."
+   },
+   {
+    "name": "FERRO_WINDOW_DEACTIVATED",
+    "value": 2,
+    "doc": "The window stopped being the active window."
+   },
+   {
+    "name": "FERRO_WINDOW_MOVED",
+    "value": 3,
+    "doc": "The window moved ([`ferro_window_position`])."
+   },
+   {
+    "name": "FERRO_WINDOW_RESIZED",
+    "value": 4,
+    "doc": "The window was resized ([`ferro_window_client_size`]), also by a change of its state."
+   },
+   {
+    "name": "FERRO_WINDOW_SCALING",
+    "value": 5,
+    "doc": "The scaling of the window changed (it moved to a screen of another scaling)."
+   },
+   {
+    "name": "FERRO_WINDOW_SAFE_AREA",
+    "value": 6,
+    "doc": "The safe area of the window changed ([`ferro_window_safe_area`])."
+   },
+   {
+    "name": "FERRO_SETTING_DARK_MODE",
+    "value": 1,
+    "doc": "[`ferro_system_setting`]: `1` when the platform is in dark mode."
+   },
+   {
+    "name": "FERRO_SETTING_HIGH_CONTRAST",
+    "value": 2,
+    "doc": "`1` when the platform asks for high contrast."
+   },
+   {
+    "name": "FERRO_SETTING_REDUCED_MOTION",
+    "value": 3,
+    "doc": "`1` when the user asked for reduced motion (animations off)."
+   },
+   {
+    "name": "FERRO_SETTING_TRANSPARENCY",
+    "value": 4,
+    "doc": "`1` when the platform draws transparency effects."
+   },
+   {
+    "name": "FERRO_SETTING_ENERGY_SAVER",
+    "value": 5,
+    "doc": "`1` when the energy saver is on."
+   },
+   {
+    "name": "FERRO_SETTING_ACCENT_COLOR",
+    "value": 6,
+    "doc": "The accent colour of the platform, `0xAARRGGBB`."
    },
    {
     "name": "FERRO_FORMAT_APPLICATION",

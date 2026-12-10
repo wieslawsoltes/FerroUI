@@ -2482,6 +2482,55 @@ extern fn ferro_signals_apply() -> int
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
 // whether it was set. Any thread.
 extern fn ferro_signal_take_changed(slot: int) -> int8
+// The number of screens, as the window of `element` sees them, or a negative status
+// ([`FERRO_NOT_SUPPORTED`] where the platform does not tell them, as on a phone). UI thread
+// only.
+extern fn ferro_screen_count(element: int) -> int
+// The index of the primary screen, or a negative status. UI thread only.
+extern fn ferro_screen_primary(element: int) -> int
+// The index of the screen the window of `element` is on (the one with most of it), or a
+// negative status. UI thread only.
+extern fn ferro_screen_of(element: int) -> int
+// The scaling of the screen `index` of the window of `element` (`1.0` at 96 DPI, `2.0` on a
+// display of double density); NaN on a failure, which is recorded. UI thread only.
+extern fn ferro_screen_scaling(element: int, index: int) -> float
+// Calls `function(token, 0, 0)` on the UI thread when the screens change (one is added,
+// removed, or changes its bounds or scaling). Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+extern fn ferro_screens_on_changed(element: int, function: fn(int, int, int) -> int, token: int) -> int
+// Moves the window `window` to `x`, `y` (physical pixels of the desktop). UI thread only.
+extern fn ferro_window_set_position(window: int, x: int, y: int) -> int32
+// Activates the window `window`: brings it to the front and gives it the keyboard focus, where
+// the platform lets an application do that. UI thread only.
+extern fn ferro_window_activate(window: int) -> int32
+// Calls `function(token, window, event)` on the UI thread for the events of the window of
+// `element`: [`FERRO_WINDOW_ACTIVATED`], [`FERRO_WINDOW_DEACTIVATED`], [`FERRO_WINDOW_MOVED`],
+// [`FERRO_WINDOW_RESIZED`], [`FERRO_WINDOW_SCALING`], [`FERRO_WINDOW_SAFE_AREA`]. The window's
+// handle is borrowed for the call. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+extern fn ferro_window_on_event(element: int, function: fn(int, int, int) -> int, token: int) -> int
+// Calls `function(token, window, reason)` on the UI thread when the window `window` is asked
+// to close (by the user, by its owner, by the end of the application: `reason` is `1`, `2`,
+// `3`, `0` when the platform does not tell, plus `256` when the application itself asked); a
+// result other than `0` keeps the window open. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+extern fn ferro_window_on_closing(window: int, function: fn(int, int, int) -> int, token: int) -> int
+// Extends the client area of the window `window` into its title bar (`extend` true): the
+// content draws under the title bar, whose buttons stay, `title_bar_height` device-independent
+// pixels high (negative for the platform's height). `false` gives the title bar back. UI
+// thread only.
+extern fn ferro_window_set_title_bar(window: int, extend: int8, titleBarHeight: float) -> int32
+// The system setting `setting`: [`FERRO_SETTING_DARK_MODE`], [`FERRO_SETTING_HIGH_CONTRAST`],
+// [`FERRO_SETTING_REDUCED_MOTION`], [`FERRO_SETTING_TRANSPARENCY`],
+// [`FERRO_SETTING_ENERGY_SAVER`] (each `1` or `0`) or [`FERRO_SETTING_ACCENT_COLOR`]
+// (`0xAARRGGBB`); a negative status where no platform is set up. UI thread only.
+extern fn ferro_system_setting(setting: int) -> int
+// Calls `function(token, 0, kind)` on the UI thread when system settings change: `kind` is `1`
+// for the colours (dark mode, high contrast, the accent colour), `2` for the accessibility
+// settings (reduced motion, transparency), `3` for the energy saver. Read the settings again
+// with [`ferro_system_setting`]. Returns a subscription ID for
+// [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only.
+extern fn ferro_system_on_changed(function: fn(int, int, int) -> int, token: int) -> int
 // Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated):
 // `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the
 // theme in use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the
@@ -2722,7 +2771,7 @@ fn registerTypes() = 0
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_screen_rect, ferro_window_position, ferro_window_client_size, ferro_window_safe_area, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 
