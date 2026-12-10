@@ -42,6 +42,7 @@ pub struct ProGpuBitmap {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     row_bytes: usize,
+    mutable: bool,
     pixels: Arc<Pixels>,
 }
 
@@ -100,6 +101,7 @@ impl ProGpuBitmap {
             format,
             alpha_format,
             row_bytes,
+            mutable: true,
             pixels: Arc::new(Pixels {
                 data: Mutex::new(vec![0; row_bytes * height]),
                 version: AtomicI32::new(0),
@@ -118,7 +120,8 @@ impl ProGpuBitmap {
         if !is_supported(format) {
             return None;
         }
-        let bitmap = Self::new(size, dpi, format, alpha_format);
+        let mut bitmap = Self::new(size, dpi, format, alpha_format);
+        bitmap.mutable = false;
         let (height, row_bytes, stride) = (
             size.height.max(0) as usize,
             bitmap.row_bytes,
@@ -202,10 +205,13 @@ impl ProGpuBitmap {
 
     /// Decodes PNG, JPEG, GIF, BMP, or ICO containers using `progpu::image` (100% pure Rust).
     pub fn decode(file: &[u8]) -> io::Result<Self> {
-        if is_ico_or_cur(file) {
-            return Self::decode_ico(file);
-        }
-        Self::decode_raster(file)
+        let mut bitmap = if is_ico_or_cur(file) {
+            Self::decode_ico(file)?
+        } else {
+            Self::decode_raster(file)?
+        };
+        bitmap.mutable = false;
+        Ok(bitmap)
     }
 
     fn decode_raster(file: &[u8]) -> io::Result<Self> {
@@ -530,6 +536,7 @@ struct BitmapLock {
     dpi: Vector,
     format: PixelFormat,
     alpha_format: AlphaFormat,
+    mutable: bool,
 }
 
 impl ILockedFramebuffer for BitmapLock {
@@ -555,7 +562,9 @@ impl ILockedFramebuffer for BitmapLock {
         self.alpha_format
     }
     fn dispose(&self) {
-        self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        if self.mutable {
+            self.pixels.version.fetch_add(1, Ordering::Relaxed);
+        }
     }
 }
 
@@ -574,6 +583,7 @@ impl IReadableBitmapImpl for ProGpuBitmap {
             dpi: self.dpi,
             format: self.format,
             alpha_format: self.alpha_format,
+            mutable: self.mutable,
         })
     }
 }
