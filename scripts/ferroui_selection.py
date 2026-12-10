@@ -35,6 +35,10 @@ OPT_IN = {
     # launcher, notifications.
     "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
                  "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
+    # Lists, templates, the selection of items and commands (section 22); `ferro_selection_fingerprint` is a core
+    # call.
+    "collections": ("ferro_list_", "ferro_items_", "ferro_selection_count", "ferro_selection_index",
+                    "ferro_selection_select", "ferro_selection_deselect", "ferro_selection_clear", "ferro_command_"),
 }
 GROUPS.update(OPT_IN)
 
