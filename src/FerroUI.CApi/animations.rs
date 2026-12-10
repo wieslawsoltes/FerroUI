@@ -29,7 +29,7 @@ use ferroui_base::rendering::composition::{ElementComposition, ICompositionObjec
 use ferroui_base::styling::Setter;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, BoxedValue, CornerRadius, FerroLocator, FerroObject, FerroObjectImpl,
-    FerroProperty, LocatorExtensions, Point, Ref, RelativePoint, Size, Thickness, Upcast, Vector, Visual,
+    FerroProperty, LocatorExtensions, Point, Ref, RelativePoint, Size, Thickness, Vector, Visual,
 };
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
