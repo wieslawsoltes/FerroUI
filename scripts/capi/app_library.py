@@ -42,7 +42,6 @@ from ferroui_selection import AppSelection  # noqa: E402
 
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
 ENTRIES = os.path.join(ROOT, "src", "FerroUI.CApi", "api_types.rs")
-FEATURES = ["--no-default-features", "--features", "desktop"]
 
 
 def theme_units(entries):
@@ -96,9 +95,15 @@ def write(path, text):
         file.write(text)
 
 
-def cargo_command(profile, options):
+def features(selection):
+    """The Cargo features of the library of a selection: the platform, and the features of the
+    optional groups of calls it names (`ferroui_selection.GROUP_FEATURES`)."""
+    return ["--no-default-features", "--features", ",".join(["desktop", *selection.features])]
+
+
+def cargo_command(profile, options, selection):
     command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi",
-               "--lib", "--crate-type", "staticlib", *FEATURES]
+               "--lib", "--crate-type", "staticlib", *features(selection)]
     for value in options.cargo_config:
         command += ["--config", value]
     return command + ["--", "--print", "native-static-libs"]
@@ -109,7 +114,7 @@ def build(selection, out, options):
     if sys.platform != "darwin":
         raise SystemExit("--build links the shared library on macOS; selection.json has the commands of the others")
     env = dict(os.environ, FERROUI_CAPI_SELECTION=str(selection.fingerprint))
-    command = cargo_command(options.profile, options)
+    command = cargo_command(options.profile, options, selection)
     print("+ FERROUI_CAPI_SELECTION=%d %s" % (selection.fingerprint, " ".join(command)), flush=True)
     result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode != 0:
@@ -177,10 +182,10 @@ def main():
         "events": None if selection.events is None else sorted(selection.events),
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
-        "cargo_features": FEATURES,
+        "cargo_features": features(selection),
         "environment": {"FERROUI_CAPI_SELECTION": str(selection.fingerprint)},
         "commands": {
-            "static library": " ".join(cargo_command(options.profile, options)),
+            "static library": " ".join(cargo_command(options.profile, options, selection)),
             "macOS": "cc -dynamiclib -install_name @rpath/libferroui_capi.dylib -Wl,-exported_symbols_list,exports.txt "
                      "-Wl,-dead_strip -Wl,-u,_<each export> libferroui_capi.a <native libraries>",
             "Linux": "cc -shared -o libferroui_capi.so -Wl,--version-script=exports.map -Wl,--gc-sections "

@@ -1699,6 +1699,105 @@
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
    },
    {
+    "name": "ferro_set_values",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "records",
+      "type": "value_records"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Writes the value of every record to its property of its object, in order, and writes the status of each write to the record ([`FERRO_OK`] or the failure, which is also recorded as the last error of the thread). A failed record does not stop the others. Returns the number of records that failed (`0`: every write succeeded), or a negative status when the call itself fails (off the UI thread, `NULL` records with a count). Each write converts and validates the value as the scalar setter of its kind does; text is borrowed for the call. UI thread only."
+   },
+   {
+    "name": "ferro_set_value",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "property",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "value"
+     }
+    ],
+    "doc": "Writes `value` to `property` of `object`: one record of [`ferro_set_values`]. UI thread only."
+   },
+   {
+    "name": "ferro_get_values",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "records",
+      "type": "value_records"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Reads the property of every record of its object in the kind its value names ([`FERRO_VALUE_NULL`]: the kind of the property's value), writes the value into the record and the status of the read ([`FERRO_OK`], or the failure, also recorded as the last error of the thread). Returns the number of records that failed, or a negative status when the call itself fails. Text is written as a pointer into memory of the library, NUL-terminated, valid until the next [`ferro_get_values`] or [`ferro_get_value`] of the thread; a handle counts one reference, which the caller releases ([`ferro_release`](crate::ferro_release)). A value of a type the ABI has no kind for is [`FERRO_NOT_SUPPORTED`] unless asked for as text. UI thread only."
+   },
+   {
+    "name": "ferro_get_value",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "property",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i32"
+     },
+     {
+      "name": "value",
+      "type": "out_value"
+     }
+    ],
+    "doc": "Reads `property` of `object` in the kind `kind` into `*value`: one record of [`ferro_get_values`], with its rules for text and handles. UI thread only."
+   },
+   {
+    "name": "ferro_subscribe_values",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "event",
+      "type": "i64"
+     },
+     {
+      "name": "value_property",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventValuesFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches `function` to the event `event` of `object`, as [`ferro_subscribe`] does, and gives it the values of each raise as [`FerroValue`]s, borrowed for the call: | Index | Value | | --- | --- | | 0 | the value of `value_property` of the sender in the kind of the property (`0`: none, [`FERRO_VALUE_NULL`]) | | 1 | a pointer event, a tap: the position relative to the sender ([`FERRO_VALUE_POINT`]); a key event: the key ([`FERRO_VALUE_ENUM`], the value of the member of `Key`); text input: the text ([`FERRO_VALUE_TEXT`]) | | 2 | a pointer event: the button (`1` left, `2` right, `3` middle, `4` and `5` the extra buttons, `0` none); a key event: the modifiers ([`FERRO_VALUE_I64`]) | | 3 | a pointer event: the modifiers (`1` Alt, `2` Control, `4` Shift, `8` Meta) | `count` says how many there are. The values are read only for a handler subscribed this way; [`ferro_subscribe`] stays a call with scalars. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status. UI thread only. [`ferro_subscribe`]: crate::ferro_subscribe [`ferro_unsubscribe`]: crate::ferro_unsubscribe"
+   },
+   {
     "name": "ferro_init",
     "returns": "status",
     "params": [],
@@ -2452,6 +2551,76 @@
     "doc": "The version of the layout of [`FerroSignalTable`]."
    },
    {
+    "name": "FERRO_VALUE_NULL",
+    "value": 0,
+    "doc": "[`FerroValue`]: no value. Written, it writes null (an object property, a text property that can be null). On input to `ferro_get_values` it asks for the value in the kind of the property."
+   },
+   {
+    "name": "FERRO_VALUE_BOOL",
+    "value": 1,
+    "doc": "[`FerroValue`]: a boolean in `data.integer` (`0` false, any other value true; the library writes `0` or `1`)."
+   },
+   {
+    "name": "FERRO_VALUE_I64",
+    "value": 2,
+    "doc": "[`FerroValue`]: an integer in `data.integer`."
+   },
+   {
+    "name": "FERRO_VALUE_F64",
+    "value": 3,
+    "doc": "[`FerroValue`]: a number in `data.number`."
+   },
+   {
+    "name": "FERRO_VALUE_TEXT",
+    "value": 4,
+    "doc": "[`FerroValue`]: UTF-8 text in `data.text` (a pointer and a length in bytes; a negative length means NUL-terminated). Text the library writes is NUL-terminated as well."
+   },
+   {
+    "name": "FERRO_VALUE_HANDLE",
+    "value": 5,
+    "doc": "[`FerroValue`]: an object in `data.handle` (`0` is null)."
+   },
+   {
+    "name": "FERRO_VALUE_COLOR",
+    "value": 6,
+    "doc": "[`FerroValue`]: a colour in `data.integer` as `0xAARRGGBB`."
+   },
+   {
+    "name": "FERRO_VALUE_THICKNESS",
+    "value": 7,
+    "doc": "[`FerroValue`]: a thickness in `data.thickness` (also the four radii of a corner radius, clockwise from the top left)."
+   },
+   {
+    "name": "FERRO_VALUE_POINT",
+    "value": 8,
+    "doc": "[`FerroValue`]: a point in `data.point`."
+   },
+   {
+    "name": "FERRO_VALUE_SIZE",
+    "value": 9,
+    "doc": "[`FerroValue`]: a size in `data.size`."
+   },
+   {
+    "name": "FERRO_VALUE_RECT",
+    "value": 10,
+    "doc": "[`FerroValue`]: a rectangle in `data.rect`."
+   },
+   {
+    "name": "FERRO_VALUE_ENUM",
+    "value": 11,
+    "doc": "[`FerroValue`]: the member of an enumeration with the value `data.integer` (the bits of a set of flags)."
+   },
+   {
+    "name": "FERRO_VALUE_BUFFER",
+    "value": 12,
+    "doc": "[`FerroValue`]: a view of memory in `data.buffer`, the shape of the shared buffers of the ABI (the address, the length in bytes and the lock that maps it). Calls that pass memory use it; no property takes or gives one in this version (`FERRO_TYPE_MISMATCH`)."
+   },
+   {
+    "name": "FERRO_VALUE_UNSET",
+    "value": 13,
+    "doc": "[`FerroValue`]: written, clears the local value of the property (as [`ferro_clear`]), which then has its styled, inherited or default value again. [`ferro_clear`]: crate::ferro_clear"
+   },
+   {
     "name": "FERRO_OK",
     "value": 0,
     "doc": "The call succeeded."
@@ -2928,6 +3097,246 @@
    "class": "ferro_class_set_data"
   },
   "status": "a callback returns 0 (or 1: handled) on success, a negative status on a failure"
+ },
+ "values": {
+  "value_size": 40,
+  "record_size": 64,
+  "kinds": [
+   {
+    "value": 0,
+    "name": "null"
+   },
+   {
+    "value": 1,
+    "name": "bool",
+    "member": "integer"
+   },
+   {
+    "value": 2,
+    "name": "i64",
+    "member": "integer"
+   },
+   {
+    "value": 3,
+    "name": "f64",
+    "member": "number"
+   },
+   {
+    "value": 4,
+    "name": "text",
+    "member": "text"
+   },
+   {
+    "value": 5,
+    "name": "handle",
+    "member": "handle"
+   },
+   {
+    "value": 6,
+    "name": "color",
+    "member": "integer",
+    "doc": "0xAARRGGBB"
+   },
+   {
+    "value": 7,
+    "name": "thickness",
+    "member": "thickness"
+   },
+   {
+    "value": 8,
+    "name": "point",
+    "member": "point"
+   },
+   {
+    "value": 9,
+    "name": "size",
+    "member": "size"
+   },
+   {
+    "value": 10,
+    "name": "rect",
+    "member": "rect"
+   },
+   {
+    "value": 11,
+    "name": "enum",
+    "member": "integer"
+   },
+   {
+    "value": 12,
+    "name": "buffer",
+    "member": "buffer"
+   },
+   {
+    "value": 13,
+    "name": "unset"
+   }
+  ],
+  "value": [
+   {
+    "field": "kind",
+    "type": "i32",
+    "offset": 0
+   },
+   {
+    "field": "reserved",
+    "type": "i32",
+    "offset": 4
+   },
+   {
+    "field": "data",
+    "type": "union",
+    "offset": 8,
+    "size": 32
+   }
+  ],
+  "members": {
+   "integer": [
+    {
+     "field": "integer",
+     "type": "i64",
+     "offset": 0
+    }
+   ],
+   "number": [
+    {
+     "field": "number",
+     "type": "f64",
+     "offset": 0
+    }
+   ],
+   "handle": [
+    {
+     "field": "handle",
+     "type": "u64",
+     "offset": 0
+    }
+   ],
+   "text": [
+    {
+     "field": "data",
+     "type": "pointer",
+     "offset": 0
+    },
+    {
+     "field": "length",
+     "type": "i64",
+     "offset": 8
+    }
+   ],
+   "point": [
+    {
+     "field": "x",
+     "type": "f64",
+     "offset": 0
+    },
+    {
+     "field": "y",
+     "type": "f64",
+     "offset": 8
+    }
+   ],
+   "size": [
+    {
+     "field": "width",
+     "type": "f64",
+     "offset": 0
+    },
+    {
+     "field": "height",
+     "type": "f64",
+     "offset": 8
+    }
+   ],
+   "rect": [
+    {
+     "field": "x",
+     "type": "f64",
+     "offset": 0
+    },
+    {
+     "field": "y",
+     "type": "f64",
+     "offset": 8
+    },
+    {
+     "field": "width",
+     "type": "f64",
+     "offset": 16
+    },
+    {
+     "field": "height",
+     "type": "f64",
+     "offset": 24
+    }
+   ],
+   "thickness": [
+    {
+     "field": "left",
+     "type": "f64",
+     "offset": 0
+    },
+    {
+     "field": "top",
+     "type": "f64",
+     "offset": 8
+    },
+    {
+     "field": "right",
+     "type": "f64",
+     "offset": 16
+    },
+    {
+     "field": "bottom",
+     "type": "f64",
+     "offset": 24
+    }
+   ],
+   "buffer": [
+    {
+     "field": "data",
+     "type": "pointer",
+     "offset": 0
+    },
+    {
+     "field": "length",
+     "type": "i64",
+     "offset": 8
+    },
+    {
+     "field": "lock",
+     "type": "i64",
+     "offset": 16
+    }
+   ]
+  },
+  "record": [
+   {
+    "field": "object",
+    "type": "u64",
+    "offset": 0
+   },
+   {
+    "field": "property",
+    "type": "i64",
+    "offset": 8
+   },
+   {
+    "field": "value",
+    "type": "value",
+    "offset": 16
+   },
+   {
+    "field": "status",
+    "type": "i32",
+    "offset": 56
+   },
+   {
+    "field": "reserved",
+    "type": "i32",
+    "offset": 60
+   }
+  ]
  },
  "classes": [
   {

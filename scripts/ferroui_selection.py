@@ -22,9 +22,24 @@ GROUPS = {
 }
 
 
+# The groups a manifest has only when it names them under `abi` (a manifest without `abi` has the
+# groups above, not these): the hand-written parts of #2081, each compiled by a Cargo feature of
+# `ferroui-capi` that a library for one application turns on only for its manifest
+# (docs/c-abi.md, section 17). The full library has every one of them (its default features).
+OPTIONAL_GROUPS = {
+    # Tagged values and batches of property values (section 26, #2110).
+    "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
+}
+
+# The Cargo feature of `ferroui-capi` of each optional group.
+GROUP_FEATURES = {
+    "values": "values",
+}
+
+
 def group_of(function):
     """The group of a call of the ABI (`core` for the calls every application has)."""
-    for group, names in GROUPS.items():
+    for group, names in {**GROUPS, **OPTIONAL_GROUPS}.items():
         # A name that ends with `_` is a prefix, any other is one call.
         if any(function.startswith(name) if name.endswith("_") else function == name for name in names):
             return group
@@ -71,10 +86,13 @@ class AppSelection:
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
         groups = manifest.get("abi", sorted(GROUPS))
-        unknown = set(groups) - set(GROUPS)
+        known = set(GROUPS) | set(OPTIONAL_GROUPS)
+        unknown = set(groups) - known
         if unknown:
-            raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
+            raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(known)})")
         self.groups = sorted(set(groups))
+        # The Cargo features of `ferroui-capi` the optional groups of the manifest need.
+        self.features = sorted(GROUP_FEATURES[group] for group in self.groups if group in GROUP_FEATURES)
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         self.exports = sorted(self.functions + self.entries)

@@ -156,6 +156,10 @@ C_TYPES = {
     "double*": "out_f64",
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
+    # Tagged values (docs/c-abi.md, section 26).
+    "FerroValueRecord*": "value_records",
+    "const FerroValue*": "value",
+    "FerroValue*": "out_value",
 }
 
 
@@ -228,7 +232,12 @@ def param_of(text):
     kind = found.group(1).strip()
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
             "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
-            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn") else "callback:" + kind}
+            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn")
+            and kind not in HAND_WRITTEN_CALLBACKS else "callback:" + kind}
+
+
+# The callback types of the hand-written parts of #2081 (tagged values, ...).
+HAND_WRITTEN_CALLBACKS = ("FerroEventValuesFn",)
 
 
 # ---- the frame layout ------------------------------------------------------------------------
@@ -316,6 +325,47 @@ SIGNAL_LAYOUT = {
         {"field": "kinds", "type": "u32[capacity]", "writer": "the library"},
     ],
     "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
+}
+
+# Tagged values (docs/c-abi.md, section 26): `FerroValue`, 40 bytes, a kind and a union of the
+# value at offset 8, and `FerroValueRecord`, 64 bytes, what `ferro_set_values` and
+# `ferro_get_values` take. A language without unions writes the members at their offsets.
+VALUE_LAYOUT = {
+    "value_size": 40,
+    "record_size": 64,
+    "kinds": [
+        {"value": 0, "name": "null"}, {"value": 1, "name": "bool", "member": "integer"},
+        {"value": 2, "name": "i64", "member": "integer"}, {"value": 3, "name": "f64", "member": "number"},
+        {"value": 4, "name": "text", "member": "text"}, {"value": 5, "name": "handle", "member": "handle"},
+        {"value": 6, "name": "color", "member": "integer", "doc": "0xAARRGGBB"},
+        {"value": 7, "name": "thickness", "member": "thickness"}, {"value": 8, "name": "point", "member": "point"},
+        {"value": 9, "name": "size", "member": "size"}, {"value": 10, "name": "rect", "member": "rect"},
+        {"value": 11, "name": "enum", "member": "integer"}, {"value": 12, "name": "buffer", "member": "buffer"},
+        {"value": 13, "name": "unset"},
+    ],
+    "value": [
+        {"field": "kind", "type": "i32", "offset": 0}, {"field": "reserved", "type": "i32", "offset": 4},
+        {"field": "data", "type": "union", "offset": 8, "size": 32},
+    ],
+    "members": {
+        "integer": [{"field": "integer", "type": "i64", "offset": 0}],
+        "number": [{"field": "number", "type": "f64", "offset": 0}],
+        "handle": [{"field": "handle", "type": "u64", "offset": 0}],
+        "text": [{"field": "data", "type": "pointer", "offset": 0}, {"field": "length", "type": "i64", "offset": 8}],
+        "point": [{"field": "x", "type": "f64", "offset": 0}, {"field": "y", "type": "f64", "offset": 8}],
+        "size": [{"field": "width", "type": "f64", "offset": 0}, {"field": "height", "type": "f64", "offset": 8}],
+        "rect": [{"field": "x", "type": "f64", "offset": 0}, {"field": "y", "type": "f64", "offset": 8},
+                 {"field": "width", "type": "f64", "offset": 16}, {"field": "height", "type": "f64", "offset": 24}],
+        "thickness": [{"field": "left", "type": "f64", "offset": 0}, {"field": "top", "type": "f64", "offset": 8},
+                      {"field": "right", "type": "f64", "offset": 16}, {"field": "bottom", "type": "f64", "offset": 24}],
+        "buffer": [{"field": "data", "type": "pointer", "offset": 0}, {"field": "length", "type": "i64", "offset": 8},
+                   {"field": "lock", "type": "i64", "offset": 16}],
+    },
+    "record": [
+        {"field": "object", "type": "u64", "offset": 0}, {"field": "property", "type": "i64", "offset": 8},
+        {"field": "value", "type": "value", "offset": 16}, {"field": "status", "type": "i32", "offset": 56},
+        {"field": "reserved", "type": "i32", "offset": 60},
+    ],
 }
 
 # Controls written in another language (docs/c-abi.md, section 15): what a backend needs to
@@ -481,6 +531,7 @@ def build():
         "frame": FRAME_LAYOUT,
         "signals": SIGNAL_LAYOUT,
         "controls": CONTROL_LAYOUT,
+        "values": VALUE_LAYOUT,
         "classes": out_classes,
         "properties": out_properties,
         "events": out_events,

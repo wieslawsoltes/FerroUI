@@ -376,8 +376,9 @@ machine: the numbers say how large the overhead is, not its exact value.
   is no compiled markup through the ABI.
 - No typed per-control functions in C: bindings generate them from the API model (section 12;
   Osprey first), and a selection trims them in phase 2.
-- No batch of writes (`ferro_set_values`): each scalar write is one direct call, which also
-  serves languages without arrays across their FFI (#950); a frame is the batch (section 13).
+- A batch of writes (`ferro_set_values`, section 26) is there for languages whose calls are
+  expensive (ctypes, a managed runtime); a scalar write stays one direct call, which also serves
+  languages without arrays across their FFI (#950), and a frame is the batch of a view (section 13).
 - Mobile and the browser start through their hosts, not `ferro_app_run`; a host that owns its
   loop uses the host-driven mode (section 19). iOS and the browser have no host-driven mode in
   the ABI yet.
@@ -407,7 +408,7 @@ machine: the numbers say how large the overhead is, not its exact value.
   the dynamic library with named-function callbacks); FerroUI owning the process with Osprey as
   a library is shape 2.
 - **Values:** a `FerroValue` tagged union and `ferro_set_values` beside the scalar family, and
-  event-specific arguments (`arg`) for pointer and key events.
+  the arguments of events as values: section 26.
 
 ## 12. Frames and generated bindings
 
@@ -976,6 +977,15 @@ medians; the minimums 200 to 216 ms for all). The groups of calls matter little 
 the controls group alone is 0.06 MB smaller than with all three): the classes and the theme are
 what a library keeps.
 
+**Optional groups.** The hand-written parts of #2081 are groups a manifest has only when it names
+them under `abi` (`values`, section 26): a manifest without `abi` keeps the groups it had before
+(`frames`, `signals`, `controls`) and its fingerprint, and the library for it is the same size as
+before those parts. Each optional group is compiled by a Cargo feature of `ferroui-capi`
+(`ferroui_selection.GROUP_FEATURES`), which the generator turns on only for a manifest that names
+the group; the full library has them all (its default features). A binding resolves the calls of
+an optional group on their first use, so it loads a library without them, and a call there fails
+with `FERRO_NOT_SUPPORTED` naming the group (the Python bindings: `set_values`, `get_values`).
+
 **A manifest from the sources.** `scripts/capi/collect_manifest.py` reads the C, C++ and Osprey
 sources of an application and writes its manifest: the classes, properties and events they name
 and the groups of calls they use. With `--check` it fails when a manifest leaves out something
@@ -1153,3 +1163,55 @@ the next wake, background processing runs in the next pump.
 their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
+
+## 26. Tagged values and batches
+
+`FerroValue` is the one shape of a value of the ABI (#2110): a kind and a union of 32 bytes, 40
+bytes in all, the value at offset 8. `ferro_set_values` and `ferro_get_values` write and read many
+properties of many objects in one call, from an array of `FerroValueRecord`s (64 bytes: the object,
+the property ID, the value, and a status the call writes). The calls are in the full library and,
+for a library built for one application, with the group `values` of its manifest (the feature
+`values`, section 17); the types are in every header.
+
+| Kind | Member | Written as |
+| --- | --- | --- |
+| `FERRO_VALUE_NULL` | | null (`ferro_set_handle` with `0`); asked for by a read: the kind of the property |
+| `FERRO_VALUE_BOOL`, `_I64`, `_ENUM` | `integer` | `ferro_set_bool`, `ferro_set_i64` (an enumeration member by its value) |
+| `FERRO_VALUE_F64` | `number` | `ferro_set_f64` |
+| `FERRO_VALUE_TEXT` | `text` (`data`, `length`; negative: NUL-terminated) | `ferro_set_str` |
+| `FERRO_VALUE_HANDLE` | `handle` | `ferro_set_handle` |
+| `FERRO_VALUE_COLOR` | `integer`, `0xAARRGGBB` | a `Color` property directly, a brush as markup parses `#AARRGGBB` |
+| `FERRO_VALUE_THICKNESS` | `thickness` | a `Thickness` or a `CornerRadius` directly, other types as text |
+| `FERRO_VALUE_POINT`, `_SIZE`, `_RECT` | `point`, `size`, `rect` | the type directly, other types as text |
+| `FERRO_VALUE_BUFFER` | `buffer` (`data`, `length`, `lock`) | the shape of a view of shared memory; no property takes one |
+| `FERRO_VALUE_UNSET` | | `ferro_clear` |
+
+- **Writes** go through the code of the scalar setters, so a batch converts and validates exactly as
+  single calls do. A failed record does not stop the others: each record gets its status, the call
+  returns the number of records that failed (or a negative status when the call itself fails: off
+  the UI thread, `NULL` records), and the last failure is the error of the thread.
+- **Reads** write the value in the kind the record asks for (`FERRO_VALUE_NULL`: the kind of the
+  property: a number, an integer, a boolean, text, an enumeration member, a colour, a solid brush
+  as its colour, a thickness or corner radius, a point, a size, a rectangle, an object). Text points
+  into memory of the library, NUL-terminated, until the next read of the thread; a handle counts one
+  reference.
+- **Records of one object** that follow each other look the object up once (its handle is checked
+  again with an index and a generation, not a lookup); the property ID is resolved per class as for
+  every call.
+- `ferro_set_value` and `ferro_get_value` are one record.
+- **The values of an event.** `ferro_subscribe_values(object, event, value_property, function,
+  token)` attaches a `FerroEventValuesFn` that receives, as values borrowed for the call, the value
+  of `value_property` of the sender (index 0) and what the event carries: the position relative to
+  the sender, the button and the modifiers of a pointer event; the key (the value of the member of
+  `Key`) and the modifiers of a key event; the position of a tap; the text of text input. The values
+  are read only for a handler subscribed this way.
+
+What it costs (`cargo bench -p ferroui-capi --no-default-features --features values --bench
+call_overhead`, the `values:` lines):
+
+VALUES_TABLE
+
+The tests are `src/FerroUI.CApi/tests/tagged_tests.rs` and `test_tagged_values` of
+`samples/CApi/abi_test.c`; the Python bindings have `set_values` and `get_values` (the binding test
+prints what a batch saves through ctypes).
+

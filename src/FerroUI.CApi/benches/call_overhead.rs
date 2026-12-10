@@ -24,7 +24,11 @@
 //!   against 100 setter calls, a load of a watched value against a getter, and a value bound in
 //!   a frame of 100 elements changed by a store and an apply against the frame written again.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --bench call_overhead`. No window and no
+//! - tagged values (section 26, with the feature `values`): 100 writes and 100 reads in one batch
+//!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
+//!   as single calls and as a frame, and a handler that receives the values of an event.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds
@@ -521,7 +525,138 @@ fn main() {
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
 
+    #[cfg(feature = "values")]
+    tagged_values(text_type, panel_type, text, font_size, click, root);
     controls();
+}
+
+/// Tagged values (#2110, docs/c-abi.md, section 26): a batch of writes and of reads against the
+/// same single calls, one value through the tagged form against its scalar call, text written by a
+/// batch against a frame that changes every text, and a handler that receives the values of an
+/// event against one that receives scalars.
+#[cfg(feature = "values")]
+fn tagged_values(text_type: i64, panel_type: i64, text: i64, font_size: i64, click: i64, root: FerroHandle) {
+    let number = |value: f64| FerroValue { kind: FERRO_VALUE_F64, reserved: 0, data: FerroValueData { number: value } };
+    let size = |i: u32| if i & 1 == 0 { 12.0 } else { 13.0 };
+    let blocks: Vec<FerroHandle> = (0..100).map(|_| ferro_create(text_type)).collect();
+    let mut records: Vec<FerroValueRecord> = blocks
+        .iter()
+        .map(|&object| FerroValueRecord { object, property: font_size, value: number(12.0), status: 0, reserved: 0 })
+        .collect();
+    if selected("values: 100 writes") {
+        let calls = measure_n(ITERATIONS / 100, |i| {
+            for &block in &blocks {
+                ferro_set_f64(block, font_size, size(i));
+            }
+        });
+        let batch = measure_n(ITERATIONS / 100, |i| {
+            for record in records.iter_mut() {
+                record.value.data.number = size(i);
+            }
+            // SAFETY: a slice of records.
+            let failed = unsafe { ferro_set_values(records.as_mut_ptr(), records.len() as i64) };
+            debug_assert_eq!(failed, 0);
+        });
+        report("values: 100 writes (calls / one batch)", calls, batch);
+    }
+    if selected("values: 100 reads") {
+        let calls = measure_n(ITERATIONS / 100, |_| {
+            for &block in &blocks {
+                let mut value = 0.0;
+                // SAFETY: a pointer to a local.
+                unsafe { ferro_get_f64(block, font_size, &mut value) };
+                black_box(value);
+            }
+        });
+        let batch = measure_n(ITERATIONS / 100, |_| {
+            for record in records.iter_mut() {
+                record.value.kind = FERRO_VALUE_F64;
+            }
+            // SAFETY: a slice of records.
+            let failed = unsafe { ferro_get_values(records.as_mut_ptr(), records.len() as i64) };
+            debug_assert_eq!(failed, 0);
+            black_box(&records);
+        });
+        report("values: 100 reads (calls / one batch)", calls, batch);
+    }
+    if selected("values: one write") {
+        let block = blocks[0];
+        let call = measure(|i| {
+            ferro_set_f64(block, font_size, size(i));
+        });
+        let tagged = measure(|i| {
+            let value = number(size(i));
+            // SAFETY: a pointer to a local.
+            unsafe { ferro_set_value(block, font_size, &value) };
+        });
+        report("values: one write (ferro_set_f64 / ferro_set_value)", call, tagged);
+    }
+    if selected("values: 100 texts") {
+        // Every text changes: 100 scalar calls, a batch, and a frame of the same 100 text blocks.
+        let labels: [Vec<String>; 2] =
+            [(0..100).map(|n| format!("Item {n}")).collect(), (0..100).map(|n| format!("Row {n}")).collect()];
+        let calls = measure_n(ITERATIONS / 100, |i| {
+            for (block, label) in blocks.iter().zip(&labels[(i & 1) as usize]) {
+                // SAFETY: a pointer and the length of a Rust string.
+                unsafe { ferro_set_str(*block, text, label.as_ptr().cast(), label.len() as i64) };
+            }
+        });
+        let mut texts: Vec<FerroValueRecord> = blocks
+            .iter()
+            .map(|&object| FerroValueRecord { object, property: text, value: number(0.0), status: 0, reserved: 0 })
+            .collect();
+        let batch = measure_n(ITERATIONS / 100, |i| {
+            for (record, label) in texts.iter_mut().zip(&labels[(i & 1) as usize]) {
+                record.value = FerroValue {
+                    kind: FERRO_VALUE_TEXT,
+                    reserved: 0,
+                    data: FerroValueData { text: FerroStr { data: label.as_ptr().cast(), length: label.len() as i64 } },
+                };
+            }
+            // SAFETY: a slice of records with borrowed text.
+            let failed = unsafe { ferro_set_values(texts.as_mut_ptr(), texts.len() as i64) };
+            debug_assert_eq!(failed, 0);
+        });
+        let frame = measure_n(ITERATIONS / 100, |i| {
+            ferro_frame_begin();
+            ferro_frame_open(panel_type, 0);
+            for (n, label) in labels[(i & 1) as usize].iter().enumerate() {
+                ferro_frame_open(text_type, n as i64 + 1);
+                // SAFETY: a pointer and the length of a Rust string.
+                unsafe { ferro_frame_str(text, label.as_ptr().cast(), label.len() as i64) };
+                ferro_frame_close();
+            }
+            ferro_frame_close();
+            ferro_frame_commit(root);
+        });
+        assert_eq!(ferro_frame_clear(root), FERRO_OK);
+        report("values: 100 texts change (calls / one batch)", calls, batch);
+        report("values: 100 texts change (frame / one batch)", frame, batch);
+    }
+    if selected("values: event") {
+        let button = ferro_create(id(ferro_type_id, c"Button"));
+        let tokens = ferro_subscribe(button, click, Some(on_click), 1);
+        let raise = |button: FerroHandle| measure(|_| {
+            ferro_raise(button, click);
+        });
+        let scalars = raise(button);
+        assert_eq!(ferro_unsubscribe(tokens), FERRO_OK);
+        let with_values = ferro_subscribe_values(button, click, 0, Some(on_click_values), 1);
+        assert!(with_values > 0);
+        let values = raise(button);
+        assert_eq!(ferro_unsubscribe(with_values), FERRO_OK);
+        report("values: raise Click (scalars / values)", scalars, values);
+        assert_eq!(ferro_release(button), FERRO_OK);
+    }
+    for block in blocks {
+        assert_eq!(ferro_release(block), FERRO_OK);
+    }
+}
+
+#[cfg(feature = "values")]
+unsafe extern "C" fn on_click_values(token: i64, _sender: FerroHandle, _args: *const FerroValue, count: i64) -> i64 {
+    ABI_CLICKS.fetch_add((token + count) as u64, Ordering::Relaxed);
+    0
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.

@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables"]
+default = ["desktop", "type-tables", "values"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -59,6 +59,11 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
+# Tagged values (#2110, docs/c-abi.md, section 26): `ferro_set_values`, `ferro_get_values`, the
+# one-value forms and handlers that receive the values of an event. In the full library; a library
+# for one application (section 17) has them when its manifest names the group `values`. The
+# shapes (`FerroValue`, `FerroValueRecord`) are in every library.
+values = []
 
 [dependencies]
 ferroui-base = { workspace = true }

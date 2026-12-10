@@ -12,6 +12,8 @@ mod markup_tests;
 mod osprey_tests;
 mod signals_tests;
 mod support;
+#[cfg(feature = "values")]
+mod tagged_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

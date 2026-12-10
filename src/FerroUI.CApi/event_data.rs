@@ -50,8 +50,31 @@ fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Res
     read(unsafe { &*args })
 }
 
-fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
+pub(crate) fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
     args.query_args(TypeId::of::<T>()).and_then(|args| args.downcast_ref::<T>())
+}
+
+/// Calls `read` with the arguments of the event whose handler runs, when there is one (the values
+/// of an event, `tagged.rs`).
+#[cfg(feature = "values")]
+pub(crate) fn with_current_args(read: impl FnOnce(&dyn IRoutedEventArgs)) {
+    if let Some(args) = CURRENT.get() {
+        // SAFETY: the pointer is set only while the handler of the event runs (`handling`), and the
+        // arguments outlive the handler.
+        read(unsafe { &*args });
+    }
+}
+
+/// The button a pointer event is about, as [`ferro_event_button`] gives it.
+pub(crate) fn button_of(pointer: &PointerEventArgs) -> i64 {
+    match pointer.properties().pointer_update_kind {
+        PointerUpdateKind::LeftButtonPressed | PointerUpdateKind::LeftButtonReleased => 1,
+        PointerUpdateKind::RightButtonPressed | PointerUpdateKind::RightButtonReleased => 2,
+        PointerUpdateKind::MiddleButtonPressed | PointerUpdateKind::MiddleButtonReleased => 3,
+        PointerUpdateKind::XButton1Pressed | PointerUpdateKind::XButton1Released => 4,
+        PointerUpdateKind::XButton2Pressed | PointerUpdateKind::XButton2Released => 5,
+        PointerUpdateKind::Other => 0,
+    }
 }
 
 /// The position of the pointer of the current event relative to `relative_to`.
@@ -114,14 +137,7 @@ pub extern "C" fn ferro_event_button() -> i64 {
         with_current(|args| {
             let pointer = args_of::<PointerEventArgs>(args)
                 .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the event being handled is not a pointer event"))?;
-            Ok(match pointer.properties().pointer_update_kind {
-                PointerUpdateKind::LeftButtonPressed | PointerUpdateKind::LeftButtonReleased => 1,
-                PointerUpdateKind::RightButtonPressed | PointerUpdateKind::RightButtonReleased => 2,
-                PointerUpdateKind::MiddleButtonPressed | PointerUpdateKind::MiddleButtonReleased => 3,
-                PointerUpdateKind::XButton1Pressed | PointerUpdateKind::XButton1Released => 4,
-                PointerUpdateKind::XButton2Pressed | PointerUpdateKind::XButton2Released => 5,
-                PointerUpdateKind::Other => 0,
-            })
+            Ok(button_of(pointer))
         })
     })
 }

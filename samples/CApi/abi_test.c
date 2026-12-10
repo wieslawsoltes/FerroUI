@@ -117,6 +117,70 @@ static void test_values(void) {
     ferro_release(text);
 }
 
+/* Tagged values and batches (#2110): many properties of many objects in one call. */
+static FerroValueRecord value_record(FerroHandle object, const char *property, FerroValue value) {
+    FerroValueRecord record = {object, prop(property), value, 1, 0};
+    return record;
+}
+
+static int64_t value_events;
+
+static int64_t on_click_values(int64_t token, FerroHandle sender, const FerroValue *args, int64_t count) {
+    CHECK(token == 5 && sender != 0);
+    CHECK(count == 1);
+    CHECK(args[0].kind == FERRO_VALUE_TEXT);
+    CHECK(args[0].data.text.length == 2 && memcmp(args[0].data.text.data, "Go", 2) == 0);
+    value_events += 1;
+    return 0;
+}
+
+static void test_tagged_values(void) {
+    _Static_assert(sizeof(FerroValue) == 40, "FerroValue is 40 bytes");
+    _Static_assert(sizeof(FerroValueRecord) == 64, "FerroValueRecord is 64 bytes");
+    FerroHandle text = create("TextBlock");
+    FerroValue size = {.kind = FERRO_VALUE_F64, .data.number = 19};
+    FerroValue words = {.kind = FERRO_VALUE_TEXT, .data.text = {"Batched", -1}};
+    FerroValue margin = {.kind = FERRO_VALUE_THICKNESS, .data.thickness = {1, 2, 3, 4}};
+    FerroValue color = {.kind = FERRO_VALUE_COLOR, .data.integer = 0xFF336699};
+    FerroValue bad_row = {.kind = FERRO_VALUE_I64, .data.integer = -1};
+    FerroValueRecord records[] = {
+        value_record(text, "FontSize", size), value_record(text, "Text", words),
+        value_record(text, "Margin", margin), value_record(text, "Background", color),
+        value_record(text, "Grid.Row", bad_row),
+    };
+    CHECK(ferro_set_values(records, 5) == 1);
+    CHECK(records[0].status == FERRO_OK && records[3].status == FERRO_OK);
+    CHECK(records[4].status == FERRO_INVALID_VALUE);
+    CHECK(strcmp(ferro_get_cstr(text, prop("Text")), "Batched") == 0);
+
+    FerroValue any = {.kind = FERRO_VALUE_NULL};
+    FerroValueRecord reads[] = {
+        value_record(text, "FontSize", any), value_record(text, "Text", any),
+        value_record(text, "Margin", any), value_record(text, "Background", any),
+    };
+    CHECK(ferro_get_values(reads, 4) == 0);
+    CHECK(reads[0].value.kind == FERRO_VALUE_F64 && reads[0].value.data.number == 19);
+    CHECK(reads[1].value.kind == FERRO_VALUE_TEXT && strcmp(reads[1].value.data.text.data, "Batched") == 0);
+    CHECK(reads[2].value.kind == FERRO_VALUE_THICKNESS && reads[2].value.data.thickness.bottom == 4);
+    CHECK(reads[3].value.kind == FERRO_VALUE_COLOR && reads[3].value.data.integer == 0xFF336699);
+
+    FerroValue one;
+    CHECK_STATUS(FERRO_OK, ferro_get_value(text, prop("FontSize"), FERRO_VALUE_F64, &one));
+    CHECK(one.data.number == 19);
+    CHECK_STATUS(FERRO_NULL_POINTER, ferro_set_value(text, prop("FontSize"), NULL));
+    CHECK(ferro_set_values(NULL, 1) == FERRO_NULL_POINTER);
+
+    FerroHandle button = create("Button");
+    CHECK_STATUS(FERRO_OK, ferro_set_str(button, prop("Content"), "Go", -1));
+    int64_t subscription = ferro_subscribe_values(button, ferro_event_id("Click", -1), prop("Content"), on_click_values, 5);
+    CHECK(subscription > 0);
+    CHECK_STATUS(FERRO_OK, ferro_raise(button, ferro_event_id("Click", -1)));
+    CHECK(value_events == 1);
+    CHECK_STATUS(FERRO_OK, ferro_unsubscribe(subscription));
+    ferro_release(button);
+    ferro_release(text);
+}
+
 static int64_t clicks;
 
 static int64_t on_click(int64_t token, FerroHandle sender, int64_t arg) {
@@ -479,6 +543,7 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_tagged_values();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);
