@@ -31,6 +31,8 @@ use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
 #[cfg(feature = "system-pickers")]
 use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
+#[cfg(feature = "system-pickers")]
+use ferroui_base::platform::IPlatformPickerImpl;
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
