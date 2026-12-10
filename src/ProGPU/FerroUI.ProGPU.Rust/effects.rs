@@ -416,13 +416,14 @@ impl LayerEffects {
             });
         match texture {
             Some(tex) => {
+                let post_version = image.version();
                 let mut images = self.images.borrow_mut();
                 if images.len() >= 64 {
                     images.remove(0);
                 }
                 images.push(ImageTexture {
                     image: id,
-                    version,
+                    version: post_version,
                     texture: tex.clone(),
                 });
                 tex
