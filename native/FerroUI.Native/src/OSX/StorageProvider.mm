@@ -64,6 +64,14 @@ const int kFileTypePopupTag = 10975;
 
 @end
 
+// The URL of a file URI the framework passes: nil for no URI and for an empty one, as
+// [NSURL URLWithString:@""] gives an empty URL rather than nil. A FerroUI change.
+static NSURL* FileUriFromString(IFrnString* fileUriStr)
+{
+    NSString* string = GetNSStringWithoutRelease(fileUriStr);
+    return string.length != 0 ? [NSURL URLWithString:string] : nil;
+}
+
 class StorageProvider : public ComSingleObject<IFrnStorageProvider, &IID_IFrnStorageProvider>
 {
     ExtensionDropdownHandler* __strong _extension_dropdown_handler;
@@ -85,7 +93,7 @@ public:
             *ppv = nullptr;
 
             NSError* error = nil;
-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = FileUriFromString(fileUriStr);
             auto bookmarkData = [fileUri bookmarkDataWithOptions:NSURLBookmarkCreationWithSecurityScope includingResourceValuesForKeys:nil relativeToURL:nil error:&error];
             if (bookmarkData)
             {
@@ -135,7 +143,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = FileUriFromString(fileUriStr);
             auto success = [fileUri startAccessingSecurityScopedResource];
             return success;
         }
@@ -146,7 +154,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
+            auto fileUri = FileUriFromString(fileUriStr);
             [fileUri stopAccessingSecurityScopedResource];
         }
     }
@@ -398,7 +406,7 @@ public:
             return S_OK;
         }
         
-        auto fileUri = [NSURL URLWithString:GetNSStringWithoutRelease(fileUriStr)];
+        auto fileUri = FileUriFromString(fileUriStr);
         if (fileUri == nil)
         {
             *ret = nullptr;
@@ -599,7 +607,8 @@ private:
                 else if (filters->GetExtensions(i, &array) == 0) {
                     for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
                     {
-                        if (![file_type_array containsObject:ext]) {
+                        // An empty extension names no file type. A FerroUI change.
+                        if (ext.length != 0 && ![file_type_array containsObject:ext]) {
                             [file_type_array addObject:ext];
                         }
                     }

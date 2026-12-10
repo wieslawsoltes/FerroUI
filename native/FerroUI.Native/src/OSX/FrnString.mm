@@ -146,33 +146,32 @@ IFrnString* CreateByteArray(void* data, int len)
     return new FrnStringImpl(data, len);
 }
 
-NSString* GetNSStringAndRelease(IFrnString* s)
-{
-    NSString* result = nil;
-    
-    if (s != nullptr)
-    {
-        char* p;
-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
-            result = [NSString stringWithUTF8String:p];
-        
-        s->Release();
-    }
-    
-    return result;
-}
-
+// The text of a native string, nil only when there is no string (a null pointer or a failed
+// read). An empty string is @"", not nil: its buffer may be null (an empty string of the framework
+// has none), and a nil value raises where it goes into a collection, an announcement's user info
+// or an array of strings for example. A FerroUI change.
 NSString* GetNSStringWithoutRelease(IFrnString* s)
 {
-    NSString* result = nil;
-    
+    if (s == nullptr)
+        return nil;
+
+    char* p;
+    if (s->Pointer((void**)&p) != S_OK)
+        return nil;
+    if (p != nullptr)
+        return [NSString stringWithUTF8String:p];
+
+    int length;
+    return s->Length(&length) == S_OK && length == 0 ? @"" : nil;
+}
+
+NSString* GetNSStringAndRelease(IFrnString* s)
+{
+    NSString* result = GetNSStringWithoutRelease(s);
+
     if (s != nullptr)
-    {
-        char* p;
-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
-            result = [NSString stringWithUTF8String:p];
-    }
-    
+        s->Release();
+
     return result;
 }
 

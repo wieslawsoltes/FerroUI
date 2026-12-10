@@ -1,0 +1,188 @@
+diff --git a/native/FerroUI.Native/src/OSX/FrnString.mm b/native/FerroUI.Native/src/OSX/FrnString.mm
+index c098f45fbf..4196c1ce4e 100644
+--- a/native/FerroUI.Native/src/OSX/FrnString.mm
++++ b/native/FerroUI.Native/src/OSX/FrnString.mm
+@@ -146,33 +146,32 @@ IFrnString* CreateByteArray(void* data, int len)
+     return new FrnStringImpl(data, len);
+ }
+ 
+-NSString* GetNSStringAndRelease(IFrnString* s)
++// The text of a native string, nil only when there is no string (a null pointer or a failed
++// read). An empty string is @"", not nil: its buffer may be null (an empty string of the framework
++// has none), and a nil value raises where it goes into a collection, an announcement's user info
++// or an array of strings for example. A FerroUI change.
++NSString* GetNSStringWithoutRelease(IFrnString* s)
+ {
+-    NSString* result = nil;
+-    
+-    if (s != nullptr)
+-    {
+-        char* p;
+-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
+-            result = [NSString stringWithUTF8String:p];
+-        
+-        s->Release();
+-    }
+-    
+-    return result;
++    if (s == nullptr)
++        return nil;
++
++    char* p;
++    if (s->Pointer((void**)&p) != S_OK)
++        return nil;
++    if (p != nullptr)
++        return [NSString stringWithUTF8String:p];
++
++    int length;
++    return s->Length(&length) == S_OK && length == 0 ? @"" : nil;
+ }
+ 
+-NSString* GetNSStringWithoutRelease(IFrnString* s)
++NSString* GetNSStringAndRelease(IFrnString* s)
+ {
+-    NSString* result = nil;
+-    
++    NSString* result = GetNSStringWithoutRelease(s);
++
+     if (s != nullptr)
+-    {
+-        char* p;
+-        if (s->Pointer((void**)&p) == S_OK && p != nullptr)
+-            result = [NSString stringWithUTF8String:p];
+-    }
+-    
++        s->Release();
++
+     return result;
+ }
+ 
+diff --git a/native/FerroUI.Native/src/OSX/StorageProvider.mm b/native/FerroUI.Native/src/OSX/StorageProvider.mm
+index 02c3e8cb9e..6228706fcd 100644
+--- a/native/FerroUI.Native/src/OSX/StorageProvider.mm
++++ b/native/FerroUI.Native/src/OSX/StorageProvider.mm
+@@ -64,6 +64,14 @@ const int kFileTypePopupTag = 10975;
+ 
+ @end
+ 
++// The URL of a file URI the framework passes: nil for no URI and for an empty one, as
++// [NSURL URLWithString:@""] gives an empty URL rather than nil. A FerroUI change.
++static NSURL* FileUriFromString(IFrnString* fileUriStr)
++{
++    NSString* string = GetNSStringWithoutRelease(fileUriStr);
++    return string.length != 0 ? [NSURL URLWithString:string] : nil;
++}
++
+ class StorageProvider : public ComSingleObject<IFrnStorageProvider, &IID_IFrnStorageProvider>
+ {
+     ExtensionDropdownHandler* __strong _extension_dropdown_handler;
+@@ -85,7 +93,7 @@ public:
+             *ppv = nullptr;
+ 
+             NSError* error = nil;
+-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
++            auto fileUri = FileUriFromString(fileUriStr);
+             auto bookmarkData = [fileUri bookmarkDataWithOptions:NSURLBookmarkCreationWithSecurityScope includingResourceValuesForKeys:nil relativeToURL:nil error:&error];
+             if (bookmarkData)
+             {
+@@ -135,7 +143,7 @@ public:
+     ) override {
+         @autoreleasepool
+         {
+-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
++            auto fileUri = FileUriFromString(fileUriStr);
+             auto success = [fileUri startAccessingSecurityScopedResource];
+             return success;
+         }
+@@ -146,7 +154,7 @@ public:
+     ) override {
+         @autoreleasepool
+         {
+-            auto fileUri = [NSURL URLWithString: GetNSStringWithoutRelease(fileUriStr)];
++            auto fileUri = FileUriFromString(fileUriStr);
+             [fileUri stopAccessingSecurityScopedResource];
+         }
+     }
+@@ -398,7 +406,7 @@ public:
+             return S_OK;
+         }
+         
+-        auto fileUri = [NSURL URLWithString:GetNSStringWithoutRelease(fileUriStr)];
++        auto fileUri = FileUriFromString(fileUriStr);
+         if (fileUri == nil)
+         {
+             *ret = nullptr;
+@@ -599,7 +607,8 @@ private:
+                 else if (filters->GetExtensions(i, &array) == 0) {
+                     for (NSString* ext in GetNSArrayOfStringsAndRelease(array))
+                     {
+-                        if (![file_type_array containsObject:ext]) {
++                        // An empty extension names no file type. A FerroUI change.
++                        if (ext.length != 0 && ![file_type_array containsObject:ext]) {
+                             [file_type_array addObject:ext];
+                         }
+                     }
+diff --git a/native/FerroUI.Native/src/OSX/automation.mm b/native/FerroUI.Native/src/OSX/automation.mm
+index 823f60dfd2..88b28e0ef4 100644
+--- a/native/FerroUI.Native/src/OSX/automation.mm
++++ b/native/FerroUI.Native/src/OSX/automation.mm
+@@ -333,13 +333,17 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
+ - (NSString *)accessibilityHelp
+ {
+     // The help text, then the full description (AutomationProperties.FullDescription): the peer
+-    // composes them, as NSAccessibility has one help text.
+-    return GetNSStringAndRelease(_peer->GetHelpText());
++    // composes them, as NSAccessibility has one help text. No help text, which the peer reports
++    // as an empty one, stays nil, as for AppKit's own views.
++    NSString* help = GetNSStringAndRelease(_peer->GetHelpText());
++    return help.length != 0 ? help : nil;
+ }
+ 
+ - (NSString *)accessibilityPlaceholderValue
+ {
+-    return GetNSStringAndRelease(_peer->GetPlaceholderText());
++    // No placeholder stays nil, as for AppKit's own text fields (see accessibilityHelp).
++    NSString* placeholder = GetNSStringAndRelease(_peer->GetPlaceholderText());
++    return placeholder.length != 0 ? placeholder : nil;
+ }
+ 
+ - (id)accessibilityValue
+@@ -918,9 +922,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
+ {
+     NSAccessibilityPostNotification(self, @"AXLiveRegionChanged" /* kAXLiveRegionChangedNotification */);
+ 
+-    // Announce the new string
++    // Announce the new string. A cleared live region posts the change above but announces
++    // nothing: an announcement of an empty string has nothing to read, and a nil one would raise
++    // in the user info below. A FerroUI change.
+     ComPtr<IFrnString> name(_peer->GetName(), true);
+-    if (name != nullptr)
++    NSString* announcement = GetNSStringWithoutRelease(name);
++    if (announcement.length != 0)
+     {
+         NSAccessibilityPriorityLevel priority = NSAccessibilityPriorityLow;
+         switch (_peer->GetLiveSetting())
+@@ -936,7 +943,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
+         }
+ 
+         NSDictionary <NSString *, id> *userInfo = @{
+-            NSAccessibilityAnnouncementKey: GetNSStringWithoutRelease(name),
++            NSAccessibilityAnnouncementKey: announcement,
+             NSAccessibilityPriorityKey: @(priority)
+         };
+ 
+diff --git a/native/FerroUI.Native/src/OSX/clipboard.mm b/native/FerroUI.Native/src/OSX/clipboard.mm
+index fff68a38e7..8fcdbd2807 100644
+--- a/native/FerroUI.Native/src/OSX/clipboard.mm
++++ b/native/FerroUI.Native/src/OSX/clipboard.mm
+@@ -387,6 +387,10 @@ NSString* TryConvertFormatToUti(NSString* format)
+     
+         // Only UTIs must be returned from writableTypesForPasteboard or an exception will be thrown
+         auto formatString = GetNSStringAndRelease(format);
++        // An empty format names no type: TryConvertFormatToUti would make an empty UTI of it. A
++        // FerroUI change.
++        if (formatString.length == 0)
++            continue;
+         auto uti = TryConvertFormatToUti(formatString);
+         if (uti != nil)
+             [utis addObject:uti];
