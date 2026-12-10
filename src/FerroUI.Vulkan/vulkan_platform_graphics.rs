@@ -41,6 +41,7 @@ pub trait IVulkanDeviceFactory: Send + Sync {
 struct DefaultDeviceFactory {
     instance: Arc<dyn IVulkanInstance>,
     device_options: VulkanDeviceCreationOptions,
+    probed: std::sync::Mutex<Option<Arc<dyn IVulkanDevice>>>,
 }
 
 impl IVulkanDeviceFactory for DefaultDeviceFactory {
@@ -56,6 +57,9 @@ impl IVulkanDeviceFactory for DefaultDeviceFactory {
         &self,
         platform_options: &VulkanPlatformSpecificOptions,
     ) -> Result<Arc<dyn IVulkanDevice>, VulkanError> {
+        if let Some(device) = self.probed.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            return Ok(device);
+        }
         VulkanDevice::create(self.instance.clone(), &self.device_options, platform_options)
     }
 }
@@ -104,10 +108,14 @@ impl VulkanPlatformGraphics {
             let instance = VulkanInstance::create(&options.vulkan_instance_creation_options, &platform_options)?;
 
             let dev_opts = options.vulkan_device_creation_options.clone();
-            VulkanDevice::create(instance.clone(), &dev_opts, &platform_options)?.dispose();
+            let probed = VulkanDevice::create(instance.clone(), &dev_opts, &platform_options)?;
 
             Ok(Arc::new(Self::new(
-                Arc::new(DefaultDeviceFactory { instance, device_options: dev_opts }),
+                Arc::new(DefaultDeviceFactory {
+                    instance,
+                    device_options: dev_opts,
+                    probed: std::sync::Mutex::new(Some(probed)),
+                }),
                 platform_options.clone(),
             )))
         };

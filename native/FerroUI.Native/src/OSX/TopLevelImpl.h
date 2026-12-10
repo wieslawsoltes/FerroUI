@@ -14,11 +14,16 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnAlerts;
 @class FrnTextMenu;
 
-// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only.
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnTextMenu with its
+// `text-menu` feature (FRN_TEXT_MENU) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_ALERTS
+                     public virtual IFrnAlerts,
+#endif
 #if FRN_TEXT_MENU
                      public virtual IFrnTextMenu,
 #endif
@@ -28,6 +33,9 @@ public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_ALERTS
+    INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
 #if FRN_TEXT_MENU
     INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
 #endif
@@ -76,6 +84,13 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_ALERTS
+    // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
+    virtual HRESULT BeginAlert(const char* title, const char* message) override;
+    virtual HRESULT AddAlertButton(const char* text, int flags) override;
+    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
+    virtual void DismissAlert() override;
+#endif
 #if FRN_TEXT_MENU
     // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
     virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
@@ -93,6 +108,10 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_ALERTS
+    // The alerts of the top level, made by the first BeginAlert.
+    FrnAlerts *Alerts;
+#endif
 #if FRN_TEXT_MENU
     // The context menu of a text view, made by the first ShowTextMenu.
     FrnTextMenu *TextMenu;
