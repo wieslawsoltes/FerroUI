@@ -1,6 +1,7 @@
 //! The gauntlet, the still wall and the patchwork of the Cranpose benchmark, as a library: the
-//! program `perf-compare-ferroui` (`program.rs`) opens them in a desktop window, and the frame gate
-//! (`tests/frame_gate.rs`) shows the gauntlet and the still wall in a headless window and times
+//! program `perf-compare-ferroui` (`program.rs`) opens them in a desktop window, the mobile and
+//! browser hosts (`GauntletBenchmark.{Browser,iOS,Android}`) open them in a single view or
+//! activity, and the frame gate (`tests/frame_gate.rs`) shows them in a headless window and times
 //! their frames.
 //!
 //! The screens drive themselves: each requests an animation frame of its top level when it is
@@ -12,12 +13,11 @@ mod chat;
 mod chat_data;
 mod chat_gif;
 mod gauntlet;
+pub mod measurement;
 mod patchwork;
 mod patchwork_data;
 mod perf_data;
 mod wall;
-#[cfg(all(windows, feature = "renderer-measurement"))]
-pub mod measurement;
 
 pub use app::{App, DeviceRoboto, Launch};
 pub use gauntlet::{Clock, GauntletView};
