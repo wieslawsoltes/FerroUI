@@ -301,8 +301,10 @@ of their markup):
   intent to `NotificationHelper.handleIntent`, next to `ShortcutHelper.received`: while the service
   is registered, the activation raises `AppNotificationManager::raise_notification_invoked` on the
   UI thread, with the text of the reply as the user input; the activation that started the
-  application waits for `take_launch_activation`, which `AppNotificationManager::register` reads. A
-  button removes its notification.
+  application waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+  An application that registers in its start-up (`Application.onCreate`, before its activity is
+  created) is given that activation as a click when the activity is created, and
+  `launch_activated_event_args` stays `None`. A button removes its notification.
 - **Tags.** A notification is posted with its group and tag as the tag of the system; one with a
   tag has the ID 0, so it replaces the one with the same tag and group, and one without is
   replaced by its ID. The removals by ID, tag, tag and group, or group look through the active

@@ -22,7 +22,9 @@
 //! intent to the helper: while the service is registered, the activation raises
 //! [`AppNotificationManager::raise_notification_invoked`] on the UI thread, with the text of the
 //! reply as the user input; the activation that started the application is kept for
-//! [`IAppNotificationManagerImpl::take_launch_activation`].
+//! [`IAppNotificationManagerImpl::take_launch_activation`] when the service is not registered yet
+//! (an application that registers in its start-up, before the activity is created, is given it as
+//! a click).
 //!
 //! `register` creates the channels, starts reporting activations and asks for the permission to
 //! post notifications on Android 13 and later, which the application declares in its manifest.
