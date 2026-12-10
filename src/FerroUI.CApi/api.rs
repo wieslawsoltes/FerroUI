@@ -203,7 +203,8 @@ pub unsafe extern "C" fn ferro_get_api(abi_version: i32, table: *mut *const Ferr
 }
 
 /// The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of
-/// [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
+/// [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any
+/// thread.
 #[cfg(feature = "api-table")]
 #[no_mangle]
 pub extern "C" fn ferro_api_features() -> u64 {
