@@ -52,6 +52,7 @@ out=""
 strip=1
 run_cargo=1
 features=""
+no_default_features=0
 host_package=""
 package_label=""
 package_id=""
@@ -72,6 +73,7 @@ while [ $# -gt 0 ]; do
         --out) out="${2:?--out needs a value}"; shift ;;
         --no-strip) strip=0 ;;
         --no-cargo) run_cargo=0 ;;
+        --no-default-features) no_default_features=1 ;;
         --features) features="${2:?--features needs a value}"; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -161,6 +163,9 @@ case "$profile" in
     release) profile_dir="release"; profile_args=(--release) ;;
     *) profile_dir="$profile"; profile_args=(--profile "$profile") ;;
 esac
+if [ "$no_default_features" = 1 ]; then
+    profile_args+=(--no-default-features)
+fi
 if [ -n "$features" ]; then
     profile_args+=(--features "$features")
 fi
@@ -191,7 +196,7 @@ if [ "$run_cargo" = 1 ]; then
         echo "the Rust target $target is not installed: rustup target add $target" >&2
         exit 1
     fi
-    (cd "$workspace" && cargo build "${cargo_args[@]}" --target "$target" ${profile_args[@]+"${profile_args[@]}"})
+    (cd "$workspace" && "${FERROUI_CARGO:-cargo}" build "${cargo_args[@]}" --target "$target" ${profile_args[@]+"${profile_args[@]}"})
 fi
 built="$cargo_target_dir/$target/$profile_dir/${library_dir:+$library_dir/}lib$library.so"
 if [ ! -f "$built" ]; then
@@ -211,7 +216,7 @@ fi
 needed="$("$FERROUI_ANDROID_TOOLCHAIN/llvm-readelf" -d "$work/stage/lib/$abi/lib$library.so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | tr '\n' ' ')"
 for needed_library in $needed; do
     case "$needed_library" in
-        libandroid.so|liblog.so|libEGL.so|libGLESv2.so|libGLESv3.so|libdl.so|libm.so|libc.so) ;;
+        libandroid.so|liblog.so|libEGL.so|libGLESv2.so|libGLESv3.so|libvulkan.so|libdl.so|libm.so|libc.so) ;;
         *) echo "lib$library.so needs $needed_library, which is not a library of the system (needed: $needed)" >&2; exit 1 ;;
     esac
 done
