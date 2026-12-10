@@ -150,3 +150,5 @@
 149	ferroboard_core
 150	ferroboard_core_ferro
 151	ferroboard_controls
+152	ferroui_pdfium_sys
+153	ferroui_controls_pdf

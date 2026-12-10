@@ -63277,7 +63277,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -7275780466118856191,
+ "model_fingerprint": 6643055173754011181,
  "areas": [
   {
    "name": "base",
@@ -68368,11 +68368,11 @@
  ],
  "coverage": {
   "generated": 5284,
-  "covered": 5470,
-  "exportable": 30889,
-  "pending": 22339,
+  "covered": 5479,
+  "exportable": 30965,
+  "pending": 22439,
   "excluded": 5424,
-  "items": 69406
+  "items": 69591
  },
  "crates": [
   {
@@ -69111,6 +69111,18 @@
    "skipped": "not published (publish = false)"
   },
   {
+   "name": "ferroui_controls_pdf_default_namespace_tests",
+   "package": "ferroui-controls-pdf-default-namespace-tests",
+   "dir": "tests/FerroUI.Controls.Pdf.DefaultNamespace.Tests",
+   "skipped": "not published (publish = false)"
+  },
+  {
+   "name": "ferroui_controls_pdf_comparison",
+   "package": "ferroui-controls-pdf-comparison",
+   "dir": "tests/FerroUI.Controls.Pdf.Comparison",
+   "skipped": "not published (publish = false)"
+  },
+  {
    "name": "ferroui_controls_default_namespace_tests",
    "package": "ferroui-controls-default-namespace-tests",
    "dir": "tests/FerroUI.Controls.DefaultNamespace.Tests",
@@ -69800,6 +69812,36 @@
     "covered": 10,
     "exportable": 29,
     "pending": 11,
+    "excluded": 0
+   }
+  },
+  {
+   "name": "ferroui_pdfium_sys",
+   "package": "ferroui-pdfium-sys",
+   "dir": "src/FerroUI.Pdfium.Sys",
+   "id": 152,
+   "file": "crates/ferroui_pdfium_sys.json",
+   "counts": {
+    "items": 82,
+    "generated": 0,
+    "covered": 3,
+    "exportable": 5,
+    "pending": 74,
+    "excluded": 0
+   }
+  },
+  {
+   "name": "ferroui_controls_pdf",
+   "package": "ferroui-controls-pdf",
+   "dir": "src/FerroUI.Controls.Pdf",
+   "id": 153,
+   "file": "crates/ferroui_controls_pdf.json",
+   "counts": {
+    "items": 103,
+    "generated": 0,
+    "covered": 6,
+    "exportable": 71,
+    "pending": 26,
     "excluded": 0
    }
   },
