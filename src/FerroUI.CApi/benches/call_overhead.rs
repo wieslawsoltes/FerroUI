@@ -28,7 +28,10 @@
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
 //!   as single calls and as a frame, and a handler that receives the values of an event.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values --bench call_overhead`. No window and no
+//! - the function table (section 27, with the feature `api-table`): a write and the handle table
+//!   through entries of the table against the calls.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds
@@ -527,6 +530,8 @@ fn main() {
 
     #[cfg(feature = "values")]
     tagged_values(text_type, panel_type, text, font_size, click, root);
+    #[cfg(feature = "api-table")]
+    function_table(handle, font_size);
     controls();
 }
 
@@ -810,3 +815,55 @@ fn controls() {
         assert_eq!(ferro_release(handle), FERRO_OK);
     }
 }
+
+/// The function table (#2111, docs/c-abi.md, section 27): a write and the handle table through
+/// entries of the table against the calls (both through a pointer the optimizer cannot see
+/// through, as a call into a dynamic library is).
+#[cfg(feature = "api-table")]
+fn function_table(handle: FerroHandle, font_size: i64) {
+    let mut table = std::ptr::null();
+    // SAFETY: a pointer to a local.
+    assert_eq!(unsafe { ferro_get_api(FERRO_ABI_VERSION, &mut table) }, FERRO_OK);
+    // SAFETY: the table of the library lives for the process.
+    let table = unsafe { &*table };
+    let size = |i: u32| if i & 1 == 0 { 12.0 } else { 13.0 };
+    if selected("table: write") {
+        let direct: extern "C" fn(FerroHandle, i64, f64) -> FerroStatus = black_box(ferro_set_f64);
+        let entry = black_box(table.set_f64.expect("the entry"));
+        let call = measure(|i| {
+            direct(handle, font_size, size(i));
+        });
+        // SAFETY: the entry has the signature of the call.
+        let through = measure(|i| unsafe {
+            entry(handle, font_size, size(i));
+        });
+        report("table: write FontSize (call / entry)", call, through);
+    }
+    if selected("table: handle table") {
+        let (retain, release): (extern "C" fn(FerroHandle) -> FerroStatus, extern "C" fn(FerroHandle) -> FerroStatus) =
+            black_box((ferro_retain, ferro_release));
+        let (retain_entry, release_entry) = black_box((table.retain.expect("retain"), table.release.expect("release")));
+        let call = measure(|_| {
+            retain(handle);
+            release(handle);
+        });
+        // SAFETY: the entries have the signatures of the calls.
+        let through = measure(|_| unsafe {
+            retain_entry(handle);
+            release_entry(handle);
+        });
+        report("table: retain + release (calls / entries)", call, through);
+    }
+    if selected("table: get") {
+        report_abi(
+            "table: ferro_get_api",
+            measure(|_| {
+                let mut table = std::ptr::null();
+                // SAFETY: a pointer to a local.
+                unsafe { ferro_get_api(FERRO_ABI_VERSION, &mut table) };
+                black_box(table);
+            }),
+        );
+    }
+}
+

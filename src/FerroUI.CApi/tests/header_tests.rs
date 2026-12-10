@@ -84,10 +84,12 @@ fn the_header_declares_every_export() {
         "ferro_set_values",
         "ferro_get_values",
         "ferro_subscribe_values",
+        "ferro_get_api",
+        "ferro_api_features",
     ] {
         assert!(header.contains(&format!("{name}(")), "the header declares {name}");
     }
-    for name in ["typedef uint64_t FerroHandle;", "typedef int32_t FerroStatus;", "#define FERRO_WRONG_THREAD -7", "} FerroValueData;"] {
+    for name in ["typedef uint64_t FerroHandle;", "typedef int32_t FerroStatus;", "#define FERRO_WRONG_THREAD -7", "} FerroValueData;", "} FerroApi;"] {
         assert!(header.contains(name), "the header has {name}");
     }
 }

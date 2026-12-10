@@ -134,6 +134,33 @@ static void signals_100(int64_t i) {
     ferro_signals_apply();
 }
 
+/* Tagged values (docs/c-abi.md, section 26): 100 writes in one batch. */
+static FerroValueRecord records[100];
+
+static void values_100(int64_t i) {
+    for (int n = 0; n < 100; n++) records[n].value.data.number = (i & 1) ? 13.0 : 12.0;
+    ferro_set_values(records, 100);
+}
+
+/* The function table (section 27): the same calls through its entries. */
+static const FerroApi *api;
+
+static void write_font_size_table(int64_t i) {
+    api->set_f64(text_block, font_size, (i & 1) ? 13 : 12);
+}
+
+static void retain_release(int64_t i) {
+    (void)i;
+    ferro_retain(text_block);
+    ferro_release(text_block);
+}
+
+static void retain_release_table(int64_t i) {
+    (void)i;
+    api->retain(text_block);
+    api->release(text_block);
+}
+
 static void signal_load(int64_t i) {
     (void)i;
     uint64_t bits = atomic_load_explicit(&values[size_slot], memory_order_acquire);
@@ -185,6 +212,20 @@ int main(void) {
     ferro_signal_watch(watched, text_block, font_size);
     size_slot = watched;
     printf("%-44s %9.1f ns/op\n", "signal: a load of a watched value", measure(signal_load, 1000000));
+
+    for (int n = 0; n < 100; n++) {
+        FerroValueRecord record = {blocks[n], font_size, {.kind = FERRO_VALUE_F64, .data.number = 12.0}, 0, 0};
+        records[n] = record;
+    }
+    printf("%-44s %9.1f ns/op\n", "values: 100 writes in one batch", measure(values_100, 10000));
+
+    if (ferro_get_api(FERRO_ABI_VERSION, &api) != FERRO_OK) {
+        fprintf(stderr, "ferro_get_api: %s\n", ferro_last_error());
+        return 1;
+    }
+    printf("%-44s %9.1f ns/op\n", "write FontSize through the table", measure(write_font_size_table, 1000000));
+    printf("%-44s %9.1f ns/op\n", "ferro_retain + ferro_release", measure(retain_release, 1000000));
+    printf("%-44s %9.1f ns/op\n", "the same through the table", measure(retain_release_table, 1000000));
 
 
     return 0;

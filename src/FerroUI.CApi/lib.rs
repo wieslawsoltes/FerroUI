@@ -42,6 +42,9 @@
 //!   (Flutter, a native application) sets the framework up without a loop, pumps it from its own
 //!   loop ([`ferro_app_pump`], [`ferro_app_next_wake`], [`ferro_app_set_wake`]) and shows content
 //!   in views placed in its windows ([`ferro_view_create`]).
+//! - **Function table** ([`ferro_get_api`]): one versioned, append-only table of every call of the
+//!   library for a binding that opens it at run time, with what the library has (feature
+//!   discovery).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -49,6 +52,15 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod app;
+// The function table and feature discovery (#2111).
+mod api;
+// The function table, written by scripts/capi/generate_api_table.py.
+mod api_table;
+// The calls of the table of this library (build.rs).
+#[cfg(feature = "api-table")]
+mod api_table_selection {
+    include!(concat!(env!("OUT_DIR"), "/api_table_selection.rs"));
+}
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -76,6 +88,8 @@ mod types;
 mod value_types;
 mod values;
 
+pub use api::*;
+pub use api_table::FerroApi;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,

@@ -3,6 +3,8 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+#[cfg(feature = "api-table")]
+mod api_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;

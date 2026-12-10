@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables", "values"]
+default = ["desktop", "type-tables", "values", "api-table"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -64,6 +64,11 @@ markup = ["dep:ferroui-markup-xaml-loader"]
 # for one application (section 17) has them when its manifest names the group `values`. The
 # shapes (`FerroValue`, `FerroValueRecord`) are in every library.
 values = []
+# The function table and feature discovery (#2111, docs/c-abi.md, section 27): `ferro_get_api` and
+# `ferro_api_features`. In the full library; a library for one application has them when its
+# manifest names the group `api`, and its table then holds the calls of the manifest only (the
+# others are null, `build.rs`). The type `FerroApi` is in every library.
+api-table = []
 
 [dependencies]
 ferroui-base = { workspace = true }

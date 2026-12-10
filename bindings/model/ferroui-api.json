@@ -60,6 +60,27 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_get_api",
+    "returns": "status",
+    "params": [
+     {
+      "name": "abi_version",
+      "type": "i32"
+     },
+     {
+      "name": "table",
+      "type": "out_api"
+     }
+    ],
+    "doc": "Writes the address of the function table of the library to `*table` ([`FerroApi`]): one pointer per call of the ABI, null for a call the library does not have, and at its head what the library has (its features, groups of calls, platform, version and fingerprints). The table belongs to the library and stays valid until the library is unloaded. `abi_version` is the [`FERRO_ABI_VERSION`](crate::FERRO_ABI_VERSION) the binding was written for: a version the library does not implement is [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) and nothing is written. The table only grows: a binding reads the entries below `size` bytes. Any thread."
+   },
+   {
+    "name": "ferro_api_features",
+    "returns": "u64",
+    "params": [],
+    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread."
+   },
+   {
     "name": "ferro_app_init_hosted",
     "returns": "status",
     "params": [
@@ -2444,6 +2465,96 @@
     "name": "FERRO_VIEW_ANDROID",
     "value": 4,
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
+   },
+   {
+    "name": "FERRO_FEATURE_TYPE_TABLES",
+    "value": 1,
+    "doc": "[`FerroApi::features`]: every class can be found by name (the tables of types)."
+   },
+   {
+    "name": "FERRO_FEATURE_DESKTOP",
+    "value": 2,
+    "doc": "[`FerroApi::features`]: the platform of the operating system with Skia and the Fluent theme (`ferro_app_run`, the host-driven mode and its views)."
+   },
+   {
+    "name": "FERRO_FEATURE_MARKUP",
+    "value": 4,
+    "doc": "[`FerroApi::features`]: markup loaded at run time (`ferro_markup_load`)."
+   },
+   {
+    "name": "FERRO_FEATURE_ANDROID",
+    "value": 8,
+    "doc": "[`FerroApi::features`]: the native library of an Android application."
+   },
+   {
+    "name": "FERRO_FEATURE_VALUES",
+    "value": 16,
+    "doc": "[`FerroApi::features`]: tagged values and batches (`ferro_set_values`)."
+   },
+   {
+    "name": "FERRO_FEATURE_API_TABLE",
+    "value": 32,
+    "doc": "[`FerroApi::features`]: the function table (`ferro_get_api`)."
+   },
+   {
+    "name": "FERRO_GROUP_FRAMES",
+    "value": 1,
+    "doc": "[`FerroApi::groups`]: frames (`ferro_frame_*`)."
+   },
+   {
+    "name": "FERRO_GROUP_SIGNALS",
+    "value": 2,
+    "doc": "[`FerroApi::groups`]: signals shared through memory (`ferro_signal_*`)."
+   },
+   {
+    "name": "FERRO_GROUP_CONTROLS",
+    "value": 4,
+    "doc": "[`FerroApi::groups`]: controls written in another language (`ferro_class_*`, drawing, layout)."
+   },
+   {
+    "name": "FERRO_GROUP_VALUES",
+    "value": 8,
+    "doc": "[`FerroApi::groups`]: tagged values and batches."
+   },
+   {
+    "name": "FERRO_GROUP_API",
+    "value": 16,
+    "doc": "[`FerroApi::groups`]: the function table and feature discovery."
+   },
+   {
+    "name": "FERRO_PLATFORM_OTHER",
+    "value": 0,
+    "doc": "[`FerroApi::platform`]: none of the others (a build without a platform of its own)."
+   },
+   {
+    "name": "FERRO_PLATFORM_MACOS",
+    "value": 1,
+    "doc": "[`FerroApi::platform`]: macOS."
+   },
+   {
+    "name": "FERRO_PLATFORM_WINDOWS",
+    "value": 2,
+    "doc": "[`FerroApi::platform`]: Windows."
+   },
+   {
+    "name": "FERRO_PLATFORM_LINUX",
+    "value": 3,
+    "doc": "[`FerroApi::platform`]: Linux."
+   },
+   {
+    "name": "FERRO_PLATFORM_ANDROID",
+    "value": 4,
+    "doc": "[`FerroApi::platform`]: Android."
+   },
+   {
+    "name": "FERRO_PLATFORM_IOS",
+    "value": 5,
+    "doc": "[`FerroApi::platform`]: iOS."
+   },
+   {
+    "name": "FERRO_PLATFORM_BROWSER",
+    "value": 6,
+    "doc": "[`FerroApi::platform`]: the browser (WebAssembly)."
    },
    {
     "name": "FERRO_POINTER_PRESSED",

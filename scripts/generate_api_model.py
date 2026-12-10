@@ -160,6 +160,8 @@ C_TYPES = {
     "FerroValueRecord*": "value_records",
     "const FerroValue*": "value",
     "FerroValue*": "out_value",
+    # The function table (section 27).
+    "const FerroApi**": "out_api",
 }
 
 

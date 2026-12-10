@@ -29,11 +29,15 @@ GROUPS = {
 OPTIONAL_GROUPS = {
     # Tagged values and batches of property values (section 26, #2110).
     "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
+    # The function table and feature discovery (section 27, #2111): the table of a library for one
+    # application holds the calls of its selection only.
+    "api": ("ferro_get_api", "ferro_api_features"),
 }
 
 # The Cargo feature of `ferroui-capi` of each optional group.
 GROUP_FEATURES = {
     "values": "values",
+    "api": "api-table",
 }
 
 
