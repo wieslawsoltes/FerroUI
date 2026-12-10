@@ -15,8 +15,8 @@
 //! holds a counted reference to its object, so the memory stays valid until the release even when
 //! the language releases the handle of the object in between.
 //!
-//! **Sources.** What can be locked is a [`BufferSource`]: the bitmaps of `images.rs`, and what a
-//! later part registers with [`register_source`] (a function that answers for the objects of its
+//! **Sources.** What can be locked is a [`BufferProvider`]: the bitmaps of `images.rs`, and what a
+//! later part registers with [`register_provider`] (a function that answers for the objects of its
 //! kind). The pattern, the fields and the rules stay the same for every source.
 
 use crate::error::{status, status_or_value, Error, Result};
@@ -103,7 +103,7 @@ pub struct FerroBuffer {
 }
 
 /// What can be locked: the memory of an object of one kind.
-pub(crate) trait BufferSource {
+pub(crate) trait BufferProvider {
     /// Maps the memory for `access` (`FERRO_BUFFER_*`): the framebuffer, valid until it is
     /// disposed.
     fn lock(&self, access: i32) -> Result<Rc<dyn ILockedFramebuffer>>;
@@ -117,12 +117,12 @@ pub(crate) trait BufferSource {
 }
 
 /// Answers whether an object is a source of a kind, and gives it.
-pub(crate) type SourceOf = fn(&Ref<FerroObject>) -> Option<Rc<dyn BufferSource>>;
+pub(crate) type ProviderOf = fn(&Ref<FerroObject>) -> Option<Rc<dyn BufferProvider>>;
 
 /// A lock that runs: the object it keeps alive, its source, its memory and its access.
 struct Lock {
     object: Ref<FerroObject>,
-    source: Rc<dyn BufferSource>,
+    source: Rc<dyn BufferProvider>,
     framebuffer: Rc<dyn ILockedFramebuffer>,
     access: i32,
 }
@@ -136,17 +136,17 @@ struct Locks {
     slots: Vec<Slot>,
     free: Vec<u32>,
     /// The kinds of sources, registered by the first call that makes an object of the kind.
-    sources: Vec<SourceOf>,
+    providers: Vec<ProviderOf>,
 }
 
-static LOCKS: UiCell<Locks> = UiCell::new(Locks { slots: Vec::new(), free: Vec::new(), sources: Vec::new() });
+static LOCKS: UiCell<Locks> = UiCell::new(Locks { slots: Vec::new(), free: Vec::new(), providers: Vec::new() });
 
 /// Registers a kind of source: `source_of` answers for the objects of the kind. Called by the
 /// first call that makes such an object, so a program that makes none links none of it.
-pub(crate) fn register_source(source_of: SourceOf) -> Result<()> {
+pub(crate) fn register_provider(source_of: ProviderOf) -> Result<()> {
     LOCKS.with(|locks| {
-        if !locks.sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source_of)) {
-            locks.sources.push(source_of);
+        if !locks.providers.iter().any(|known| std::ptr::fn_addr_eq(*known, source_of)) {
+            locks.providers.push(source_of);
         }
     })
 }
@@ -193,11 +193,11 @@ pub(crate) fn alpha_format(code: i32) -> Result<AlphaFormat> {
 }
 
 /// The source of an object, from the kinds registered so far.
-fn source_of(object: &Ref<FerroObject>) -> Result<Rc<dyn BufferSource>> {
-    let kinds = LOCKS.with(|locks| locks.sources.clone())?;
+fn provider_of(object: &Ref<FerroObject>) -> Result<Rc<dyn BufferProvider>> {
+    let kinds = LOCKS.with(|locks| locks.providers.clone())?;
     kinds
         .iter()
-        .find_map(|source_of| source_of(object))
+        .find_map(|source_of| provider_of(object))
         .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the object has no memory to lock"))
 }
 
@@ -266,7 +266,7 @@ pub unsafe extern "C" fn ferro_buffer_lock(object: FerroHandle, access: i32, buf
         if locked {
             return Err(Error::new(FERRO_INVALID_STATE, "the object is locked already: release its lock first"));
         }
-        let source = source_of(&object)?;
+        let source = provider_of(&object)?;
         let framebuffer = source.lock(access)?;
         let lock = Lock { object, source, framebuffer, access };
         if !buffer.is_null() {
@@ -341,7 +341,7 @@ pub extern "C" fn ferro_buffer_release(lock: i64) -> FerroStatus {
 pub extern "C" fn ferro_buffer_generation(object: FerroHandle) -> i64 {
     status_or_value(|| {
         let object = handles::get(object)?;
-        Ok(source_of(&object)?.generation() as i64)
+        Ok(provider_of(&object)?.generation() as i64)
     })
 }
 
