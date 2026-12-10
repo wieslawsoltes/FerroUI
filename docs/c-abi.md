@@ -1251,3 +1251,44 @@ lines, and `samples/CApi/call_overhead.c`):
 
 TABLE_TABLE
 
+## 28. Handle lifetimes for garbage-collected languages
+
+Section 2 lets a binding release its handles once the tree is built and need no finalizer. A
+language with a garbage collector (C#, Java and Kotlin, Python, Dart, Go, Swift) wants more: wrapper
+objects that give their handle back when they are collected, caches that do not keep controls
+alive, and the wrapper of a handle the library returns (#2112). The calls are behind the feature
+`lifetimes` and the optional group `lifetimes` (section 17).
+
+| Call | What it does |
+| --- | --- |
+| `ferro_release_any(object)` | gives one reference back from any thread: on the UI thread at once (as `ferro_release`), on another thread queued |
+| `ferro_release_drain()` | gives the queued releases back now (UI thread); their number |
+| `ferro_release_pending()` | the releases queued and not given back yet (any thread) |
+| `ferro_weak_new(object)` | a weak handle: a positive ID that does not keep the object |
+| `ferro_weak_get(weak)` | a handle of the object with one reference, `0` once it is gone (`FERRO_NOT_FOUND`) |
+| `ferro_weak_free(weak)` | frees a weak handle (any thread, queued as a release) |
+| `ferro_wrapper_set(object, data, destroy)` | one pointer of the binding per object; `destroy(data)` runs on the UI thread when the framework drops the object or another pointer replaces it |
+| `ferro_wrapper_get(object)` | that pointer for any handle of the object, `NULL` when it has none |
+| `ferro_handle_count()`, `ferro_handle_counts(types, counts, capacity)` | the live handles, and by class (most first) |
+
+- **No lock.** A release on another thread is one allocation and one compare-and-swap onto a list;
+  the first release of a batch posts one job to the UI thread, which takes the whole list with one
+  swap and gives the references back. A release that is not valid any more is ignored there (the
+  finalizer that queued it cannot be told). A host can also give them back at a point of its own
+  (`ferro_release_drain`, at the end of a frame).
+- **Weak handles** are a table with generations, as handles are: a freed weak handle is a checked
+  error, never a dangling one.
+- **Wrappers** live with the object, not with a handle: the binding's pointer is a property of the
+  object that no class names, so every handle the library gives for the object (a `Content` read
+  back, the sender of an event) finds the same wrapper in one call, and `destroy` runs when the
+  framework drops the object (also once the binding gave every handle back, while the tree held it).
+  `destroy` must not call the library for that object. Objects whose handles are still held when
+  the UI thread ends are left as they are (section 2), and their wrappers with them.
+- **Leaks.** `ferro_handle_counts` lists the classes of the live handles, which a test compares
+  before and after a scenario (with the diagnostics of #2079 once they are there).
+
+The Python bindings have `release_any`, `release_drain` and `WeakObject`. What it costs
+(`call_overhead`, the `lifetimes:` lines):
+
+LIFETIMES_TABLE
+
