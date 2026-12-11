@@ -64,6 +64,7 @@ use ferroui_base::{PixelSize, Point, Ref, Vector};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowingPlatform, TestServices};
 use ferroui_controls::{Application, Control, Window};
 use ferroui_themes_fluent::FluentTheme;
+use gauntlet_benchmark::measurement::OverTimeStats;
 use gauntlet_benchmark::{Clock, DeviceRoboto, GauntletView, PatchworkView, WallView};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -94,6 +95,8 @@ fn variable(name: &str, fallback: i32) -> i32 {
 /// A window surface rendered to in memory: a raster framebuffer of the window's pixels.
 struct RasterSurface {
     frames: Arc<AtomicU32>,
+    keep_last: bool,
+    last_rgba: Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl IPlatformRenderSurface for RasterSurface {
@@ -108,7 +111,12 @@ impl IPlatformRenderSurface for RasterSurface {
 
 impl IFramebufferPlatformSurface for RasterSurface {
     fn create_framebuffer_render_target(&self) -> Rc<dyn IFramebufferRenderTarget> {
-        Rc::new(RasterTarget { framebuffer: RefCell::new(None), frames: self.frames.clone() })
+        Rc::new(RasterTarget {
+            framebuffer: RefCell::new(None),
+            frames: self.frames.clone(),
+            keep_last: self.keep_last,
+            last_rgba: self.last_rgba.clone(),
+        })
     }
 }
 
@@ -117,7 +125,10 @@ impl IFramebufferPlatformSurface for RasterSurface {
 /// device, so a GPU backend draws on that device and the queue of its context, which the surface
 /// waits for when a frame is presented.
 enum GateSurface {
-    Raster(Arc<AtomicU32>),
+    Raster {
+        frames: Arc<AtomicU32>,
+        last_rgba: Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
+    },
     #[cfg(target_os = "macos")]
     Metal(Arc<ferroui_metal::offscreen::OffscreenMetalSurface>),
 }
@@ -125,6 +136,10 @@ enum GateSurface {
 impl GateSurface {
     fn metal() -> bool {
         cfg!(target_os = "macos") && std::env::var("GATE_SURFACE").is_ok_and(|value| value.trim() == "metal")
+    }
+
+    fn dump_requested() -> bool {
+        std::env::var_os("GATE_DUMP").is_some_and(|v| !v.is_empty())
     }
 
     fn graphics() -> Option<Arc<dyn ferroui_base::platform::IPlatformGraphics>> {
@@ -137,22 +152,29 @@ impl GateSurface {
     }
 
     fn setup(window_impl: &Rc<ferroui_controls::testing::MockWindowImpl>) -> GateSurface {
+        let keep_last = Self::dump_requested();
         #[cfg(target_os = "macos")]
         if Self::metal() {
             use ferroui_metal::offscreen::{OffscreenFramePresentation, OffscreenMetalSurface};
             let size = PixelSize::new((WIDTH * SCALING) as i32, (HEIGHT * SCALING) as i32);
-            let surface = OffscreenMetalSurface::new(size, SCALING, OffscreenFramePresentation::Drawn, None);
+            let pres = if keep_last { OffscreenFramePresentation::Kept } else { OffscreenFramePresentation::Drawn };
+            let surface = OffscreenMetalSurface::new(size, SCALING, pres, None);
             window_impl.setup_surfaces(vec![surface.clone() as Arc<dyn IPlatformRenderSurface>]);
             return GateSurface::Metal(surface);
         }
         let frames = Arc::new(AtomicU32::new(0));
-        window_impl.setup_surfaces(vec![Arc::new(RasterSurface { frames: frames.clone() }) as Arc<dyn IPlatformRenderSurface>]);
-        GateSurface::Raster(frames)
+        let last_rgba = Arc::new(Mutex::new(None));
+        window_impl.setup_surfaces(vec![Arc::new(RasterSurface {
+            frames: frames.clone(),
+            keep_last,
+            last_rgba: last_rgba.clone(),
+        }) as Arc<dyn IPlatformRenderSurface>]);
+        GateSurface::Raster { frames, last_rgba }
     }
 
     fn frames(&self) -> u32 {
         match self {
-            GateSurface::Raster(frames) => frames.load(Ordering::SeqCst),
+            GateSurface::Raster { frames, .. } => frames.load(Ordering::SeqCst),
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.frames(),
         }
@@ -160,10 +182,38 @@ impl GateSurface {
 
     fn device_wait(&self) -> Duration {
         match self {
-            GateSurface::Raster(_) => Duration::ZERO,
+            GateSurface::Raster { .. } => Duration::ZERO,
             #[cfg(target_os = "macos")]
             GateSurface::Metal(surface) => surface.waited(),
         }
+    }
+
+    fn dump_pam(&self, path: &str) {
+        let (sz, pixels, bgra) = match self {
+            GateSurface::Raster { last_rgba, .. } => {
+                let Some((sz, px)) = last_rgba.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
+                (sz, px, false)
+            }
+            #[cfg(target_os = "macos")]
+            GateSurface::Metal(surface) => {
+                let Some((sz, px)) = surface.last_frame() else { return };
+                (sz, px, true)
+            }
+        };
+        let (w, h) = (sz.width as usize, sz.height as usize);
+        let mut out = format!("P7\nWIDTH {w}\nHEIGHT {h}\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n").into_bytes();
+        if bgra {
+            out.reserve(pixels.len());
+            for px in pixels.chunks_exact(4) {
+                out.extend_from_slice(&[px[2], px[1], px[0], px[3]]);
+            }
+        } else {
+            out.extend_from_slice(&pixels);
+        }
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(path, out);
     }
 }
 
@@ -172,6 +222,8 @@ impl GateSurface {
 struct RasterTarget {
     framebuffer: RefCell<Option<Rc<RetainedFramebuffer>>>,
     frames: Arc<AtomicU32>,
+    keep_last: bool,
+    last_rgba: Arc<Mutex<Option<(PixelSize, Vec<u8>)>>>,
 }
 
 impl IPlatformRenderSurfaceRenderTarget for RasterTarget {}
@@ -183,7 +235,20 @@ impl IFramebufferRenderTarget for RasterTarget {
         let framebuffer =
             framebuffer.get_or_insert_with(|| RetainedFramebuffer::new(size, PixelFormats::RGBA8888, AlphaFormat::Premul));
         let frames = self.frames.clone();
-        let locked = framebuffer.lock(Vector::new(96.0 * SCALING, 96.0 * SCALING), move |_| {
+        let keep_last = self.keep_last;
+        let last_rgba = self.last_rgba.clone();
+        let locked = framebuffer.lock(Vector::new(96.0 * SCALING, 96.0 * SCALING), move |fb| {
+            if keep_last {
+                let sz = fb.size();
+                let (w, h, rb) = (sz.width as usize, sz.height as usize, fb.row_bytes() as usize);
+                let mut copy = Vec::with_capacity(w * h * 4);
+                // SAFETY: framebuffer holds `h` rows of `rb` bytes during the blit callback.
+                let pixels = unsafe { std::slice::from_raw_parts(fb.address(), rb * h) };
+                for row in pixels.chunks(rb) {
+                    copy.extend_from_slice(&row[..w * 4]);
+                }
+                *last_rgba.lock().unwrap_or_else(|e| e.into_inner()) = Some((sz, copy));
+            }
             frames.fetch_add(1, Ordering::SeqCst);
         });
         (locked, FramebufferLockProperties::default())
@@ -275,6 +340,18 @@ impl WokenRenderLoop {
         }
     }
 
+    /// Waits until no render tick is pending, running, or scheduled for draw-ahead completion,
+    /// for `timeout` at most.
+    fn wait_idle(&self, timeout: Duration) {
+        let deadline = Instant::now() + timeout;
+        let mut state = self.state();
+        while (state.requested || state.ticking || state.wants_next_tick) && Instant::now() < deadline {
+            let rem = deadline.saturating_duration_since(Instant::now());
+            let (next, _) = self.changed.wait_timeout(state, rem).unwrap_or_else(|e| e.into_inner());
+            state = next;
+        }
+    }
+
     fn stop(&self) {
         self.state().stopped = true;
         self.changed.notify_all();
@@ -351,6 +428,17 @@ struct Run {
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
+    /// Per-frame sequential wall time samples (ms), used for over-time graphs, tail percentiles,
+    /// rolling worst-window bursts, and drift detection.
+    frame_wall_ms: Vec<f64>,
+    /// Per-frame sequential UI thread busy time samples (ms).
+    frame_ui_ms: Vec<f64>,
+    /// Per-frame sequential render thread tick time samples (ms).
+    frame_render_ms: Vec<f64>,
+    /// Periodic in-process RSS samples (MB) across the run (up to ~25 samples).
+    rss_timeline_mb: Vec<f64>,
+    /// Periodic in-process physical memory footprint samples (MB) across the run (macOS `phys_footprint`, else RSS).
+    footprint_timeline_mb: Vec<f64>,
 }
 
 /// The render interface, the font manager and the text shaper of the gate: those of the desktop
@@ -525,7 +613,7 @@ impl Gate {
     }
 
     /// Runs the jobs of the UI thread until the screen's animation frames have advanced the frame
-    /// index by `frames`, and returns what that took.
+    /// index by `frames`, and returns what that took (including per-frame over-time series).
     fn run(&self, frames: i32) -> Run {
         let first = Clock::frame();
         let target = first + frames;
@@ -536,14 +624,48 @@ impl Gate {
         let mut ui = Duration::ZERO;
         let mut last = first;
         let mut moved_at = start;
+        let capacity = frames.max(0) as usize;
+        let mut frame_wall_ms = Vec::with_capacity(capacity);
+        let mut frame_ui_ms = Vec::with_capacity(capacity);
+        let mut frame_render_ms = Vec::with_capacity(capacity);
+        let sample_stride = (capacity / 24).max(1);
+        let mut rss_timeline_mb = Vec::with_capacity(26);
+        let mut footprint_timeline_mb = Vec::with_capacity(26);
+        let (r0, f0) = memory_stats_mb();
+        rss_timeline_mb.push(r0);
+        footprint_timeline_mb.push(f0);
+        let mut frame_start = start;
+        let mut frame_ui = Duration::ZERO;
+        let mut frame_render_start = tick_time;
         while Clock::frame() < target {
             let jobs = Instant::now();
             Dispatcher::ui_thread().run_jobs(None);
-            ui += jobs.elapsed();
+            let job_elapsed = jobs.elapsed();
+            ui += job_elapsed;
+            frame_ui += job_elapsed;
             let frame = Clock::frame();
             if frame != last {
+                let now = Instant::now();
+                let steps = (frame - last).max(1) as usize;
+                let wall_step = now.duration_since(frame_start).as_secs_f64() * 1000.0 / steps as f64;
+                let ui_step = frame_ui.as_secs_f64() * 1000.0 / steps as f64;
+                let now_render = self.render_loop.tick_time();
+                let render_step = now_render.saturating_sub(frame_render_start).as_secs_f64() * 1000.0 / steps as f64;
+                for _ in 0..steps {
+                    frame_wall_ms.push(wall_step);
+                    frame_ui_ms.push(ui_step);
+                    frame_render_ms.push(render_step);
+                }
+                if frame_wall_ms.len() % sample_stride == 0 || frame >= target {
+                    let (rm, fm) = memory_stats_mb();
+                    rss_timeline_mb.push(rm);
+                    footprint_timeline_mb.push(fm);
+                }
                 last = frame;
-                moved_at = Instant::now();
+                moved_at = now;
+                frame_start = now;
+                frame_ui = Duration::ZERO;
+                frame_render_start = now_render;
                 continue;
             }
             assert!(moved_at.elapsed() < FRAME_TIMEOUT, "the frame index stood at {frame} for {FRAME_TIMEOUT:?}");
@@ -556,6 +678,11 @@ impl Gate {
             render: self.render_loop.tick_time().saturating_sub(tick_time),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
+            frame_wall_ms,
+            frame_ui_ms,
+            frame_render_ms,
+            rss_timeline_mb,
+            footprint_timeline_mb,
         }
     }
 }
@@ -595,11 +722,47 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
+    let overtime = OverTimeStats::from_samples(&run.frame_wall_ms);
+    let ui_overtime = OverTimeStats::from_samples(&run.frame_ui_ms);
+    let render_overtime = OverTimeStats::from_samples(&run.frame_render_ms);
     let device_wait = if GateSurface::metal() { format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait)) } else { String::new() };
-    let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
+    let (rss_end_mb, fp_end_mb) = memory_stats_mb();
+    let rss_start_mb = run.rss_timeline_mb.first().copied().unwrap_or(rss_end_mb);
+    let rss_peak_mb = run.rss_timeline_mb.iter().copied().fold(rss_end_mb, f64::max);
+    let rss_growth_mb = rss_end_mb - rss_start_mb;
+    let fp_start_mb = run.footprint_timeline_mb.first().copied().unwrap_or(fp_end_mb);
+    let fp_peak_mb = run.footprint_timeline_mb.iter().copied().fold(fp_end_mb, f64::max);
+    let fp_growth_mb = fp_end_mb - fp_start_mb;
+    let fmt_mb_vec = |v: &[f64]| v.iter().map(|x| format!("{x:.1}")).collect::<Vec<_>>().join(",");
+    let memory = format!(
+        ",\"frames_mb\":{rss_end_mb:.1},\"rss_start_mb\":{rss_start_mb:.1},\"rss_peak_mb\":{rss_peak_mb:.1},\
+         \"rss_growth_mb\":{rss_growth_mb:.2},\"footprint_start_mb\":{fp_start_mb:.1},\"footprint_mb\":{fp_end_mb:.1},\
+         \"footprint_peak_mb\":{fp_peak_mb:.1},\"footprint_growth_mb\":{fp_growth_mb:.2},\
+         \"rss_timeline_mb\":[{}],\"footprint_timeline_mb\":[{}]",
+        fmt_mb_vec(&run.rss_timeline_mb),
+        fmt_mb_vec(&run.footprint_timeline_mb),
+    );
+    let overtime_fields = format!(
+        ",\"wall_p50_ms\":{:.4},\"wall_p95_ms\":{:.4},\"wall_p99_ms\":{:.4},\"wall_max_ms\":{:.4},\
+         \"worst_window_ms\":{:.4},\"early_mean_ms\":{:.4},\"late_mean_ms\":{:.4},\"drift_ratio\":{:.4},\
+         \"spike_count\":{},\"spike_pct\":{:.2},\"ui_p95_ms\":{:.4},\"render_p95_ms\":{:.4},\"timeline_ms\":{}",
+        overtime.p50_ms,
+        overtime.p95_ms,
+        overtime.p99_ms,
+        overtime.max_ms,
+        overtime.worst_window_ms,
+        overtime.early_mean_ms,
+        overtime.late_mean_ms,
+        overtime.drift_ratio,
+        overtime.spike_count,
+        overtime.spike_pct,
+        ui_overtime.p95_ms,
+        render_overtime.p95_ms,
+        overtime.timeline_json()
+    );
     println!(
         "GATE {{\"bench\":\"{bench}\",\"frames\":{},\"warmup\":{warmup},\"ui_ms_per_frame\":{ui:.4},\
-         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}}}",
+         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}{overtime_fields}}}",
         run.frames, run.rendered
     );
     println!(
@@ -612,27 +775,105 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
         (HEIGHT * SCALING) as i32,
         1000.0 / wall
     );
+    println!(
+        "{bench} over-time: [{}] p50={:.2}ms p95={:.2}ms p99={:.2}ms max={:.2}ms worst-16f={:.2}ms drift={:.2}x (early={:.2}ms -> late={:.2}ms) spikes={}/{} ({:.1}% > {:.1}ms)",
+        overtime.sparkline(),
+        overtime.p50_ms,
+        overtime.p95_ms,
+        overtime.p99_ms,
+        overtime.max_ms,
+        overtime.worst_window_ms,
+        overtime.drift_ratio,
+        overtime.early_mean_ms,
+        overtime.late_mean_ms,
+        overtime.spike_count,
+        run.frame_wall_ms.len(),
+        overtime.spike_pct,
+        overtime.spike_threshold_ms,
+    );
+    println!(
+        "{bench} memory: rss {rss_start_mb:.1}->{rss_end_mb:.1} MB (peak {rss_peak_mb:.1}, Δ{rss_growth_mb:+.2} MB) | footprint {fp_start_mb:.1}->{fp_end_mb:.1} MB (peak {fp_peak_mb:.1}, Δ{fp_growth_mb:+.2} MB)"
+    );
+    if let Ok(dump_path) = std::env::var("GATE_DUMP") {
+        if !dump_path.trim().is_empty() {
+            // Drain the last committed batch on the render thread without advancing `Clock::frame()`
+            // so all backends (pipelined draw-ahead and synchronous) dump the exact same frame index.
+            gate.render_loop.wait_idle(Duration::from_secs(2));
+            gate.surface.dump_pam(dump_path.trim());
+        }
+    }
+    if let Ok(path) = std::env::var("GATE_SAMPLES_JSON") {
+        let fmt_vec = |v: &[f64]| {
+            v.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(",")
+        };
+        let payload = format!(
+            "{{\"bench\":\"{bench}\",\"wall_ms\":[{}],\"ui_ms\":[{}],\"render_ms\":[{}],\"rss_mb\":[{}],\"footprint_mb\":[{}]}}\n",
+            fmt_vec(&run.frame_wall_ms),
+            fmt_vec(&run.frame_ui_ms),
+            fmt_vec(&run.frame_render_ms),
+            fmt_mb_vec(&run.rss_timeline_mb),
+            fmt_mb_vec(&run.footprint_timeline_mb),
+        );
+        use std::io::Write;
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = file.write_all(payload.as_bytes());
+        }
+    }
     // With the feature `counters`: the work of the framework per frame (nothing without it).
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
     }
 }
 
-/// The memory the process holds, in megabytes: the resident set `ps` reports on Unix; zero without `ps`.
-fn resident_megabytes() -> f64 {
+/// Fast in-process memory stats in megabytes: `(rss_mb, phys_footprint_mb)`.
+fn memory_stats_mb() -> (f64, f64) {
+    #[cfg(target_os = "macos")]
+    {
+        #[repr(C, align(8))]
+        struct TaskVmInfoBuf {
+            words: [u32; 96],
+        }
+        const TASK_VM_INFO: u32 = 22;
+        const TASK_VM_INFO_COUNT: u32 = 93;
+        unsafe extern "C" {
+            fn mach_task_self() -> u32;
+            fn task_info(target_task: u32, flavor: u32, task_info_out: *mut u32, task_info_cnt: *mut u32) -> i32;
+        }
+        let mut buf = TaskVmInfoBuf { words: [0; 96] };
+        let mut count = TASK_VM_INFO_COUNT;
+        // SAFETY: `buf` is 384 bytes (>= 372 bytes = 93 * 4) and 8-byte aligned; offsets 16 and 144
+        // match `task_vm_info_data_t.{resident_size, phys_footprint}` on 64-bit Darwin.
+        let kr = unsafe { task_info(mach_task_self(), TASK_VM_INFO, buf.words.as_mut_ptr(), &mut count) };
+        if kr == 0 {
+            let bytes = unsafe { std::slice::from_raw_parts(buf.words.as_ptr().cast::<u8>(), 372) };
+            let rss = u64::from_ne_bytes(bytes[16..24].try_into().unwrap()) as f64 / (1024.0 * 1024.0);
+            let fp = u64::from_ne_bytes(bytes[144..152].try_into().unwrap()) as f64 / (1024.0 * 1024.0);
+            return (rss, fp);
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(statm) = std::fs::read_to_string("/proc/self/statm") {
+            if let Some(pages) = statm.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok()) {
+                let rss = pages * 4096.0 / (1024.0 * 1024.0);
+                return (rss, rss);
+            }
+        }
+    }
     #[cfg(unix)]
     {
-        std::process::Command::new("ps")
+        let rss = std::process::Command::new("ps")
             .args(["-o", "rss=", "-p", &std::process::id().to_string()])
             .output()
             .ok()
             .and_then(|output| String::from_utf8(output.stdout).ok())
             .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
-            .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+            .map_or(0.0, |kilobytes| kilobytes / 1024.0);
+        (rss, rss)
     }
     #[cfg(not(unix))]
     {
-        0.0
+        (0.0, 0.0)
     }
 }
 
@@ -665,4 +906,10 @@ fn still_wall_tier_20() {
 #[ignore = "the frame gate: run in an optimised build with --ignored --nocapture --test-threads=1"]
 fn still_wall_tier_20_with_the_pointer_in_the_window() {
     measure("wall/20+pointer", Some(Point::new(WIDTH / 2.0, HEIGHT / 2.0)), || WallView::new(20, 0).upcast());
+}
+
+#[test]
+#[ignore = "the frame gate: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn patchwork_tier_17() {
+    measure("patchwork/17", None, || PatchworkView::new(17, 0).upcast());
 }
