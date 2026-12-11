@@ -1611,8 +1611,9 @@ impl Visual {
     /// A visual that shows nothing itself has none until it is asked for here (section 9.41 of
     /// docs/porting/desktop-performance.md): it is created then, and so is the one of the
     /// visual parent, so that the offset and the parent of what is returned are those of the
-    /// visual tree. [`has_composition_visual`](Self::has_composition_visual) asks without
-    /// creating one.
+    /// visual tree. [`has_composition_visual`](Self::has_composition_visual) and
+    /// [`own_composition_visual`](Self::own_composition_visual) query without creating one or
+    /// materializing the parent.
     pub fn composition_visual(&self) -> Option<CompositionDrawListVisual> {
         let composition_visual = match self.own_composition_visual() {
             Some(composition_visual) => composition_visual,
@@ -2186,11 +2187,15 @@ impl Visual {
         }
     }
 
-    /// The composition visual of the visual for the synchronisation of the visual tree with the
-    /// composition tree, which writes to it only what it writes again when the visual is
-    /// synchronized (section 9.32). Anything else asks [`composition_visual`](Self::composition_visual).
+    /// The composition visual of the visual if it already has one, without creating one, marking
+    /// it as handed out, or materializing its visual parent (section 9.32, 9.41).
+    ///
+    /// Use this for read-only inspection (such as reading compositor readback matrices) where
+    /// mutating the composition tree or forcing parent materialization is undesirable. Callers
+    /// that need to animate or observe parent-relative offsets should use
+    /// [`composition_visual`](Self::composition_visual).
     #[inline]
-    pub(crate) fn own_composition_visual(&self) -> Option<CompositionDrawListVisual> {
+    pub fn own_composition_visual(&self) -> Option<CompositionDrawListVisual> {
         if self.composition_visual_departed.get() {
             return None;
         }
