@@ -39,8 +39,24 @@ def count_code_files(directory: pathlib.Path) -> int:
     )
 
 
+def is_publishable_cargo_crate(directory: pathlib.Path) -> bool:
+    cargo = directory / "Cargo.toml"
+    if not cargo.is_file():
+        return False
+    txt = cargo.read_text(encoding="utf-8", errors="ignore")
+    if "[package]" not in txt:
+        return False
+    for line in txt.splitlines():
+        s = line.strip()
+        if s.startswith("publish") and "=" in s:
+            rhs = s.split("=", 1)[1].strip()
+            if rhs == "false":
+                return False
+    return True
+
+
 def discover_live_units(repo_root: pathlib.Path) -> dict[str, int]:
-    """Return mapping `unit_path -> live_code_file_count` covering 100% of `src/` + `native/`."""
+    """Return mapping `unit_path -> live_code_file_count` covering 100% of `src/`, `components/*/src/*`, publishable `external/*/src/*`, and `native/`."""
     units: dict[str, int] = {}
     src_root = repo_root / "src"
     for p in sorted(src_root.iterdir()):
@@ -60,6 +76,30 @@ def discover_live_units(repo_root: pathlib.Path) -> dict[str, int]:
             c = count_code_files(p)
             if c > 0:
                 units[f"src/{p.name}"] = c
+
+    components_root = repo_root / "components"
+    if components_root.is_dir():
+        for comp in sorted(components_root.iterdir()):
+            comp_src = comp / "src"
+            if not comp_src.is_dir():
+                continue
+            for sub in sorted(comp_src.iterdir()):
+                if sub.is_dir() and (sub / "Cargo.toml").is_file():
+                    c = count_code_files(sub)
+                    if c > 0:
+                        units[f"components/{comp.name}/src/{sub.name}"] = c
+
+    external_root = repo_root / "external"
+    if external_root.is_dir():
+        for ext in sorted(external_root.iterdir()):
+            ext_src = ext / "src"
+            if not ext_src.is_dir():
+                continue
+            for sub in sorted(ext_src.iterdir()):
+                if sub.is_dir() and is_publishable_cargo_crate(sub):
+                    c = count_code_files(sub)
+                    if c > 0:
+                        units[f"external/{ext.name}/src/{sub.name}"] = c
 
     native_dir = repo_root / "native" / "FerroUI.Native"
     nc = count_code_files(native_dir)

@@ -910,7 +910,7 @@ private def lawsChunk17 : List LawEntry := [
     summary     := "UAX #9 Rule X9 includes BoundaryNeutral (ZWJ/ZWNJ/ZWSP/BOM/SHY) in the removal set." },
   { theoremName := "FerroLean.Text.bidi_eol_preserves_rtl_para_level"
     subsystem   := "Text/Unicode"
-    sourceFile  := "src/FerroUI.Base/media/text_formatting/unicode/bidi_reorderer.rs"
+    sourceFile  := "src/FerroUI.Base/media/text_formatting/unicode/bidi_algorithm.rs"
     sourceLines := "L155-L175"
     summary     := "UAX #9 Rule L1 resolves TextEndOfLine to paragraph embedding level (1 in RTL, 0 in LTR)." },
   { theoremName := "FerroLean.Text.bidi_implicit_bounded_126"
@@ -920,7 +920,7 @@ private def lawsChunk17 : List LawEntry := [
     summary     := "UAX #9 implicit level resolution from explicit level <= 125 stays <= 126." },
   { theoremName := "FerroLean.Text.bidi_l2_reverse_involutive"
     subsystem   := "Text/Unicode"
-    sourceFile  := "src/FerroUI.Base/media/text_formatting/unicode/bidi_reorderer.rs"
+    sourceFile  := "src/FerroUI.Base/media/text_formatting/unicode/bidi_algorithm.rs"
     sourceLines := "L1-L150"
     summary     := "UAX #9 Rule L2 visual segment reversal is an exact length-preserving involution." },
   { theoremName := "FerroLean.Text.line_break_measure_no_underflow"
@@ -1801,6 +1801,102 @@ private def lawsChunk29 : List LawEntry := [
     summary     := "MotionEditorSession playhead clamp lands inside [min lo hi, max lo hi] and is idempotent." }
 ]
 
+private def lawsChunk30 : List LawEntry := [
+  { theoremName := "FerroLean.Controls.clipboard_partition_preserves_length"
+    subsystem   := "Components/FerroBoard"
+    sourceFile  := "components/FerroBoard/src/FerroBoard.Core/clipboard/clipboard_history.rs"
+    sourceLines := "L151-L160"
+    summary     := "ClipboardHistory::items pinned-first partition preserves exact item count." },
+  { theoremName := "FerroLean.Controls.clipboard_partition_pinned_precede_unpinned"
+    subsystem   := "Components/FerroBoard"
+    sourceFile  := "components/FerroBoard/src/FerroBoard.Core/clipboard/clipboard_history.rs"
+    sourceLines := "L151-L160"
+    summary     := "ClipboardHistory::items strictly partitions pinned entries before unpinned entries." },
+  { theoremName := "FerroLean.Controls.clipboard_limit_nonneg_guard"
+    subsystem   := "Components/FerroBoard"
+    sourceFile  := "components/FerroBoard/src/FerroBoard.Core/clipboard/clipboard_history.rs"
+    sourceLines := "L76-L86"
+    summary     := "ClipboardHistory rejects negative max_items limits via ClipboardError::LimitIndex." },
+  { theoremName := "FerroLean.Controls.callback_token_alloc_fresh_and_wf"
+    subsystem   := "Components/FerroBoard"
+    sourceFile  := "components/FerroBoard/src/FerroBoard.Controls/callback_tokens.rs"
+    sourceLines := "L1-L60"
+    summary     := "Monotonic callback token allocation always yields a fresh ID not in the active set and preserves well-formedness." },
+  { theoremName := "FerroLean.Controls.candidate_index_clamp_in_bounds"
+    subsystem   := "Components/FerroBoard"
+    sourceFile  := "components/FerroBoard/src/FerroBoard.Core.Ferro/candidate_metadata.rs"
+    sourceLines := "L1-L40"
+    summary     := "Keyboard candidate index clamping yields an in-bounds index < count whenever candidates are non-empty." },
+  { theoremName := "FerroLean.Controls.tipsCompatible_symm"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs"
+    sourceLines := "L93-L97"
+    summary     := "Ribbon KeyTip prefix-free compatibility relation is symmetric." },
+  { theoremName := "FerroLean.Controls.tipsCompatible_irrefl"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs"
+    sourceLines := "L93-L97"
+    summary     := "No Ribbon KeyTip is prefix-compatible with itself, preventing duplicate assignments." },
+  { theoremName := "FerroLean.Controls.keytip_add_preserves_prefix_free"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs"
+    sourceLines := "L88-L122"
+    summary     := "Adding any available KeyTip preserves both pairwise prefix-freedom and strict uniqueness across all assigned tips." },
+  { theoremName := "FerroLean.Controls.keytip_single_budget_bounded"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs"
+    sourceLines := "L124-L131"
+    summary     := "RibbonKeyTipAssigner single-character KeyTip budget is always clamped within [0, free]." },
+  { theoremName := "FerroLean.Controls.keytip_single_budget_exact_when_fits"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs"
+    sourceLines := "L127-L131"
+    summary     := "When pending requests <= free single-char slots, every pending item receives a single-char KeyTip budget." }
+]
+
+private def lawsChunk31 : List LawEntry := [
+  { theoremName := "FerroLean.Controls.ribbon_reduction_monotone_width"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/layout/ribbon_adaptive_layout.rs"
+    sourceLines := "L119-L160"
+    summary     := "Every RibbonAdaptiveLayout reduction step monotonically decreases or preserves total ribbon width." },
+  { theoremName := "FerroLean.Controls.ribbon_reduction_respects_no_collapse"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Core/layout/ribbon_adaptive_layout.rs"
+    sourceLines := "L122-L125"
+    summary     := "RibbonAdaptiveLayout never transitions a group with can_collapse = false into Collapsed state." },
+  { theoremName := "FerroLean.Controls.ribbon_reentrancy_mutual_exclusion"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon/commands/async_executor.rs"
+    sourceLines := "L1-L60"
+    summary     := "Ribbon async command execution gate prevents reentrant double-invocation while keeping lock held." },
+  { theoremName := "FerroLean.Controls.ribbon_collation_order_laws"
+    subsystem   := "Components/FerroRibbon"
+    sourceFile  := "components/FerroRibbon/src/FerroRibbon.Platform/search_collation.rs"
+    sourceLines := "L1-L60"
+    summary     := "Ribbon platform search collation comparison is reflexive and antisymmetric on normalized keys." },
+  { theoremName := "FerroLean.Controls.xamlNs_empty_extend_shares_parent"
+    subsystem   := "Compiler/XamlX"
+    sourceFile  := "external/XamlX/src/XamlX/ast/namespace_scope.rs"
+    sourceLines := "L24-L36"
+    summary     := "XamlNamespaceScope::new shares its parent handle unchanged when local declarations are empty." },
+  { theoremName := "FerroLean.Controls.xamlNs_lookup_local_shadows_parent"
+    subsystem   := "Compiler/XamlX"
+    sourceFile  := "external/XamlX/src/XamlX/ast/namespace_scope.rs"
+    sourceLines := "L59-L64"
+    summary     := "XamlNamespaceScope::lookup resolves local namespace declarations before shadowing parent aliases." },
+  { theoremName := "FerroLean.Controls.xamlNs_aliases_eq_lookup"
+    subsystem   := "Compiler/XamlX"
+    sourceFile  := "external/XamlX/src/XamlX/ast/namespace_scope.rs"
+    sourceLines := "L59-L77"
+    summary     := "XamlNamespaceScope flattened aliases() map agrees point-for-point with recursive lexical lookup at every depth." },
+  { theoremName := "FerroLean.Controls.xamlNs_loadConditions_nodup"
+    subsystem   := "Compiler/XamlX"
+    sourceFile  := "external/XamlX/src/XamlX/ast/namespace_scope.rs"
+    sourceLines := "L49-L57"
+    summary     := "XamlNamespaceScope::load_conditions preserves outermost-first order with strictly unique (Nodup) conditions." }
+]
+
 def allLaws : List LawEntry :=
   lawsChunk0 ++
   lawsChunk1 ++
@@ -1831,6 +1927,8 @@ def allLaws : List LawEntry :=
   lawsChunk26 ++
   lawsChunk27 ++
   lawsChunk28 ++
-  lawsChunk29
+  lawsChunk29 ++
+  lawsChunk30 ++
+  lawsChunk31
 
 end FerroLean.Registry

@@ -704,6 +704,66 @@
       "file": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
       "pattern": "pub const ROW_HEIGHT: f64 = (26\\.0);",
       "expected": "26.0"
+    },
+    {
+      "id": "ferroboard.clipboard_pinned_first",
+      "file": "components/FerroBoard/src/FerroBoard.Core/clipboard/clipboard_history.rs",
+      "pattern": "filter\\(\\|i\\| i\\.is_pinned\\(\\)\\)\\s*\\.chain\\(items\\.iter\\(\\)\\.filter\\(\\|i\\| !i\\.is_pinned\\(\\)\\)\\)",
+      "dotall": true
+    },
+    {
+      "id": "ferroboard.callback_tokens_snapshot",
+      "file": "components/FerroBoard/src/FerroBoard.Controls/callback_tokens.rs",
+      "pattern": "let snapshot = handlers\\.snapshot\\(\\);\\s*let removed = handlers\\.remove\\(token\\);\\s*drop\\(snapshot\\);",
+      "dotall": true
+    },
+    {
+      "id": "ferroboard.core_ferro_suggestion_metadata",
+      "file": "components/FerroBoard/src/FerroBoard.Core.Ferro/candidate_metadata.rs",
+      "pattern": "class SuggestionMetadata as \"(Suggestion)\"",
+      "expected": "Suggestion"
+    },
+    {
+      "id": "ferroribbon.keytip_prefix_free_available",
+      "file": "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs",
+      "pattern": "!e\\.as_utf16\\(\\)\\.starts_with\\(tip\\.as_utf16\\(\\)\\) && !tip\\.as_utf16\\(\\)\\.starts_with\\(e\\.as_utf16\\(\\)\\)"
+    },
+    {
+      "id": "ferroribbon.keytip_single_budget_35",
+      "file": "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs",
+      "pattern": "\\(\\(36 \\* prefixes - pending\\) / (35)\\)\\.clamp\\(0, free\\)",
+      "expected": "35"
+    },
+    {
+      "id": "ferroribbon.adaptive_layout_no_collapse_guard",
+      "file": "components/FerroRibbon/src/FerroRibbon.Core/layout/ribbon_adaptive_layout.rs",
+      "pattern": "if target == RibbonGroupState::Collapsed && (!info\\.can_collapse)",
+      "expected": "!info.can_collapse"
+    },
+    {
+      "id": "ferroribbon.async_executor_weak_dispatcher",
+      "file": "components/FerroRibbon/src/FerroRibbon/commands/async_executor.rs",
+      "pattern": "let dispatcher = (Arc::downgrade\\(&dispatcher\\));",
+      "expected": "Arc::downgrade(&dispatcher)"
+    },
+    {
+      "id": "ferroribbon.platform_collation_error",
+      "file": "components/FerroRibbon/src/FerroRibbon.Platform/search_collation.rs",
+      "pattern": "pub enum CollationError \\{\\s*(LocaleUnavailable)",
+      "expected": "LocaleUnavailable"
+    },
+    {
+      "id": "xamlx.namespace_scope_empty_reuses_parent",
+      "file": "external/XamlX/src/XamlX/ast/namespace_scope.rs",
+      "pattern": "if declarations\\.is_empty\\(\\) \\{\\s*if let Some\\(parent\\) = &parent \\{\\s*return (parent\\.clone\\(\\));",
+      "dotall": true,
+      "expected": "parent.clone()"
+    },
+    {
+      "id": "xamlx.namespace_scope_lookup_shadows_parent",
+      "file": "external/XamlX/src/XamlX/ast/namespace_scope.rs",
+      "pattern": "self\\.declarations\\s*\\.get\\(alias\\)\\s*\\.map\\(String::as_str\\)\\s*\\.or_else\\(\\|\\| self\\.parent\\.as_ref\\(\\)\\.and_then\\(\\|parent\\| parent\\.lookup\\(alias\\)\\)\\)",
+      "dotall": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import FerroLean.Text.EditCoreDocumentAndRope
 import FerroLean.Text.WebFontsSfntIftAndCss
 import FerroLean.Text.TextStackCatalog
 import FerroLean.Controls.DockTreeDataGridAndControls
+import FerroLean.Controls.BoardAndRibbonComponents
 import FerroLean.Data.DynamicDataReactiveAndDI
 import FerroLean.Tooling.XamlLoaderDesignerHotReloadAndI18n
 import FerroLean.Tooling.RsxPreviewSyntaxAndReload

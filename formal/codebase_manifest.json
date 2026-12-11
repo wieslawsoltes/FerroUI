@@ -1,6 +1,48 @@
 {
   "units": [
     {
+      "path": "components/FerroBoard/src/FerroBoard.Controls",
+      "domain": "controlsAndThemes",
+      "fileCount": 94,
+      "primaryLaw": "FerroLean.Controls.callback_token_alloc_fresh_and_wf"
+    },
+    {
+      "path": "components/FerroBoard/src/FerroBoard.Core",
+      "domain": "controlsAndThemes",
+      "fileCount": 220,
+      "primaryLaw": "FerroLean.Controls.clipboard_partition_preserves_length"
+    },
+    {
+      "path": "components/FerroBoard/src/FerroBoard.Core.Ferro",
+      "domain": "controlsAndThemes",
+      "fileCount": 55,
+      "primaryLaw": "FerroLean.Controls.candidate_index_clamp_in_bounds"
+    },
+    {
+      "path": "components/FerroRibbon/src/FerroRibbon",
+      "domain": "controlsAndThemes",
+      "fileCount": 282,
+      "primaryLaw": "FerroLean.Controls.ribbon_reentrancy_mutual_exclusion"
+    },
+    {
+      "path": "components/FerroRibbon/src/FerroRibbon.Core",
+      "domain": "controlsAndThemes",
+      "fileCount": 93,
+      "primaryLaw": "FerroLean.Controls.keytip_add_preserves_prefix_free"
+    },
+    {
+      "path": "components/FerroRibbon/src/FerroRibbon.Platform",
+      "domain": "platformOs",
+      "fileCount": 11,
+      "primaryLaw": "FerroLean.Controls.ribbon_collation_order_laws"
+    },
+    {
+      "path": "external/XamlX/src/XamlX",
+      "domain": "markupAndReload",
+      "fileCount": 85,
+      "primaryLaw": "FerroLean.Controls.xamlNs_aliases_eq_lookup"
+    },
+    {
       "path": "native/FerroUI.Native",
       "domain": "platformOs",
       "fileCount": 65,
@@ -1106,5 +1148,7 @@
     }
   ],
   "totalUnits": 184,
-  "totalLiveFiles": 10844
+  "totalLiveFiles": 10844,
+  "unitCount": 191,
+  "totalSourceFiles": 11684
 }

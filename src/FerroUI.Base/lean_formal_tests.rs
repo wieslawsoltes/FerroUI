@@ -503,11 +503,11 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     );
     assert_eq!(bidi.try_get_key(&"a"), Some(&1i32));
 
-    // 2. Cross-domain Phase 4 Lean oracle vectors across all 10 FerroUI domains.
+    // 2. Cross-domain Phase 4-6 Lean oracle vectors across all 10 FerroUI domains.
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "184"),
+        ("codebase_unit_count", "191"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),
@@ -538,6 +538,14 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
         ("wayland_geom 10 10 20 20 20 20", "9 9 1 1"),
         ("wayland_minmax 500 400 300 0", "300 400 300 0"),
         ("brotli_done 1 4", "0"),
+        ("keytip_budget 5 10 10", "5"),
+        ("keytip_budget 40 10 10", "9"),
+        ("keytip_compat 65,66 65", "0"),
+        ("keytip_compat 65,66 67", "1"),
+        ("ribbon_reduce 0 large collapsed 500 200 50", "large 500"),
+        ("ribbon_reduce 1 large medium 500 200 120", "medium 420"),
+        ("candidate_clamp 9 4", "3"),
+        ("candidate_clamp 0 0", "none"),
     ] {
         queries.push(q.to_string());
         expected.push(exp.to_string());

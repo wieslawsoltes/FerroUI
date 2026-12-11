@@ -303,6 +303,31 @@ private def handleLine (line : String) : String :=
     match FerroLean.Tooling.motionRowIndexAt (y.toNat?.getD 0) with
     | some i => toString i
     | none => "ruler"
+  | ["keytip_budget", pending, free, prefixes] =>
+    toString (FerroLean.Controls.singleCharKeyTipBudget (pending.toInt?.getD 0) (free.toInt?.getD 0) (prefixes.toInt?.getD 0))
+  | ["keytip_compat", a, b] =>
+    let parseList (s : String) : List Nat :=
+      if s.isEmpty then [] else (s.splitOn ",").map (fun x => x.toNat?.getD 0)
+    if FerroLean.Controls.tipsCompatible (parseList a) (parseList b) then "1" else "0"
+  | ["ribbon_reduce", canCol, cur, tgt, total, curW, nextW] =>
+    let parseSt (s : String) : FerroLean.Controls.RibbonGroupState :=
+      match s with
+      | "large" => .large
+      | "medium" => .medium
+      | "small" => .small
+      | _ => .collapsed
+    let stName (s : FerroLean.Controls.RibbonGroupState) : String :=
+      match s with
+      | .large => "large"
+      | .medium => "medium"
+      | .small => "small"
+      | .collapsed => "collapsed"
+    let (s', tot') := FerroLean.Controls.applyRibbonReduction (canCol == "1") (parseSt cur) (parseSt tgt) (total.toNat?.getD 0) (curW.toNat?.getD 0) (nextW.toNat?.getD 0)
+    s!"{stName s'} {tot'}"
+  | ["candidate_clamp", idx, cnt] =>
+    match FerroLean.Controls.clampCandidateIndex (idx.toNat?.getD 0) (cnt.toNat?.getD 0) with
+    | some n => toString n
+    | none => "none"
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do
