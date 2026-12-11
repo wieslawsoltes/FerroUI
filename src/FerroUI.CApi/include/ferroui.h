@@ -283,10 +283,14 @@ int32_t ferro_abi_version(void);
 // UI thread only.
 FerroStatus ferro_show(FerroHandle window);
 
-// Names the application that [`ferro_app_run`] sets up: the name the system shows for it (on macOS the
-// application menu, its Hide and Quit items, and the process name), instead of "FerroUI Application". `name`
-// is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more than white
-// space ([`FERRO_INVALID_ARGUMENT`]). Called before `ferro_app_run`; any thread.
+// Names the application: the name the system shows for it (on macOS the application menu, its
+// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name` is
+// UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more
+// than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
+// they set up (the process name and the default application menu of macOS are made with it);
+// called on the UI thread of an application that is set up, it renames it at once (what the
+// system made with the earlier name stays). Any thread.
 //
 // # Safety
 // `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
