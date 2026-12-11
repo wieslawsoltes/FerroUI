@@ -286,6 +286,9 @@ pub struct DrawingContextImpl {
     /// When the context was created, while the phases of a frame are timed
     /// ([`crate::perf`]).
     created: Option<std::time::Instant>,
+    /// Optional callback to recycle `sink` after `on_finished` completes so the
+    /// render target can reuse `Scene` / wide-tile buffers across frames.
+    sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
 }
 
 impl DrawingContextImpl {
@@ -344,10 +347,21 @@ impl DrawingContextImpl {
             sink_origin: kurbo::Vec2::ZERO,
             fragment: None,
             created: crate::perf::frame_start(),
+            sink_recycler: None,
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
         context
+    }
+
+    /// Registers a callback that receives the scene sink back after `on_finished` runs,
+    /// allowing the target to reset and reuse `Scene` / wide-tile buffers across frames.
+    pub(crate) fn with_sink_recycler(
+        mut self,
+        recycler: Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>,
+    ) -> Self {
+        self.sink_recycler = Some(recycler);
+        self
     }
 
     /// The scene, to draw into: what the target held is under whatever is
@@ -1909,6 +1923,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(mut sink), Some(on_finished)) = (self.sink.take(), self.on_finished.take()) {
             on_finished(&mut *sink);
+            if let Some(recycler) = self.sink_recycler.take() {
+                sink.reset();
+                recycler(sink);
+            }
         }
 
         for disposable in std::mem::take(&mut self.disposables) {
