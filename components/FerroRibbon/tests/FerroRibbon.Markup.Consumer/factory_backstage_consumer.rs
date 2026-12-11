@@ -1,6 +1,6 @@
-//! Downstream plain selector and native factory virtuals, outside the library.
+//! Downstream selector (a class derived from the framework's DataTemplateSelector) and native
+//! factory virtuals, outside the library.
 use ferroribbon::{
-    compat::{DataTemplateSelector, DataTemplateSelectorImpl},
     controls::{RibbonBackstage, RibbonBackstageItem},
     mvvm::{
         RibbonElementFactory, RibbonElementFactoryImpl, RibbonElementFactoryImplExt,
@@ -10,23 +10,27 @@ use ferroribbon::{
 use ferroribbon_core::model::{RibbonBackstageItemModelImpl, RibbonBackstageModelImpl};
 use ferroui_base::{
     BoxedValue, FerroObjectImpl, Ref,
-    data::core::ValueTypes,
-    ferro_class, ferro_class_info, instantiate,
-    metadata::{MarkupType, MarkupTyped},
+    TypeInfo, ferro_class, ferro_class_info, instantiate,
 };
-use ferroui_controls::templates::IDataTemplate;
+use ferroui_controls::templates::{DataTemplateSelector, DataTemplateSelectorImpl, IDataTemplate};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
+#[repr(C)]
 pub struct ConsumerTemplateSelector {
+    base: DataTemplateSelector,
     template: RefCell<Option<Rc<dyn IDataTemplate>>>,
     last: RefCell<Option<BoxedValue>>,
     calls: Cell<i32>,
 }
+ferro_class!(ConsumerTemplateSelector: DataTemplateSelector);
+ferro_class_info!(ConsumerTemplateSelector{new:ConsumerTemplateSelector::new,markup:{namespace:"FerroRibbon.Consumer",properties:[Template:Option<Rc<dyn IDataTemplate>>{get:ConsumerTemplateSelector::template,set:ConsumerTemplateSelector::set_template},Calls:i32{get:ConsumerTemplateSelector::calls}]}});
+impl FerroObjectImpl for ConsumerTemplateSelector {}
 impl ConsumerTemplateSelector {
-    pub fn new() -> Rc<Self> {
-        Rc::new(Self {
+    pub fn new() -> Ref<Self> {
+        instantiate(Self {
+            base: DataTemplateSelector::construct(),
             template: RefCell::default(),
             last: RefCell::default(),
             calls: Cell::new(0),
@@ -48,33 +52,22 @@ impl ConsumerTemplateSelector {
         self.calls.get()
     }
 }
-impl PartialEq for ConsumerTemplateSelector {
-    fn eq(&self, other: &Self) -> bool {
-        std::ptr::eq(self, other)
-    }
-}
 impl DataTemplateSelectorImpl for ConsumerTemplateSelector {
-    fn select_template_core(&self, item: Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
-        self.calls.set(self.calls.get() + 1);
-        self.last.replace(item);
-        self.template()
+    fn select_template_core(this: &Self, item: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
+        this.calls.set(this.calls.get() + 1);
+        this.last.replace(item.cloned());
+        this.template()
+    }
+    fn select_template_core_with_container(
+        _this: &Self,
+        _item: Option<&BoxedValue>,
+        _container: Option<&Ref<ferroui_controls::Control>>,
+    ) -> Option<Rc<dyn IDataTemplate>> {
+        None
     }
 }
-ferroui_base::ferro_markup_type!(class ConsumerTemplateSelector{namespace:"FerroRibbon.Consumer",this:Rc<ConsumerTemplateSelector>,handles:[ConsumerTemplateSelector,Rc<ConsumerTemplateSelector>,Option<Rc<ConsumerTemplateSelector>>],base:Rc<dyn DataTemplateSelectorImpl>,constructors:[()=>ConsumerTemplateSelector::new],properties:[Template:Option<Rc<dyn IDataTemplate>>{get:|s:&Rc<ConsumerTemplateSelector>|s.template(),set:|s:&Rc<ConsumerTemplateSelector>,t|s.set_template(t)},Calls:i32{get:|s:&Rc<ConsumerTemplateSelector>|s.calls()}]});
 pub fn register() {
-    ValueTypes::register_reference::<ConsumerTemplateSelector>();
-    ValueTypes::register_erased_value::<ConsumerTemplateSelector>();
-    ValueTypes::register_cast::<Rc<ConsumerTemplateSelector>, Rc<dyn DataTemplateSelectorImpl>>(
-        |v| v.clone(),
-    );
-    ValueTypes::register_cast::<
-        Rc<ConsumerTemplateSelector>,
-        Option<Rc<dyn DataTemplateSelectorImpl>>,
-    >(|v| Some(v.clone()));
-    MarkupType::register_all(&[
-        ConsumerTemplateSelector::MARKUP,
-        DataTemplateSelector::MARKUP,
-    ]);
+    TypeInfo::register_all(&[ConsumerTemplateSelector::TYPE]);
 }
 #[repr(C)]
 pub struct ConsumerBackstageFactory {

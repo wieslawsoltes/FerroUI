@@ -1,6 +1,6 @@
 //! The one place that knows which Brotli decoder WOFF2 uses.
 
-use ferroui_fonts_web_core::woff2::BrotliDecoderFactory;
+use ferroui_fonts_web_core::woff2::{BrotliDecoderFactory, BrotliDictionaryDecoderFactory};
 
 /// What decodes the Brotli stream of WOFF2 in this build; `None` without the feature `woff2`,
 /// and a WOFF2 source is then skipped for the next `src` entry.
@@ -15,9 +15,24 @@ pub fn brotli_decoder_factory() -> Option<BrotliDecoderFactory> {
     }
 }
 
+/// What decodes the Brotli streams of table-keyed patches of Incremental Font Transfer, which
+/// take the table they patch as their dictionary; `None` without the feature `woff2`.
+pub fn brotli_dictionary_decoder_factory() -> Option<BrotliDictionaryDecoderFactory> {
+    #[cfg(feature = "woff2")]
+    {
+        Some(decoder::create_with_dictionary)
+    }
+    #[cfg(not(feature = "woff2"))]
+    {
+        None
+    }
+}
+
 #[cfg(feature = "woff2")]
 mod decoder {
-    use brotli_decompressor::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
+    use brotli_decompressor::{
+        Allocator, BrotliDecompressStream, BrotliResult, BrotliState, SliceWrapperMut, StandardAlloc,
+    };
     use ferroui_fonts_web_core::woff2::{BrotliStatus, IBrotliDecoder};
 
     struct Decoder {
@@ -30,6 +45,20 @@ mod decoder {
         // has a window of at most 16 MiB, and a hostile file cannot ask for more.
         let state =
             BrotliState::new_strict(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
+        Box::new(Decoder { state, total_out: 0 })
+    }
+
+    /// A decoder whose LZ77 dictionary is `dictionary`: the bytes before the output in the window,
+    /// which addresses them as the raw dictionary of Shared Brotli does while the dictionary and
+    /// the output fit in the window (`ift::stream_window`, checked before a stream is decoded).
+    pub(super) fn create_with_dictionary(dictionary: &[u8]) -> Box<dyn IBrotliDecoder> {
+        let mut alloc = StandardAlloc::default();
+        let mut copy = <StandardAlloc as Allocator<u8>>::alloc_cell(&mut alloc, dictionary.len());
+        copy.slice_mut().copy_from_slice(dictionary);
+        let mut state =
+            BrotliState::new_with_custom_dictionary(alloc, StandardAlloc::default(), StandardAlloc::default(), copy);
+        // As the strict state: the large-window extension is refused.
+        state.large_window = false;
         Box::new(Decoder { state, total_out: 0 })
     }
 
@@ -101,6 +130,61 @@ mod tests {
                 return (output, status);
             }
         }
+    }
+
+    fn decode_with_dictionary(stream: &[u8], dictionary: &[u8], capacity: usize, chunk: usize) -> (Vec<u8>, BrotliStatus) {
+        let mut decoder = brotli_dictionary_decoder_factory().unwrap()(dictionary);
+        let mut output = vec![0u8; capacity];
+        let (mut input_at, mut written) = (0, 0);
+        loop {
+            let end = (written + chunk).min(output.len());
+            let status = decoder.decompress(stream, &mut input_at, &mut output[..end], &mut written);
+            if !matches!(status, BrotliStatus::NeedsMoreOutput) || written == output.len() {
+                output.truncate(written);
+                return (output, status);
+            }
+        }
+    }
+
+    /// The table-keyed patches of Incremental Font Transfer: copies that reach into the dictionary
+    /// before the output, of short and long lengths, between bytes as they are, in a window of
+    /// 18 bits.
+    #[test]
+    fn the_dictionary_decoder_copies_from_its_dictionary() {
+        let dictionary: Vec<u8> = (0..5000u32).map(|value| (value * 7 ^ (value >> 3)) as u8).collect();
+        let parts = [
+            BrotliPart::Bytes(b"head".to_vec()),
+            BrotliPart::Copy { start: 100, length: 900 },
+            BrotliPart::Bytes(b"mid".to_vec()),
+            BrotliPart::Copy { start: 0, length: 5000 },
+            BrotliPart::Copy { start: 4000, length: 2 },
+        ];
+        let stream = dictionary_brotli(18, dictionary.len(), &parts);
+        let mut expected = b"head".to_vec();
+        expected.extend_from_slice(&dictionary[100..1000]);
+        expected.extend_from_slice(b"mid");
+        expected.extend_from_slice(&dictionary);
+        expected.extend_from_slice(&dictionary[4000..4002]);
+        assert_eq!(ferroui_fonts_web_core::ift::stream_window_bits(&stream), Some(18));
+        for chunk in [1, 13, 4096, 1 << 20] {
+            let (output, status) = decode_with_dictionary(&stream, &dictionary, expected.len(), chunk);
+            assert_eq!(status, BrotliStatus::Finished, "chunk {chunk}");
+            assert!(output == expected, "chunk {chunk}");
+        }
+        // Without the dictionary the same stream does not give the same bytes.
+        let (output, _) = decode_with_dictionary(&stream, &[], expected.len(), 1 << 20);
+        assert!(output != expected);
+        // An empty dictionary decodes stored streams as the plain decoder does.
+        let (output, status) = decode_with_dictionary(&stored_brotli(b"plain"), &[], 5, 16);
+        assert_eq!((output.as_slice(), status), (&b"plain"[..], BrotliStatus::Finished));
+    }
+
+    #[test]
+    fn the_dictionary_decoder_refuses_the_large_window() {
+        // WBITS of the large-window format (1, 000, 001), then a window of 30 bits.
+        let stream = [0b0001_0001, 30, 0, 0, 0];
+        let (_, status) = decode_with_dictionary(&stream, b"dictionary", 64, 64);
+        assert_eq!(status, BrotliStatus::Failed);
     }
 
     #[test]

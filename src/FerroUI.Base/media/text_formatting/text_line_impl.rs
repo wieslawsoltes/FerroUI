@@ -1392,6 +1392,7 @@ impl TextLine for TextLineImpl {
 
                 // The loop condition is upstream's (it tests `i`, not `j`); the loop
                 // ends through the bounds check and the return below.
+                #[allow(clippy::while_immutable_condition)]
                 while i <= right_to_left_index {
                     if j > text_runs_length - 1 {
                         break;
@@ -1738,13 +1739,9 @@ impl TextLine for TextLineImpl {
     }
 
     fn dispose(&self) {
-        // The runs are released: ink that was not asked for is not measured any more.
+        // Ink that was not asked for is not measured any more. The runs are released with the
+        // last handle of the line or of the lines and breaks that share them.
         self.ink_pending.set(false);
-        for text_run in self.text_runs.borrow().iter() {
-            if let Some(shaped_text_run) = text_run.downcast_ref::<ShapedTextRun>() {
-                shaped_text_run.dispose();
-            }
-        }
     }
 
     fn as_any(&self) -> &dyn Any {

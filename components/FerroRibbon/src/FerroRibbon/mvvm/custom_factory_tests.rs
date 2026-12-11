@@ -1,6 +1,7 @@
 //! Verbatim CreateCustom/FindTemplate corpus plus native ownership regressions.
 use super::*;
-use crate::{compat::DataTemplateSelectorImpl, controls::Ribbon};
+use crate::controls::Ribbon;
+use ferroui_controls::templates::IDataTemplateSelector;
 use ferroribbon_core::model::*;
 use ferroui_base::{BoxedValue, Ref, data::core::ValueTypes};
 use ferroui_controls::{
@@ -48,15 +49,21 @@ impl Selector {
         })
     }
 }
-impl DataTemplateSelectorImpl for Selector {
-    fn select_template_core(&self, content: Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
+impl IDataTemplateSelector for Selector {
+    fn select_template(&self, content: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
         self.trace.borrow_mut().push(
             content
-                .as_ref()
                 .map(|v| ValueTypes::to_display_string(Some(v)))
                 .unwrap_or("<null>".into()),
         );
         Some(self.template.clone())
+    }
+    fn select_template_with_container(
+        &self,
+        _content: Option<&BoxedValue>,
+        _container: Option<&ferroui_base::Ref<ferroui_controls::Control>>,
+    ) -> Option<Rc<dyn IDataTemplate>> {
+        None
     }
 }
 #[test]

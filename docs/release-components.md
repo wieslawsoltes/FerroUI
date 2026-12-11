@@ -370,8 +370,20 @@ What changes:
   `ferroribbon` could not be published at all. `ferroribbon-core` is published too, with a workspace dependency.
 
 The root's `exclude` drops `components/FerroBoard` and `components/FerroRibbon`, so `cargo` sees them. A full
-workspace build grows by them. Their default members stay the libraries, so the default build does not build their
-samples, as it does not now.
+workspace build grows by them. The root manifest has no `default-members` (a plain `cargo build` at the root builds
+every member), so the components' default members have no counterpart there. What they protected, runs that do not
+build the samples and their backends, is kept by naming the crates:
+
+- the workspace runs of the continuous integration and of the release leave the components out (`--exclude
+  'ferroboard*' --exclude 'ferroribbon*'`);
+- FerroBoard is tested by `components/FerroBoard/scripts/check_component.py`, which names its libraries, its sample
+  and its consumer;
+- Ribbon is tested by `ferroribbon.yml`, which names its libraries and consumers (its former default members), then
+  its sample and its native probe.
+
+The browser and native hosts of FerroBoard (`samples/FerroBoard.Browser`, `.iOS`, `.Android`,
+`tests/FerroBoard.Native.Android`) and its consumer (`tests/FerroBoard.Native.Consumer`) were workspaces of their own
+with their own lock files; they are members too, and their `--manifest-path` commands work unchanged.
 
 ### 3.2 The crates
 
@@ -394,7 +406,9 @@ FerroBoard is Apache-2.0, and that stays: it is the licence its code was contrib
 - Its crates state `license = "Apache-2.0"`, carry the Apache-2.0 text as their `LICENSE`, and keep `NOTICE.md` (the
   Apache NOTICE convention) and the project's `NOTICE-PROJECT.md`.
 - `crates.py check` takes `license` from a list of allowed values per crate: MIT for all, Apache-2.0 for the
-  `ferroboard-*` crates.
+  `ferroboard-*` crates. Two more crates state an expression with MIT, which the list names: `ferroribbon` (`MIT AND
+  Apache-2.0`, for the Apache-2.0 portions its notice names) and `ferroui-themes-material` (`MIT AND Apache-2.0 AND
+  OFL-1.1`, for the fonts and icons it embeds). An Apache-2.0 crate must carry `NOTICE`, a link to the component's.
 - The facade stays MIT. Its feature `board` depends on Apache-2.0 crates, which the README table and the
   documentation of the feature say.
 - A C ABI library never includes FerroBoard (section 1.6).
@@ -419,7 +433,12 @@ includes all of them before 0.7.0 (#1578, step 4).
 
 ## 5. Order of the work
 
-**State.** Step 2 is in a draft pull request stacked on this note. It covers:
+**State of step 4.** Ribbon and FerroBoard are members of the workspace, with the licence list of section 3.3 and the
+facade's features `ribbon` and `board` (modules `ribbon`, `ribbon_core`, `board`, `board_core`, `board_core_ferro`).
+The component lock files are gone; the root lock file takes their crates with `cargo update --offline -w` on a machine
+that has built them, so that nothing is downloaded.
+
+**State of step 2.** Step 2 is in a draft pull request stacked on this note. It covers:
 - the crates published;
 - `capi_package.py` and `capi_abi_check.py` with its tests;
 - the `capi-binaries`, `capi-test` and `capi-abi` jobs for the six desktop targets;

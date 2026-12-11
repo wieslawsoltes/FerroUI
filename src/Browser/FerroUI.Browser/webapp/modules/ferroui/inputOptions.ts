@@ -26,6 +26,29 @@ export function applyTextInputOptions(
     set("lang", language || null);
 }
 
+// Not in the original, whose input element gets no hints. The keyboard hints of a client without
+// the exact-edit connection (TextBox), on the single-line input element: the keyboard
+// (`inputmode`), the label of its Enter key, capitalization and language. Never suggestions or
+// correction, which that element cannot apply as checked edits, and nothing that the mask of a
+// password input owns (`applyMaskedInput`): `autocapitalize` is left to it while the input is masked.
+export function applyInputElementOptions(
+    input: HTMLElement & { type?: string },
+    inputMode: string,
+    enterKeyHint: string,
+    capitalization: string,
+    language: string
+): void {
+    const set = (name: string, value: string | null): void => {
+        if (input.getAttribute(name) === value) return;
+        if (value === null) input.removeAttribute(name);
+        else input.setAttribute(name, value);
+    };
+    set("inputmode", inputMode);
+    set("enterkeyhint", enterKeyHint);
+    if (input.type !== "password") set("autocapitalize", capitalization);
+    set("lang", language || null);
+}
+
 // The hidden input of a masked field is a password input, which browsers keep out of spelling,
 // suggestion and autofill services. Changing the type keeps the element, its focus and its value.
 export function applyMaskedInput(input: HTMLInputElement, masked: boolean): void {

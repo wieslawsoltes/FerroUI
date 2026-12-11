@@ -9,15 +9,9 @@
 //! XML namespace of the framework, as WPF maps its namespaces into its default XAML namespace, so
 //! markup names `<Viewport3D>`, `<PerspectiveCamera>` or `<MeshGeometry3D>` without a prefix.
 //!
-//! One name is in two of the mapped namespaces: `Vector3D`, the 3D vector of this crate and the
-//! composition vector of the base library (namespace `FerroUI`). A property declares its type,
-//! so `LookDirection="0,0,-1"` or `Axis="0,1,0"` is read as the vector of this crate whatever
-//! the mapping; only a type named by its name in markup (an element `<Vector3D>`, `x:Type`,
-//! `x:DataType`) is looked up in the XML namespace, where the first mapped namespace that has
-//! the name wins: the base library's, which is registered first, so markup that worked keeps
-//! working. Such markup names the 3D vector with the prefix of its namespace
-//! (`xmlns:media3d="using:FerroUI.Media.Media3D"`, `<media3d:Vector3D>`); the base library's
-//! `Vector3D` stays unchanged (`docs/porting/media3d.md`, section 3.12).
+//! `Vector3D` is the base library's (namespace `FerroUI`): the 3D scene model and the composition
+//! API share one vector, so `<Vector3D>` and `LookDirection="0,0,-1"` name the same type
+//! (`docs/porting/media3d.md`, section 3.12).
 
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE};
@@ -57,20 +51,6 @@ ferro_markup_type!(struct Point3D {
         X: f64 { get: |p: &Point3D| p.x },
         Y: f64 { get: |p: &Point3D| p.y },
         Z: f64 { get: |p: &Point3D| p.z },
-    ],
-});
-
-ferro_markup_type!(struct Vector3D {
-    namespace: "FerroUI.Media.Media3D",
-    handles: [Vector3D],
-    parse: Vector3D::parse,
-    constructors: [() => Vector3D::default, (f64, f64, f64) => Vector3D::new],
-    properties: [
-        X: f64 { get: |v: &Vector3D| v.x },
-        Y: f64 { get: |v: &Vector3D| v.y },
-        Z: f64 { get: |v: &Vector3D| v.z },
-        Length: f64 { get: |v: &Vector3D| v.length() },
-        LengthSquared: f64 { get: |v: &Vector3D| v.length_squared() },
     ],
 });
 
@@ -250,7 +230,6 @@ ferro_markup_type!(class Visual3DCollection {
 /// The values declared in this file.
 pub(crate) const TYPES: &[&MarkupType] = &[
     <Point3D as MarkupTyped>::MARKUP,
-    <Vector3D as MarkupTyped>::MARKUP,
     <Size3D as MarkupTyped>::MARKUP,
     <Rect3D as MarkupTyped>::MARKUP,
     <Point4D as MarkupTyped>::MARKUP,
@@ -339,7 +318,6 @@ pub fn register_types() {
 /// thread).
 fn register_value_types() {
     ValueTypes::register_nullable::<Point3D>();
-    ValueTypes::register_nullable::<Vector3D>();
     ValueTypes::register_nullable::<Size3D>();
     ValueTypes::register_nullable::<Rect3D>();
     ValueTypes::register_nullable::<Point4D>();

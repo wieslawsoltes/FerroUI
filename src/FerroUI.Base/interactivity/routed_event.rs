@@ -441,11 +441,11 @@ macro_rules! ferro_routed_event {
             }
             match CELL.get() {
                 ::std::option::Option::Some(routed_event) => routed_event,
-                ::std::option::Option::None => {
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     let routed_event: &'static $ty = $body;
                     CELL.set(::std::option::Option::Some(routed_event));
                     routed_event
-                }
+                }),
             }
         }
     };

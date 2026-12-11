@@ -13,11 +13,6 @@ impl ICultureDataProvider for NativeNumberProvider {
     fn get_number_format_by_locale(&self, locale: &Locale) -> Option<Rc<NumberFormatInfo>> {
         self.for_name(&locale.to_string())
     }
-
-    // FerroUI still dispatches legacy culture names through this method.
-    fn get_number_format(&self, name: &str) -> Option<Rc<NumberFormatInfo>> {
-        self.for_name(name)
-    }
 }
 impl NativeNumberProvider {
     fn for_name(&self, name: &str) -> Option<Rc<NumberFormatInfo>> {
