@@ -101,20 +101,17 @@ impl TrackCurveChannel {
 
     pub fn uses_normalized_values(&self) -> bool {
         let component = self.component();
-        if component.is_color() || component == CurveChannel::ShadowOpacity {
-            return true;
-        }
+        let is_normalized = component.is_color() || component == CurveChannel::ShadowOpacity;
         #[cfg(feature = "native-values")]
-        if matches!(
-            self,
-            Self::Brush(crate::BrushCurveChannel::Field {
-                field: crate::BrushField::Opacity,
-                ..
-            })
-        ) {
-            return true;
-        }
-        false
+        let is_normalized = is_normalized
+            || matches!(
+                self,
+                Self::Brush(crate::BrushCurveChannel::Field {
+                    field: crate::BrushField::Opacity,
+                    ..
+                })
+            );
+        is_normalized
     }
 
     /// Values of authored handles only. A missing component or a derived
