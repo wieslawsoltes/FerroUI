@@ -238,23 +238,9 @@ mod imp {
     /// `None` when the object does not have the format; an error when it
     /// has data that cannot be read as the format.
     pub(crate) fn try_get(ole_data_object: &IDataObject, format: &DataFormat) -> Result<Option<Rc<dyn Any>>, ClipboardError> {
-        let Some(format_id) = try_get_contained_format(ole_data_object, format) else {
+        let Some((format_etc, medium)) = try_get_medium(ole_data_object, format)? else {
             return Ok(None);
         };
-
-        let mut medium = STGMEDIUM::default();
-        let mut format_etc = to_format_etc(format_id);
-        // SAFETY: two structures of this frame, for the duration of the
-        // call.
-        let result = unsafe { get_data_with_retry(ole_data_object, &mut format_etc, &mut medium) };
-        if result == CLIPBRD_E_CANT_OPEN {
-            return Err(ClipboardError::timeout("Another process holds the clipboard open"));
-        }
-        if result != HRESULT::S_OK {
-            return Ok(None);
-        }
-
-        let medium = MediumGuard(medium);
         if medium.0.unionmember != 0 {
             if medium.0.tymed == TYMED::TYMED_HGLOBAL {
                 let h_global = medium.0.unionmember;
@@ -270,6 +256,36 @@ mod imp {
         }
 
         Ok(None)
+    }
+
+    pub(crate) fn try_get_bounded_bytes(
+        object: &IDataObject, format: &DataFormat, max_size: usize,
+    ) -> Option<Vec<u8>> {
+        let (_, medium) = try_get_medium(object, format).ok()??;
+        let handle = medium.0.unionmember;
+        if handle == 0 || medium.0.tymed != TYMED::TYMED_HGLOBAL || unmanaged_methods::global_size(handle) > max_size {
+            return None;
+        }
+        // SAFETY: handle refers to the global memory owned by the medium guard.
+        unsafe { unmanaged_methods::read_global(handle) }
+    }
+
+    /// The medium of the format, `None` when the object does not have it; an error when another
+    /// process still holds the clipboard open after the retries.
+    fn try_get_medium(
+        object: &IDataObject, format: &DataFormat,
+    ) -> Result<Option<(FORMATETC, MediumGuard)>, ClipboardError> {
+        let Some(format_id) = try_get_contained_format(object, format) else {
+            return Ok(None);
+        };
+        let mut format_etc = to_format_etc(format_id);
+        let mut medium = STGMEDIUM::default();
+        // SAFETY: both arguments are valid mutable structures for the call.
+        let result = unsafe { get_data_with_retry(object, &mut format_etc, &mut medium) };
+        if result == CLIPBRD_E_CANT_OPEN {
+            return Err(ClipboardError::timeout("Another process holds the clipboard open"));
+        }
+        Ok((result == HRESULT::S_OK).then(|| (format_etc, MediumGuard(medium))))
     }
 
     fn try_get_contained_format(ole_data_object: &IDataObject, format: &DataFormat) -> Option<u16> {

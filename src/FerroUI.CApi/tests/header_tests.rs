@@ -71,6 +71,16 @@ fn the_header_declares_every_export() {
         "ferro_frame_commit",
         "ferro_frame_commit_bytes",
         "ferro_frame_dispatcher",
+        "ferro_app_init_hosted",
+        "ferro_app_pump",
+        "ferro_app_next_wake",
+        "ferro_app_set_wake",
+        "ferro_app_wait_handle",
+        "ferro_app_loop_kind",
+        "ferro_view_create",
+        "ferro_view_native_handle",
+        "ferro_view_set_bounds",
+        "ferro_view_close",
     ] {
         assert!(header.contains(&format!("{name}(")), "the header declares {name}");
     }

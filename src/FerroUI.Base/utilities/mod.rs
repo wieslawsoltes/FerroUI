@@ -24,7 +24,7 @@ pub use synchronous_completion_async_result::{
 };
 
 pub mod math_utilities;
-pub mod span_helpers;
+pub use ferroui_markup_syntax::span_helpers;
 pub mod span_string_tokenizer;
 pub mod spring_solver;
 
@@ -40,6 +40,7 @@ pub use uri::{Uri, UriFormatError, UriKind, UriToUrlError};
 pub use uri_ref::UriRef;
 
 mod disposable_lock;
+mod absent_cell;
 mod option_cell;
 mod ref_countable;
 mod release_excess;
@@ -47,8 +48,9 @@ mod resting;
 mod uri_extensions;
 
 pub use disposable_lock::DisposableLock;
+pub use absent_cell::{Absent, AbsentCell};
 pub use option_cell::OptionCell;
-pub use ref_countable::{RefCountable, RefCounted};
+pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
 pub use release_excess::{ReleaseExcess, RETAINED_BUFFER_BYTES};
 pub use resting::{
     register_resting_buffers, release_free_pages, release_resting_buffers, rest_after_burst, ReleaseAtRest,
@@ -58,10 +60,7 @@ mod thread_bound;
 pub use thread_bound::ThreadBound;
 pub use uri_extensions::UriExtensions;
 
-pub mod character_reader;
-pub mod identifier_parser;
-pub mod keyword_parser;
-pub mod style_class_parser;
+pub use ferroui_markup_syntax::{character_reader, identifier_parser, keyword_parser, style_class_parser};
 mod cancel_event_args;
 mod event_args;
 pub use cancel_event_args::CancelEventArgs;
@@ -172,3 +171,6 @@ pub use decimal::Decimal;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
+
+#[cfg(test)]
+mod float_number_tests;

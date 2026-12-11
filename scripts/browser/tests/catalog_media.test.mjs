@@ -1,4 +1,4 @@
-// Real catalog UI, native HTML media and page-owned Skia/WebGL on a GPU.
+// Real catalog UI, native HTML media and GPU presentation (ProGPU/WebGPU or Skia/WebGL2).
 // Build: scripts/build-browser.sh control-catalog-browser --debug
 // Run: FERROUI_BROWSER_ANGLE=metal node scripts/browser/tests/catalog_media.test.mjs <site>
 // Threaded site (#601): FERROUI_CATALOG_MEDIA_THREADS=1 with the site of `build-browser.sh --both`.
@@ -9,11 +9,36 @@ import { open, sleep } from "../harness.mjs";
 import { drive, waitUntilReady, visit, inContent } from "../catalog-pages.mjs";
 
 const site = path.resolve(process.argv[2] ?? path.join(process.env.CARGO_TARGET_DIR ?? "target", "browser/control-catalog-browser"));
+const moduleScript = ["control-catalog-browser.js", "control_catalog_browser.js"]
+    .map((name) => path.join(site, name))
+    .find((file) => fs.existsSync(file));
+const progpu = moduleScript !== undefined
+    && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
+const renderingMode = progpu ? "WebGPU" : "WebGL2";
 const source = fs.readFileSync("samples/ControlCatalog/Media/sintel-sample.mp4");
 assert.deepEqual(fs.readFileSync(path.join(site, "media/sintel-sample.mp4")), source);
 const manifest = fs.readFileSync(path.join(site, "assets/ControlCatalog.json"), "utf8");
 assert.ok(!manifest.includes(".mp4"), "video must stay out of startup and idle-prefetch manifests");
-assert.ok(!fs.readFileSync(path.join(site, "control_catalog_browser.wasm")).includes(source), "video must stay out of WebAssembly");
+function fileContainsBytes(filePath, needle) {
+    const fd = fs.openSync(filePath, "r");
+    const chunkSize = 16 * 1024 * 1024;
+    const overlap = Math.max(0, needle.length - 1);
+    const buffer = Buffer.allocUnsafe(chunkSize + overlap);
+    let carry = 0;
+    try {
+        while (true) {
+            const bytesRead = fs.readSync(fd, buffer, carry, chunkSize, null);
+            if (bytesRead === 0) return false;
+            const total = carry + bytesRead;
+            if (buffer.subarray(0, total).includes(needle)) return true;
+            carry = Math.min(overlap, total);
+            if (carry > 0) buffer.copy(buffer, 0, total - carry, total);
+        }
+    } finally {
+        fs.closeSync(fd);
+    }
+}
+assert.ok(!fileContainsBytes(path.join(site, "control_catalog_browser.wasm"), source), "video must stay out of WebAssembly");
 const initScript = `(() => {
     globalThis.__catalogVideos = [];
     globalThis.__catalogCameraRequests = 0;
@@ -43,8 +68,8 @@ const initScript = `(() => {
 const threaded = process.env.FERROUI_CATALOG_MEDIA_THREADS === "1";
 const page = drive(await open(site, {
     query: threaded
-        ? "?RenderingMode=WebGL2&Threads=true&RenderThread=true"
-        : "?RenderingMode=WebGL2&Threads=false&RenderThread=false",
+        ? `?RenderingMode=${renderingMode}&Threads=true&RenderThread=true`
+        : `?RenderingMode=${renderingMode}&Threads=false&RenderThread=false`,
     isolated: threaded,
     width: 1100, height: 1000, network: true,
     angle: process.env.FERROUI_BROWSER_ANGLE ?? "metal", initScript,
@@ -64,8 +89,14 @@ const click = async text => page.clickElement(await page.find(text, inContent));
 const videoRequests = () => page.requests.filter(url => /\/media\/sintel-sample\.mp4(?:\?|$)/.test(url));
 try {
     await waitUntilReady(page, 60000);
+    const rendering = await page.evaluate("controlCatalog.catalogRendering()");
+    if (progpu) {
+        assert.match(rendering, /kind=webgpu/, `expected WebGPU rendering, got ${rendering}`);
+        assert.match(rendering, /renderer=ProGPU/, `expected ProGPU renderer, got ${rendering}`);
+    }
     if (threaded) {
         assert.equal(await page.evaluate("self.crossOriginIsolated"), true, "the threaded site is not cross-origin isolated");
+        assert.match(rendering, /other_thread=true/, `expected render-thread execution, got ${rendering}`);
     }
     // Leave ordinary idle asset prefetch enabled: it must still exclude video.
     await sleep(1800);
@@ -90,13 +121,25 @@ try {
     assert.ok(Math.abs(native.duration - 12) < 0.1);
     assert.equal(new URL(native.src).origin, new URL(page.url).origin);
     assert.ok(native.src.endsWith("/media/sintel-sample.mp4"), "use native URL loading, not a fetched byte/blob copy");
-    await page.clickElement(await page.element("Play transport button", e => e.name === "MediaPlayPause" && inContent(e)));
+    await page.clickElement(await page.element("Play transport button", e =>
+        (e.name === "PlayPauseButton" || e.name === "PlayPauseButtonOnLeft" || e.name === "MediaPlayPause") && inContent(e)));
     const playing = await until(s => s?.playing && s.imports > 1, "native playback and GPU presentation");
     assert.equal(playing.previewAttempts, 0);
     assert.equal(playing.previewBytes, 0);
     console.log("CATALOG_BROWSER_VIDEO_PASS", JSON.stringify(playing));
+    // Verify real non-uniform video pixels are actually rendered on screen in the video viewport.
+    await sleep(600);
+    const videoShot = await page.screenshot();
+    const videoColours = new Set();
+    for (let x = 350; x <= 950; x += 25) {
+        for (let y = 320; y <= 540; y += 20) {
+            const [r, g, b] = videoShot.pixel(x, y);
+            videoColours.add(`${r >> 4},${g >> 4},${b >> 4}`);
+        }
+    }
+    assert.ok(videoColours.size >= 8, `expected real rendered video pixels in viewport, saw only ${videoColours.size} colour buckets`);
     if (process.env.FERROUI_CATALOG_MEDIA_SCREENSHOT) {
-        await sleep(1200);
+        await sleep(600);
         const picture = await page.send("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(process.env.FERROUI_CATALOG_MEDIA_SCREENSHOT, Buffer.from(picture.data, "base64"));
     }
@@ -211,8 +254,12 @@ try {
     await checkOutlines(false);
     assert.equal(await page.evaluate("__qrTrack.readyState"),"ended");
     console.log("CATALOG_BROWSER_LIVE_QR_PASS",JSON.stringify(live));
+    if (progpu && !threaded) {
+        const validationErrors = await page.evaluate("globalThis.__ferrouiProGpuBridge?.validationErrors ?? []");
+        assert.deepEqual(validationErrors, [], `WebGPU validation errors: ${JSON.stringify(validationErrors)}`);
+    }
     assert.deepEqual(page.errors, []);
-    console.log("CATALOG_BROWSER_MEDIA_PASS");
+    console.log("CATALOG_BROWSER_MEDIA_PASS", progpu ? "renderer=ProGPU" : "renderer=Skia", threaded ? "threaded=true" : "threaded=false");
 } finally {
     await page.close();
 }

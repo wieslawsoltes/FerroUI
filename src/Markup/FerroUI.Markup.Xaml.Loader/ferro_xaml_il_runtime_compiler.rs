@@ -26,6 +26,7 @@ use xamlx::transform::XamlDiagnosticsHandler;
 use xamlx::type_system::{IXamlAssembly, IXamlType, IXamlTypeSystem};
 
 use crate::compiler_extensions::{
+    CustomConditions,
     FerroXamlDiagnosticCodes, FerroXamlIlCompiler, FerroXamlIlCompilerConfiguration, FerroXamlIlLanguage,
     IXamlDocumentResource, IXamlDocumentTypeBuilderProvider, XamlDocumentResource,
 };
@@ -44,6 +45,12 @@ struct DocumentSource {
     /// The name of the document in diagnostics.
     name: String,
     base_uri: Option<String>,
+    origin: Option<SourceOrigin>,
+}
+
+struct SourceOrigin {
+    file_path: Option<String>,
+    revision: u64,
 }
 
 /// The transformed documents of a group, ready to be built or populated: the counterpart
@@ -104,14 +111,17 @@ ferroui_base::ferro_thread_local! {
 /// Identifies the result of transforming a group: the parts of the configuration the
 /// transform depends on (design mode, the default of compiled bindings, source info, the
 /// local assembly) and, for each document in order, its name, base URI, the type of its
-/// root instance and its text. The documents of a group are linked to each other by the
+/// root instance, source origin and text. The documents of a group are linked to each other by the
 /// group transformers, so the key is the key of the whole group. A changed text is
 /// another key.
 fn group_key(sources: &[DocumentSource], configuration: &RuntimeXamlLoaderConfiguration) -> String {
     use std::fmt::Write as _;
     use std::hash::{Hash as _, Hasher as _};
+    // The loader answers custom conditions while it parses: a condition registered since then
+    // can change what a document reads as.
     let mut key = format!(
-        "{}|{}|{}|{}",
+        "{}|{}|{}|{}|{}",
+        ferroui_markup_xaml::xaml_conditions_generation(),
         configuration.design_mode,
         configuration.use_compiled_bindings_by_default,
         configuration.create_source_info(),
@@ -126,10 +136,11 @@ fn group_key(sources: &[DocumentSource], configuration: &RuntimeXamlLoaderConfig
         source.xaml.bytes().rev().for_each(|byte| byte.hash(&mut second));
         let _ = write!(
             key,
-            "\n{}|{}|{}|{}|{:016x}{:016x}",
+            "\n{}|{}|{}|{:?}|{}|{:016x}{:016x}",
             source.name,
             source.base_uri.as_deref().unwrap_or(""),
             source.override_type.as_ref().map(|type_| type_.get_full_name()).unwrap_or_default(),
+            source.origin.as_ref().map(|origin| (origin.file_path.as_deref(), origin.revision)),
             source.xaml.len(),
             first.finish(),
             second.finish(),
@@ -194,11 +205,21 @@ impl FerroXamlIlRuntimeCompiler {
             let override_type = document.service_provider.as_ref()
                 .and_then(|provider| ferroui_markup_xaml::reload_events::code_behind(&**provider, &document.root_instance))
                 .map(|root| runtime_type_system.runtime_type_of(&root)).or(override_type);
+            let base_uri = document.base_uri.as_ref().map(|uri| uri.to_string());
+            let origin = configuration.create_source_info().then(|| {
+                let authored = document.authored_source().unwrap_or(&xaml);
+                let authored = authored.strip_prefix('\u{feff}').unwrap_or(authored);
+                SourceOrigin {
+                    file_path: base_uri.as_deref().and_then(|uri| authored_file_path(uri, authored)),
+                    revision: ferroui_reload_protocol::fingerprint(authored.as_bytes()),
+                }
+            });
             sources.push(DocumentSource {
                 xaml,
                 override_type,
                 name: document.document.clone().unwrap_or_else(|| format!("runtimexaml{index}")),
-                base_uri: document.base_uri.as_ref().map(|uri| uri.to_string()),
+                base_uri,
+                origin,
             });
         }
 
@@ -333,6 +354,7 @@ impl FerroXamlIlRuntimeCompiler {
         compiler.set_default_compile_bindings(configuration.use_compiled_bindings_by_default);
         compiler.set_is_design_mode(configuration.design_mode);
         compiler.set_create_source_info(configuration.create_source_info());
+        compiler.set_custom_conditions(CustomConditions::Evaluate(ferroui_markup_xaml::evaluate_xaml_condition));
 
         let interpreter =
             framework::create_interpreter(transformer_configuration.clone(), runtime_type_system.clone(), &emit_mappings)?;
@@ -347,11 +369,18 @@ impl FerroXamlIlRuntimeCompiler {
         let (mut parse_time, mut transform_time) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
         for document in sources {
             let start = std::time::Instant::now();
-            let mut parsed: XamlDocument = compiler.parse(&document.xaml, document.override_type.clone())?;
+            let source = document.xaml.strip_prefix('\u{feff}').unwrap_or(&document.xaml);
+            let mut parsed: XamlDocument = compiler.parse(source, document.override_type.clone())?;
             parse_time += start.elapsed();
             parsed.document = Some(document.name.clone());
             let start = std::time::Instant::now();
-            compiler.transform(&mut parsed)?;
+            let origin = document.origin.as_ref();
+            compiler.transform_source(
+                &mut parsed,
+                origin.map(|origin| origin.revision),
+                origin.and_then(|origin| origin.file_path.clone()),
+                document.base_uri.as_deref(),
+            )?;
             transform_time += start.elapsed();
 
             let root = parsed.root()?;
@@ -482,6 +511,32 @@ impl FerroXamlIlRuntimeCompiler {
     }
 }
 
+fn source_file_path(uri: &str) -> Option<String> {
+    #[cfg(any(unix, windows, target_os = "redox", target_os = "wasi", target_os = "hermit"))]
+    {
+        let uri = url::Url::parse(uri).ok()?;
+        if uri.scheme() != "file" {
+            return None;
+        }
+        uri.to_file_path().ok()?.into_os_string().into_string().ok()
+    }
+    #[cfg(not(any(unix, windows, target_os = "redox", target_os = "wasi", target_os = "hermit")))]
+    {
+        let _ = uri;
+        None
+    }
+}
+
+fn authored_file_path(uri: &str, _authored: &str) -> Option<String> {
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    if let Some(path) = ferroui_markup_xaml::source_overlay::reload_source_file(uri, _authored)
+        .filter(|path| path.is_absolute())
+    {
+        return path.into_os_string().into_string().ok();
+    }
+    source_file_path(uri)
+}
+
 #[cfg(test)]
 mod cache_tests {
     use super::*;
@@ -489,6 +544,51 @@ mod cache_tests {
 
     fn group() -> Rc<TransformedGroup> {
         Rc::new(TransformedGroup { providers: Vec::new(), root_types: Vec::new() })
+    }
+
+    #[test]
+    #[cfg(any(unix, windows))]
+    fn runtime_source_info_keeps_the_document_path_and_revision() {
+        use ferroui_markup_xaml::diagnostics::XamlSourceInfo;
+
+        let file = std::env::temp_dir().join("Preview #1.xaml");
+        let uri = url::Url::from_file_path(file).unwrap();
+        let source = "<SolidColorBrush xmlns='https://github.com/ferroui'\r\n Color='Blue'/>";
+        let with_bom = format!("\u{feff}{source}");
+        let mut configuration = RuntimeXamlLoaderConfiguration::new();
+        configuration.set_create_source_info(true);
+        let object = FerroXamlIlRuntimeCompiler::load(
+            RuntimeXamlLoaderDocument::with_base_uri(Some(uri.clone()), &with_bom),
+            &configuration,
+        ).unwrap();
+        let info = XamlSourceInfo::get_xaml_source_info(&object).unwrap();
+        assert_eq!(info.source_uri(), Some(&uri));
+        assert_eq!(info.line_number(), 1);
+        assert_eq!(info.line_position(), 2);
+        assert_eq!(info.source_revision(), Some(ferroui_reload_protocol::fingerprint(source.as_bytes())));
+    }
+
+    #[test]
+    fn runtime_source_info_distinguishes_packaged_addresses_with_identical_text() {
+        use ferroui_markup_xaml::diagnostics::XamlSourceInfo;
+
+        let source = "<SolidColorBrush xmlns='https://github.com/ferroui' Color='Blue'/>";
+        let revision = ferroui_reload_protocol::fingerprint(source.as_bytes());
+        let mut configuration = RuntimeXamlLoaderConfiguration::new();
+        configuration.set_create_source_info(true);
+        for (address, canonical) in [
+            ("ferres://Sample/Themes/Primary.xaml", "ferres://sample/Themes/Primary.xaml"),
+            ("ferres://SAMPLE/Other/Primary.xaml", "ferres://sample/Other/Primary.xaml"),
+        ] {
+            let uri = url::Url::parse(address).unwrap();
+            let object = FerroXamlIlRuntimeCompiler::load(
+                RuntimeXamlLoaderDocument::with_base_uri(Some(uri.clone()), source),
+                &configuration,
+            ).unwrap();
+            let info = XamlSourceInfo::get_xaml_source_info(&object).unwrap();
+            assert_eq!(info.loader_uri(), Some(canonical));
+            assert_eq!(info.source_revision(), Some(revision));
+        }
     }
 
     #[test]

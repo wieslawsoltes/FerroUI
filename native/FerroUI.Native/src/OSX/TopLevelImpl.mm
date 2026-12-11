@@ -6,10 +6,17 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_ALERTS
+#include "FrnAlerts.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+#if FRN_ALERTS
+    [Alerts dismiss];
+    Alerts = nil;
+#endif
     View = nullptr;
 }
 
@@ -101,6 +108,27 @@ HRESULT TopLevelImpl::SetCursor(IFrnCursor *cursor) {
         }
 
         return S_OK;
+    }
+}
+
+void TopLevelImpl::OnTrackingAreaEvent(NSEvent* __unsafe_unretained event) {
+    // Only react to our own view's tracking area. Other views in the window (the theme frame,
+    // the titlebar, native control hosts) have tracking areas of their own, and reacting to
+    // those would reset the cursor to the arrow in the middle of the content.
+    // The event outlives the call and the objects read from it are only compared or messaged
+    // once, so none of them is retained.
+    NSTrackingArea* __unsafe_unretained area = event.trackingArea;
+    if (area != nil) {
+        id __unsafe_unretained owner = area.owner;
+        if (owner != View)
+            return;
+    }
+
+    if (event.type == NSEventTypeMouseEntered) {
+        UpdateCursor();
+    } else {
+        NSCursor* __unsafe_unretained arrow = NSCursor.arrowCursor;
+        [arrow set];
     }
 }
 
@@ -334,6 +362,59 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
                                  source:CreateDraggingSource((NSDragOperation) op, callback, sourceHandle)];
     return S_OK;
 }
+
+// The alerts of the `alerts` feature (FRN_ALERTS).
+#if FRN_ALERTS
+static NSString* AlertString(const char* text)
+{
+    NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
+    return string;
+}
+
+HRESULT TopLevelImpl::BeginAlert(const char* title, const char* message) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (Alerts == nil)
+            Alerts = [[FrnAlerts alloc] initWithView:View];
+        [Alerts beginWithTitle:AlertString(title) message:AlertString(message)];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddAlertButton(const char* text, int flags) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSString* title = AlertString(text);
+        if (Alerts == nil || title == nil)
+            return E_INVALIDARG;
+        return [Alerts addButton:title flags:flags] ? S_OK : E_FAIL;
+    }
+}
+
+HRESULT TopLevelImpl::ShowAlert(IFrnAlertEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        if (Alerts == nil)
+            return E_FAIL;
+        return [Alerts showWithEvents:events] ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::DismissAlert() {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        [Alerts dismiss];
+    }
+}
+#endif // FRN_ALERTS
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];
