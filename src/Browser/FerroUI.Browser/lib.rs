@@ -14,18 +14,23 @@
 //! invokes.
 
 pub mod interop;
+#[cfg(all(target_arch = "wasm32", feature = "live-inspector"))]
+pub mod live_inspector;
 pub mod rendering;
 pub mod storage;
 
 mod browser_accessibility;
 mod browser_activatable_lifetime;
 mod browser_app_builder;
+mod browser_app_notification_manager;
+mod browser_badge_notification_manager;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
 mod browser_data_transfer_helper;
 mod browser_drag_data_transfer;
 mod browser_drag_data_transfer_item;
+mod browser_element_bridge;
 mod browser_input_handler;
 mod browser_insets_manager;
 mod browser_input_pane;
@@ -47,14 +52,22 @@ mod clipboard_impl;
 mod cursor;
 mod ferro_view;
 mod js_object_control_handle;
+mod site_assets;
 mod key_interop;
 mod win_stubs;
 mod windowing_platform;
 
 pub use browser_accessibility::BrowserAccessibility;
 pub use browser_activatable_lifetime::BrowserActivatableLifetime;
+pub use browser_app_notification_manager::BrowserAppNotificationManager;
+pub use browser_badge_notification_manager::BrowserBadgeNotificationManager;
 pub use browser_app_builder::{
-    BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode,
+    register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
+    BrowserRenderingMode,
+};
+pub use browser_element_bridge::{
+    BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,
+    BrowserElementEvent, BrowserElementKind, BrowserElementOptions, BrowserElementRequestState,
 };
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
@@ -63,6 +76,7 @@ pub use browser_navigation_history::BrowserNavigationHistory;
 pub use browser_platform_settings::BrowserPlatformSettings;
 pub use browser_runtime_platform::{BrowserRuntimePlatform, BrowserRuntimePlatformServices};
 pub use browser_screens::{BrowserScreen, BrowserScreenKey, BrowserScreens};
+pub use site_assets::register_site_asset;
 pub use browser_single_threaded_dispatcher_impl::BrowserSingleThreadedDispatcherImpl;
 pub use browser_single_view_lifetime::BrowserSingleViewLifetime;
 pub use browser_system_navigation_manager::BrowserSystemNavigationManagerImpl;

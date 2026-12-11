@@ -2,9 +2,10 @@ use std::rc::Rc;
 
 use crate::media::text_formatting::{
     FormattedTextSource, FormattingObjectPool, GenericTextParagraphProperties, GenericTextRunProperties,
-    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, TextCollapsingProperties,
-    TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineImpl, TextParagraphProperties, TextRun,
-    TextRunCache, TextRunCacheLayout, TextRunProperties, TextParagraphStyle, TextParagraphStyles,
+    ITextDrawingSink, ITextSource, InterWordJustification, PlainTextLayoutRequest, ShapedTextRun,
+    TextCollapsingProperties, TextEndOfParagraph, TextFormatter, TextFormatterImpl, TextLine, TextLineBreak,
+    TextLineImpl, TextLineMetricsMode, TextParagraphProperties, TextParagraphStyle, TextParagraphStyles, TextRun,
+    TextRunCache, TextRunCacheLayout, TextRunProperties, TextShaper, TextShaperOptions,
 };
 use crate::media::{
     BaselineAlignment, CharacterHit, FlowDirection, FontFeatureCollection, FontManager, IBrush, TextAlignment,
@@ -73,13 +74,19 @@ impl Default for TextLayoutOptions {
 
 /// Represents a multi line text layout.
 pub struct TextLayout {
-    text_source: Rc<dyn ITextSource>,
+    text_source: Option<Rc<dyn ITextSource>>,
     paragraph_properties: Rc<dyn TextParagraphProperties>,
     text_trimming: Rc<dyn TextTrimming>,
     text_lines: Vec<Rc<dyn TextLine>>,
     paragraph_styles: Option<TextParagraphStyles>,
     line_placements: Vec<LinePlacement>,
     metrics: CachedMetrics,
+    /// The ink metrics of the layout, measured when first asked for: they need the platform
+    /// glyph runs of the lines (step 3 of docs/porting/text-layout-performance.md).
+    ink: std::cell::Cell<Option<LayoutInk>>,
+    /// The first line of the largest width with trailing white space, whose overhangs are the
+    /// overhangs of the layout.
+    widest_line: Option<usize>,
     text_run_cache: Option<Rc<TextRunCache>>,
 
     text_source_length: i32,
@@ -203,13 +210,15 @@ impl TextLayout {
     ) -> Self {
         crate::perf_count!(TextLayoutsCreated);
         let mut text_layout = Self {
-            text_source,
+            text_source: Some(text_source),
             paragraph_properties,
             text_trimming: text_trimming.unwrap_or_else(<dyn TextTrimming>::none),
             text_lines: Vec::new(),
             paragraph_styles: TextParagraphStyle::normalize(paragraph_styles),
             line_placements: Vec::new(),
             metrics: CachedMetrics::default(),
+            ink: std::cell::Cell::new(None),
+            widest_line: None,
             text_run_cache,
             text_source_length: 0,
             max_width,
@@ -222,8 +231,154 @@ impl TextLayout {
         };
 
         text_layout.text_lines = text_layout.create_text_lines();
+        text_layout.text_source = None;
 
         text_layout
+    }
+
+    /// Fast path for short, single-line, printable ASCII plain text with no wrapping or
+    /// collapsing required. Bypasses `SimpleTextSource`, BiDi analysis, `FormattingObjectPool`
+    /// list rentals, `coalesce_levels`, `UnshapedTextRun`, `LineBreakEnumerator`, and
+    /// `split_text_runs`, while producing metrics, line runs, and `TextEndOfParagraph` identical
+    /// to [`from_text_source`](Self::from_text_source).
+    #[allow(clippy::too_many_arguments)]
+    fn try_create_single_line_ascii(
+        text: &str,
+        paragraph_properties: &Rc<dyn TextParagraphProperties>,
+        text_trimming: &Rc<dyn TextTrimming>,
+        max_width: f64,
+        max_height: f64,
+        max_lines: i32,
+        text_run_cache: &Option<Rc<TextRunCache>>,
+    ) -> Option<Self> {
+        const MAX_FAST_ASCII_LEN: usize = 128;
+        let bytes = text.as_bytes();
+        if bytes.is_empty() || bytes.len() > MAX_FAST_ASCII_LEN {
+            return None;
+        }
+        if !(max_width > 0.0 && max_height > 0.0) {
+            return None;
+        }
+        if paragraph_properties.flow_direction() != FlowDirection::LeftToRight
+            || paragraph_properties.line_metrics_mode() != TextLineMetricsMode::GlyphTypeface
+            || paragraph_properties.indent() != 0.0
+            || paragraph_properties.paragraph_indent() != 0.0
+        {
+            return None;
+        }
+        let run_properties = paragraph_properties.default_text_run_properties();
+        if run_properties.font_features().is_some() {
+            return None;
+        }
+        let is_trimming_none = Rc::ptr_eq(text_trimming, &<dyn TextTrimming>::none());
+        let no_wrap_no_trim = paragraph_properties.text_wrapping() == TextWrapping::NoWrap && is_trimming_none;
+        if !no_wrap_no_trim
+            && max_width.is_finite()
+            && (bytes.len() as f64) * run_properties.effective_font_rendering_em_size() * 0.45 > max_width
+        {
+            return None;
+        }
+        let glyph_typeface = run_properties.cached_glyph_typeface();
+        if !bytes.iter().all(|&b| (0x20..0x7F).contains(&b) && glyph_typeface.covers_ascii(u16::from(b))) {
+            return None;
+        }
+        if !<dyn TextFormatter>::current().is_default_formatter() {
+            return None;
+        }
+
+        let mut utf16 = Vec::with_capacity(bytes.len());
+        for &b in bytes {
+            utf16.push(u16::from(b));
+        }
+        let utf16_mem = ReadOnlyMemory::from_vec(utf16);
+
+        let shaper_options = TextShaperOptions::with_all(
+            glyph_typeface,
+            run_properties.effective_font_rendering_em_size(),
+            0,
+            run_properties.culture_info().cloned(),
+            paragraph_properties.default_incremental_tab(),
+            paragraph_properties.letter_spacing() * run_properties.font_scale(),
+            None,
+        );
+
+        let shaped_buffer = TextShaper::current().shape_text(&utf16_mem, &shaper_options);
+        let total_advance = shaped_buffer.total_glyph_advance();
+        let fits = max_width.is_infinite() || (total_advance.is_finite() && total_advance + 1e-6 < max_width);
+        if !fits && !no_wrap_no_trim {
+            return None;
+        }
+
+        let _layout_guard = text_run_cache.as_ref().map(TextRunCacheLayout::begin);
+        let shaped_run = ShapedTextRun::new(shaped_buffer, run_properties.clone());
+        shaped_run.set_tab_presence(false);
+        let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
+        let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
+        let text_source_length = bytes.len() as i32 + eop.length();
+        let next_line_break = Some(Rc::new(TextLineBreak::new(
+            Some(eop.clone()),
+            FlowDirection::LeftToRight,
+            false,
+        )));
+
+        let text_line = TextLineImpl::new(
+            vec![shaped_run_rc, eop],
+            0,
+            text_source_length,
+            max_width,
+            paragraph_properties.clone(),
+            FlowDirection::LeftToRight,
+            next_line_break,
+            false,
+        );
+        if let Some(cache) = text_run_cache.as_deref() {
+            cache.adopt_line_glyph_runs(&TextLine::text_runs(&*text_line));
+            text_line.finalize_line();
+            cache.keep_line_glyph_runs(&TextLine::text_runs(&*text_line));
+        } else {
+            text_line.finalize_line();
+        }
+        if !is_trimming_none && text_line.has_overflowed() {
+            return None;
+        }
+
+        crate::perf_count!(TextLayoutsCreated);
+        crate::perf_count!(TextLinesFormatted);
+
+        let line_dyn: Rc<dyn TextLine> = text_line;
+        let width_incl = line_dyn.width_including_trailing_whitespace();
+        let metrics = CachedMetrics {
+            height: line_dyn.height(),
+            baseline: line_dyn.baseline(),
+            width: line_dyn.width(),
+            width_including_trailing_whitespace: width_incl,
+        };
+        let widest_line = (width_incl > 0.0).then_some(0);
+
+        Some(Self {
+            text_source: None,
+            paragraph_properties: paragraph_properties.clone(),
+            text_trimming: text_trimming.clone(),
+            text_lines: vec![line_dyn],
+            paragraph_styles: None,
+            line_placements: vec![LinePlacement {
+                origin: Point::default(),
+                width: max_width,
+                properties: paragraph_properties.clone(),
+            }],
+            metrics,
+            ink: std::cell::Cell::new(None),
+            widest_line,
+            text_run_cache: text_run_cache.clone(),
+            text_source_length,
+            max_width,
+            max_height,
+            max_lines,
+            width_hold: std::cell::Cell::new(None),
+            truncated_by_height: false,
+            truncated_by_max_lines: false,
+            shared: false,
+        })
     }
 
     /// The layout of the plain text `text`: one run of the default run properties of
@@ -251,6 +406,17 @@ impl TextLayout {
         text_run_cache: Option<Rc<TextRunCache>>,
     ) -> Rc<Self> {
         let create = || {
+            if let Some(layout) = Self::try_create_single_line_ascii(
+                text,
+                paragraph_properties,
+                text_trimming,
+                max_width,
+                max_height,
+                max_lines,
+                &text_run_cache,
+            ) {
+                return layout;
+            }
             Self::from_text_source(
                 text_source(),
                 paragraph_properties.clone(),
@@ -353,7 +519,7 @@ impl TextLayout {
     /// The distance from the topmost black pixel of the first line to the
     /// bottommost black pixel of the last line.
     pub fn extent(&self) -> f64 {
-        self.metrics.extent
+        self.layout_ink().extent
     }
 
     /// The distance from the top of the first line to the baseline of the first line.
@@ -363,17 +529,17 @@ impl TextLayout {
 
     /// The distance from the bottom of the last line to the extent bottom.
     pub fn overhang_after(&self) -> f64 {
-        self.metrics.overhang_after
+        self.layout_ink().overhang_after
     }
 
     /// The maximum distance from the leading black pixel to the leading alignment point of a line.
     pub fn overhang_leading(&self) -> f64 {
-        self.metrics.overhang_leading
+        self.layout_ink().overhang_leading
     }
 
     /// The maximum distance from the trailing black pixel to the trailing alignment point of a line.
     pub fn overhang_trailing(&self) -> f64 {
-        self.metrics.overhang_trailing
+        self.layout_ink().overhang_trailing
     }
 
     /// The maximum advance width between the leading and trailing alignment
@@ -388,6 +554,24 @@ impl TextLayout {
     /// end of the line.
     pub fn width_including_trailing_whitespace(&self) -> f64 {
         self.metrics.width_including_trailing_whitespace
+    }
+
+    /// The ink metrics of the layout.
+    fn layout_ink(&self) -> LayoutInk {
+        if let Some(ink) = self.ink.get() {
+            return ink;
+        }
+        let ink = LayoutInk::of(&self.text_lines, self.widest_line);
+        self.ink.set(Some(ink));
+        ink
+    }
+
+    /// Measures the ink of `lines` now: a line is about to change (trimmed or justified) and the
+    /// metrics of the layout are those of the lines as they were laid out.
+    fn settle_ink(&self, lines: &[Rc<dyn TextLine>]) {
+        if self.ink.get().is_none() {
+            self.ink.set(Some(LayoutInk::of(lines, self.widest_line)));
+        }
     }
 
     /// The range of maximum widths `[low, high)` over which a layout of the same text with the
@@ -678,14 +862,24 @@ impl TextLayout {
         result
     }
 
+    /// Gets the visual line at a vertical position measured from the layout
+    /// box. Positions outside the layout resolve to its nearest end line.
+    pub fn line_index_at_y(&self, y: f64) -> Option<usize> {
+        let last = self.text_lines.len().checked_sub(1)?;
+        Some(
+            self.text_lines
+                .iter()
+                .enumerate()
+                .find(|(index, line)| self.line_origin(*index).y + line.height() > y)
+                .map_or(last, |(index, _)| index),
+        )
+    }
+
     /// Gets the character hit of a point relative to the top-left of the layout box.
     pub fn hit_test_point(&self, point: Point) -> TextHitTestResult {
-        if self.text_lines.is_empty() {
+        let Some(index) = self.line_index_at_y(point.y) else {
             return TextHitTestResult::default();
-        }
-        let index = self.text_lines.iter().enumerate()
-            .find(|(index, line)| self.line_origin(*index).y + line.height() > point.y)
-            .map_or(self.text_lines.len() - 1, |(index, _)| index);
+        };
         let line = &self.text_lines[index];
         let origin = self.line_origin(index);
         let relative = Point::new(point.x - origin.x, point.y - origin.y);
@@ -883,7 +1077,8 @@ impl TextLayout {
             let candidate: Option<Rc<dyn TextLine>> = if zero_constraint {
                 Some(TextFormatterImpl::create_empty_text_line(0, width, &properties))
             } else {
-                text_formatter.format_line_with_cache(&*self.text_source, self.text_source_length,
+                let text_source = self.text_source.as_deref().expect("text source present during layout");
+                text_formatter.format_line_with_cache(text_source, self.text_source_length,
                     width, &properties, previous_line_break.as_ref(), self.text_run_cache.as_deref())
                     .filter(|line| line.as_any().is::<TextLineImpl>())
             };
@@ -910,6 +1105,7 @@ impl TextLayout {
                 if !self.is_trimming_none() && has_real_content
                     && text_lines[last].text_line_break().is_some_and(|value| value.is_split())
                 {
+                    self.settle_ink(&text_lines);
                     text_lines[last] = self.collapse_for_truncation(text_lines[last].clone(),
                         &self.line_placements[last].properties);
                 }
@@ -920,6 +1116,7 @@ impl TextLayout {
                 self.truncated_by_max_lines |= has_real_content;
                 if !self.is_trimming_none() && has_real_content {
                     let last = text_lines.len() - 1;
+                    self.settle_ink(&text_lines);
                     text_lines[last] = self.collapse_for_truncation(text_lines[last].clone(),
                         &self.line_placements[last].properties);
                 }
@@ -951,6 +1148,7 @@ impl TextLayout {
             if placement.properties.text_alignment() != TextAlignment::Justify
                 || !placement.width.is_finite() || placement.width <= 0.0
                 || index + 1 == text_lines.len() || Self::required_break(&**line) { continue; }
+            self.settle_ink(&text_lines);
             line.justify(&InterWordJustification::new(placement.width));
         }
         let result = text_lines.to_vec();
@@ -968,26 +1166,18 @@ impl TextLayout {
         //    use the maximum of the line widths rather than the bounding box.
         metrics.width = metrics.width.max(indent + current_line.width());
 
-        // 3) Extent is the max black-pixel extent among lines.
-        metrics.extent = metrics.extent.max(current_line.extent());
-
-        // 4) TextWidth is the max of the text width among lines.
-        // We choose to update all related metrics at once (OverhangLeading,
-        // WidthIncludingTrailingWhitespace, OverhangTrailing) if the current line has a
-        // larger text width.
+        // 3) TextWidth is the max of the text width among lines. The overhangs of the layout
+        // are those of the first line of that width (`LayoutInk`, measured when asked for).
         let previous_text_width = metrics.width_including_trailing_whitespace;
         let text_width = indent + current_line.width_including_trailing_whitespace();
 
         if previous_text_width < text_width {
             metrics.width_including_trailing_whitespace = text_width;
-            metrics.overhang_leading = current_line.overhang_leading();
-            metrics.overhang_trailing = current_line.overhang_trailing();
+            // The line is pushed after its placement.
+            self.widest_line = Some(self.line_placements.len() - 1);
         }
 
-        // 5) OverhangAfter is the last line's OverhangAfter.
-        metrics.overhang_after = current_line.overhang_after();
-
-        // 6) Capture the baseline from the first line.
+        // 4) Capture the baseline from the first line.
         if *first {
             metrics.baseline = origin.y + current_line.baseline();
             *first = false;
@@ -1038,8 +1228,37 @@ impl TextLayout {
             return;
         }
 
+        // What was drawn stays for the next layout of the text: a line of the same glyphs takes
+        // its platform glyph run. The lines make those when they are drawn, after the layout.
+        if let Some(text_run_cache) = &self.text_run_cache {
+            text_run_cache.keep_drawn_glyph_runs();
+        }
+
         for line in &self.text_lines {
             line.dispose();
+        }
+    }
+}
+
+/// The metrics of a layout that come from the ink of its lines.
+#[derive(Clone, Copy, Default)]
+struct LayoutInk {
+    extent: f64,
+    overhang_after: f64,
+    overhang_leading: f64,
+    overhang_trailing: f64,
+}
+
+impl LayoutInk {
+    /// The extent is the largest of the lines, the overhang after is the one of the last line
+    /// and the leading and trailing overhangs are those of `widest_line`.
+    fn of(lines: &[Rc<dyn TextLine>], widest_line: Option<usize>) -> Self {
+        let widest = widest_line.and_then(|index| lines.get(index));
+        Self {
+            extent: lines.iter().fold(0.0, |extent: f64, line| extent.max(line.extent())),
+            overhang_after: lines.last().map_or(0.0, |line| line.overhang_after()),
+            overhang_leading: widest.map_or(0.0, |line| line.overhang_leading()),
+            overhang_trailing: widest.map_or(0.0, |line| line.overhang_trailing()),
         }
     }
 }
@@ -1060,11 +1279,4 @@ struct CachedMetrics {
     width: f64,
     width_including_trailing_whitespace: f64,
 
-    // vertical bounding box metrics
-    extent: f64,
-    overhang_after: f64,
-
-    // horizontal bounding box metrics
-    overhang_leading: f64,
-    overhang_trailing: f64,
 }

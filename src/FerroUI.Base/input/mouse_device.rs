@@ -1,3 +1,6 @@
+use super::PlatformWheelDelta;
+#[cfg(feature = "trackpad-scroll")]
+use super::{PointerWheelGesture, ScrollGestureEndedEventArgs};
 use super::raw::{
     IRawInputEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType, RawPointerGestureEventArgs,
 };
@@ -162,11 +165,25 @@ impl MouseDevice {
                 e.set_handled(handled);
             }
             RawPointerEventType::Wheel => {
-                let delta = raw
+                let wheel = raw
                     .downcast_ref::<RawMouseWheelEventArgs>()
-                    .expect("a raw wheel event must be a RawMouseWheelEventArgs")
-                    .delta();
-                let handled = self.mouse_wheel(e.timestamp(), root, e.position(), props, delta, key_modifiers, hit_test);
+                    .expect("a raw wheel event must be a RawMouseWheelEventArgs");
+                #[cfg(not(feature = "trackpad-scroll"))]
+                let handled = self.mouse_wheel(
+                    e.timestamp(), root, e.position(), props, wheel.delta(), wheel.platform_delta(), key_modifiers, hit_test,
+                );
+                #[cfg(feature = "trackpad-scroll")]
+                let handled = self.mouse_wheel(
+                    e.timestamp(),
+                    root,
+                    e.position(),
+                    props,
+                    wheel.delta(),
+                    wheel.platform_delta(),
+                    wheel.gesture(),
+                    key_modifiers,
+                    hit_test,
+                );
                 e.set_handled(handled);
             }
             RawPointerEventType::Magnify | RawPointerEventType::Rotate | RawPointerEventType::Swipe => {
@@ -347,10 +364,27 @@ impl MouseDevice {
         p: Point,
         props: PointerPointProperties,
         delta: Vector,
+        platform_delta: Option<PlatformWheelDelta>,
+        #[cfg(feature = "trackpad-scroll")] gesture: Option<PointerWheelGesture>,
         input_modifiers: KeyModifiers,
         hit_test: Option<Ref<InputElement>>,
     ) -> bool {
         let Some(source) = self.pointer.captured().or(hit_test) else { return false };
+
+        // Not upstream (#1842): the end of the contact or the momentum of a trackpad gesture is
+        // `ScrollGestureEnded`, which releases a scroll viewer pulled past its edge; an end that
+        // scrolls by nothing raises no wheel event, which would scroll by nothing. With the
+        // `trackpad-scroll` feature only, the one backend that reports the phases of a trackpad.
+        #[cfg(feature = "trackpad-scroll")]
+        let ended = gesture.filter(|gesture| gesture.phase.is_end()).map(|gesture| gesture.id);
+        #[cfg(feature = "trackpad-scroll")]
+        if ended.is_some() && delta == Vector::default() {
+            if let Some(id) = ended {
+                source.raise_event(&ScrollGestureEndedEventArgs::new(id));
+            }
+            return false;
+        }
+
         let root_element = root.root_element();
 
         let e = PointerWheelEventArgs::new(
@@ -364,7 +398,20 @@ impl MouseDevice {
             delta,
         );
 
+        let e = match platform_delta {
+            Some(delta) => e.with_platform_delta(delta),
+            None => e,
+        };
+        #[cfg(feature = "trackpad-scroll")]
+        let e = match gesture {
+            Some(gesture) => e.with_gesture(gesture),
+            None => e,
+        };
         source.raise_event(&e);
+        #[cfg(feature = "trackpad-scroll")]
+        if let Some(id) = ended {
+            source.raise_event(&ScrollGestureEndedEventArgs::new(id));
+        }
         e.handled()
     }
 

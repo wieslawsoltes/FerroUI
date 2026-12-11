@@ -127,9 +127,18 @@ impl Drop for Reset<'_> {
 #[repr(C)]
 pub struct SelectingItemsControl {
     base: ItemsControl,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the item controls built on this class fit a block of 1,024 bytes.
+    state: Box<SelectingState>,
+    selection: RefCell<Option<Rc<dyn ISelectionModel>>>,
+}
+
+/// What a selecting items control keeps beside its selection model: the text search, the values its
+/// change notifications compare with, the update state and the selected value binding
+/// (`SelectingItemsControl::state`).
+struct SelectingState {
     text_search_term: RefCell<String>,
     text_search_timer: RefCell<Option<(Rc<DispatcherTimer>, Rc<dyn IDisposable>)>>,
-    selection: RefCell<Option<Rc<dyn ISelectionModel>>>,
     selection_property_changed_token: Cell<u64>,
     selection_changed_subscription: RefCell<Option<Subscription>>,
     old_selected_index: Cell<i32>,
@@ -203,13 +212,13 @@ impl FerroObjectImpl for SelectingItemsControl {
         } else if change.property() == Self::wrap_selection_property().as_property() {
             this.set_wrap_focus(this.wrap_selection());
         } else if change.property() == Self::selected_value_property().as_property() {
-            if this.is_selection_change_active.get() {
+            if this.state.is_selection_change_active.get() {
                 return;
             }
 
             let new_value = change.get_new_value::<Option<BoxedValue>>();
 
-            if let Some(state) = this.update_state.borrow_mut().as_mut() {
+            if let Some(state) = this.state.update_state.borrow_mut().as_mut() {
                 state.selected_value = Some(new_value);
                 return;
             }
@@ -233,8 +242,8 @@ impl FerroObjectImpl for SelectingItemsControl {
 
             let selected_item = this.selected_item();
 
-            this.is_selection_change_active.set(true);
-            let _reset = Reset(&this.is_selection_change_active);
+            this.state.is_selection_change_active.set(true);
+            let _reset = Reset(&this.state.is_selection_change_active);
 
             let binding_evaluator = this.get_selected_value_binding_evaluator(&value);
 
@@ -270,7 +279,7 @@ impl StyledElementImpl for SelectingItemsControl {
         Self::parent_on_initialized(this);
 
         let selection = this.selection.borrow().clone();
-        this.try_initialize_selection_source(selection.as_ref(), this.update_state.borrow().is_none());
+        this.try_initialize_selection_source(selection.as_ref(), this.state.update_state.borrow().is_none());
         this.select_inline_items_marked_as_selected();
     }
 }
@@ -293,10 +302,10 @@ impl InputElementImpl for SelectingItemsControl {
             this.stop_text_search_timer();
 
             if let Some(text) = &e.text {
-                this.text_search_term.borrow_mut().push_str(text);
+                this.state.text_search_term.borrow_mut().push_str(text);
             }
 
-            let term = this.text_search_term.borrow().clone();
+            let term = this.state.text_search_term.borrow().clone();
             let new_index = this.get_index_from_text_search(&term);
             if new_index >= 0 {
                 this.set_selected_index(new_index);
@@ -324,7 +333,7 @@ impl ItemsControlImpl for SelectingItemsControl {
         Self::parent_on_items_view_collection_changed(this, e);
 
         // Do not change the selected index during initialization.
-        if this.update_state.borrow().is_some() {
+        if this.state.update_state.borrow().is_some() {
             return;
         }
 
@@ -397,8 +406,8 @@ impl ItemsControlImpl for SelectingItemsControl {
     fn clear_container_for_item_override(this: &Self, element: &Ref<Control>) {
         Self::parent_clear_container_for_item_override(this, element);
 
-        this.ignore_container_selection_changed.set(true);
-        let _reset = Reset(&this.ignore_container_selection_changed);
+        this.state.ignore_container_selection_changed.set(true);
+        let _reset = Reset(&this.state.ignore_container_selection_changed);
         element.clear_value(Self::is_selected_property());
     }
 }
@@ -595,23 +604,25 @@ impl SelectingItemsControl {
     pub fn construct() -> Self {
         Self {
             base: ItemsControl::construct(),
-            text_search_term: RefCell::new(String::new()),
-            text_search_timer: RefCell::new(None),
+            state: Box::new(SelectingState {
+                text_search_term: RefCell::new(String::new()),
+                text_search_timer: RefCell::new(None),
+                selection_property_changed_token: Cell::new(0),
+                selection_changed_subscription: RefCell::new(None),
+                old_selected_index: Cell::new(0),
+                old_selected_item: RefCell::new(None),
+                old_selected_items: RefCell::new(None),
+                selected_items_snapshot: RefCell::new(Vec::new()),
+                selected_items_before_reset: RefCell::new(None),
+                ignore_container_selection_changed: Cell::new(false),
+                update_state: RefCell::new(None),
+                has_scrolled_to_selected_item: Cell::new(false),
+                selected_value_binding_evaluator: RefCell::new(None),
+                is_selection_change_active: Cell::new(false),
+                unverified_selected_index: Cell::new(-1),
+                auto_scroll_requested_index: Cell::new(-1),
+            }),
             selection: RefCell::new(None),
-            selection_property_changed_token: Cell::new(0),
-            selection_changed_subscription: RefCell::new(None),
-            old_selected_index: Cell::new(0),
-            old_selected_item: RefCell::new(None),
-            old_selected_items: RefCell::new(None),
-            selected_items_snapshot: RefCell::new(Vec::new()),
-            selected_items_before_reset: RefCell::new(None),
-            ignore_container_selection_changed: Cell::new(false),
-            update_state: RefCell::new(None),
-            has_scrolled_to_selected_item: Cell::new(false),
-            selected_value_binding_evaluator: RefCell::new(None),
-            is_selection_change_active: Cell::new(false),
-            unverified_selected_index: Cell::new(-1),
-            auto_scroll_requested_index: Cell::new(-1),
         }
     }
 
@@ -645,7 +656,7 @@ impl SelectingItemsControl {
         // raised. If we don't do this then the old value will be written
         // back to the source when two-way bound, and the update value will
         // be lost.
-        let pending = self.update_state.borrow().as_ref().map(|state| state.selected_index);
+        let pending = self.state.update_state.borrow().as_ref().map(|state| state.selected_index);
         if let Some(pending) = pending {
             return match pending {
                 Some(selected_index) => selected_index,
@@ -657,7 +668,7 @@ impl SelectingItemsControl {
     }
 
     pub fn set_selected_index(&self, value: i32) {
-        if let Some(state) = self.update_state.borrow_mut().as_mut() {
+        if let Some(state) = self.state.update_state.borrow_mut().as_mut() {
             state.selected_index = Some(value);
             return;
         }
@@ -668,7 +679,7 @@ impl SelectingItemsControl {
     /// Gets or sets the selected item.
     pub fn selected_item(&self) -> Option<BoxedValue> {
         // See the selected index getter for more information.
-        let pending = self.update_state.borrow().as_ref().map(|state| state.selected_item.clone());
+        let pending = self.state.update_state.borrow().as_ref().map(|state| state.selected_item.clone());
         if let Some(pending) = pending {
             return match pending {
                 Some(selected_item) => selected_item,
@@ -680,7 +691,7 @@ impl SelectingItemsControl {
     }
 
     pub fn set_selected_item(&self, value: Option<BoxedValue>) {
-        if let Some(state) = self.update_state.borrow_mut().as_mut() {
+        if let Some(state) = self.state.update_state.borrow_mut().as_mut() {
             state.selected_item = Some(value);
             return;
         }
@@ -715,7 +726,7 @@ impl SelectingItemsControl {
     /// selection of the control in sync with it.
     pub fn selected_items(&self) -> Option<SelectedItemsList> {
         // See the selected index setter for more information.
-        let pending = self.update_state.borrow().as_ref().and_then(|state| state.selected_items.clone());
+        let pending = self.state.update_state.borrow().as_ref().and_then(|state| state.selected_items.clone());
         if let Some(pending) = pending {
             return pending;
         }
@@ -723,7 +734,7 @@ impl SelectingItemsControl {
         let selection = self.selection();
         if let Some(ism) = selection.as_internal_selection_model() {
             let result = SelectedItemsList(ism.writable_selected_items());
-            *self.old_selected_items.borrow_mut() = Some(result.clone());
+            *self.state.old_selected_items.borrow_mut() = Some(result.clone());
             return Some(result);
         }
 
@@ -731,7 +742,7 @@ impl SelectingItemsControl {
     }
 
     pub fn set_selected_items(&self, value: Option<SelectedItemsList>) {
-        if let Some(state) = self.update_state.borrow_mut().as_mut() {
+        if let Some(state) = self.state.update_state.borrow_mut().as_mut() {
             state.selected_items = Some(value);
             return;
         }
@@ -745,7 +756,7 @@ impl SelectingItemsControl {
 
     /// Gets or sets the model that holds the current selection.
     pub fn selection(&self) -> Rc<dyn ISelectionModel> {
-        let pending = self.update_state.borrow().as_ref().and_then(|state| state.selection.clone());
+        let pending = self.state.update_state.borrow().as_ref().and_then(|state| state.selection.clone());
         match pending {
             Some(selection) => selection,
             None => self.get_or_create_selection_model(),
@@ -755,7 +766,7 @@ impl SelectingItemsControl {
     pub fn set_selection(&self, value: Option<Rc<dyn ISelectionModel>>) {
         let value = value.unwrap_or_else(|| self.create_default_selection_model());
 
-        if let Some(state) = self.update_state.borrow_mut().as_mut() {
+        if let Some(state) = self.state.update_state.borrow_mut().as_mut() {
             state.selection = Some(value);
             return;
         }
@@ -788,10 +799,10 @@ impl SelectingItemsControl {
 
         self.initialize_selection_model(&value);
         let selected_items = self.selected_items();
-        let old_selected_items = self.old_selected_items.borrow().clone();
+        let old_selected_items = self.state.old_selected_items.borrow().clone();
         if old_selected_items != selected_items {
             self.raise_direct_property_changed(Self::selected_items_property(), &old_selected_items, &selected_items);
-            *self.old_selected_items.borrow_mut() = selected_items;
+            *self.state.old_selected_items.borrow_mut() = selected_items;
         }
     }
 
@@ -895,14 +906,14 @@ impl SelectingItemsControl {
     }
 
     fn on_items_view_pre_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
-        if e.action == NotifyCollectionChangedAction::Reset && !self.selected_items_snapshot.borrow().is_empty() {
-            let snapshot = self.selected_items_snapshot.borrow().clone();
-            *self.selected_items_before_reset.borrow_mut() = Some(snapshot);
+        if e.action == NotifyCollectionChangedAction::Reset && !self.state.selected_items_snapshot.borrow().is_empty() {
+            let snapshot = self.state.selected_items_snapshot.borrow().clone();
+            *self.state.selected_items_before_reset.borrow_mut() = Some(snapshot);
         }
     }
 
     pub(crate) fn get_anchor_index(&self) -> i32 {
-        let selection = if self.update_state.borrow().is_some() {
+        let selection = if self.state.update_state.borrow().is_some() {
             self.try_get_existing_selection()
         } else {
             Some(self.selection())
@@ -911,7 +922,7 @@ impl SelectingItemsControl {
     }
 
     fn try_get_existing_selection(&self) -> Option<Rc<dyn ISelectionModel>> {
-        let pending = self.update_state.borrow().as_ref().and_then(|state| state.selection.clone());
+        let pending = self.state.update_state.borrow().as_ref().and_then(|state| state.selection.clone());
         match pending {
             Some(selection) => Some(selection),
             None => self.selection.borrow().clone(),
@@ -1093,7 +1104,7 @@ impl SelectingItemsControl {
     }
 
     fn on_items_view_source_changed(&self) {
-        if self.update_state.borrow().is_none() {
+        if self.state.update_state.borrow().is_none() {
             let selection = self.selection.borrow().clone();
             self.try_initialize_selection_source(selection.as_ref(), true);
         }
@@ -1103,7 +1114,7 @@ impl SelectingItemsControl {
     fn on_selection_model_property_changed(&self, property_name: &str) {
         match property_name {
             "AnchorIndex" => {
-                self.has_scrolled_to_selected_item.set(false);
+                self.state.has_scrolled_to_selected_item.set(false);
 
                 let anchor_index = self.get_anchor_index();
                 KeyboardNavigation::set_tab_once_active_element(
@@ -1114,30 +1125,30 @@ impl SelectingItemsControl {
             }
             "SelectedIndex" => {
                 let selected_index = self.selected_index();
-                let old_selected_index = self.old_selected_index.get();
+                let old_selected_index = self.state.old_selected_index.get();
                 if old_selected_index != selected_index {
                     self.raise_direct_property_changed(
                         Self::selected_index_property(),
                         &old_selected_index,
                         &selected_index,
                     );
-                    self.old_selected_index.set(selected_index);
+                    self.state.old_selected_index.set(selected_index);
                 }
             }
             "SelectedItem" => {
                 let selected_item = self.selected_item();
-                let old_selected_item = self.old_selected_item.borrow().clone();
+                let old_selected_item = self.state.old_selected_item.borrow().clone();
                 if !items_equal(&selected_item, &old_selected_item) {
                     self.raise_direct_property_changed(
                         Self::selected_item_property(),
                         &old_selected_item,
                         &selected_item,
                     );
-                    *self.old_selected_item.borrow_mut() = selected_item;
+                    *self.state.old_selected_item.borrow_mut() = selected_item;
                 }
             }
             "WritableSelectedItems" => {
-                let old_selected_items = self.old_selected_items.borrow().clone();
+                let old_selected_items = self.state.old_selected_items.borrow().clone();
                 // The reference compares the old list with the read-only
                 // selected items of the internal model, which is never the
                 // same object: the change is raised whenever the selection
@@ -1150,7 +1161,7 @@ impl SelectingItemsControl {
                         &old_selected_items,
                         &selected_items,
                     );
-                    *self.old_selected_items.borrow_mut() = selected_items;
+                    *self.state.old_selected_items.borrow_mut() = selected_items;
                 }
             }
             "Source" => self.clear_value(Self::selected_value_property()),
@@ -1177,17 +1188,17 @@ impl SelectingItemsControl {
             mark(deselected_indexes.get(i), false);
         }
 
-        if !self.is_selection_change_active.get() {
+        if !self.state.is_selection_change_active.get() {
             self.update_selected_value_from_item();
         }
 
         {
             let selected_items = self.selection().selected_items();
-            let mut snapshot = self.selected_items_snapshot.borrow_mut();
+            let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
             snapshot.clear();
             snapshot.extend(selected_items.iter());
         }
-        *self.selected_items_before_reset.borrow_mut() = None;
+        *self.state.selected_items_before_reset.borrow_mut() = None;
 
         self.raise_selection_changed(
             || e.deselected_items().to_vec(),
@@ -1200,7 +1211,7 @@ impl SelectingItemsControl {
     /// Called when the lost selection event is raised on the selection
     /// model.
     fn on_selection_model_lost_selection(&self) {
-        let before_reset = self.selected_items_before_reset.take();
+        let before_reset = self.state.selected_items_before_reset.take();
         if let Some(before_reset) = before_reset.filter(|items| !items.is_empty()) {
             // Deviation (DEVIATIONS.md, Selection and pages): the items
             // selected before the reset are reported as removed here and
@@ -1208,7 +1219,7 @@ impl SelectingItemsControl {
             // dropped from the snapshot and from the selected value. The
             // reference keeps both until the next change of the selection,
             // which here keeps the removed items alive.
-            let reported = std::mem::take(&mut *self.selected_items_snapshot.borrow_mut());
+            let reported = std::mem::take(&mut *self.state.selected_items_snapshot.borrow_mut());
             drop(reported);
             self.update_selected_value_from_item();
 
@@ -1237,12 +1248,12 @@ impl SelectingItemsControl {
     }
 
     fn select_item_with_value(&self, value: &Option<BoxedValue>) {
-        if self.item_count() == 0 || self.is_selection_change_active.get() {
+        if self.item_count() == 0 || self.state.is_selection_change_active.get() {
             return;
         }
 
-        self.is_selection_change_active.set(true);
-        let _reset = Reset(&self.is_selection_change_active);
+        self.state.is_selection_change_active.set(true);
+        let _reset = Reset(&self.state.is_selection_change_active);
 
         match self.find_item_with_value(value) {
             Some(si) => self.set_selected_item(si),
@@ -1287,15 +1298,15 @@ impl SelectingItemsControl {
     }
 
     fn update_selected_value_from_item(&self) {
-        if self.is_selection_change_active.get() {
+        if self.state.is_selection_change_active.get() {
             return;
         }
 
         let binding = self.selected_value_binding();
         let item = self.selected_item();
 
-        self.is_selection_change_active.set(true);
-        let _reset = Reset(&self.is_selection_change_active);
+        self.state.is_selection_change_active.set(true);
+        let _reset = Reset(&self.state.is_selection_change_active);
 
         match binding {
             Some(binding) if item.is_some() => {
@@ -1316,24 +1327,24 @@ impl SelectingItemsControl {
             && anchor_index >= 0
             && self.is_attached_to_visual_tree()
         {
-            if !self.has_scrolled_to_selected_item.get() {
+            if !self.state.has_scrolled_to_selected_item.get() {
                 self.scroll_into_view(anchor_index);
-                self.auto_scroll_requested_index.set(anchor_index);
-                self.has_scrolled_to_selected_item.set(true);
+                self.state.auto_scroll_requested_index.set(anchor_index);
+                self.state.has_scrolled_to_selected_item.set(true);
             }
-        } else if self.auto_scroll_requested_index.get() >= 0 {
+        } else if self.state.auto_scroll_requested_index.get() >= 0 {
             // The conditions for auto-scrolling no longer hold, cancel the
             // scroll we requested earlier.
             if let Some(presenter) = self.presenter() {
-                presenter.cancel_scroll_into_view(self.auto_scroll_requested_index.get());
+                presenter.cancel_scroll_into_view(self.state.auto_scroll_requested_index.get());
             }
-            self.auto_scroll_requested_index.set(-1);
+            self.state.auto_scroll_requested_index.set(-1);
         }
     }
 
     /// Called when a container raises the `is_selected_changed_event`.
     fn container_selection_changed(&self, e: &RoutedEventArgs) {
-        if !self.ignore_container_selection_changed.get() {
+        if !self.state.ignore_container_selection_changed.get() {
             let this: Ref<ferroui_base::StyledElement> = self.to_ref().upcast();
             let control = e.source().and_then(|source| source.cast::<Control>());
             if let Some(control) = control.filter(|control| control.parent().as_ref() == Some(&this)) {
@@ -1355,8 +1366,8 @@ impl SelectingItemsControl {
 
     /// Sets the `IsSelected` property on a container.
     fn mark_container_selected(&self, container: &Control, selected: bool) {
-        self.ignore_container_selection_changed.set(true);
-        let _reset = Reset(&self.ignore_container_selection_changed);
+        self.state.ignore_container_selection_changed.set(true);
+        let _reset = Reset(&self.state.ignore_container_selection_changed);
 
         container.set_current_value(Self::is_selected_property(), selected);
     }
@@ -1409,31 +1420,31 @@ impl SelectingItemsControl {
 
     fn choose_first_visible_and_enabled_index(&self) -> i32 {
         let (index, verified) = self.get_first_visible_and_enabled_index();
-        self.unverified_selected_index.set(if verified { -1 } else { index });
+        self.state.unverified_selected_index.set(if verified { -1 } else { index });
         index
     }
 
     fn verify_selected_index(&self) {
-        if self.unverified_selected_index.get() == -1 {
+        if self.state.unverified_selected_index.get() == -1 {
             return;
         }
 
         if !self.always_selected() {
-            self.unverified_selected_index.set(-1);
+            self.state.unverified_selected_index.set(-1);
             return;
         }
 
         // The selection has moved elsewhere in the meantime.
-        if self.unverified_selected_index.get() != self.selected_index() {
-            self.unverified_selected_index.set(-1);
+        if self.state.unverified_selected_index.get() != self.selected_index() {
+            self.state.unverified_selected_index.set(-1);
             return;
         }
 
         // Still not realized: `container_for_item_prepared_override` will
         // check it.
-        let Some(container) = self.container_from_index(self.unverified_selected_index.get()) else { return };
+        let Some(container) = self.container_from_index(self.state.unverified_selected_index.get()) else { return };
 
-        self.unverified_selected_index.set(-1);
+        self.state.unverified_selected_index.set(-1);
 
         if !container.is_visible() || !container.is_enabled() {
             self.move_selection_to_first_visible_and_enabled_item();
@@ -1476,7 +1487,7 @@ impl SelectingItemsControl {
     }
 
     fn initialize_selection_model(&self, model: &Rc<dyn ISelectionModel>) {
-        if self.update_state.borrow().is_none() {
+        if self.state.update_state.borrow().is_none() {
             self.try_initialize_selection_source(Some(model), false);
         }
 
@@ -1486,7 +1497,7 @@ impl SelectingItemsControl {
                 this.on_selection_model_property_changed(name);
             }
         }));
-        self.selection_property_changed_token.set(token);
+        self.state.selection_property_changed_token.set(token);
 
         let weak = self.to_ref().downgrade();
         let subscription = model.selection_changed(Rc::new(move |e: &dyn SelectionModelSelectionChangedEventArgs| {
@@ -1494,7 +1505,7 @@ impl SelectingItemsControl {
                 this.on_selection_model_selection_changed(e);
             }
         }));
-        *self.selection_changed_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        *self.state.selection_changed_subscription.borrow_mut() = Some(Subscription::new(subscription));
 
         let weak = self.to_ref().downgrade();
         model.lost_selection(Rc::new(move || {
@@ -1509,16 +1520,16 @@ impl SelectingItemsControl {
             self.set_selection_mode(self.selection_mode() | SelectionMode::MULTIPLE);
         }
 
-        self.old_selected_index.set(model.selected_index());
-        *self.old_selected_item.borrow_mut() = model.selected_item();
+        self.state.old_selected_index.set(model.selected_index());
+        *self.state.old_selected_item.borrow_mut() = model.selected_item();
         {
             let selected_items = model.selected_items();
-            let mut snapshot = self.selected_items_snapshot.borrow_mut();
+            let mut snapshot = self.state.selected_items_snapshot.borrow_mut();
             snapshot.clear();
             snapshot.extend(selected_items.iter());
         }
 
-        if self.update_state.borrow().is_none() && self.always_selected() && model.count() == 0 {
+        if self.state.update_state.borrow().is_none() && self.always_selected() && model.count() == 0 {
             model.set_selected_index(self.choose_first_visible_and_enabled_index());
         }
 
@@ -1570,22 +1581,22 @@ impl SelectingItemsControl {
 
     fn deinitialize_selection_model(&self, model: Option<&Rc<dyn ISelectionModel>>) {
         if let Some(model) = model {
-            model.property_changed().remove(self.selection_property_changed_token.get());
-            if let Some(subscription) = self.selection_changed_subscription.take() {
+            model.property_changed().remove(self.state.selection_property_changed_token.get());
+            if let Some(subscription) = self.state.selection_changed_subscription.take() {
                 subscription.dispose();
             }
         }
     }
 
     fn begin_updating(&self) {
-        let mut state = self.update_state.borrow_mut();
+        let mut state = self.state.update_state.borrow_mut();
         let state = state.get_or_insert_with(UpdateState::default);
         state.update_count += 1;
     }
 
     fn end_updating(&self) {
         let finished = {
-            let mut state = self.update_state.borrow_mut();
+            let mut state = self.state.update_state.borrow_mut();
             match state.as_mut() {
                 Some(update_state) => {
                     update_state.update_count -= 1;
@@ -1599,7 +1610,7 @@ impl SelectingItemsControl {
             return;
         }
 
-        let Some(mut state) = self.update_state.take() else { return };
+        let Some(mut state) = self.state.update_state.take() else { return };
 
         if let Some(selection) = state.selection.take() {
             self.set_selection(Some(selection));
@@ -1654,18 +1665,18 @@ impl SelectingItemsControl {
             }
         });
         timer.start();
-        *self.text_search_timer.borrow_mut() = Some((timer, tick));
+        *self.state.text_search_timer.borrow_mut() = Some((timer, tick));
     }
 
     fn stop_text_search_timer(&self) {
-        let Some((timer, tick)) = self.text_search_timer.take() else { return };
+        let Some((timer, tick)) = self.state.text_search_timer.take() else { return };
 
         tick.dispose();
         timer.stop();
     }
 
     fn text_search_timer_tick(&self) {
-        self.text_search_term.borrow_mut().clear();
+        self.state.text_search_term.borrow_mut().clear();
         self.stop_text_search_timer();
     }
 
@@ -1700,12 +1711,12 @@ impl SelectingItemsControl {
     }
 
     fn get_selected_value_binding_evaluator(&self, binding: &AssignedBinding) -> Ref<BindingEvaluator> {
-        let existing = self.selected_value_binding_evaluator.borrow().clone();
+        let existing = self.state.selected_value_binding_evaluator.borrow().clone();
         let evaluator = match existing {
             Some(evaluator) => evaluator,
             None => {
                 let evaluator = BindingEvaluator::new();
-                *self.selected_value_binding_evaluator.borrow_mut() = Some(evaluator.clone());
+                *self.state.selected_value_binding_evaluator.borrow_mut() = Some(evaluator.clone());
                 evaluator
             }
         };

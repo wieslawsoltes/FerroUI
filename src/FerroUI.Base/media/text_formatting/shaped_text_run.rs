@@ -7,14 +7,13 @@ use crate::media::text_formatting::{
     DrawableTextRun, ITextDrawingSink, ShapedBuffer, SplitResult, TabAlignment, TabLeader, TextMetrics,
     TextRunProperties,
 };
-use crate::media::GlyphRun;
+use crate::media::{GlyphRun, IBrush, TextDecorationCollection};
 use crate::utilities::ReadOnlyMemory;
 use crate::{Matrix, Point, Size};
 
 /// A text run that holds shaped characters.
 pub struct ShapedTextRun {
     glyph_run: OnceCell<Rc<GlyphRun>>,
-    ref_count: Cell<i32>,
     shaped_buffer: Rc<ShapedBuffer>,
     properties: Rc<dyn TextRunProperties>,
     text_metrics: TextMetrics,
@@ -29,7 +28,6 @@ impl ShapedTextRun {
 
         Self {
             glyph_run: OnceCell::new(),
-            ref_count: Cell::new(1),
             shaped_buffer,
             properties,
             text_metrics,
@@ -83,6 +81,21 @@ impl ShapedTextRun {
         result
     }
 
+    /// The run with another foreground and other decorations, which do not change the shaping:
+    /// the glyphs are shared, and the new run has an owner count and a buffer of its own.
+    pub(super) fn restyled(
+        &self,
+        foreground: Option<&Rc<dyn IBrush>>,
+        decorations: Option<&TextDecorationCollection>,
+    ) -> Self {
+        let properties = self.properties.with_style(foreground, decorations);
+        let mut result = Self::new(self.shaped_buffer.shared_view(), properties);
+        result.tab_leader = self.tab_leader;
+        result.tab_alignment = self.tab_alignment;
+        result.tab_presence.set(self.tab_presence.get());
+        result
+    }
+
     /// The bidi level of the run.
     pub fn bidi_level(&self) -> i8 {
         self.shaped_buffer.bidi_level()
@@ -106,19 +119,6 @@ impl ShapedTextRun {
     /// The glyph run of the shaped glyphs (created on first use).
     pub fn glyph_run(&self) -> &Rc<GlyphRun> {
         self.glyph_run.get_or_init(|| self.create_glyph_run())
-    }
-
-    /// Registers another owner of the run; every owner calls [`ShapedTextRun::dispose`] once.
-    // Internal upstream; public so the Skia unit tests reach it.
-    pub fn add_ref(self: &Rc<Self>) -> Rc<Self> {
-        self.add_reference();
-        self.clone()
-    }
-
-    /// Registers another owner of the run without producing a handle (for
-    /// callers that already hold the run as `Rc<dyn TextRun>` and clone that).
-    pub(crate) fn add_reference(&self) {
-        self.ref_count.set(self.ref_count.get() + 1);
     }
 
     /// Measures the number of characters that fit into available width.
@@ -174,23 +174,6 @@ impl ShapedTextRun {
             None,
             self.bidi_level() as i32,
         )
-    }
-
-    /// Releases one reference; the glyph run and the shaped buffer are
-    /// disposed with the last one.
-    pub fn dispose(&self) {
-        let ref_count = self.ref_count.get() - 1;
-        self.ref_count.set(ref_count);
-
-        if ref_count != 0 {
-            return;
-        }
-
-        if let Some(glyph_run) = self.glyph_run.get() {
-            glyph_run.dispose();
-        }
-
-        self.shaped_buffer.dispose();
     }
 
     fn draw_content(&self, drawing_context: &mut dyn ITextDrawingSink) {

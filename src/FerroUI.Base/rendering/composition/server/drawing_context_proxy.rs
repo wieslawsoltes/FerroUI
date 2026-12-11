@@ -217,6 +217,11 @@ impl IDrawingContextImpl for CompositorDrawingContextProxy {
         self.inner.clear(color);
     }
 
+    fn draw_color(&mut self, color: Color, blend: crate::media::imaging::BitmapBlendingMode) {
+        self.flush();
+        self.inner.draw_color(color, blend);
+    }
+
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
         self.flush();
         self.inner.draw_bitmap(source, opacity, source_rect, dest_rect);
@@ -512,6 +517,10 @@ impl crate::platform::IDrawingContextImplWithLayerEffects for CompositorDrawingC
             Some(layers) => layers.pop_convolve_matrix_layer(),
             None => self.inner.pop_layer(),
         }
+    }
+
+    fn evaluates_lighting(&mut self, lighting: &crate::platform::LightingParameters) -> bool {
+        self.inner.as_drawing_context_impl_with_layer_effects().is_some_and(|layers| layers.evaluates_lighting(lighting))
     }
 
     fn draw_lighting(&mut self, rect: Rect, lighting: &crate::platform::LightingParameters) -> bool {

@@ -10,6 +10,7 @@ use std::rc::Rc;
 pub struct PlatformInformationViewModel {
     base: ViewModelBase,
     platform_info: Option<String>,
+    renderer_info: Option<String>,
 }
 
 impl PartialEq for PlatformInformationViewModel {
@@ -34,6 +35,7 @@ impl PlatformInformationViewModel {
         Rc::new(Self {
             base: ViewModelBase::new(),
             platform_info: runtime_info.map(|info| Self::describe(info, cfg!(target_family = "wasm")).to_string()),
+            renderer_info: crate::App::current_renderer().map(|renderer| format!("Renderer: {renderer}")),
         })
     }
 
@@ -60,6 +62,14 @@ impl PlatformInformationViewModel {
     pub fn platform_info(&self) -> Option<String> {
         self.platform_info.clone()
     }
+
+    pub fn renderer_info(&self) -> Option<String> {
+        self.renderer_info.clone()
+    }
+
+    pub fn has_renderer_info(&self) -> bool {
+        self.renderer_info.is_some()
+    }
 }
 
 ferro_markup_type!(class PlatformInformationViewModel {
@@ -72,6 +82,8 @@ ferro_markup_type!(class PlatformInformationViewModel {
     constructors: [() => PlatformInformationViewModel::new],
     properties: [
         PlatformInfo: Option<String> { get: |this: &Rc<PlatformInformationViewModel>| this.platform_info() },
+        RendererInfo: Option<String> { get: |this: &Rc<PlatformInformationViewModel>| this.renderer_info() },
+        HasRendererInfo: bool { get: |this: &Rc<PlatformInformationViewModel>| this.has_renderer_info() },
     ],
     notify_property_changed: PlatformInformationViewModel,
 });

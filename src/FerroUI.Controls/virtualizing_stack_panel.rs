@@ -38,16 +38,29 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct VirtualizingStackPanel {
     base: VirtualizingPanel,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): in a box of its own, so
+    // that the class fits a block of 1,024 bytes.
+    state: Box<VirtualizingStackPanelState>,
+    measure_elements: RefCell<Option<Rc<RealizedStackElements>>>,
+    realized_elements: RefCell<Option<Rc<RealizedStackElements>>>,
+    viewport: Cell<Rect>,
+}
+
+/// What a virtualizing stack panel keeps beside its viewport and its realized elements: the
+/// scrolling into view, the recycling, the focused and the realizing element, the estimates and the
+/// extended viewports (`VirtualizingStackPanel::state`).
+struct VirtualizingStackPanelState {
     scroll_to_index: Cell<i32>,
     scroll_to_element: RefCell<Option<Ref<Control>>>,
     is_in_layout: Cell<bool>,
     is_waiting_for_viewport_update: Cell<bool>,
     last_estimated_element_size_u: Cell<f64>,
-    measure_elements: RefCell<Option<Rc<RealizedStackElements>>>,
-    realized_elements: RefCell<Option<Rc<RealizedStackElements>>>,
     /// The ancestor that implements the scroll anchor provider contract.
     scroll_anchor_provider: RefCell<Option<WeakRef<Visual>>>,
-    viewport: Cell<Rect>,
+    /// Whether the realized elements in the viewport are anchor candidates of that ancestor, so
+    /// that the items in view stay in place when items before them change (off for
+    /// `ItemsUpdatingScrollMode::KeepScrollOffset` of an `ItemsStackPanel`).
+    anchors_items: Cell<bool>,
     recycle_pool: RefCell<HashMap<RecycleKey, Vec<PooledElement>>>,
     focused_element: RefCell<Option<Ref<Control>>>,
     focused_index: Cell<i32>,
@@ -65,6 +78,39 @@ pub struct VirtualizingStackPanel {
 
     /// The subscription to the property changes of the items control.
     items_control_property_changed: RefCell<Option<Subscription>>,
+    /// What a derived panel draws around its items (the group headers of `ItemsStackPanel`).
+    item_spacing: RefCell<Option<Rc<dyn IItemSpacing>>>,
+}
+
+/// The space a panel keeps around one item for what it draws there itself (#1258).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct ItemInsets {
+    /// Before the item, along the stack.
+    pub(crate) leading: f64,
+    /// After the item, along the stack.
+    pub(crate) trailing: f64,
+    /// Before the item, across the stack.
+    pub(crate) cross_start: f64,
+    /// After the item, across the stack.
+    pub(crate) cross_end: f64,
+}
+
+impl ItemInsets {
+    /// What the item itself can take of `available`.
+    fn available(self, available: Size, horizontal: bool) -> Size {
+        let cross = self.cross_start + self.cross_end;
+        match (cross == 0.0, horizontal) {
+            (true, _) => available,
+            (false, true) => Size::new(available.width, (available.height - cross).max(0.0)),
+            (false, false) => Size::new((available.width - cross).max(0.0), available.height),
+        }
+    }
+}
+
+/// Gives the insets of the items of a [`VirtualizingStackPanel`].
+pub(crate) trait IItemSpacing {
+    /// The insets of the item at `index`, for a panel with `available` space.
+    fn insets(&self, index: i32, available: Size) -> ItemInsets;
 }
 
 ferro_class!(VirtualizingStackPanel: VirtualizingPanel);
@@ -87,8 +133,8 @@ impl InputElementImpl for VirtualizingStackPanel {
 
         // The elements kept outside of the realized range, at the place of their items.
         let outside = [
-            (this.focused_index.get(), this.focused_element.borrow().clone()),
-            (this.scroll_to_index.get(), this.scroll_to_element.borrow().clone()),
+            (this.state.focused_index.get(), this.state.focused_element.borrow().clone()),
+            (this.state.scroll_to_index.get(), this.state.scroll_to_element.borrow().clone()),
         ];
         for (index, element) in outside {
             let Some(element) = element.filter(|_| index >= 0) else { continue };
@@ -138,7 +184,7 @@ impl FerroObjectImpl for VirtualizingStackPanel {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
-        this.buffer_factor.set(this.cache_length().max(0.0));
+        this.state.buffer_factor.set(this.cache_length().max(0.0));
 
         let weak = this.to_ref().downgrade();
         let _ = this.effective_viewport_changed(move |e| {
@@ -162,16 +208,23 @@ impl LayoutableImpl for VirtualizingStackPanel {
 
         // If we're bringing an item into view, ignore any layout passes until
         // we receive a new effective viewport.
-        if this.is_waiting_for_viewport_update.get() {
+        if this.state.is_waiting_for_viewport_update.get() {
             return this.estimate_desired_size(orientation, item_count);
         }
 
-        this.is_in_layout.set(true);
-        let _in_layout = InLayoutGuard(&this.is_in_layout);
+        this.state.is_in_layout.set(true);
+        let _in_layout = InLayoutGuard(&this.state.is_in_layout);
 
         let realized_elements = this.realized_elements.borrow().clone();
         if let Some(realized_elements) = &realized_elements {
-            realized_elements.validate_start_u(this.orientation());
+            if this.state.item_spacing.borrow().is_some() {
+                let orientation = this.orientation();
+                realized_elements.validate_start_u_with(&|index, element| {
+                    this.element_size_u(element, index, orientation)
+                });
+            } else {
+                realized_elements.validate_start_u(this.orientation());
+            }
         }
         let realized_elements = match realized_elements {
             Some(realized_elements) => realized_elements,
@@ -218,7 +271,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
 
         // If there is a focused element is outside the visible viewport (i.e.
         // the focused element is non-null), ensure it's measured.
-        let focused_element = this.focused_element.borrow().clone();
+        let focused_element = this.state.focused_element.borrow().clone();
         if let Some(focused_element) = focused_element {
             focused_element.measure(available_size);
         }
@@ -231,10 +284,10 @@ impl LayoutableImpl for VirtualizingStackPanel {
             return Size::default();
         };
 
-        this.is_in_layout.set(true);
+        this.state.is_in_layout.set(true);
 
         {
-            let _in_layout = InLayoutGuard(&this.is_in_layout);
+            let _in_layout = InLayoutGuard(&this.state.is_in_layout);
             let orientation = this.orientation();
             let mut u = realized_elements.start_u();
 
@@ -247,7 +300,7 @@ impl LayoutableImpl for VirtualizingStackPanel {
                 u = this.get_or_estimate_element_u(realized_elements.first_index());
             }
 
-            let provider_visual = this.scroll_anchor_provider();
+            let provider_visual = this.scroll_anchor_provider().filter(|_| this.state.anchors_items.get());
             let provider = provider_visual.as_ref().and_then(|visual| as_scroll_anchor_provider(visual));
             let this_visual: Option<Ref<Visual>> = provider.map(|_| this.to_ref().upcast());
 
@@ -255,10 +308,14 @@ impl LayoutableImpl for VirtualizingStackPanel {
             while i < realized_elements.count() {
                 if let Some(e) = realized_elements.element_at(i) {
                     let size_u = realized_elements.size_u_at(i);
+                    let insets = this.item_insets(realized_elements.first_index() + i as i32, final_size);
+                    let item_u = (size_u - insets.leading - insets.trailing).max(0.0);
                     let rect = if orientation == Orientation::Horizontal {
-                        Rect::new(u, 0.0, size_u, final_size.height)
+                        let height = (final_size.height - insets.cross_start - insets.cross_end).max(0.0);
+                        Rect::new(u + insets.leading, insets.cross_start, item_u, height)
                     } else {
-                        Rect::new(0.0, u, final_size.width, size_u)
+                        let width = (final_size.width - insets.cross_start - insets.cross_end).max(0.0);
+                        Rect::new(insets.cross_start, u + insets.leading, width, item_u)
                     };
 
                     e.arrange(rect);
@@ -285,15 +342,15 @@ impl LayoutableImpl for VirtualizingStackPanel {
                         }
                     }
 
-                    u += if orientation == Orientation::Horizontal { rect.width } else { rect.height };
+                    u += size_u;
                 }
 
                 i += 1;
             }
 
             // Ensure that the focused element is in the correct position.
-            let focused_element = this.focused_element.borrow().clone();
-            let focused_index = this.focused_index.get();
+            let focused_element = this.state.focused_element.borrow().clone();
+            let focused_index = this.state.focused_index.get();
             if let Some(focused_element) = focused_element.filter(|_| focused_index >= 0) {
                 let realized_end_u = u;
                 let size_u = if orientation == Orientation::Horizontal {
@@ -351,16 +408,16 @@ impl VisualImpl for VirtualizingStackPanel {
             }
             current = visual.visual_parent();
         }
-        *this.scroll_anchor_provider.borrow_mut() = provider;
+        *this.state.scroll_anchor_provider.borrow_mut() = provider;
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
-        *this.scroll_anchor_provider.borrow_mut() = None;
+        *this.state.scroll_anchor_provider.borrow_mut() = None;
         // A panel that is out of the tree keeps no composition visual for what is in its pool
         // (not upstream, section 9.32). They are taken out of the pool before they are released.
         let kept: Vec<KeptCompositionVisuals> = this
-            .recycle_pool
+            .state.recycle_pool
             .borrow_mut()
             .values_mut()
             .flatten()
@@ -444,7 +501,7 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
         Self::parent_on_items_control_changed(this, old_value);
 
         if old_value.is_some() {
-            if let Some(subscription) = this.items_control_property_changed.take() {
+            if let Some(subscription) = this.state.items_control_property_changed.take() {
                 subscription.dispose();
             }
         }
@@ -456,7 +513,7 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
                     this.on_items_control_property_changed(e);
                 }
             });
-            *this.items_control_property_changed.borrow_mut() = Some(Subscription::new(subscription));
+            *this.state.items_control_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
 
         let realized_elements = this.realized_elements.borrow().clone();
@@ -467,18 +524,18 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
         if let Some(measure_elements) = measure_elements {
             measure_elements.reset_for_reuse();
         }
-        if items_control.is_some() && this.focused_element.borrow().is_some() {
+        if items_control.is_some() && this.state.focused_element.borrow().is_some() {
             this.recycle_focused_element();
         }
-        if items_control.is_some() && this.scroll_to_element.borrow().is_some() {
+        if items_control.is_some() && this.state.scroll_to_element.borrow().is_some() {
             this.recycle_scroll_to_element();
         }
         if items_control.is_none() {
-            *this.focused_element.borrow_mut() = None;
-            *this.scroll_to_element.borrow_mut() = None;
+            *this.state.focused_element.borrow_mut() = None;
+            *this.state.scroll_to_element.borrow_mut() = None;
         }
-        this.focused_index.set(-1);
-        this.scroll_to_index.set(-1);
+        this.state.focused_index.set(-1);
+        this.state.scroll_to_index.set(-1);
     }
 
     fn get_control_in_direction(
@@ -560,14 +617,14 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
         if index < 0 || index as usize >= items.count() {
             return None;
         }
-        if this.scroll_to_index.get() == index {
-            return this.scroll_to_element.borrow().clone();
+        if this.state.scroll_to_index.get() == index {
+            return this.state.scroll_to_element.borrow().clone();
         }
-        if this.focused_index.get() == index {
-            return this.focused_element.borrow().clone();
+        if this.state.focused_index.get() == index {
+            return this.state.focused_element.borrow().clone();
         }
-        if index == this.realizing_index.get() {
-            return this.realizing_element.borrow().clone();
+        if index == this.state.realizing_index.get() {
+            return this.state.realizing_element.borrow().clone();
         }
         if let Some(realized) = this.get_realized_element(index) {
             return Some(realized);
@@ -581,14 +638,14 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
     }
 
     fn index_from_container(this: &Self, container: &Ref<Control>) -> i32 {
-        if this.scroll_to_element.borrow().as_ref() == Some(container) {
-            return this.scroll_to_index.get();
+        if this.state.scroll_to_element.borrow().as_ref() == Some(container) {
+            return this.state.scroll_to_index.get();
         }
-        if this.focused_element.borrow().as_ref() == Some(container) {
-            return this.focused_index.get();
+        if this.state.focused_element.borrow().as_ref() == Some(container) {
+            return this.state.focused_index.get();
         }
-        if this.realizing_element.borrow().as_ref() == Some(container) {
-            return this.realizing_index.get();
+        if this.state.realizing_element.borrow().as_ref() == Some(container) {
+            return this.state.realizing_index.get();
         }
         let realized_elements = this.realized_elements.borrow().clone();
         realized_elements.map_or(-1, |realized_elements| realized_elements.get_index(container))
@@ -597,7 +654,7 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
     fn scroll_into_view(this: &Self, index: i32) -> Option<Ref<Control>> {
         let items = this.items();
 
-        if this.is_in_layout.get()
+        if this.state.is_in_layout.get()
             || index < 0
             || index as usize >= items.count()
             || this.realized_elements.borrow().is_none()
@@ -618,7 +675,8 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
             scroll_to_element.measure(Size::INFINITY);
 
             // Get the expected position of the element and put it in place.
-            let anchor_u = this.get_or_estimate_element_u(index);
+            let leading = this.item_insets(index, this.bounds().size()).leading;
+            let anchor_u = this.get_or_estimate_element_u(index) + leading;
             let desired_size = scroll_to_element.desired_size();
             let rect = if this.orientation() == Orientation::Horizontal {
                 Rect::new(anchor_u, 0.0, desired_size.width, desired_size.height)
@@ -629,8 +687,8 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
 
             // Store the element and index so that they can be used in the
             // layout pass.
-            *this.scroll_to_element.borrow_mut() = Some(scroll_to_element.clone());
-            this.scroll_to_index.set(index);
+            *this.state.scroll_to_element.borrow_mut() = Some(scroll_to_element.clone());
+            this.state.scroll_to_index.set(index);
 
             // If the item being brought into view was added since the last
             // layout pass then our bounds won't be updated, so any containing
@@ -638,9 +696,9 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
             // pass to ensure that the containing scroll viewers will be able
             // to scroll the new item into view.
             if !this.bounds().contains_rect(rect) && !this.viewport.get().contains_rect(rect) {
-                this.is_waiting_for_viewport_update.set(true);
+                this.state.is_waiting_for_viewport_update.set(true);
                 root.layout_manager().execute_layout_pass();
-                this.is_waiting_for_viewport_update.set(false);
+                this.state.is_waiting_for_viewport_update.set(false);
             }
 
             // Try to bring the item into view.
@@ -654,14 +712,14 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
             // - The viewport is then updated by the layout system which
             //   invalidates our measure
             // - Measure is then done with the new viewport.
-            this.is_waiting_for_viewport_update.set(!this.viewport.get().contains_rect(rect));
+            this.state.is_waiting_for_viewport_update.set(!this.viewport.get().contains_rect(rect));
             root.layout_manager().execute_layout_pass();
 
             // If for some reason the layout system didn't give us a new
             // viewport during the layout, we need to do another layout pass
             // as the one that took place was a no-op.
-            if this.is_waiting_for_viewport_update.get() {
-                this.is_waiting_for_viewport_update.set(false);
+            if this.state.is_waiting_for_viewport_update.get() {
+                this.state.is_waiting_for_viewport_update.set(false);
                 this.invalidate_measure();
                 root.layout_manager().execute_layout_pass();
             }
@@ -681,10 +739,10 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
             // width), the element remains an internal child. Recycle only
             // the temporary element created by this call so it cannot remain
             // visible and unindexed.
-            if this.scroll_to_element.borrow().as_ref() == Some(&scroll_to_element) {
-                let scroll_to_index = this.scroll_to_index.get();
-                *this.scroll_to_element.borrow_mut() = None;
-                this.scroll_to_index.set(-1);
+            if this.state.scroll_to_element.borrow().as_ref() == Some(&scroll_to_element) {
+                let scroll_to_index = this.state.scroll_to_index.get();
+                *this.state.scroll_to_element.borrow_mut() = None;
+                this.state.scroll_to_index.set(-1);
                 this.recycle_element(&scroll_to_element, scroll_to_index);
                 return None;
             }
@@ -773,28 +831,68 @@ impl VirtualizingStackPanel {
     pub fn construct() -> Self {
         Self {
             base: VirtualizingPanel::construct(),
-            scroll_to_index: Cell::new(-1),
-            scroll_to_element: RefCell::new(None),
-            is_in_layout: Cell::new(false),
-            is_waiting_for_viewport_update: Cell::new(false),
-            last_estimated_element_size_u: Cell::new(25.0),
+            state: Box::new(VirtualizingStackPanelState {
+                scroll_to_index: Cell::new(-1),
+                scroll_to_element: RefCell::new(None),
+                is_in_layout: Cell::new(false),
+                is_waiting_for_viewport_update: Cell::new(false),
+                last_estimated_element_size_u: Cell::new(25.0),
+                scroll_anchor_provider: RefCell::new(None),
+                anchors_items: Cell::new(true),
+                recycle_pool: RefCell::new(HashMap::new()),
+                focused_element: RefCell::new(None),
+                focused_index: Cell::new(-1),
+                realizing_element: RefCell::new(None),
+                realizing_index: Cell::new(-1),
+                buffer_factor: Cell::new(0.0),
+                has_reached_start: Cell::new(false),
+                has_reached_end: Cell::new(false),
+                focus_trail: Cell::new((false, false)),
+                last_measured_extended_viewport: Cell::new(Rect::default()),
+                last_known_extended_viewport: Cell::new(Rect::default()),
+                items_control_property_changed: RefCell::new(None),
+                item_spacing: RefCell::new(None),
+            }),
             measure_elements: RefCell::new(None),
             realized_elements: RefCell::new(None),
-            scroll_anchor_provider: RefCell::new(None),
             viewport: Cell::new(Rect::default()),
-            recycle_pool: RefCell::new(HashMap::new()),
-            focused_element: RefCell::new(None),
-            focused_index: Cell::new(-1),
-            realizing_element: RefCell::new(None),
-            realizing_index: Cell::new(-1),
-            buffer_factor: Cell::new(0.0),
-            has_reached_start: Cell::new(false),
-            has_reached_end: Cell::new(false),
-            focus_trail: Cell::new((false, false)),
-            last_measured_extended_viewport: Cell::new(Rect::default()),
-            last_known_extended_viewport: Cell::new(Rect::default()),
-            items_control_property_changed: RefCell::new(None),
         }
+    }
+
+    /// Sets whether the realized elements are anchor candidates of the scroll anchor provider;
+    /// turning it off unregisters the realized elements at once.
+    pub(crate) fn set_anchors_items(&self, value: bool) {
+        if self.state.anchors_items.replace(value) == value || value {
+            return;
+        }
+        let realized = self.realized_elements.borrow().clone();
+        let Some(realized) = realized else { return };
+        let elements: Vec<Ref<Control>> = realized.elements().iter().flatten().cloned().collect();
+        for element in &elements {
+            self.unregister_anchor_candidate(element);
+        }
+    }
+
+    /// Sets what keeps space around the items, and lays them out again.
+    pub(crate) fn set_item_spacing(&self, spacing: Option<Rc<dyn IItemSpacing>>) {
+        *self.state.item_spacing.borrow_mut() = spacing;
+        self.invalidate_measure();
+    }
+
+    /// The space the element at `index` takes along the stack, with its insets.
+    fn element_size_u(&self, element: &Ref<Control>, index: i32, orientation: Orientation) -> f64 {
+        let desired = element.desired_size();
+        let size = if orientation == Orientation::Horizontal { desired.width } else { desired.height };
+        if self.state.item_spacing.borrow().is_none() {
+            return size;
+        }
+        let insets = self.item_insets(index, self.bounds().size());
+        size + insets.leading + insets.trailing
+    }
+
+    fn item_insets(&self, index: i32, available: Size) -> ItemInsets {
+        let spacing = self.state.item_spacing.borrow().clone();
+        spacing.map_or_else(ItemInsets::default, |spacing| spacing.insets(index, available))
     }
 
     pub fn new() -> Ref<Self> {
@@ -890,7 +988,7 @@ impl VirtualizingStackPanel {
     /// 2).
     #[allow(dead_code)]
     pub(crate) fn last_measured_extended_view_port(&self) -> Rect {
-        self.last_measured_extended_viewport.get()
+        self.state.last_measured_extended_viewport.get()
     }
 
     /// The realized elements, with an empty slot for each item of the
@@ -904,7 +1002,7 @@ impl VirtualizingStackPanel {
     /// The ancestor implementing the scroll anchor provider contract.
     #[inline]
     fn scroll_anchor_provider(&self) -> Option<Ref<Visual>> {
-        self.scroll_anchor_provider.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.state.scroll_anchor_provider.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 
     /// The generator of the items control. Panics if the panel does not
@@ -928,49 +1026,49 @@ impl VirtualizingStackPanel {
 
         match action {
             NotifyCollectionChangedAction::Add => {
-                let focused_element = self.focused_element.borrow().clone();
+                let focused_element = self.state.focused_element.borrow().clone();
                 if let Some(focused_element) = focused_element {
-                    if e.new_starting_index <= self.focused_index.get() {
-                        let old_index = self.focused_index.get();
-                        self.focused_index.set(old_index + new_count);
-                        self.update_element_index(&focused_element, old_index, self.focused_index.get());
+                    if e.new_starting_index <= self.state.focused_index.get() {
+                        let old_index = self.state.focused_index.get();
+                        self.state.focused_index.set(old_index + new_count);
+                        self.update_element_index(&focused_element, old_index, self.state.focused_index.get());
                     }
                 }
-                if self.scroll_to_element.borrow().is_some() && e.new_starting_index <= self.scroll_to_index.get() {
-                    self.scroll_to_index.set(self.scroll_to_index.get() + new_count);
+                if self.state.scroll_to_element.borrow().is_some() && e.new_starting_index <= self.state.scroll_to_index.get() {
+                    self.state.scroll_to_index.set(self.state.scroll_to_index.get() + new_count);
                 }
             }
             NotifyCollectionChangedAction::Remove => {
-                let focused_element = self.focused_element.borrow().clone();
+                let focused_element = self.state.focused_element.borrow().clone();
                 if let Some(focused_element) = focused_element {
-                    let focused_index = self.focused_index.get();
+                    let focused_index = self.state.focused_index.get();
                     if e.old_starting_index <= focused_index && focused_index < e.old_starting_index + old_count {
                         self.recycle_focused_element();
                     } else if e.old_starting_index < focused_index {
                         let old_index = focused_index;
-                        self.focused_index.set(focused_index - old_count);
-                        self.update_element_index(&focused_element, old_index, self.focused_index.get());
+                        self.state.focused_index.set(focused_index - old_count);
+                        self.update_element_index(&focused_element, old_index, self.state.focused_index.get());
                     }
                 }
-                if self.scroll_to_element.borrow().is_some() {
-                    let scroll_to_index = self.scroll_to_index.get();
+                if self.state.scroll_to_element.borrow().is_some() {
+                    let scroll_to_index = self.state.scroll_to_index.get();
                     if e.old_starting_index <= scroll_to_index && scroll_to_index < e.old_starting_index + old_count {
                         self.recycle_scroll_to_element();
                     } else if e.old_starting_index < scroll_to_index {
-                        self.scroll_to_index.set(scroll_to_index - old_count);
+                        self.state.scroll_to_index.set(scroll_to_index - old_count);
                     }
                 }
             }
             NotifyCollectionChangedAction::Replace => {
-                let focused_index = self.focused_index.get();
-                if self.focused_element.borrow().is_some()
+                let focused_index = self.state.focused_index.get();
+                if self.state.focused_element.borrow().is_some()
                     && e.old_starting_index <= focused_index
                     && focused_index < e.old_starting_index + old_count
                 {
                     self.recycle_focused_element();
                 }
-                let scroll_to_index = self.scroll_to_index.get();
-                if self.scroll_to_element.borrow().is_some()
+                let scroll_to_index = self.state.scroll_to_index.get();
+                if self.state.scroll_to_element.borrow().is_some()
                     && e.old_starting_index <= scroll_to_index
                     && scroll_to_index < e.old_starting_index + old_count
                 {
@@ -978,13 +1076,13 @@ impl VirtualizingStackPanel {
                 }
             }
             NotifyCollectionChangedAction::Move => {
-                let focused_element = self.focused_element.borrow().clone();
+                let focused_element = self.state.focused_element.borrow().clone();
                 if let Some(focused_element) = focused_element {
-                    let focused_index = self.focused_index.get();
+                    let focused_index = self.state.focused_index.get();
                     if e.old_starting_index <= focused_index && focused_index < e.old_starting_index + old_count {
                         let old_index = focused_index;
-                        self.focused_index.set(e.new_starting_index + (focused_index - e.old_starting_index));
-                        self.update_element_index(&focused_element, old_index, self.focused_index.get());
+                        self.state.focused_index.set(e.new_starting_index + (focused_index - e.old_starting_index));
+                        self.update_element_index(&focused_element, old_index, self.state.focused_index.get());
                     } else {
                         let mut new_focused_index = focused_index;
 
@@ -998,16 +1096,16 @@ impl VirtualizingStackPanel {
 
                         if new_focused_index != focused_index {
                             let old_index = focused_index;
-                            self.focused_index.set(new_focused_index);
+                            self.state.focused_index.set(new_focused_index);
                             self.update_element_index(&focused_element, old_index, new_focused_index);
                         }
                     }
                 }
 
-                if self.scroll_to_element.borrow().is_some() {
-                    let scroll_to_index = self.scroll_to_index.get();
+                if self.state.scroll_to_element.borrow().is_some() {
+                    let scroll_to_index = self.state.scroll_to_index.get();
                     if e.old_starting_index <= scroll_to_index && scroll_to_index < e.old_starting_index + old_count {
-                        self.scroll_to_index.set(e.new_starting_index + (scroll_to_index - e.old_starting_index));
+                        self.state.scroll_to_index.set(e.new_starting_index + (scroll_to_index - e.old_starting_index));
                     } else {
                         let mut new_scroll_to_index = scroll_to_index;
 
@@ -1019,15 +1117,15 @@ impl VirtualizingStackPanel {
                             new_scroll_to_index += new_count;
                         }
 
-                        self.scroll_to_index.set(new_scroll_to_index);
+                        self.state.scroll_to_index.set(new_scroll_to_index);
                     }
                 }
             }
             NotifyCollectionChangedAction::Reset => {
-                if self.focused_element.borrow().is_some() {
+                if self.state.focused_element.borrow().is_some() {
                     self.recycle_focused_element();
                 }
-                if self.scroll_to_element.borrow().is_some() {
+                if self.state.scroll_to_element.borrow().is_some() {
                     self.recycle_scroll_to_element();
                 }
             }
@@ -1041,7 +1139,7 @@ impl VirtualizingStackPanel {
         realized_elements: &RealizedStackElements,
     ) -> MeasureViewport {
         // Use the extended viewport for calculations.
-        let viewport = self.last_measured_extended_viewport.get();
+        let viewport = self.state.last_measured_extended_viewport.get();
 
         // Get the viewport in the orientation direction.
         let viewport_start = if orientation == Orientation::Horizontal { viewport.x } else { viewport.y };
@@ -1054,14 +1152,14 @@ impl VirtualizingStackPanel {
         let anchor_index;
         let anchor_u;
 
-        let scroll_to_bounds = if self.scroll_to_index.get() >= 0 {
-            self.scroll_to_element.borrow().as_ref().map(|element| element.bounds())
+        let scroll_to_bounds = if self.state.scroll_to_index.get() >= 0 {
+            self.state.scroll_to_element.borrow().as_ref().map(|element| element.bounds())
         } else {
             None
         };
 
         if let Some(bounds) = scroll_to_bounds {
-            anchor_index = self.scroll_to_index.get();
+            anchor_index = self.state.scroll_to_index.get();
             anchor_u = if orientation == Orientation::Horizontal { bounds.left() } else { bounds.top() };
         } else {
             (anchor_index, anchor_u) =
@@ -1088,7 +1186,7 @@ impl VirtualizingStackPanel {
 
         if viewport.last_index >= 0 {
             let remaining = item_count - viewport.last_index - 1;
-            size_u = viewport.realized_end_u + (remaining as f64 * self.last_estimated_element_size_u.get());
+            size_u = viewport.realized_end_u + (remaining as f64 * self.state.last_estimated_element_size_u.get());
         }
 
         if orientation == Orientation::Horizontal {
@@ -1099,8 +1197,8 @@ impl VirtualizingStackPanel {
     }
 
     fn estimate_desired_size(&self, orientation: Orientation, item_count: i32) -> Size {
-        let scroll_to_bounds = if self.scroll_to_index.get() >= 0 {
-            self.scroll_to_element.borrow().as_ref().map(|element| element.bounds())
+        let scroll_to_bounds = if self.state.scroll_to_index.get() >= 0 {
+            self.state.scroll_to_element.borrow().as_ref().map(|element| element.bounds())
         } else {
             None
         };
@@ -1109,9 +1207,9 @@ impl VirtualizingStackPanel {
             // We have an element to scroll to, so we can estimate the desired
             // size based on the element's position and the remaining
             // elements.
-            let remaining = item_count - self.scroll_to_index.get() - 1;
+            let remaining = item_count - self.state.scroll_to_index.get() - 1;
             let u = if orientation == Orientation::Horizontal { bounds.right() } else { bounds.bottom() };
-            let size_u = u + (remaining as f64 * self.last_estimated_element_size_u.get());
+            let size_u = u + (remaining as f64 * self.state.last_estimated_element_size_u.get());
             return if orientation == Orientation::Horizontal {
                 Size::new(size_u, self.desired_size().height)
             } else {
@@ -1125,7 +1223,7 @@ impl VirtualizingStackPanel {
     fn estimate_element_size_u(&self) -> f64 {
         let realized_elements = self.realized_elements.borrow();
         let Some(realized_elements) = realized_elements.as_ref() else {
-            return self.last_estimated_element_size_u.get();
+            return self.state.last_estimated_element_size_u.get();
         };
 
         let orientation = self.orientation();
@@ -1133,28 +1231,25 @@ impl VirtualizingStackPanel {
         let mut divisor = 0.0;
 
         // Average the desired size of the realized, measured elements.
-        for element in realized_elements.elements().iter() {
+        let first_index = realized_elements.first_index();
+        for (i, element) in realized_elements.elements().iter().enumerate() {
             let Some(element) = element else { continue };
             if !element.is_measure_valid() {
                 continue;
             }
-            let size_u = if orientation == Orientation::Horizontal {
-                element.desired_size().width
-            } else {
-                element.desired_size().height
-            };
+            let size_u = self.element_size_u(element, first_index + i as i32, orientation);
             total += size_u;
             divisor += 1.0;
         }
 
         // Check we have enough information on which to base our estimate.
         if divisor == 0.0 || total == 0.0 {
-            return self.last_estimated_element_size_u.get();
+            return self.state.last_estimated_element_size_u.get();
         }
 
         // Store and return the estimate.
         let estimate = total / divisor;
-        self.last_estimated_element_size_u.set(estimate);
+        self.state.last_estimated_element_size_u.set(estimate);
         estimate
     }
 
@@ -1174,7 +1269,7 @@ impl VirtualizingStackPanel {
         let viewport = self.viewport.get();
         let viewport_end = if horizontal { viewport.right() } else { viewport.bottom() };
 
-        if !self.has_reached_end.get()
+        if !self.state.has_reached_end.get()
             && MathUtilities::greater_than_or_close(
                 viewport_end,
                 if horizontal { self.bounds().width } else { self.bounds().height },
@@ -1195,8 +1290,8 @@ impl VirtualizingStackPanel {
                     for (i, element) in elements.iter().enumerate() {
                         let Some(element) = element else { continue };
 
-                        let size_u =
-                            if horizontal { element.desired_size().width } else { element.desired_size().height };
+                        let index = realized_elements.first_index() + i as i32;
+                        let size_u = self.element_size_u(element, index, self.orientation());
                         let end_u = u + size_u;
 
                         if end_u > viewport_start_u && u < viewport_end_u {
@@ -1219,7 +1314,7 @@ impl VirtualizingStackPanel {
         (start_index, start_index as f64 * estimated_size)
     }
 
-    fn get_or_estimate_element_u(&self, index: i32) -> f64 {
+    pub(crate) fn get_or_estimate_element_u(&self, index: i32) -> f64 {
         let realized_elements = self.realized_elements.borrow().clone();
 
         // Return the position of the existing element if realized.
@@ -1278,7 +1373,7 @@ impl VirtualizingStackPanel {
         let mut u = viewport.anchor_u;
         let viewport_end = if horizontal { self.viewport.get().right() } else { self.viewport.get().bottom() };
 
-        let anchor_at_end = !self.has_reached_end.get()
+        let anchor_at_end = !self.state.has_reached_end.get()
             && index == item_count - 1
             && !MathUtilities::is_zero(viewport.viewport_u_start)
             && MathUtilities::greater_than_or_close(
@@ -1287,8 +1382,8 @@ impl VirtualizingStackPanel {
             );
 
         // Reset boundary flags.
-        self.has_reached_start.set(false);
-        self.has_reached_end.set(false);
+        self.state.has_reached_start.set(false);
+        self.state.has_reached_end.set(false);
 
         // The focus trail. Tab moves through the visual tree, so it cannot reach an element that is not
         // realized, and whether the element beside the one with the focus is realized depends on where
@@ -1309,15 +1404,19 @@ impl VirtualizingStackPanel {
 
         // Start at the anchor element and move forwards, realizing elements.
         loop {
-            self.realizing_index.set(index);
+            self.state.realizing_index.set(index);
             let e = self.get_or_create_element(items, &generator, index);
-            *self.realizing_element.borrow_mut() = Some(e.clone());
+            *self.state.realizing_element.borrow_mut() = Some(e.clone());
 
-            e.measure(available_size);
-
+            let insets = self.item_insets(index, available_size);
+            e.measure(insets.available(available_size, horizontal));
             let desired_size = e.desired_size();
-            let size_u = if horizontal { desired_size.width } else { desired_size.height };
-            let size_v = if horizontal { desired_size.height } else { desired_size.width };
+            let size_u = insets.leading
+                + insets.trailing
+                + if horizontal { desired_size.width } else { desired_size.height };
+            let size_v = (if horizontal { desired_size.height } else { desired_size.width })
+                + insets.cross_start
+                + insets.cross_end;
 
             if anchor_at_end && index == viewport.anchor_index {
                 u = viewport_end - size_u;
@@ -1329,8 +1428,8 @@ impl VirtualizingStackPanel {
 
             u += size_u;
             index += 1;
-            self.realizing_index.set(-1);
-            *self.realizing_element.borrow_mut() = None;
+            self.state.realizing_index.set(-1);
+            *self.state.realizing_element.borrow_mut() = None;
 
             if !(u < viewport.viewport_u_end && index < item_count) {
                 break;
@@ -1341,10 +1440,15 @@ impl VirtualizingStackPanel {
         if focused == Some(index - 1) && index < item_count {
             let e = self.get_or_create_element(items, &generator, index);
 
-            e.measure(available_size);
+            let insets = self.item_insets(index, available_size);
+            e.measure(insets.available(available_size, horizontal));
             let desired_size = e.desired_size();
-            let size_u = if horizontal { desired_size.width } else { desired_size.height };
-            let size_v = if horizontal { desired_size.height } else { desired_size.width };
+            let size_u = insets.leading
+                + insets.trailing
+                + if horizontal { desired_size.width } else { desired_size.height };
+            let size_v = (if horizontal { desired_size.height } else { desired_size.width })
+                + insets.cross_start
+                + insets.cross_end;
 
             measure_elements.add(index, e, u, size_u);
             viewport.measured_v = viewport.measured_v.max(size_v);
@@ -1354,7 +1458,7 @@ impl VirtualizingStackPanel {
         }
 
         // Check if we reached the end of the collection.
-        self.has_reached_end.set(index >= item_count);
+        self.state.has_reached_end.set(index >= item_count);
 
         // Store the last index and end U position for the desired size
         // calculation.
@@ -1372,10 +1476,15 @@ impl VirtualizingStackPanel {
         while u > viewport.viewport_u_start && index >= 0 {
             let e = self.get_or_create_element(items, &generator, index);
 
-            e.measure(available_size);
+            let insets = self.item_insets(index, available_size);
+            e.measure(insets.available(available_size, horizontal));
             let desired_size = e.desired_size();
-            let size_u = if horizontal { desired_size.width } else { desired_size.height };
-            let size_v = if horizontal { desired_size.height } else { desired_size.width };
+            let size_u = insets.leading
+                + insets.trailing
+                + if horizontal { desired_size.width } else { desired_size.height };
+            let size_v = (if horizontal { desired_size.height } else { desired_size.width })
+                + insets.cross_start
+                + insets.cross_end;
             u -= size_u;
 
             measure_elements.add(index, e, u, size_u);
@@ -1388,10 +1497,15 @@ impl VirtualizingStackPanel {
         if focused == Some(index + 1) && index >= 0 {
             let e = self.get_or_create_element(items, &generator, index);
 
-            e.measure(available_size);
+            let insets = self.item_insets(index, available_size);
+            e.measure(insets.available(available_size, horizontal));
             let desired_size = e.desired_size();
-            let size_u = if horizontal { desired_size.width } else { desired_size.height };
-            let size_v = if horizontal { desired_size.height } else { desired_size.width };
+            let size_u = insets.leading
+                + insets.trailing
+                + if horizontal { desired_size.width } else { desired_size.height };
+            let size_v = (if horizontal { desired_size.height } else { desired_size.width })
+                + insets.cross_start
+                + insets.cross_end;
             u -= size_u;
 
             measure_elements.add(index, e, u, size_u);
@@ -1399,10 +1513,10 @@ impl VirtualizingStackPanel {
             index -= 1;
             focus_trail.0 = true;
         }
-        self.focus_trail.set(focus_trail);
+        self.state.focus_trail.set(focus_trail);
 
         // Check if we reached the start of the collection.
-        self.has_reached_start.set(index < 0);
+        self.state.has_reached_start.set(index < 0);
 
         // We can now recycle elements before the first element.
         realized_elements.recycle_elements_before(index + 1, |element, index| self.recycle_element(element, index));
@@ -1451,7 +1565,7 @@ impl VirtualizingStackPanel {
 
         let index = realized_elements.get_index(&element);
         let item_count = self.items().count() as i32;
-        let (before, after) = self.focus_trail.get();
+        let (before, after) = self.state.focus_trail.get();
         index >= 0
             && ((!before && index == realized_elements.first_index() && index > 0)
                 || (!after && index == realized_elements.last_index() && index < item_count - 1))
@@ -1465,8 +1579,8 @@ impl VirtualizingStackPanel {
     ) -> Ref<Control> {
         if let Some(realized) = self
             .get_realized_element(index)
-            .or_else(|| Self::get_realized_special_element(index, &self.focused_index, &self.focused_element))
-            .or_else(|| Self::get_realized_special_element(index, &self.scroll_to_index, &self.scroll_to_element))
+            .or_else(|| Self::get_realized_special_element(index, &self.state.focused_index, &self.state.focused_element))
+            .or_else(|| Self::get_realized_special_element(index, &self.state.scroll_to_index, &self.state.scroll_to_element))
         {
             return realized;
         }
@@ -1538,7 +1652,7 @@ impl VirtualizingStackPanel {
         let recycle_key = recycle_key?;
 
         let PooledElement { kept, element: recycled } =
-            self.recycle_pool.borrow_mut().get_mut(&recycle_key).and_then(Vec::pop)?;
+            self.state.recycle_pool.borrow_mut().get_mut(&recycle_key).and_then(Vec::pop)?;
         ferroui_base::perf_count!(ContainersReused);
 
         recycled.set_current_value(Visual::is_visible_property(), true);
@@ -1597,8 +1711,8 @@ impl VirtualizingStackPanel {
                     self.items_control().and_then(|items_control| KeyboardNavigation::get_tab_once_active_element(&items_control));
 
                 if tab_once_active_element.is_some_and(|active| active == *element) {
-                    *self.focused_element.borrow_mut() = Some(element.clone());
-                    self.focused_index.set(index);
+                    *self.state.focused_element.borrow_mut() = Some(element.clone());
+                    self.state.focused_index.set(index);
                 } else {
                     ferroui_base::perf_count!(ContainersRecycled);
                     self.generator().clear_item_container(element);
@@ -1633,25 +1747,25 @@ impl VirtualizingStackPanel {
     }
 
     fn recycle_focused_element(&self) {
-        let focused_element = self.focused_element.borrow().clone();
+        let focused_element = self.state.focused_element.borrow().clone();
         if let Some(focused_element) = focused_element {
             self.recycle_element_on_item_removed(&focused_element);
         }
-        *self.focused_element.borrow_mut() = None;
-        self.focused_index.set(-1);
+        *self.state.focused_element.borrow_mut() = None;
+        self.state.focused_index.set(-1);
     }
 
     fn recycle_scroll_to_element(&self) {
-        let scroll_to_element = self.scroll_to_element.borrow().clone();
+        let scroll_to_element = self.state.scroll_to_element.borrow().clone();
         if let Some(scroll_to_element) = scroll_to_element {
             self.recycle_element_on_item_removed(&scroll_to_element);
         }
-        *self.scroll_to_element.borrow_mut() = None;
-        self.scroll_to_index.set(-1);
+        *self.state.scroll_to_element.borrow_mut() = None;
+        self.state.scroll_to_index.set(-1);
     }
 
     fn push_to_recycle_pool(&self, recycle_key: RecycleKey, element: &Ref<Control>) {
-        self.recycle_pool
+        self.state.recycle_pool
             .borrow_mut()
             .entry(recycle_key)
             .or_default()
@@ -1667,7 +1781,7 @@ impl VirtualizingStackPanel {
     fn remove_pooled_child(&self, recycle_key: RecycleKey, element: &Ref<Control>) {
         let kept = element.leave_tree_keeping_composition_visuals(|| self.remove_internal_child(element));
         let Some(kept) = kept else { return };
-        let mut pool = self.recycle_pool.borrow_mut();
+        let mut pool = self.state.recycle_pool.borrow_mut();
         let pooled = pool
             .get_mut(&recycle_key)
             .and_then(|pooled| pooled.iter_mut().rev().find(|pooled| pooled.element == *element));
@@ -1737,7 +1851,7 @@ impl VirtualizingStackPanel {
     fn on_effective_viewport_changed(&self, e: &EffectiveViewportChangedEventArgs) {
         let vertical = self.orientation() == Orientation::Vertical;
         let old_viewport = self.viewport.get();
-        let old_extended_viewport = self.last_measured_extended_viewport.get();
+        let old_extended_viewport = self.state.last_measured_extended_viewport.get();
         let old_viewport_start = if vertical { old_viewport.top() } else { old_viewport.left() };
         let old_viewport_end = if vertical { old_viewport.bottom() } else { old_viewport.right() };
         let old_extended_viewport_start =
@@ -1748,11 +1862,11 @@ impl VirtualizingStackPanel {
         // Update current viewport.
         let viewport = e.effective_viewport().intersect(Rect::from_size(self.bounds().size()));
         self.viewport.set(viewport);
-        self.is_waiting_for_viewport_update.set(false);
+        self.state.is_waiting_for_viewport_update.set(false);
 
         // Calculate buffer sizes based on viewport dimensions.
         let viewport_size = if vertical { viewport.height } else { viewport.width };
-        let buffer_size = viewport_size * self.buffer_factor.get();
+        let buffer_size = viewport_size * self.state.buffer_factor.get();
 
         let extended_viewport = self.calculate_extended_viewport(vertical, viewport_size, buffer_size);
 
@@ -1792,7 +1906,7 @@ impl VirtualizingStackPanel {
                         // start and it won't change the result. This prevents
                         // redundant measure-arrange cycles when at list
                         // beginning.
-                        nearing_edge = !self.has_reached_start.get();
+                        nearing_edge = !self.state.has_reached_start.get();
                     }
 
                     // If scrolling down/right and nearing the bottom/right
@@ -1805,7 +1919,7 @@ impl VirtualizingStackPanel {
                         // the list end and it won't change the result. This
                         // prevents redundant measure-arrange cycles when at
                         // list beginning.
-                        nearing_edge = !self.has_reached_end.get();
+                        nearing_edge = !self.state.has_reached_end.get();
                     }
                 } else {
                     nearing_edge = true;
@@ -1822,7 +1936,7 @@ impl VirtualizingStackPanel {
         // stale-large, masking subsequent growth. Compare against the last
         // known extended viewport (always updated) to catch this case.
         if !needs_measure {
-            let last_known = self.last_known_extended_viewport.get();
+            let last_known = self.state.last_known_extended_viewport.get();
             let last_known_start = if vertical { last_known.top() } else { last_known.left() };
             let last_known_end = if vertical { last_known.bottom() } else { last_known.right() };
             if new_viewport_start < last_known_start || new_viewport_end > last_known_end {
@@ -1830,20 +1944,20 @@ impl VirtualizingStackPanel {
             }
         }
 
-        self.last_known_extended_viewport.set(extended_viewport);
+        self.state.last_known_extended_viewport.set(extended_viewport);
 
         if needs_measure {
             // Only update the measure viewport when triggering a measure.
             // This keeps the wider realization range available for
             // externally-triggered measures (e.g. from `on_items_changed`),
             // ensuring enough items are realized.
-            self.last_measured_extended_viewport.set(extended_viewport);
+            self.state.last_measured_extended_viewport.set(extended_viewport);
             self.invalidate_measure();
         }
     }
 
     fn on_items_control_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        let focused_element = self.focused_element.borrow().clone();
+        let focused_element = self.state.focused_element.borrow().clone();
         let Some(focused_element) = focused_element else { return };
 
         if e.property() == KeyboardNavigation::tab_once_active_element_property().as_property()
@@ -1851,15 +1965,15 @@ impl VirtualizingStackPanel {
         {
             // The tab once active element has moved away from the focused
             // element so we can recycle it.
-            self.recycle_element(&focused_element, self.focused_index.get());
-            *self.focused_element.borrow_mut() = None;
-            self.focused_index.set(-1);
+            self.recycle_element(&focused_element, self.state.focused_index.get());
+            *self.state.focused_element.borrow_mut() = None;
+            self.state.focused_index.set(-1);
         }
     }
 
     fn on_cache_length_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let new_value = e.get_new_value::<f64>();
-        self.buffer_factor.set(new_value);
+        self.state.buffer_factor.set(new_value);
 
         // Force a recalculation of the extended viewport on the next layout
         // pass.

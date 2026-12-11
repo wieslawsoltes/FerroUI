@@ -1,15 +1,17 @@
 use super::velocity_tracker::VelocityTracker;
 use super::{GestureRecognizer, GestureRecognizerImpl};
 use crate::input::{
-    IPointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
-    ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    IPointer, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
+    PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    ScrollPhysics, StandardScrollPhysics,
 };
 use crate::media::MediaContext;
 use crate::platform::IPlatformSettings;
 use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty, DirectPropertyMetadata,
-    FerroLocator, FerroObjectImpl, FerroProperty, LocatorExtensions, Point, Ref, Size, StyledElementImpl, Vector,
+    FerroLocator, FerroObjectImpl, FerroProperty, LocatorExtensions, Matrix, Point, Ref, Size, StyledElementImpl,
+    Vector,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -37,6 +39,9 @@ pub struct ScrollGestureRecognizer {
 
     scrolling: Cell<bool>,
     tracked_root_point: Cell<Point>,
+    /// The target's coordinate space when the contact starts. A scroll may
+    /// translate its content without changing the axes/units of this gesture.
+    root_to_target: Cell<Matrix>,
     tracking: RefCell<Option<Rc<dyn IPointer>>>,
     /// The clock of the inertia (upstream's `_stopWatch`): started when the
     /// pointer is released, present while the inertia runs.
@@ -52,6 +57,11 @@ pub struct ScrollGestureRecognizer {
     inertia_start_time: Cell<Duration>,
     current_inertia_gesture_id: Cell<i32>,
     delta: Cell<Point>,
+    /// The physics set by the application ([`set_scroll_physics`](Self::set_scroll_physics)),
+    /// before the one of the target (not upstream, #1840).
+    scroll_physics: RefCell<Option<Rc<dyn ScrollPhysics>>>,
+    /// The physics of the running inertia; `None`: the standard inertia.
+    fling_physics: RefCell<Option<Rc<dyn ScrollPhysics>>>,
 }
 
 ferro_class!(ScrollGestureRecognizer: GestureRecognizer);
@@ -66,11 +76,16 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             && point.properties.is_left_button_pressed
         {
             this.end_gesture();
+            let root_to_target = this
+                .target()
+                .and_then(|target| target.get_visual_root().and_then(|root| root.transform_to_visual(&target)))
+                .unwrap_or(Matrix::IDENTITY);
+            this.root_to_target.set(root_to_target);
             drop(this.tracking.replace(Some(e.pointer().clone())));
             this.inertia.set(None);
             this.gesture_id.set(ScrollGestureEventArgs::get_next_free_id());
-            this.tracked_root_point.set(point.position);
-            this.pointer_pressed_point.set(point.position);
+            this.tracked_root_point.set(point.position.transform(root_to_target));
+            this.pointer_pressed_point.set(point.position.transform(root_to_target));
 
             let mut tracker = VelocityTracker::new();
             tracker.add_position(Duration::from_millis(e.timestamp()), Vector::default());
@@ -83,7 +98,7 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             return;
         }
 
-        let root_point = e.get_position(None);
+        let root_point = e.get_position(None).transform(this.root_to_target.get());
         let start_distance = this.scroll_start_distance() as f64;
 
         if !this.scrolling.get() {
@@ -101,11 +116,14 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             if this.can_vertically_scroll() {
                 let delta = tracked.y - root_point.y;
 
-                if offset.map(|o| o.y) == Some(0.0) && delta < 0.0 {
+                if offset.map(|o| o.y) == Some(0.0) && delta < 0.0 && !this.can_overscroll() {
                     return;
                 }
 
-                if at_end(offset.map(|o| o.y), viewport.map(|v| v.height), extent.map(|x| x.height)) && delta > 0.0 {
+                if at_end(offset.map(|o| o.y), viewport.map(|v| v.height), extent.map(|x| x.height))
+                    && delta > 0.0
+                    && !this.can_overscroll()
+                {
                     return;
                 }
 
@@ -117,11 +135,14 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             if this.can_horizontally_scroll() {
                 let delta = tracked.x - root_point.x;
 
-                if offset.map(|o| o.x) == Some(0.0) && delta < 0.0 {
+                if offset.map(|o| o.x) == Some(0.0) && delta < 0.0 && !this.can_overscroll() {
                     return;
                 }
 
-                if at_end(offset.map(|o| o.x), viewport.map(|v| v.width), extent.map(|x| x.width)) && delta > 0.0 {
+                if at_end(offset.map(|o| o.x), viewport.map(|v| v.width), extent.map(|x| x.width))
+                    && delta > 0.0
+                    && !this.can_overscroll()
+                {
                     return;
                 }
 
@@ -159,14 +180,17 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
 
             this.last_move_timestamp.set(Some(e.timestamp()));
 
-            let scroll_event_args = ScrollGestureEventArgs::new(this.gesture_id.get(), vector);
+            let id = this.gesture_id.get();
+            let scroll_event_args = ScrollGestureEventArgs::new(id, vector);
             if let Some(target) = this.target() {
                 target.raise_event(&scroll_event_args);
             }
-
-            this.tracked_root_point.set(root_point);
-
             e.set_handled(scroll_event_args.handled());
+
+            if this.gesture_id.get() != id || !this.scrolling.get() || !this.is_tracking(e.pointer()) {
+                return;
+            }
+            this.tracked_root_point.set(root_point);
 
             if e.handled() {
                 this.capture(e.pointer());
@@ -185,12 +209,21 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             return;
         }
 
+        // The range of the system's flings (#1841), asked once per release.
+        let fling_range = PlatformScrolling::current()
+            .fling_velocity_range
+            .filter(|(minimum, maximum)| *minimum >= 0.0 && maximum >= minimum);
         let inertia = this
             .velocity_tracker
             .borrow()
             .as_ref()
             .map_or(Vector::default(), |tracker| {
-                tracker.get_fling_velocity(Duration::from_millis(e.timestamp())).pixels_per_second
+                let now = Duration::from_millis(e.timestamp());
+                let velocity = match fling_range {
+                    Some((minimum, maximum)) => tracker.get_velocity(now).clamp_magnitude(minimum, maximum),
+                    None => tracker.get_fling_velocity(now),
+                };
+                velocity.pixels_per_second
             });
         this.inertia.set(Some(inertia));
 
@@ -217,13 +250,21 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             this.stop_watch.set(Some(stop_watch));
             this.last_time.set(stop_watch.elapsed());
             this.inertia_start_time.set(this.last_time.get());
-            this.current_inertia_gesture_id.set(this.gesture_id.get());
+            let id = this.gesture_id.get();
+            this.current_inertia_gesture_id.set(id);
+            // The physics of this fling: the application's, else the target's (once per fling).
+            let physics = this.scroll_physics.borrow().clone().or_else(|| {
+                this.target().and_then(|target| target.as_scrollable().and_then(|scrollable| scrollable.scroll_physics()))
+            });
+            *this.fling_physics.borrow_mut() = physics;
 
             if let Some(target) = this.target() {
-                target.raise_event(&ScrollGestureInertiaStartingEventArgs::new(this.gesture_id.get(), inertia));
+                target.raise_event(&ScrollGestureInertiaStartingEventArgs::new(id, inertia));
             }
 
-            this.request_animation_frame();
+            if this.gesture_id.get() == id && this.scrolling.get() && this.stop_watch.get().is_some() {
+                this.request_animation_frame();
+            }
         }
     }
 }
@@ -231,11 +272,29 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
 impl ScrollGestureRecognizer {
     /// Pixels per second speed that is considered to be the stop of
     /// inertial scroll.
-    pub const INERTIAL_SCROLL_SPEED_END: f64 = 5.0;
+    pub const INERTIAL_SCROLL_SPEED_END: f64 = StandardScrollPhysics::INERTIAL_SCROLL_SPEED_END;
 
     /// The resistance applied to inertial scrolling.
-    pub const INERTIAL_RESISTANCE: f64 = 0.15;
+    pub const INERTIAL_RESISTANCE: f64 = StandardScrollPhysics::INERTIAL_RESISTANCE;
 
+    /// The physics of the flings of this recognizer, set by the application (not upstream,
+    /// #1840). `None`, the default, takes the physics of the target
+    /// ([`IScrollable::scroll_physics`](crate::input::IScrollable::scroll_physics): a scroll
+    /// viewer's `ScrollViewer.ScrollPhysics`), and the standard inertia without one.
+    pub fn scroll_physics(&self) -> Option<Rc<dyn ScrollPhysics>> {
+        self.scroll_physics.borrow().clone()
+    }
+
+    /// Sets [`scroll_physics`](Self::scroll_physics); applies from the next fling.
+    pub fn set_scroll_physics(&self, value: Option<Rc<dyn ScrollPhysics>>) {
+        *self.scroll_physics.borrow_mut() = value;
+    }
+
+    /// Whether the target shows an overscroll for a drag that pulls past its edge, which then
+    /// starts the gesture (not upstream, #1840). Asked only for a drag at an edge.
+    fn can_overscroll(&self) -> bool {
+        self.target().is_some_and(|target| target.as_scrollable().is_some_and(|scrollable| scrollable.can_overscroll()))
+    }
 }
 
 crate::ferro_properties! { impl ScrollGestureRecognizer {
@@ -337,6 +396,7 @@ impl ScrollGestureRecognizer {
             scroll_start_distance: Cell::new(default_scroll_start_distance()),
             scrolling: Cell::new(false),
             tracked_root_point: Cell::new(Point::default()),
+            root_to_target: Cell::new(Matrix::IDENTITY),
             tracking: RefCell::new(None),
             stop_watch: Cell::new(None),
             gesture_id: Cell::new(0),
@@ -348,6 +408,8 @@ impl ScrollGestureRecognizer {
             inertia_start_time: Cell::new(Duration::ZERO),
             current_inertia_gesture_id: Cell::new(0),
             delta: Cell::new(Point::default()),
+            scroll_physics: RefCell::new(None),
+            fling_physics: RefCell::new(None),
         })
     }
 
@@ -414,23 +476,58 @@ impl ScrollGestureRecognizer {
         self.set_and_raise_cell(Self::viewport_property(), &self.viewport, value);
     }
 
+    /// Whether a contact is being tracked or its scroll inertia is still active.
+    pub fn is_active(&self) -> bool {
+        self.tracking.borrow().is_some() || self.scrolling.get()
+    }
+
+    /// Cancels the current contact or released inertia and raises one ended
+    /// event for an active scroll. No subsequent inertia frame is delivered.
+    ///
+    /// This releases only capture owned by this recognizer. A host changing its
+    /// coordinate space can capture the canceled contact elsewhere to absorb
+    /// its remaining pointer events. It does not change scroll configuration.
+    pub fn cancel(&self) -> bool {
+        let active = self.is_active();
+        let pointer = self.tracking.borrow().clone();
+        self.end_gesture();
+        if let Some(pointer) = pointer {
+            // End handlers can start another gesture. Do not release a new
+            // sequence that reuses this pointer, or capture taken by a handler.
+            let retracked = self.is_tracking(&pointer);
+            let own_capture = pointer
+                .as_any()
+                .downcast_ref::<Pointer>()
+                .and_then(Pointer::captured_gesture_recognizer)
+                .is_some_and(|captured| Ref::ptr_eq(&captured, &self.to_ref().upcast::<GestureRecognizer>()));
+            if !retracked && own_capture {
+                pointer.capture(None);
+            }
+        }
+        active
+    }
+
     fn is_tracking(&self, pointer: &Rc<dyn IPointer>) -> bool {
         self.tracking.borrow().as_ref().is_some_and(|t| std::ptr::addr_eq(Rc::as_ptr(t), Rc::as_ptr(pointer)))
     }
 
     fn end_gesture(&self) {
         drop(self.tracking.replace(None));
-        if self.scrolling.get() {
-            self.stop_watch.set(None);
-            self.inertia.set(Some(Vector::default()));
-            self.delta.set(Point::default());
-            self.scrolling.set(false);
-            drop(self.velocity_tracker.replace(None));
+        let was_scrolling = self.scrolling.replace(false);
+        let id = self.gesture_id.replace(0);
+        self.stop_watch.set(None);
+        self.inertia.set(None);
+        self.current_inertia_gesture_id.set(0);
+        self.delta.set(Point::default());
+        drop(self.velocity_tracker.replace(None));
+        drop(self.fling_physics.replace(None));
+        self.last_move_timestamp.set(None);
+        // Retire all old state before callbacks: an ended handler can press
+        // again without its new id/velocity being cleared on return.
+        if was_scrolling {
             if let Some(target) = self.target() {
-                target.raise_event(&ScrollGestureEndedEventArgs::new(self.gesture_id.get()));
+                target.raise_event(&ScrollGestureEndedEventArgs::new(id));
             }
-            self.gesture_id.set(0);
-            self.last_move_timestamp.set(None);
         }
     }
 
@@ -438,14 +535,17 @@ impl ScrollGestureRecognizer {
         // The animation frames of the top level are not available in the
         // base library, so the global media context is used.
         let weak = self.to_ref().downgrade();
+        let id = self.current_inertia_gesture_id.get();
         MediaContext::instance().request_animation_frame(move |_| {
             if let Some(this) = weak.upgrade() {
-                this.on_animation_requested();
+                if this.current_inertia_gesture_id.get() == id {
+                    this.on_animation_requested(id);
+                }
             }
         });
     }
 
-    fn on_animation_requested(&self) {
+    fn on_animation_requested(&self, id: i32) {
         // Calculate the current speed and dispatch the next inertia event.
         // This is done asynchronously so the events run with input
         // priority.
@@ -453,7 +553,9 @@ impl ScrollGestureRecognizer {
         drop(Dispatcher::current_dispatcher().invoke_async_local_with_priority(
             move || {
                 if let Some(this) = weak.upgrade() {
-                    this.inertia_tick();
+                    if this.current_inertia_gesture_id.get() == id {
+                        this.inertia_tick();
+                    }
                 }
             },
             DispatcherPriority::INPUT,
@@ -462,22 +564,42 @@ impl ScrollGestureRecognizer {
 
     fn inertia_tick(&self) {
         // Another gesture has started, finish the current one
-        let Some(inertia) = self.inertia.get() else { return };
-        let Some(stop_watch) = self.stop_watch.get() else { return };
+        let Some(inertia) = self.inertia.get() else {
+            return;
+        };
+        let Some(stop_watch) = self.stop_watch.get() else {
+            return;
+        };
         if self.gesture_id.get() != self.current_inertia_gesture_id.get() {
             return;
         }
 
+        // The frame, from the tick before to this one, in the time since the release.
         let time_span = stop_watch.elapsed();
-        let elapsed_since_last_tick = time_span.saturating_sub(self.last_time.get());
+        let start = self.inertia_start_time.get();
+        let from = self.last_time.get().saturating_sub(start);
+        let elapsed = time_span.saturating_sub(start);
+        let frame = elapsed.saturating_sub(from);
         self.last_time.set(time_span);
 
-        let speed = inertia
-            * Self::INERTIAL_RESISTANCE.powf(time_span.saturating_sub(self.inertia_start_time.get()).as_secs_f64());
-        let distance = speed * elapsed_since_last_tick.as_secs_f64();
-        let scroll_gesture_event_args = ScrollGestureEventArgs::new(self.gesture_id.get(), distance);
+        // The physics of the fling (#1840), without one the standard inertia. A frame moves by
+        // what the fling covers between the ends of the frame (#2038), so the distance does not
+        // depend on how the frames fall.
+        let physics = self.fling_physics.borrow().clone();
+        let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
+        let speed = Vector::new(physics.fling_velocity(inertia.x, elapsed), physics.fling_velocity(inertia.y, elapsed));
+        let distance = Vector::new(
+            physics.fling_step(inertia.x, elapsed, frame),
+            physics.fling_step(inertia.y, elapsed, frame),
+        );
+        let id = self.gesture_id.get();
+        let scroll_gesture_event_args = ScrollGestureEventArgs::new_inertial(id, distance, speed);
         if let Some(target) = self.target() {
             target.raise_event(&scroll_gesture_event_args);
+        }
+
+        if self.gesture_id.get() != id || !self.scrolling.get() {
+            return;
         }
 
         if !scroll_gesture_event_args.handled() || scroll_gesture_event_args.should_end_scroll_gesture() {
@@ -485,24 +607,111 @@ impl ScrollGestureRecognizer {
             return;
         }
 
-        // End the gesture using the inertial scroll speed end only in the
-        // direction of scrolling
+        // Every enabled axis must have slowed down before ending. Testing
+        // enabled axes independently ends a vertical flick immediately when
+        // horizontal scrolling is also enabled (its horizontal speed is zero).
         let (vertical, horizontal) = (self.can_vertically_scroll(), self.can_horizontally_scroll());
-        if vertical
-            && horizontal
-            && speed.x.abs() < Self::INERTIAL_SCROLL_SPEED_END
-            && speed.y.abs() <= Self::INERTIAL_SCROLL_SPEED_END
-        {
-            // NO-OP
-        } else if vertical && speed.y.abs() <= Self::INERTIAL_SCROLL_SPEED_END {
-            self.end_gesture();
-            return;
-        } else if horizontal && speed.x.abs() < Self::INERTIAL_SCROLL_SPEED_END {
+        let horizontal_finished = !horizontal || physics.is_fling_finished(inertia.x, elapsed);
+        let vertical_finished = !vertical || physics.is_fling_finished(inertia.y, elapsed);
+        if horizontal_finished && vertical_finished {
             self.end_gesture();
             return;
         }
 
         // Reschedule on the next animation frame.
         self.request_animation_frame();
+    }
+}
+
+#[cfg(test)]
+mod inertia_tests {
+    use super::*;
+    use crate::input::InputElement;
+
+    /// The distance the standard inertia started with `inertia` covers from `from` to `to`
+    /// seconds after the release: the step of a frame between those times
+    /// ([`StandardScrollPhysics`], the integral of its speed, #2038).
+    fn inertia_distance(inertia: Vector, from: f64, to: f64) -> Vector {
+        let (from, to) = (Duration::from_secs_f64(from), Duration::from_secs_f64(to));
+        let step = |velocity| StandardScrollPhysics.fling_step(velocity, to, to.saturating_sub(from));
+        Vector::new(step(inertia.x), step(inertia.y))
+    }
+
+    fn running_inertia(horizontal: bool, vertical: bool, velocity: Vector)
+        -> (Ref<ScrollGestureRecognizer>, Ref<InputElement>, Rc<Cell<usize>>)
+    {
+        let recognizer = ScrollGestureRecognizer::new();
+        recognizer.set_can_horizontally_scroll(horizontal);
+        recognizer.set_can_vertically_scroll(vertical);
+        let target = InputElement::new();
+        target.gesture_recognizers().add(&recognizer);
+        target.scroll_gesture(|_, event| event.set_handled(true));
+        let ended = Rc::new(Cell::new(0));
+        let count = ended.clone();
+        target.scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
+        recognizer.scrolling.set(true);
+        recognizer.gesture_id.set(1);
+        recognizer.current_inertia_gesture_id.set(1);
+        recognizer.inertia.set(Some(velocity));
+        recognizer.stop_watch.set(Some(Instant::now() - Duration::from_millis(16)));
+        (recognizer, target, ended)
+    }
+
+    #[test]
+    fn scroll_inertia_two_axis_viewports_coast_along_either_axis() {
+        let _scope = Dispatcher::unit_test_scope();
+        for velocity in [Vector::new(600.0, 0.0), Vector::new(0.0, 600.0), Vector::new(600.0, 600.0)] {
+            let (recognizer, _target, ended) = running_inertia(true, true, velocity);
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 0, "A stationary second axis must not cancel {velocity:?}");
+            assert!(recognizer.scrolling.get());
+            assert!(MediaContext::instance().media_context_clock().has_subscriptions());
+            recognizer.end_gesture();
+            Dispatcher::current_dispatcher().run_jobs(None);
+            assert_eq!(ended.get(), 1);
+            assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
+        }
+    }
+
+    #[test]
+    fn the_distance_of_the_inertia_does_not_depend_on_the_frame_times() {
+        let inertia = Vector::new(0.0, 1562.5);
+        // The whole distance: the speed over the logarithm of the resistance.
+        let whole = 1562.5 / -ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln();
+        for frame in [0.008, 1.0 / 60.0, 0.1, 0.5, 2.5] {
+            let (mut time, mut distance) = (0.0, 0.0);
+            while time < 20.0 {
+                distance += inertia_distance(inertia, time, time + frame).y;
+                time += frame;
+            }
+            assert!((distance - whole).abs() < 1e-6, "frames of {frame} s: {distance} of {whole}");
+        }
+        // One long frame covers what the short ones it stands for cover.
+        let long = inertia_distance(inertia, 0.0, 2.5).y;
+        let short: f64 = (0..150)
+            .map(|i| inertia_distance(inertia, f64::from(i) / 60.0, f64::from(i + 1) / 60.0).y)
+            .sum();
+        assert!((long - short).abs() < 1e-6 && long > 0.99 * whole, "{long} {short} {whole}");
+        assert_eq!(inertia_distance(inertia, 1.0, 1.0), Vector::default());
+    }
+
+    #[test]
+    fn scroll_inertia_finishes_without_an_edge_or_unhandled_event() {
+        let _scope = Dispatcher::unit_test_scope();
+        for (horizontal, vertical, velocity) in [
+            (true, true, Vector::new(1.0, 2.0)),
+            (true, false, Vector::new(1.0, 600.0)),
+            (false, true, Vector::new(600.0, 1.0)),
+            (false, false, Vector::new(600.0, 600.0)),
+        ] {
+            let (recognizer, _target, ended) = running_inertia(horizontal, vertical, velocity);
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 1, "Inactive or slow axes must release the animation clock");
+            assert!(!recognizer.scrolling.get());
+            assert!(recognizer.stop_watch.get().is_none());
+            assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 1, "A queued stale tick must not end a gesture twice");
+        }
     }
 }
