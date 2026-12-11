@@ -37,7 +37,9 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections"]
+areas = ["operations", "services", "collections", "theming"]
+# Themes, resources, style classes and styles at run time (section 23).
+theming = []
 # Lists, templates, the selection of items and commands (section 22).
 collections = []
 # The platform services (section 21): data objects, the clipboard, drag and drop, the pickers,

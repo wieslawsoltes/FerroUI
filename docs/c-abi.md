@@ -1431,6 +1431,7 @@ multiple selection; a command with its parameter, its can-execute and `CanExecut
 
 The theme of an application, its resources and its styles change at run time from C (#2075). The
 target `0` is the application (`ferro_app_run` or the host-driven mode makes it).
+They are the area `theming` (a group of calls and a feature, on by default).
 
 **Theme variants.** `ferro_theme_set_variant(target, variant, length)` requests `Default` (the
 platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has a high

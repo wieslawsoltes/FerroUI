@@ -84,6 +84,7 @@ mod services;
 mod signals;
 mod strings;
 // Themes, resources and styles at run time (#2075).
+#[cfg(feature = "theming")]
 mod theming;
 mod thread;
 mod timer;
@@ -144,6 +145,7 @@ pub use services::{
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
     ferro_pick_save_file,
 };
+#[cfg(feature = "theming")]
 pub use theming::{
     ferro_pseudo_class_set, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle,
     ferro_resource_remove, ferro_resource_set_color, ferro_resource_set_f64, ferro_resource_set_handle,

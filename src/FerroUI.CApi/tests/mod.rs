@@ -18,6 +18,7 @@ mod osprey_tests;
 mod services_tests;
 mod signals_tests;
 mod support;
+#[cfg(feature = "theming")]
 mod theming_tests;
 mod tree_tests;
 mod types_tests;

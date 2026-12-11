@@ -149,7 +149,9 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
 }
 
 /// Records a subscription another module made (a change notification of a theme) under an ID of
-/// [`ferro_unsubscribe`]: `disposable` is disposed when it is removed.
+/// [`ferro_unsubscribe`]: `disposable` is disposed when it is removed. Only the areas that make such
+/// subscriptions have it.
+#[cfg(feature = "theming")]
 pub(crate) fn track(disposable: Rc<dyn IDisposable>) -> i64 {
     SUBSCRIPTIONS.with_borrow_mut(|subscriptions| {
         subscriptions.next += 1;
