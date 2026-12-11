@@ -20,6 +20,10 @@ ferroui-controls.workspace = true
 ferroui-opengl.workspace = true
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-inspect = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 wasm-bindgen.workspace = true
 # The options object of the Notification API (`browser_app_notification_manager.rs`, #1276).
 js-sys.workspace = true
@@ -45,6 +49,8 @@ progpu = []
 # `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
 # without it the controls show their drawn flyouts.
 system-pickers = []
+live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
+inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.
@@ -63,6 +69,11 @@ path = "examples/themed_view/main.rs"
 [[example]]
 name = "storage_view"
 path = "examples/storage_view/main.rs"
+
+[[example]]
+name = "live_inspector"
+path = "examples/live_inspector/main.rs"
+required-features = ["inspector-example"]
 
 # The scene of many box shadows of #1139, drawn by Vello without Skia
 # (scripts/build-browser.sh shadow_scene --features vello --no-default-features).

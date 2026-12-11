@@ -9144,6 +9144,16 @@ pub trait ScrollViewerProps: ElementBuilder {
         self.prop(<ferroui_controls::ScrollViewer>::is_deferred_scrolling_enabled_property(), value)
     }
 
+    /// Sets [`ScrollViewer::overscroll_effect_property`](ferroui_controls::ScrollViewer::overscroll_effect_property).
+    fn overscroll_effect<M>(self, value: impl IntoProp<ferroui_base::input::OverscrollEffect, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollViewer>::overscroll_effect_property(), value)
+    }
+
+    /// Sets [`ScrollViewer::scroll_physics_property`](ferroui_controls::ScrollViewer::scroll_physics_property).
+    fn scroll_physics<M>(self, value: impl IntoProp<ferroui_base::input::ScrollPhysicsKind, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollViewer>::scroll_physics_property(), value)
+    }
+
     /// Handles [`ScrollViewer::scroll_changed_event`](ferroui_controls::ScrollViewer::scroll_changed_event).
     fn on_scroll_changed(self, handler: impl Fn(&ferroui_controls::ScrollChangedEventArgs) + 'static) -> Self {
         self.routed(<ferroui_controls::ScrollViewer>::scroll_changed_event(), move |_, e| handler(e))
@@ -12208,6 +12218,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::Grid>::is_shared_size_scope_property(), value)
     }
 
+    /// Sets the attached [`HapticFeedback::is_enabled_property`](ferroui_controls::HapticFeedback::is_enabled_property).
+    fn haptic_feedback_is_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::HapticFeedback>::is_enabled_property(), value)
+    }
+
     /// Sets the attached [`HotKeyManager::hot_key_property`](ferroui_controls::HotKeyManager::hot_key_property).
     ///
     /// Takes `ctrl(KeyCode::S)`, `ctrl(KeyCode::S).shift()` or a `KeyCode`.
@@ -12517,6 +12532,16 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`ScrollViewer::is_deferred_scrolling_enabled_property`](ferroui_controls::ScrollViewer::is_deferred_scrolling_enabled_property).
     fn scroll_viewer_is_deferred_scrolling_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::ScrollViewer>::is_deferred_scrolling_enabled_property(), value)
+    }
+
+    /// Sets the attached [`ScrollViewer::overscroll_effect_property`](ferroui_controls::ScrollViewer::overscroll_effect_property).
+    fn scroll_viewer_overscroll_effect<M>(self, value: impl IntoProp<ferroui_base::input::OverscrollEffect, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollViewer>::overscroll_effect_property(), value)
+    }
+
+    /// Sets the attached [`ScrollViewer::scroll_physics_property`](ferroui_controls::ScrollViewer::scroll_physics_property).
+    fn scroll_viewer_scroll_physics<M>(self, value: impl IntoProp<ferroui_base::input::ScrollPhysicsKind, M>) -> Self {
+        self.prop(<ferroui_controls::ScrollViewer>::scroll_physics_property(), value)
     }
 
     /// Sets the attached [`SelectingItemsControl::is_selected_property`](ferroui_controls::primitives::SelectingItemsControl::is_selected_property).
