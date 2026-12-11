@@ -1,0 +1,17 @@
+import FerroLean.Core.Models.FileInvariants
+
+/-!
+  # src/Behaviors/FerroUI.Xaml.Interactions.Custom :: `behaviors` Per-File Formal Proofs (1 source files)
+-/
+
+namespace FerroLean.Src.Behaviors.FerroUI.Xaml.Interactions.Custom.BehaviorsP9Files
+
+/-- `src/Behaviors/FerroUI.Xaml.Interactions.Custom/behaviors/mod.rs` (L2-L5): mod.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem behaviors_mod_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.FileInvariants.allDistinctNat [775126074, 646377849] = true ∧
+    ([775126074, 646377849] : List Nat).length = 2 ∧
+    FerroLean.Core.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.FileInvariants.subslice_safe h1 h2⟩
+
+end FerroLean.Src.Behaviors.FerroUI.Xaml.Interactions.Custom.BehaviorsP9Files

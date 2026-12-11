@@ -3,6 +3,7 @@ import FerroLean.Core.Models.BoardAndRibbonComponents
 import FerroLean.Core.Models.Core
 import FerroLean.Core.Models.DirectDesignerMarkupAndText
 import FerroLean.Core.Models.EditCoreDocumentAndRope
+import FerroLean.Core.Models.FileInvariants
 import FerroLean.Core.Models.GeometryAndTransforms
 import FerroLean.Core.Models.HitTestAndPointer
 import FerroLean.Core.Models.LayoutShapingAndBackends
