@@ -83,39 +83,31 @@ impl TextOptions {
     /// The options text is drawn with under a transform to device pixels whose linear part is
     /// `m11 m12 / m21 m22` (a FerroUI addition, #2217). Hinting fits the outlines of the glyphs to
     /// the pixels of the size they are drawn at, and baseline alignment moves a line onto a row of
-    /// pixels. Under a transform that scales by less than one or by a fraction, or that rotates or
-    /// skews, those are not the pixels of the text: a zoomed-out line of 10 to 13 px drawn at 3 to 6
-    /// device pixels has its stems distorted and its counters closed. There an unspecified hinting
-    /// is none and an unspecified baseline is not aligned. Explicit options, and whole scales of one
-    /// and more (1x, 2x, 3x), are kept. The backends resolve the options with this before they draw
-    /// a glyph run.
+    /// pixels. Under a transform that scales by less than one on an axis, or that rotates or skews,
+    /// that fit is lost: a zoomed-out line of 10 to 13 px drawn at 3 to 6 device pixels has its
+    /// stems distorted and its counters closed. There an unspecified hinting is none and an
+    /// unspecified baseline is not aligned. Explicit options are kept, and so is every upright
+    /// scale of one and more, fractional display scales (125 %, 150 %) included. The backends
+    /// resolve the options with this before they draw a glyph run.
     #[inline]
     pub fn for_device_transform(mut self, m11: f64, m12: f64, m21: f64, m22: f64) -> TextOptions {
-        let hinting = self.text_hinting_mode == TextHintingMode::Unspecified;
-        let baseline = self.baseline_pixel_alignment == BaselinePixelAlignment::Unspecified;
-        if (hinting || baseline) && !is_whole_pixel_scale(m11, m12, m21, m22) {
-            if hinting {
+        // A skew or rotation below this is rounding, as is a scale this close below one.
+        const SKEW_TOLERANCE: f64 = 0.001;
+        const SCALE_TOLERANCE: f64 = 0.01;
+        if m12.abs() > SKEW_TOLERANCE
+            || m21.abs() > SKEW_TOLERANCE
+            || m11.abs() < 1.0 - SCALE_TOLERANCE
+            || m22.abs() < 1.0 - SCALE_TOLERANCE
+        {
+            if self.text_hinting_mode == TextHintingMode::Unspecified {
                 self.text_hinting_mode = TextHintingMode::None;
             }
-            if baseline {
+            if self.baseline_pixel_alignment == BaselinePixelAlignment::Unspecified {
                 self.baseline_pixel_alignment = BaselinePixelAlignment::Unaligned;
             }
         }
         self
     }
-}
-
-/// Whether a linear transform maps the pixels of text onto whole device pixels, one or more each:
-/// no rotation or skew, and a whole scale of at least one on both axes (a mirror counts as its scale).
-fn is_whole_pixel_scale(m11: f64, m12: f64, m21: f64, m22: f64) -> bool {
-    // A skew or rotation below this is rounding, as is a scale this close to a whole number.
-    const SKEW_TOLERANCE: f64 = 0.001;
-    const SCALE_TOLERANCE: f64 = 0.01;
-    let whole = |scale: f64| {
-        let scale = scale.abs();
-        scale >= 1.0 - SCALE_TOLERANCE && (scale - scale.round()).abs() <= SCALE_TOLERANCE
-    };
-    m12.abs() <= SKEW_TOLERANCE && m21.abs() <= SKEW_TOLERANCE && whole(m11) && whole(m22)
 }
 
 #[cfg(test)]
@@ -155,21 +147,24 @@ mod tests {
         (TextHintingMode::None, BaselinePixelAlignment::Unaligned);
 
     #[test]
-    fn whole_scales_keep_unspecified_hinting_and_baseline() {
+    fn upright_scales_of_one_and_more_keep_unspecified_hinting_and_baseline() {
         assert_eq!(unspecified_under(1.0, 0.0, 0.0, 1.0), KEPT, "identity");
         assert_eq!(unspecified_under(2.0, 0.0, 0.0, 2.0), KEPT, "2x");
         assert_eq!(unspecified_under(3.0, 0.0, 0.0, 3.0), KEPT, "3x");
-        // A mirror, and a scale a rounding away from a whole one.
+        // Fractional display scales keep the behaviour they had.
+        assert_eq!(unspecified_under(1.25, 0.0, 0.0, 1.25), KEPT, "125 %");
+        assert_eq!(unspecified_under(1.5, 0.0, 0.0, 1.5), KEPT, "150 %");
+        assert_eq!(unspecified_under(2.0, 0.0, 0.0, 1.5), KEPT, "one axis fractional");
+        // A mirror, and a scale a rounding below one.
         assert_eq!(unspecified_under(-1.0, 0.0, 0.0, 1.0), KEPT, "mirrored");
-        assert_eq!(unspecified_under(2.0 + 1e-9, 0.0, 0.0, 2.0 - 1e-9), KEPT, "2x, rounded");
+        assert_eq!(unspecified_under(1.0 - 1e-9, 0.0, 0.0, 1.0 - 1e-9), KEPT, "1x, rounded");
     }
 
     #[test]
-    fn downscaled_fractional_and_rotated_transforms_turn_unspecified_hinting_and_baseline_off() {
+    fn downscaled_rotated_and_skewed_transforms_turn_unspecified_hinting_and_baseline_off() {
         assert_eq!(unspecified_under(0.5, 0.0, 0.0, 0.5), UNHINTED, "0.5x");
         assert_eq!(unspecified_under(0.3, 0.0, 0.0, 0.3), UNHINTED, "a zoomed-out canvas");
-        assert_eq!(unspecified_under(1.5, 0.0, 0.0, 1.5), UNHINTED, "1.5x");
-        assert_eq!(unspecified_under(2.0, 0.0, 0.0, 1.5), UNHINTED, "one axis fractional");
+        assert_eq!(unspecified_under(1.5, 0.0, 0.0, 0.75), UNHINTED, "one axis below one");
         let (sin, cos) = 30f64.to_radians().sin_cos();
         assert_eq!(unspecified_under(cos, sin, -sin, cos), UNHINTED, "rotated by 30 degrees");
         assert_eq!(unspecified_under(0.0, 1.0, -1.0, 0.0), UNHINTED, "rotated by 90 degrees");
@@ -193,7 +188,7 @@ mod tests {
         assert_eq!(resolved.baseline_pixel_alignment, BaselinePixelAlignment::Unaligned);
         let aligned =
             TextOptions { baseline_pixel_alignment: BaselinePixelAlignment::Aligned, ..TextOptions::default() };
-        let resolved = aligned.for_device_transform(1.5, 0.0, 0.0, 1.5);
+        let resolved = aligned.for_device_transform(0.5, 0.0, 0.0, 0.5);
         assert_eq!(resolved.text_hinting_mode, TextHintingMode::None);
         assert_eq!(resolved.baseline_pixel_alignment, BaselinePixelAlignment::Aligned);
     }

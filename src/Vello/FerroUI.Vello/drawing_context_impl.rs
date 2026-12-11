@@ -1541,7 +1541,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         // Hinting and baseline alignment nothing asked for follow the
         // transform to the device, as in the Skia backend (#2217): off under
-        // a scale below one or a fractional one, a rotation or a skew.
+        // a scale below one, a rotation or a skew.
         let device_text_options = effective_text_options.for_device_transform(a, b, c, d);
 
         // Hinting as far as the renderer has it: the light and the strong

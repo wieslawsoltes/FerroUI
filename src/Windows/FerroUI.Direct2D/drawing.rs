@@ -391,7 +391,7 @@ pub struct DrawingContext {
 impl DrawingContext {
     /// Whether the baseline of a run with the text options `text` is moved onto a row of device
     /// pixels: while the text is upright, unless the options turn it off, and with unspecified
-    /// options not under a scale below one or a fractional one, as in the other backends (#2217).
+    /// options not under a scale below one, as in the other backends (#2217).
     fn snaps_baseline(&self, text: TextOptions) -> bool {
         let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
         t.m12 == 0.
