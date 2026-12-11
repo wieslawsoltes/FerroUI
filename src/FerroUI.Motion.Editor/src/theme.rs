@@ -31,7 +31,7 @@ pub const ACCENT_SPRING: u32 = 0xFFF5_A623;
 pub const ACCENT_BLUE: u32 = 0xFF60_A5FA;
 pub const ACCENT_GREEN: u32 = 0xFF4A_DE80;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::with_capacity(64));
     static PEN_CACHE: RefCell<HashMap<(u32, u32), Rc<dyn IPen>>> = RefCell::new(HashMap::with_capacity(64));
 }
