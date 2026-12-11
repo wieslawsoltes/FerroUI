@@ -132,9 +132,16 @@ impl FrnMenu {
         self.exporter.borrow().upgrade()
     }
 
-    #[track_caller]
-    pub(crate) fn managed_menu(&self) -> Ref<NativeMenu> {
-        self.managed_menu.borrow().clone().expect("the menu is initialized")
+    /// The menu this native menu mirrors; none before `initialize` and after
+    /// `deinitialise`.
+    fn managed_menu(&self) -> Option<Ref<NativeMenu>> {
+        self.managed_menu.borrow().clone()
+    }
+
+    /// Whether this native menu mirrors `menu`. A menu that replaced the
+    /// mirrored one (#2041) needs a native menu of its own.
+    pub(crate) fn mirrors(&self, menu: &Ref<NativeMenu>) -> bool {
+        self.managed_menu.borrow().as_ref().is_some_and(|managed| managed.ptr_eq(menu))
     }
 
     fn update_title(&self, title: Option<&str>) {
@@ -142,7 +149,9 @@ impl FrnMenu {
     }
 
     pub(crate) fn raise_needs_update(&self) {
-        self.managed_menu().to_exporter_events_bridge().raise_needs_update();
+        if let Some(menu) = self.managed_menu() {
+            menu.to_exporter_events_bridge().raise_needs_update();
+        }
 
         if let Some(exporter) = self.exporter() {
             exporter.update_if_needed();
@@ -150,11 +159,15 @@ impl FrnMenu {
     }
 
     pub(crate) fn raise_opening(&self) {
-        self.managed_menu().to_exporter_events_bridge().raise_opening();
+        if let Some(menu) = self.managed_menu() {
+            menu.to_exporter_events_bridge().raise_opening();
+        }
     }
 
     pub(crate) fn raise_closed(&self) {
-        self.managed_menu().to_exporter_events_bridge().raise_closed();
+        if let Some(menu) = self.managed_menu() {
+            menu.to_exporter_events_bridge().raise_closed();
+        }
     }
 
     fn remove_and_dispose(&self, item: &Rc<FrnMenuItem>) {
@@ -217,12 +230,18 @@ impl FrnMenu {
         self.update_title(title);
     }
 
+    /// Detaches the native menu from the menu it mirrors: it stops listening
+    /// to the items of the menu, its items stop listening to theirs and
+    /// release their actions, and its events no longer reach the menu or the
+    /// exporter.
     pub(crate) fn deinitialise(&self) {
-        if let Some(token) = self.items_changed_token.take() {
-            self.managed_menu().items().remove_collection_changed(token);
+        let managed_menu = self.managed_menu.borrow_mut().take();
+        if let (Some(token), Some(managed_menu)) = (self.items_changed_token.take(), managed_menu) {
+            managed_menu.items().remove_collection_changed(token);
         }
+        *self.exporter.borrow_mut() = Weak::new();
 
-        let menu_items = self.menu_items.borrow().clone();
+        let menu_items = self.menu_items.take();
         for item in menu_items {
             item.deinitialize();
         }
@@ -232,11 +251,14 @@ impl FrnMenu {
     /// created, moved and removed so that position `i` holds the native
     /// item of `menu.items()[i]`, and every item updates its submenu.
     ///
-    /// # Panics
-    /// Panics when `menu` is not the menu this native menu mirrors.
+    /// `menu` is the menu this native menu mirrors: the callers replace the
+    /// native menu of a menu that replaced the mirrored one (#2041). Another
+    /// menu is a bug, asserted in debug builds and ignored otherwise, as a
+    /// panic here would end a host that calls through the C ABI.
     pub(crate) fn update(&self, factory: &dyn IMenuFactory, menu: &Ref<NativeMenu>) {
-        if !menu.ptr_eq(&self.managed_menu()) {
-            panic!("The menu being updated does not match.");
+        debug_assert!(self.mirrors(menu), "the menu being updated is not the mirrored menu");
+        if !self.mirrors(menu) {
+            return;
         }
 
         let items = menu.items().to_vec();
@@ -290,5 +312,13 @@ impl FrnMenu {
     #[cfg(test)]
     pub(crate) fn managed_items(&self) -> Vec<Ref<NativeMenuItemBase>> {
         self.menu_items.borrow().iter().map(|item| item.managed_menu_item().clone()).collect()
+    }
+}
+
+impl Drop for FrnMenu {
+    /// A native menu released while it still mirrors its menu (its exporter went away with its
+    /// window or tray icon) stops listening to the items of the menu, which can outlive it.
+    fn drop(&mut self) {
+        self.deinitialise();
     }
 }

@@ -96,6 +96,8 @@ mod screen_impl;
 #[cfg(windows)]
 mod simple_window;
 #[cfg(windows)]
+mod spell_checker;
+#[cfg(windows)]
 mod win32_native_to_managed_menu_exporter;
 #[cfg(windows)]
 mod win32_platform;
@@ -120,6 +122,8 @@ pub use badge_notification_manager::Win32BadgeNotificationManager;
 pub use jump_list::Win32JumpList;
 #[cfg(windows)]
 pub use clipboard_impl::ClipboardImpl;
+#[cfg(windows)]
+pub use spell_checker::Win32SpellChecker;
 #[cfg(windows)]
 pub use cursor_factory::{CursorFactory, CursorImpl};
 #[cfg(windows)]
