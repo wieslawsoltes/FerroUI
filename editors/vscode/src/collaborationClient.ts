@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { RoomCommand } from './collaborationProtocol';
 import { commandFor } from './tools';
 
@@ -18,11 +18,18 @@ export class CollaborationClient {
             this.failure = error;
             this.terminate();
         });
+        child.stdin.on('error', error => {
+            this.failure ??= error;
+            this.terminate();
+        });
         this.connection.onClose(() => this.terminate());
         this.connection.listen();
     }
 
     static async start(context: vscode.ExtensionContext, output: vscode.OutputChannel): Promise<CollaborationClient> {
+        if (!vscode.workspace.isTrusted) {
+            throw new Error('FerroUI collaboration requires a trusted workspace.');
+        }
         const command = await commandFor('preview', context);
         const client = new CollaborationClient(spawn(command, ['--collaboration'], { windowsHide: true }), output);
         try {
@@ -61,7 +68,9 @@ export class CollaborationClient {
     async stop(): Promise<void> {
         // EOF lets the worker release its private session and server locks. Submissions are
         // persisted before acknowledgement, so a stuck network call can be interrupted.
-        if (!this.stopped) this.child.stdin.end();
+        if (!this.stopped && !this.child.stdin.destroyed && this.child.stdin.writable) {
+            this.child.stdin.end();
+        }
         const timer = setTimeout(() => this.terminate(), 1500);
         try { await this.exited; }
         finally { clearTimeout(timer); }

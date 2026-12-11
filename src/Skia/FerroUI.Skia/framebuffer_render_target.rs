@@ -183,7 +183,6 @@ impl IRenderTarget for FramebufferRenderTarget {
         {
             let canvas = surface.canvas();
             canvas.restore_to_count(1);
-            canvas.save();
             canvas.reset_matrix();
         }
 

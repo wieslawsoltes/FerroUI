@@ -55,7 +55,7 @@ impl<'a> Review<'a> {
     pub(super) fn new(input: Inputs<'a>, options: &'a Options) -> Result<Self, String> {
         let repository = if options.action.reviews() {
             files::Repository::open(
-                input.scenario.parent().expect("scenario directory"),
+                scenario_dir(input.scenario)?,
                 options.reference.as_deref(),
             )
             .map_err(error)?
@@ -91,7 +91,7 @@ impl<'a> Review<'a> {
         tolerance: u8,
         maximum: u32,
     ) -> Result<ScenarioStepReport, String> {
-        let base = self.input.scenario.parent().expect("scenario directory");
+        let base = scenario_dir(self.input.scenario)?;
         let baseline = files::destination(base, self.input.workspace, name).map_err(error)?;
         if !matches!(self.options.action, Action::Verify) && !self.paths.insert(baseline.clone()) {
             return Err("Give each captured screenshot its own baseline file".into());
@@ -302,7 +302,7 @@ impl<'a> Review<'a> {
         let document = read_text(self.input.document).map_err(ProjectError)?;
         let repository_changed = self.options.action.reviews()
             && files::Repository::open(
-                self.input.scenario.parent().expect("scenario directory"),
+                scenario_dir(self.input.scenario).map_err(ProjectError)?,
                 self.options.reference.as_deref(),
             )? != self.repository;
         if scenario != self.input.scenario_text
@@ -317,6 +317,23 @@ impl<'a> Review<'a> {
     }
 }
 
+fn scenario_dir(path: &Path) -> Result<&Path, String> {
+    path.parent()
+        .ok_or_else(|| "The scenario needs a containing folder".into())
+}
+
 fn error(error: ProjectError) -> String {
     error.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scenario_dir;
+    use std::path::Path;
+
+    #[test]
+    fn scenario_dir_rejects_paths_without_parent() {
+        let err = scenario_dir(Path::new("/")).unwrap_err();
+        assert_eq!(err, "The scenario needs a containing folder");
+    }
 }
