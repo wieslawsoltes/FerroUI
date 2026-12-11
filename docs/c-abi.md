@@ -930,7 +930,10 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 20), `services` (section 21),
 `collections` (section 22), `theming` (section 23), `system` (section 24), `diagnostics` (section
-25); the core calls are always there). The generator writes:
+25); the core calls are always there). Each of the later groups is also an area: a feature of
+`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
+library built by use names the areas it needs, so that a program that does not use one links nothing
+of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1162,7 +1165,9 @@ platform.
 Every call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
 permission request) follows one pattern (#2073): it returns a positive **operation ID** at once, or
 a negative status when the work cannot start, and the result is read from the operation once it
-has ended.
+has ended. The calls are the area `operations` of the ABI: a group of calls a manifest names
+(section 17) and a feature of `ferroui-capi`, on by default, which a library built by use names
+(`--features desktop,operations`).
 
 ```c
 typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
@@ -1244,6 +1249,7 @@ that releases its operation; progress; work of the framework that succeeds, fail
 The services of the platform (#2072) are the framework's: the clipboard, the storage provider and
 the launcher of the window (the top level) of an element, drag and drop, and
 `AppNotificationManager`. What the platform answers later is an asynchronous operation (section 20).
+They are the area `services` (a group of calls and a feature, on by default; it needs `operations`).
 The arguments and the thread are checked at once: an element that is not in a window gives
 `FERRO_INVALID_STATE` before anything starts. A service the platform does not have ends its
 operation with `FERRO_NOT_SUPPORTED`; a refusal of the platform or the user with
@@ -1355,7 +1361,8 @@ service and with one (the ID, the arguments, the handler of clicks with its argu
 ## 22. Collections, items sources and commands
 
 Items controls (`ItemsControl`, `ListBox`, `ComboBox`, `TreeView` and the others) are fed from C
-without a control per item (#2071).
+without a control per item (#2071). They are the area `collections` (a group of calls and a feature, on by
+default).
 
 **Lists.** A list is the framework's observable list (`FerroList`) of integer **keys**
 (`FERRO_LIST_KEYS`) or of **texts** (`FERRO_LIST_TEXT`). A key is the caller's own: the index of
@@ -1425,6 +1432,7 @@ multiple selection; a command with its parameter, its can-execute and `CanExecut
 
 The theme of an application, its resources and its styles change at run time from C (#2075). The
 target `0` is the application (`ferro_app_run` or the host-driven mode makes it).
+They are the area `theming` (a group of calls and a feature, on by default).
 
 **Theme variants.** `ferro_theme_set_variant(target, variant, length)` requests `Default` (the
 platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has a high
@@ -1475,7 +1483,8 @@ unsubscription; classes, pseudo-classes and styles. `abi_test.c` tests the same 
 
 ## 24. Screens, windows and system settings
 
-What an application needs to place its windows and to follow the settings of the user (#2076).
+What an application needs to place its windows and to follow the settings of the user (#2076). They
+are the area `system` (a group of calls and a feature, on by default).
 The screens, the safe area and the events are those of the window an element is in
 (`FERRO_INVALID_STATE` for an element in none).
 

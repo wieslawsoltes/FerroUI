@@ -531,11 +531,14 @@ fn main() {
     }
 
     controls();
+    #[cfg(feature = "operations")]
     operations();
+    #[cfg(feature = "collections")]
     lists();
 }
 
 /// Lists of items controls (docs/c-abi.md, section 22), each shown by a list box.
+#[cfg(feature = "collections")]
 fn lists() {
     use ferroui_base::collections::FerroList;
     use ferroui_controls::{ItemsSource, ListBox};
@@ -573,14 +576,17 @@ fn lists() {
     assert_eq!(ferro_release(abi_box), FERRO_OK);
 }
 
+#[cfg(feature = "operations")]
 static COMPLETED: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(feature = "operations")]
 unsafe extern "C" fn on_completed(token: i64, _operation: i64, _status: FerroStatus) -> i64 {
     COMPLETED.fetch_add(token as u64, Ordering::Relaxed);
     0
 }
 
 /// Asynchronous operations (docs/c-abi.md, section 20).
+#[cfg(feature = "operations")]
 fn operations() {
     if !selected("operation: round trip") {
         return;
