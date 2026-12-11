@@ -275,6 +275,12 @@ BASE = {
 }
 
 CONTROLS = {
+    'Image': {
+        'fields': [
+            "ImageOpenedEvent: RoutedEvent<RoutedEventArgs> => || *Image::image_opened_event()",
+            "ImageFailedEvent: RoutedEvent<ImageFailedEventArgs> => || *Image::image_failed_event()",
+        ],
+    },
     # The text-edit automation of WinUI's rich text (docs/porting/winui-rich-text.md, R8).
     'AutomationPeer': {
         'properties': [
@@ -394,6 +400,12 @@ CONTROLS = {
             "fn Activate() => |window: &Ref<WindowBase>| window.activate()",
             "fn Hide() => |window: &Ref<WindowBase>| window.hide()",
             "fn Show() => |window: &Ref<WindowBase>| window.show()",
+        ],
+    },
+    'TableView': {
+        # The WinUI additions (docs/porting/winui-controls.md, section 10.21).
+        'attributes': [
+            "PseudoClasses(\":nohorizontalgridlines\", \":noverticalgridlines\", \":compact\", \":comfortable\")",
         ],
     },
     'TextBlock': {

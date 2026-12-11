@@ -50,7 +50,7 @@ pub struct X11Info {
 
     has_x_fixes: bool,
 
-    default_font_set: XFontSet,
+    default_font_set: Cell<Option<XFontSet>>,
 
     has_xkb: bool,
 }
@@ -63,8 +63,6 @@ impl X11Info {
         let default_cursor = xlib::x_create_font_cursor(display, CursorFontShape::XC_left_ptr as u32);
         let default_root_window = xlib::x_default_root_window(display);
         let atoms = X11Atoms::new(display);
-
-        let default_font_set = xlib::x_create_font_set(display, "-*-*-*-*-*-*-*-*-*-*-*-*-*-*");
 
         // We have problems with text input otherwise
         xlib::set_locale("");
@@ -157,7 +155,7 @@ impl X11Info {
             has_x_sync,
             has_x_shm,
             has_x_fixes,
-            default_font_set,
+            default_font_set: Cell::new(None),
             has_xkb,
         }
     }
@@ -260,7 +258,14 @@ impl X11Info {
     }
 
     pub fn default_font_set(&self) -> XFontSet {
-        self.default_font_set
+        if let Some(font_set) = self.default_font_set.get() {
+            return font_set;
+        }
+        // Lazily create the legacy X11 core font set only when XIM preedit actually requests it
+        // instead of scanning all core X11 bitmap fonts synchronously at startup.
+        let font_set = xlib::x_create_font_set(self.display, "-*-*-*-*-*-*-*-*-*-*-*-*-*-*");
+        self.default_font_set.set(Some(font_set));
+        font_set
     }
 
     pub fn has_xkb(&self) -> bool {
