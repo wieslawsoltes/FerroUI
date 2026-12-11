@@ -23,6 +23,7 @@ pub struct RuntimeXamlLoaderDocument {
     /// the context of the place the document is loaded into.
     pub service_provider: Option<Rc<dyn IServiceProvider>>,
 
+    authored_source: Option<String>,
     xaml_stream: RefCell<Box<dyn Read>>,
 }
 
@@ -54,8 +55,19 @@ impl RuntimeXamlLoaderDocument {
             document: None,
             root_instance: None,
             service_provider: None,
+            authored_source: None,
             xaml_stream: RefCell::new(stream),
         }
+    }
+
+    /// Supply the authored text when a preparation step changes the loader's XML
+    /// while preserving the original coordinates of every retained declaration.
+    pub fn set_authored_source(&mut self, source: &str) {
+        self.authored_source = Some(source.into());
+    }
+
+    pub fn authored_source(&self) -> Option<&str> {
+        self.authored_source.as_deref()
     }
 
     /// A document from a stream, with its URI.

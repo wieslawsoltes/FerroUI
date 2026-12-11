@@ -226,7 +226,7 @@ fn command_bar_flyout_opens_transient_on_click_and_standard_on_context_request()
     assert!(flyout.is_open());
     flyout.hide();
 
-    let mut args = ContextRequestedEventArgs::new();
+    let args = ContextRequestedEventArgs::new();
     args.set_routed_event(Some(InputElement::context_requested_event()));
     image_button.raise_event(&args);
     Dispatcher::ui_thread().run_jobs(None);

@@ -41,6 +41,17 @@ pub trait IDirtyRectTracker: IDirtyRectCollector {
 
     fn combined_rect(&self) -> LtrbRect;
 
+    /// Appends the finalized dirty rectangles of the frame (in world/target pixel space)
+    /// into `out`. Used by the render walk to cull children against individual disjoint
+    /// dirty rectangles rather than only their enclosing [`combined_rect`](Self::combined_rect).
+    fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
+        out.clear();
+        let all = self.combined_rect();
+        if !all.is_zero_size() {
+            out.push(all);
+        }
+    }
+
     /// The dirty area of the finalized frame as rectangles of whole pixels
     /// that do not overlap, put into `rects` in place of what it holds: the
     /// passes of a frame that is drawn one rectangle at a time, each under
@@ -176,7 +187,7 @@ pub(super) fn simplify_dirty_rects(rects: &mut Vec<LtrbRect>, bounds: LtrbRect) 
 /// ([`IDirtyRectTracker::separate_rects`]). Every rectangle is a walk of
 /// the tree, and an area in more pieces than this is drawn as the one
 /// rectangle that holds it.
-pub(super) const SEPARATE_RECTS: usize = 8;
+pub(super) const SEPARATE_RECTS: usize = 16;
 
 /// The share of the rectangle that holds two dirty rectangles the two have
 /// to fill for it to be drawn in their place, where a frame is drawn one
@@ -185,6 +196,14 @@ pub(super) const SEPARATE_RECTS: usize = 8;
 /// neighbour (a background, the mask of a clip they are both under): worth
 /// it for what is far apart, and not for what is close.
 pub(super) const JOINED_SHARE: f64 = 0.25;
+
+/// Tightly packed dirty rectangles whose union wastes less than 20% clean pixels
+/// always merge regardless of absolute size; looser merges down to [`JOINED_SHARE`]
+/// are capped at [`MAX_JOINED_WASTED_AREA`] clean pixels so two large disjoint regions
+/// (e.g. animated patches on opposite sides of a dashboard or `patchwork/17`) never
+/// collapse across hundreds of thousands of static pixels (such as complex charts).
+const TIGHT_JOINED_SHARE: f64 = 0.80;
+const MAX_JOINED_WASTED_AREA: f64 = 200_000.0;
 
 /// Makes the dirty rectangles of a frame rectangles of whole pixels that
 /// do not overlap and cover their area: what a frame draws, one rectangle
@@ -252,8 +271,12 @@ fn join_dirty_rects(rects: &mut Vec<LtrbRect>) {
         for first in 0..rects.len() {
             for second in first + 1..rects.len() {
                 let both = area(rects[first].union(rects[second]));
-                let share = ((dirty[first] + dirty[second]) / both).min(1.0);
-                if share >= JOINED_SHARE && share > best_share {
+                let combined = (dirty[first] + dirty[second]).min(both);
+                let share = (combined / both).min(1.0);
+                let wasted = both - combined;
+                if (share >= TIGHT_JOINED_SHARE || (share >= JOINED_SHARE && wasted <= MAX_JOINED_WASTED_AREA))
+                    && share > best_share
+                {
                     best = Some((first, second));
                     best_share = share;
                 }
@@ -982,33 +1005,30 @@ pub(crate) mod tests {
             (0..count).map(|n| LtrbRect::new(n as f64 * 100.0, 0.0, n as f64 * 100.0 + 10.0, 10.0)).collect()
         };
 
-        // Nine rectangles apart.
-        let mut rects = row(9);
+        // One more rectangle apart than SEPARATE_RECTS collapses to their union.
+        let mut rects = row(SEPARATE_RECTS + 1);
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 810.0, 10.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, SEPARATE_RECTS as f64 * 100.0 + 10.0, 10.0)], rects);
 
-        // Eight are drawn each for itself.
-        let mut rects = row(8);
+        // SEPARATE_RECTS apart are drawn each for itself.
+        let mut rects = row(SEPARATE_RECTS);
         separate_dirty_rects(&mut rects);
         assert_eq!(SEPARATE_RECTS, rects.len());
 
-        // Six rectangles whose pieces are more than eight: four bars under
-        // a cross.
-        let mut rects = vec![
-            LtrbRect::new(0.0, 48.0, 400.0, 52.0),
-            LtrbRect::new(198.0, 0.0, 202.0, 100.0),
-            LtrbRect::new(20.0, 30.0, 24.0, 70.0),
-            LtrbRect::new(120.0, 30.0, 124.0, 70.0),
-            LtrbRect::new(260.0, 30.0, 264.0, 70.0),
-            LtrbRect::new(360.0, 30.0, 364.0, 70.0),
-        ];
+        // Cross plus enough widely spaced bars to split into more than SEPARATE_RECTS pieces.
+        let span = (SEPARATE_RECTS as f64 + 1.0) * 100.0;
+        let mut rects = vec![LtrbRect::new(0.0, 48.0, span, 52.0)];
+        for i in 0..SEPARATE_RECTS {
+            let x = 50.0 + i as f64 * 100.0;
+            rects.push(LtrbRect::new(x, 0.0, x + 4.0, 100.0));
+        }
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 400.0, 100.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, span, 100.0)], rects);
 
         // More rectangles than are looked at for what is close.
         let mut rects: Vec<LtrbRect> = row(4 * SEPARATE_RECTS + 1);
         separate_dirty_rects(&mut rects);
-        assert_eq!(vec![LtrbRect::new(0.0, 0.0, 3210.0, 10.0)], rects);
+        assert_eq!(vec![LtrbRect::new(0.0, 0.0, (4 * SEPARATE_RECTS) as f64 * 100.0 + 10.0, 10.0)], rects);
     }
 
     #[test]

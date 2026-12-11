@@ -61,7 +61,6 @@ impl PartialEq for WindowIcon {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IBitmapImpl;
     use std::cell::RefCell;
 
     struct TestIconImpl(Vec<u8>);
