@@ -1790,11 +1790,13 @@ impl PipelinedLayer {
             // it made that the picture draws. It comes after the bands of
             // other layers that were told to insert (`wait_for_released`).
             pool.wait_for_released();
+            let _pool = AutoReleasePool::new();
             let Some(mut pending) = recorder.snap() else {
                 return Err(Fallback::MainRecording);
             };
             let inserted = insert(&mut context.lock(), &mut pending);
             drop(pending);
+            drop(_pool);
             if !inserted {
                 *recording_failed = true;
                 return Err(Fallback::MainRecording);
@@ -2037,10 +2039,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
 
         let (width, height) = layer.size;
         let bounds = Rect::new(0.0, 0.0, width as f32, height as f32);
-        // Enable Skia's R-tree BBH so each band worker replays only draws intersecting its band
-        // clip instead of linearly walking every command in the frame picture.
+        // Disable Skia's R-tree BBH on the pipelined frame picture: building the R-tree on every
+        // animated frame costs more on the render thread than band clip rejection saves.
         let mut recorder = crate::drawing_context_impl::take_picture_recorder();
-        recorder.begin_recording(bounds, true);
+        recorder.begin_recording(bounds, false);
         let kept = layer.leases.borrow_mut().take().filter(|leases| Rc::strong_count(leases) == 1);
         let leases = match kept {
             Some(leases) => {

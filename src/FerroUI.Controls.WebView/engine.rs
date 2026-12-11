@@ -1,5 +1,8 @@
 //! What the control asks of a web engine, and what an engine tells the control.
 
+use crate::frames::IWebViewFrameProducer;
+use ferroui_base::input::StandardCursorType;
+use ferroui_base::Rect;
 use ferroui_controls::platform::IPlatformHandle;
 use std::fmt;
 use std::rc::Rc;
@@ -78,9 +81,11 @@ pub enum WebViewAirspaceMode {
     /// rectangle (popups and flyouts of FerroUI draw under it).
     #[default]
     Embedded,
-    /// The engine renders into a GPU surface that FerroUI composes with its own content.
+    /// The engine renders into a GPU surface that FerroUI composes with its own content: its
+    /// frames are textures of the platform, shown in FerroUI's scene ([`IWebViewFrameProducer`]).
     GpuSurface,
-    /// The engine renders off screen, and FerroUI draws its frames.
+    /// The engine renders off screen, and FerroUI shows its frames in its scene. Its frames reach
+    /// FerroUI as they do in `GpuSurface`; the engine's view is never on screen.
     Offscreen,
 }
 
@@ -162,6 +167,13 @@ pub trait IWebViewEngineEvents {
     fn new_window_requested(&self, _uri: &str, _is_user_initiated: bool) -> bool {
         false
     }
+    /// The page asks for a cursor, in the frame modes (in `Embedded` the native view shows it).
+    fn cursor_changed(&self, _cursor: StandardCursorType) {}
+    /// Where the caret of the focused editable element of the page is, in device-independent
+    /// pixels from the top-left corner of the page, in the frame modes; `None` when no editable
+    /// element has the focus. The control offers the input method of the platform only while
+    /// there is one, and places its candidates there.
+    fn text_input_rect_changed(&self, _rect: Option<Rect>) {}
 }
 
 /// A web engine with one native view.
@@ -195,6 +207,13 @@ pub trait IWebViewEngine {
         completion(Err(WebViewError::Unavailable(
             "this web engine takes no snapshots".to_owned(),
         )));
+    }
+    /// The frames of the page, when the engine renders it into textures of the platform (the
+    /// `GpuSurface` and `Offscreen` modes). An engine made in one of those modes returns its
+    /// producer from then on; `None` keeps the native view on screen (`Embedded`). A snapshot
+    /// ([`capture_preview`](Self::capture_preview)) is never a frame.
+    fn frame_producer(&self) -> Option<Rc<dyn IWebViewFrameProducer>> {
+        None
     }
 }
 
