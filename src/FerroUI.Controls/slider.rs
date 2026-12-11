@@ -2,7 +2,7 @@ use crate::metadata::{PseudoClassesAttribute, TemplatePartAttribute};
 use crate::primitives::{
     RangeBase, ScrollBar, TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, Thumb, Track,
 };
-use crate::{Button, ControlImpl, TickBar, TickList};
+use crate::{Button, ControlImpl, HapticFeedback, HapticFeedbackType, TickBar, TickList};
 use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
     InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, PointerEventArgs, PointerPoint,
@@ -604,10 +604,15 @@ impl Slider {
         let range = self.maximum() - self.minimum();
         let final_value = calc_val * range + self.minimum();
 
+        let previous = self.value();
         self.set_current_value(
             RangeBase::value_property(),
             self.snap_to_tick(final_value),
         );
+        // Not upstream (#1835): the thumb stopping at another tick or step value.
+        if self.value() != previous && (self.snaps_to_ticks() || self.step_interval().is_some()) {
+            HapticFeedback::perform(self, HapticFeedbackType::SelectionChanged);
+        }
     }
 
     /// Snaps the input value to the closest tick.
