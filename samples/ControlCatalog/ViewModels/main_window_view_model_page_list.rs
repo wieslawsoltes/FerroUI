@@ -194,6 +194,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add_page(crate::media_samples::camera_page, "Camera", Icons::IMAGE, "Camera discovery, consent, preview and still photos");
             s.add_page(crate::media_samples::qr_page, "QR codes", Icons::TARGET, "Offline QR images and optional live camera recognition");
             s.add("/Pages/AcrylicPage.xaml", "Acrylic", Icons::BLUR, "Translucent acrylic window materials");
+            s.add("/Pages/BackdropEffectPage.xaml", "BackdropEffect", Icons::BLUR, "Displays backdrop effects under visuals");
             // Not from upstream: AnimatedIcon and AnimatedVisualPlayer of WinUI (ferroui-animated-visuals, #557).
             s.add("/Pages/AnimatedIconPage.xaml", "AnimatedIcon", Icons::SPARKLE, "Icons that animate between the states of their control");
             s.add("/Pages/AnimatedVisualPlayerPage.xaml", "AnimatedVisualPlayer", Icons::MEDIA, "Lottie animations and animated visuals on the compositor");
