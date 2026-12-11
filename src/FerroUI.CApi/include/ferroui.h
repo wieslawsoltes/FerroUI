@@ -294,8 +294,7 @@ FerroStatus ferro_show(FerroHandle window);
 //
 // # Safety
 // `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
-FerroStatus ferro_app_set_name(const char *name,
-                               int64_t length);
+FerroStatus ferro_app_set_name(const char *name, int64_t length);
 
 // Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
 // [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
