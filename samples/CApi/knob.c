@@ -37,7 +37,6 @@ static int64_t on_start(int64_t token) {
     check(ferro_set_str(window, ferro_property_id("Title", -1), "Knobs", -1), "Title");
     check(ferro_set_f64(window, ferro_property_id("Width", -1), 420), "Width");
     check(ferro_set_f64(window, ferro_property_id("Height", -1), 200), "Height");
-    check(ferro_set_str(window, ferro_property_id("Background", -1), "#FF1E2127", -1), "Background");
     FerroHandle panel = create(panel_type);
     check(ferro_set_str(panel, ferro_property_id("Orientation", -1), "Horizontal", -1), "Orientation");
     check(ferro_set_f64(panel, ferro_property_id("Spacing", -1), 24), "Spacing");

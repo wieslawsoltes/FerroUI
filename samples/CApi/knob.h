@@ -21,6 +21,7 @@
 
 /* The brushes and strokes of every knob, made once (the same parameters are the same IDs). */
 typedef struct {
+    int64_t backdrop;
     int64_t body;
     int64_t track;
     int64_t value;
@@ -53,6 +54,7 @@ static inline FerroStatus knob_create(void *class_data, FerroHandle self) {
     knob->value = ferro_draw_stroke(value_brush, 6, FERRO_CAP_ROUND, FERRO_JOIN_ROUND, 10, NULL, 0, 0);
     knob->pointer = ferro_draw_stroke(ferro_draw_brush(0xFFFFFFFF), 3, FERRO_CAP_ROUND, FERRO_JOIN_ROUND, 10, NULL, 0, 0);
     knob->text = ferro_draw_brush(0xFFE0E0E0);
+    knob->backdrop = ferro_draw_brush(0xFF1E2127);
     if (knob->body < 0 || knob->track < 0 || knob->value < 0 || knob->pointer < 0) {
         free(knob);
         return FERRO_ERROR;
@@ -104,7 +106,10 @@ static inline FerroStatus knob_render(void *data, FerroHandle self, int64_t cont
     Knob *knob = data;
     double value = ferro_get_f64_or(self, knob_value, 0);
     double center = KNOB_SIZE / 2, inner = KNOB_SIZE / 2 - 18;
-    FerroStatus status = ferro_draw_shadow(context, center - inner, center - inner, 2 * inner, 2 * inner, inner,
+    /* A dark tile behind the knob, so the light text reads on any theme. */
+    FerroStatus status = ferro_draw_rect(context, 0, 0, KNOB_SIZE, KNOB_SIZE, 12, 12, knob->backdrop, 0);
+    if (status != FERRO_OK) return status;
+    status = ferro_draw_shadow(context, center - inner, center - inner, 2 * inner, 2 * inner, inner,
                                            knob->body, 0x80000000, 0, 3, 8, 0, false);
     if (status != FERRO_OK) return status;
     FerroHandle track = knob_arc(1.0);
