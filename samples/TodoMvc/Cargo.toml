@@ -20,10 +20,20 @@ name = "todo-mvc"
 path = "main.rs"
 test = false
 
+[features]
+default = ["skia"]
+# The render backend of the desktop entry point of ferroui-view: Skia, or Vello instead of it
+# (`--no-default-features --features vello-gpu`; `vello` is its CPU mode, `vello-hybrid` and
+# `vello-gpu` its GPU modes), so that a Vello build links no Skia.
+skia = ["ferroui-view/desktop"]
+vello = ["ferroui-view/vello"]
+vello-hybrid = ["ferroui-view/vello-hybrid"]
+vello-gpu = ["ferroui-view/vello-gpu"]
+
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-view = { workspace = true, features = ["desktop"] }
+ferroui-view = { workspace = true, features = ["desktop-platform"] }
 ferroui-themes-winui = { workspace = true }
 # The runtime library of markup: the table of the units of the theme the build writes
 # (`build.rs`) names the type of a unit.

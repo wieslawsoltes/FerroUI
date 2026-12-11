@@ -4,7 +4,6 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::{PropertyValue, StyledProperty};
-use crate::reactive::IDisposable;
 use crate::{StyledPropertyOptions, Thickness};
 use std::mem::size_of;
 use std::sync::atomic::{AtomicUsize, Ordering};

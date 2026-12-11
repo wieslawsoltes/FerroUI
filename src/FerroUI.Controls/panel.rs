@@ -26,7 +26,7 @@ pub struct Panel {
     base: Control,
     children: Controls,
     is_items_host: Cell<bool>,
-    child_index_changed: Rc<ChildIndexChangedHandlers>,
+    child_index_changed: OnceCell<Rc<ChildIndexChangedHandlers>>,
     child_index_provider: OnceCell<Rc<PanelChildIndexProvider>>,
 }
 
@@ -209,13 +209,40 @@ impl Panel {
             base: Control::construct(),
             children: Controls::new(),
             is_items_host: Cell::new(false),
-            child_index_changed: Rc::new(HandlerList::new()),
+            child_index_changed: OnceCell::new(),
             child_index_provider: OnceCell::new(),
         }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Reorders the panel's children in place according to permutation `order`
+    /// (`new[i] = old[order[i]]`) without detaching or re-attaching them to the logical or visual
+    /// trees. Preserves child styles, inherited values, text layouts, and composition drawings.
+    ///
+    /// Panics if `order` is not a permutation of `0..self.children().count()`.
+    pub fn reorder_children(&self, order: &[usize]) {
+        let len = self.children.count();
+        if !self.children.reorder_without_notify(order) {
+            return;
+        }
+        let logical_matches = !self.is_items_host() && self.logical_children().count() == len;
+        let visual_matches = self.visual_children().count() == len;
+        if logical_matches {
+            self.logical_children().reorder_by_indices(order);
+        }
+        if visual_matches {
+            self.visual_children().reorder_by_indices(order);
+        } else {
+            // Fallback when a derived panel holds extra visual children alongside `children`.
+            let snapshot = self.children.snapshot();
+            self.visual_children().remove_all(snapshot.iter().map(|c| c.clone().upcast::<Visual>()));
+            self.visual_children().add_range(snapshot.iter().map(|c| c.clone().upcast::<Visual>()));
+        }
+        self.raise_child_index_changed(&ChildIndexChangedEventArgs::child_indexes_reset());
+        self.invalidate_measure_on_children_changed();
     }
 
     /// The children of the panel.
@@ -278,8 +305,8 @@ impl Panel {
     }
 
     fn raise_child_index_changed(&self, e: &ChildIndexChangedEventArgs) {
-        if !self.child_index_changed.is_empty() {
-            for (_, handler) in self.child_index_changed.snapshot().iter() {
+        if let Some(handlers) = self.child_index_changed.get().filter(|h| !h.is_empty()) {
+            for (_, handler) in handlers.snapshot().iter() {
                 handler(e);
             }
         }
@@ -307,8 +334,9 @@ impl IChildIndexProvider for PanelChildIndexProvider {
 
     fn child_index_changed(&self, handler: Rc<dyn Fn(&ChildIndexChangedEventArgs)>) -> Rc<dyn IDisposable> {
         let Some(owner) = self.owner.upgrade() else { return Disposable::empty() };
-        let token = owner.child_index_changed.add(handler);
-        let handlers = Rc::downgrade(&owner.child_index_changed);
+        let handlers = owner.child_index_changed.get_or_init(|| Rc::new(HandlerList::new()));
+        let token = handlers.add(handler);
+        let handlers = Rc::downgrade(handlers);
         Disposable::create(move || {
             if let Some(handlers) = handlers.upgrade() {
                 handlers.remove(token);

@@ -265,7 +265,7 @@ fn configured_layout_containers_match_original_wire_and_values() {
     );
     assert_eq!(
         concrete::<GridDockSplitter>(items.get(2).unwrap()).resize_direction(),
-        GridResizeDirection::Rows
+        DockGridResizeDirection::Rows
     );
     assert_eq!(
         concrete::<ProportionalDock>(items.get(3).unwrap()).orientation(),
@@ -290,4 +290,85 @@ fn configured_layout_containers_match_original_wire_and_values() {
         concrete::<WrapDock>(items.get(8).unwrap()).orientation(),
         Orientation::Vertical
     );
+}
+
+/// The model's `Orientation`, `SplitViewDisplayMode` and `SplitViewPanePlacement` are the
+/// framework's types, and its resize direction is `DockGridResizeDirection` (decision 5 of
+/// `docs/porting/default-xml-namespace.md`). Every value of each keeps the number the layouts
+/// store, and reads back as the same value.
+#[test]
+fn framework_enumerations_keep_the_numbers_of_stored_layouts() {
+    let serializer = create_serializer().unwrap();
+    let has = |text: &str, property: &str, number: i32| {
+        assert!(
+            text.contains(&format!("\"{property}\": {number}")),
+            "{property} {number}: {text}"
+        );
+    };
+    for (orientation, number) in [(Orientation::Horizontal, 0), (Orientation::Vertical, 1)] {
+        let dock = ProportionalDock::new();
+        dock.set_orientation(orientation);
+        let text = serializer.serialize(dock).unwrap();
+        has(&text, "Orientation", number);
+        let loaded = serializer.deserialize::<Rc<ProportionalDock>>(Some(&text)).unwrap().unwrap();
+        assert_eq!(loaded.orientation(), orientation);
+        assert_eq!(serializer.serialize(loaded).unwrap(), text);
+
+        let dock = StackDock::new();
+        dock.set_orientation(orientation);
+        let text = serializer.serialize(dock).unwrap();
+        has(&text, "Orientation", number);
+        let loaded = serializer.deserialize::<Rc<StackDock>>(Some(&text)).unwrap().unwrap();
+        assert_eq!(loaded.orientation(), orientation);
+
+        let dock = WrapDock::new();
+        dock.set_orientation(orientation);
+        let text = serializer.serialize(dock).unwrap();
+        has(&text, "Orientation", number);
+        let loaded = serializer.deserialize::<Rc<WrapDock>>(Some(&text)).unwrap().unwrap();
+        assert_eq!(loaded.orientation(), orientation);
+    }
+    for (mode, number) in [
+        (SplitViewDisplayMode::Inline, 0),
+        (SplitViewDisplayMode::CompactInline, 1),
+        (SplitViewDisplayMode::Overlay, 2),
+        (SplitViewDisplayMode::CompactOverlay, 3),
+    ] {
+        for (placement, placement_number) in [
+            (SplitViewPanePlacement::Left, 0),
+            (SplitViewPanePlacement::Right, 1),
+            (SplitViewPanePlacement::Top, 2),
+            (SplitViewPanePlacement::Bottom, 3),
+        ] {
+            let dock = SplitViewDock::new();
+            dock.set_display_mode(mode);
+            dock.set_pane_placement(placement);
+            let text = serializer.serialize(dock).unwrap();
+            has(&text, "DisplayMode", number);
+            has(&text, "PanePlacement", placement_number);
+            let loaded = serializer.deserialize::<Rc<SplitViewDock>>(Some(&text)).unwrap().unwrap();
+            assert_eq!(loaded.display_mode(), mode);
+            assert_eq!(loaded.pane_placement(), placement);
+            assert_eq!(serializer.serialize(loaded).unwrap(), text);
+        }
+    }
+    for (direction, number) in [(DockGridResizeDirection::Columns, 0), (DockGridResizeDirection::Rows, 1)] {
+        let splitter = GridDockSplitter::new();
+        splitter.set_resize_direction(direction);
+        let text = serializer.serialize(splitter).unwrap();
+        has(&text, "ResizeDirection", number);
+        let loaded = serializer.deserialize::<Rc<GridDockSplitter>>(Some(&text)).unwrap().unwrap();
+        assert_eq!(loaded.resize_direction(), direction);
+        assert_eq!(serializer.serialize(loaded).unwrap(), text);
+    }
+    // A number outside each enumeration is an error, as before.
+    assert!(serializer
+        .deserialize::<Rc<ProportionalDock>>(Some(r#"{"Orientation":2}"#))
+        .is_err());
+    for wire in [r#"{"DisplayMode":4}"#, r#"{"PanePlacement":4}"#] {
+        assert!(serializer.deserialize::<Rc<SplitViewDock>>(Some(wire)).is_err(), "{wire}");
+    }
+    assert!(serializer
+        .deserialize::<Rc<GridDockSplitter>>(Some(r#"{"ResizeDirection":2}"#))
+        .is_err());
 }

@@ -273,7 +273,7 @@ pub struct DrawingContextImpl {
     color_matrix_stack: Vec<effects::ColorMatrixFrame>,
     /// The pixel operations that are pushed (on the device), innermost
     /// last.
-    #[cfg_attr(not(feature = "hybrid"), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "hybrid", feature = "gpu")), allow(dead_code))]
     pixel_operation_stack: Vec<effects::PixelOperationFrame>,
     /// The clips that are open in the scene of the context.
     open_clips: usize,
@@ -286,6 +286,9 @@ pub struct DrawingContextImpl {
     /// When the context was created, while the phases of a frame are timed
     /// ([`crate::perf`]).
     created: Option<std::time::Instant>,
+    /// Optional callback to recycle `sink` after `on_finished` completes so the
+    /// render target can reuse `Scene` / wide-tile buffers across frames.
+    sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
 }
 
 impl DrawingContextImpl {
@@ -344,10 +347,21 @@ impl DrawingContextImpl {
             sink_origin: kurbo::Vec2::ZERO,
             fragment: None,
             created: crate::perf::frame_start(),
+            sink_recycler: None,
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
         context
+    }
+
+    /// Registers a callback that receives the scene sink back after `on_finished` runs,
+    /// allowing the target to reset and reuse `Scene` / wide-tile buffers across frames.
+    pub(crate) fn with_sink_recycler(
+        mut self,
+        recycler: Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>,
+    ) -> Self {
+        self.sink_recycler = Some(recycler);
+        self
     }
 
     /// The scene, to draw into: what the target held is under whatever is
@@ -685,11 +699,12 @@ impl DrawingContextImpl {
         opacity: f32,
     ) {
         let extend = to_extend(gradient_brush.spread_method());
-        let gradient_stops = gradient_brush.gradient_stops();
-        let mut stop_colors: Vec<AlphaColor<Srgb>> = gradient_stops.iter().map(|s| to_color(s.color())).collect();
-        let mut stop_offsets: Vec<f32> = gradient_stops.iter().map(|s| s.offset() as f32).collect();
-
-        if stop_colors.is_empty() {
+        let mut stops: Vec<_> = gradient_brush
+            .gradient_stops()
+            .iter()
+            .map(|stop| (stop.offset(), to_color(stop.color())))
+            .collect();
+        if stops.is_empty() {
             // A gradient without stops: the Skia backend, which cannot
             // build one, draws with the paint as it is, white at the
             // opacity of the brush.
@@ -697,9 +712,9 @@ impl DrawingContextImpl {
             return;
         }
 
-        let stops = |colors: &[AlphaColor<Srgb>], offsets: &[f32]| -> Vec<(f32, AlphaColor<Srgb>)> {
-            offsets.iter().copied().zip(colors.iter().copied()).collect()
-        };
+        // Vello requires ascending offsets. Preserve the authored order of
+        // equal offsets, which determines the colors on either side of a hard stop.
+        stops.sort_by(|left, right| left.0.total_cmp(&right.0));
 
         // Skia interpolates the colors of the stops before it
         // premultiplies them.
@@ -711,7 +726,7 @@ impl DrawingContextImpl {
 
         let mut underlay = None;
 
-        let (gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
+        let (mut gradient, transform) = if let Some(linear_gradient) = gradient_brush.as_linear_gradient_brush() {
             let start = to_kurbo_point(linear_gradient.start_point().to_pixels_rect(target_rect));
             let end = to_kurbo_point(linear_gradient.end_point().to_pixels_rect(target_rect));
 
@@ -720,8 +735,7 @@ impl DrawingContextImpl {
                 Self::get_absolute_transform(gradient_brush, target_rect),
             );
 
-            let gradient = Gradient::new_linear(start, end).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-            (finish(gradient, extend), transform)
+            (finish(Gradient::new_linear(start, end), extend), transform)
         } else if let Some(radial_gradient) = gradient_brush.as_radial_gradient_brush() {
             let center_point = radial_gradient.center().to_pixels_rect(target_rect);
             let center = to_kurbo_point(center_point);
@@ -747,9 +761,7 @@ impl DrawingContextImpl {
             if origin_point == center_point {
                 // When the origin is the same as the center the radial
                 // gradient acts the same as D2D.
-                let gradient =
-                    Gradient::new_radial(center, radius_x as f32).with_stops(&stops(&stop_colors, &stop_offsets)[..]);
-                (finish(gradient, extend), transform)
+                (finish(Gradient::new_radial(center, radius_x as f32), extend), transform)
             } else {
                 // When the origin is different to the center use a two point
                 // conical gradient to match the behaviour of D2D.
@@ -771,7 +783,7 @@ impl DrawingContextImpl {
                 let origin_is_outside =
                     origin_offset_x * origin_offset_x + origin_offset_y * origin_offset_y >= radius_x * radius_x;
 
-                let end_offset = stop_offsets[stop_offsets.len() - 1];
+                let end_offset = stops[stops.len() - 1].0 as f32;
 
                 let mut start = origin;
                 let mut radius_start = 0f32;
@@ -784,37 +796,22 @@ impl DrawingContextImpl {
                     // Reverse the order of the stops to match D2D.
                     (start, radius_start, end, radius_end) = (end, radius_end, start, radius_start);
 
-                    let count = stop_offsets.len();
-
-                    let mut reversed_colors = vec![AlphaColor::TRANSPARENT; count];
-                    // And then reverse the reference point of the stops.
-                    let mut reversed_stops = vec![0f32; count];
-
-                    for i in 0..count {
-                        let mut offset = 1.0 - gradient_stops[i].offset();
-
-                        if MathUtilities::is_zero(offset) {
-                            offset = 0.0;
+                    stops.reverse();
+                    for (offset, _) in &mut stops {
+                        *offset = 1.0 - *offset;
+                        if MathUtilities::is_zero(*offset) {
+                            *offset = 0.0;
                         }
-
-                        let reversed_index = count - 1 - i;
-
-                        reversed_stops[reversed_index] = offset as f32;
-                        reversed_colors[reversed_index] = stop_colors[i];
                     }
-
-                    stop_colors = reversed_colors;
-                    stop_offsets = reversed_stops;
                 }
 
                 // Fill that unpainted area with the colour the gradient clamps to, like D2D
                 // does: the gradient is drawn over that color.
                 if origin_is_outside {
-                    underlay = Some(stop_colors[0]);
+                    underlay = Some(stops[0].1);
                 }
 
-                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end)
-                    .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+                let gradient = Gradient::new_two_point_radial(start, radius_start, end, radius_end);
                 (finish(gradient, extend), transform)
             }
         } else if let Some(conic_gradient) = gradient_brush.as_conic_gradient_brush() {
@@ -834,14 +831,14 @@ impl DrawingContextImpl {
                 ),
             );
 
-            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU)
-                .with_stops(&stops(&stop_colors, &stop_offsets)[..]);
+            let gradient = Gradient::new_sweep(to_kurbo_point(center_point), 0.0, std::f32::consts::TAU);
             (finish(gradient, Extend::Pad), transform)
         } else {
             // A gradient of a kind the contract does not have draws nothing.
             return;
         };
 
+        gradient.stops.extend(stops.into_iter().map(|(offset, color)| peniko::ColorStop::from((offset as f32, color))));
         let transform = transform.map(to_affine).unwrap_or(Affine::IDENTITY);
 
         match underlay {
@@ -1141,7 +1138,7 @@ impl DrawingContextImpl {
             return;
         };
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     /// Draws `texture` (premultiplied RGBA of the device the scene is drawn on) as a bitmap: its
@@ -1174,7 +1171,7 @@ impl DrawingContextImpl {
             alpha,
         });
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
@@ -1250,6 +1247,29 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.sink().fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::new(Mix::Normal, Compose::Copy), false);
     }
 
+    fn draw_color(
+        &mut self,
+        color: Color,
+        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+    ) {
+        let path = self.target_path();
+        let color = Color::from_argb(
+            (f64::from(color.a) * self.current_opacity) as u8,
+            color.r,
+            color.g,
+            color.b,
+        );
+        let paint = VelloScenePaint::solid(to_color(color));
+        self.sink().fill(
+            &path,
+            Fill::NonZero,
+            Affine::IDENTITY,
+            &paint,
+            to_blend_mode(blend),
+            false,
+        );
+    }
+
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
         // A surface of the device of the scene is drawn from where it is.
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
@@ -1268,6 +1288,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     self.draw_device_texture(texture, opacity, source_rect, dest_rect);
                 }
             }
+            return;
+        }
+
+        // A frame of a producer in a web page is drawn on its context only.
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(frame) = source.as_any().downcast_ref::<crate::web_gl::VelloWebGlFrameBitmap>() {
+            self.draw_web_gl_frame(frame, opacity, source_rect, dest_rect);
             return;
         }
 
@@ -1402,11 +1429,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.draw_box_shadows(&rect, box_shadows, false);
 
-        let path = rounded_rect_path(rect);
+        let needs_path = pen.is_some() || (brush.is_some() && rect.is_rounded());
+        let path = needs_path.then(|| rounded_rect_path(rect));
 
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if let Some(path) = path.as_ref().filter(|_| rect.is_rounded()) {
+                self.fill_path(brush, rect.rect, path, Fill::NonZero);
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1419,7 +1447,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_box_shadows(&rect, box_shadows, true);
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            if let Some(path) = path.as_ref() {
+                self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), path);
+            }
         }
     }
 
@@ -1876,6 +1906,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(mut sink), Some(on_finished)) = (self.sink.take(), self.on_finished.take()) {
             on_finished(&mut *sink);
+            if let Some(recycler) = self.sink_recycler.take() {
+                sink.reset();
+                recycler(sink);
+            }
         }
 
         for disposable in std::mem::take(&mut self.disposables) {
