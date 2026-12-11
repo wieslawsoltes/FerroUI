@@ -171,10 +171,12 @@ fn native_preview_stages_render_desktop_phone_state_template_and_staged_editor()
         },
     );
     template.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition.node).unwrap(),
         options: DefinitionPreviewOptions {
             target_type: Some("Button".into()),
             sample_content: "Continue to workspace".into(),
+            sample_content_override: false,
             width: 320.0,
             height: 72.0,
         },

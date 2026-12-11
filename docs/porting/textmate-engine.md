@@ -419,8 +419,12 @@ markers and tab-aware indentation. Off-side languages leave trailing blank
 lines outside indentation folds. Nested explicit markers include the closing
 line and use the text after the opening match as the fold title. Markers use
 the same ECMAScript engine as the other language-configuration expressions.
-The provider scans a document snapshot and prefers shallower ranges when the
-5,000-fold limit is reached. See the [indentation folding reference](https://github.com/microsoft/vscode/blob/main/src/vs/editor/contrib/folding/browser/indentRangeProvider.ts).
+The provider prefers shallower ranges when the 5,000-fold limit is reached.
+It keeps the indentation and marker of each line between updates: a line
+tracker of the document forgets the lines whose text changes and the removed
+lines, so an update reads the text and runs the marker patterns of the changed
+lines only, and walks the kept values of the others. Other folding rules,
+another tab size, another document or a replaced text start over. See the [indentation folding reference](https://github.com/microsoft/vscode/blob/main/src/vs/editor/contrib/folding/browser/indentRangeProvider.ts).
 
 Automatic folding owns the manager while enabled. It coalesces updates after
 document, language and editor-option changes and reconciles the new ranges with
