@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = 4202609419379379804
+fn apiFingerprint() = 9129096216883027646
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -4783187565935476510
+fn selectionFingerprint() = 6699298863845410874
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -166,32 +166,33 @@ fn textBoxLineHeightPropertyId() = 958
 fn textBoxTextAlignmentPropertyId() = 959
 fn textBoxTextWrappingPropertyId() = 960
 fn textDecorationsPropertyId() = 962
-fn textParagraphStylesPropertyId() = 986
-fn textStyleOverridesPropertyId() = 994
-fn themePropertyId() = 997
-fn titlePropertyId() = 1011
-fn topLevelAutoSafeAreaPaddingPropertyId() = 1034
-fn topLevelSystemBarColorPropertyId() = 1035
-fn topmostPropertyId() = 1038
-fn transitionsPropertyId() = 1041
-fn translationPropertyId() = 1042
-fn transparencyBackgroundFallbackPropertyId() = 1043
-fn transparencyLevelHintPropertyId() = 1044
-fn undoLimitPropertyId() = 1091
-fn useFloatingPlaceholderPropertyId() = 1095
-fn useLayoutRoundingPropertyId() = 1096
-fn useWinUiMeasureRoundingPropertyId() = 1100
-fn verticalAlignmentPropertyId() = 1107
-fn verticalContentAlignmentPropertyId() = 1110
-fn visualFlowDirectionPropertyId() = 1124
-fn visualParentPropertyId() = 1125
-fn widthPropertyId() = 1131
-fn windowDecorationMarginPropertyId() = 1134
-fn windowDecorationsPropertyId() = 1136
-fn windowDecorationsThemePropertyId() = 1137
-fn windowStartupLocationPropertyId() = 1140
-fn windowStatePropertyId() = 1141
-fn zIndexPropertyId() = 1154
+fn textParagraphStylesPropertyId() = 987
+fn textStyleOverridesPropertyId() = 995
+fn themePropertyId() = 998
+fn titlePropertyId() = 1012
+fn topLevelAutoInputPanePaddingPropertyId() = 1035
+fn topLevelAutoSafeAreaPaddingPropertyId() = 1036
+fn topLevelSystemBarColorPropertyId() = 1037
+fn topmostPropertyId() = 1040
+fn transitionsPropertyId() = 1043
+fn translationPropertyId() = 1044
+fn transparencyBackgroundFallbackPropertyId() = 1045
+fn transparencyLevelHintPropertyId() = 1046
+fn undoLimitPropertyId() = 1093
+fn useFloatingPlaceholderPropertyId() = 1097
+fn useLayoutRoundingPropertyId() = 1098
+fn useWinUiMeasureRoundingPropertyId() = 1102
+fn verticalAlignmentPropertyId() = 1109
+fn verticalContentAlignmentPropertyId() = 1112
+fn visualFlowDirectionPropertyId() = 1126
+fn visualParentPropertyId() = 1127
+fn widthPropertyId() = 1133
+fn windowDecorationMarginPropertyId() = 1136
+fn windowDecorationsPropertyId() = 1138
+fn windowDecorationsThemePropertyId() = 1139
+fn windowStartupLocationPropertyId() = 1142
+fn windowStatePropertyId() = 1143
+fn zIndexPropertyId() = 1156
 fn backRequestedEventId() = 3
 fn contextCanceledEventId() = 11
 fn contextRequestedEventId() = 13
