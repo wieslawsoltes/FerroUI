@@ -30,6 +30,12 @@ path = "lib.rs"
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
 chromium-clipboard-map = ["dep:serde_json"]
+# The scroll gesture of a trackpad on the wheel events (`PointerWheelEventArgs::gesture`, #1842):
+# the phases of the contact and of the momentum, and `ScrollGestureEnded` at their end, which the
+# scroll viewers rubber-band by. Off by default, so that the wheel events of an application without
+# it carry and do nothing more; `ferroui-native/trackpad-scroll` turns it on with the backend that
+# reports the phases. Without it `gesture()` is always `None`.
+trackpad-scroll = []
 # Development-only tracking of explicit writes to reload-owned root properties.
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates.
