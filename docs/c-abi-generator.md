@@ -247,9 +247,12 @@ documentation of the framework item is in the reference documentation (#2106), n
 committed header, so an edit of a doc comment does not change the generated ABI.
 
 **Names.** `ferro_<type>_<member>` for a member, `ferro_<area>_<function>` for a free function;
-a name a hand-written function has, or another generated function took, gets the area in front.
-The generator never emits a name of the hand-written core: the functions, types and constants of
-`ferroui-capi` and those `bindings/model/hand-written.json` lists (#2109). The C structs are
+a name another generated function took gets the area in front. The generator never emits a name
+of the hand-written core: the functions, types and constants of `ferroui-capi` and those
+`bindings/model/hand-written.json` lists (#2109). An item whose name the core has is not
+generated, with that reason in the model: when a hand-written function takes the name of a
+generated one, the generated one is dropped, not renamed, and `extract --check` fails until the
+model is written again. The C structs are
 named `Ferro<Area><Name>` and the constants `FERRO_<AREA>_...`, so they never meet a
 hand-written name.
 
