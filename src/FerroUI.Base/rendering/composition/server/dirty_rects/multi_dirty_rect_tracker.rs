@@ -7,6 +7,7 @@ use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::Color;
 use crate::platform::{IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbRect};
 use crate::Thickness;
+use smallvec::SmallVec;
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
@@ -119,6 +120,11 @@ impl IDirtyRectTracker for MultiDirtyRectTracker {
 
     fn combined_rect(&self) -> LtrbRect {
         self.combined_rect.get()
+    }
+
+    fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
+        out.clear();
+        out.extend_from_slice(&self.inflated_rects.borrow());
     }
 }
 
