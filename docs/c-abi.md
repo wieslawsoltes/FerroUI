@@ -1089,8 +1089,8 @@ what a library keeps.
 **Optional groups.** The hand-written parts of #2081 are groups a manifest has only when it names
 them under `abi` (`values`, section 26): a manifest without `abi` keeps the groups it had before
 (`frames`, `signals`, `controls`) and its fingerprint, and the library for it is the same size as
-before those parts. Each optional group is compiled by a Cargo feature of `ferroui-capi`
-(`ferroui_selection.GROUP_FEATURES`), which the generator turns on only for a manifest that names
+before those parts. Each optional group is compiled by a Cargo feature of `ferroui-capi` (the
+`features` of its area, section 17.1), which the generator turns on only for a manifest that names
 the group; the full library has them all (its default features). A binding resolves the calls of
 an optional group on their first use, so it loads a library without them, and a call there fails
 with `FERRO_NOT_SUPPORTED` naming the group (the Python bindings: `set_values`, `get_values`).
@@ -1121,11 +1121,13 @@ How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
 ### 17.1 Areas
 
-The calls beyond the core form areas an application selects: today the groups `frames`,
-`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
-`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
-`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
-the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+The calls beyond the core form areas an application selects: the groups `frames`, `signals` and
+`controls` of `scripts/ferroui_selection.py`, and the optional groups of #2081 (`values`, `api`,
+`lifetimes`, `assets`, `host`, `compiled`), which the API model carries as `areas`, each with its
+name, the prefixes of its calls, its crate, the Cargo features of `ferroui-capi` it needs
+(`features`) and its pay-for-use budget. The first three are compiled in the core crate (`crate`
+empty, no features); each optional group is compiled in the core crate behind its feature
+(`values`, `api-table`, `lifetimes`, `assets`, `host-frames`, `compiled-markup`). An area behind features (a group of #2081, or an
 area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
 `ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
 built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
