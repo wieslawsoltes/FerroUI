@@ -24800,9 +24800,9 @@ fn build_controls_winuicontrols_xaml_unit_31(
 ) -> ::core::result::Result<(), ::ferroui_markup_xaml::XamlLoadError> {
     let context = ::core::clone::Clone::clone(context);
     let resource_dictionary_0 = ::core::clone::Clone::clone(dictionary);
-    // Controls/WinUIControls.xaml(24,4) Content (resource)
-    let deferred_33 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_71, 24, 4)?;
-    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::RefreshVisualizer as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_33) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 24, 4)?;
+    // Controls/WinUIControls.xaml(26,4) Content (resource)
+    let deferred_33 = rt::defer(::ferroui_base::data::core::ValueType::object(), &context, build_controls_winuicontrols_xaml_deferred_71, 26, 4)?;
+    rt::invoked(::ferroui_base::controls::ResourceDictionary::__markup_AddDeferred_1(&resource_dictionary_0, rt::boxed(<::ferroui_controls::RefreshVisualizer as ::ferroui_base::StaticType>::TYPE), ::core::clone::Clone::clone(&deferred_33) as ::std::rc::Rc<dyn ::ferroui_base::controls::IDeferredContent>), 26, 4)?;
     ::core::result::Result::Ok(())
 }
 
@@ -30382,7 +30382,7 @@ static BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_71_THEME: rt::ControlThemeTabl
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_65, form: rt::SetterForm::Plain, value: rt::ThemeValue::Bool(false) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_67, form: rt::SetterForm::Plain, value: rt::ThemeValue::Double(100.0_f64) }),
         rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_88, form: rt::SetterForm::Parented, value: rt::ThemeValue::Computed(build_controls_winuicontrols_xaml_deferred_71_value_0) }),
-        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_73, parent: false, line: 46, position: 10 }) }),
+        rt::StyleMember::Setter(rt::ThemeSetter { property: build_controls_winuicontrols_xaml_property_9, form: rt::SetterForm::Created, value: rt::ThemeValue::Template(rt::ThemeTemplate { target_type: ::core::option::Option::None, content_type: <::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, build: build_controls_winuicontrols_xaml_deferred_73, parent: false, line: 84, position: 10 }) }),
     ],
 };
 
@@ -30392,7 +30392,7 @@ fn build_controls_winuicontrols_xaml_deferred_71_value_0(
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let template_0 = ::ferroui_markup_xaml::templates::Template::__markup_new_0();
     context.push_parent(rt::to_value(template_0.clone()));
-    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_72, 33, 10)?;
+    let deferred_0 = rt::defer(rt::class_handle(<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE), &context, build_controls_winuicontrols_xaml_deferred_72, 41, 10)?;
     ::ferroui_markup_xaml::templates::Template::__markup_set_Content(&template_0, rt::to_object(::core::clone::Clone::clone(&deferred_0)));
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_object(::core::clone::Clone::clone(&template_0)))
@@ -63999,88 +63999,482 @@ fn build_controls_winuicontrols_xaml_deferred_70(
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(24,4)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(26,4)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_71(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(24,4) ControlTheme
+    // Controls/WinUIControls.xaml(26,4) ControlTheme
     rt::build_control_theme(&context, &BUILD_CONTROLS_WINUICONTROLS_XAML_DEFERRED_71_THEME)
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(33,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(41,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_72(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
-    // Controls/WinUIControls.xaml(33,10) Grid
-    let grid_0 = ::ferroui_controls::Grid::new();
-    rt::set_intermediate_root(&context, &grid_0);
-    grid_0.begin_init();
-    rt::push_parent(&context, &grid_0);
-    // Controls/WinUIControls.xaml(33,10) Width
+    // Controls/WinUIControls.xaml(41,10) Panel
+    let panel_0 = ::ferroui_controls::Panel::new();
+    rt::set_intermediate_root(&context, &panel_0);
+    panel_0.begin_init();
+    rt::push_parent(&context, &panel_0);
+    // Controls/WinUIControls.xaml(41,10) Width
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 30.0_f64, priority_0);
-    // Controls/WinUIControls.xaml(33,10) Height
+    panel_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 40.0_f64, priority_0);
+    // Controls/WinUIControls.xaml(41,10) Height
     let priority_1 = ::ferroui_base::data::BindingPriority::Template;
-    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 30.0_f64, priority_1);
-    // Controls/WinUIControls.xaml(34,12) Children
-    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
-    // Controls/WinUIControls.xaml(34,12) Path
+    panel_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 40.0_f64, priority_1);
+    // Controls/WinUIControls.xaml(42,12) Children
+    let children_collection_0 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
+    // Controls/WinUIControls.xaml(42,12) Grid
+    let grid_0 = ::ferroui_controls::Grid::new();
+    grid_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&grid_0).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &grid_0);
+    // Controls/WinUIControls.xaml(42,12) Width
+    let priority_2 = ::ferroui_base::data::BindingPriority::Template;
+    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 30.0_f64, priority_2);
+    // Controls/WinUIControls.xaml(42,12) Height
+    let priority_3 = ::ferroui_base::data::BindingPriority::Template;
+    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 30.0_f64, priority_3);
+    // Controls/WinUIControls.xaml(42,12) HorizontalAlignment
+    let priority_4 = ::ferroui_base::data::BindingPriority::Template;
+    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_4);
+    // Controls/WinUIControls.xaml(42,12) VerticalAlignment
+    let priority_5 = ::ferroui_base::data::BindingPriority::Template;
+    grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_5);
+    // Controls/WinUIControls.xaml(42,12) IsVisible
+    let on_platform_extension_0 = ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_new_0();
+    let _extension_0 = on_platform_extension_0;
+    let provided_0 = 'provided_0: {
+        if ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_ShouldProvideOption_2(::std::string::String::from("ANDROID")) {
+            break 'provided_0 ::core::clone::Clone::clone(&false);
+        }
+        if ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_ShouldProvideOption_2(::std::string::String::from("IOS")) {
+            break 'provided_0 ::core::clone::Clone::clone(&false);
+        }
+        ::core::clone::Clone::clone(&true)
+    };
+    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
+    grid_0.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), provided_0.clone(), priority_6);
+    // Controls/WinUIControls.xaml(46,14) Children
+    let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
+    // Controls/WinUIControls.xaml(46,14) Path
     let path_0 = ::ferroui_controls::shapes::Path::new();
     path_0.begin_init();
-    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_0, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&path_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &path_0);
-    // Controls/WinUIControls.xaml(34,17) Data (setter chosen at run time)
-    let priority_2 = ::ferroui_base::data::BindingPriority::Template;
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE72C", 34, 17)?;
-    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 34, position: 17 }, ::core::option::Option::Some(priority_2))?;
-    // Controls/WinUIControls.xaml(35,17) Fill
+    // Controls/WinUIControls.xaml(46,19) Data (setter chosen at run time)
+    let priority_7 = ::ferroui_base::data::BindingPriority::Template;
+    let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "GlyphGeometryE72C", 46, 19)?;
+    rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_0, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 46, position: 19 }, ::core::option::Option::Some(priority_7))?;
+    // Controls/WinUIControls.xaml(47,19) Fill
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::RefreshVisualizer as ::ferroui_base::StaticType>::TYPE), 0);
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::TemplatedControl::foreground_property()));
         builder.build()
     };
-    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 35, 17)?;
-    // Controls/WinUIControls.xaml(34,12) Stretch
-    let priority_3 = ::ferroui_base::data::BindingPriority::Template;
-    path_0.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_3);
-    // Controls/WinUIControls.xaml(34,12) Width
-    let priority_4 = ::ferroui_base::data::BindingPriority::Template;
-    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_4);
-    // Controls/WinUIControls.xaml(34,12) Height
-    let priority_5 = ::ferroui_base::data::BindingPriority::Template;
-    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 16.0_f64, priority_5);
-    // Controls/WinUIControls.xaml(34,12) HorizontalAlignment
-    let priority_6 = ::ferroui_base::data::BindingPriority::Template;
-    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_6);
-    // Controls/WinUIControls.xaml(34,12) VerticalAlignment
-    let priority_7 = ::ferroui_base::data::BindingPriority::Template;
-    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_7);
-    rt::pop_parent_end_init(&context, &path_0, 34, 12)?;
-    rt::pop_parent_end_init(&context, &grid_0, 33, 10)?;
-    ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
+    rt::bind_compiled_binding(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::fill_property(), path_1.clone(), 47, 19)?;
+    // Controls/WinUIControls.xaml(46,14) Stretch
+    let priority_8 = ::ferroui_base::data::BindingPriority::Template;
+    path_0.set_value_with_priority(::ferroui_controls::shapes::Shape::stretch_property(), ::ferroui_base::media::Stretch::Uniform, priority_8);
+    // Controls/WinUIControls.xaml(46,14) Width
+    let priority_9 = ::ferroui_base::data::BindingPriority::Template;
+    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 16.0_f64, priority_9);
+    // Controls/WinUIControls.xaml(46,14) Height
+    let priority_10 = ::ferroui_base::data::BindingPriority::Template;
+    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 16.0_f64, priority_10);
+    // Controls/WinUIControls.xaml(46,14) HorizontalAlignment
+    let priority_11 = ::ferroui_base::data::BindingPriority::Template;
+    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_11);
+    // Controls/WinUIControls.xaml(46,14) VerticalAlignment
+    let priority_12 = ::ferroui_base::data::BindingPriority::Template;
+    path_0.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_12);
+    rt::pop_parent_end_init(&context, &path_0, 46, 14)?;
+    rt::pop_parent_end_init(&context, &grid_0, 42, 12)?;
+    // Controls/WinUIControls.xaml(54,12) Children
+    let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
+    // Controls/WinUIControls.xaml(54,12) Border
+    let border_0 = ::ferroui_controls::Border::new();
+    border_0.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &border_0);
+    // Controls/WinUIControls.xaml(54,12) Width
+    let priority_13 = ::ferroui_base::data::BindingPriority::Template;
+    border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 40.0_f64, priority_13);
+    // Controls/WinUIControls.xaml(54,12) Height
+    let priority_14 = ::ferroui_base::data::BindingPriority::Template;
+    border_0.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 40.0_f64, priority_14);
+    // Controls/WinUIControls.xaml(54,12) CornerRadius
+    let priority_15 = ::ferroui_base::data::BindingPriority::Template;
+    border_0.set_value_with_priority(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(20.0_f64, 20.0_f64, 20.0_f64, 20.0_f64), priority_15);
+    // Controls/WinUIControls.xaml(55,19) Background
+    rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), "SolidBackgroundFillColorTertiaryBrush", 55, 19)?;
+    // Controls/WinUIControls.xaml(54,12) BoxShadow
+    let value_1 = rt::invoked(::ferroui_base::media::BoxShadows::__markup_parse(::std::string::String::from("0 1 3 0 #4D000000")), 56, 19)?;
+    let priority_16 = ::ferroui_base::data::BindingPriority::Template;
+    border_0.set_value_with_priority(::ferroui_controls::Border::box_shadow_property(), ::core::clone::Clone::clone(&value_1), priority_16);
+    // Controls/WinUIControls.xaml(54,12) IsVisible
+    let on_platform_extension_1 = ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_new_0();
+    let _extension_1 = on_platform_extension_1;
+    let provided_4 = 'provided_4: {
+        if ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_ShouldProvideOption_2(::std::string::String::from("ANDROID")) {
+            break 'provided_4 ::core::clone::Clone::clone(&true);
+        }
+        ::core::clone::Clone::clone(&false)
+    };
+    let priority_17 = ::ferroui_base::data::BindingPriority::Template;
+    border_0.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), provided_4.clone(), priority_17);
+    // Controls/WinUIControls.xaml(58,14) Child
+    // Controls/WinUIControls.xaml(58,14) Path
+    let path_2 = ::ferroui_controls::shapes::Path::new();
+    path_2.begin_init();
+    border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&path_2).upcast::<::ferroui_controls::Control>()));
+    rt::push_parent(&context, &path_2);
+    // Controls/WinUIControls.xaml(58,14) Width
+    let priority_18 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 20.0_f64, priority_18);
+    // Controls/WinUIControls.xaml(58,14) Height
+    let priority_19 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 20.0_f64, priority_19);
+    // Controls/WinUIControls.xaml(58,14) HorizontalAlignment
+    let priority_20 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_20);
+    // Controls/WinUIControls.xaml(58,14) VerticalAlignment
+    let priority_21 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_21);
+    // Controls/WinUIControls.xaml(58,14) Data
+    let value_2 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(10.0_f64, 1.0_f64), true), ::ferroui_base::media::PathCommand::ArcTo(::ferroui_base::Point::new(1.0_f64, 10.0_f64), ::ferroui_base::Size::new(9.0_f64, 9.0_f64), 0.0_f64, true, ::ferroui_base::media::SweepDirection::Clockwise, true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_22 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_2)), priority_22);
+    // Controls/WinUIControls.xaml(62,19) Stroke
+    rt::bind_dynamic_resource(&context, path_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "AccentFillColorDefaultBrush", 62, 19)?;
+    // Controls/WinUIControls.xaml(58,14) StrokeThickness
+    let priority_23 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_23);
+    // Controls/WinUIControls.xaml(58,14) StrokeLineCap
+    let priority_24 = ::ferroui_base::data::BindingPriority::Template;
+    path_2.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_24);
+    rt::pop_parent_end_init(&context, &path_2, 58, 14)?;
+    rt::pop_parent_end_init(&context, &border_0, 54, 12)?;
+    // Controls/WinUIControls.xaml(66,12) Children
+    let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
+    // Controls/WinUIControls.xaml(66,12) Panel
+    let panel_1 = ::ferroui_controls::Panel::new();
+    panel_1.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&panel_1).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &panel_1);
+    // Controls/WinUIControls.xaml(66,12) Width
+    let priority_25 = ::ferroui_base::data::BindingPriority::Template;
+    panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_25);
+    // Controls/WinUIControls.xaml(66,12) Height
+    let priority_26 = ::ferroui_base::data::BindingPriority::Template;
+    panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_26);
+    // Controls/WinUIControls.xaml(66,12) HorizontalAlignment
+    let priority_27 = ::ferroui_base::data::BindingPriority::Template;
+    panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center, priority_27);
+    // Controls/WinUIControls.xaml(66,12) VerticalAlignment
+    let priority_28 = ::ferroui_base::data::BindingPriority::Template;
+    panel_1.set_value_with_priority(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center, priority_28);
+    // Controls/WinUIControls.xaml(66,12) IsVisible
+    let on_platform_extension_2 = ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_new_0();
+    let _extension_2 = on_platform_extension_2;
+    let provided_6 = 'provided_6: {
+        if ::ferroui_markup_xaml::markup_extensions::OnPlatformExtension::__markup_ShouldProvideOption_2(::std::string::String::from("IOS")) {
+            break 'provided_6 ::core::clone::Clone::clone(&true);
+        }
+        ::core::clone::Clone::clone(&false)
+    };
+    let priority_29 = ::ferroui_base::data::BindingPriority::Template;
+    panel_1.set_value_with_priority(::ferroui_base::Visual::is_visible_property(), provided_6.clone(), priority_29);
+    // Controls/WinUIControls.xaml(70,14) Children
+    let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(70,14) Path
+    let path_3 = ::ferroui_controls::shapes::Path::new();
+    path_3.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_4, ::core::clone::Clone::clone(&path_3).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_3);
+    // Controls/WinUIControls.xaml(70,14) Width
+    let priority_30 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_30);
+    // Controls/WinUIControls.xaml(70,14) Height
+    let priority_31 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_31);
+    // Controls/WinUIControls.xaml(70,14) Data
+    let value_3 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_32 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_3)), priority_32);
+    // Controls/WinUIControls.xaml(70,65) Stroke
+    rt::bind_dynamic_resource(&context, path_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 70, 65)?;
+    // Controls/WinUIControls.xaml(70,14) StrokeThickness
+    let priority_33 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_33);
+    // Controls/WinUIControls.xaml(70,14) StrokeLineCap
+    let priority_34 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_34);
+    // Controls/WinUIControls.xaml(70,14) Opacity
+    let priority_35 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 1.0_f64, priority_35);
+    // Controls/WinUIControls.xaml(70,14) RenderTransform
+    let value_4 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(0deg)")), 70, 176)?;
+    let priority_36 = ::ferroui_base::data::BindingPriority::Template;
+    path_3.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_4), 70, 176)?, priority_36);
+    rt::pop_parent_end_init(&context, &path_3, 70, 14)?;
+    // Controls/WinUIControls.xaml(71,14) Children
+    let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(71,14) Path
+    let path_4 = ::ferroui_controls::shapes::Path::new();
+    path_4.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_5, ::core::clone::Clone::clone(&path_4).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_4);
+    // Controls/WinUIControls.xaml(71,14) Width
+    let priority_37 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_37);
+    // Controls/WinUIControls.xaml(71,14) Height
+    let priority_38 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_38);
+    // Controls/WinUIControls.xaml(71,14) Data
+    let value_5 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_39 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_5)), priority_39);
+    // Controls/WinUIControls.xaml(71,65) Stroke
+    rt::bind_dynamic_resource(&context, path_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 71, 65)?;
+    // Controls/WinUIControls.xaml(71,14) StrokeThickness
+    let priority_40 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_40);
+    // Controls/WinUIControls.xaml(71,14) StrokeLineCap
+    let priority_41 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_41);
+    // Controls/WinUIControls.xaml(71,14) Opacity
+    let priority_42 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.875_f64, priority_42);
+    // Controls/WinUIControls.xaml(71,14) RenderTransform
+    let value_6 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(45deg)")), 71, 180)?;
+    let priority_43 = ::ferroui_base::data::BindingPriority::Template;
+    path_4.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_6), 71, 180)?, priority_43);
+    rt::pop_parent_end_init(&context, &path_4, 71, 14)?;
+    // Controls/WinUIControls.xaml(72,14) Children
+    let children_collection_6 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(72,14) Path
+    let path_5 = ::ferroui_controls::shapes::Path::new();
+    path_5.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_6, ::core::clone::Clone::clone(&path_5).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_5);
+    // Controls/WinUIControls.xaml(72,14) Width
+    let priority_44 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_44);
+    // Controls/WinUIControls.xaml(72,14) Height
+    let priority_45 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_45);
+    // Controls/WinUIControls.xaml(72,14) Data
+    let value_7 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_46 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_7)), priority_46);
+    // Controls/WinUIControls.xaml(72,65) Stroke
+    rt::bind_dynamic_resource(&context, path_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 72, 65)?;
+    // Controls/WinUIControls.xaml(72,14) StrokeThickness
+    let priority_47 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_47);
+    // Controls/WinUIControls.xaml(72,14) StrokeLineCap
+    let priority_48 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_48);
+    // Controls/WinUIControls.xaml(72,14) Opacity
+    let priority_49 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.75_f64, priority_49);
+    // Controls/WinUIControls.xaml(72,14) RenderTransform
+    let value_8 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(90deg)")), 72, 179)?;
+    let priority_50 = ::ferroui_base::data::BindingPriority::Template;
+    path_5.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_8), 72, 179)?, priority_50);
+    rt::pop_parent_end_init(&context, &path_5, 72, 14)?;
+    // Controls/WinUIControls.xaml(73,14) Children
+    let children_collection_7 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(73,14) Path
+    let path_6 = ::ferroui_controls::shapes::Path::new();
+    path_6.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&path_6).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_6);
+    // Controls/WinUIControls.xaml(73,14) Width
+    let priority_51 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_51);
+    // Controls/WinUIControls.xaml(73,14) Height
+    let priority_52 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_52);
+    // Controls/WinUIControls.xaml(73,14) Data
+    let value_9 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_53 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_9)), priority_53);
+    // Controls/WinUIControls.xaml(73,65) Stroke
+    rt::bind_dynamic_resource(&context, path_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 73, 65)?;
+    // Controls/WinUIControls.xaml(73,14) StrokeThickness
+    let priority_54 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_54);
+    // Controls/WinUIControls.xaml(73,14) StrokeLineCap
+    let priority_55 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_55);
+    // Controls/WinUIControls.xaml(73,14) Opacity
+    let priority_56 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.625_f64, priority_56);
+    // Controls/WinUIControls.xaml(73,14) RenderTransform
+    let value_10 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(135deg)")), 73, 180)?;
+    let priority_57 = ::ferroui_base::data::BindingPriority::Template;
+    path_6.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_10), 73, 180)?, priority_57);
+    rt::pop_parent_end_init(&context, &path_6, 73, 14)?;
+    // Controls/WinUIControls.xaml(74,14) Children
+    let children_collection_8 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(74,14) Path
+    let path_7 = ::ferroui_controls::shapes::Path::new();
+    path_7.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_8, ::core::clone::Clone::clone(&path_7).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_7);
+    // Controls/WinUIControls.xaml(74,14) Width
+    let priority_58 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_58);
+    // Controls/WinUIControls.xaml(74,14) Height
+    let priority_59 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_59);
+    // Controls/WinUIControls.xaml(74,14) Data
+    let value_11 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_60 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_11)), priority_60);
+    // Controls/WinUIControls.xaml(74,65) Stroke
+    rt::bind_dynamic_resource(&context, path_7.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 74, 65)?;
+    // Controls/WinUIControls.xaml(74,14) StrokeThickness
+    let priority_61 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_61);
+    // Controls/WinUIControls.xaml(74,14) StrokeLineCap
+    let priority_62 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_62);
+    // Controls/WinUIControls.xaml(74,14) Opacity
+    let priority_63 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.5_f64, priority_63);
+    // Controls/WinUIControls.xaml(74,14) RenderTransform
+    let value_12 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(180deg)")), 74, 178)?;
+    let priority_64 = ::ferroui_base::data::BindingPriority::Template;
+    path_7.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_12), 74, 178)?, priority_64);
+    rt::pop_parent_end_init(&context, &path_7, 74, 14)?;
+    // Controls/WinUIControls.xaml(75,14) Children
+    let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(75,14) Path
+    let path_8 = ::ferroui_controls::shapes::Path::new();
+    path_8.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_9, ::core::clone::Clone::clone(&path_8).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_8);
+    // Controls/WinUIControls.xaml(75,14) Width
+    let priority_65 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_65);
+    // Controls/WinUIControls.xaml(75,14) Height
+    let priority_66 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_66);
+    // Controls/WinUIControls.xaml(75,14) Data
+    let value_13 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_67 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_13)), priority_67);
+    // Controls/WinUIControls.xaml(75,65) Stroke
+    rt::bind_dynamic_resource(&context, path_8.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 75, 65)?;
+    // Controls/WinUIControls.xaml(75,14) StrokeThickness
+    let priority_68 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_68);
+    // Controls/WinUIControls.xaml(75,14) StrokeLineCap
+    let priority_69 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_69);
+    // Controls/WinUIControls.xaml(75,14) Opacity
+    let priority_70 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.375_f64, priority_70);
+    // Controls/WinUIControls.xaml(75,14) RenderTransform
+    let value_14 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(225deg)")), 75, 180)?;
+    let priority_71 = ::ferroui_base::data::BindingPriority::Template;
+    path_8.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_14), 75, 180)?, priority_71);
+    rt::pop_parent_end_init(&context, &path_8, 75, 14)?;
+    // Controls/WinUIControls.xaml(76,14) Children
+    let children_collection_10 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(76,14) Path
+    let path_9 = ::ferroui_controls::shapes::Path::new();
+    path_9.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_10, ::core::clone::Clone::clone(&path_9).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_9);
+    // Controls/WinUIControls.xaml(76,14) Width
+    let priority_72 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_72);
+    // Controls/WinUIControls.xaml(76,14) Height
+    let priority_73 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_73);
+    // Controls/WinUIControls.xaml(76,14) Data
+    let value_15 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_74 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_15)), priority_74);
+    // Controls/WinUIControls.xaml(76,65) Stroke
+    rt::bind_dynamic_resource(&context, path_9.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 76, 65)?;
+    // Controls/WinUIControls.xaml(76,14) StrokeThickness
+    let priority_75 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_75);
+    // Controls/WinUIControls.xaml(76,14) StrokeLineCap
+    let priority_76 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_76);
+    // Controls/WinUIControls.xaml(76,14) Opacity
+    let priority_77 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.25_f64, priority_77);
+    // Controls/WinUIControls.xaml(76,14) RenderTransform
+    let value_16 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(270deg)")), 76, 179)?;
+    let priority_78 = ::ferroui_base::data::BindingPriority::Template;
+    path_9.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_16), 76, 179)?, priority_78);
+    rt::pop_parent_end_init(&context, &path_9, 76, 14)?;
+    // Controls/WinUIControls.xaml(77,14) Children
+    let children_collection_11 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
+    // Controls/WinUIControls.xaml(77,14) Path
+    let path_10 = ::ferroui_controls::shapes::Path::new();
+    path_10.begin_init();
+    ::ferroui_controls::Controls::__markup_Add_0(&children_collection_11, ::core::clone::Clone::clone(&path_10).upcast::<::ferroui_controls::Control>());
+    rt::push_parent(&context, &path_10);
+    // Controls/WinUIControls.xaml(77,14) Width
+    let priority_79 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_base::layout::Layoutable::width_property(), 28.0_f64, priority_79);
+    // Controls/WinUIControls.xaml(77,14) Height
+    let priority_80 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_base::layout::Layoutable::height_property(), 28.0_f64, priority_80);
+    // Controls/WinUIControls.xaml(77,14) Data
+    let value_17 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.0_f64, 3.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.0_f64, 8.5_f64), true), ::ferroui_base::media::PathCommand::EndFigure(false)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
+    let priority_81 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_controls::shapes::Path::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_17)), priority_81);
+    // Controls/WinUIControls.xaml(77,65) Stroke
+    rt::bind_dynamic_resource(&context, path_10.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Shape::stroke_property(), "TextFillColorSecondaryBrush", 77, 65)?;
+    // Controls/WinUIControls.xaml(77,14) StrokeThickness
+    let priority_82 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 2.5_f64, priority_82);
+    // Controls/WinUIControls.xaml(77,14) StrokeLineCap
+    let priority_83 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_controls::shapes::Shape::stroke_line_cap_property(), ::ferroui_base::media::PenLineCap::Round, priority_83);
+    // Controls/WinUIControls.xaml(77,14) Opacity
+    let priority_84 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_base::Visual::opacity_property(), 0.125_f64, priority_84);
+    // Controls/WinUIControls.xaml(77,14) RenderTransform
+    let value_18 = rt::invoked(<dyn ::ferroui_base::media::ITransform>::__markup_parse(::std::string::String::from("rotate(315deg)")), 77, 180)?;
+    let priority_85 = ::ferroui_base::data::BindingPriority::Template;
+    path_10.set_value_with_priority(::ferroui_base::Visual::render_transform_property(), rt::cast(::core::clone::Clone::clone(&value_18), 77, 180)?, priority_85);
+    rt::pop_parent_end_init(&context, &path_10, 77, 14)?;
+    rt::pop_parent_end_init(&context, &panel_1, 66, 12)?;
+    rt::pop_parent_end_init(&context, &panel_0, 41, 10)?;
+    ::core::result::Result::Ok(rt::to_value(panel_0.clone()))
 }
 
-/// Builds the deferred content at `Controls/WinUIControls.xaml(46,10)` (a template or a deferred resource).
+/// Builds the deferred content at `Controls/WinUIControls.xaml(84,10)` (a template or a deferred resource).
 fn build_controls_winuicontrols_xaml_deferred_73(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &BUILD_CONTROLS_WINUICONTROLS_XAML_DOCUMENT);
     let name_scope = context.name_scope_field();
-    // Controls/WinUIControls.xaml(46,10) Grid
+    // Controls/WinUIControls.xaml(84,10) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
     rt::set_intermediate_root(&context, &grid_0);
     grid_0.begin_init();
-    // Controls/WinUIControls.xaml(46,15) Name
-    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "PART_Root", 46, 15)?;
-    // Controls/WinUIControls.xaml(46,10) MinHeight
+    // Controls/WinUIControls.xaml(84,15) Name
+    rt::name_element(name_scope.as_ref(), &grid_0, &grid_0, "PART_Root", 84, 15)?;
+    // Controls/WinUIControls.xaml(84,10) MinHeight
     let priority_0 = ::ferroui_base::data::BindingPriority::Template;
     grid_0.set_value_with_priority(::ferroui_base::layout::Layoutable::min_height_property(), 80.0_f64, priority_0);
-    // Controls/WinUIControls.xaml(46,49) Background
-    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 46, 49)?;
-    rt::end_init(&grid_0, 46, 10)?;
+    // Controls/WinUIControls.xaml(84,49) Background
+    rt::bind_template_binding(grid_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Panel::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 84, 49)?;
+    rt::end_init(&grid_0, 84, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
 }
 
