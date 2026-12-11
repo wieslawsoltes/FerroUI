@@ -22,7 +22,7 @@ export class XamlServer implements vscode.Disposable {
     private reviewedMove?: { from: string; to: string };
     private readonly statusBar: vscode.StatusBarItem;
     private readonly editorWatcher: vscode.Disposable;
-    private state: 'idle' | 'starting' | 'ready' | 'error' = 'idle';
+    private state: 'idle' | 'starting' | 'ready' | 'restricted' | 'error' = 'idle';
     private lastError?: string;
     private notifiedFailure = false;
     eventDefinition?: (document: vscode.TextDocument, at: vscode.Position, token: vscode.CancellationToken) => Promise<vscode.Location | undefined>;
@@ -39,14 +39,20 @@ export class XamlServer implements vscode.Disposable {
 
     get running(): boolean { return this.client !== undefined; }
 
-    get status(): { state: 'idle' | 'starting' | 'ready' | 'error'; error?: string } {
+    get status(): { state: 'idle' | 'starting' | 'ready' | 'restricted' | 'error'; error?: string } {
         return { state: this.state, error: this.lastError };
     }
 
     start(restart = false): Promise<void> {
         if (restart) this.notifiedFailure = false;
         this.transition = this.transition.then(async () => {
-            if (this.disposed || (this.client && !restart)) return;
+            if (this.disposed) return;
+            if (!vscode.workspace.isTrusted) {
+                await this.stop();
+                this.setState('restricted');
+                return;
+            }
+            if (this.client && !restart) return;
             await this.stop();
             this.setState('starting');
             const command = await commandFor('languageServer', this.context);
@@ -248,7 +254,7 @@ export class XamlServer implements vscode.Disposable {
         catch (error) { this.channel.appendLine(`Project XAML metadata: ${errorMessage(error)}`); }
     }
 
-    private setState(state: 'idle' | 'starting' | 'ready' | 'error', error?: string): void {
+    private setState(state: 'idle' | 'starting' | 'ready' | 'restricted' | 'error', error?: string): void {
         this.state = state;
         this.lastError = error;
         this.updateStatusBar();
@@ -258,19 +264,27 @@ export class XamlServer implements vscode.Disposable {
         if (this.disposed) return;
         const active = vscode.window.activeTextEditor?.document.languageId === xamlLanguage;
         const hasOpenXaml = active || vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage);
-        if (this.state === 'idle' || (!active && !(hasOpenXaml && this.state === 'error'))) {
+        if (this.state === 'idle' || (!active && !(hasOpenXaml && (this.state === 'error' || this.state === 'restricted')))) {
             this.statusBar.hide();
             return;
         }
         if (this.state === 'starting') {
+            this.statusBar.command = 'ferroui.showLanguageOutput';
             this.statusBar.text = '$(loading~spin) FerroUI XAML';
             this.statusBar.tooltip = 'Starting FerroUI XAML language server…';
             this.statusBar.backgroundColor = undefined;
         } else if (this.state === 'ready') {
+            this.statusBar.command = 'ferroui.showLanguageOutput';
             this.statusBar.text = '$(check) FerroUI XAML';
             this.statusBar.tooltip = 'FerroUI XAML language server running (click to show output)';
             this.statusBar.backgroundColor = undefined;
+        } else if (this.state === 'restricted') {
+            this.statusBar.command = 'workbench.trust.manage';
+            this.statusBar.text = '$(shield) FerroUI XAML (Restricted)';
+            this.statusBar.tooltip = 'Limited mode in untrusted workspace: grammar, snippets, and schemas active; click to manage Workspace Trust for native helpers.';
+            this.statusBar.backgroundColor = undefined;
         } else {
+            this.statusBar.command = 'ferroui.showLanguageOutput';
             this.statusBar.text = '$(warning) FerroUI XAML';
             this.statusBar.tooltip = this.lastError
                 ? `FerroUI XAML language server unavailable: ${this.lastError}`
