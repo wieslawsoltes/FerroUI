@@ -8,7 +8,7 @@ use super::TypeConverterHelper;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, TypeInfo};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyRegistry, TypeInfo, TypeNotFound};
 use std::rc::Rc;
 
 const TRIM_CHARS: &[char] = &['(', ')'];
@@ -91,6 +91,24 @@ impl PropertyHelper {
         }
 
         None
+    }
+
+    /// With bounded reflection (docs/binary-size.md, section 4.34), the error for an attached
+    /// property `(Owner.Name)` that is not found because no type `Owner` is known: a type outside
+    /// the bounded set is reported as such ([`TypeNotFound`]), not taken for a property that does
+    /// not exist. With full reflection every type is known, and a miss stays what the reference
+    /// makes of it.
+    fn unknown_owner(property_name: &str) -> Result<(), String> {
+        if TypeInfo::FULL_REFLECTION {
+            return Ok(());
+        }
+        let Some((owner, _)) = property_name.trim().trim_matches(TRIM_CHARS).split_once('.') else {
+            return Ok(());
+        };
+        if find_owner_types(owner).is_empty() {
+            return Err(TypeNotFound::new(owner).to_string());
+        }
+        Ok(())
     }
 
     /// Converts `value` for a plain property of type `property_type`: null to the null of the
@@ -204,6 +222,9 @@ impl PropertyHelper {
             FerroPropertyRegistry::instance().find_registered_for(&ferro_object, property_name)
         };
         let Some(property) = property.filter(|property| !property.is_direct()) else {
+            if property.is_none() && property_name.contains('.') {
+                Self::unknown_owner(property_name)?;
+            }
             return Ok(None);
         };
 
@@ -269,6 +290,7 @@ impl PropertyHelper {
                     return Ok(true);
                 }
 
+                Self::unknown_owner(property_name)?;
                 return Ok(false);
             } else if let Some(ferro_property) =
                 FerroPropertyRegistry::instance().find_registered_for(&ferro_object, property_name)
@@ -300,6 +322,7 @@ impl PropertyHelper {
                     return Ok(Some((value, true)));
                 }
 
+                Self::unknown_owner(property_name)?;
                 return Ok(None);
             }
 

@@ -7,7 +7,8 @@
 #   source <tools directory>/env.sh                      then: scripts/build-browser.sh <example>
 #
 # Installs: the Emscripten SDK (pinned version, from github.com/emscripten-core/emsdk), the Rust
-# target wasm32-unknown-emscripten for the pinned Rust toolchain, and the wasm-bindgen command-line
+# targets wasm32-unknown-emscripten and wasm32-unknown-unknown (the brotli decoder of --brotli) for
+# the pinned Rust toolchain, and the wasm-bindgen command-line
 # tool of the version the workspace uses (from crates.io). The pins are explained in
 # docs/porting/browser-platform.md, section 3; change them there and here together. CI installs the
 # toolchain with this script too (.github/actions/browser-toolchain), reading the pins from it.
@@ -61,8 +62,12 @@ if ! "$TOOLS/emsdk/emsdk" list 2>/dev/null | grep -q "$EMSDK_VERSION.*INSTALLED"
 fi
 "$TOOLS/emsdk/emsdk" activate "$EMSDK_VERSION" >/dev/null
 
-echo "== Rust $RUST_VERSION with wasm32-unknown-emscripten"
+echo "== Rust $RUST_VERSION with wasm32-unknown-emscripten and wasm32-unknown-unknown"
 rustup toolchain install "$RUST_VERSION" --profile minimal --target wasm32-unknown-emscripten >/dev/null
+# The brotli decoder of a site packaged with --brotli (src/Browser/FerroUI.Browser.Brotli, built by
+# scripts/browser/brotli-decoder.mjs) is a module of its own, without Emscripten. Added on its own
+# line: a toolchain restored from a cache keeps the targets it had.
+rustup target add --toolchain "$RUST_VERSION" wasm32-unknown-unknown >/dev/null
 
 if [ -n "$THREADS" ]; then
   echo "== Rust $RUST_NIGHTLY with rust-src and wasm32-unknown-emscripten (threaded mode)"

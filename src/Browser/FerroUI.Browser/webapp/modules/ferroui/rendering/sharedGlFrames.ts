@@ -99,9 +99,22 @@ export class SharedGlFrames {
         SharedGlFrames.write(name, gl => SharedGlFrames.writeImage(gl, source));
     }
 
-    /** Page (#601): whether media frames can go to the render worker (WebCodecs and a started worker). */
+    private static progpuBridge(): any {
+        return (globalThis as any).__ferrouiProGpuBridge;
+    }
+
+    private static isProGpuAvailable(): boolean {
+        const bridge = SharedGlFrames.progpuBridge();
+        if (!bridge || bridge.isDeviceLost?.()) { return false; }
+        return Boolean(bridge.isActive?.() ?? bridge.isReady?.());
+    }
+
+    /** Page (#601): whether media frames can go to a render worker or ProGPU WebGPU bridge. */
     public static canTransfer(): boolean {
-        return typeof VideoFrame === "function" && WebRenderTargetRegistry.renderWorker() !== undefined;
+        return typeof VideoFrame === "function" && (
+            WebRenderTargetRegistry.renderWorker() !== undefined ||
+            SharedGlFrames.isProGpuAvailable()
+        );
     }
 
     /**
@@ -118,14 +131,118 @@ export class SharedGlFrames {
         if (!(source instanceof HTMLVideoElement)) { throw new Error("Only a native video source is admitted"); }
         if (typeof VideoFrame !== "function") { throw new Error("The render worker needs WebCodecs VideoFrame"); }
         if (source.videoWidth !== width || source.videoHeight !== height) { throw new Error("Native source dimensions changed"); }
+        if (!WebRenderTargetRegistry.renderWorker() && !SharedGlFrames.isProGpuAvailable()) {
+            throw new Error("The render worker has not started");
+        }
+        const timestamp = Number.isFinite(source.currentTime) ? Math.round(source.currentTime * 1e6) : 0;
+        const frame = new VideoFrame(source, { timestamp });
+        return SharedGlFrames.transferVideoFrame(frame, analyze);
+    }
+
+    /**
+     * Independent GPU producer for transferred / WebGPU routes: renders four solid quadrants on
+     * an offscreen GPU canvas (no CPU pixel upload) and wraps the result as a `VideoFrame`.
+     */
+    public static beginQuadrantsTransfer(width: number, height: number): { id: number; ready: Promise<void> } {
+        if (typeof VideoFrame !== "function") { throw new Error("WebCodecs VideoFrame is unavailable"); }
+        if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+            throw new Error("Invalid quadrant frame dimensions");
+        }
+        if (!WebRenderTargetRegistry.renderWorker() && !SharedGlFrames.isProGpuAvailable()) {
+            throw new Error("The render worker has not started");
+        }
+        const canvas = typeof OffscreenCanvas !== "undefined"
+            ? new OffscreenCanvas(width, height)
+            : Object.assign(document.createElement("canvas"), { width, height });
+        const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true });
+        if (!(gl instanceof WebGL2RenderingContext)) {
+            throw new Error("GPU quadrant generator requires a WebGL2 canvas");
+        }
+        let frame: VideoFrame;
+        try {
+            gl.viewport(0, 0, width, height);
+            gl.enable(gl.SCISSOR_TEST);
+            gl.colorMask(true, true, true, true);
+            const w = Math.floor(width / 2);
+            const h = Math.floor(height / 2);
+            for (const [x, y, c] of [[0, h, [1, 0, 0, 1]], [w, h, [0, 1, 0, 1]], [0, 0, [0, 0, 1, 1]], [w, 0, [1, 1, 0, 1]]] as const) {
+                gl.scissor(x, y, x === 0 ? w : width - w, y === 0 ? h : height - h);
+                gl.clearColor(c[0], c[1], c[2], c[3]);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+            }
+            gl.finish();
+            frame = new VideoFrame(canvas as CanvasImageSource, { timestamp: 0 });
+        } finally {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            canvas.width = 0;
+            canvas.height = 0;
+        }
+        return SharedGlFrames.transferVideoFrame(frame, false);
+    }
+
+    private static transferVideoFrame(frame: VideoFrame, analyze: boolean): { id: number; ready: Promise<void> } {
         const worker = WebRenderTargetRegistry.renderWorker();
-        if (!worker) { throw new Error("The render worker has not started"); }
-        const frame = new VideoFrame(source, { timestamp: Math.round(source.currentTime * 1e6) });
+        const progpuAvailable = SharedGlFrames.isProGpuAvailable();
+        if (!worker && !progpuAvailable) {
+            frame.close();
+            throw new Error("The render worker has not started");
+        }
         let id: number;
         do {
             id = SharedGlFrames.nextTransfer;
             SharedGlFrames.nextTransfer = id === 0x7fffffff ? 1 : id + 1;
-        } while (SharedGlFrames.sent.has(id));
+        } while (SharedGlFrames.sent.has(id) || SharedGlFrames.transferred.has(id));
+        if (!worker) {
+            let analysis: VideoFrame | undefined;
+            try {
+                analysis = analyze ? frame.clone() : undefined;
+            } catch (error) {
+                frame.close();
+                throw error;
+            }
+            const bridge = SharedGlFrames.progpuBridge();
+            let disposing = false;
+            let rejectReady: ((error: Error) => void) | undefined;
+            let ready: Promise<void>;
+            if (bridge?.isReady?.()) {
+                ready = Promise.resolve();
+            } else if (typeof bridge?.ensureInitialized === "function") {
+                ready = new Promise<void>((resolve, reject) => {
+                    rejectReady = reject;
+                    void Promise.resolve(bridge.ensureInitialized()).then(
+                        (ok: unknown) => {
+                            if (disposing) { return; }
+                            if (ok) {
+                                resolve();
+                            } else {
+                                reject(new Error("WebGPU device initialization failed"));
+                            }
+                        },
+                        (error: unknown) => {
+                            if (disposing) { return; }
+                            reject(error instanceof Error ? error : new Error(String(error)));
+                        }
+                    );
+                });
+                void ready.catch(() => {});
+            } else {
+                frame.close();
+                analysis?.close();
+                throw new Error("ProGPU WebGPU bridge is not ready");
+            }
+            SharedGlFrames.transferred.set(id, { frame });
+            SharedGlFrames.sent.set(id, {
+                analysis,
+                dispose: async () => {
+                    disposing = true;
+                    rejectReady?.(new DOMException("Media transfer cancelled", "AbortError"));
+                    analysis?.close();
+                    SharedGlFrames.sent.delete(id);
+                    SharedGlFrames.retireReceived(id);
+                }
+            });
+            return { id, ready };
+        }
         let channel: MessageChannel;
         let analysis: VideoFrame | undefined;
         try {
@@ -195,7 +312,28 @@ export class SharedGlFrames {
         SharedGlFrames.transferred.set(id, entry);
         if (receipt) {
             receipt.onmessage = event => { if (event.data === "retire") { SharedGlFrames.retireReceived(id); } };
-            receipt.postMessage("received");
+            const bridge = SharedGlFrames.progpuBridge();
+            if (bridge && typeof bridge.isReady === "function" && !bridge.isReady() && typeof bridge.ensureInitialized === "function") {
+                void Promise.resolve(bridge.ensureInitialized()).then(
+                    (ok: unknown) => {
+                        const current = SharedGlFrames.transferred.get(id);
+                        if (!current || current.receipt !== receipt) { return; }
+                        if (ok) {
+                            receipt.postMessage("received");
+                        } else {
+                            SharedGlFrames.retireReceived(id);
+                        }
+                    },
+                    () => {
+                        const current = SharedGlFrames.transferred.get(id);
+                        if (current && current.receipt === receipt) {
+                            SharedGlFrames.retireReceived(id);
+                        }
+                    }
+                );
+            } else {
+                receipt.postMessage("received");
+            }
         }
     }
 
@@ -246,6 +384,27 @@ export class SharedGlFrames {
                 parameters.forEach((p, i) => gl.pixelStorei(p, values[i]));
             }
         });
+    }
+
+    /**
+     * Takes ownership of a transferred WebCodecs `VideoFrame` for GPU-only WebGPU upload
+     * (`GPUQueue.copyExternalImageToTexture`). The caller must close the returned frame.
+     */
+    public static takeTransferredVideoFrame(id: number, width: number, height: number): VideoFrame {
+        const entry = SharedGlFrames.transferred.get(id);
+        const frame = entry?.frame;
+        if (!entry || !frame) {
+            throw new Error("The transferred media frame is not available (retired, or not arrived)");
+        }
+        entry.frame = undefined;
+        if (!entry.receipt) {
+            SharedGlFrames.transferred.delete(id);
+        }
+        if (frame.displayWidth !== width || frame.displayHeight !== height) {
+            frame.close();
+            throw new Error("The transferred media frame has other dimensions than its metadata");
+        }
+        return frame;
     }
 
     /**

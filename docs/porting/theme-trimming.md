@@ -28,7 +28,7 @@ PR #496 (`docs/benchmarks/compiled-theme-linux-x86_64.json` on that branch).
   compiles its markup) computes the reachable units from its documents, its sources, the type models
   and explicit roots. It writes a static table that references only those units. Compiled markup that
   constructs `<WinUITheme />` passes that table to the constructor. The linker then drops the rest.
-  `WinUITheme::new()` called from Rust code, and every build with `ferroui-base/type-tables` (the
+  `WinUITheme::new()` called from Rust code, and every build with `ferroui-base/full-themes` (the
   run-time loader, hot reload, the designer, DevTools), keep the full theme. Separately, lower the
   cold, repetitive shapes to typed tables: 95 % of the 5,695 theme resource factories have four
   shapes, and ControlTheme construction (selectors, nested styles, setters) runs once per theme.
@@ -959,6 +959,14 @@ theme's templates construct root theirs.
   `TypeSystem::Model`) gets no roots from code.
 - The edges are per file, not per function: a class whose file constructs another class for a
   feature the application does not use still keeps that class's theme.
+- The managed file chooser is reached through the storage provider of a window, which no name in
+  the application shows, so the build roots it from the uses of the provider
+  (`managed_file_chooser_roots`, #612; `docs/xaml-themes.md`, the list of roots). The classes of
+  the libraries that open a picker are listed there; another library whose own code calls
+  `storage_provider()` states `Build::theme_roots(&["ManagedFileChooser"])`. The unit also holds
+  the factory of the managed storage provider (`ManagedStorageFallback`), which is how X11 and
+  Wayland reach the chooser: without the unit the chooser is not linked, and a picker call
+  reports that no provider is available instead of opening a window with no template.
 
 ### 11.6 Measurements
 

@@ -1,6 +1,8 @@
 //! Running an application: [`ferro_app_run`] sets up the platform of the operating system (the
 //! desktop backends, with the Fluent theme), calls the start callback, and runs the main loop until
-//! the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called.
+//! the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called. A host that owns
+//! the loop sets the application up with [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
+//! instead (`hosted.rs`).
 
 use crate::error::{status, Error, Result};
 use crate::handles;
@@ -15,8 +17,11 @@ use std::ffi::c_void;
 /// The state of the application of the UI thread.
 #[derive(Default)]
 struct AppState {
-    /// Whether `ferro_app_run` has started (it runs once per process).
+    /// Whether `ferro_app_run` has started, or the host-driven mode was set up (once per
+    /// process, either one).
     started: Cell<bool>,
+    /// Whether the application is host-driven (`ferro_app_init_hosted`).
+    hosted: Cell<bool>,
     /// Ends the main loop.
     stop: RefCell<Option<CancellationToken>>,
     /// The windows shown with `ferro_show` that are open: held here until they close, so that a
@@ -46,14 +51,18 @@ fn window(handle: FerroHandle) -> Result<Ref<Window>> {
 
 /// Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
 /// it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last
-/// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started.
+/// window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or
+/// the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
     status(|| {
         let window = self::window(window)?;
         if !APP.with(|app| app.started.get()) {
-            return Err(Error::new(FERRO_INVALID_STATE, "a window is shown once the application runs (ferro_app_run)"));
+            return Err(Error::new(
+                FERRO_INVALID_STATE,
+                "a window is shown once the application runs (ferro_app_run or ferro_app_init_hosted)",
+            ));
         }
         let known = APP.with(|app| app.open.borrow().iter().any(|open| open.ptr_eq(&window)));
         if !known {
@@ -124,17 +133,54 @@ pub extern "C" fn ferro_app_run(options: *const c_void, on_start: FerroStartFn, 
         let on_start =
             on_start.ok_or_else(|| Error::new(crate::FERRO_NULL_POINTER, "the start function is NULL"))?;
         thread::init()?;
-        if APP.with(|app| app.started.replace(true)) {
-            return Err(Error::new(FERRO_INVALID_STATE, "the application runs once per process"));
+        #[cfg(not(feature = "desktop"))]
+        {
+            let _ = (on_start, token);
+            Err(Error::new(
+                crate::FERRO_NOT_SUPPORTED,
+                "this build has no desktop platform: build ferroui-capi with the feature desktop",
+            ))
         }
-        run(on_start, token)
+        #[cfg(feature = "desktop")]
+        {
+            if APP.with(|app| app.hosted.get()) {
+                return Err(Error::new(FERRO_INVALID_STATE, "the application is host-driven (ferro_app_init_hosted)"));
+            }
+            if APP.with(|app| app.started.replace(true)) {
+                return Err(Error::new(FERRO_INVALID_STATE, "the application runs once per process"));
+            }
+            run(on_start, token)
+        }
     })
+}
+
+/// Sets the host-driven mode up: [`FERRO_INVALID_STATE`] when `ferro_app_run` has started or the
+/// mode is set up already. UI thread (the caller made it the UI thread).
+pub(crate) fn begin_hosted() -> Result<()> {
+    APP.with(|app| {
+        if app.started.replace(true) {
+            return Err(Error::new(
+                FERRO_INVALID_STATE,
+                "the application is set up once per process (ferro_app_run or ferro_app_init_hosted)",
+            ));
+        }
+        app.hosted.set(true);
+        Ok(())
+    })
+}
+
+/// Undoes [`begin_hosted`] when the setup of the platform failed.
+pub(crate) fn abort_hosted() {
+    APP.with(|app| {
+        app.hosted.set(false);
+        app.started.set(false);
+    });
 }
 
 /// The Fluent theme: the whole theme with the tables of types (the full mode), else the units the
 /// entries called so far need with the ambient ones (the by-use mode, docs/c-abi.md, section 16).
 #[cfg(feature = "desktop")]
-fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
+pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     #[cfg(feature = "type-tables")]
     {
         ferroui_themes_fluent::FluentTheme::new()
@@ -149,7 +195,19 @@ fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     }
 }
 
-#[cfg(feature = "desktop")]
+/// An Android application is started by its activity, which owns the loop of the main thread:
+/// the library is host-driven there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
+#[cfg(all(feature = "desktop", target_os = "android"))]
+fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
+    let _ = (on_start, token);
+    APP.with(|app| app.started.set(false));
+    Err(Error::new(
+        crate::FERRO_NOT_SUPPORTED,
+        "on Android the activity runs the loop: set the library up with ferro_app_init_hosted",
+    ))
+}
+
+#[cfg(all(feature = "desktop", not(target_os = "android")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_desktop::AppBuilderDesktopExtensions;
@@ -181,7 +239,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop
 /// ends.
-#[cfg(feature = "desktop")]
+#[cfg(all(feature = "desktop", not(target_os = "android")))]
 fn smoke_exit() {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     let Some(ms) = std::env::var("FERROUI_SMOKE_EXIT_MS").ok().and_then(|value| value.parse::<u64>().ok()) else {
@@ -199,14 +257,4 @@ fn smoke_exit() {
         DispatcherPriority::NORMAL,
     )
     .detach();
-}
-
-#[cfg(not(feature = "desktop"))]
-fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
-    let _ = (on_start, token);
-    APP.with(|app| app.started.set(false));
-    Err(Error::new(
-        crate::FERRO_NOT_SUPPORTED,
-        "this build has no desktop platform: build ferroui-capi with the feature desktop",
-    ))
 }

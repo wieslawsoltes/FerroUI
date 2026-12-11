@@ -33,7 +33,7 @@ impl NewApplication for App {
 
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "desktop-platform")]
         crate::playback_samples::install_desktop();
         ferroui_markup_xaml::register_types();
         ferroui_themes_winui::register_types();

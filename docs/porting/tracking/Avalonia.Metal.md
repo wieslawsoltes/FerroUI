@@ -47,3 +47,6 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 | Rust file | Reason | Types defined |
 |---|---|---|
 | `offscreen.rs` | **unmapped** | `Nothing`, `OffscreenFramePresentation`, `OffscreenMetalDevice`, `OffscreenMetalGraphics`, `OffscreenMetalRenderTarget`, `OffscreenMetalSession`, `OffscreenMetalSurface`, `OffscreenMetalSurfaceView`, `SurfaceState` |
+| `scene3d.rs` | **unmapped** | `Blend`, `BrushTexture`, `Buffer`, `CommandBuffer`, `CommandQueueObject`, `DepthState`, `Device`, `DrawRecord`, `Function`, `MeshBuffers`, `NoDeviceTextures`, `PipelineKey`, ... (25 total) |
+
+Tests, examples and build scripts (not scanned): `scene3d_tests.rs`.
