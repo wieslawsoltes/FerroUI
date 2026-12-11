@@ -18,6 +18,7 @@
 
 use crate::error::{status, status_or_value, Error, Result};
 use crate::{strings, thread};
+use crate::{FerroAssetDoneFn, FerroAssetFn, FERRO_ASSET_PENDING};
 use crate::{
     FerroReleaseFn, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NULL_POINTER,
 };
@@ -29,23 +30,6 @@ use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::io::{Cursor, Error as IoError, ErrorKind};
 use std::rc::Rc;
-
-/// The status of an asynchronous call that has not ended: what a loader returns when it completes
-/// the request later. The value of `FERRO_PENDING` of the completions of the ABI.
-pub const FERRO_ASSET_PENDING: FerroStatus = 1;
-
-/// The loader of a scheme ([`ferro_asset_scheme`]): called on the UI thread with its token, the URI
-/// (UTF-8 with its length, borrowed for the call) and a request ID. It adds the bytes of the asset
-/// to the request ([`ferro_asset_add_bytes`], [`ferro_asset_add_borrowed`]) and returns `0`, or
-/// returns [`FERRO_ASSET_PENDING`] and completes it later ([`ferro_asset_complete`]), or a
-/// negative status ([`FERRO_NOT_FOUND`]: no such asset).
-pub type FerroAssetFn =
-    Option<unsafe extern "C" fn(token: i64, uri: *const c_char, length: i64, request: i64) -> FerroStatus>;
-
-/// The function [`ferro_asset_fetch`] calls when its request ends: on the UI thread, from the
-/// dispatcher, with its token, the request and its status. The shape of the completion callbacks
-/// of the ABI.
-pub type FerroAssetDoneFn = Option<unsafe extern "C" fn(token: i64, request: i64, status: FerroStatus) -> i64>;
 
 /// The bytes of an asset: the library's own, or memory the host lends until it is taken back.
 enum Bytes {
