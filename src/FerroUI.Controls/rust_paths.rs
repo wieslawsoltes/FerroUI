@@ -11,6 +11,7 @@ ferroui_base::ferro_rust_paths! {
         crate::Application,
         crate::AutoCompleteBox,
         crate::AutoSuggestBox,
+        crate::Autofill,
         crate::Border,
         crate::BreadcrumbBar,
         crate::BreadcrumbBarItem,

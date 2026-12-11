@@ -672,6 +672,8 @@ pub use flyouts::{Flyout, FlyoutPresenter, FlyoutShowMode, MenuFlyout, MenuFlyou
 #[cfg(test)]
 mod button_flyout_tests;
 
+mod autofill;
+pub use autofill::Autofill;
 mod text_box;
 mod text_menu;
 pub use text_menu::TextMenu;
@@ -682,6 +684,8 @@ pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 mod text_box_tests;
 #[cfg(test)]
 mod text_menu_tests;
+#[cfg(test)]
+mod autofill_tests;
 #[cfg(test)]
 mod text_box_spell_check_tests;
 

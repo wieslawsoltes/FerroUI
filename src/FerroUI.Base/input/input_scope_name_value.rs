@@ -214,6 +214,22 @@ impl From<TextInputContentType> for InputScopeNameValue {
             TextInputContentType::Password => Self::Password,
             TextInputContentType::Social => Self::Chat,
             TextInputContentType::Search => Self::Search,
+            // The autofill kinds (#1817): the scope of the keyboard they are typed with, or
+            // their own where WinUI has one.
+            TextInputContentType::NewPassword => Self::Password,
+            TextInputContentType::OneTimeCode => Self::Digits,
+            TextInputContentType::TelephoneNumber => Self::TelephoneNumber,
+            TextInputContentType::GivenName
+            | TextInputContentType::MiddleName
+            | TextInputContentType::FamilyName => Self::PersonalFullName,
+            TextInputContentType::UserName
+            | TextInputContentType::StreetAddress
+            | TextInputContentType::AddressLine1
+            | TextInputContentType::AddressLine2
+            | TextInputContentType::AddressCity
+            | TextInputContentType::AddressState
+            | TextInputContentType::PostalCode
+            | TextInputContentType::CountryName => Self::Default,
         }
     }
 }

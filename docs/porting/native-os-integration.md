@@ -57,6 +57,48 @@ Sign-in and address forms in a FerroUI app do not get the platform's autofill to
 1. #1820 Autofill in the browser: autocomplete attributes on the text input element
 1. #1821 Passkeys: a platform credential service for sign-in
 
+#### Autofill core (#1817)
+
+The contract the platforms implement, in ferroui-base (`ferroui_base::platform`), and the
+controls that feed it, in ferroui-controls.
+
+- **Content types.** `TextInputContentType` (the value of `TextInputOptions.ContentType`) gains
+  the autofill kinds the platforms share: `UserName`, `NewPassword`, `OneTimeCode`,
+  `TelephoneNumber`, `GivenName`, `MiddleName`, `FamilyName`, `StreetAddress`, `AddressLine1`,
+  `AddressLine2`, `AddressCity`, `AddressState`, `PostalCode`, `CountryName`, beside the existing
+  `Email`, `Name` (the full name) and `Password`. No payment cards in this epic. Each kind is typed
+  with the keyboard of `keyboard_content_type()` (`NewPassword` a password keyboard,
+  `OneTimeCode` and `TelephoneNumber` digits, the parts of a name a name keyboard, the rest the
+  normal one); the input method backends map that value, so a new kind has the keyboard and the
+  privacy of its keyboard kind everywhere. `is_password()` is true for `Password` and
+  `NewPassword`. The platform parts map the kinds themselves: Android autofill hints, the
+  `textContentType` of iOS and macOS, the browser's `autocomplete` tokens.
+- **Choice.** `Autofill.IsEnabled` (attached, inherited, default `true`) on a control, a page or
+  a window keeps its text boxes out; a read-only text box never takes part. `Autofill.Group`
+  (attached, inherited) names a form: one setter on the panel of a form groups its text boxes;
+  the text boxes outside any group form the group of their top level.
+- **Contract.** `IAutofillImpl` is an optional feature of the platform implementation of a top
+  level (`try_get_feature`), asked for when a text box first gets the focus; without it nothing
+  else runs and no state is kept. A session (`AutofillSession`: an id, the group, a `fields`
+  query and a `fill` callback) begins with the first focused field of a form;
+  `focus_changed(session, field)` and `value_changed(session, field)` follow the focus and the
+  text (not the platform's own fills); `commit(session)` and `cancel(session)` end it. A field
+  (`AutofillField`) has an id stable for the session, its content type, whether it is a password,
+  its value and its bounds in device-independent pixels of the top level. `fields` lists every
+  field of the form in the order of the visual tree, for a platform that describes the whole form
+  (Android's virtual structure); `fill(id, value)` replaces a field's text as one undoable edit.
+- **Passwords.** A text box with a `PasswordChar` (so every `PasswordBox`) or a password content
+  type is a password field. Its value is `None` unless the implementation says it hands values
+  only to the password service of the platform (`is_password_service()`); the `Debug` form of a
+  field never shows a password. A masked text box keeps a `NewPassword` content type in the
+  options its input method gets, so the platform can offer a strong password.
+- **Commit.** A form is committed when its window closes, when a button with `IsDefault` in its
+  group runs (before its `Click`), or when the application calls `Autofill::commit(group)`;
+  `Autofill::cancel(group)` abandons it. The next focus in the form begins a new session.
+- **Cost.** No statics or registrations run at start-up beyond the type table; a focus in a top
+  level without the feature costs one feature query; text changes check one thread-local list,
+  empty without a session.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.

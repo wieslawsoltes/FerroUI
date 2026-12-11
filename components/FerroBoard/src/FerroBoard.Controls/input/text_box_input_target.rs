@@ -134,7 +134,7 @@ impl TextBoxInputTarget {
     pub fn compute_attributes(
         text_box: &TextBox,
     ) -> Result<Arc<InputAttributes>, NativeInputError> {
-        let content = TextInputOptions::get_content_type(text_box);
+        let content = TextInputOptions::get_content_type(text_box).keyboard_content_type();
         let mut cap = CapitalizationMode::Sentences;
         let mut kind = match content {
             TextInputContentType::Digits => InputKind::Number,
@@ -452,7 +452,7 @@ impl PasswordBoxInputTarget {
             return Err(NativeInputError::PasswordMaskRequired);
         }
         let numeric = matches!(
-            TextInputOptions::get_content_type(&text_box),
+            TextInputOptions::get_content_type(&text_box).keyboard_content_type(),
             TextInputContentType::Pin | TextInputContentType::Digits | TextInputContentType::Number
         );
         let attributes = ScreenKeyboardInput::apply(
