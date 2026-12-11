@@ -14,6 +14,8 @@ use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
 use crate::mac_os_scroll_phase::TrackpadScroll;
 #[cfg(feature = "alerts")]
 use crate::mac_os_platform_dialog::MacPlatformDialogs;
+#[cfg(feature = "text-menu")]
+use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -178,6 +180,10 @@ pub struct TopLevelImpl {
     /// `alerts` feature.
     #[cfg(feature = "alerts")]
     dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
+    /// The context menu of a text view (#1797), made when a text control first asks for it; the
+    /// `text-menu` feature.
+    #[cfg(feature = "text-menu")]
+    text_menu: RefCell<Option<Rc<MacTextMenu>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -223,6 +229,8 @@ impl TopLevelImpl {
             trackpad_scroll: TrackpadScroll::new(),
             #[cfg(feature = "alerts")]
             dialogs: RefCell::new(None),
+            #[cfg(feature = "text-menu")]
+            text_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -848,6 +856,13 @@ impl TopLevelImpl {
             return Some(Rc::new(dialogs));
         }
 
+        // Without the `text-menu` feature the text controls show the menus of the framework.
+        #[cfg(feature = "text-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
+            return Some(Rc::new(text_menu));
+        }
+
         None
     }
 
@@ -862,6 +877,19 @@ impl TopLevelImpl {
         let dialogs = MacPlatformDialogs::for_native(native);
         *self.dialogs.borrow_mut() = Some(dialogs.clone());
         Some(dialogs)
+    }
+
+    /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
+    /// for a native library without it.
+    #[cfg(feature = "text-menu")]
+    fn text_menu(&self) -> Option<Rc<MacTextMenu>> {
+        if let Some(text_menu) = self.text_menu.borrow().clone() {
+            return Some(text_menu);
+        }
+        let native = self.native()?.cast::<IFrnTextMenu>().ok()?;
+        let text_menu = MacTextMenu::for_native(native);
+        *self.text_menu.borrow_mut() = Some(text_menu.clone());
+        Some(text_menu)
     }
 
     /// The screens service, as the top-level feature.
@@ -902,6 +930,15 @@ impl TopLevelImpl {
             let dialogs = self.dialogs.borrow_mut().take();
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
+            }
+        }
+
+        // The menu holds the native top-level.
+        #[cfg(feature = "text-menu")]
+        {
+            let text_menu = self.text_menu.borrow_mut().take();
+            if let Some(text_menu) = text_menu {
+                ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
             }
         }
     }

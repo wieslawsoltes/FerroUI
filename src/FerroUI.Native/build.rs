@@ -144,6 +144,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
+        // IFrnTextMenu of the top-level and the Services requestor of the view).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
