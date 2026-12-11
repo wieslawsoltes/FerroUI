@@ -103,7 +103,7 @@ pub struct Win32Platform {
     /// the changes of the settings of the system. The reference asks the
     /// services for the settings and tells them when they are of this
     /// type.
-    win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
+    pub(crate) win32_platform_settings: RefCell<Option<Rc<Win32PlatformSettings>>>,
     /// The render timer, when it is the timer of the sleep loop, whose rate
     /// follows the displays.
     sleep_loop_render_timer: RefCell<Option<Arc<SleepLoopRenderTimer>>>,
@@ -430,6 +430,7 @@ impl Win32Platform {
                         win32_platform_settings.on_accessibility_settings_changed();
                     }
                     Some(SettingChange::Language) => win32_platform_settings.on_language_changed(),
+                    Some(SettingChange::Accessibility) => win32_platform_settings.on_accessibility_settings_changed(),
                     None => {}
                 }
             }
