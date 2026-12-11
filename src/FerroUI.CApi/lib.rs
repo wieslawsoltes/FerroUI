@@ -76,6 +76,7 @@ mod api_types;
 #[cfg(feature = "collections")]
 mod collections;
 // The log sink, failure locations, DevTools and performance counters (#2079).
+#[cfg(feature = "diagnostics")]
 mod diagnostics;
 mod error;
 mod event_data;
@@ -101,7 +102,7 @@ mod theming;
 mod thread;
 mod timer;
 // The window of an element, for the areas that act on one.
-#[cfg(any(feature = "services", feature = "system"))]
+#[cfg(any(feature = "services", feature = "system", feature = "diagnostics"))]
 mod top_level;
 // Data in several formats: the clipboard, drag and drop (#2072).
 #[cfg(feature = "services")]
@@ -124,6 +125,7 @@ pub use collections::{
     ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
     FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
 };
+#[cfg(feature = "diagnostics")]
 pub use diagnostics::{
     ferro_devtools_attach, ferro_diagnostics_layout, ferro_diagnostics_overlays, ferro_diagnostics_set_overlays,
     ferro_last_error_location, ferro_log_set_sink, FerroLogFn, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,

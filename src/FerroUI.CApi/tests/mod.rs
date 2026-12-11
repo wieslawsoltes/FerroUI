@@ -5,6 +5,7 @@
 mod abi_tests;
 #[cfg(feature = "collections")]
 mod collections_tests;
+#[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
 mod events_tests;
 mod foreign_tests;

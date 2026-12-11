@@ -37,7 +37,9 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
+# The log sink, failure locations, DevTools and the counters of a window (section 25).
+diagnostics = []
 # Screens, windows and system settings (section 24).
 system = []
 # Themes, resources, style classes and styles at run time (section 23).
@@ -80,7 +82,7 @@ markup = ["dep:ferroui-markup-xaml-loader"]
 error-locations = []
 # `ferro_devtools_attach` (#2079): the developer tools of FerroUI (`ferroui-diagnostics`) for the
 # windows of a C application. Off by default: without it the call returns `FERRO_NOT_SUPPORTED`.
-devtools = ["desktop", "dep:ferroui-diagnostics"]
+devtools = ["desktop", "diagnostics", "dep:ferroui-diagnostics"]
 
 [dependencies]
 ferroui-base = { workspace = true }

@@ -1530,7 +1530,8 @@ world and the samples run them on the desktop.
 
 ## 25. Diagnostics and logging
 
-What a host needs to find out why something does not work (#2079).
+What a host needs to find out why something does not work (#2079). The calls are the area `diagnostics` (a
+group of calls and a feature, on by default).
 
 **The log sink.** `ferro_log_set_sink(function, token, minimum_level)` sends the framework's log
 records from a level up (`FERRO_LOG_VERBOSE` `0` to `FERRO_LOG_FATAL` `5`; a failed binding is a
