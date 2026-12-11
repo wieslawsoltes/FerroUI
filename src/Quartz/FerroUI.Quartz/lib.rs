@@ -20,7 +20,7 @@ mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
-pub use fonts::{FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
+pub use fonts::{typeface_simulator_of, FontManager as QuartzFontManager, TextShaper as QuartzTextShaper};
 mod geometry;
 mod path_measure;
 mod png_compression;

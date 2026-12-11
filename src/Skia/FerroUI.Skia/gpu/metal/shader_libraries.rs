@@ -7,5 +7,6 @@ use std::ffi::c_void;
 /// there is a table or a folder to record to. Before the device makes its first pipeline.
 pub(crate) fn install(device: *mut c_void) -> bool {
     crate::metal_libraries::ensure_ordinary_registered();
-    ferroui_metal::install_metal_libraries(device)
+    // SAFETY: every caller passes the `id<MTLDevice>` of a live Skia Metal device.
+    unsafe { ferroui_metal::install_metal_libraries(device) }
 }

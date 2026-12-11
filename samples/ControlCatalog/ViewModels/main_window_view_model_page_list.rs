@@ -90,6 +90,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/RichTextBlockPage.xaml", "RichTextBlock", Icons::TEXT_INPUT, "Read-only rich text with linked overflow");
             // Not from upstream: the Markdown control of ferroui-controls-markdown.
             s.add("/Pages/MarkdownTextBlockPage.xaml", "MarkdownTextBlock", Icons::TEXT_INPUT, "Markdown shown as selectable rich text");
+            // Not from upstream: the PDF control of ferroui-controls-pdf (docs/pdf.md).
+            s.add("/Pages/PdfViewPage.xaml", "PdfView", Icons::DOCUMENT, "PDF pages drawn on the GPU");
             s.add("/Pages/TextBlockPage.xaml", "TextBlock", Icons::TEXT_INPUT, "Styled read-only text display");
         }),
         section("Collections & Data", Icons::LISTS, &mut unavailable, |s| {
@@ -176,6 +178,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/ScrollViewPage.xaml", "ScrollView", Icons::SCROLL, "WinUI's scroller with a presenter, scroll bars and animated view changes");
             // Not from upstream: AnnotatedScrollBar of WinUI (docs/porting/winui-controls.md, section 10.13).
             s.add("/Pages/AnnotatedScrollBarPage.xaml", "AnnotatedScrollBar", Icons::SCROLL, "WinUI's scroll bar with labels and a detail label for a ScrollView");
+            // Not from upstream: VariableSizedWrapGrid of WinUI (docs/porting/winui-controls.md, section 10.19).
+            s.add("/Pages/VariableSizedWrapGridPage.xaml", "VariableSizedWrapGrid", Icons::GRID, "Tiles that span rows and columns of one cell size");
             s.add("/Pages/ViewboxPage.xaml", "Viewbox", Icons::VIEWBOX, "Scale content to fit available space");
             // Not from upstream: WinUI's visual state manager.
             s.add("/Pages/VisualStatesPage.xaml", "Visual States", Icons::LAYOUT, "WinUI visual state groups, states and setters");
@@ -292,6 +296,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");
             s.add("/Pages/PlatformInfoPage.xaml", "Platform Information", Icons::INFO, "Runtime platform and capability info");
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
+            // Not from upstream: a list of the platform next to a FerroUI list (#1841).
+            s.add_page(|| crate::pages::scroll_physics_page::page().upcast(), "Scroll physics", Icons::SCROLL, "A list of the platform next to a FerroUI list: fling and edge effect");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
             s.add("/Pages/ThemePage.xaml", "Theme Variants", Icons::THEME, "Switch between light and dark variants");
             // Not from upstream: WebView2 of WinUI (#555).

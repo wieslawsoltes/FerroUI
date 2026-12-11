@@ -26,9 +26,12 @@ impl MetalDevice {
     /// # Panics
     /// Panics when the device gives no command queue.
     pub(crate) fn new(device: Retained<ProtocolObject<dyn MTLDevice>>) -> Rc<MetalDevice> {
-        let Some(queue) = device.newCommandQueue() else {
-            panic!("IMTLCommandQueue is not available");
-        };
+        // Reserve enough command-buffer slots for multi-pass and pipelined GPU backends (ProGPU,
+        // Quartz, Vello, Skia Graphite) so complex frames never stall on the 64-buffer default.
+        let queue = device
+            .newCommandQueueWithMaxCommandBufferCount(4096)
+            .or_else(|| device.newCommandQueue())
+            .expect("IMTLCommandQueue is not available");
         Rc::new_cyclic(|weak_self| MetalDevice {
             weak_self: weak_self.clone(),
             sync_root: DisposableLock::new(),

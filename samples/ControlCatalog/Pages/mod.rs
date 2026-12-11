@@ -61,6 +61,8 @@ pub(crate) mod keyboard_input_page;
 pub(crate) mod mouse_input_page;
 pub(crate) mod pen_input_page;
 pub(crate) mod touch_input_page;
+// Not from upstream: the scroll physics comparison page (#1841, Window & Platform section).
+pub(crate) mod scroll_physics_page;
 mod ferro_board_page;
 mod ferro_edit_page;
 mod headered_content_page;
@@ -84,6 +86,7 @@ mod navigation_view_page;
 mod auto_suggest_box_page;
 mod rich_edit_box_page;
 mod markdown_text_block_page;
+mod pdf_view_page;
 mod rich_text_block_page;
 mod number_box_page;
 mod annotated_scroll_bar_page;
@@ -143,6 +146,7 @@ mod viewbox_page;
 mod web_view_page;
 mod window_customizations_page;
 mod wrap_panel_page;
+mod variable_sized_wrap_grid_page;
 
 #[path = "TextBox/mod.rs"]
 mod text_box;
@@ -275,6 +279,7 @@ pub use navigation_view_page::NavigationViewPage;
 pub use auto_suggest_box_page::AutoSuggestBoxPage;
 pub use rich_edit_box_page::RichEditBoxPage;
 pub use markdown_text_block_page::MarkdownTextBlockPage;
+pub use pdf_view_page::PdfViewPage;
 pub use rich_text_block_page::RichTextBlockPage;
 pub use number_box_page::NumberBoxPage;
 pub use radio_buttons_page::RadioButtonsPage;
@@ -296,6 +301,7 @@ pub use open_gl_page::{OpenGlPage, OpenGlPageControl};
 pub use carousel_page_samples::*;
 pub use drawer_page::*;
 pub use gesture_page::GesturePage;
+pub use scroll_physics_page::{INativeListControl, PlatformListSample};
 pub use navigation_page::*;
 pub use pips_pager::*;
 pub use tabbed_page::*;
@@ -353,6 +359,7 @@ pub use viewbox_page::ViewboxPage;
 pub use web_view_page::WebViewPage;
 pub use window_customizations_page::WindowCustomizationsPage;
 pub use wrap_panel_page::WrapPanelPage;
+pub use variable_sized_wrap_grid_page::VariableSizedWrapGridPage;
 
 /// The classes of this namespace (`X::TYPE`), per directory.
 pub(crate) const TYPES: &[&[&TypeInfo]] = &[ROOT_TYPES, open_gl::TYPES, text_box::TYPES, command_bar::TYPES, gestures::TYPES, content_page::TYPES, navigation_page::TYPES, drawer_page::TYPES, pips_pager::TYPES, tabbed_page::TYPES, carousel_page_samples::TYPES];
@@ -408,6 +415,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     FerroBoardPage::TYPE,
     FerroEditPage::TYPE,
     MarkdownTextBlockPage::TYPE,
+    PdfViewPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
@@ -516,6 +524,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     WebViewPage::TYPE,
     WindowCustomizationsPage::TYPE,
     WrapPanelPage::TYPE,
+    VariableSizedWrapGridPage::TYPE,
 ];
 
 const ROOT_CLASSES: &[&XamlClass] = &[
@@ -543,6 +552,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &FerroBoardPage::XAML_CLASS,
     &FerroEditPage::XAML_CLASS,
     &MarkdownTextBlockPage::XAML_CLASS,
+    &PdfViewPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
@@ -646,6 +656,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &WebViewPage::XAML_CLASS,
     &WindowCustomizationsPage::XAML_CLASS,
     &WrapPanelPage::XAML_CLASS,
+    &VariableSizedWrapGridPage::XAML_CLASS,
 ];
 
 const ROOT_MARKUP_TYPES: &[&MarkupType] =

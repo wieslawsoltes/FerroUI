@@ -18,6 +18,9 @@ ferroui-base.workspace = true
 ferroui-skia = { workspace = true, features = ["media3d"] }
 # With every rendering mode: the harness compares them (modes.rs).
 ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
+# Optional ProGPU (C++ native engine) and ProGPU.Rust (pure-Rust wgpu 31) backends for Skia pixel parity gates.
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
 # The CPU reference itself, which the 3D scenes are compared with, and the counters of the wgpu
 # executor (the texture uploads of the brushes of step D6).
 ferroui-render3d = { workspace = true, features = ["wgpu"] }
@@ -41,3 +44,7 @@ ferroui-svg.workspace = true
 ferroui-themes-fluent.workspace = true
 # The codec tests write the GIF files they give to both backends.
 gif.workspace = true
+
+[features]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]

@@ -1792,73 +1792,76 @@ int64_t ferro_type_user_control(void);
 // Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 517.
 int64_t ferro_type_user_control_automation_peer(void);
 
-// Registers `Viewbox` (with its default constructor) and returns its type ID, 518.
+// Registers `VariableSizedWrapGrid` (with its default constructor) and returns its type ID, 518.
+int64_t ferro_type_variable_sized_wrap_grid(void);
+
+// Registers `Viewbox` (with its default constructor) and returns its type ID, 519.
 int64_t ferro_type_viewbox(void);
 
-// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 520.
+// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 521.
 int64_t ferro_type_virtualizing_carousel_panel(void);
 
-// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 521.
+// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 522.
 int64_t ferro_type_virtualizing_panel(void);
 
-// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 522.
+// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 523.
 int64_t ferro_type_virtualizing_stack_panel(void);
 
-// Registers `Visual` (with its default constructor) and returns its type ID, 524.
+// Registers `Visual` (with its default constructor) and returns its type ID, 525.
 int64_t ferro_type_visual(void);
 
-// Registers `VisualBrush` (with its default constructor) and returns its type ID, 525.
+// Registers `VisualBrush` (with its default constructor) and returns its type ID, 526.
 int64_t ferro_type_visual_brush(void);
 
-// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 526.
+// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 527.
 int64_t ferro_type_visual_layer_manager(void);
 
-// Registers `VisualState` (with its default constructor) and returns its type ID, 527.
+// Registers `VisualState` (with its default constructor) and returns its type ID, 528.
 int64_t ferro_type_visual_state(void);
 
-// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 528.
+// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 529.
 int64_t ferro_type_visual_state_group(void);
 
-// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 529.
+// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 530.
 int64_t ferro_type_visual_state_manager(void);
 
-// Registers `VisualTransition` (with its default constructor) and returns its type ID, 530.
+// Registers `VisualTransition` (with its default constructor) and returns its type ID, 531.
 int64_t ferro_type_visual_transition(void);
 
-// Registers `Window` (with its default constructor) and returns its type ID, 531.
+// Registers `Window` (with its default constructor) and returns its type ID, 532.
 int64_t ferro_type_window(void);
 
-// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 532.
+// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 533.
 int64_t ferro_type_window_automation_peer(void);
 
-// Registers `WindowBase` (without a constructor) and returns its type ID, 533.
+// Registers `WindowBase` (without a constructor) and returns its type ID, 534.
 int64_t ferro_type_window_base(void);
 
-// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 534.
+// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 535.
 int64_t ferro_type_window_base_automation_peer(void);
 
-// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 535.
+// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 536.
 int64_t ferro_type_window_drawn_decorations(void);
 
-// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 536.
+// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 537.
 int64_t ferro_type_window_drawn_decorations_content(void);
 
-// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 537.
+// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 538.
 int64_t ferro_type_window_notification_manager(void);
 
-// Registers `WrapPanel` (with its default constructor) and returns its type ID, 538.
+// Registers `WrapPanel` (with its default constructor) and returns its type ID, 539.
 int64_t ferro_type_wrap_panel(void);
 
-// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 539.
+// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 540.
 int64_t ferro_type_xaml_ambient_light(void);
 
-// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 540.
+// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 541.
 int64_t ferro_type_xaml_composition_brush_base(void);
 
-// Registers `XamlLight` (without a constructor) and returns its type ID, 541.
+// Registers `XamlLight` (without a constructor) and returns its type ID, 542.
 int64_t ferro_type_xaml_light(void);
 
-// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 542.
+// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
 int64_t ferro_type_xaml_ui_command(void);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
