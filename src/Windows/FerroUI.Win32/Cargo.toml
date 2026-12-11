@@ -43,6 +43,12 @@ vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 # `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
 # text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
+# Passkeys through the WebAuthn API of the system for `CredentialManager` (#1821): the credential
+# feature of the top-level (`win32_credentials.rs`). Off by default, here and in `ferroui-desktop`,
+# so an application that does not sign in with passkeys links none of it; it turns the feature on
+# through the crate it depends on (`ferroui-desktop/passkeys`, `ferroui/passkeys`). Without it
+# `CredentialManager` answers `NotSupported` on Windows.
+passkeys = []
 # A trace of the UI Automation traffic (#430; docs/porting/win32-platform.md, section 13.8): every
 # call a client makes on the providers of the backend and every event the backend raises, written
 # to the file `FERROUI_UIA_TRACE` names ("-" for the standard error). Off by default: without it the
@@ -73,6 +79,7 @@ windows-sys = { workspace = true, features = [
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Graphics_OpenGL",
+    "Win32_Networking_WindowsWebServices",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_Marshal",
