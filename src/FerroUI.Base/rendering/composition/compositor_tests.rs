@@ -5443,3 +5443,24 @@ fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
     );
     assert!(visual.calls.get() > 0);
 }
+
+#[test]
+fn own_composition_visual_reads_without_materializing_elided_parent() {
+    let s = CompositorCanvas::new();
+    let (control, child) = decorator_with_layer();
+    s.canvas.add(&control);
+    s.run_jobs();
+
+    assert!(!s.canvas.has_composition_visual());
+    assert!(!control.has_composition_visual());
+    assert!(child.has_composition_visual());
+    assert!(control.own_composition_visual().is_none());
+
+    // Read-only access via `own_composition_visual()` must return the child's visual without
+    // materializing its elided parent or invalidating readback on the next pass.
+    let child_cv = child.own_composition_visual().expect("child owns a composition visual");
+    assert!(!control.has_composition_visual(), "own_composition_visual must not materialize elided parent");
+    s.compositor.readback().next_read();
+    let rb = child_cv.try_get_valid_readback().expect("child readback remains valid");
+    assert_eq!(rb.matrix, Matrix::create_translation(40.0, 60.0));
+}

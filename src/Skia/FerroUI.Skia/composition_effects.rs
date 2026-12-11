@@ -635,6 +635,33 @@ pub(crate) fn rounded_rect_coverage(rrect: &sk::RRect, matrix: &sk::Matrix) -> O
         rrect.radii(sk::rrect::Corner::LowerRight),
         rrect.radii(sk::rrect::Corner::LowerLeft),
     ];
+    // Pack the 4 float4 uniforms (bounds, radiiX, radiiY, toDevice) directly on the stack
+    // to avoid per-clip heap allocations and uniform-name linear searches on hot frames.
+    if effect.uniform_size() == 64 {
+        let words: [f32; 16] = [
+            rect.left,
+            rect.top,
+            rect.right,
+            rect.bottom,
+            radii[0].x,
+            radii[1].x,
+            radii[2].x,
+            radii[3].x,
+            radii[0].y,
+            radii[1].y,
+            radii[2].y,
+            radii[3].y,
+            d / determinant,
+            -b / determinant,
+            -c / determinant,
+            a / determinant,
+        ];
+        let mut bytes = [0u8; 64];
+        for (i, w) in words.iter().enumerate() {
+            bytes[i * 4..i * 4 + 4].copy_from_slice(&w.to_ne_bytes());
+        }
+        return effect.make_shader(sk::Data::new_copy(&bytes), &[], None);
+    }
     let mut uniforms = Uniforms::new(&effect);
     uniforms
         .float4("bounds", [rect.left, rect.top, rect.right, rect.bottom])

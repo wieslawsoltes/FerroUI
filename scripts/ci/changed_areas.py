@@ -61,6 +61,7 @@ NOTHING = (
     ".gitignore",
     ".github/FUNDING.yml",
     ".github/workflows/*",
+    "editors/**",
     "benchmarks/comparison/**",
     "tests/FerroUI.Text.Comparison/**",
     "tests/FerroUI.TreeDataGrid.GpuiComparison/**",
