@@ -105,7 +105,8 @@ impl AppNotificationScenario {
 }
 
 // The members in markup (the `Scenario` of `ShowAppNotificationAction`); registered by the crate
-// that uses them in markup, so that an application without it links none of this.
+// that uses them in markup (`ferroui_xaml_interactions_custom::register_base_markup_types`), so
+// that an application without it links none of this.
 crate::ferro_markup_enum!(
     AppNotificationScenario { Default, Reminder, Alarm, IncomingCall, Urgent },
     { namespace: "FerroUI.Controls" }
@@ -113,7 +114,7 @@ crate::ferro_markup_enum!(
 
 impl crate::data::core::ValueTypeRegistration for AppNotificationScenario {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AppNotificationScenario>();
+        ValueTypes::register_nullable_enum::<AppNotificationScenario>();
     }
 }
 
@@ -145,7 +146,7 @@ crate::ferro_markup_enum!(AppNotificationButtonStyle { Default, Success, Critica
 
 impl crate::data::core::ValueTypeRegistration for AppNotificationButtonStyle {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AppNotificationButtonStyle>();
+        ValueTypes::register_nullable_enum::<AppNotificationButtonStyle>();
     }
 }
 

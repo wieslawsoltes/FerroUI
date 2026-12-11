@@ -31,7 +31,7 @@ const TYPES: &[&MarkupType] = &[
 
 impl ferroui_base::data::core::ValueTypeRegistration for ItemsViewSelectionMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ItemsViewSelectionMode>();
+        ValueTypes::register_nullable_enum::<ItemsViewSelectionMode>();
     }
 }
 

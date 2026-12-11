@@ -25,6 +25,9 @@ xamlx = { workspace = true }
 url = { workspace = true }
 
 [dev-dependencies]
+# The markup types of ferroui-base it registers, for the comparison of the scanned model of
+# ferroui-base with the run-time type system (`type_system_drift.rs`).
+ferroui-xaml-interactions-custom = { workspace = true }
 # The measurement of the theme documents (`emitter::repository_documents`, an ignored test)
 # compiles each theme's documents as a group, which names the types of the theme crates.
 ferroui-themes-simple = { workspace = true }
