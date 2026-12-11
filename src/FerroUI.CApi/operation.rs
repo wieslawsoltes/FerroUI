@@ -255,13 +255,10 @@ fn report_progress(id: i64, value: f64) {
     if notify.is_some() {
         Dispatcher::ui_thread().post(
             move || {
-                let callback = OPERATIONS.with_borrow(|operations| {
-                    operations
-                        .map
-                        .get(&id)
-                        .filter(|operation| operation.code == FERRO_PENDING)
-                        .and_then(|operation| operation.on_progress)
-                });
+                // Delivered in the order of the reports, also when the operation ended after the
+                // report (its completion is posted after it); not after a release.
+                let callback = OPERATIONS
+                    .with_borrow(|operations| operations.map.get(&id).and_then(|operation| operation.on_progress));
                 if let Some((function, token)) = callback {
                     // SAFETY: the caller gave a function of the `FerroProgressFn` signature.
                     unsafe { function(token, id, value) };
