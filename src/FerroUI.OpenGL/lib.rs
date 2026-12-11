@@ -53,4 +53,6 @@ pub use open_gl_exception::OpenGlError;
 pub use register_types::{register_types, ASSEMBLY};
 
 #[cfg(test)]
+mod default_xml_namespace_tests;
+#[cfg(test)]
 mod testing;

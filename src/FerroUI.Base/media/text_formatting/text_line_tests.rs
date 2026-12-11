@@ -1500,9 +1500,9 @@ fn inter_word_justification_fills_the_paragraph_width() {
 
     assert_eq!(advances, [6.0, 6.0, 12.0, 6.0, 6.0, 12.0, 6.0, 6.0, 6.0]);
 
-    // The run was replaced by a private copy; the original was released.
+    // The run was replaced by a private copy; the line no longer holds the original.
     assert!(!std::ptr::addr_eq(Rc::as_ptr(&runs[0]), Rc::as_ptr(&shaped_before)));
-    assert_eq!(shaped(&shaped_before).shaped_buffer().length(), 0);
+    assert_eq!(Rc::strong_count(&shaped_before), 1);
 
     // Hit testing follows the justified advances.
     assert_eq!(text_line.get_distance_from_character_hit(CharacterHit::new(3)), 24.0);

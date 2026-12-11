@@ -26,7 +26,7 @@ use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 /// The Metal platform graphics of the macOS backend.
 // The original holds the factory and hands it to every device, whose
@@ -38,6 +38,9 @@ use std::sync::{Arc, Weak};
 pub struct MetalPlatformGraphics {
     display: ComPtr<IFrnMetalDisplay>,
     memory_helper: ComPtr<IFrnNativeObjectsMemoryManagement>,
+    /// Reuses the Metal device created during startup capability probing so
+    /// the first real context does not allocate a second 4096-slot command queue.
+    probed_device: Mutex<Option<ComPtr<IFrnMetalDevice>>>,
 }
 
 // SAFETY: the platform graphics are shared by the UI thread and the thread
@@ -70,12 +73,24 @@ impl MetalPlatformGraphics {
     pub fn new(factory: &IFerroNativeFactory) -> Result<MetalPlatformGraphics, HResult> {
         let display = factory.obtain_metal_display()?.ok_or(HResult::POINTER)?;
         let memory_helper = factory.create_memory_management_helper()?.ok_or(HResult::POINTER)?;
-        Ok(MetalPlatformGraphics { display, memory_helper })
+        Ok(MetalPlatformGraphics { display, memory_helper, probed_device: Mutex::new(None) })
+    }
+
+    /// Probes that a Metal device can be created and caches it for the first
+    /// [`try_create_context`](Self::try_create_context) call instead of discarding
+    /// and recreating a 4096-slot command queue during startup.
+    pub fn probe(&self) -> Result<(), HResult> {
+        let native = self.display.create_device()?.ok_or(HResult::POINTER)?;
+        *self.probed_device.lock().unwrap_or_else(|e| e.into_inner()) = Some(native);
+        Ok(())
     }
 
     /// Creates a Metal device; fails when the system has none.
     pub fn try_create_context(&self) -> Result<Rc<MetalDevice>, HResult> {
-        let native = self.display.create_device()?.ok_or(HResult::POINTER)?;
+        let native = match self.probed_device.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            Some(probed) => probed,
+            None => self.display.create_device()?.ok_or(HResult::POINTER)?,
+        };
         Ok(MetalDevice::new(self.memory_helper.clone(), native))
     }
 }

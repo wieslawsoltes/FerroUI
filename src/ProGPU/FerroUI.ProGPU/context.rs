@@ -1,23 +1,31 @@
 //! The backend context: the device the frames of a compositor are rendered on, and the render
 //! targets and layers made on it.
 
+use crate::device::ProGpuDevice;
 use crate::gpu::Gpu;
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::targets::{FramebufferRenderTarget, UnavailableRenderTarget};
-use crate::device::ProGpuDevice;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext, IRenderTarget,
+    IDrawingContextLayerImpl, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
+    IExternalObjectsRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphicsContext,
+    IPlatformRenderInterfaceContext, IRenderTarget,
 };
 use ferroui_base::{PixelSize, Vector};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// The largest side of a target of the engine, in pixels.
 const MAX_TARGET_SIDE: i32 = 16384;
+
+/// Monotonic generation of composition GPU interop contexts so stale media frames from a
+/// previous device are refused.
+static NEXT_CONTEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 /// The backend context. With the Metal device of the platform its WebGPU device is on that Metal
 /// device and its command queue, and the Metal surface of a window is drawn into directly;
@@ -26,10 +34,12 @@ const MAX_TARGET_SIDE: i32 = 16384;
 pub struct ProGpuContext {
     gpu: Option<Rc<Gpu>>,
     graphics: Option<Rc<dyn IPlatformGraphicsContext>>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal: Option<Rc<dyn ferroui_metal::IMetalDevice>>,
-    /// What the surfaces of windows are made with on Linux/Windows, opened at the first window.
-    #[cfg(any(target_os = "linux", windows))]
+    external_objects: Option<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>>,
+    handle_wrap: Option<Rc<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>>,
+    /// What the surfaces of windows are made with on Linux/Windows/Android, opened at the first window.
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     window_display: std::cell::OnceCell<Option<Rc<crate::window_surface::WindowDisplay>>>,
     disposed: Cell<bool>,
 }
@@ -37,21 +47,21 @@ pub struct ProGpuContext {
 impl ProGpuContext {
     /// The context for the graphics context of the platform, if it has one.
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Self {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let metal = graphics.as_ref().and_then(|graphics| {
             graphics
                 .try_get_feature(TypeId::of::<dyn ferroui_metal::IMetalDevice>())
                 .and_then(|feature| feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalDevice>>().cloned())
         });
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let device = match &metal {
             // SAFETY: the platform hands out its live Metal device and command queue, which the
             // graphics context kept by this context keeps alive.
             Some(metal) => unsafe { ProGpuDevice::from_metal(metal.device(), metal.command_queue()) },
             None => ProGpuDevice::new(),
         };
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
         let device = ProGpuDevice::new();
 
         let gpu = match device {
@@ -61,12 +71,110 @@ impl ProGpuContext {
                 None
             }
         };
+
+        // Eagerly initialize the primary target engine when startup prewarming is enabled so
+        // WebGPU/engine setup and any `FERROUI_PROGPU_PIPELINE_CACHE` background prewarm overlap
+        // widget tree construction without starving frame 1 with unused pipeline compiles.
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(gpu) = &gpu {
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                let _ = if metal.is_some() { gpu.bgra_layer() } else { gpu.offscreen() };
+                #[cfg(any(target_os = "linux", windows))]
+                let _ = gpu.bgra_layer();
+                #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux", windows)))]
+                let _ = gpu.offscreen();
+            }
+        }
+
+        let generation = NEXT_CONTEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
+        let mut external_objects: Option<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>> = None;
+        let mut handle_wrap: Option<Rc<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>> = None;
+
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if let (Some(gpu), Some(metal)) = (&gpu, &metal) {
+            if let Some(inner) = metal
+                .try_get_feature(TypeId::of::<dyn ferroui_metal::IMetalExternalObjectsFeature>())
+                .and_then(|feature| {
+                    feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalExternalObjectsFeature>>().cloned()
+                })
+            {
+                external_objects = Some(Rc::new(crate::external_objects::ProGpuMetalExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                    inner,
+                )));
+            }
+            handle_wrap = metal
+                .try_get_feature(TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>())
+                .and_then(|feature| {
+                    feature
+                        .downcast_ref::<Rc<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>>()
+                        .cloned()
+                });
+        }
+        #[cfg(windows)]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                if let Some(dx12) = crate::d3d12_external_objects::ProGpuD3d12ExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                ) {
+                    external_objects = Some(Rc::new(dx12));
+                }
+            }
+        }
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                if let Some(dma) = crate::dma_buf_external_objects::ProGpuDmaBufExternalObjectsFeature::new(
+                    gpu.clone(),
+                    generation,
+                ) {
+                    external_objects = Some(Rc::new(dma));
+                }
+            }
+        }
+        #[cfg(any(target_os = "linux", target_os = "android", windows))]
+        if external_objects.is_none() {
+            if let (Some(gpu), Some(graphics)) = (&gpu, &graphics) {
+                if let Some(gl) = graphics
+                    .try_get_feature(TypeId::of::<dyn ferroui_opengl::IGlContext>())
+                    .and_then(|feature| feature.downcast_ref::<Rc<dyn ferroui_opengl::IGlContext>>().cloned())
+                {
+                    if let Some(context_id) = gl.shared_frame_context_id() {
+                        let gl_gen = gl.shared_frame_context_generation();
+                        if let Some(gl_ext) = crate::gl_external_objects::ProGpuGlExternalObjectsFeature::new(
+                            gpu.clone(),
+                            context_id,
+                            gl_gen,
+                        ) {
+                            external_objects = Some(Rc::new(gl_ext));
+                        }
+                    }
+                }
+            }
+        }
+        #[cfg(target_os = "emscripten")]
+        if external_objects.is_none() {
+            if let Some(gpu) = &gpu {
+                external_objects = Some(Rc::new(
+                    crate::browser_external_objects::ProGpuBrowserExternalObjectsFeature::new(gpu.clone(), generation),
+                ));
+            }
+        }
+        let _ = (&mut handle_wrap, generation);
+
         ProGpuContext {
             gpu,
             graphics,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal,
-            #[cfg(any(target_os = "linux", windows))]
+            external_objects,
+            handle_wrap,
+            #[cfg(any(target_os = "linux", windows, target_os = "android"))]
             window_display: std::cell::OnceCell::new(),
             disposed: Cell::new(false),
         }
@@ -79,18 +187,46 @@ impl ProGpuContext {
 }
 
 impl IOptionalFeatureProvider for ProGpuContext {
-    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+    fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if feature_type == TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>() {
+            let feature = self.external_objects.clone()?;
+            return Some(Rc::new(feature));
+        }
+        if feature_type == TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>() {
+            let feature = self.handle_wrap.clone()?;
+            return Some(Rc::new(feature));
+        }
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        if feature_type == TypeId::of::<dyn ferroui_metal::IMetalDevice>() {
+            let metal = self.metal.clone()?;
+            return Some(Rc::new(metal));
+        }
         None
     }
 }
 
 impl IPlatformRenderInterfaceContext for ProGpuContext {
+    fn public_features(&self) -> HashMap<TypeId, Rc<dyn Any>> {
+        // Composition obtains GPU interop from this render-thread snapshot.
+        [
+            TypeId::of::<dyn IExternalObjectsRenderInterfaceContextFeature>(),
+            TypeId::of::<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>(),
+        ]
+        .into_iter()
+        .filter_map(|kind| self.try_get_feature(kind).map(|feature| (kind, feature)))
+        .collect()
+    }
+
+    fn poll_pending_gpu_work(&self) -> bool {
+        crate::shared_frame::release_retired();
+        self.gpu.as_ref().is_some_and(|gpu| gpu.device().poll_frame_reads())
+    }
     fn create_render_target(&self, surfaces: &[Arc<dyn IPlatformRenderSurface>]) -> Rc<dyn IRenderTarget> {
         let Some(gpu) = self.gpu.as_ref().filter(|_| !self.disposed.get()) else {
             return Rc::new(UnavailableRenderTarget);
         };
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let Some(metal) = &self.metal {
             if let Some(surface) = surfaces.iter().find_map(|surface| ferroui_metal::try_get_metal_surface(&**surface)) {
                 let target = surface.create_metal_render_target(metal.clone());
@@ -113,8 +249,8 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(crate::targets::BrowserWebGpuRenderTarget::new(gpu.clone(), surface));
         }
 
-        // The native handle of a window comes before its framebuffer on Linux/Windows.
-        #[cfg(any(target_os = "linux", windows))]
+        // The native handle of a window comes before its framebuffer on Linux/Windows/Android.
+        #[cfg(any(target_os = "linux", windows, target_os = "android"))]
         if crate::window_surface::has_window(surfaces) {
             let display = self.window_display.get_or_init(crate::window_surface::WindowDisplay::open);
             if let Some(target) = display
@@ -139,6 +275,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn is_lost(&self) -> bool {
         self.graphics.as_ref().is_some_and(|graphics| graphics.is_lost())
+            || self.gpu.as_ref().is_some_and(|gpu| gpu.device().is_lost())
     }
 
     fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {

@@ -212,7 +212,7 @@ impl RibbonElementFactory {
                 presenter.set_content(Some(native.clone()));
                 presenter.set_content_template(
                     self.content_template_selector()
-                        .and_then(|s| s.select_template(Some(native))),
+                        .and_then(|s| s.select_template(Some(&native))),
                 );
                 panel.children().add(presenter);
             }

@@ -13,12 +13,6 @@ all rights reserved. Licensed under Apache-2.0; the full license is retained in
 LICENSE-APACHE-2.0.md and docs/licenses/Uno-Fonts-Fluent-Apache-2.0.md. No Uno runtime
 service is included by this asset.
 
-The DataTemplateSelector selection adapter in compat/data_template_selector.rs follows
-Uno.WinUI6.7.135 at da217df2312e9e39676880f9cb4b8d519cc297e0, Copyright (c) Uno Platform
-Inc., Apache-2.0. The full license is retained in LICENSE-APACHE-2.0.md. Changes use
-Rust trait dispatch, native IDataTemplate and static reusable-library metadata. No Uno
-binary dependency is included.
-
 The native counted closing-deferral algorithm in controls/ribbon_dialog_lifecycle.rs is
 also adapted from the pinned Uno repository under Apache-2.0. It uses concrete Rust
 state/ownership and native FerroUI dispatch. These attribution exceptions accompany this

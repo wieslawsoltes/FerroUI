@@ -26,6 +26,8 @@ pub mod ferro_app_delegate;
 pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;
+#[cfg(feature = "alerts")]
+pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
 pub mod ios_screens;
 pub mod platform;
@@ -42,6 +44,12 @@ pub mod dispatcher_impl;
 pub mod interop;
 
 #[cfg(target_os = "ios")]
+mod app_notification_manager;
+#[cfg(target_os = "ios")]
+mod badge_notification_manager;
+#[cfg(target_os = "ios")]
+mod jump_list;
+#[cfg(target_os = "ios")]
 pub mod display_link_timer;
 // OpenGL ES, which Apple deprecated in iOS 12, as are its bindings.
 #[cfg(target_os = "ios")]
@@ -57,11 +65,19 @@ pub mod ios_launcher;
 pub mod metal;
 #[cfg(target_os = "ios")]
 pub mod single_view_lifetime;
+#[cfg(target_os = "ios")]
+mod spell_checker;
 
 pub use ferro_app_delegate::{FerroApplicationDelegate, IFerroAppDelegate};
 pub use platform::{IosPlatformOptions, IosRenderingMode};
 pub use view_controller::{IFerroViewController, StatusBarStyle};
 
+#[cfg(target_os = "ios")]
+pub use app_notification_manager::IosAppNotificationManager;
+#[cfg(target_os = "ios")]
+pub use badge_notification_manager::IosBadgeNotificationManager;
+#[cfg(target_os = "ios")]
+pub use jump_list::IosJumpList;
 #[cfg(target_os = "ios")]
 pub use ferro_app_delegate::{run_application, run_application_with, FerroAppDelegate};
 #[cfg(target_os = "ios")]
@@ -70,5 +86,7 @@ pub use ferro_view::FerroView;
 pub use native_control_host_impl::UIViewControlHandle;
 #[cfg(target_os = "ios")]
 pub use platform::{IosApplicationExtensions, Platform};
+#[cfg(target_os = "ios")]
+pub use spell_checker::IosSpellChecker;
 #[cfg(target_os = "ios")]
 pub use view_controller::DefaultFerroViewController;

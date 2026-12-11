@@ -11,8 +11,8 @@ use crate::primitives::CustomPopupPlacementCallbackValue;
 use crate::templates::{DataTemplates, IDataTemplate};
 use crate::animation::{ColorKeyFrame, DoubleKeyFrame, ObjectKeyFrame, PointKeyFrame, Timeline};
 use crate::{
-    ItemsSourceView, NativeMenuItemBase, Page, StateTriggerBase, SwipeItem, TableViewColumn, VisualState, VisualStateGroup,
-    VisualTransition,
+    ItemsSourceView, KeyboardAccelerator, NativeMenuItemBase, Page, StateTriggerBase, SwipeItem, TableViewColumn,
+    VisualState, VisualStateGroup, VisualTransition,
 };
 use ferroui_base::collections::FerroList;
 use crate::{
@@ -504,6 +504,24 @@ ferro_markup_type!(class FerroListOf<Ref<SwipeItem>> as "FerroList`1" {
     methods: [fn Add(Ref<SwipeItem>) => |list: &FerroList<Ref<SwipeItem>>, item: Ref<SwipeItem>| list.add(item)],
 });
 
+// The keyboard accelerators of a command (`XamlUICommand.KeyboardAccelerators`).
+ferro_markup_type!(class FerroListOf<Ref<KeyboardAccelerator>> as "FerroList`1" {
+    namespace: "FerroUI.Collections",
+    handles: [FerroList<Ref<KeyboardAccelerator>>, Option<FerroList<Ref<KeyboardAccelerator>>>],
+    this: FerroList<Ref<KeyboardAccelerator>>,
+    generic: "FerroList`1" [Ref<KeyboardAccelerator>],
+    constructors: [() => FerroList::<Ref<KeyboardAccelerator>>::new],
+    properties: [
+        Capacity: i32 { get: list_capacity, try_set: set_list_capacity },
+        Count: i32 { get: |list: &FerroList<Ref<KeyboardAccelerator>>| list.count() as i32 },
+    ],
+    methods: [
+        fn Add(Ref<KeyboardAccelerator>) => |list: &FerroList<Ref<KeyboardAccelerator>>, item: Ref<KeyboardAccelerator>| {
+            list.add(item)
+        },
+    ],
+});
+
 // The triggers of a visual state (`VisualState.StateTriggers`).
 ferro_markup_type!(class FerroListOf<Ref<StateTriggerBase>> as "FerroList`1" {
     namespace: "FerroUI.Collections",
@@ -695,6 +713,7 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <FerroListOf<Ref<VisualState>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<StateTriggerBase>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<SwipeItem>> as MarkupTyped>::MARKUP,
+    <FerroListOf<Ref<KeyboardAccelerator>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<VisualTransition>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<Timeline>> as MarkupTyped>::MARKUP,
     <FerroListOf<Ref<crate::GroupStyle>> as MarkupTyped>::MARKUP,
@@ -790,6 +809,8 @@ pub(super) fn register_value_types() {
 /// Registers every type of this file that registers when it is first used: what the
 /// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
+    // Registered with the first command otherwise (`commanding_helpers::install`).
+    ValueTypes::register_global(crate::ui_command::register_accelerator_list);
     ValueTypes::register_used::<dyn crate::ICommandBarElement>();
     ValueTypes::register_used::<Controls>();
     ValueTypes::register_used::<RowDefinitions>();

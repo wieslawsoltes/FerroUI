@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockableBaseReference;
 use ferrodock_model::controls::ISplitter;
-use ferrodock_model::core::GridResizeDirection;
+use ferrodock_model::core::DockGridResizeDirection;
 use ferrodock_model::{controls::IGridDockSplitter, core::IDockable};
 use ferroui_base::{
     data::core::ValueTypes,
@@ -65,7 +65,7 @@ ferroui_base::ferro_markup_type!(class GridDockSplitterReference as "GridDockSpl
  interfaces: [Rc<dyn IGridDockSplitter>,Rc<dyn ISplitter>],
  constructors: [() => GridDockSplitterReference::create], notify_property_changed: GridDockSplitterReference,
  properties: [
-  ResizeDirection: GridResizeDirection { get: |this: &GridDockSplitterReference| this.model.resize_direction(), set: |this: &GridDockSplitterReference, value| this.model.set_resize_direction(value) },
+  ResizeDirection: DockGridResizeDirection { get: |this: &GridDockSplitterReference| this.model.resize_direction(), set: |this: &GridDockSplitterReference, value| this.model.set_resize_direction(value) },
  ],
 });
 pub(crate) fn register() {

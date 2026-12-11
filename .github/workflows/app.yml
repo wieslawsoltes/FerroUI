@@ -185,6 +185,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -204,8 +209,8 @@ jobs:
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth libx11-6 libxi6 libxrandr2 libxcursor1 libxfixes3 libxext6 \
-            libgl1 libegl1 libgl1-mesa-dri \
-            libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config $EXTRA
+            libgl1 libegl1 libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+            libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config cmake ninja-build $EXTRA
       - name: Compile
         if: inputs.check != ''
         env:
@@ -256,6 +261,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
+      - name: Install native build tools (cmake, ninja)
+        run: |
+          if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cmake ninja-build
+          fi
       - uses: ./FerroUI/.github/actions/browser-toolchain
         with:
           cache-key: browser
@@ -363,6 +379,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/site"
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/site"
           echo "SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+      - name: Install Vulkan SwiftShader drivers for headless Chrome WebGPU
+        run: |
+          if ! dpkg -s mesa-vulkan-drivers >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          fi
       - name: Setup
         if: inputs.browser-tests-setup != ''
         env:
@@ -382,6 +404,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: aarch64-linux-android
@@ -421,6 +448,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: aarch64-apple-ios-sim

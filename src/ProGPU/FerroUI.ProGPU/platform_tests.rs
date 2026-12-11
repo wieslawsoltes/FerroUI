@@ -136,7 +136,7 @@ impl IFramebufferPlatformSurface for MemorySurface {
 pub(crate) fn context() -> Option<Rc<dyn IPlatformRenderInterfaceContext>> {
     let context = crate::ProGpuContext::new(None);
     if !context.has_device() {
-        eprintln!("skipped: no WebGPU adapter");
+        crate::skip_or_fail_gpu_test("no WebGPU adapter");
         return None;
     }
     Some(Rc::new(context))
@@ -471,9 +471,38 @@ fn image_files_are_decoded_and_drawn() {
     assert_eq!(std::io::ErrorKind::InvalidData, interface.load_bitmap(&mut std::io::Cursor::new(damaged)).err().expect("refused").kind());
     let jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 0, 16, b'J', b'F', b'I', b'F', 0];
     assert!(interface.load_bitmap(&mut std::io::Cursor::new(jpeg)).is_err(), "a JPEG cut after its first segment");
-    // An icon file: the image module has no ICO reader.
-    let ico = vec![0u8, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0];
-    assert_eq!(std::io::ErrorKind::Unsupported, interface.load_bitmap(&mut std::io::Cursor::new(ico)).err().expect("refused").kind());
+    // An unsupported format (WebP) reports Unsupported; an empty ICO is InvalidData.
+    let webp = b"RIFF\x10\x00\x00\x00WEBPVP8 \x04\x00\x00\x00\x00\x00\x00\x00".to_vec();
+    assert_eq!(std::io::ErrorKind::Unsupported, interface.load_bitmap(&mut std::io::Cursor::new(webp)).err().expect("refused").kind());
+    let empty_ico = vec![0u8, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0];
+    assert_eq!(std::io::ErrorKind::InvalidData, interface.load_bitmap(&mut std::io::Cursor::new(empty_ico)).err().expect("refused").kind());
+
+    // A PNG-in-ICO container is decoded cleanly, picking the embedded PNG entry.
+    let mut png_ico = Vec::with_capacity(22 + file.len());
+    png_ico.extend_from_slice(&[0, 0, 1, 0, 1, 0, 4, 2, 0, 0, 1, 0, 32, 0]);
+    png_ico.extend_from_slice(&(file.len() as u32).to_le_bytes());
+    png_ico.extend_from_slice(&22u32.to_le_bytes());
+    png_ico.extend_from_slice(&file);
+    let ico_bitmap = interface.load_bitmap(&mut std::io::Cursor::new(png_ico)).expect("PNG-in-ICO is decoded");
+    assert_eq!(PixelSize::new(4, 2), ico_bitmap.pixel_size());
+
+    // A BMP/DIB-in-ICO container (2x1 24bpp XOR + 1bpp AND mask) is decoded cleanly.
+    let bmp_bytes = bmp_24(&[[255, 0, 0], [0, 0, 255]]);
+    let mut dib = bmp_bytes[14..].to_vec();
+    // ICO DIB height is 2x the actual image height (XOR + AND).
+    dib[8..12].copy_from_slice(&2i32.to_le_bytes());
+    // 1bpp AND mask row (4-byte aligned): pixel 0 opaque (bit 0), pixel 1 transparent (bit 1 -> 0x40).
+    dib.extend_from_slice(&[0x40, 0x00, 0x00, 0x00]);
+    let mut dib_ico = Vec::with_capacity(22 + dib.len());
+    dib_ico.extend_from_slice(&[0, 0, 1, 0, 1, 0, 2, 1, 0, 0, 1, 0, 24, 0]);
+    dib_ico.extend_from_slice(&(dib.len() as u32).to_le_bytes());
+    dib_ico.extend_from_slice(&22u32.to_le_bytes());
+    dib_ico.extend_from_slice(&dib);
+    let dib_ico_bitmap = interface.load_bitmap(&mut std::io::Cursor::new(dib_ico)).expect("DIB-in-ICO is decoded");
+    assert_eq!(PixelSize::new(2, 1), dib_ico_bitmap.pixel_size());
+    let locked = dib_ico_bitmap.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| assert_eq!(&[255, 0, 0, 255, 0, 0, 0, 0], &data[..8]));
+    locked.dispose();
 
     // BMP is read as well (JPEG and GIF have the engine's own tests): two pixels, red and blue.
     let bitmap = interface.load_bitmap(&mut std::io::Cursor::new(bmp_24(&[[255, 0, 0], [0, 0, 255]]))).expect("a BMP is decoded");
@@ -962,7 +991,7 @@ mod metal {
     #[test]
     fn a_metal_surface_gets_whole_frames_of_its_size() {
         let Some(graphics) = OffscreenMetalGraphics::try_new() else {
-            eprintln!("skipped: no Metal device");
+            crate::skip_or_fail_gpu_test("no Metal device");
             return;
         };
         let interface = ProGpuPlatformRenderInterface::new();
@@ -1029,7 +1058,7 @@ mod metal {
     #[test]
     fn a_frame_of_many_translucent_groups_is_drawn_on_the_queue_of_the_platform() {
         let Some(graphics) = OffscreenMetalGraphics::try_new() else {
-            eprintln!("skipped: no Metal device");
+            crate::skip_or_fail_gpu_test("no Metal device");
             return;
         };
         let interface = ProGpuPlatformRenderInterface::new();
@@ -1060,6 +1089,93 @@ mod metal {
         target.dispose();
         context.dispose();
     }
+}
+
+#[test]
+fn oversized_rounded_rect_radii_stay_inside_bounds() {
+    let r = Vector::new(1.5, 30.0);
+    let rect = RoundedRect::new(Rect::new(20.0, 20.0, 3.0, 16.0), r, r, r, r);
+    let clamped = crate::drawing_context::ProGpuDrawingContext::clamp_rounded_rect(rect);
+    assert!(clamped.radii_top_left.y + clamped.radii_bottom_left.y <= 16.0 + 1e-9);
+    assert!(clamped.radii_top_left.x + clamped.radii_top_right.x <= 3.0 + 1e-9);
+
+    let interface = ProGpuPlatformRenderInterface::new();
+    let target = interface.create_render_target_bitmap(PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+    let mut ctx = target.create_drawing_context();
+    ctx.clear(Color::from_rgb(255, 255, 255));
+    ctx.draw_rectangle(Some(&solid(0, 100, 255)), None, rect, &BoxShadows::default());
+    ctx.dispose();
+
+    let locked = target.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| {
+        for y in 0..64usize {
+            for x in 0..64usize {
+                if x < 19 || x > 24 || y < 19 || y > 37 {
+                    let off = (y * 64 + x) * 4;
+                    assert_eq!([255, 255, 255, 255], [data[off], data[off + 1], data[off + 2], data[off + 3]], "leaked pixel at ({x}, {y})");
+                }
+            }
+        }
+    });
+    locked.dispose();
+}
+
+#[test]
+fn rounded_clip_mask_has_no_corner_quadrant_seam() {
+    let interface = ProGpuPlatformRenderInterface::new();
+    let blue_pixels = [0u8, 0, 255, 255].repeat(48 * 48);
+    let src = interface.load_bitmap_from_pixels(PixelFormat::RGBA8888, AlphaFormat::Unpremul, &blue_pixels, PixelSize::new(48, 48), Vector::new(96.0, 96.0), 48 * 4);
+    let target = interface.create_render_target_bitmap(PixelSize::new(64, 64), Vector::new(96.0, 96.0));
+    let mut ctx = target.create_drawing_context();
+    ctx.clear(Color::from_rgb(255, 255, 255));
+    let r = Vector::new(8.0, 8.0);
+    ctx.push_clip_rounded(RoundedRect::new(Rect::new(8.0, 8.0, 48.0, 48.0), r, r, r, r));
+    ctx.draw_bitmap(&*src, 1.0, Rect::new(0.0, 0.0, 48.0, 48.0), Rect::new(8.0, 8.0, 48.0, 48.0));
+    ctx.pop_clip();
+    ctx.dispose();
+
+    let locked = target.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| {
+        // Interior pixels right across the corner-quadrant boundary (x=16, y=16) must stay pure blue
+        // without any fwidth(implicit) seam darkening/blending.
+        for &(x, y) in &[(15usize, 15usize), (16, 15), (15, 16), (16, 16), (47, 15), (48, 15), (15, 48), (48, 48)] {
+            let off = (y * 64 + x) * 4;
+            assert_eq!([0, 0, 255, 255], [data[off], data[off + 1], data[off + 2], data[off + 3]], "corner-quadrant seam artifact at ({x}, {y})");
+        }
+    });
+    locked.dispose();
+}
+
+#[test]
+fn open_filled_figure_closes_implicitly_when_filled() {
+    // Same shape as ControlCatalog's Icons::SPARKLE (open filled 4-point star without trailing Z).
+    let interface = ProGpuPlatformRenderInterface::new();
+    let mut ctx = interface.create_stream_geometry_builder(None);
+    ctx.begin_figure(Point::new(12.0, 1.0), true);
+    for &(x, y) in &[(9.0, 9.0), (1.0, 12.0), (9.0, 15.0), (12.0, 23.0), (15.0, 15.0), (23.0, 12.0), (15.0, 9.0)] {
+        ctx.line_to(Point::new(x, y), true);
+    }
+    ctx.end_figure(false);
+    let geometry = ctx.to_geometry();
+    let target = interface.create_render_target_bitmap(PixelSize::new(32, 32), Vector::new(96.0, 96.0));
+    let mut dc = target.create_drawing_context();
+    dc.clear(Color::from_rgb(255, 255, 255));
+    dc.draw_geometry(Some(&solid(0, 0, 0)), None, &*geometry);
+    dc.dispose();
+
+    let locked = target.as_readable_bitmap().expect("readable").lock();
+    locked.with_data(&mut |data| {
+        let px = |x: usize, y: usize| {
+            let off = (y * 32 + x) * 4;
+            [data[off], data[off + 1], data[off + 2], data[off + 3]]
+        };
+        // Center of the star must be filled black.
+        assert_eq!([0, 0, 0, 255], px(12, 12), "star center");
+        // Top-left exterior corner must stay pure white (no open-contour winding leak!).
+        assert_eq!([255, 255, 255, 255], px(4, 4), "top-left exterior must not leak");
+        assert_eq!([255, 255, 255, 255], px(20, 4), "top-right exterior");
+    });
+    locked.dispose();
 }
 
 #[path = "scene3d_tests.rs"]

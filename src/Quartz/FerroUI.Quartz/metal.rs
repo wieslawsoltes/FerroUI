@@ -19,6 +19,9 @@ pub struct MetalContext {
 }
 impl MetalContext {
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Result<Self, String> {
+        // Install FerroUI's persistent Metal PSO archive & shader library hooks before Quartz
+        // compiles its Metal pipelines so warm launches reuse cached GPU binaries.
+        let _ = ferroui_metal::install_default_metal_libraries();
         let graphics = graphics.ok_or("No Metal graphics context is available")?;
         let device = graphics
             .try_get_feature(TypeId::of::<dyn IMetalDevice>())
@@ -153,22 +156,17 @@ impl MetalTarget {
             )
             .into());
         }
-        // Platform drawables are not retained between frames, matching the
-        // Skia Metal target contract. Unsupported formats keep a private frame.
-        let direct = if !session.is_y_flipped() {
-            unsafe { ffi::qm_surface_external(raw_texture) }
-        } else {
-            std::ptr::null_mut()
-        };
+        // Keep a persistent offscreen Metal surface matching `(size, dpi)` across frames so the
+        // compositor can perform dirty-rect incremental redraws instead of redrawing the entire
+        // window on every tick, and so gradients/shaders do not copy the drawable to a private
+        // texture on every draw. `qm_present` blits the retained surface to the swapchain drawable.
+        let dpi = Vector::new(96., 96.) * session.scaling();
         let mut frame = self.frame.borrow_mut();
-        if !direct.is_null() {
-            *frame = Some(Bitmap::from_context(
-                size,
-                Vector::new(96., 96.) * session.scaling(),
-                unsafe { ffi::Owned::new(direct) },
-            ));
-        } else {
-            let bitmap = match Bitmap::try_new(size, Vector::new(96., 96.) * session.scaling()) {
+        let reused = frame.as_ref().is_some_and(|existing| {
+            existing.pixel_size() == size && (existing.dpi().x - dpi.x).abs() < 1e-6 && (existing.dpi().y - dpi.y).abs() < 1e-6
+        });
+        if !reused {
+            let bitmap = match Bitmap::try_new(size, dpi) {
                 Ok(bitmap) => bitmap,
                 Err(error) => {
                     session.dispose();
@@ -199,7 +197,7 @@ impl MetalTarget {
         Ok((
             Box::new(bitmap.drawing(false, Some(done))) as Box<dyn IDrawingContextImpl>,
             RenderTargetDrawingContextProperties {
-                previous_frame_is_retained: false,
+                previous_frame_is_retained: reused,
             },
         ))
     }
@@ -207,9 +205,12 @@ impl MetalTarget {
 impl IRenderTarget for MetalTarget {
     fn properties(&self) -> RenderTargetProperties {
         RenderTargetProperties {
-            retains_previous_frame_contents: false,
+            retains_previous_frame_contents: true,
             is_suitable_for_direct_rendering: true,
         }
+    }
+    fn clips_regions_per_draw(&self) -> bool {
+        true
     }
     fn create_drawing_context(
         &self,

@@ -66,6 +66,10 @@ static PREFERRED: Mutex<Weak<VelloWgpuDevice>> = Mutex::new(Weak::new());
 impl VelloWgpuDevice {
     /// Wraps a device and its queue.
     pub fn new(adapter: &wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue) -> Arc<Self> {
+        #[cfg(target_vendor = "apple")]
+        {
+            let _ = ferroui_metal::install_default_metal_libraries();
+        }
         let lost = Arc::new(AtomicBool::new(false));
         let flag = lost.clone();
         device.set_device_lost_callback(move |_reason, _message| flag.store(true, Ordering::SeqCst));
@@ -102,7 +106,14 @@ impl VelloWgpuDevice {
     }
 
     fn create_headless() -> Result<Arc<Self>, VelloWgpuDeviceError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        #[cfg(target_vendor = "apple")]
+        {
+            let _ = ferroui_metal::install_default_metal_libraries();
+        }
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
 
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::default(),
@@ -558,7 +569,7 @@ impl VelloWgpuDevice {
 /// a large display at a scaling of two is wider than the 8192 pixels of
 /// the default limits).
 pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
-    let optional = wgpu::Features::CLEAR_TEXTURE;
+    let optional = wgpu::Features::CLEAR_TEXTURE | wgpu::Features::PIPELINE_CACHE;
     let adapter_limits = adapter.limits();
     // An adapter without compute shaders (OpenGL ES 3.0 and the like) has
     // none of their limits: the hybrid mode, which needs none, is asked for
