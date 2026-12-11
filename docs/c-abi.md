@@ -925,11 +925,13 @@ library and, on macOS, builds it.
 python3 scripts/capi/app_library.py app/ferroui.json --out app/ferroui-library --build
 ```
 
-The manifest names the classes (`classes`) and, optionally, the groups of calls the application
-uses (`abi`: any of `frames`, `signals`, `controls`, which it has when it leaves `abi` out, and
-the groups a manifest has only when it names them, so that a call added to the ABI does not grow
-the library of an application that does not use it: `operations` (section 20); the core calls are
-always there). The generator writes:
+The manifest names the classes (`classes`) and, optionally, the groups of calls the application uses
+(`abi`: any of `frames`, `signals`, `controls`, which it has when it leaves `abi` out, and the
+groups a manifest has only when it names them, so that a call added to the ABI does not grow the
+library of an application that does not use it: `operations` (section 20); the core calls are always
+there). Each of the later groups is also an area: a feature of `ferroui-capi` (`operations`, ...),
+all of them in the feature `areas`, which is on by default; a library built by use names the areas
+it needs, so that a program that does not use one links nothing of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1161,7 +1163,9 @@ platform.
 Every call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
 permission request) follows one pattern (#2073): it returns a positive **operation ID** at once, or
 a negative status when the work cannot start, and the result is read from the operation once it
-has ended.
+has ended. The calls are the area `operations` of the ABI: a group of calls a manifest names
+(section 17) and a feature of `ferroui-capi`, on by default, which a library built by use names
+(`--features desktop,operations`).
 
 ```c
 typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);

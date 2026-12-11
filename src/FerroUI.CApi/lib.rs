@@ -63,6 +63,7 @@ mod handles;
 mod ids;
 mod markup;
 // Asynchronous operations: one completion pattern for every asynchronous call (#2073).
+#[cfg(feature = "operations")]
 mod operation;
 mod signals;
 mod strings;
@@ -90,6 +91,7 @@ pub use frame::{
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
+#[cfg(feature = "operations")]
 pub use operation::{
     ferro_operation_add_bytes, ferro_operation_add_str, ferro_operation_bytes, ferro_operation_cancel,
     ferro_operation_complete, ferro_operation_count, ferro_operation_cstr, ferro_operation_error, ferro_operation_new,
