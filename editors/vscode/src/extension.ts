@@ -17,6 +17,7 @@ import { DiagnosticsView } from './diagnosticsView';
 import { watchEditorHistoryFocus } from './editorHistory';
 import { EventHandlers } from './eventHandlers';
 import type { HandlerRequest } from './eventHandlerProtocol';
+import { showExtensionHealth } from './health';
 import { HotReload } from './hotReload';
 import { HostedDesign } from './hostedDesign';
 import { IosSimulatorSessions } from './iosSimulatorSessions';
@@ -139,9 +140,20 @@ export function activate(context: vscode.ExtensionContext) {
             if ((event.affectsConfiguration('ferroui.languageServer.path') || event.affectsConfiguration('ferroui.types'))
                 && (server.running || vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage))) void server.start(true);
         }),
-        vscode.commands.registerCommand('ferroui.restartLanguageServer', () => server.start(true)),
+        vscode.commands.registerCommand('ferroui.restartLanguageServer', () => {
+            if (!vscode.workspace.isTrusted && context.extensionMode !== vscode.ExtensionMode.Test) {
+                void vscode.window.showWarningMessage(
+                    'FerroUI XAML language server is paused in Restricted Mode. Trust this workspace to start native helpers.',
+                    'Manage Workspace Trust',
+                ).then(choice => {
+                    if (choice === 'Manage Workspace Trust') void vscode.commands.executeCommand('workbench.trust.manage');
+                });
+            }
+            return server.start(true);
+        }),
         vscode.commands.registerCommand('ferroui.showLanguageOutput', () => languageOutput.show(true)),
         vscode.commands.registerCommand('ferroui.showDesignerOutput', () => previewOutput.show(true)),
+        vscode.commands.registerCommand('ferroui.showHealth', () => showExtensionHealth(context, server, previewOutput)),
         vscode.commands.registerCommand('ferroui.importAsset', async () => {
             try {
                 const uri = designer.activeDesign?.document.uri ?? vscode.window.activeTextEditor?.document.uri;
@@ -180,7 +192,10 @@ export function activate(context: vscode.ExtensionContext) {
             try { await resourceMove.open(editor.document, editor.selection.active); }
             catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
         }),
-        vscode.workspace.onDidGrantWorkspaceTrust(() => { if (vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage)) void server.start(true); }),
+        vscode.workspace.onDidGrantWorkspaceTrust(() => {
+            inventory.refresh();
+            if (vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage)) void server.start(true);
+        }),
         vscode.commands.registerCommand('ferroui.extractResourceDictionary', async (action?: { uri: string; request: DictionaryRequest }) => {
             try {
                 if (action) {
