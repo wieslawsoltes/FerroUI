@@ -218,12 +218,23 @@ pub const WARM_UP: Scene = Scene {
     guards: "nothing: it is not measured",
 };
 
-/// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start.
+/// The scene named `name`: a scene of the frames, or `startup/<name>` for a scene of the start;
+/// with the feature `pdf`, a scene of the PDF control as well.
 pub fn scene(name: &str) -> Option<&'static Scene> {
     match name.strip_prefix("startup/") {
         Some(name) => STARTUP_SCENES.iter().find(|scene| scene.name == name),
-        None => SCENES.iter().find(|scene| scene.name == name),
+        None => SCENES.iter().find(|scene| scene.name == name).or_else(|| pdf_scene(name)),
     }
+}
+
+#[cfg(feature = "pdf")]
+fn pdf_scene(name: &str) -> Option<&'static Scene> {
+    crate::pdf_scenes::PDF_SCENES.iter().find(|scene| scene.name == name)
+}
+
+#[cfg(not(feature = "pdf"))]
+fn pdf_scene(_name: &str) -> Option<&'static Scene> {
+    None
 }
 
 fn brush(argb: u32) -> Rc<dyn IBrush> {

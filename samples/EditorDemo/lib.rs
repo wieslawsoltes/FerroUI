@@ -15,7 +15,7 @@ use ferroui_base::media::IBrush;
 use ferroui_base::metadata::{from_markup_value, MarkupAssembly};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::Ref;
+use ferroui_base::{ferro_thread_local, Ref};
 use ferroui_controls::{Button, TextBlock, UserControl};
 use ferroui_edit::core::completion::CompletionItem;
 use ferroui_edit::core::document::TextDocument;
@@ -66,12 +66,33 @@ impl LanguageMode {
     }
 }
 
+struct SharedTextMate {
+    catalog: BundledCatalog,
+    registry: Registry,
+}
+
+ferro_thread_local! {
+    static SHARED_TEXTMATE: RefCell<Option<Rc<SharedTextMate>>> = const { RefCell::new(None) };
+}
+
+fn shared_textmate() -> Result<Rc<SharedTextMate>, String> {
+    if let Some(cached) = SHARED_TEXTMATE.with(|slot| slot.borrow().clone()) {
+        return Ok(cached);
+    }
+    let catalog = BundledCatalog::new().map_err(|error| error.to_string())?;
+    let registry = catalog.registry().map_err(|error| error.to_string())?;
+    let shared = Rc::new(SharedTextMate { catalog, registry });
+    SHARED_TEXTMATE.with(|slot| {
+        *slot.borrow_mut() = Some(shared.clone());
+    });
+    Ok(shared)
+}
+
 pub struct EditorDemo {
     view: Ref<UserControl>,
     editor: Ref<TextEditor>,
     status: Ref<TextBlock>,
-    catalog: BundledCatalog,
-    registry: Registry,
+    textmate: Rc<SharedTextMate>,
     language: Cell<LanguageMode>,
     dark: Cell<bool>,
     completion: RefCell<Option<Ref<CompletionWindow>>>,
@@ -95,14 +116,12 @@ impl EditorDemo {
         let status = view
             .find_control::<TextBlock>("Status")
             .ok_or("Status name is missing")?;
-        let catalog = BundledCatalog::new().map_err(|error| error.to_string())?;
-        let registry = catalog.registry().map_err(|error| error.to_string())?;
+        let textmate = shared_textmate()?;
         let demo = Rc::new(Self {
             view,
             editor,
             status,
-            catalog,
-            registry,
+            textmate,
             language: Cell::new(LanguageMode::Rust),
             dark: Cell::new(dark),
             completion: RefCell::new(None),
@@ -160,16 +179,19 @@ impl EditorDemo {
             }),
         );
         let language = self
+            .textmate
             .catalog
             .language_by_id(self.language.get().id())
             .ok_or("Bundled language is missing")?;
         let scope = language.scope_name.as_deref()
             .ok_or("Bundled language has no grammar")?;
         let grammar = self
+            .textmate
             .registry
             .load_grammar(scope)
             .map_err(|error| error.to_string())?;
         let theme = self
+            .textmate
             .catalog
             .theme(if self.dark.get() {
                 ThemeName::DarkPlus
@@ -204,6 +226,7 @@ impl EditorDemo {
             Rc::new(ImmutableSolidColorBrush::from_uint32(foreground)) as Rc<dyn IBrush>,
         ));
         let ids: HashMap<_, _> = self
+            .textmate
             .catalog
             .languages()
             .iter()
@@ -211,6 +234,7 @@ impl EditorDemo {
             .filter_map(|(index, language)| Some((language.id.as_str(), u8::try_from(index + 1).ok()?)))
             .collect();
         let mut configuration = self
+            .textmate
             .catalog
             .grammar_configuration(scope, |id| ids.get(id).copied())
             .map_err(|error| error.to_string())?;
@@ -219,6 +243,7 @@ impl EditorDemo {
             .copied()
             .ok_or("Missing numeric ID for the sample language")?;
         let languages = self
+            .textmate
             .catalog
             .languages()
             .iter()

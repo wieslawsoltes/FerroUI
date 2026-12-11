@@ -84,7 +84,7 @@ changes a script that the job runs itself:
 | `src/FerroUI.Designer*/**`, `src/Pretext/**`, `src/ProTranslate/**`, `src/Dock/**`, `src/FerroUI.Controls.Charts/**`, `src/FerroUI.Rendering3D/**` | API gate, Linux (plus their own workflows) |
 | `src/FerroUI.View/**` | API gate, Linux, Windows (the HelloWorld samples) |
 | `samples/WinUIGallery/**` | Linux (plus `winui-gallery.yml`) |
-| `components/**` | Linux (the FerroBoard component) |
+| `components/**` | Linux (the FerroBoard step); the crates of the components are packages of the workspace, so the jobs that build them or a package that depends on them (the catalog) run too. The workspace run of the Linux job leaves them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard has its own step, Ribbon `ferroribbon.yml` |
 | `scripts/x11/**` | X11 |
 | `scripts/browser/**`, `scripts/build-browser.sh` | browser (plus `browser.yml`) |
 | `scripts/windows/**`, `scripts/winui/**`, `scripts/winui-theme/**`, `scripts/text-quality.py` | Windows |
@@ -115,6 +115,9 @@ failed or was cancelled.
 The Windows job keeps a rule of its own inside it: its long steps that test Windows alone (the
 teardown loops, the HelloWorld samples, the IntegrationTestApp, GpuInterop, the WinUI theme
 gallery) run on a pull request only when the Windows sources change.
+
+The catalog screenshot step retries the Cargo build once if the prebuilt Skia download returns
+HTTP 618. The build remains required before the rendering and composition checks run.
 
 A pull request that changes the documentation alone (`docs/**`, Markdown) does not start the CI
 workflow, except for the data under `docs/` that tests read (`docs/porting/data/**`,

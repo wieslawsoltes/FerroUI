@@ -16,6 +16,6 @@ pub(crate) fn register() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for PasswordRevealMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PasswordRevealMode>();
+        ValueTypes::register_nullable_enum::<PasswordRevealMode>();
     }
 }
