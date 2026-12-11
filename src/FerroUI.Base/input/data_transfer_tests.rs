@@ -1293,7 +1293,9 @@ fn platform_data_transfer_item_reports_the_failure_of_the_backend() {
     assert_eq!(Some(backend_error()), ready_result(IAsyncDataTransferItem::try_get_raw_async(&*item, &format)).err());
     assert_eq!(Some(backend_error()), item.try_contains(&format).err());
     assert!(panics(|| drop(item.formats())));
-    assert!(panics(|| drop(item.contains(&format))));
+    assert!(panics(|| {
+        item.contains(&format);
+    }));
     assert!(panics(|| drop(item.try_get_raw(&format))));
     assert_eq!(7, backend.calls.get());
 
@@ -1326,7 +1328,9 @@ fn platform_async_data_transfer_item_reports_the_failure_of_the_backend() {
     assert_eq!(Some(backend_error()), ready_result(item.try_get_raw_async(&format)).err());
     assert_eq!(Some(backend_error()), IAsyncDataTransferItem::try_formats(&*item).err());
     assert!(panics(|| drop(item.formats())));
-    assert!(panics(|| drop(item.contains(&format))));
+    assert!(panics(|| {
+        item.contains(&format);
+    }));
     assert_eq!(5, backend.calls.get());
 
     *backend.error.borrow_mut() = None;
