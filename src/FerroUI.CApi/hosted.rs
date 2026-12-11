@@ -288,7 +288,8 @@ mod platform {
         }));
         #[cfg(not(target_os = "linux"))]
         let _ = flags;
-        let builder = builder.setup_without_starting();
+        // The name of `ferro_app_set_name`, before the platform reads it.
+        let builder = builder.after_application_setup(crate::app::apply_name).setup_without_starting();
         let application = builder
             .instance()
             .ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;

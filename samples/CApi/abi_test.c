@@ -494,7 +494,7 @@ static void test_native_menus(void) {
     /* The name of the application. */
     CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_app_set_name("  ", -1));
     CHECK_STATUS(FERRO_NULL_POINTER, ferro_app_set_name(NULL, 4));
-    CHECK_STATUS(FERRO_OK, ferro_app_set_name("Perception Studio", -1));
+    CHECK_STATUS(FERRO_OK, ferro_app_set_name("Studio", -1));
     FerroHandle handles[] = {bar, file, edit, file_menu, save, separator, other, button, panel};
     for (size_t i = 0; i < sizeof handles / sizeof handles[0]; i++) {
         CHECK_STATUS(FERRO_OK, ferro_release(handles[i]));

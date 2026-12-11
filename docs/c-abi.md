@@ -257,8 +257,10 @@ is called. `on_start` returns `0` to run the loop; any other value ends the call
 `FERRO_START_FAILED`. `options` is reserved and must be `NULL` in ABI version 1 (a later
 version adds a structure whose first field is its size). With `FERROUI_SMOKE_EXIT_MS=<n>` the
 windows close after `n` milliseconds, as for every sample. `ferro_app_set_name(name, length)`,
-called before it, names the application the system shows (on macOS the application menu, its
-Hide and Quit items and the process name) in place of "FerroUI Application". A host that already owns the loop of
+called before it (or before `ferro_app_init_hosted`), names the application the system shows (on
+macOS the application menu, its About, Hide and Quit items and the process name) in place of
+"FerroUI Application"; called on the UI thread once the application is set up, it renames it at
+once, and what the system made with the earlier name stays. A host that already owns the loop of
 its thread (Flutter, a native application) sets the application up with `ferro_app_init_hosted`
 instead and drives the loop itself (section 19).
 
