@@ -5,7 +5,8 @@ use crate::presenters::ContentPresenter;
 use crate::primitives::{AdornerLayer, TemplatedControlImpl, Thumb, ThumbImpl, ThumbImplExt};
 use crate::templates::ITemplateOf;
 use crate::{
-    ColumnDefinition, Control, ControlImpl, Decorator, DefinitionBase, Grid, GridLength, GridUnitType, RowDefinition,
+    ColumnDefinition, Control, ControlImpl, Decorator, DefinitionBase, Grid, GridLength, GridUnitType, HapticFeedback,
+    HapticFeedbackType, RowDefinition,
 };
 use ferroui_base::input::navigation::XYFocusHelpers;
 use ferroui_base::input::{
@@ -108,6 +109,11 @@ struct ResizeData {
 
     /// The current layout scaling factor.
     scaling: f64,
+
+    /// Not upstream (#1835): the preview offset of the last drag delta, and whether its change
+    /// was held at a limit of the definitions, for the haptic feedback of the drag.
+    last_offset: f64,
+    at_limit: bool,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -250,21 +256,22 @@ impl ThumbImpl for GridSplitter {
             // Set the translation of the adorner to the distance from the
             // thumb. There is no adorner when the grid has no adorner layer.
             if let Some(adorner) = &resize_data.adorner {
+                let change =
+                    if resize_data.resize_direction == GridResizeDirection::Columns { horizontal_change } else { vertical_change };
+                let offset = f64::min(f64::max(change, resize_data.min_change), resize_data.max_change);
                 if resize_data.resize_direction == GridResizeDirection::Columns {
-                    adorner.set_offset_x(f64::min(
-                        f64::max(horizontal_change, resize_data.min_change),
-                        resize_data.max_change,
-                    ));
+                    adorner.set_offset_x(offset);
                 } else {
-                    adorner.set_offset_y(f64::min(
-                        f64::max(vertical_change, resize_data.min_change),
-                        resize_data.max_change,
-                    ));
+                    adorner.set_offset_y(offset);
                 }
+                let stepped = offset != resize_data.last_offset;
+                this.drag_snapped(offset, stepped, offset != change);
             }
         } else {
             // Directly update the grid.
-            this.move_splitter(horizontal_change, vertical_change);
+            if let Some((applied, at_limit)) = this.move_splitter(horizontal_change, vertical_change) {
+                this.drag_snapped(0.0, applied != 0.0, at_limit);
+            }
         }
     }
 
@@ -532,6 +539,8 @@ impl GridSplitter {
             original_definition2_length: GridLength::default(),
             original_definition1_actual_length: 0.0,
             original_definition2_actual_length: 0.0,
+            last_offset: 0.0,
+            at_limit: false,
         });
 
         // Unable to resize: no data is kept.
@@ -782,11 +791,31 @@ impl GridSplitter {
         }
     }
 
+    /// Not upstream (#1835): the haptic feedback of a drag that moved by a `DragIncrement` greater
+    /// than one, or that reached a limit of the definitions; `stepped` is whether the splitter
+    /// moved, `at_limit` whether the change was held at a limit.
+    fn drag_snapped(&self, offset: f64, stepped: bool, at_limit: bool) {
+        let reached_limit = {
+            let mut resize_data = self.resize_data.borrow_mut();
+            let Some(resize_data) = resize_data.as_mut() else {
+                return;
+            };
+            let reached_limit = at_limit && !resize_data.at_limit;
+            resize_data.last_offset = offset;
+            resize_data.at_limit = at_limit;
+            reached_limit
+        };
+        if reached_limit || (stepped && self.drag_increment() > 1.0) {
+            HapticFeedback::perform(self, HapticFeedbackType::Alignment);
+        }
+    }
+
     /// Moves the splitter by the given deltas in the horizontal and vertical
-    /// directions.
-    fn move_splitter(&self, horizontal_change: f64, vertical_change: f64) {
+    /// directions. Returns the change it applied and whether a limit of the definitions held
+    /// it, when it resized them.
+    fn move_splitter(&self, horizontal_change: f64, vertical_change: f64) -> Option<(f64, bool)> {
         let Some(resize_data) = self.resize_data.borrow().clone() else {
-            return;
+            return None;
         };
 
         // Calculate the offset to adjust the splitter. If layout rounding is
@@ -826,19 +855,22 @@ impl GridSplitter {
             {
                 self.cancel_resize();
 
-                return;
+                return None;
             }
 
             let (min, max) = Self::get_delta_constraints(&resize_data);
 
             // Constrain the delta to the Min/MaxWidth of the columns.
+            let requested = delta;
             delta = f64::min(f64::max(delta, min), max);
 
             let definition1_length_new = actual_length1 + delta;
             let definition2_length_new = actual_length1 + actual_length2 - definition1_length_new;
 
             Self::set_lengths(&resize_data, definition1_length_new, definition2_length_new);
+            return Some((delta, delta != requested));
         }
+        None
     }
 
     /// Moves the splitter using the keyboard (does not show the preview).
