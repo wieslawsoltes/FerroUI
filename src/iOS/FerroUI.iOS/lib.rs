@@ -43,7 +43,9 @@ pub mod dispatcher_impl;
 #[cfg(target_vendor = "apple")]
 pub mod interop;
 
-#[cfg(target_os = "ios")]
+// The notification service: what is not a call into the system builds and is tested on every
+// system, and is used on iOS.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 mod app_notification_manager;
 #[cfg(target_os = "ios")]
 mod badge_notification_manager;
