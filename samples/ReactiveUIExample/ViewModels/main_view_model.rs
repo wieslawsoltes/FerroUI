@@ -6,7 +6,7 @@ use ferroui_base::ferro_markup_type;
 use ferroui_base::input::ICommand as FerroCommand;
 use ferroui_reactive::ObservableExt;
 use ferroui_reactiveui::{
-    reactive_object, IActivatableViewModel, IReactiveObjectExt, IRoutableViewModel, IScreen, NavigateBackCommand, ReactiveCommand, RoutableViewModel,
+    reactive_object, IActivatableViewModel, IReactiveObjectExt, IScreen, NavigateBackCommand, ReactiveCommand, RoutableViewModel,
     RoutingState, ViewModelActivator,
 };
 use ferroui_reactiveui_controls::ReactiveCommandAdapter;
