@@ -338,6 +338,35 @@ fn release(lock: i64, wrote: Option<bool>) -> Result<()> {
     Ok(())
 }
 
+/// Maps the memory of `object` for reading during one call of the library, with no token (the PNG
+/// encoder and the image comparison of the headless API, #2042): the memory a lock of the language
+/// mapped for reading is read as it is, else the object is locked for reading until `read`
+/// returns. An object locked for writing is refused ([`FERRO_INVALID_STATE`]): its memory may be
+/// written meanwhile.
+#[cfg_attr(not(all(feature = "headless", not(target_os = "android"))), allow(dead_code))]
+pub(crate) fn read<R>(object: &Ref<FerroObject>, read: impl FnOnce(&dyn ILockedFramebuffer) -> Result<R>) -> Result<R> {
+    let address = handles::address(object);
+    let held = LOCKS.with(|locks| {
+        locks.slots.iter().filter_map(|slot| slot.lock.as_ref()).find(|lock| handles::address(&lock.object) == address).map(
+            |lock| (lock.access, lock.framebuffer.clone()),
+        )
+    })?;
+    match held {
+        Some((access, _)) if access & FERRO_BUFFER_WRITE != 0 => {
+            Err(Error::new(FERRO_INVALID_STATE, "the object is locked for writing: release the lock first"))
+        }
+        Some((_, framebuffer)) => read(&*framebuffer),
+        None => {
+            let provider = provider_of(object)?;
+            let framebuffer = provider.lock(FERRO_BUFFER_READ)?;
+            let result = read(&*framebuffer);
+            framebuffer.dispose();
+            provider.unlocked(false);
+            result
+        }
+    }
+}
+
 /// The generation of the content of `object`, without a lock: raised by every release of a lock
 /// that wrote, starting at `1` (a negative status for an object without memory). A reader that
 /// kept the generation of what it read knows whether anything changed. UI thread only.
