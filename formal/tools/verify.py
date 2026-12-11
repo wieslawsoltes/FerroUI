@@ -68,6 +68,27 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("winui_corners 100 60 60", "50 50"),
     ("aff_mat_det 2 1 3 4", "5"),
     ("shader_count", "25"),
+    ("text_unit_count", "48"),
+    ("utf16_surrogate 128512", "55357 56832 128512"),
+    ("char_offset_utf16 2,1,2 3", "5"),
+    ("lb_measure_clamp 2 4 6", "4"),
+    ("with_bidi_glyphs 1 0 3,2,1", "1,2,3"),
+    ("with_bidi_glyphs 0 0 1,2,3", "1,2,3"),
+    ("drawable_measure 0 4 0", "4"),
+    ("caret_width 80 20", "60"),
+    ("word_break_fits 5 5", "1"),
+    ("pick_nearest 950 400 100,400,700,900,950", "950"),
+    ("pick_nearest 9 5 1,3,5,7,9", "9"),
+    ("password_select 1 12 3 7", "0 12"),
+    ("line_content_end 15 10 7 2", "1"),
+    ("core_text_range 9 2 10", "2 9"),
+    ("rope_combine 5 1 1 4 1 1", "9 1"),
+    ("offset_change 5 5 0 3 0", "5"),
+    ("offset_change 5 5 0 3 1", "8"),
+    ("unicode_wildcard 4 2", "1024 1279"),
+    ("css_mirror_style 1 1", "1"),
+    ("css_mirror_style 0 14", "-14"),
+    ("sfnt_checksum 0", "2981146554"),
 ]
 
 
@@ -111,7 +132,8 @@ def main() -> int:
     parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
     parser.add_argument("--write-laws", action="store_true", help="Regenerate laws-manifest.json and LAWS.md")
     parser.add_argument("--contracts", action="store_true", help="Run Rust source-contract drift check")
-    parser.add_argument("--shader-coverage", action="store_true", help="Run 100% shader coverage & drift gate")
+    parser.add_argument("--shader-coverage", action="store_true", help="Run 100%% shader coverage & drift gate")
+    parser.add_argument("--text-coverage", action="store_true", help="Run 100%% full text stack coverage & drift gate")
     parser.add_argument("--oracle-test", action="store_true", help="Run compiled Lean oracle self-tests")
     parser.add_argument("--clean", action="store_true", help="Remove formal/.lake build cache")
     parser.add_argument("--all", action="store_true", help="Run full verification pipeline")
@@ -119,7 +141,7 @@ def main() -> int:
 
     formal_dir = Path(__file__).resolve().parent.parent
 
-    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.oracle_test, args.clean, args.all]):
+    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.text_coverage, args.oracle_test, args.clean, args.all]):
         args.all = True
 
     timings: list[tuple[str, float]] = []
@@ -140,6 +162,11 @@ def main() -> int:
             timings.append((
                 "100% shader coverage",
                 run_step("100% shader coverage", [sys.executable, str(formal_dir / "tools" / "check_shader_coverage.py")], formal_dir),
+            ))
+        if args.all or args.text_coverage:
+            timings.append((
+                "100% text stack coverage",
+                run_step("100% text stack coverage", [sys.executable, str(formal_dir / "tools" / "check_text_stack_coverage.py")], formal_dir),
             ))
         if args.all or args.oracle_test:
             timings.append(("oracle self-test", run_oracle_tests(formal_dir)))

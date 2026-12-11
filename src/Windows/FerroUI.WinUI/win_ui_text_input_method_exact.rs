@@ -28,8 +28,10 @@ impl WinUITextInputMethod {
         *self.ime_text.borrow_mut() = state.text.encode_utf16().collect();
         let text_length = length(&self.ime_text.borrow());
         let sel = state.selection;
-        let selection = TextSelection::new(clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
-        self.ime_selection.set(range(selection.start, selection.end));
+        let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
+        let (lo, hi) = (s.min(e), s.max(e));
+        let selection = TextSelection::new(lo, hi);
+        self.ime_selection.set(range(lo, hi));
         self.synchronization.borrow_mut().update(TextInputMethodState { text: state.text, selection });
         if notify_server {
             self.flush_notifications();

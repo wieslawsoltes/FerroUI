@@ -230,6 +230,120 @@
       "id": "media.color_matrix.apply_premultiplied_clamp",
       "file": "src/FerroUI.Base/media/color_matrix.rs",
       "pattern": "\\[r\\.min\\(a\\),\\s*g\\.min\\(a\\),\\s*b\\.min\\(a\\),\\s*a\\]"
+    },
+    {
+      "id": "text.formatter.oversized_leading_drawable_progress",
+      "file": "src/FerroUI.Base/media/text_formatting/text_formatter_impl.rs",
+      "pattern": "if measured_length == 0 \\{\\s*return current_run\\.length\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "text.shaped_buffer.zero_glyph_split_guard",
+      "file": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
+      "pattern": "if glyph_infos_length == 0 \\{\\s*// FerroLean: zero_glyph_split_conserves_len",
+      "dotall": true
+    },
+    {
+      "id": "text.utf16_utils.non_throwing_end_offset",
+      "file": "src/FerroUI.Base/media/text_formatting/unicode/utf16_utils.rs",
+      "pattern": "if throw_on_out_of_range \\{\\s*panic!\\(\"index out of range\"\\);\\s*\\}\\s*s\\.len\\(\\)",
+      "dotall": true
+    },
+    {
+      "id": "text.line_break.crlf_rewind_only_on_lf",
+      "file": "src/FerroUI.Base/media/text_formatting/unicode/line_break_enumerator.rs",
+      "pattern": "state\\.current\\.line_break_class == LineBreakClass::LineFeed\\s*&& state\\.previous_class\\(\\) == LineBreakClass::CarriageReturn",
+      "dotall": true
+    },
+    {
+      "id": "text.justification.zero_glyph_and_offset_preserved",
+      "file": "src/FerroUI.Base/media/text_formatting/inter_word_justification.rs",
+      "pattern": "GlyphInfo::with_offset\\([\\s\\S]{0,200}glyph_info\\.glyph_offset",
+      "dotall": true
+    },
+    {
+      "id": "text.ellipsis.word_break_bound",
+      "file": "src/FerroUI.Base/media/text_formatting/text_ellipsis_helper.rs",
+      "pattern": "if next_break_position >= measured_length \\{"
+    },
+    {
+      "id": "text.layout.truncated_line_not_counted",
+      "file": "src/FerroUI.Base/media/text_formatting/text_layout.rs",
+      "pattern": "// FerroLean: truncated_line_excluded_from_source_length\\s*self\\.text_source_length \\+= line\\.length\\(\\);",
+      "dotall": true
+    },
+    {
+      "id": "text.harfbuzz.plain_ascii_rejects_kerx",
+      "file": "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_text_shaper.rs",
+      "pattern": "typeface\\.try_get_table\\(\\*b\"kerx\"\\)\\.is_some\\(\\)"
+    },
+    {
+      "id": "text.controls.password_select_word_returns",
+      "file": "src/FerroUI.Controls/text_box.rs",
+      "pattern": "self\\.select_all\\(\\);\\s*return;",
+      "dotall": true
+    },
+    {
+      "id": "text.controls.max_length_surrogate_safe",
+      "file": "src/FerroUI.Controls/text_box.rs",
+      "pattern": "\\(0xD800\\.\\.=0xDBFF\\)\\.contains\\(&input\\[length - 1\\]\\)"
+    },
+    {
+      "id": "text.presenter.line_content_end_plus_nl",
+      "file": "src/FerroUI.Controls/presenters/text_presenter.rs",
+      "pattern": "caret_index \\+ text_line\\.new_line_length\\(\\) == text_line\\.first_text_source_index\\(\\) \\+ text_line\\.length\\(\\)"
+    },
+    {
+      "id": "text.undo_redo_helper.while_eviction",
+      "file": "src/FerroUI.Controls/utils/undo_redo_helper.rs",
+      "pattern": "while limit != -1 && states\\.len\\(\\) as i64 > limit as i64"
+    },
+    {
+      "id": "text.edit_core.batch_edit_canonical_sort",
+      "file": "src/FerroUI.Edit.Core/document/text_document.rs",
+      "pattern": "edits\\.sort_by_key\\(\\|edit\\| \\(edit\\.offset, edit\\.length\\)\\);"
+    },
+    {
+      "id": "text.pretext.slice_preserves_x_offset",
+      "file": "src/Pretext/FerroUI.Pretext/pretext_layout_shaping.rs",
+      "pattern": "\\(glyph\\.x - glyph\\.x_offset, 0\\.0\\)"
+    },
+    {
+      "id": "text.svg.first_run_dx_excluded_from_width",
+      "file": "src/FerroUI.Svg/text_layout.rs",
+      "pattern": "if index == start \\{ 0\\.0 \\} else \\{ runs\\[index\\]\\.dx \\}"
+    },
+    {
+      "id": "text.web_fonts.negative_oblique_keeps_italic",
+      "file": "src/FerroUI.Fonts.Web.Core/matching.rs",
+      "pattern": "Axis::Oblique => \\(axis, search\\.mirrored\\(\\)\\),\\s*Axis::Italic => \\(axis, search\\),",
+      "dotall": true
+    },
+    {
+      "id": "text.web_fonts.normalized_same_selection",
+      "file": "src/FerroUI.Fonts.Web.Core/matching.rs",
+      "pattern": "weight_range\\(a\\) == weight_range\\(b\\)\\s*&& width_range\\(a\\) == width_range\\(b\\)",
+      "dotall": true
+    },
+    {
+      "id": "text.web_fonts.clear_retains_css_loading",
+      "file": "src/FerroUI.Fonts.Web.Core/loading.rs",
+      "pattern": "self\\.loading\\.retain\\(\\|face\\| members\\.iter\\(\\)\\.any\\(\\|\\(member, _\\)\\| member == face\\)\\);"
+    },
+    {
+      "id": "text.web_fonts.woff2_sanitize_face_index_zero",
+      "file": "src/FerroUI.Fonts.Web.Core/decoder.rs",
+      "pattern": "SanitizeOptions \\{ face_index: 0, \\.\\.self\\.options \\}"
+    },
+    {
+      "id": "text.web_fonts.ift_remove_entry_all_matches",
+      "file": "src/FerroUI.Fonts.Web.Core/ift/map.rs",
+      "pattern": "// FerroLean: ift_remove_entry_marks_all_matches"
+    },
+    {
+      "id": "text.winui.core_text_range_ordered",
+      "file": "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs",
+      "pattern": "self\\.ime_selection\\.set\\(range\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)\\);"
     }
   ]
 }

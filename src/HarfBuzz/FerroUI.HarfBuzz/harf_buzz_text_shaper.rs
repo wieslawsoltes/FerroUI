@@ -349,10 +349,11 @@ impl PlainAsciiTable {
             singles: [PlainAsciiGlyph::default(); ASCII_COUNT],
             pair_kern: Vec::new().into_boxed_slice(),
         };
-        // Fonts with AAT morphing (`morx`/`mort`) or point-size tracking (`trak`) always use full HarfBuzz.
+        // FerroLean: plain_ascii_rejects_kerx_and_trak — AAT morphing, tracking, or kerx always use full HarfBuzz.
         if typeface.try_get_table(*b"morx").is_some()
             || typeface.try_get_table(*b"mort").is_some()
             || typeface.try_get_table(*b"trak").is_some()
+            || typeface.try_get_table(*b"kerx").is_some()
         {
             return table;
         }

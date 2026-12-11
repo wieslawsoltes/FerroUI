@@ -170,7 +170,14 @@ fn style_searches(style: FontStyleRequest) -> Vec<(Axis, Search)> {
                 ]
             };
             if angle < 0.0 {
-                searches.into_iter().map(|(axis, search)| (axis, search.mirrored())).collect()
+                // FerroLean: css_negative_oblique_preserves_italic — mirror Oblique only, never Italic.
+                searches
+                    .into_iter()
+                    .map(|(axis, search)| match axis {
+                        Axis::Oblique => (axis, search.mirrored()),
+                        Axis::Italic => (axis, search),
+                    })
+                    .collect()
             } else {
                 searches
             }
@@ -220,10 +227,14 @@ fn narrow_weight(faces: &[&FontFaceDescriptors], candidates: &mut Vec<usize>, we
     }
 }
 
-/// Whether two faces have the same width, style and weight descriptors: rules that differ only
-/// by `unicode-range` make up one composite face.
+/// Whether two faces have the same normalized width, style and weight descriptors: rules that
+/// differ only by `unicode-range` make up one composite face.
+// FerroLean: css_normalized_defaults_equiv
 fn same_selection(a: &FontFaceDescriptors, b: &FontFaceDescriptors) -> bool {
-    a.style == b.style && a.weight == b.weight && a.width == b.width
+    weight_range(a) == weight_range(b)
+        && width_range(a) == width_range(b)
+        && style_range(a, Axis::Oblique) == style_range(b, Axis::Oblique)
+        && style_range(a, Axis::Italic) == style_range(b, Axis::Italic)
 }
 
 /// The composite face a request selects among the faces of one family: indices into `faces`,

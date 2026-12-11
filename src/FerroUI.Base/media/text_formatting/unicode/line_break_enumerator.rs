@@ -111,7 +111,11 @@ fn get_line_break(text: &[u16], state: &mut LineBreakState, is_required: bool) -
 
     match state.current.line_break_class {
         LineBreakClass::Space | LineBreakClass::CarriageReturn | LineBreakClass::LineFeed => {
-            if state.previous_class() == LineBreakClass::CarriageReturn {
+            // FerroLean: line_break_measure_no_underflow — only rewind across CR for CRLF pairs,
+            // never for CR+SP or CR+CR where previous CR belongs to the prior line.
+            if state.current.line_break_class == LineBreakClass::LineFeed
+                && state.previous_class() == LineBreakClass::CarriageReturn
+            {
                 position_measure = find_prior_non_whitespace(text, state.previous().start);
             } else {
                 position_measure = find_prior_non_whitespace(text, position_measure);

@@ -284,7 +284,9 @@ mod imp {
             }
             *self.ime_text.borrow_mut() = text;
             let text_length = length(&self.ime_text.borrow());
-            self.ime_selection.set(range(clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length)));
+            // FerroLean: core_text_range_always_ordered — WinRT CoreTextRange requires Start <= End.
+            let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
+            self.ime_selection.set(range(s.min(e), s.max(e)));
 
             if notify_server {
                 if let Some(edit_context) = self.edit_context.borrow().clone() {
@@ -318,7 +320,9 @@ mod imp {
             };
             let sel = client.selection();
             let text_length = length(&self.ime_text.borrow());
-            self.ime_selection.set(range(clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length)));
+            // FerroLean: core_text_range_always_ordered — WinRT CoreTextRange requires Start <= End.
+            let (s, e) = (clamp(sel.start, 0, text_length), clamp(sel.end, 0, text_length));
+            self.ime_selection.set(range(s.min(e), s.max(e)));
             let _ = edit_context.notify_selection_changed(self.ime_selection.get());
         }
 

@@ -397,3 +397,83 @@ fn differential_phase2_matrix_and_shader_catalog_against_lean_oracle() {
         }
     }
 }
+
+/// Cross-validates Phase 3 full text-stack proofs & regression fixes against the
+/// `FerroLean` executable Lean 4 oracle:
+/// - `Utf16Utils::character_offset_to_string_offset` (non-throwing total length)
+/// - `LineBreakEnumerator` non-underflow on `CR + SP` / `CR + CR` (`line_break_measure_no_underflow`)
+/// - `CharacterHit` boundary slot equivalence (`character_hit_boundary_equiv`)
+/// - Full 48-unit FerroUI text-stack catalog + Rope/OffsetChange/WebFonts/IME oracle laws.
+#[test]
+fn differential_phase3_full_text_stack_against_lean_oracle() {
+    use crate::media::CharacterHit;
+    use crate::media::text_formatting::unicode::{LineBreakEnumerator, Utf16Utils};
+
+    let mut queries = Vec::new();
+    let mut expected = Vec::new();
+
+    // 1. Utf16Utils end-of-string (non-throwing) matches Lean `charOffsetToUtf16`.
+    let units: Vec<u16> = "😀a😀".encode_utf16().collect();
+    let total_u16 = Utf16Utils::character_offset_to_string_offset(&units, 3, false);
+    assert_eq!(total_u16, 5);
+    queries.push("char_offset_utf16 2,1,2 3".to_string());
+    expected.push(total_u16.to_string());
+
+    // 2. LineBreakEnumerator non-underflow invariant on `CR + SP` and `CR + CR`.
+    for sample in ["a \r b", "a \r\r", "hello\r\nworld"] {
+        let u16s: Vec<u16> = sample.encode_utf16().collect();
+        let mut lb = LineBreakEnumerator::new(&u16s);
+        let mut prev_wrap = 0usize;
+        while let Some(br) = lb.move_next() {
+            assert!(
+                prev_wrap <= br.position_measure() && br.position_measure() <= br.position_wrap(),
+                "LineBreak underflow/order violation on {sample:?}: prev={prev_wrap}, measure={}, wrap={}",
+                br.position_measure(),
+                br.position_wrap()
+            );
+            assert!(br.position_wrap() > prev_wrap, "LineBreak must strictly progress");
+            queries.push(format!(
+                "lb_measure_clamp {} {} {}",
+                br.position_measure(),
+                prev_wrap,
+                br.position_wrap()
+            ));
+            expected.push(br.position_measure().to_string());
+            prev_wrap = br.position_wrap();
+        }
+        assert_eq!(prev_wrap, u16s.len());
+    }
+
+    // 3. CharacterHit boundary equivalence: trailing of cluster [c, c+len) == leading of [c+len, ...).
+    let h1 = CharacterHit::with_trailing_length(4, 2);
+    let h2 = CharacterHit::new(6);
+    assert_eq!(
+        h1.first_character_index() + h1.trailing_length(),
+        h2.first_character_index() + h2.trailing_length()
+    );
+
+    // 4. Phase 3 cross-subsystem Lean oracle vectors (catalog, layout, Edit.Core rope/offset, WebFonts, IME).
+    for &(q, exp) in &[
+        ("text_unit_count", "48"),
+        ("drawable_measure 0 4 0", "4"),
+        ("caret_width 80 20", "60"),
+        ("word_break_fits 5 5", "1"),
+        ("password_select 1 12 3 7", "0 12"),
+        ("line_content_end 15 10 7 2", "1"),
+        ("core_text_range 9 2 10", "2 9"),
+        ("rope_combine 5 1 1 4 1 1", "9 1"),
+        ("offset_change 5 5 0 3 0", "5"),
+        ("offset_change 5 5 0 3 1", "8"),
+        ("css_mirror_style 1 1", "1"),
+        ("css_mirror_style 0 14", "-14"),
+    ] {
+        queries.push(q.to_string());
+        expected.push(exp.to_string());
+    }
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in expected.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}

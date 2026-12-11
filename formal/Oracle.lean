@@ -34,6 +34,7 @@ open FerroLean.Animation
 open FerroLean.Input
 open FerroLean.Virtualization
 open FerroLean.Media
+open FerroLean.Text
 
 private def parseFVal (s : String) : FVal :=
   if s == "nan" then .nan
@@ -150,6 +151,53 @@ private def handleLine (line : String) : String :=
     toString m.det
   | ["shader_count"] =>
     toString allFerroShaders.length
+  | ["text_unit_count"] =>
+    toString allFerroTextUnits.length
+  | ["utf16_surrogate", cp] =>
+    let c := cp.toNat?.getD 65536
+    let hi := utf16HighSurrogate c
+    let lo := utf16LowSurrogate c
+    s!"{hi} {lo} {utf16DecodeSurrogate hi lo}"
+  | ["char_offset_utf16", lensStr, offStr] =>
+    match charOffsetToUtf16 (parseNatCsv lensStr) (offStr.toNat?.getD 0) with
+    | some u => toString u
+    | none   => "none"
+  | ["lb_measure_clamp", raw, sh, wr] =>
+    toString (clampLineBreakMeasure (raw.toNat?.getD 0) (sh.toNat?.getD 0) (wr.toNat?.getD 0))
+  | ["with_bidi_glyphs", oldL, newL, gsStr] =>
+    showNatCsv (withBidiLevelGlyphs (oldL.toNat?.getD 0) (newL.toNat?.getD 0) (parseNatCsv gsStr))
+  | ["drawable_measure", meas, rlen, fits] =>
+    toString (drawableMeasureNext (meas.toNat?.getD 0) (rlen.toNat?.getD 1) (fits == "1"))
+  | ["caret_width", s, e] =>
+    toString (caretRectWidth (s.toInt?.getD 0) (e.toInt?.getD 0))
+  | ["word_break_fits", pos, mlen] =>
+    if wordBreakFits (pos.toNat?.getD 0) (mlen.toNat?.getD 0) then "1" else "0"
+  | ["pick_nearest", target, best, csStr] =>
+    toString (pickNearest (target.toNat?.getD 400) (best.toNat?.getD 400) (parseNatCsv csStr))
+  | ["password_select", isPwd, len, ws, we] =>
+    let (a, b) := selectWordRange (isPwd == "1") (len.toNat?.getD 0) (ws.toNat?.getD 0) (we.toNat?.getD 0)
+    s!"{a} {b}"
+  | ["line_content_end", c, f, l, nl] =>
+    if isAtLineContentEnd (c.toNat?.getD 0) (f.toNat?.getD 0) (l.toNat?.getD 0) (nl.toNat?.getD 0) then "1" else "0"
+  | ["core_text_range", s, e, l] =>
+    let (a, b) := normalizeCoreTextRange (s.toNat?.getD 0) (e.toNat?.getD 0) (l.toNat?.getD 0)
+    s!"{a} {b}"
+  | ["rope_combine", l1, b1, cr1, l2, b2, lf2] =>
+    let m1 : RopeMetrics := ⟨l1.toNat?.getD 0, b1.toNat?.getD 0, 0, false, cr1 == "1", false, false⟩
+    let m2 : RopeMetrics := ⟨l2.toNat?.getD 0, b2.toNat?.getD 0, 0, lf2 == "1", false, false, false⟩
+    let r := RopeMetrics.combine m1 m2
+    s!"{r.length} {r.breaks}"
+  | ["offset_change", off, eo, rem, ins, after] =>
+    let m := if after == "1" then AnchorMove.afterIns else AnchorMove.beforeIns
+    toString (applyChangeOffset (off.toNat?.getD 0) (eo.toNat?.getD 0) (rem.toNat?.getD 0) (ins.toNat?.getD 0) m)
+  | ["unicode_wildcard", pref, q] =>
+    let (lo, hi) := unicodeWildcardRange (pref.toNat?.getD 0) (q.toNat?.getD 0)
+    s!"{lo} {hi}"
+  | ["css_mirror_style", isItal, val] =>
+    let ax := if isItal == "1" then CssStyleAxis.italic else CssStyleAxis.oblique
+    toString (mirrorStyleSearch ax (val.toInt?.getD 0))
+  | ["sfnt_checksum", sum] =>
+    toString (sfntHeadAdjustment (sum.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

@@ -1,7 +1,7 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 161,
+  "lawCount": 219,
   "laws": [
   {
     "theorem": "FerroLean.BindingPriority.toI32_injective",
@@ -1290,6 +1290,470 @@
     "sourceLines": "L436-L472",
     "summary": "DrawingContext rejects out-of-order PushedState pops.",
     "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.utf16_surrogate_bijection",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/codepoint.rs",
+    "sourceLines": "L1-L160",
+    "summary": "Astral Unicode scalars [0x10000, 0x10FFFF] map bijectively to UTF-16 high/low surrogate pairs.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.scalar_utf8_utf16_bounds",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Wayland/wayland_text_utils.rs",
+    "sourceLines": "L1-L90",
+    "summary": "For every Unicode scalar, utf16_len <= utf8_len <= 3 * utf16_len.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.char_offset_end_of_string_total",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/utf16_utils.rs",
+    "sourceLines": "L11-L35",
+    "summary": "Utf16Utils::character_offset_to_string_offset handles off == char_count(s) totally returning total UTF-16 length.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.text_range_normalize_ordered",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Controls/documents/text_position.rs",
+    "sourceLines": "L1-L120",
+    "summary": "TextRange::normalize always produces lo <= hi.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.text_range_intersect_comm",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Controls/documents/text_position.rs",
+    "sourceLines": "L1-L120",
+    "summary": "TextRange intersection is commutative.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.text_range_split_conserves_len",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Controls/documents/text_position.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Splitting a TextRange at any point conserves total length and contiguous midpoint.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.character_hit_boundary_equiv",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/character_hit.rs",
+    "sourceLines": "L1-L60",
+    "summary": "CharacterHit trailing edge of cluster [c, c+len) equals leading edge of cluster [c+len, ...).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.bidi_x9_removes_boundary_neutral",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/bidi_algorithm.rs",
+    "sourceLines": "L540-L565",
+    "summary": "UAX #9 Rule X9 includes BoundaryNeutral (ZWJ/ZWNJ/ZWSP/BOM/SHY) in the removal set.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.bidi_eol_preserves_rtl_para_level",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/bidi_reorderer.rs",
+    "sourceLines": "L155-L175",
+    "summary": "UAX #9 Rule L1 resolves TextEndOfLine to paragraph embedding level (1 in RTL, 0 in LTR).",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.bidi_implicit_bounded_126",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/bidi_algorithm.rs",
+    "sourceLines": "L1-L120",
+    "summary": "UAX #9 implicit level resolution from explicit level <= 125 stays <= 126.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.bidi_l2_reverse_involutive",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/bidi_reorderer.rs",
+    "sourceLines": "L1-L150",
+    "summary": "UAX #9 Rule L2 visual segment reversal is an exact length-preserving involution.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.line_break_measure_no_underflow",
+    "subsystem": "Text/Unicode",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/unicode/line_break_enumerator.rs",
+    "sourceLines": "L110-L125",
+    "summary": "Clamping position_measure to [shift, position_wrap] guarantees shift <= measure <= wrap with zero underflow.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.with_bidi_level_preserves_order",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
+    "sourceLines": "L747-L775",
+    "summary": "Reversing ShapedBuffer glyph_infos when bidi parity flips preserves cluster monotonicity and glyph count.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.zero_glyph_split_conserves_len",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
+    "sourceLines": "L860-L955",
+    "summary": "Splitting a 0-glyph ShapedBuffer of length n at k <= n conserves k + (n - k) = n safely.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.drawable_measure_strict_progress",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/text_formatter_impl.rs",
+    "sourceLines": "L715-L735",
+    "summary": "Admitting an oversized leading DrawableTextRun guarantees measured_length > 0, proving TextLayout termination.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.caret_rect_width_nonneg",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/text_layout.rs",
+    "sourceLines": "L800-L820",
+    "summary": "HitTestTextPosition caret rectangle width is universally non-negative for both LTR and RTL runs.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.truncated_line_excluded_from_source_length",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/text_layout.rs",
+    "sourceLines": "L1095-L1130",
+    "summary": "Lines rejected by max_height or max_lines never inflate TextLayout::text_source_length.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.ellipsis_exact_fit_word_retained",
+    "subsystem": "Text/Layout",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/text_ellipsis_helper.rs",
+    "sourceLines": "L50-L70",
+    "summary": "Word-boundary ellipsis retains a word whose break position equals measured_length exactly.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.font_metric_symm",
+    "subsystem": "Text/Fonts",
+    "sourceFile": "src/FerroUI.Base/media/fonts/font_collection_base.rs",
+    "sourceLines": "L1470-L1585",
+    "summary": "Font stretch/weight L1 distance metric is symmetric.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.font_metric_zero_iff",
+    "subsystem": "Text/Fonts",
+    "sourceFile": "src/FerroUI.Base/media/fonts/font_collection_base.rs",
+    "sourceLines": "L1470-L1585",
+    "summary": "Font stretch/weight L1 distance vanishes iff candidate equals requested value.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.pickNearest_optimal",
+    "subsystem": "Text/Fonts",
+    "sourceFile": "src/FerroUI.Base/media/fonts/font_collection_base.rs",
+    "sourceLines": "L1470-L1585",
+    "summary": "Nearest-candidate selection over [1..9] stretch and [1..1000] weight always finds the globally closest face.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.plain_ascii_rejects_kerx_and_trak",
+    "subsystem": "Text/Backends",
+    "sourceFile": "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_text_shaper.rs",
+    "sourceLines": "L348-L365",
+    "summary": "PlainAsciiTable fast path rejects AAT kerx and trak tables to preserve macOS system font shaping parity.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.glyph_run_offset_preserves_width",
+    "subsystem": "Text/Backends",
+    "sourceFile": "src/Skia/FerroUI.Skia/glyph_run_impl.rs",
+    "sourceLines": "L155-L175",
+    "summary": "Including glyph_offset in ink bounds translates [minX, maxX] rigidly preserving exact width.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.doc_total_length_append_para",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/documents/rich_text_document.rs",
+    "sourceLines": "L1-L180",
+    "summary": "Appending a paragraph of length k to a non-empty RichTextDocument adds exact k + 1 UTF-16 code units.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.doc_map_position_monotone",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/documents/rich_text_document.rs",
+    "sourceLines": "L1-L180",
+    "summary": "DocumentTextChange::map_position is order-preserving for any fixed gravity.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.password_select_word_isolates_secret",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/text_box.rs",
+    "sourceLines": "L2575-L2597",
+    "summary": "TextBox::select_word in password mode always returns (0, textLen), leaking zero secret word boundaries.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.max_length_truncate_bounded",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/text_box.rs",
+    "sourceLines": "L2345-L2375",
+    "summary": "Surrogate-safe max_length UTF-16 truncation stays <= max_length without splitting surrogate pairs.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.line_content_end_reachable",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/presenters/text_presenter.rs",
+    "sourceLines": "L1410-L1430",
+    "summary": "TextPresenter line-content-end guard (caret + new_line_len == first + line_len) is reachable for new_line_len <= line_len.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.evict_to_limit_bounded",
+    "subsystem": "Text/Controls",
+    "sourceFile": "src/FerroUI.Controls/utils/undo_redo_helper.rs",
+    "sourceLines": "L190-L210",
+    "summary": "Looping undo/redo eviction enforces stack length <= limit after lowering undo_limit.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.pretext_slice_preserves_first_x_offset",
+    "subsystem": "Text/Pretext",
+    "sourceFile": "src/Pretext/FerroUI.Pretext/pretext_layout_shaping.rs",
+    "sourceLines": "L435-L465",
+    "summary": "Pretext slice_shaped_run origin (first.x - first.x_offset, 0) preserves first glyph x_offset and baseline y.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.svg_end_anchor_preserves_first_dx",
+    "subsystem": "Text/Svg",
+    "sourceFile": "src/FerroUI.Svg/text_layout.rs",
+    "sourceLines": "L120-L145",
+    "summary": "Excluding runs[start].dx from SVG chunk width preserves first-run dx shift under text-anchor=end/middle.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.core_text_range_always_ordered",
+    "subsystem": "Text/IME",
+    "sourceFile": "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs",
+    "sourceLines": "L280-L330",
+    "summary": "Normalizing directed FerroUI TextSelection to CoreTextRange guarantees StartCaretPosition <= EndCaretPosition <= len.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.rope_metrics_empty_left",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L1-L160",
+    "summary": "RopeMetrics.empty is a left identity for Utf16Rope CRLF/surrogate-fusing combine.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.rope_metrics_empty_right",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L1-L160",
+    "summary": "RopeMetrics.empty is a right identity for valid Utf16Rope metrics.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.rope_metrics_combine_assoc",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L1-L160",
+    "summary": "Utf16Rope CRLF + surrogate-pair seam-fusing RopeMetrics.combine is associative across all AVL rotations.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.line_manager_split_conserves_length",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/line_manager.rs",
+    "sourceLines": "L1-L180",
+    "summary": "Splitting LineManager lines at any index strictly conserves total document UTF-16 length.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.atomic_crlf_delim_exact",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/line_manager.rs",
+    "sourceLines": "L180-L320",
+    "summary": "Atomic CRLF delimiter length is <= 2 and equals 2 iff paired CR followed by LF.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.offset_change_entry_monotone",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/offset_change_map.rs",
+    "sourceLines": "L1-L160",
+    "summary": "OffsetChangeMapEntry::get_new_offset is monotone for any fixed AnchorMovementType.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.offset_change_before_le_after",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/offset_change_map.rs",
+    "sourceLines": "L1-L160",
+    "summary": "OffsetChangeMap pointwise ordering: BeforeInsertion <= AfterInsertion for all offsets.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.offset_change_outside_invertible",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/offset_change_map.rs",
+    "sourceLines": "L1-L160",
+    "summary": "OffsetChangeMap inversion recovers exact pre-edit offsets outside the edited span.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.anchor_tree_lazy_shift_preserves_order",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/text_anchor_tree.rs",
+    "sourceLines": "L1-L180",
+    "summary": "TextAnchorTree lazy subtree shift preserves BST offset ordering.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.segment_touches_symm",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/text_segment_collection.rs",
+    "sourceLines": "L1-L200",
+    "summary": "TextSegmentCollection closed touching interval overlap predicate is symmetric.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.canonical_edit_insert_before_replace",
+    "subsystem": "Text/EditCore",
+    "sourceFile": "src/FerroUI.Edit.Core/document/text_document.rs",
+    "sourceLines": "L958-L980",
+    "summary": "Sorting batch edits by (offset, length) places zero-length inserts before non-empty replacements at the same offset.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.checked_add_u32_no_wrap",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/sfnt/tables.rs",
+    "sourceLines": "L220-L385",
+    "summary": "Checked 32-bit/wasm32 addition prevents wraparound on untrusted SFNT/IFT table offsets.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.checked_mul_u32_no_wrap",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/ift/patch.rs",
+    "sourceLines": "L280-L390",
+    "summary": "Checked 32-bit/wasm32 multiplication prevents wraparound on untrusted fvar/gvar/IFT table counts.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.sfnt_checksum_adjustment_exact",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/sfnt/mod.rs",
+    "sourceLines": "L1-L200",
+    "summary": "SFNT assembly head.checkSumAdjustment yields exact OpenType magic 0xB1B0AFBA mod 2^32.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.woff2_sanitize_face_index_zero",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/decoder.rs",
+    "sourceLines": "L94-L102",
+    "summary": "Post-WOFF2 single-face extraction passes face_index = 0 to Sanitizer::new.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.ift_sparse_max_spans_fit_u64",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/ift/sparse.rs",
+    "sourceLines": "L1-L94",
+    "summary": "All 4 W3C IFT sparse bitset branch/height spans (2^31, 4^16, 8^11, 32^7) fit strictly inside u64.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.ift_remove_entry_marks_all_matches",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/ift/map.rs",
+    "sourceLines": "L338-L355",
+    "summary": "W3C IFT PatchMap::remove_entry marks every entry matching the applied URL as IGNORED.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.unicode_wildcard_valid_bounds",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/css/unicode_range.rs",
+    "sourceLines": "L1-L130",
+    "summary": "CSS unicode-range wildcard expansion satisfies lo <= hi <= 0x10FFFF whenever lo <= 0x10FFFF.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.css_negative_oblique_preserves_italic",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/matching.rs",
+    "sourceLines": "L160-L185",
+    "summary": "Negative oblique CSS Fonts 4 matching mirrors Axis::Oblique while keeping Axis::Italic unmirrored.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.css_normalized_defaults_equiv",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/matching.rs",
+    "sourceLines": "L220-L245",
+    "summary": "CSS composite-face descriptor normalization equates omitted/auto weight (400..400) and width (100..100).",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Text.font_face_set_clear_retains_css_loading",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/loading.rs",
+    "sourceLines": "L190-L215",
+    "summary": "FontFaceSetState::clear retains CSS-connected faces currently in the loading set.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.font_face_set_clear_drops_non_css_loading",
+    "subsystem": "Text/WebFonts",
+    "sourceFile": "src/FerroUI.Fonts.Web.Core/loading.rs",
+    "sourceLines": "L190-L215",
+    "summary": "FontFaceSetState::clear drops non-CSS-connected script-added loading faces.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.ferroui_text_catalog_count",
+    "subsystem": "Text/Catalog",
+    "sourceFile": "formal/FerroLean/Text/TextStackCatalog.lean",
+    "sourceLines": "L1-L220",
+    "summary": "100% FerroUI text-stack catalog enumerates all 48 implementation units across all 19 implementations (884 files).",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.ferroui_text_catalog_unique_paths",
+    "subsystem": "Text/Catalog",
+    "sourceFile": "formal/FerroLean/Text/TextStackCatalog.lean",
+    "sourceLines": "L1-L220",
+    "summary": "All 48 FerroUI text-stack catalog entries have strictly unique paths (O(N) sorted proof).",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.ferroui_text_catalog_all_valid",
+    "subsystem": "Text/Catalog",
+    "sourceFile": "formal/FerroLean/Text/TextStackCatalog.lean",
+    "sourceLines": "L1-L220",
+    "summary": "Every FerroUI text-stack unit has non-empty path, positive live file count, and audited primary law.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Text.ferroui_text_catalog_covers_all_implementations",
+    "subsystem": "Text/Catalog",
+    "sourceFile": "formal/FerroLean/Text/TextStackCatalog.lean",
+    "sourceLines": "L1-L220",
+    "summary": "Every one of FerroUI's 19 text implementations is covered by the machine-checked text-stack catalog.",
+    "axioms": []
   }
   ]
 }

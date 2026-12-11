@@ -11,4 +11,10 @@ import FerroLean.Animation.ClockAndEasing
 import FerroLean.Input.HitTestAndPointer
 import FerroLean.Virtualization.ScrollAndViewport
 import FerroLean.Media.GeometryAndTransforms
+import FerroLean.Text.UnicodeBidiAndBreaking
+import FerroLean.Text.LayoutShapingAndBackends
+import FerroLean.Text.RichTextControlsAndPretext
+import FerroLean.Text.EditCoreDocumentAndRope
+import FerroLean.Text.WebFontsSfntIftAndCss
+import FerroLean.Text.TextStackCatalog
 import FerroLean.Registry
