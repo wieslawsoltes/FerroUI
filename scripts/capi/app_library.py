@@ -261,7 +261,9 @@ def build(selection, out, options):
     if selection.markup:
         # The crate with the compiled markup of the manifest, which links the C ABI.
         cwd = os.path.join(out, "crate")
-        command = [part for part in command if part not in ("--locked", "-p", "ferroui-capi")]
+        # The features of the C ABI are those of its dependency in the crate's manifest.
+        features_of = features(selection)
+        command = [part for part in command if part not in ("--locked", "-p", "ferroui-capi", *features_of)]
         env.setdefault("CARGO_TARGET_DIR", os.path.join(ROOT, "target"))
     print("+ FERROUI_CAPI_SELECTION=%d FERROUI_CAPI_TABLE=table.txt %s" % (selection.fingerprint, " ".join(command)),
           flush=True)
