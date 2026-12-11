@@ -16,12 +16,16 @@
 //! two stay comparable. The design, the facts about the renderers it rests
 //! on and what is built are in `docs/porting/vello-backend.md`.
 
+#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl", test))]
+mod effect_uniforms;
 #[cfg(any(feature = "hybrid", feature = "gpu"))]
 pub mod gpu;
 #[cfg(not(target_family = "wasm"))]
 pub mod gl_window;
 pub mod helpers;
 pub mod perf;
+#[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
+mod shadow_gaussian;
 pub mod scene;
 pub mod vello_extensions;
 #[cfg(feature = "hybrid-webgl")]
@@ -76,7 +80,7 @@ pub use vello_backend_context::VelloContext;
 pub use vello_options::{VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;
 pub use vello_region_impl::VelloRegionImpl;
-pub use vello_typeface::{bold_simulation_outline_width, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
+pub use vello_typeface::{bold_simulation_outline_width, typeface_simulator_of, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
 pub use writeable_bitmap_impl::WriteableBitmapImpl;
 
 #[cfg(test)]

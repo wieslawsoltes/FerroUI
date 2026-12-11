@@ -26,14 +26,31 @@ ferroui_android::android_application!(application::build);
 
 #[cfg(target_os = "android")]
 mod application {
+    use ferroui_android::interop::java::{call_object, string_of};
     use ferroui_android::log::{self, LogPriority};
-    use ferroui_android::{AndroidApplicationExtensions, FerroActivity};
+    use ferroui_android::{
+        AndroidApplicationExtensions, AndroidPlatformOptions, AndroidRenderingMode, FerroActivity,
+        FerroAndroidApplication,
+    };
     use ferroui_base::logging::LogEventLevel;
     use ferroui_controls::AppBuilder;
     use ferroui_frame_benchmarks::{report_to, scene_from, App};
+    use std::rc::Rc;
 
     /// The tag of the lines of the benchmark in the log of the system.
     const TAG: &str = "ferroui-frames";
+
+    fn property(key: &str) -> Option<String> {
+        let context = FerroAndroidApplication::context();
+        let path = call_object(&context, "getFilesDir", "()Ljava/io/File;", &[])
+            .and_then(|directory| call_object(&directory, "getAbsolutePath", "()Ljava/lang/String;", &[]))
+            .map(|path| string_of(&path));
+        let text = path.and_then(|path| std::fs::read_to_string(format!("{path}/ferroui.properties")).ok())?;
+        text.lines()
+            .filter_map(|line| line.trim().split_once('='))
+            .find(|(name, _)| name.trim() == key)
+            .map(|(_, value)| value.trim().to_string())
+    }
 
     /// The scene the intent of the main activity names. The activity is known once it is resumed,
     /// which is after its main view is made: the application asks again until then.
@@ -45,7 +62,36 @@ mod application {
     pub fn build() -> AppBuilder {
         report_to(|line| log::write(LogPriority::Info, TAG, line));
         scene_from(scene);
-        AppBuilder::configure::<App>().use_android().log_to_delegate(
+        let mut options = AndroidPlatformOptions::default();
+        match property("rendering").as_deref() {
+            Some("software") => options.rendering_mode = vec![AndroidRenderingMode::Software],
+            Some("vulkan") => options.rendering_mode = vec![AndroidRenderingMode::Vulkan, AndroidRenderingMode::Software],
+            Some("egl") => options.rendering_mode = vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Software],
+            _ => {}
+        }
+        let requested_renderer = property("renderer");
+        let builder = AppBuilder::configure::<App>()
+            .with(Rc::new(options))
+            .use_android();
+        #[cfg(feature = "progpu-rust")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
+        {
+            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            builder.use_progpu_rust()
+        } else {
+            builder
+        };
+        #[cfg(feature = "progpu")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
+        {
+            use ferroui_progpu::ProGpuApplicationExtensions;
+            builder.use_progpu()
+        } else {
+            builder
+        };
+        builder.log_to_delegate(
             |line| log::write(LogPriority::Warn, TAG, line),
             LogEventLevel::Warning,
             &[],

@@ -125,7 +125,7 @@ pub use compiled::{
 #[cfg(any(feature = "emitter", all(test, feature = "runtime")))]
 pub use runtime_host::{compile_documents, generate_class_file, generate_file, generate_file_with_runtime_types};
 #[cfg(all(any(test, feature = "testing"), any(feature = "emitter", all(test, feature = "runtime"))))]
-pub use runtime_host::{transformed_class_group, transformed_tree};
+pub use runtime_host::{transformed_class_group, transformed_namespace_table, transformed_tree};
 pub use transform::{
     transform_group, DiagnosticHandler, DocumentSource, NamespaceTable, ThemePartsTables, TransformOptions,
     TransformedDocument, XamlBackend, METHOD_NOT_FOUND, PARTS_CONSTRUCTOR, with_xaml_backend,
@@ -139,4 +139,5 @@ pub use emitter::theme_styles::{
 pub use emitter::theme_units::{with_theme_unit_plan, ThemeUnitPlan, DEFAULT_THEME_UNIT_PLAN};
 pub use emitter::theme_rows::{packed_theme_rows, with_packed_theme_rows, DEFAULT_PACKED_THEME_ROWS};
 pub use ferroui_build_scan::xaml_metadata::{DocumentModel, ThemeUnitModel, ThemeUnitsModel, XamlMetadata};
-pub use source::{allocate_names, function_name_of, rust_string_literal};
+pub use ferroui_build_scan::compiled_names::{allocate_names, function_name_of};
+pub use source::rust_string_literal;

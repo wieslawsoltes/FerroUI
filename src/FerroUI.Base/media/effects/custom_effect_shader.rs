@@ -185,6 +185,67 @@ pub struct ShaderEffectDescription {
     /// the same. `false` by default; not used by a content-sampling program,
     /// which composes its output with the content itself.
     pub masked_by_content: bool,
+    /// The GLSL ES 3.0 of the pass for a renderer on WebGL2, translated from
+    /// [`wgsl_module`](Self::wgsl_module) at build time by `ferroui-build`
+    /// (`write_shader_effect_stages`). `None`: the effects of the library
+    /// have theirs in the backend, and any other is drawn there by its CPU
+    /// reference.
+    pub glsl: Option<Box<ShaderEffectGlslStages>>,
+}
+
+/// The tuple `ferroui_build::write_shader_effect_stages` writes, which an
+/// effect includes and hands to [`ShaderEffectGlslStages::from_generated`]:
+/// the vertex and fragment stages, the names of the uniform block of the
+/// effect, of the block of the pass, of the content and of the children, the
+/// size of the block of the effect and the offset of each of its uniforms.
+pub type ShaderEffectGlslParts = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+    u32,
+    &'static [u32],
+);
+
+/// The GLSL ES 3.0 of the pass of a shader effect, and what it binds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShaderEffectGlslStages {
+    /// The vertex stage: a triangle over the target.
+    pub vertex: Cow<'static, str>,
+    /// The fragment stage: the program of the effect and the pass.
+    pub fragment: Cow<'static, str>,
+    /// The name of the uniform block of the effect.
+    pub uniforms_block: Cow<'static, str>,
+    /// The name of the uniform block of the pass.
+    pub pass_block: Cow<'static, str>,
+    /// The name of the sampler of the content.
+    pub content: Cow<'static, str>,
+    /// The names of the samplers of the children, in their order.
+    pub children: Vec<Cow<'static, str>>,
+    /// The size of the block of the effect in bytes.
+    pub uniforms_size: u32,
+    /// The byte offset of each uniform of the convention in that block.
+    pub uniform_offsets: Vec<u32>,
+}
+
+impl ShaderEffectGlslStages {
+    /// The stages from the file `ferroui_build::write_shader_effect_stages`
+    /// writes (`include!` it).
+    pub fn from_generated(parts: ShaderEffectGlslParts) -> Self {
+        let (vertex, fragment, uniforms_block, pass_block, content, children, uniforms_size, offsets) = parts;
+        Self {
+            vertex: vertex.into(),
+            fragment: fragment.into(),
+            uniforms_block: uniforms_block.into(),
+            pass_block: pass_block.into(),
+            content: content.into(),
+            children: children.iter().map(|name| Cow::Borrowed(*name)).collect(),
+            uniforms_size,
+            uniform_offsets: offsets.to_vec(),
+        }
+    }
 }
 
 impl ShaderEffectDescription {
@@ -200,6 +261,7 @@ impl ShaderEffectDescription {
             padding: ShaderEffectPadding::Effect,
             children: Vec::new(),
             masked_by_content: false,
+            glsl: None,
         }
     }
 
@@ -239,6 +301,13 @@ impl ShaderEffectDescription {
     /// alpha of the content before it is blended.
     pub fn with_content_mask(mut self) -> Self {
         self.masked_by_content = true;
+        self
+    }
+
+    /// The description with its GLSL ES 3.0 for WebGL2 (`glsl`), so that an
+    /// effect of an application runs on the GPU there too.
+    pub fn with_glsl(mut self, stages: ShaderEffectGlslStages) -> Self {
+        self.glsl = Some(Box::new(stages));
         self
     }
 
@@ -747,11 +816,30 @@ static SHADERS: RwLock<Vec<(TypeId, Loaded)>> = RwLock::new(Vec::new());
 /// the prewarm of the GPU programs; `None` when the type has no shader, or
 /// has a graph ([`CustomEffect::graph`] takes precedence).
 pub(crate) fn load_custom_effect_shader<T: CustomEffect>() -> Loaded {
+    load_custom_effect_shader_with_mode::<T>(false)
+}
+
+/// Registers `T`'s runtime shader for asynchronous idle prewarming only, so GPU backends
+/// that compile pipelines asynchronously (such as ProGPU) can warm it after Frame 1 without
+/// causing synchronous post-frame stalls on other backends.
+#[doc(hidden)]
+pub fn register_idle_custom_effect_shader_prewarm<T: CustomEffect>() {
+    let _ = load_custom_effect_shader_with_mode::<T>(true);
+}
+
+fn load_custom_effect_shader_with_mode<T: CustomEffect>(idle_only: bool) -> Loaded {
     let type_id = TypeId::of::<T>();
     {
         let shaders = SHADERS.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, loaded)) = shaders.iter().find(|(id, _)| *id == type_id) {
-            return loaded.clone();
+            let loaded = loaded.clone();
+            if loaded.is_some() && !idle_only {
+                crate::rendering::composition::effects::register_custom_effect_prewarm(
+                    &format!("custom-effect:{}", T::NAME),
+                    ImmutableCustomEffect::new(T::default()),
+                );
+            }
+            return loaded;
         }
     }
     // Read outside the lock: `graph` and `shader` are code of the effect.
@@ -765,10 +853,13 @@ pub(crate) fn load_custom_effect_shader<T: CustomEffect>() -> Loaded {
         shaders.push((type_id, loaded.clone()));
     }
     if loaded.is_some() {
-        crate::rendering::composition::effects::register_custom_effect_prewarm(
-            &format!("custom-effect:{}", T::NAME),
-            ImmutableCustomEffect::new(T::default()),
-        );
+        let name = format!("custom-effect:{}", T::NAME);
+        let effect = ImmutableCustomEffect::new(T::default());
+        if idle_only {
+            crate::rendering::composition::effects::register_idle_custom_effect_prewarm(&name, effect);
+        } else {
+            crate::rendering::composition::effects::register_custom_effect_prewarm(&name, effect);
+        }
     }
     loaded
 }

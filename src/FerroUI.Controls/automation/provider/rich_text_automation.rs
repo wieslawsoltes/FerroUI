@@ -647,6 +647,13 @@ impl ITextRangeProvider for RichTextAutomationRange {
         self
     }
 
+    /// The UTF-16 offsets of the range in the document, which the caret of the native
+    /// accessibility of macOS and Linux reads (#430).
+    fn text_offsets(&self) -> Result<Option<Range<usize>>, ProviderError> {
+        self.view()?;
+        Ok(Some(self.range.start_position()..self.range.end_position()))
+    }
+
     fn peer(&self) -> Result<Ref<AutomationPeer>, ProviderError> {
         self.view()?;
         self.context.peer()
@@ -1423,6 +1430,7 @@ fn attribute_value(
         A::FontWeight => format
             .font_weight
             .map_or(V::NotSupported, |weight| V::Integer(weight.0)),
+        A::FontStyle => V::String(format.font_style.unwrap_or_default().to_string().to_ascii_lowercase()),
         A::IsItalic => V::Bool(
             format
                 .font_style
