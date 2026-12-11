@@ -42,6 +42,24 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# The capture of the page into D3D11 textures for the frame modes (#1752); the same version as
+# the rest of the workspace builds.
+windows = { version = "=0.62.2", features = [
+    "Foundation",
+    "Graphics_Capture",
+    "Graphics_DirectX_Direct3D11",
+    "System",
+    "UI_Composition",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Security",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Direct3D11",
+] }
+windows-numerics = "=0.3.1"
 
 # The Java class is added by `packaging.gradle`; without it the control reports `Unavailable`.
 [target.'cfg(target_os = "android")'.dependencies]
