@@ -144,6 +144,24 @@ jobs:
         run: make -C samples/CApi test
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
+      # The headless API (docs/c-abi.md, section 25): the golden scenes compared exactly with
+      # samples/CApi/goldens, which the macOS, Linux and Windows jobs all check, so the same scene
+      # gives the same pixels on the three. A difference writes what rendered to the artefact.
+      - name: The headless API and its golden scenes
+        env:
+          FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
+        run: cargo test --locked -p ferroui-capi --test headless
+      - name: The golden scene from C, C++ and Python
+        run: make -C samples/CApi test-headless
+      - name: What the headless scenes rendered
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: headless-macos
+          path: |
+            ${{ runner.temp }}/headless-out
+            target/capi/headless
+          if-no-files-found: ignore
       - name: The hello world for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
@@ -239,6 +257,21 @@ jobs:
       # No display: the headless platform needs none (docs/c-abi.md, section 25).
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
+      - name: The headless API and its golden scenes
+        env:
+          FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
+        run: cargo test --locked -p ferroui-capi --test headless
+      - name: The golden scene from C, C++ and Python
+        run: make -C samples/CApi test-headless
+      - name: What the headless scenes rendered
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: headless-linux
+          path: |
+            ${{ runner.temp }}/headless-out
+            target/capi/headless
+          if-no-files-found: ignore
       - name: The hello world for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
@@ -296,3 +329,42 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-csharp
+
+  # The golden scenes of the headless API on Windows (docs/c-abi.md, section 25): the third system of
+  # the proof that a scene renders to the same pixels everywhere (macOS and Linux run them above).
+  headless-windows:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Headless golden scenes (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      # As the Windows job of ci.yml: the MSVC standard library of the image refuses its libclang.
+      BINDGEN_EXTRA_CLANG_ARGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+      CXXFLAGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: capi-headless-windows
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - name: The headless API and its golden scenes
+        env:
+          FERROUI_HEADLESS_OUT: ${{ runner.temp }}/headless-out
+        run: cargo test --locked -p ferroui-capi --test headless
+      - name: What the headless scenes rendered
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: headless-windows
+          path: ${{ runner.temp }}/headless-out
+          if-no-files-found: ignore
