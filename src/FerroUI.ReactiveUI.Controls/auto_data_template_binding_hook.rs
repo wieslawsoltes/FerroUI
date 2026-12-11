@@ -76,7 +76,8 @@ impl IPropertyBindingHook for AutoDataTemplateBindingHook {
             return true;
         }
 
-        if items_control.data_templates().count() > 0 {
+        // Asked without making the collection: a control keeps it with what few controls have.
+        if items_control.is_data_templates_initialized() && items_control.data_templates().count() > 0 {
             return true;
         }
 

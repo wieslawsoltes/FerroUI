@@ -311,3 +311,14 @@ fn is_in_range_inclusive_bounds_are_inclusive() {
     assert!(!Codepoint::is_in_range_inclusive(Codepoint::new(0x0F), 0x10, 0x20));
     assert!(!Codepoint::is_in_range_inclusive(Codepoint::new(0x21), 0x10, 0x20));
 }
+
+/// The text formatter finds the spaces that end a run by U+0020 alone
+/// (`TextFormatterImpl::find_trailing_whitespace_start`): it is the only character of the line
+/// break class `SP`.
+#[test]
+fn space_is_the_only_character_of_the_line_break_class_space() {
+    let spaces: Vec<u32> = (0..0x11_0000)
+        .filter(|value| Codepoint::new(*value).line_break_class() == LineBreakClass::Space)
+        .collect();
+    assert_eq!(spaces, [0x20]);
+}

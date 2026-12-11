@@ -298,8 +298,11 @@ mod imp {
             }
         }
 
-        fn begin_frame(&self, on_finish: Rc<dyn Fn()>) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, String> {
-            let size = (self.owner.inner.get_size_func)();
+        fn begin_frame(
+            &self,
+            size: PixelSize,
+            on_finish: Rc<dyn Fn()>,
+        ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, String> {
             let scaling = (self.owner.inner.get_scaling_func)();
 
             if scaling != self.last_scaling.get() {
@@ -316,8 +319,8 @@ mod imp {
                 self.swap_chain
                     .resize_buffers(
                         2,
-                        u32::from(size.width as u16),
-                        u32::from(size.height as u16),
+                        size.width as u32,
+                        size.height as u32,
                         DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM,
                         0,
                     )
@@ -371,7 +374,24 @@ mod imp {
         /// # Panics
         /// Panics when the frame cannot be begun (the exceptions of the
         /// reference).
-        fn begin_draw_core(&self, _scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        fn begin_draw_core(&self, scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+            self.try_begin_draw_core(scene_info).unwrap_or_else(|error| panic!("{error}"))
+        }
+
+        fn try_begin_draw_core(
+            &self,
+            scene_info: &RenderTargetSceneInfo,
+        ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, RenderTargetError> {
+            let size = (self.owner.inner.get_size_func)();
+            if size.width <= 0 || size.height <= 0 {
+                return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            }
+            if scene_info.size.width > 0
+                && scene_info.size.height > 0
+                && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+            {
+                return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            }
             let context_lock = self.base.context().ensure_current();
             let on_finish: Rc<dyn Fn()> = {
                 let swap_chain = self.swap_chain.clone();
@@ -381,13 +401,13 @@ mod imp {
                     context_lock.dispose();
                 })
             };
-            match self.begin_frame(on_finish) {
-                Ok(session) => session,
+            match self.begin_frame(size, on_finish) {
+                Ok(session) => Ok(session),
                 Err(error) => {
                     self.release_surface();
                     *self.render_texture.borrow_mut() = None;
                     context_lock.dispose();
-                    panic!("{error}");
+                    Err(ferroui_base::RenderTargetCorruptedError::new_with_message(error).into())
                 }
             }
         }
