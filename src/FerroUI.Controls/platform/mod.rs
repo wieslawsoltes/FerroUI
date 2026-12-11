@@ -7,6 +7,7 @@ mod i_insets_manager;
 mod i_menu_interaction_handler;
 mod i_native_application_commands;
 mod i_native_control_host_impl;
+mod i_platform_dialog_impl;
 mod i_platform_feedback;
 mod i_platform_handle;
 mod i_platform_icon_loader;
@@ -56,6 +57,10 @@ pub use i_native_application_commands::INativeApplicationCommands;
 pub use i_native_control_host_impl::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
 };
+pub use i_platform_dialog_impl::{
+    IPlatformDialogImpl, PlatformActionSheetItem, PlatformActionSheetRequest, PlatformAlertRequest,
+    PlatformDialogCompletion, PlatformDialogOperation,
+};
 pub use i_platform_feedback::{FeedbackAction, FeedbackType, IPlatformFeedback};
 pub use i_platform_handle::IPlatformHandle;
 pub use i_platform_icon_loader::IPlatformIconLoader;
@@ -79,6 +84,7 @@ pub use i_wayland_options_toplevel_impl_feature::IWaylandOptionsToplevelImplFeat
 pub use i_x11_options_toplevel_impl_feature::{IX11OptionsToplevelImplFeature, X11NetWmWindowType};
 pub use platform_allowed_window_actions::PlatformAllowedWindowActions;
 pub use platform_feedback::{PlatformFeedback, PlatformFeedbackExtensions};
+pub(crate) use platform_feedback::platform_feedback_of;
 pub use ferroui_base::platform::{ColorContrastPreference, PlatformThemeVariant};
 pub use platform_handle::PlatformHandle;
 pub use platform_manager::PlatformManager;

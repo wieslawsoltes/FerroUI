@@ -43,19 +43,19 @@ fn settings_metadata_keeps_all_original_core_enum_handles_and_no_duplicate_opera
         ));
         for member in metadata.enum_members {
             assert_eq!(
-                (metadata.enum_to_value.unwrap())(&*member.get(metadata).unwrap()),
+                metadata.enum_to_value(&*member.get(metadata).unwrap()),
                 Some(member.value)
             );
-            assert!((metadata.enum_from_value.unwrap())(member.value).is_some());
+            assert!(metadata.enum_from_value(member.value).is_some());
         }
         let open_numeric = value_type == ValueType::of::<DockWindowOwnerMode>()
             || value_type == ValueType::of::<ferrodock_model::core::DockWindowState>()
             || value_type == ValueType::of::<DockFloatingWindowHostMode>();
         for unknown in [i64::from(i32::MIN), -1, 123, i64::from(i32::MAX)] {
-            let value = (metadata.enum_from_value.unwrap())(unknown);
+            let value = metadata.enum_from_value(unknown);
             if open_numeric {
                 let value = value.expect("original signed window enum value");
-                assert_eq!((metadata.enum_to_value.unwrap())(&*value), Some(unknown));
+                assert_eq!(metadata.enum_to_value(&*value), Some(unknown));
             } else {
                 // Other plain enum representations still have the recorded native gap.
                 assert!(value.is_none());
@@ -67,7 +67,7 @@ fn settings_metadata_keeps_all_original_core_enum_handles_and_no_duplicate_opera
             i64::from(i32::MAX) + 1,
             i64::MAX,
         ] {
-            assert!((metadata.enum_from_value.unwrap())(outside).is_none());
+            assert!(metadata.enum_from_value(outside).is_none());
         }
     }
 }

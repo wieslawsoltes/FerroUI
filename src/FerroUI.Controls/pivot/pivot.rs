@@ -1901,7 +1901,7 @@ fn apply_slide_in_animation(item: &PivotItem, direction: PivotAnimationDirection
     const DURATION_MS: u64 = 700;
     const LINEAR_PORTION: f32 = 0.5;
     const LINEAR_TO_EXP_VALUE_FACTOR: f64 = 0.283_350_521_296_607_65;
-    const EASE_EXPONENT: f32 = -2.302_585_1;
+    const EASE_EXPONENT: f32 = -std::f32::consts::LN_10;
     let side = if direction == PivotAnimationDirection::Left { -1.0 } else { 1.0 };
     let mut stack: Vec<Ref<Visual>> = item.visual_children().snapshot().iter().cloned().collect();
     while let Some(visual) = stack.pop() {

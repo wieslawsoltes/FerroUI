@@ -93,6 +93,6 @@ pub(crate) fn docking_window_state(model: &mut AssemblyModel, code: &mut String)
     for member in &type_.enum_members {
         writeln!(code,"::ferroui_base::metadata::MarkupEnumMember {{ name: \"{}\", value: {}, rust_variant: None }},", member.name,member.value.unwrap()).unwrap();
     }
-    writeln!(code,"];\nm.enum_from_value = Some(|value| i32::try_from(value).ok().map(|bits| ::std::rc::Rc::new({original}::from_bits_retain(bits)) as ::ferroui_base::BoxedValue));\nm.enum_to_value = Some(|value| value.downcast_ref::<{original}>().map(|value| i64::from(value.bits())));\nm\n}}; &MARKUP\n}};\n}}").unwrap();
+    writeln!(code,"];\nm.enum_values = Some(&::ferroui_base::metadata::MarkupEnumValues::Functions {{ from_value: |value| i32::try_from(value).ok().map(|bits| ::std::rc::Rc::new({original}::from_bits_retain(bits)) as ::ferroui_base::BoxedValue), to_value: |value| value.downcast_ref::<{original}>().map(|value| i64::from(value.bits())) }});\nm\n}}; &MARKUP\n}};\n}}").unwrap();
     model.types.push(type_);
 }

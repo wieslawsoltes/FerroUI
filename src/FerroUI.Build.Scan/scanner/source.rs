@@ -22,7 +22,7 @@ use super::tokens::{
     ParseError, Tokens, TypeEnd,
 };
 use super::{codes, Diagnostic, InvocationCounts, ScanOptions, ScannedFile, Severity, SourceReferences};
-use crate::model::VALUE_REGISTRATIONS;
+use crate::model::value_registration;
 
 // The three APIs insert the same assignability pair into ValueTypes. The boxed form
 // only gives the runtime predicate access to the actual shared box; the fallible form
@@ -79,6 +79,7 @@ pub(crate) enum Text {
 
 /// `static X: MarkupAssembly = MarkupAssembly { .. }`, as written.
 pub(crate) struct RawAssembly {
+    pub item: String,
     pub name: Option<Text>,
     pub crate_name: Option<Text>,
     pub xmlns_definitions: Vec<(Text, Text)>,
@@ -164,7 +165,9 @@ pub(crate) struct RawCast {
 }
 
 /// `ValueTypes::register_<registration>::<Types..>(..)`, for the registrations but
-/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)).
+/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)); a function
+/// that makes one under a name of its own is read as it
+/// ([`VALUE_REGISTRATION_FORMS`](crate::model::VALUE_REGISTRATION_FORMS)).
 pub(crate) struct RawValueType {
     pub registration: String,
     pub types: Vec<Tokens>,
@@ -296,7 +299,12 @@ impl Source {
             source.modules.extern_crates.insert(dependency.crate_name.clone());
             source.modules.external_crates.insert(dependency.crate_name.clone());
             for export in &dependency.exports {
-                source.modules.externals.entry(export.path.clone()).or_insert_with(|| export.declared.clone());
+                if let std::collections::btree_map::Entry::Vacant(entry) = source.modules.externals.entry(export.path.clone()) {
+                    entry.insert(export.declared.clone());
+                    if export.explicit_alias {
+                        source.modules.external_aliases.insert(export.path.clone());
+                    }
+                }
             }
             for exported in &dependency.macros {
                 let rules: Option<Vec<(Tokens, Tokens)>> = exported
@@ -380,7 +388,7 @@ impl Source {
                 // What the definition of a declaration macro registers, it registers for the
                 // declarations, which are read where the macro is invoked.
                 calls_of(&tokens, "ValueTypes", DECLARATION_MACROS, &mut |function| {
-                    if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                    if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                         self.value_calls.entry(canonical_registration(registration).to_string()).or_default().0 += 1;
                     }
                 });
@@ -524,7 +532,7 @@ impl Source {
                     path.push(name.clone());
                     name
                 };
-                self.modules.modules[module].imports.push(Import { name, path, public });
+                self.modules.modules[module].imports.push(Import { name, path, public, explicit_alias: false });
             }
             syn::UseTree::Rename(rename) => {
                 if rename.rename == "_" {
@@ -535,7 +543,7 @@ impl Source {
                     path.push(rename.ident.to_string());
                 }
                 if !path.is_empty() {
-                    self.modules.modules[module].imports.push(Import { name: rename.rename.to_string(), path, public });
+                    self.modules.modules[module].imports.push(Import { name: rename.rename.to_string(), path, public, explicit_alias: true });
                 }
             }
             syn::UseTree::Glob(_) => {
@@ -619,7 +627,7 @@ impl Source {
                 self.modules.add_item(module, &item.ident.to_string(), ItemKind::Value, is_public(&item.vis));
                 self.read_registrations_of_value(&item.expr, context, &cfg);
                 if last_segment_of_type(&item.ty).as_deref() == Some("MarkupAssembly") {
-                    match assembly_of(&item.expr, site(&item.ident)) {
+                    match assembly_of(item, site(&item.ident)) {
                         Some(assembly) => self.assemblies.push(assembly),
                         None => {
                             let message = "the value of the `MarkupAssembly` is not a struct expression: the assembly is not read".to_string();
@@ -1299,7 +1307,7 @@ fn visibility_of(visibility: &syn::Visibility) -> String {
 }
 
 /// The name of a type that is a path, without its arguments (`Border`, `a::Border<T>`).
-fn last_segment_of_type(type_: &syn::Type) -> Option<String> {
+pub(super) fn last_segment_of_type(type_: &syn::Type) -> Option<String> {
     match type_ {
         syn::Type::Path(path) if path.qself.is_none() => path.path.segments.last().map(|segment| segment.ident.to_string()),
         _ => None,
@@ -1336,10 +1344,16 @@ fn items_of(expression: &syn::Expr) -> Option<Vec<&syn::Expr>> {
 
 /// The pairs of `&[(a, b), ..]`.
 fn pairs_of(expression: &syn::Expr) -> Option<Vec<(Text, Text)>> {
+    Some(pair_expressions(expression)?.into_iter()
+        .map(|(first, second)| (text_of_expression(first), text_of_expression(second)))
+        .collect())
+}
+
+pub(super) fn pair_expressions(expression: &syn::Expr) -> Option<Vec<(&syn::Expr, &syn::Expr)>> {
     items_of(expression)?
         .into_iter()
         .map(|item| match item {
-            syn::Expr::Tuple(tuple) if tuple.elems.len() == 2 => Some((text_of_expression(&tuple.elems[0]), text_of_expression(&tuple.elems[1]))),
+            syn::Expr::Tuple(tuple) if tuple.elems.len() == 2 => Some((&tuple.elems[0], &tuple.elems[1])),
             _ => None,
         })
         .collect()
@@ -1356,14 +1370,15 @@ fn struct_pairs_of(expression: &syn::Expr, first: &str, second: &str) -> Option<
         .collect()
 }
 
-fn field_of<'a>(expression: &'a syn::ExprStruct, name: &str) -> Option<&'a syn::Expr> {
+pub(super) fn field_of<'a>(expression: &'a syn::ExprStruct, name: &str) -> Option<&'a syn::Expr> {
     expression.fields.iter().find(|field| matches!(&field.member, syn::Member::Named(ident) if ident == name)).map(|field| &field.expr)
 }
 
 /// `MarkupAssembly { name: .., crate_name: .., xmlns_definitions: &[..], .. }`.
-fn assembly_of(expression: &syn::Expr, site: Site) -> Option<RawAssembly> {
-    let syn::Expr::Struct(expression) = expression else { return None };
+fn assembly_of(item: &syn::ItemStatic, site: Site) -> Option<RawAssembly> {
+    let syn::Expr::Struct(expression) = item.expr.as_ref() else { return None };
     Some(RawAssembly {
+        item: item.ident.to_string(),
         name: field_of(expression, "name").map(text_of_expression),
         crate_name: field_of(expression, "crate_name").map(text_of_expression),
         xmlns_definitions: field_of(expression, "xmlns_definitions").and_then(|list| struct_pairs_of(list, "xml_namespace", "namespace")).unwrap_or_default(),
@@ -1781,7 +1796,7 @@ struct RegistrationFinder {
 }
 
 /// The names the `use` tree `tree` below `prefix` imports, each with its path.
-fn local_imports(tree: &syn::UseTree, prefix: &mut Vec<String>, imports: &mut LocalImports) {
+pub(super) fn local_imports(tree: &syn::UseTree, prefix: &mut Vec<String>, imports: &mut LocalImports) {
     match tree {
         syn::UseTree::Path(path) => {
             prefix.push(path.ident.to_string());
@@ -1821,7 +1836,7 @@ impl<'ast> Visit<'ast> for RegistrationFinder {
         }
         let line = last.ident.span().start().line;
         let name = last.ident.to_string();
-        let registration = name.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name));
+        let registration = name.strip_prefix("register_").and_then(value_registration);
         let (Some((registration, count)), Some(types)) = (registration, type_arguments_of(last)) else { return };
         if types.len() != *count {
             return;
@@ -1909,7 +1924,7 @@ impl Source {
         let mut stated: Vec<(String, Vec<Tokens>, usize)> = Vec::new();
         stated_calls_of(tokens, "ValueTypes", &mut |function, types, line| stated.push((function.to_string(), types, line)));
         for (function, types, line) in stated {
-            let Some((registration, count)) = function.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name)) else {
+            let Some((registration, count)) = function.strip_prefix("register_").and_then(value_registration) else {
                 continue;
             };
             if types.len() != *count {
@@ -1981,7 +1996,7 @@ impl Source {
                     let mut calls: BTreeMap<String, usize> = BTreeMap::new();
                     for (_, transcriber) in &rules {
                         calls_of(transcriber, "ValueTypes", &[], &mut |function| {
-                            if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                            if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                                 *calls.entry(canonical_registration(registration).to_string()).or_default() += 1;
                             }
                         });
@@ -2149,5 +2164,43 @@ mod boxed_cast_tests {
         assert!(source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == "Size"));
         assert!(source.casts.iter().any(|cast| text_of(&cast.value.from) == "Other" && text_of(&cast.value.to) == "Size"));
         assert_eq!(source.value_calls.get("nullable").map_or(0, |calls| calls.1), 1);
+    }
+    /// Not from upstream (#2036): the nullable form of an enumeration registered with its
+    /// tables (`register_nullable_enum`) is a nullable registration, read and counted as one,
+    /// wherever it is written: in a function, in a closure handed on, in a registration of a
+    /// value type.
+    #[test]
+    fn the_nullable_form_of_an_enumeration_registered_with_its_tables_is_read() {
+        let directory = std::env::temp_dir().join(format!("ferroui-scan-nullable-enum-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let lib = directory.join("lib.rs");
+        let text = "use ferroui_base::data::core::{ValueTypeRegistration, ValueTypes};\n\
+            pub enum Mode { First, Second }\n\
+            pub enum Side { Left, Right }\n\
+            pub enum Kind { One, Two }\n\
+            impl ValueTypeRegistration for Mode {\n\
+                fn register_value_conversions() {\n\
+                    ValueTypes::register_nullable_enum::<Mode>();\n\
+                }\n\
+            }\n\
+            pub fn register_types() {\n\
+                ValueTypes::register_global(|| ValueTypes::register_nullable_enum::<Side>());\n\
+                ValueTypes::register_nullable_enum::<crate::Kind>();\n\
+            }\n";
+        std::fs::write(&lib, text).unwrap();
+        let source = Source::read(&ScanOptions::new("nullable_enum", lib));
+        let _ = std::fs::remove_dir_all(&directory);
+        for name in ["Mode", "Side", "crate::Kind"] {
+            assert!(
+                source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == name),
+                "{name}"
+            );
+        }
+        assert!(source.value_types.iter().all(|value| value.value.registration == "nullable"));
+        assert_eq!(source.value_calls.get("nullable"), Some(&(3, 3)));
+        assert!(!source.value_calls.contains_key("nullable_enum"));
+        assert_eq!(value_registration("nullable_enum"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable_other"), None);
     }
 }

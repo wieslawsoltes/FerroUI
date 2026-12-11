@@ -1,0 +1,32 @@
+[package]
+name = "gauntlet-benchmark-ios"
+description = "The iOS entry point of the Cranpose UI benchmark (Gauntlet, Still wall, Patchwork) for comparing Skia, ProGPU, and ProGPU.Rust on iOS Metal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[[bin]]
+name = "gauntlet-benchmark-ios"
+path = "main.rs"
+test = false
+
+[features]
+default = ["skia"]
+skia = ["ferroui-ios/skia"]
+quartz-metal = ["ferroui-ios/quartz-metal"]
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-ios = { path = "../../src/iOS/FerroUI.iOS", default-features = false }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+gauntlet-benchmark = { path = "../GauntletBenchmark", default-features = false }

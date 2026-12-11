@@ -99,7 +99,7 @@ pub(crate) fn register_controls() {
         <crate::themes::DockDensityStyle as ferroui_base::metadata::MarkupTyped>::MARKUP,
         <crate::converters::IntLessThanConverter as ferroui_base::metadata::MarkupTyped>::MARKUP,
     ]);
-    ferroui_base::data::core::ValueTypes::register_nullable::<crate::themes::DockDensityStyle>();
+    ferroui_base::data::core::ValueTypes::register_nullable_enum::<crate::themes::DockDensityStyle>();
     ferroui_base::data::core::ValueTypes::register_cast::<
         std::rc::Rc<crate::converters::IntLessThanConverter>,
         std::rc::Rc<dyn ferroui_base::data::converters::IValueConverter>,

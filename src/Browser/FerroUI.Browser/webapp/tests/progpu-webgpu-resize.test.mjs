@@ -193,3 +193,185 @@ test("createResizeBitmap snapshots via isolated non-DOM OffscreenCanvas and thro
         globalThis.createImageBitmap = origCib;
     }
 });
+
+function buildPacket(flags, commands) {
+    const bodyLen = commands.reduce((sum, cmd) => sum + ((cmd.byteLength + 7) & ~7), 0);
+    const totalLen = 16 + bodyLen;
+    const buf = new ArrayBuffer(totalLen);
+    const view = new DataView(buf);
+    const out = new Uint8Array(buf);
+    view.setUint32(0, 0x55504750, true); // PGPU
+    view.setUint16(4, 1, true);          // version
+    view.setUint16(6, flags, true);      // flags
+    view.setUint32(8, totalLen, true);
+    view.setUint32(12, commands.length, true);
+    let offset = 16;
+    for (const cmd of commands) {
+        out.set(cmd, offset);
+        offset += (cmd.byteLength + 7) & ~7;
+    }
+    return out;
+}
+
+function buildCreateComputePipelineCmd(handle, layoutHandle, moduleHandle, entry) {
+    const entryBytes = new TextEncoder().encode(entry);
+    const padded = (entryBytes.length + 3) & ~3;
+    const cmdLen = 8 + 12 + 4 + padded;
+    const buf = new ArrayBuffer(cmdLen);
+    const view = new DataView(buf);
+    const out = new Uint8Array(buf);
+    view.setUint16(0, 19, true); // CreateComputePipeline
+    view.setUint16(2, 0, true);
+    view.setUint32(4, cmdLen, true);
+    view.setUint32(8, handle, true);
+    view.setUint32(12, layoutHandle, true);
+    view.setUint32(16, moduleHandle, true);
+    view.setUint32(20, entryBytes.length, true);
+    out.set(entryBytes, 24);
+    return out;
+}
+
+function buildGetBindGroupLayoutCmd(outHandle, pipelineHandle, groupIndex) {
+    const cmdLen = 20;
+    const buf = new ArrayBuffer(cmdLen);
+    const view = new DataView(buf);
+    view.setUint16(0, 23, true); // GetBindGroupLayout
+    view.setUint16(2, 0, true);
+    view.setUint32(4, cmdLen, true);
+    view.setUint32(8, outHandle, true);
+    view.setUint32(12, pipelineHandle, true);
+    view.setUint32(16, groupIndex, true);
+    return new Uint8Array(buf);
+}
+
+test("PGPU_FLAG_ASYNC_PIPELINES compiles pipelines asynchronously and falls back synchronously when needed immediately", async () => {
+    const fake = createFakeGpu({ maxDim: 16384 });
+    let syncCreates = 0;
+    let asyncCreates = 0;
+    let bglCalls = 0;
+    const resolvers = [];
+    const makePipeline = tag => ({
+        tag,
+        getBindGroupLayout: idx => { bglCalls++; return { tag, idx }; }
+    });
+    fake.device.createComputePipeline = () => {
+        syncCreates++;
+        return makePipeline("sync");
+    };
+    fake.device.createComputePipelineAsync = () => {
+        asyncCreates++;
+        return new Promise(resolve => resolvers.push(resolve));
+    };
+    installNavigatorGpu(fake.gpu);
+
+    const bridge = new ProGpuWebGpuBridge();
+    const canvas = { width: 640, height: 480 };
+    bridge.registerCanvas(1, canvas, createFakeContext(canvas));
+    assert.equal(await bridge.ensureInitialized(), true);
+
+    // Packet with PGPU_FLAG_ASYNC_PIPELINES = 1 dispatches createComputePipelineAsync for handles 10 and 11.
+    const asyncPkt = buildPacket(1, [
+        buildCreateComputePipelineCmd(10, 0, 0, "cs_main"),
+        buildCreateComputePipelineCmd(11, 0, 0, "cs_main")
+    ]);
+    assert.equal(bridge.submitPacket(1, 0, asyncPkt.byteLength, asyncPkt), true);
+    assert.equal(asyncCreates, 2);
+    assert.equal(syncCreates, 0);
+    assert.equal(bridge.pendingAsyncPipelineCount(), 2);
+
+    // Resolving handle 10 completes asynchronously without invoking sync compilation.
+    resolvers[0](makePipeline("async-10"));
+    await Promise.resolve();
+    assert.equal(bridge.pendingAsyncPipelineCount(), 1);
+    const useResolvedPkt = buildPacket(0, [buildGetBindGroupLayoutCmd(20, 10, 0)]);
+    assert.equal(bridge.submitPacket(1, 0, useResolvedPkt.byteLength, useResolvedPkt), true);
+    assert.equal(syncCreates, 0);
+    assert.equal(bglCalls, 1);
+
+    // Using handle 11 BEFORE its async promise resolves triggers synchronous fallback once.
+    const usePendingPkt = buildPacket(0, [buildGetBindGroupLayoutCmd(21, 11, 0)]);
+    assert.equal(bridge.submitPacket(1, 0, usePendingPkt.byteLength, usePendingPkt), true);
+    assert.equal(syncCreates, 1);
+    assert.equal(bglCalls, 2);
+    assert.equal(bridge.pendingAsyncPipelineCount(), 0);
+
+    // Late resolution of handle 11's promise must not throw or overwrite the resolved pipeline.
+    resolvers[1](makePipeline("async-11-late"));
+    await Promise.resolve();
+    assert.equal(bridge.pendingAsyncPipelineCount(), 0);
+});
+
+test("SwiftShader software adapter is detected as a fallback adapter", async () => {
+    const fake = createFakeGpu({ maxDim: 8192 });
+    const swAdapter = {
+        limits: { maxTextureDimension2D: 8192 },
+        info: { vendor: "google", architecture: "swiftshader", description: "SwiftShader Device (Subzero)" },
+        requestDevice: async () => fake.device
+    };
+    installNavigatorGpu({
+        getPreferredCanvasFormat: () => "bgra8unorm",
+        requestAdapter: async () => swAdapter
+    });
+
+    const bridge = new ProGpuWebGpuBridge();
+    assert.equal(await bridge.ensureInitialized(), true);
+    assert.equal(bridge.isFallbackAdapter(), true);
+});
+
+test("a device the loader asked for early is classified by its adapter, as one the bridge asks for", async () => {
+    for (const [info, forcedFallback, software] of [
+        [{ vendor: "google", architecture: "swiftshader", description: "SwiftShader Device (Subzero)" }, false, true],
+        [{ vendor: "google", architecture: "swiftshader", isFallbackAdapter: true }, false, true],
+        [{ vendor: "apple", architecture: "metal-3" }, true, true],
+        [{ vendor: "apple", architecture: "metal-3" }, false, false],
+        [undefined, false, false]
+    ]) {
+        const fake = createFakeGpu({ maxDim: 8192 });
+        let adaptersRequested = 0;
+        installNavigatorGpu({
+            getPreferredCanvasFormat: () => "bgra8unorm",
+            requestAdapter: async () => { adaptersRequested++; return null; }
+        });
+        globalThis.__ferrouiEarlyWebGpuDevice = Promise.resolve({ device: fake.device, info, forcedFallback });
+
+        const bridge = new ProGpuWebGpuBridge();
+        assert.equal(await bridge.ensureInitialized(), true);
+        assert.equal(adaptersRequested, 0, "the device the loader asked for is used");
+        assert.equal(globalThis.__ferrouiEarlyWebGpuDevice, undefined);
+        assert.equal(bridge.isFallbackAdapter(), software, `${JSON.stringify(info)}, forced ${forcedFallback}`);
+    }
+});
+
+function buildCreateRenderPipelineCmd(handle) {
+    // A pipeline with no vertex buffers, depth-stencil or fragment stage: the header, then the
+    // handle, "FULL", layout, vertex module, an empty entry point, the buffer count, the four words of
+    // the primitive, no depth-stencil, the three words of multisampling and no fragment stage.
+    const words = [handle, 0x4C4C5546, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0];
+    const cmdLen = 8 + 4 * words.length;
+    const buf = new ArrayBuffer(cmdLen);
+    const view = new DataView(buf);
+    view.setUint16(0, 18, true); // CreateRenderPipeline
+    view.setUint16(2, 0, true);
+    view.setUint32(4, cmdLen, true);
+    words.forEach((word, i) => view.setUint32(8 + 4 * i, word, true));
+    return new Uint8Array(buf);
+}
+
+test("the pipelines of the packets of the idle prewarm are counted apart from those of the frames", async () => {
+    const fake = createFakeGpu({ maxDim: 16384 });
+    const created = [];
+    fake.device.createRenderPipeline = desc => { created.push(["sync", desc]); return {}; };
+    fake.device.createRenderPipelineAsync = desc => { created.push(["async", desc]); return Promise.resolve({}); };
+    installNavigatorGpu(fake.gpu);
+
+    const bridge = new ProGpuWebGpuBridge();
+    assert.equal(await bridge.ensureInitialized(), true);
+    const prewarm = buildPacket(1, [buildCreateRenderPipelineCmd(30), buildCreateRenderPipelineCmd(31)]);
+    const frame = buildPacket(0, [buildCreateRenderPipelineCmd(32)]);
+    assert.equal(bridge.submitPacket(1, 0, prewarm.byteLength, prewarm), true);
+    assert.equal(bridge.submitPacket(1, 0, frame.byteLength, frame), true);
+    assert.deepEqual(created.map(([kind]) => kind), ["async", "async", "sync"]);
+    assert.equal(created[2][1].primitive.topology, "triangle-list");
+    assert.equal(bridge.pipelinesCreated, 3);
+    assert.equal(bridge.pipelinesPrewarmed, 2);
+});

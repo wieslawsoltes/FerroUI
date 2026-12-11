@@ -4,7 +4,7 @@ use super::FerroTransformErrors;
 use std::rc::Rc;
 
 use xamlx::ast::{
-    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, IXamlLineInfo,
+    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor,
     XamlAstConstructableObjectNode, XamlAstExtensions, XamlAstNodeExtensions, XamlAstTextNode,
     XamlAstXmlDirective, XamlMarkupExtensionNode, XamlPropertyAssignmentNode,
     XamlTypeExtensionNode, XamlValueWithSideEffectNodeBase,
