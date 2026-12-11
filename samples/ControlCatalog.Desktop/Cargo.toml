@@ -61,8 +61,9 @@ ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
 # The NSAlert sheets of text-only dialogs (`alerts`), the text view menu as the text menu of the
 # platform (`text-menu`), with every backend, the AutoFill of macOS for the text boxes of its forms
-# (`autofill`) and the passkeys of macOS (`passkeys`).
-ferroui-native = { workspace = true, features = ["alerts", "text-menu", "autofill", "passkeys"] }
+# (`autofill`), the passkeys of macOS (`passkeys`), and the elastic edges of a trackpad for the page
+# "Scroll physics" (`trackpad-scroll`).
+ferroui-native = { workspace = true, features = ["alerts", "text-menu", "autofill", "passkeys", "trackpad-scroll"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
