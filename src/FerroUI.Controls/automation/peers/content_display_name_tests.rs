@@ -8,8 +8,8 @@ use crate::presenters::ContentPresenter;
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
 use crate::test_support::test_scope;
 use crate::{
-    Border, Button, ComboBox, ComboBoxItem, ContentControl, Control, Grid, ItemsSource, NavigationViewItem, StackPanel,
-    TextBlock,
+    Border, Button, ComboBox, ComboBoxItem, ContentControl, Control, Grid, ItemsSource, ListBoxItem,
+    NavigationViewItem, StackPanel, TextBlock,
 };
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::TemplateBinding;
@@ -74,10 +74,10 @@ fn the_display_name_of_content_skips_visuals_only() {
 }
 
 #[test]
-fn content_control_peer_names_text_numbers_and_view_models_but_not_visuals() {
+fn list_item_peer_names_text_numbers_and_view_models_but_not_visuals() {
     let _scope = test_scope();
     for (value, expected) in cases() {
-        let target = ContentControl::new();
+        let target = ListBoxItem::new();
         target.set_content(Some(value));
         let peer = ControlAutomationPeer::create_peer_for_element(&target);
         assert_eq!(expected.unwrap_or(""), peer.get_name());
@@ -95,8 +95,8 @@ fn button_peer_names_text_numbers_and_view_models_but_not_visuals() {
     }
 }
 
-fn content_control_template() -> Option<Rc<dyn IControlTemplate>> {
-    Some(FuncControlTemplate::for_type::<ContentControl>(|_, scope| {
+fn button_template() -> Option<Rc<dyn IControlTemplate>> {
+    Some(FuncControlTemplate::for_type::<Button>(|_, scope| {
         let presenter = ContentPresenter::new();
         presenter.set_name(Some("PART_ContentPresenter".to_string()));
         let property = ContentControl::content_property().as_property();
@@ -106,12 +106,12 @@ fn content_control_template() -> Option<Rc<dyn IControlTemplate>> {
 }
 
 #[test]
-fn templated_content_control_takes_the_name_of_text_inside_and_none_from_a_panel() {
+fn templated_button_takes_the_name_of_text_inside_and_none_from_a_panel() {
     let _scope = test_scope();
-    let target = ContentControl::new();
-    target.set_template(content_control_template());
+    let target = Button::new();
+    target.set_template(button_template());
 
-    // A text block as content names the control through the presenter's child.
+    // A text block as content names the button through the presenter's child.
     let text_block = TextBlock::new();
     text_block.set_text(Some("Inner text"));
     target.set_content(Some(Control::boxed(text_block)));
@@ -120,7 +120,7 @@ fn templated_content_control_takes_the_name_of_text_inside_and_none_from_a_panel
     let peer = ControlAutomationPeer::create_peer_for_element(&target);
     assert_eq!("Inner text", peer.get_name());
 
-    // A panel as content has no name of its own: the control stays unnamed instead of
+    // A panel as content has no name of its own: the button stays unnamed instead of
     // taking the panel's class name.
     target.set_content(Some(visual()));
     target.presenter().unwrap().update_child();
