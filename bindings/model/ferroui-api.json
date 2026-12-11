@@ -3301,8 +3301,8 @@
    "features": [
     "values"
    ],
-   "budget_bytes": 65536,
-   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 36864,
+   "budget_rule": "33,360 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "api",
@@ -3332,8 +3332,8 @@
    "features": [
     "lifetimes"
    ],
-   "budget_bytes": 65536,
-   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 57344,
+   "budget_rule": "50,256 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "assets",
@@ -3344,8 +3344,8 @@
    "features": [
     "assets"
    ],
-   "budget_bytes": 65536,
-   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 36864,
+   "budget_rule": "33,504 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "host",
@@ -3359,8 +3359,8 @@
    "features": [
     "host-frames"
    ],
-   "budget_bytes": 65536,
-   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 4096,
+   "budget_rule": "240 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "compiled",
@@ -3371,8 +3371,8 @@
    "features": [
     "compiled-markup"
    ],
-   "budget_bytes": 65536,
-   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 4096,
+   "budget_rule": "48 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
