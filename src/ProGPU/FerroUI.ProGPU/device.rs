@@ -274,8 +274,9 @@ unsafe extern "C" fn on_device(status: WGPURequestDeviceStatus, device: WGPUDevi
 
 #[cfg(not(target_os = "emscripten"))]
 unsafe extern "C" fn on_mapped(status: WGPUMapAsyncStatus, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
-    // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`.
-    unsafe { *(slot as *mut i32) = if status == WGPUMapAsyncStatus_Success { 1 } else { -1 } };
+    // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`, alive until the callback ran.
+    let flag = unsafe { &*(slot as *const std::sync::atomic::AtomicI32) };
+    flag.store(if status == WGPUMapAsyncStatus_Success { 1 } else { -1 }, std::sync::atomic::Ordering::Release);
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -384,14 +385,25 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
+            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
+            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
+            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            let mut limits: WGPULimits = std::mem::zeroed();
+            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
+                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+                limits.nextInChain = ptr::null_mut();
+                limits.maxStorageBuffersPerShaderStage = 8;
+            }
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
             #[cfg(any(target_os = "linux", target_os = "android"))]
-            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
             #[cfg(not(any(target_os = "linux", target_os = "android")))]
             let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
                     adapter,
-                    ptr::null(),
+                    &dev_desc,
                     WGPURequestDeviceCallbackInfo {
                         nextInChain: ptr::null_mut(),
                         mode: WGPUCallbackMode_AllowSpontaneous,
@@ -441,7 +453,16 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, ptr::null());
+            // Request at least 8 storage buffers per shader stage so ProGPU's 5-storage-buffer
+            // compute path rasterizer never hits `wgpu-native`'s downlevel fallback limit (4) on
+            // iOS Simulator or mobile Metal devices.
+            let mut limits: WGPULimits = std::mem::zeroed();
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = 8;
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, &dev_desc);
             if device.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoDevice);
@@ -513,7 +534,11 @@ impl ProGpuDevice {
 
     /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
     /// copy-only present blits that have no overlay commands to render into the drawable.
-    #[cfg(target_os = "macos")]
+    ///
+    /// # Safety
+    /// `mtl_texture` is a live `id<MTLTexture>` of the device's Metal device of that size and
+    /// format, which its owner does not destroy while the texture is in use.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture_only(
         &self,
         mtl_texture: *mut c_void,
@@ -546,12 +571,16 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture handle created by [`wrap_metal_texture_only`].
-    #[cfg(target_os = "macos")]
-    pub fn release_texture_only(&self, texture: WGPUTexture) {
+    ///
+    /// # Safety
+    /// `texture` is null or a texture of this device that the caller owns and gives up here: it
+    /// is not used after the call.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub unsafe fn release_texture_only(&self, texture: WGPUTexture) {
         if thread_is_ending() {
             return;
         }
-        // SAFETY: the handle is owned by the caller, which gives it up here.
+        // SAFETY: the handle is owned by the caller, which gives it up here (the contract).
         unsafe {
             if !texture.is_null() {
                 wgpuTextureRelease(texture);
@@ -561,11 +590,15 @@ impl ProGpuDevice {
 
     /// Releases a texture of the device and its view (`create_target`, `wrap_metal_texture`).
     /// They are left alone on a thread that is ending ([`thread_is_ending`]).
-    pub fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
+    ///
+    /// # Safety
+    /// `texture` and `view` are live handles of this device (a texture and a view of it) that
+    /// the caller owns and gives up here: neither is used after the call.
+    pub unsafe fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
         if thread_is_ending() {
             return;
         }
-        // SAFETY: the handles are owned by the caller, which gives them up here.
+        // SAFETY: the handles are owned by the caller, which gives them up here (the contract).
         unsafe {
             wgpuTextureViewRelease(view);
             wgpuTextureRelease(texture);
@@ -854,14 +887,14 @@ impl ProGpuDevice {
     }
 
     /// The WebGPU instance.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn instance(&self) -> WGPUInstance {
         self.enter();
         self.instance
     }
 
     /// The WebGPU adapter.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn adapter(&self) -> WGPUAdapter {
         self.enter();
         self.adapter
@@ -881,7 +914,7 @@ impl ProGpuDevice {
 
     /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
     /// creates its own `progpu_native_engine` on this device while the device stays alive.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
     }
@@ -1103,7 +1136,9 @@ impl ProGpuDevice {
             wgpuQueueSubmit(self.queue, 1, &commands);
             wgpuCommandBufferRelease(commands);
             wgpuCommandEncoderRelease(encoder);
-            let mut mapped = 0i32;
+            // Set by the callback, which runs inside a poll of the device (on this thread, or on
+            // another with `AllowSpontaneous`): the loop reads it again after every poll.
+            let mapped = std::sync::atomic::AtomicI32::new(0);
             wgpuBufferMapAsync(
                 buffer,
                 WGPUMapMode_Read,
@@ -1113,15 +1148,15 @@ impl ProGpuDevice {
                     nextInChain: ptr::null_mut(),
                     mode: WGPUCallbackMode_AllowSpontaneous,
                     callback: Some(on_mapped),
-                    userdata1: &mut mapped as *mut _ as *mut c_void,
+                    userdata1: &mapped as *const std::sync::atomic::AtomicI32 as *mut c_void,
                     userdata2: ptr::null_mut(),
                 },
             );
-            while mapped == 0 {
+            while mapped.load(std::sync::atomic::Ordering::Acquire) == 0 {
                 wgpuDevicePoll(self.device, 1, ptr::null());
             }
             let mut pixels = Vec::with_capacity((width * height * 4) as usize);
-            if mapped == 1 {
+            if mapped.load(std::sync::atomic::Ordering::Acquire) == 1 {
                 let data = std::slice::from_raw_parts(wgpuBufferGetConstMappedRange(buffer, 0, size as usize) as *const u8, size as usize);
                 for row in 0..height as usize {
                     let start = row * bytes_per_row as usize;

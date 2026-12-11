@@ -57,6 +57,10 @@ export class FerroDOM {
         host.oncontextmenu = function () { return false; };
         host.style.overflow = "hidden";
         host.style.touchAction = "none";
+        // Not in the original (#1844): a scroll that reaches the edge of the view never moves on to
+        // the page, so neither the browser's pull-to-refresh nor its bounce of the page or its
+        // swipe navigation starts from the view; the view draws the overscroll of the platform.
+        host.style.overscrollBehavior = "none";
 
         // Canvas is lazily created depending on the rendering mode. See createFerroCanvas usage.
 
@@ -172,11 +176,16 @@ export class FerroDOM {
     }
 
     public static async setFullscreen(globalThis: Window, isFullscreen: boolean) {
-        if (isFullscreen) {
-            const doc = globalThis.document.documentElement;
-            await doc.requestFullscreen();
-        } else {
-            await globalThis.document.exitFullscreen();
+        try {
+            if (isFullscreen) {
+                const doc = globalThis.document.documentElement;
+                await doc.requestFullscreen?.();
+            } else if (globalThis.document.fullscreenElement != null) {
+                await globalThis.document.exitFullscreen?.();
+            }
+        } catch {
+            // Fullscreen transitions require a transient user gesture in browsers; ignore
+            // rejections when requested programmatically (e.g. via InsetsManager on startup).
         }
     }
 
