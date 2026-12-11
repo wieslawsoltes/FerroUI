@@ -142,6 +142,10 @@ impl FuncDataTemplate {
         })
     }
 
+    pub(crate) fn supports_recycling(&self) -> bool {
+        self.supports_recycling
+    }
+
     fn cast_build<T: 'static>(
         build: impl Fn(&T, &NameScopeRef) -> Option<Ref<Control>> + 'static,
     ) -> impl Fn(&Option<BoxedValue>, &NameScopeRef) -> Option<Ref<Control>> + 'static {
@@ -168,7 +172,7 @@ impl IDataTemplate for FuncDataTemplate {
     }
 
     fn as_recycling_data_template(&self) -> Option<&dyn IRecyclingDataTemplate> {
-        self.supports_recycling.then_some(self as &dyn IRecyclingDataTemplate)
+        Some(self)
     }
 }
 

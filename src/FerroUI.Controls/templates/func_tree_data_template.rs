@@ -49,6 +49,10 @@ impl FuncTreeDataTemplate {
         })
     }
 
+    pub(crate) fn supports_recycling(&self) -> bool {
+        self.base.supports_recycling()
+    }
+
     fn cast_selector<T: 'static>(
         items_selector: impl Fn(&T) -> BoxedValue + 'static,
     ) -> Box<dyn Fn(&BoxedValue) -> BoxedValue> {
@@ -78,7 +82,7 @@ impl IDataTemplate for FuncTreeDataTemplate {
     }
 
     fn as_recycling_data_template(&self) -> Option<&dyn IRecyclingDataTemplate> {
-        self.base.as_recycling_data_template()
+        Some(self)
     }
 
     fn as_tree_data_template(&self) -> Option<&dyn ITreeDataTemplate> {
