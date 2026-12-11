@@ -17,15 +17,14 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::ReleaseAtRest;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AnyValue, BoxedValue,
-    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
-    PropertyChangeHandler, Rect,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
+    ObjectType, PropertyChangeHandler, Rect,
     Ref, Size, StyledElement, StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
 };
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,69 +42,89 @@ enum LoadState {
 //   Contains a copied snapshot of `queue` at the time when processing starts
 //   and individual events are being fired. This is needed because new
 //   controls can be added in the Loaded event itself.
+const NOT_QUEUED: u32 = u32::MAX;
+
 #[derive(Default)]
 struct LoadedQueues {
     is_loaded_processing: bool,
-    /// The queued controls in insertion order; a removed control leaves an empty slot, so that
-    /// removing is a constant time operation, as upstream's set, the order of the others is kept
-    /// and the control is released at once (a FerroUI deviation, desktop-performance.md section
-    /// 9.18; removing a control searched the queue, so detaching a tree of n controls waiting
-    /// for Loaded took time in n squared).
+    /// Queued controls waiting for `Loaded` in insertion order. Membership and slot index are
+    /// tracked intrusively on `Control::loaded_queue_slot` (in padding bytes after `load_state`),
+    /// avoiding a parallel `HashMap` while preserving O(1) add/remove and immediate release.
     queue: Vec<Option<Ref<Control>>>,
-    /// The queued controls, with their slot in `queue`.
-    queued: HashMap<Ref<Control>, usize>,
+    live: usize,
     processing_queue: VecDeque<Ref<Control>>,
-    /// Whether the table is registered to be released once a burst is over (#836).
+    /// Whether the queue is registered to be released once a burst is over (#836).
     resting: bool,
 }
 
 impl LoadedQueues {
     fn add(&mut self, control: Ref<Control>) -> bool {
-        if self.queued.contains_key(&control) {
+        if control.loaded_queue_slot.get() != NOT_QUEUED {
             return false;
         }
-        self.queued.insert(control.clone(), self.queue.len());
+        let slot = self.queue.len() as u32;
+        control.loaded_queue_slot.set(slot);
         self.queue.push(Some(control));
+        self.live += 1;
         true
     }
 
     fn remove(&mut self, control: &Ref<Control>) {
-        let Some(slot) = self.queued.remove(control) else { return };
-        self.queue[slot] = None;
-        if self.queue.len() > 64 && self.queue.len() > 2 * self.queued.len() {
-            // More empty slots than queued controls: drop them, a cost spread over the removals.
-            self.queue.retain(Option::is_some);
-            for (slot, control) in self.queue.iter().enumerate() {
-                if let Some(control) = control {
-                    self.queued.insert(control.clone(), slot);
+        let slot = control.loaded_queue_slot.replace(NOT_QUEUED);
+        if slot == NOT_QUEUED {
+            return;
+        }
+        if let Some(entry) = self.queue.get_mut(slot as usize) {
+            if entry.take().is_some() {
+                self.live = self.live.saturating_sub(1);
+            }
+        }
+        if self.queue.len() > 64 && self.live * 2 < self.queue.len() {
+            let mut write = 0usize;
+            for read in 0..self.queue.len() {
+                if let Some(item) = self.queue[read].take() {
+                    item.loaded_queue_slot.set(write as u32);
+                    self.queue[write] = Some(item);
+                    write += 1;
                 }
             }
+            self.queue.truncate(write);
+            self.live = write;
         }
     }
 
     fn is_empty(&self) -> bool {
-        self.queued.is_empty()
+        self.live == 0
     }
 
     /// The queued controls in their order, the queue left empty.
     fn take(&mut self) -> Vec<Ref<Control>> {
-        self.queued.clear();
-        // The first show of a large tree queues every control of it: the table is given back to
-        // what an emptied buffer keeps, and released further once the burst is over (#836).
-        if self.queued.release_burst() {
+        let mut taken = Vec::with_capacity(self.live);
+        for item in self.queue.drain(..) {
+            if let Some(control) = item {
+                control.loaded_queue_slot.set(NOT_QUEUED);
+                taken.push(control);
+            }
+        }
+        self.live = 0;
+        if self.queue.capacity() > 4096 || self.processing_queue.capacity() > 4096 {
             ferroui_base::utilities::rest_after_burst(std::cell::Cell::from_mut(&mut self.resting), || {
                 || {
-                    // The table of the thread lives as long as the thread.
                     let _ = LOADED.try_with(|loaded| {
                         if let Ok(mut loaded) = loaded.try_borrow_mut() {
-                            loaded.queued.release_at_rest();
+                            if loaded.queue.is_empty() {
+                                loaded.queue.shrink_to_fit();
+                            }
+                            if loaded.processing_queue.is_empty() {
+                                loaded.processing_queue.shrink_to_fit();
+                            }
                         }
                     });
                     true
                 }
             });
         }
-        std::mem::take(&mut self.queue).into_iter().flatten().collect()
+        taken
     }
 }
 
@@ -127,7 +146,9 @@ ferroui_base::ferro_thread_local! {
 pub struct Control {
     base: InputElement,
     load_state: Cell<LoadState>,
-    data_templates: OnceCell<DataTemplates>,
+    /// Intrusive index into `LOADED.queue` (`NOT_QUEUED` when not queued). Fits in the
+    /// alignment padding between `load_state` and `rare` (0 net bytes added to `Control`).
+    loaded_queue_slot: Cell<u32>,
     /// What few controls have (`RareState`), made with the first of it.
     // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
     // bytes of every control, and an element is kept in the block its size falls into.
@@ -135,14 +156,15 @@ pub struct Control {
 }
 
 /// The state of a control that few controls have: the focus adorner of one that has the keyboard
-/// focus, the handlers of one with a context menu or a context flyout, and the automation peer of
-/// one that was asked for it.
+/// focus, the handlers of one with a context menu or a context flyout, the automation peer of
+/// one that was asked for it, and the data templates of one that has its own (section 9.107).
 #[derive(Default)]
 struct RareState {
     focus_adorner: RefCell<Option<Ref<Control>>>,
     context_flyout_handlers: Cell<Option<(RoutedEventHandlerToken, RoutedEventHandlerToken)>>,
     context_menu_handlers: Cell<Option<ContextMenuHandlers>>,
     automation_peer: RefCell<Option<Ref<AutomationPeer>>>,
+    data_templates: OnceCell<DataTemplates>,
 }
 
 /// The handlers the context menu support attaches to a control: the context
@@ -203,14 +225,19 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // not size. Therefore, we want to explicitly check only the size
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
-                let size_changed_event_args = SizeChangedEventArgs::new(
-                    Self::size_changed_event(),
-                    this.to_ref(),
-                    Size::new(old_value.width, old_value.height),
-                    Size::new(new_value.width, new_value.height),
-                );
+                let event = Self::size_changed_event();
+                let overridden = (FerroObject::vtable_of::<Control>(this).on_size_changed as usize)
+                    != (Control::vtable().on_size_changed as usize);
+                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                    let size_changed_event_args = SizeChangedEventArgs::new(
+                        event,
+                        this.to_ref(),
+                        Size::new(old_value.width, old_value.height),
+                        Size::new(new_value.width, new_value.height),
+                    );
 
-                this.on_size_changed(&size_changed_event_args);
+                    this.on_size_changed(&size_changed_event_args);
+                }
             }
         }
     }
@@ -442,7 +469,7 @@ impl Control {
         Self {
             base: InputElement::construct(),
             load_state: Cell::new(LoadState::Unloaded),
-            data_templates: OnceCell::new(),
+            loaded_queue_slot: Cell::new(NOT_QUEUED),
             rare: OnceCell::new(),
         }
     }
@@ -501,12 +528,12 @@ impl Control {
     /// Each control may define data templates which are applied to the
     /// control itself and its children.
     pub fn data_templates(&self) -> DataTemplates {
-        self.data_templates.get_or_init(DataTemplates::new).clone()
+        self.rare().data_templates.get_or_init(DataTemplates::new).clone()
     }
 
     /// Whether the data templates collection has been created.
     pub fn is_data_templates_initialized(&self) -> bool {
-        self.data_templates.get().is_some()
+        self.rare.get().is_some_and(|rare| rare.data_templates.get().is_some())
     }
 
     /// A context menu to the control.
@@ -761,8 +788,13 @@ impl Control {
         if self.load_state.get() == LoadState::LoadPending && self.is_attached_to_logical_tree() {
             self.load_state.set(LoadState::Loaded);
 
-            self.on_loaded(&RoutedEventArgs::with_event_and_source(Self::loaded_event(), self.to_ref()));
-        } else {
+            let event = Self::loaded_event();
+            let overridden = (FerroObject::vtable_of::<Control>(self).on_loaded as usize)
+                != (Control::vtable().on_loaded as usize);
+            if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                self.on_loaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
+            }
+        } else if self.load_state.get() == LoadState::LoadPending {
             // We somehow got here while being detached?
             self.load_state.set(LoadState::Unloaded);
         }
@@ -775,16 +807,18 @@ impl Control {
             LoadState::Loaded => {
                 self.load_state.set(LoadState::Unloaded);
 
-                self.on_unloaded(&RoutedEventArgs::with_event_and_source(Self::unloaded_event(), self.to_ref()));
+                let event = Self::unloaded_event();
+                let overridden = (FerroObject::vtable_of::<Control>(self).on_unloaded as usize)
+                    != (Control::vtable().on_unloaded as usize);
+                if overridden || event.has_raised_subscriptions() || event.has_instance_handlers() {
+                    self.on_unloaded(&RoutedEventArgs::with_event_and_source(event, self.to_ref()));
+                }
             }
             LoadState::LoadPending => {
-                // Remove from the loaded event queue here as a failsafe in
-                // case the control is detached before the dispatcher runs
-                // the Loaded jobs.
-                let this = self.to_ref();
-                LOADED.with(|loaded| loaded.borrow_mut().remove(&this));
-
                 self.load_state.set(LoadState::Unloaded);
+                if self.loaded_queue_slot.get() != NOT_QUEUED {
+                    LOADED.with(|loaded| loaded.borrow_mut().remove(&self.to_ref()));
+                }
             }
             LoadState::Unloaded => {}
         }
@@ -796,8 +830,12 @@ impl Control {
     pub fn reset_loaded_queue_for_unit_tests() {
         LOADED.with(|loaded| {
             let mut loaded = loaded.borrow_mut();
-            loaded.queue.clear();
-            loaded.queued.clear();
+            for item in loaded.queue.drain(..) {
+                if let Some(control) = item {
+                    control.loaded_queue_slot.set(NOT_QUEUED);
+                }
+            }
+            loaded.live = 0;
             loaded.processing_queue.clear();
             loaded.is_loaded_processing = false;
         });

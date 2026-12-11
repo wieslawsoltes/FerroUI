@@ -7,14 +7,22 @@
 //! [`EnumValue`](crate::EnumValue), and an optional member as an `Option` of it
 //! (docs/binary-size.md, section 4.27).
 
-use crate::{styled_value, ElementRef, ObjectType, Ref, StyledValue, WeakRef};
+use crate::{styled_value, ElementRef, FerroObject, ObjectType, Ref, StyledValue, WeakRef};
 
-/// A handle to an object is its own storage type. Kept as a handle to a [`FerroObject`], a read
-/// would check the class of the object again (the downcast of a handle, +45 % instructions for
-/// the read of a handle in the gate of #986) and a change notification would convert both values
-/// back through the routes of the property.
-impl<T: ObjectType> StyledValue for Ref<T> {
+/// Shared property-store storage type for all object handles (`Ref<T>`).
+///
+/// Every `Ref<T>` is `#[repr(transparent)]` over `Rc<dyn Any>` and compares by pointer identity,
+/// so storing all object handles under one `StoredRef` collapses `EffectiveValue<Ref<T>>`,
+/// `EffectiveValue<Option<Ref<T>>>`, and `ValueStore`'s per-storage-type paths across all classes
+/// into two instantiations while preserving zero-overhead reads (`from_storage_trusted` /
+/// `with_storage_trusted`).
+#[repr(transparent)]
+#[derive(Clone, PartialEq)]
+pub struct StoredRef(pub(crate) Ref<FerroObject>);
+
+impl StyledValue for StoredRef {
     type Storage = Self;
+    const SHARED_STORAGE: bool = true;
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -29,6 +37,78 @@ impl<T: ObjectType> StyledValue for Ref<T> {
     #[inline(always)]
     fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
         read(storage)
+    }
+}
+
+/// Shared property-store storage type for all weak object handles (`WeakRef<T>` and `ElementRef<T>`).
+#[repr(transparent)]
+#[derive(Clone)]
+pub struct StoredWeakRef(pub(crate) WeakRef<FerroObject>);
+
+impl PartialEq for StoredWeakRef {
+    #[inline(always)]
+    fn eq(&self, other: &Self) -> bool {
+        self.0.ptr_eq(&other.0)
+    }
+}
+
+impl StyledValue for StoredWeakRef {
+    type Storage = Self;
+    const SHARED_STORAGE: bool = true;
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+#[cold]
+#[inline(never)]
+#[track_caller]
+fn foreign_stored_ref() -> ! {
+    panic!("a stored object handle is read as an incompatible class")
+}
+
+impl<T: ObjectType> StyledValue for Ref<T> {
+    type Storage = StoredRef;
+
+    #[inline(always)]
+    fn into_storage(self) -> StoredRef {
+        // SAFETY: every `ObjectType` has `FerroObject` as its root base class.
+        StoredRef(unsafe { Ref::from_erased_unchecked(self.into_erased()) })
+    }
+
+    #[inline]
+    fn from_storage(storage: StoredRef) -> Self {
+        match storage.0.downcast::<T>() {
+            Ok(typed) => typed,
+            Err(_) => foreign_stored_ref(),
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn from_storage_trusted(storage: StoredRef) -> Self {
+        debug_assert!(storage.0.is::<T>(), "stored Ref handle does not match property class");
+        // SAFETY: caller guarantees `storage` came from `Ref::<T>::into_storage`.
+        unsafe { Ref::from_erased_unchecked(storage.0.into_erased()) }
+    }
+
+    #[inline(always)]
+    unsafe fn with_storage_trusted<R>(storage: &StoredRef, read: impl FnOnce(&Self) -> R) -> R {
+        debug_assert!(storage.0.is::<T>(), "stored Ref handle does not match property class");
+        // SAFETY: both `StoredRef` and `Ref<T>` are `#[repr(transparent)]` over `Rc<dyn Any>`,
+        // and caller guarantees `storage` came from `Ref::<T>::into_storage`.
+        read(unsafe { &*(storage as *const StoredRef as *const Ref<T>) })
     }
 }
 
@@ -51,21 +131,44 @@ styled_value!(impl<K, V> for crate::collections::FerroDictionary<K, V>);
 
 
 impl<T: ObjectType> StyledValue for ElementRef<T> {
-    type Storage = Self;
+    type Storage = StoredWeakRef;
 
     #[inline(always)]
-    fn into_storage(self) -> Self {
-        self
+    fn into_storage(self) -> StoredWeakRef {
+        // SAFETY: every `ObjectType` has `FerroObject` as its root base class.
+        StoredWeakRef(unsafe { WeakRef::from_erased_unchecked(self.into_weak().into_erased()) })
+    }
+
+    #[inline]
+    fn from_storage(storage: StoredWeakRef) -> Self {
+        if let Some(strong) = storage.0.upgrade() {
+            if !strong.is::<T>() {
+                foreign_stored_ref();
+            }
+        }
+        // SAFETY: verified above when alive; dead weak refs never upgrade.
+        ElementRef::from_weak(unsafe { WeakRef::from_erased_unchecked(storage.0.into_erased()) })
     }
 
     #[inline(always)]
-    fn from_storage(storage: Self) -> Self {
-        storage
+    unsafe fn from_storage_trusted(storage: StoredWeakRef) -> Self {
+        debug_assert!(
+            storage.0.upgrade().is_none_or(|strong| strong.is::<T>()),
+            "stored ElementRef handle does not match property class"
+        );
+        // SAFETY: caller guarantees `storage` came from `ElementRef::<T>::into_storage`.
+        ElementRef::from_weak(unsafe { WeakRef::from_erased_unchecked(storage.0.into_erased()) })
     }
 
     #[inline(always)]
-    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-        read(storage)
+    unsafe fn with_storage_trusted<R>(storage: &StoredWeakRef, read: impl FnOnce(&Self) -> R) -> R {
+        debug_assert!(
+            storage.0.upgrade().is_none_or(|strong| strong.is::<T>()),
+            "stored ElementRef handle does not match property class"
+        );
+        // SAFETY: `StoredWeakRef`, `WeakRef<T>`, and `ElementRef<T>` share identical layout,
+        // and caller guarantees `storage` came from `ElementRef::<T>::into_storage`.
+        read(unsafe { &*(storage as *const StoredWeakRef as *const ElementRef<T>) })
     }
 }
 
@@ -73,21 +176,44 @@ impl<T: ObjectType> StyledValue for WeakRef<T>
 where
     WeakRef<T>: Clone + PartialEq,
 {
-    type Storage = Self;
+    type Storage = StoredWeakRef;
 
     #[inline(always)]
-    fn into_storage(self) -> Self {
-        self
+    fn into_storage(self) -> StoredWeakRef {
+        // SAFETY: every `ObjectType` has `FerroObject` as its root base class.
+        StoredWeakRef(unsafe { WeakRef::from_erased_unchecked(self.into_erased()) })
+    }
+
+    #[inline]
+    fn from_storage(storage: StoredWeakRef) -> Self {
+        if let Some(strong) = storage.0.upgrade() {
+            if !strong.is::<T>() {
+                foreign_stored_ref();
+            }
+        }
+        // SAFETY: verified above when alive; dead weak refs never upgrade.
+        unsafe { WeakRef::from_erased_unchecked(storage.0.into_erased()) }
     }
 
     #[inline(always)]
-    fn from_storage(storage: Self) -> Self {
-        storage
+    unsafe fn from_storage_trusted(storage: StoredWeakRef) -> Self {
+        debug_assert!(
+            storage.0.upgrade().is_none_or(|strong| strong.is::<T>()),
+            "stored WeakRef handle does not match property class"
+        );
+        // SAFETY: caller guarantees `storage` came from `WeakRef::<T>::into_storage`.
+        unsafe { WeakRef::from_erased_unchecked(storage.0.into_erased()) }
     }
 
     #[inline(always)]
-    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-        read(storage)
+    unsafe fn with_storage_trusted<R>(storage: &StoredWeakRef, read: impl FnOnce(&Self) -> R) -> R {
+        debug_assert!(
+            storage.0.upgrade().is_none_or(|strong| strong.is::<T>()),
+            "stored WeakRef handle does not match property class"
+        );
+        // SAFETY: `StoredWeakRef` and `WeakRef<T>` share identical layout,
+        // and caller guarantees `storage` came from `WeakRef::<T>::into_storage`.
+        read(unsafe { &*(storage as *const StoredWeakRef as *const WeakRef<T>) })
     }
 }
 
@@ -97,9 +223,13 @@ mod tests {
     use crate::layout::HorizontalAlignment;
 
     #[test]
-    fn a_handle_is_its_own_storage_type() {
-        assert!(!<Ref<crate::FerroObject> as StyledValue>::SHARED_STORAGE);
-        assert!(!<Option<Ref<crate::Visual>> as StyledValue>::SHARED_STORAGE);
+    fn handles_share_storage_types() {
+        assert!(<StoredRef as StyledValue>::SHARED_STORAGE);
+        assert!(<Option<StoredRef> as StyledValue>::SHARED_STORAGE);
+        assert!(<StoredWeakRef as StyledValue>::SHARED_STORAGE);
+        assert!(<Option<StoredWeakRef> as StyledValue>::SHARED_STORAGE);
+        assert_eq!(std::mem::size_of::<Ref<crate::Visual>>(), std::mem::size_of::<StoredRef>());
+        assert_eq!(std::mem::size_of::<ElementRef<crate::Visual>>(), std::mem::size_of::<StoredWeakRef>());
     }
 
     #[test]

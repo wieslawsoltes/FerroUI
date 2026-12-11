@@ -13,8 +13,6 @@ use ferroui_base::media::{Brushes, IBrush};
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, ObservableExt, Subscription};
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-#[allow(deprecated)]
-use ferroui_base::threading::DispatcherTask;
 use ferroui_system::task::JoinHandle;
 use ferroui_base::utilities::{HandlerList, MathUtilities};
 use ferroui_base::{
@@ -240,8 +238,11 @@ impl TopLevelImpl for Window {
             );
         }
 
-        if this.can_handle_resized.get()
-            && (this.client_size() != client_size || this.width().is_nan() || this.height().is_nan())
+        // The explicit size, read once for both cases below.
+        let (width, height) = (this.width(), this.height());
+        let can_handle_resized = this.can_handle_resized.get();
+        let (set_width, set_height) = if can_handle_resized
+            && (this.client_size() != client_size || width.is_nan() || height.is_nan())
         {
             let mut size_to_content = this.size_to_content();
 
@@ -262,18 +263,20 @@ impl TopLevelImpl for Window {
                 this.set_size_to_content(size_to_content);
             }
 
-            this.set_width(client_size.width);
-            this.set_height(client_size.height);
-        } else if this.shown.get() && !this.can_handle_resized.get() {
+            (true, true)
+        } else if !can_handle_resized && this.shown.get() {
             // Show is in progress: the platform may have constrained the requested size. An
             // explicit width or height is updated before any layout pass, otherwise the content
             // would be measured with the requested size and arranged with the actual one.
-            if !this.width().is_nan() {
-                this.set_width(client_size.width);
-            }
-            if !this.height().is_nan() {
-                this.set_height(client_size.height);
-            }
+            (!width.is_nan(), !height.is_nan())
+        } else {
+            (false, false)
+        };
+        if set_width {
+            this.set_width(client_size.width);
+        }
+        if set_height {
+            this.set_height(client_size.height);
         }
 
         Self::parent_handle_resized(this, client_size, reason);
@@ -708,11 +711,7 @@ impl Window {
             }
         }).detach();
 
-        self.bind_impl(Self::title_property(), |_, platform_impl, title| match title.as_deref() {
-            // A native title ends at an embedded NUL.
-            Some(title) if title.contains('\0') => platform_impl.set_title(Some(&title.replace('\0', ""))),
-            title => platform_impl.set_title(title),
-        });
+        self.bind_impl(Self::title_property(), |_, platform_impl, title| set_platform_title(&**platform_impl, title));
         self.bind_impl(Self::icon_property(), |this, _, icon| this.set_effective_icon(icon));
         self.bind_impl(Self::can_resize_property(), |_, platform_impl, can_resize| platform_impl.can_resize(can_resize));
         self.bind_impl(Self::can_minimize_property(), |_, platform_impl, can_minimize| {
@@ -1642,29 +1641,6 @@ impl Window {
         )
     }
 
-    /// The deprecated form of [`show_dialog`](Self::show_dialog): a
-    /// `DispatcherTask`, which raises a failure again when it is observed.
-    ///
-    /// # Panics
-    /// See [`show_dialog`](Self::show_dialog).
-    #[deprecated(since = "0.5.0", note = "use `show_dialog`, which gives a `JoinHandle`")]
-    #[allow(deprecated)]
-    pub fn show_dialog_task(&self, owner: &Window) -> DispatcherTask<Option<BoxedValue>> {
-        self.show_dialog(owner).into()
-    }
-
-    /// The deprecated form of [`show_dialog_typed`](Self::show_dialog_typed):
-    /// a `DispatcherTask`, which raises the failure to cast the dialog result
-    /// again when it is observed.
-    ///
-    /// # Panics
-    /// See [`show_dialog`](Self::show_dialog).
-    #[deprecated(since = "0.5.0", note = "use `show_dialog_typed`, which gives a `JoinHandle`")]
-    #[allow(deprecated)]
-    pub fn show_dialog_typed_task<TResult: Clone + Default + 'static>(&self, owner: &Window) -> DispatcherTask<TResult> {
-        self.show_dialog_typed(owner).into()
-    }
-
     /// Sorts the windows ascending by their Z order - the topmost window
     /// will be the last in the list.
     ///
@@ -1854,4 +1830,29 @@ impl Window {
             platform_impl.set_icon(icon.map(|icon| icon.platform_impl()));
         }
     }
+}
+
+/// Gives the platform the title of a window without its NULs: a native title ends at an embedded
+/// NUL, so the NULs are removed, in place.
+// Out of line: the binding closure keeps only the call, and the title reaches the platform in
+// one place.
+#[inline(never)]
+fn set_platform_title(platform_impl: &dyn IWindowImpl, mut title: Option<String>) {
+    if let Some(title) = &mut title {
+        // SAFETY: a NUL is one byte, never part of another character in UTF-8, so the text stays
+        // valid without its NUL bytes.
+        let bytes = unsafe { title.as_mut_vec() };
+        // The bytes that are kept move to the front, one pass without the guard of a general
+        // `retain`: a byte has no drop to protect.
+        let mut kept = 0;
+        for index in 0..bytes.len() {
+            let byte = bytes[index];
+            if byte != 0 {
+                bytes[kept] = byte;
+                kept += 1;
+            }
+        }
+        bytes.truncate(kept);
+    }
+    platform_impl.set_title(title.as_deref())
 }

@@ -35,7 +35,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPLASH_PROBE, open, run, assert, sleep, near, differing, colours, splashFrames } from "../harness.mjs";
+import { SPLASH_PROBE, open, run, assert, sleep, near, differing, colours, splashFrames, headlessClipboardKey } from "../harness.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const site = process.argv[2] ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(root, "target"), "browser", "themed_view");
@@ -192,8 +192,11 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     assert(await page.evaluate(`${A11Y}.children.length === 1 && ${A11Y}.firstElementChild.classList.contains("ferroui-enable-accessibility")`),
         "the accessibility host has more than the enable button before it is activated");
     assert(await page.evaluate(`${element(".ferroui-enable-accessibility")}.tabIndex === -1`), "the enable button is in the Tab order");
-    await page.evaluate(`(${element(".ferroui-enable-accessibility")}.click(), true)`);
+    await page.evaluate(`${element(".ferroui-enable-accessibility")}.focus()`);
+    await page.press("Enter");
     await page.waitFor(`!!${element('[role="button"][aria-label="Button"]')}`, 10000);
+    assert((await page.evaluate("document.activeElement.id")) === "out",
+        "enabling accessibility gives the view keyboard focus");
     assert(await page.evaluate(`!${element(".ferroui-enable-accessibility")}`), "the enable button stays after the tree was built");
     assert(await page.evaluate(`document.getElementById("out").getAttribute("role") === "application"`), "the container is not an application");
 
@@ -230,6 +233,12 @@ check("the accessibility tree is built on demand and mirrors the controls of the
     await page.evaluate(`(themedView.themedViewAccessibility(false), true)`);
     assert(await page.evaluate(`${A11Y}.children.length === 1 && !!${element(".ferroui-enable-accessibility")}`), "the elements stay after the tree was turned off");
     assert(await page.evaluate(`!document.getElementById("out").hasAttribute("aria-activedescendant")`), "the focus reference stays after the tree was turned off");
+
+    await page.evaluate(`${element(".ferroui-enable-accessibility")}.focus()`);
+    await page.press("Space");
+    await page.waitFor(`!!${element('[role="button"][aria-label="Button"]')}`, 10000);
+    assert((await page.evaluate("document.activeElement.id")) === "out",
+        "enabling accessibility with Space gives the view keyboard focus");
 });
 
 check("the cursor of the page follows the control under the pointer", async (page) => {
@@ -343,6 +352,33 @@ check("a click on a list item selects it", async (page) => {
     assert((await page.state()).selected === "1", "the second item starts selected");
     await page.click(60, 279);
     assert((await page.state()).selected === "0", `selected is ${(await page.state()).selected}`);
+});
+
+check("a primary press on empty canvas content gives the view keyboard focus", async (page) => {
+    await page.evaluate(`(document.body.insertAdjacentHTML("afterbegin",
+        '<button id="before" style="position:fixed;left:380px;top:470px;z-index:10">before</button>'),
+        document.getElementById("before").focus(), true)`);
+    await page.click(...EMPTY);
+    assert(await page.evaluate("document.activeElement.id") === "out", "the empty canvas press left focus outside the view");
+    await page.type("a");
+    assert((await page.lastKey()).prevented, "the view did not receive the next key");
+});
+
+check("a pointer handler can move focus out of the view", async (page) => {
+    await page.evaluate(`(async () => {
+        document.body.insertAdjacentHTML("afterbegin",
+            '<button id="outside" style="position:fixed;left:380px;top:470px;z-index:10">outside</button>');
+        const module = await import("./ferroui.js");
+        const original = themedView.InputHelper_OnPointerDown;
+        themedView.InputHelper_OnPointerDown = (...args) => {
+            original(...args);
+            document.getElementById("outside").focus();
+        };
+        module.FerroExports.attach(themedView);
+        return true;
+    })()`);
+    await page.click(...EMPTY);
+    assert(await page.evaluate("document.activeElement.id") === "outside", "the press took focus back from the outside button");
 });
 
 check("the focus leaving the view is reported", async (page) => {
@@ -476,7 +512,7 @@ check("text is copied from a text box to the clipboard and pasted into it", asyn
     await withClipboard(page);
     await page.click(...TEXT_BOX);
     await page.press("a", ["ctrl"]);
-    await page.press("c", ["ctrl"]);
+    await page.press("c", ["ctrl"], headlessClipboardKey);
     assert((await page.lastKey()).prevented, "ctrl+c kept the copy of the browser");
     await page.waitFor(`navigator.clipboard.readText().then((text) => text === "Text box")`, 10000);
 
@@ -485,12 +521,12 @@ check("text is copied from a text box to the clipboard and pasted into it", asyn
     // would make it a double click that selects a word).
     await page.click(TEXT_BOX[0] + 160, TEXT_BOX[1]);
     assert((await page.state()).caret === "8", `the click did not put the caret at the end: ${JSON.stringify(await page.state())}`);
-    await page.press("v", ["ctrl"]);
+    await page.press("v", ["ctrl"], headlessClipboardKey);
     await page.waitFor(`themedView.themedViewState().includes("text=Text box pasted;")`, 10000);
 
     // Cut: the selection leaves the text box for the clipboard.
     await page.press("a", ["ctrl"]);
-    await page.press("x", ["ctrl"]);
+    await page.press("x", ["ctrl"], headlessClipboardKey);
     await page.waitFor(`themedView.themedViewState().includes("text=;")`, 10000);
     await page.waitFor(`navigator.clipboard.readText().then((text) => text === "Text box pasted")`, 10000);
 });
@@ -530,15 +566,14 @@ check("without the asynchronous clipboard API a paste goes through the paste eve
         Object.defineProperty(navigator.clipboard, "readText", { value: undefined }), true)`);
     await page.click(...TEXT_BOX);
     await page.press("End");
-    await page.press("v", ["ctrl"], { commands: ["paste"] });
+    await page.press("v", ["ctrl"], { ...headlessClipboardKey, commands: ["paste"] });
     const key = await page.lastKey();
     assert(!key.prevented, "the key of the paste was prevented, so the browser could not paste");
     await page.waitFor(`themedView.themedViewState().includes("text=Text boxfallback;")`, 10000);
 
-    // Without a paste event the read ends when the key is released.
+    // A programmatic read has no browser paste gesture to supply data.
     await page.evaluate("themedView.themedViewReadClipboard()");
-    await page.press("Shift");
-    await page.waitForService("clipboard", `Some("error:Other")`);
+    await page.waitForService("clipboard", `Some("error:AccessDenied")`);
 });
 
 check("text dropped on a drop target is delivered with its effect", async (page) => {

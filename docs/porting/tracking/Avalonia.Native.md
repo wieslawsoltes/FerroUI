@@ -194,4 +194,4 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 |---|---|---|
 | `native_text_input_options.rs` | **unmapped** | `NativeTextContentType`, `NativeTextInputOptions` |
 
-Tests, examples and build scripts (not scanned): `build.rs`, `examples/platform_window.rs`, `examples/raw_window.rs`, `menu_tests.rs`, `tests/accessibility_tree.rs`, `tests/first_paint.rs`, `tests/text_input_options.rs`.
+Tests, examples and build scripts (not scanned): `build.rs`, `examples/platform_window.rs`, `examples/raw_window.rs`, `menu_tests.rs`, `tests/accessibility_tree.rs`, `tests/first_paint.rs`, `tests/native_library_path.rs`, `tests/text_input_options.rs`.

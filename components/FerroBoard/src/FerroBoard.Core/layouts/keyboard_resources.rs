@@ -170,29 +170,217 @@ impl KeyboardResources {
         }
     }
     pub fn create_default() -> ResourceResult<Self> {
+        struct BundledExtensionTemplate {
+            root: String,
+            id: Utf16Text,
+            version: Utf16Text,
+            title: Utf16Text,
+            description: Utf16Text,
+            license: Utf16Text,
+            dependencies: Vec<Option<Utf16Text>>,
+            layouts: Vec<(Arc<LayoutMetadata>, Utf16Text, Utf16Text)>,
+            popup_mappings: Vec<(Option<Utf16Text>, Vec<Option<Utf16Text>>)>,
+            subtype_presets: Vec<Arc<Subtype>>,
+            currency_sets: Vec<CurrencySetValues>,
+            composers: Vec<(Arc<ComposerDefinition>, Arc<dyn IComposer>)>,
+            punctuation_rules: Vec<Arc<PunctuationRule>>,
+        }
+        ferroui_system::ferro_thread_local! {
+            static BUNDLED_TEMPLATES: RefCell<Option<Vec<BundledExtensionTemplate>>> = const { RefCell::new(None) };
+        }
+
         let resources = Self::create_empty();
-        for extension in [
-            Self::CORE_LAYOUTS_EXTENSION,
-            Subtype::CORE_LOCALIZATION,
-            Subtype::CORE_COMPOSERS,
-            Subtype::CORE_CURRENCY_SETS,
-        ] {
-            let root = format!("keyboard/{extension}");
-            let Some(json) = EmbeddedResources::read_text(&format!("{root}/extension.json"))?
-            else {
-                continue;
-            };
-            let manifest = Rc::new(LayoutJson::read_extension_manifest(&utf8(&json)?)?);
-            resources.add_extension(
-                manifest,
-                Rc::new(move |relative| {
+        BUNDLED_TEMPLATES.with(|slot| -> ResourceResult<()> {
+            let mut cache = slot.borrow_mut();
+            if cache.is_none() {
+                let mut loaded = Vec::with_capacity(4);
+                for extension in [
+                    Self::CORE_LAYOUTS_EXTENSION,
+                    Subtype::CORE_LOCALIZATION,
+                    Subtype::CORE_COMPOSERS,
+                    Subtype::CORE_CURRENCY_SETS,
+                ] {
+                    let root = format!("keyboard/{extension}");
+                    let Some(json) =
+                        EmbeddedResources::read_utf8(&format!("{root}/extension.json"))?
+                    else {
+                        continue;
+                    };
+                    let manifest = LayoutJson::read_extension_manifest(&json)?;
+                    let mut layouts = Vec::new();
+                    for meta in manifest.layouts.borrow().iter() {
+                        let id = required(&meta.id, "null layout id")?;
+                        let relative = path(&[
+                            &format!("layouts/{}/", meta.layout_type.to_id()?)
+                                .as_str()
+                                .into(),
+                            &id,
+                            &".json".into(),
+                        ]);
+                        layouts.push((meta.clone(), id, relative));
+                    }
+                    let mut popup_mappings = Vec::new();
+                    for (id, authors) in manifest.popup_mappings.borrow().iter() {
+                        required(id, "null popup id")?;
+                        popup_mappings.push((id.clone(), authors.snapshot()));
+                    }
+                    let currency_sets = manifest
+                        .currency_sets
+                        .borrow()
+                        .iter()
+                        .map(|set| CurrencySetValues {
+                            extension_id: set.extension_id(),
+                            id: set.id(),
+                            label: set.label(),
+                            slots: set.slots(),
+                        })
+                        .collect();
+                    let composers = manifest
+                        .composers
+                        .borrow()
+                        .iter()
+                        .map(|c| (c.clone(), Self::create_composer(c)))
+                        .collect();
+                    loaded.push(BundledExtensionTemplate {
+                        root,
+                        id: manifest.id,
+                        version: manifest.version,
+                        title: manifest.title,
+                        description: manifest.description,
+                        license: manifest.license,
+                        dependencies: manifest.dependencies.snapshot(),
+                        layouts,
+                        popup_mappings,
+                        subtype_presets: manifest.subtype_presets.borrow().clone(),
+                        currency_sets,
+                        composers,
+                        punctuation_rules: manifest.punctuation_rules.borrow().clone(),
+                    });
+                }
+                *cache = Some(loaded);
+            }
+            let templates = cache.as_ref().expect("bundled templates initialized");
+            let mut state = resources.state.borrow_mut();
+            for tpl in templates {
+                let root = tpl.root.clone();
+                let file_provider: ResourceFileProvider = Rc::new(move |relative| {
                     Ok(EmbeddedResources::read_text(&format!(
                         "{root}/{}",
                         utf8(relative)?
                     ))?)
-                }),
-            )?;
-        }
+                });
+                let layout_metas: Vec<Arc<LayoutMetadata>> = tpl
+                    .layouts
+                    .iter()
+                    .map(|(meta, _, _)| {
+                        Arc::new(LayoutMetadata {
+                            layout_type: meta.layout_type,
+                            id: meta.id.clone(),
+                            label: meta.label.clone(),
+                            authors: meta
+                                .authors
+                                .as_ref()
+                                .map(|a| ResourceTexts::from_nullable(a.snapshot())),
+                            direction: meta.direction,
+                            modifier: meta.modifier.clone(),
+                        })
+                    })
+                    .collect();
+                let popup_list: Vec<(Option<Utf16Text>, ResourceTexts)> = tpl
+                    .popup_mappings
+                    .iter()
+                    .map(|(id, authors)| {
+                        (id.clone(), ResourceTexts::from_nullable(authors.clone()))
+                    })
+                    .collect();
+                let currency_sets: Vec<Rc<CurrencySet>> = tpl
+                    .currency_sets
+                    .iter()
+                    .map(|values| Rc::new(CurrencySet::from_values(values.clone())))
+                    .collect();
+                let composer_defs: Vec<Arc<ComposerDefinition>> =
+                    tpl.composers.iter().map(|(def, _)| def.clone()).collect();
+                let manifest = Rc::new(KeyboardExtensionManifest {
+                    id: tpl.id.clone(),
+                    version: tpl.version.clone(),
+                    title: tpl.title.clone(),
+                    description: tpl.description.clone(),
+                    license: tpl.license.clone(),
+                    dependencies: ResourceTexts::from_nullable(tpl.dependencies.clone()),
+                    layouts: Rc::new(RefCell::new(layout_metas.clone())),
+                    popup_mappings: Rc::new(RefCell::new(popup_list.clone())),
+                    subtype_presets: Rc::new(RefCell::new(tpl.subtype_presets.clone())),
+                    currency_sets: Rc::new(RefCell::new(currency_sets.clone())),
+                    composers: Rc::new(RefCell::new(composer_defs)),
+                    punctuation_rules: Rc::new(RefCell::new(tpl.punctuation_rules.clone())),
+                });
+                state.extensions.retain(|e| e.id != manifest.id);
+                state.extensions.push(manifest.clone());
+                for ((_, id, relative), meta) in tpl.layouts.iter().zip(layout_metas) {
+                    let relative = relative.clone();
+                    let provider = file_provider.clone();
+                    let loader = Rc::new(move || match provider(&relative)? {
+                        Some(json) => Ok(Some(LayoutJson::read_arrangement(&utf8(&json)?)?)),
+                        None => Ok(Some(LayoutArrangement::empty())),
+                    });
+                    state.layouts.insert(
+                        (
+                            meta.layout_type,
+                            ComponentName::new(manifest.id.clone(), id.clone()),
+                        ),
+                        Rc::new(LayoutEntry {
+                            metadata: meta,
+                            extension_id: Some(manifest.id.clone()),
+                            loader,
+                            cached: RefCell::new(None),
+                        }),
+                    );
+                }
+                for (id, authors) in popup_list {
+                    let id = required(&id, "null popup id")?;
+                    let name = ComponentName::new(manifest.id.clone(), id.clone());
+                    let extension_id = manifest.id.clone();
+                    let provider = file_provider.clone();
+                    let relative = path(&[&"popupMappings/".into(), &id, &".json".into()]);
+                    state.popup_mappings.remove(&name);
+                    state.popup_loaders.insert(
+                        name,
+                        Rc::new(move || {
+                            let json = provider(&relative)?.unwrap_or_else(|| "{}".into());
+                            Ok(Rc::new(LayoutJson::read_popup_mapping(
+                                &utf8(&json)?,
+                                id.clone(),
+                                extension_id.clone(),
+                                Some(authors.clone()),
+                            )?))
+                        }),
+                    );
+                }
+                for set in currency_sets {
+                    state.currency_sets.insert(
+                        ComponentName::new_nullable(Some(manifest.id.clone()), set.id()),
+                        set,
+                    );
+                }
+                for (def, composer) in &tpl.composers {
+                    state.composers.insert(
+                        ComponentName::new(manifest.id.clone(), def.id.clone()),
+                        composer.clone(),
+                    );
+                }
+                for rule in &tpl.punctuation_rules {
+                    state.punctuation_rules.insert(
+                        ComponentName::new_nullable(Some(manifest.id.clone()), rule.id()),
+                        rule.clone(),
+                    );
+                }
+                for subtype in &tpl.subtype_presets {
+                    state.subtypes.retain(|s| s.id() != subtype.id());
+                    state.subtypes.push(subtype.clone());
+                }
+            }
+            Ok(())
+        })?;
         Ok(resources)
     }
     pub fn changed(&self) -> &Event<Self> {
