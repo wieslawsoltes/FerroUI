@@ -130,19 +130,31 @@ impl FerroNativeMenuExporter {
         }
     }
 
-    /// The application menu of an application that sets none: "About FerroUI", which shows the
-    /// standard About panel of the system with the name and version of the framework (#612: a
-    /// dialog written in markup here linked the dialogs, their markup and the controls they use
-    /// into every application).
+    /// The name of the application in its menu ("About", "Hide" and "Quit"): the name of the
+    /// current application (`Application::name`, `ferro_app_set_name` in the C ABI), else
+    /// "FerroUI" (#2168).
+    fn application_name() -> String {
+        Application::current()
+            .and_then(|app| app.name())
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or_else(|| "FerroUI".to_string())
+    }
+
+    /// The application menu of an application that sets none: "About {name}", which shows the
+    /// standard About panel of the system with the name of the application and the version of its
+    /// bundle (`CFBundleShortVersionString` of its `Info.plist`, which the system reads when no
+    /// version is given; #2168) (#612: a dialog written in markup here linked the dialogs, their
+    /// markup and the controls they use into every application).
     fn create_default_app_menu(commands: Option<ComPtr<IFrnApplicationCommands>>) -> Ref<NativeMenu> {
         let result = NativeMenu::new();
 
-        let about_item = NativeMenuItem::with_header("About FerroUI");
+        let name = Self::application_name();
+        let about_item = NativeMenuItem::with_header(&format!("About {name}"));
 
         // The subscription lives as long as the item.
         about_item.click(move |_| {
             if let Some(commands) = &commands {
-                commands.show_about_panel(Some(c"FerroUI"), Some(&to_c_string(env!("CARGO_PKG_VERSION")))).check();
+                commands.show_about_panel(Some(&to_c_string(&name)), None).check();
             }
         }).detach();
 
@@ -163,8 +175,7 @@ impl FerroNativeMenuExporter {
 
         app_menu.add(NativeMenuItemSeparator::new());
 
-        let application_name =
-            Application::current().and_then(|app| app.name()).unwrap_or_else(|| "Application".to_string());
+        let application_name = Self::application_name();
         let hide_item = NativeMenuItem::with_header(&format!("Hide {application_name}"));
         hide_item.set_gesture(Some(KeyGesture::new(Key::H, KeyModifiers::META)));
 
@@ -199,7 +210,7 @@ impl FerroNativeMenuExporter {
 
         app_menu.add(NativeMenuItemSeparator::new());
 
-        let quit_item = NativeMenuItem::with_header("Quit");
+        let quit_item = NativeMenuItem::with_header(&format!("Quit {application_name}"));
         quit_item.set_gesture(Some(KeyGesture::new(Key::Q, KeyModifiers::META)));
         quit_item.click(|_| {
             let lifetime = Application::current().and_then(|app| app.application_lifetime());
@@ -369,7 +380,15 @@ impl FerroNativeMenuExporter {
 
     #[cfg(test)]
     pub(crate) fn for_application_with(factory: Rc<dyn IMenuFactory>) -> Rc<FerroNativeMenuExporter> {
-        let this = Self::new(factory, MenuTarget::Application, true, None);
+        Self::for_application_with_commands(factory, None)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_application_with_commands(
+        factory: Rc<dyn IMenuFactory>,
+        commands: Option<ComPtr<IFrnApplicationCommands>>,
+    ) -> Rc<FerroNativeMenuExporter> {
+        let this = Self::new(factory, MenuTarget::Application, true, commands);
         this.do_layout_reset(false);
         this
     }

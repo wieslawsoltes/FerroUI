@@ -541,7 +541,7 @@ fn the_application_menu_gets_the_default_and_the_standard_items() {
     let app_menu = holder_items[0].sub_menu.get();
     assert_eq!(
         factory.titles_of(app_menu),
-        ["About FerroUI", "-", "Services", "-", "Hide Application", "Hide Others", "Show All", "-", "Quit"]
+        ["About FerroUI", "-", "Services", "-", "Hide FerroUI", "Hide Others", "Show All", "-", "Quit FerroUI"]
     );
 
     let items = factory.items_of(app_menu);
@@ -778,4 +778,63 @@ fn an_application_menu_found_by_a_later_reset_is_exported_with_the_standard_item
         factory.titles_of(holder_items[0].sub_menu.get()),
         ["About FerroUI", "-", "Services", "-", "Hide Application", "Hide Others", "Show All", "-", "Quit"]
     );
+}
+
+/// The name and the version of each About panel asked for.
+type AboutPanels = Rc<RefCell<Vec<(Option<String>, Option<String>)>>>;
+
+/// The application commands of the system, recording the About panels they are asked for.
+struct FakeCommands(AboutPanels);
+
+impl IFrnApplicationCommandsImpl for FakeCommands {
+    fn unhide_app(&self) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn hide_app(&self) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn show_all(&self) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn hide_others(&self) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn show_about_panel(&self, application_name: Option<&CStr>, version: Option<&CStr>) -> Result<(), HResult> {
+        let text = |value: Option<&CStr>| value.map(|value| value.to_string_lossy().into_owned());
+        self.0.borrow_mut().push((text(application_name), text(version)));
+        Ok(())
+    }
+}
+
+#[test]
+fn the_application_menu_is_named_after_the_application() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let application = ferroui_controls::Application::new();
+    application.set_name(Some("Studio".to_string()));
+    ferroui_controls::Application::bind_current(application);
+    let factory = Rc::new(FakeFactory::default());
+    let about_panels = AboutPanels::default();
+
+    let _exporter = FerroNativeMenuExporter::for_application_with_commands(
+        factory.clone(),
+        Some(IFrnApplicationCommands::from_impl(FakeCommands(about_panels.clone()))),
+    );
+
+    let app_menu = factory.items_of(factory.app_menu.get())[0].sub_menu.get();
+    assert_eq!(
+        factory.titles_of(app_menu),
+        ["About Studio", "-", "Services", "-", "Hide Studio", "Hide Others", "Show All", "-", "Quit Studio"]
+    );
+
+    // The About panel shows the name of the application and no version: the system takes the
+    // version of the bundle.
+    let items = factory.items_of(app_menu);
+    let (_, about) = items[0].action.borrow().clone().expect("the action of About");
+    about.run();
+    assert_eq!(*about_panels.borrow(), [(Some("Studio".to_string()), None)]);
 }
