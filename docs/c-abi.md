@@ -1277,9 +1277,12 @@ python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
 
 ### 20.1 Compatibility
 
-`capi_abi_check.py` compares the header with main's. Every declaration of main's header (a
-function, a constant, a callback type, a structure with its fields in order) must be in the new
-one unchanged, apart from the names of parameters.
+`capi_abi_check.py` compares every header of the C ABI with main's: `ferroui.h` and the headers
+of the generated areas (`src/FerroUI.CApi*/include/*.h`) on either side, their declarations taken
+as one namespace. Every declaration of main's headers (a function, a constant, a callback type,
+a structure with its fields in order) must be in the new ones unchanged, apart from the names of
+parameters. A header that is new is all additions; a declaration that moves from one header to
+another is no change; the version is the one of `ferroui.h`.
 
 - A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
   (docs/release-components.md, section 1.4).
