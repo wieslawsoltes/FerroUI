@@ -68,7 +68,7 @@ apply the registered data context. [Preview entry point](app_preview.rs)
 Choose **App Preview Property Transitions** and open **ReviewBadge**. Add
 `Emphasis` with a `DoubleTransition` and set its duration. Click the badge to
 animate the font size using the pointer-over setter. The property is registered
-by the sample's own control.
+by the sample's own control. [VS Code user guide](../../docs/designer/vscode/README.md#motion-states-and-stages)
 
 Choose **Review shadow** in the animation picker, then select the pencil icon to
 edit the `BoxShadow` key at 2 seconds. For example, enter `12 18 30 3 #88244B90`
@@ -97,7 +97,7 @@ or editing template for the expander's inner column. The XAML view uses
 inline template for Review. The Rust view exposes each template's builder
 assignment. Select the **Review** editing template before editing a cell.
 The `template!` call in its shared factory records a source location in
-[template_rows.rs](app_preview/template_rows.rs).
+[template_rows.rs](app_preview/template_rows.rs). [VS Code user guide](../../docs/designer/vscode/README.md#app-preview-hot-reload-and-live-app)
 
 To inspect the Rust grid in its own application window, run
 `cargo run -p todo-workbench --features app-preview,mcp -- --tree-templates-live --mcp`.
