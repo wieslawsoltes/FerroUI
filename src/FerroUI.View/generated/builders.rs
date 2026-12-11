@@ -11697,6 +11697,8 @@ pub trait VisualProps: ElementBuilder {
     }
 
     /// Sets [`Visual::backdrop_effect_property`](ferroui_base::Visual::backdrop_effect_property).
+    ///
+    /// Takes `blur(radius)` or `drop_shadow(x, y, radius, color)`.
     fn backdrop_effect<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IEffect>>, M>) -> Self {
         self.prop(<ferroui_base::Visual>::backdrop_effect_property(), value)
     }
