@@ -2,7 +2,7 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15) and the shared-buffer
- * pattern of images (section 20). No
+ * pattern of images (section 21). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -460,7 +460,7 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
-/* Images and the shared-buffer pattern (docs/c-abi.md, section 20): the layout of FerroBuffer, the
+/* Images and the shared-buffer pattern (docs/c-abi.md, section 21): the layout of FerroBuffer, the
  * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
  * a bitmap is FERRO_NOT_SUPPORTED, never a crash). */
 static void *lock_on_other_thread(void *argument) {

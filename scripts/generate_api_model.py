@@ -39,6 +39,7 @@ import re
 import sys
 
 import ferroui_metadata as meta
+from ferroui_selection import AREAS
 
 ROOT = meta.ROOT
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -323,7 +324,7 @@ SIGNAL_LAYOUT = {
     "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
 }
 
-# Memory shared with the language (docs/c-abi.md, section 20): the one pattern of the ABI for a
+# Memory shared with the language (docs/c-abi.md, section 21): the one pattern of the ABI for a
 # buffer of pixels. A lock maps the memory of an object and describes it in `FerroBuffer` (the
 # fields below, in this order, with their offsets); the language reads and writes the rows in
 # place and releases the lock. A language that cannot read a structure passes NULL and asks
@@ -514,6 +515,9 @@ def build():
         "naming": "Names are the names of the framework; `words` are their words in lower case, for"
                   " each backend to apply the casing of its language.",
         "abi": {"functions": functions, "callbacks": callbacks, "statuses": statuses},
+        # The areas of calls an application selects, with their crates and pay-for-use budgets
+        # (`scripts/ferroui_selection.py`).
+        "areas": AREAS,
         "frame": FRAME_LAYOUT,
         "signals": SIGNAL_LAYOUT,
         "controls": CONTROL_LAYOUT,

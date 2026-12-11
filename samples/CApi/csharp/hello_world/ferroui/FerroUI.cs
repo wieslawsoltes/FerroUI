@@ -331,7 +331,7 @@ namespace FerroUI.Bindings
         }
     }
 
-    /// <summary>The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.</summary>
+    /// <summary>The memory of a lock (docs/c-abi.md, section 21), as the C ABI describes it.</summary>
     [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
     public struct FerroBuffer
     {
@@ -346,7 +346,7 @@ namespace FerroUI.Bindings
         public ulong Generation;
     }
 
-    /// <summary>A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    /// <summary>A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
     /// writeable one is written in place through <see cref="Lock"/>.</summary>
     public readonly unsafe struct Bitmap : IFerroObject
     {
@@ -415,7 +415,7 @@ namespace FerroUI.Bindings
         }
     }
 
-    /// <summary>The memory of an object locked (docs/c-abi.md, section 20): <see cref="Memory"/> is its
+    /// <summary>The memory of an object locked (docs/c-abi.md, section 21): <see cref="Memory"/> is its
     /// bytes, the memory itself, rows <see cref="FerroBuffer.Stride"/> bytes apart, valid until it is
     /// disposed, which raises the generation of the content after a write and shows the new pixels.</summary>
     public sealed unsafe class BufferLock : global::System.IDisposable

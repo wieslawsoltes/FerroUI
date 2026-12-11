@@ -35,17 +35,27 @@
 //!   of a class registered at run time whose callbacks are C functions, against the same control
 //!   written in Rust; a render of 1000 of them into the recorder of the retained scene, against
 //!   the Rust control; a write and a read of a registered property against a built-in one of the
-//!   same kind (`MinWidth`: a number that affects the measure).
+//!   same kind (`MinWidth`: a number that affects the measure);
+//! - strings read back: `ferro_get_str` into a buffer of the caller and `ferro_get_cstr` against
+//!   `TextBlock::text`;
+//! - the cases that register themselves (`call_overhead/registered.rs`): the data paths as they
+//!   land, and the pairs of a generated function and the hand-written function of the same shape.
 //!
-//! - shared buffers (section 20): a lock and a release of a writeable bitmap through the ABI
-//!   (`ferro_buffer_lock` and `ferro_buffer_release`) against the lock in Rust, and a write of
-//!   16 by 16 pixels in one copy (`ferro_buffer_write`) against the lock, the copy and the release
-//!   in Rust. The bitmaps live in memory (the renderer of the image tests): the line measures the
-//!   ABI, not the upload of a backend.
-//!
-//! `CALL_OVERHEAD_FILTER=<text>` runs only the cases whose name contains the text, and
-//! `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a long run of one case for a
-//! profiler).
+//! Every case belongs to a group (`call_overhead/harness.rs`: calls, strings, handles, events,
+//! frames, signals, controls, pairs, and the groups of the data paths). `CALL_OVERHEAD_FILTER` is a
+//! list of parts separated by commas: a case runs when `<group>/<name>` contains one of them
+//! (`frames/`, `write Text`). `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a
+//! long run of one case for a profiler). `CALL_OVERHEAD_GATE=1` also prints a line per case for the
+//! performance gate (`CAPI {...}`, `scripts/perf/gate.py --only capi`; docs/c-abi.md, section 13.5).
+
+#[path = "call_overhead/harness.rs"]
+mod harness;
+#[path = "call_overhead/buffers.rs"]
+mod buffers;
+#[path = "../tests/memory_renderer.rs"]
+mod memory_renderer;
+#[path = "call_overhead/registered.rs"]
+mod registered;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
@@ -62,50 +72,10 @@ use ferroui_capi::*;
 use ferroui_controls::{Button, TextBlock};
 use std::cell::Cell;
 use std::ffi::{c_char, c_void, CStr};
+use harness::{line, line_abi, measure, measure_n, report, selected, Group, ITERATIONS, SAMPLES};
 use std::hint::black_box;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
-
-#[path = "../tests/memory_renderer.rs"]
-mod memory_renderer;
-
-const ITERATIONS: u32 = 100_000;
-const SAMPLES: usize = 9;
-
-fn scale() -> u32 {
-    std::env::var("CALL_OVERHEAD_SCALE").ok().and_then(|value| value.parse().ok()).unwrap_or(1).max(1)
-}
-
-/// Whether the case `name` runs (`CALL_OVERHEAD_FILTER`).
-fn selected(name: &str) -> bool {
-    std::env::var("CALL_OVERHEAD_FILTER").map_or(true, |filter| name.contains(filter.as_str()))
-}
-
-/// The median time of one operation in nanoseconds: `operation(i)` runs `ITERATIONS` times per
-/// sample, after one sample of warm-up.
-fn measure(operation: impl FnMut(u32)) -> f64 {
-    measure_n(ITERATIONS, operation)
-}
-
-/// [`measure`] with `iterations` operations per sample.
-fn measure_n(iterations: u32, mut operation: impl FnMut(u32)) -> f64 {
-    let iterations = iterations * scale();
-    for i in 0..iterations {
-        operation(i);
-    }
-    let mut samples: Vec<f64> = (0..SAMPLES)
-        .map(|_| {
-            let start = Instant::now();
-            for i in 0..iterations {
-                operation(black_box(i));
-            }
-            start.elapsed().as_nanos() as f64 / f64::from(iterations)
-        })
-        .collect();
-    samples.sort_by(f64::total_cmp);
-    samples[SAMPLES / 2]
-}
 
 fn id(lookup: unsafe extern "C" fn(*const c_char, i64) -> i64, name: &CStr) -> i64 {
     // SAFETY: a NUL-terminated name.
@@ -126,15 +96,6 @@ static DISPATCHED: AtomicU64 = AtomicU64::new(0);
 unsafe extern "C" fn dispatcher(tag: i64, _sender: FerroHandle, _arg: i64) -> i64 {
     DISPATCHED.fetch_add(tag as u64, Ordering::Relaxed);
     0
-}
-
-fn report(name: &str, rust: f64, abi: f64) {
-    println!("{name:<44} rust {rust:>9.1} ns/op   abi {abi:>9.1} ns/op   overhead {:>8.1} ns", abi - rust);
-}
-
-/// A case that has no Rust counterpart.
-fn report_abi(name: &str, abi: f64) {
-    println!("{name:<44} {:>18}   abi {abi:>9.1} ns/op", "");
 }
 
 /// Writes a frame of a stack panel of `count` text blocks with the scalar writer; the first has
@@ -191,38 +152,61 @@ fn main() {
     let font_size = id(ferro_property_id, c"FontSize");
     let text = id(ferro_property_id, c"Text");
     let click = id(ferro_event_id, c"Click");
-    println!("call_overhead: {} operations per sample, the median of {SAMPLES} samples", ITERATIONS * scale());
+    println!("call_overhead: {} operations per sample, the median of {SAMPLES} samples", harness::operations());
 
     // Property writes and a read, each side on a TextBlock of its own.
     let rust_text = TextBlock::new();
     let handle = ferro_create(text_type);
     assert_ne!(handle, 0);
-    if selected("write FontSize (double)") {
+    if selected(Group::Calls, "write FontSize (double)") {
         let rust = measure(|i| rust_text.set_font_size(if i & 1 == 0 { 12.0 } else { 13.0 }));
         let abi = measure(|i| {
             let code = ferro_set_f64(handle, font_size, if i & 1 == 0 { 12.0 } else { 13.0 });
             debug_assert_eq!(code, FERRO_OK);
         });
-        report("write FontSize (double)", rust, abi);
+        line(Group::Calls, "write FontSize (double)", rust, abi);
     }
 
     let values: [&CStr; 2] = [c"Hello, World!", c"Clicked 1 time"];
     let texts: [&str; 2] = ["Hello, World!", "Clicked 1 time"];
-    if selected("write Text") {
+    if selected(Group::Strings, "write Text") {
         let rust = measure(|i| rust_text.set_text(Some(texts[(i & 1) as usize])));
         let abi = measure(|i| {
             // SAFETY: NUL-terminated literals.
             let code = unsafe { ferro_set_str(handle, text, values[(i & 1) as usize].as_ptr(), -1) };
             debug_assert_eq!(code, FERRO_OK);
         });
-        report("write Text (NUL-terminated string)", rust, abi);
+        line(Group::Strings, "write Text (NUL-terminated string)", rust, abi);
         let abi = measure(|i| {
             let value = texts[(i & 1) as usize];
             // SAFETY: a pointer and the length of a Rust string.
             let code = unsafe { ferro_set_str(handle, text, value.as_ptr().cast(), value.len() as i64) };
             debug_assert_eq!(code, FERRO_OK);
         });
-        report("write Text (string with a length)", rust, abi);
+        line(Group::Strings, "write Text (string with a length)", rust, abi);
+    }
+
+    // Strings read back: into a buffer of the caller, and as a C string the library keeps.
+    if selected(Group::Strings, "read Text") {
+        rust_text.set_text(Some(texts[0]));
+        // SAFETY: a NUL-terminated literal.
+        assert_eq!(unsafe { ferro_set_str(handle, text, values[0].as_ptr(), -1) }, FERRO_OK);
+        let rust = measure(|_| {
+            black_box(rust_text.text());
+        });
+        let mut buffer = [0u8; 64];
+        let abi = measure(|_| {
+            let mut length = 0i64;
+            // SAFETY: a buffer of `buffer.len()` bytes and a pointer to a local.
+            let code = unsafe { ferro_get_str(handle, text, buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length) };
+            debug_assert_eq!(code, FERRO_OK);
+            black_box((&buffer, length));
+        });
+        line(Group::Strings, "read Text into a buffer (ferro_get_str)", rust, abi);
+        let abi = measure(|_| {
+            black_box(ferro_get_cstr(handle, text));
+        });
+        line(Group::Strings, "read Text as a C string (ferro_get_cstr)", rust, abi);
     }
 
     let rust_read = || {
@@ -230,7 +214,7 @@ fn main() {
             black_box(rust_text.font_size());
         })
     };
-    if selected("read FontSize (double)") {
+    if selected(Group::Calls, "read FontSize (double)") {
         let rust = rust_read();
         let abi = measure(|_| {
             let mut value = 0.0;
@@ -239,31 +223,31 @@ fn main() {
             debug_assert_eq!(code, FERRO_OK);
             black_box(value);
         });
-        report("read FontSize (double)", rust, abi);
+        line(Group::Calls, "read FontSize (double)", rust, abi);
     }
-    if selected("read FontSize with a fallback") {
+    if selected(Group::Calls, "read FontSize with a fallback") {
         let rust = rust_read();
         let abi = measure(|_| {
             black_box(ferro_get_f64_or(handle, font_size, -1.0));
         });
-        report("read FontSize with a fallback", rust, abi);
+        line(Group::Calls, "read FontSize with a fallback", rust, abi);
     }
 
     // The parts of a call.
-    if selected("check of the thread") {
-        report_abi("check of the thread (ferro_is_ui_thread)", measure(|_| assert!(black_box(ferro_is_ui_thread()))));
+    if selected(Group::Calls, "check of the thread") {
+        line_abi(Group::Calls, "check of the thread (ferro_is_ui_thread)", measure(|_| assert!(black_box(ferro_is_ui_thread()))));
     }
-    if selected("handle table") {
+    if selected(Group::Handles, "handle table") {
         let abi = measure(|_| {
             let code = ferro_retain(black_box(handle));
             debug_assert_eq!(code, FERRO_OK);
             let code = ferro_release(black_box(handle));
             debug_assert_eq!(code, FERRO_OK);
         });
-        report_abi("handle table (ferro_retain + ferro_release)", abi);
+        line_abi(Group::Handles, "handle table (ferro_retain + ferro_release)", abi);
     }
-    if selected("clear the error") {
-        report_abi("clear the error (ferro_clear_error)", measure(|_| ferro_clear_error()));
+    if selected(Group::Calls, "clear the error") {
+        line_abi(Group::Calls, "clear the error (ferro_clear_error)", measure(|_| ferro_clear_error()));
     }
 
     // Event dispatch: a raise of Click on a button with one handler, a Rust closure on one side
@@ -278,23 +262,24 @@ fn main() {
     assert_ne!(button, 0);
     assert!(ferro_subscribe(button, click, Some(on_click), 1) > 0);
     let abi_button = object_of(button).and_then(|object| object.cast::<Button>()).expect("a button");
-    if selected("dispatch Click") {
+    if selected(Group::Events, "dispatch Click") {
         let rust = rust_raise();
         let abi = measure(|_| abi_button.raise_event(&RoutedEventArgs::with_event(Button::click_event())));
-        report("dispatch Click to one handler", rust, abi);
+        line(Group::Events, "dispatch Click to one handler", rust, abi);
         assert_eq!(rust_clicks.get(), ABI_CLICKS.load(Ordering::Relaxed), "every raise reached its handler");
     }
-    if selected("raise Click") {
+    if selected(Group::Events, "raise Click") {
         let rust = rust_raise();
         let abi = measure(|_| {
             let code = ferro_raise(button, click);
             debug_assert_eq!(code, FERRO_OK);
         });
-        report("raise Click (ferro_raise, whole call)", rust, abi);
+        line(Group::Events, "raise Click (ferro_raise, whole call)", rust, abi);
     }
     assert_eq!(ferro_frame_dispatcher(Some(dispatcher)), FERRO_OK);
-    if selected("frame dispatcher") {
-        report_abi(
+    if selected(Group::Events, "frame dispatcher") {
+        line_abi(
+            Group::Events,
             "call the frame dispatcher (ferro_frame_dispatch)",
             measure(|i| {
                 black_box(ferro_frame_dispatch(i64::from(i & 1), button, 0));
@@ -307,7 +292,7 @@ fn main() {
     let panel_type = id(ferro_type_id, c"StackPanel");
     let root = ferro_create(border_type);
     let rust_one = || measure(|i| rust_text.set_text(Some(texts[(i & 1) as usize])));
-    if selected("frame: one text block") {
+    if selected(Group::Frames, "frame: one text block") {
         let one = measure(|i| {
             ferro_frame_begin();
             ferro_frame_open(text_type, 1);
@@ -318,42 +303,42 @@ fn main() {
             let code = ferro_frame_commit(root);
             debug_assert_eq!(code, FERRO_OK);
         });
-        report("frame: one text block, its text changes", rust_one(), one);
+        line(Group::Frames, "frame: one text block, its text changes", rust_one(), one);
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
     }
 
     for count in [100usize, 1000] {
         let labels: Vec<String> = (0..count).map(|n| format!("Item {n}")).collect();
         let name = format!("frame: {count} text blocks, one changes");
-        if selected(&name) {
+        if selected(Group::Frames, &name) {
             let many = measure_n(ITERATIONS / count as u32, |i| {
                 write_texts(text_type, panel_type, text, &labels, &texts, i, true);
                 let code = ferro_frame_commit(root);
                 debug_assert_eq!(code, FERRO_OK);
             });
-            report(&name, rust_one(), many);
+            line(Group::Frames, &name, rust_one(), many);
             assert_eq!(ferro_frame_clear(root), FERRO_OK);
         }
         if count != 100 {
             continue;
         }
-        if selected("frame: 100 text blocks, none changes") {
+        if selected(Group::Frames, "frame: 100 text blocks, none changes") {
             let none = measure_n(ITERATIONS / 100, |i| {
                 write_texts(text_type, panel_type, text, &labels, &texts, i, false);
                 let code = ferro_frame_commit(root);
                 debug_assert_eq!(code, FERRO_OK);
             });
-            report_abi("frame: 100 text blocks, none changes", none);
+            line_abi(Group::Frames, "frame: 100 text blocks, none changes", none);
             assert_eq!(ferro_frame_clear(root), FERRO_OK);
         }
-        if selected("frame: 100 text blocks, the writer only") {
+        if selected(Group::Frames, "frame: 100 text blocks, the writer only") {
             let writer = measure_n(ITERATIONS / 100, |i| {
                 write_texts(text_type, panel_type, text, &labels, &texts, i, true);
             });
-            report_abi("frame: 100 text blocks, the writer only", writer);
+            line_abi(Group::Frames, "frame: 100 text blocks, the writer only", writer);
             ferro_frame_begin();
         }
-        if selected("frame: 100 text blocks, commit of bytes") {
+        if selected(Group::Frames, "frame: 100 text blocks, commit of bytes") {
             let frames = [
                 frame_bytes(text_type, panel_type, text, &labels, texts[0]),
                 frame_bytes(text_type, panel_type, text, &labels, texts[1]),
@@ -364,7 +349,7 @@ fn main() {
                 let code = unsafe { ferro_frame_commit_bytes(root, frame.as_ptr(), frame.len() as i64) };
                 debug_assert_eq!(code, FERRO_OK);
             });
-            report("frame: 100 text blocks, commit of bytes", rust_one(), bytes);
+            line(Group::Frames, "frame: 100 text blocks, commit of bytes", rust_one(), bytes);
             assert_eq!(ferro_frame_clear(root), FERRO_OK);
         }
     }
@@ -374,7 +359,7 @@ fn main() {
     for count in [100usize, 1000] {
         let labels: Vec<String> = (0..count).map(|n| format!("Item {n}")).collect();
         let name = format!("frame: {count} memo text blocks, one changes");
-        if selected(&name) {
+        if selected(Group::Frames, &name) {
             let memo = measure_n(ITERATIONS / count as u32, |i| {
                 ferro_frame_begin();
                 ferro_frame_open(panel_type, 0);
@@ -395,11 +380,11 @@ fn main() {
                 let code = ferro_frame_commit(root);
                 debug_assert_eq!(code, FERRO_OK);
             });
-            report(&name, rust_one(), memo);
+            line(Group::Frames, &name, rust_one(), memo);
             assert_eq!(ferro_frame_clear(root), FERRO_OK);
         }
     }
-    assert!(DISPATCHED.load(Ordering::Relaxed) > 0 || !selected("frame dispatcher"));
+    assert!(DISPATCHED.load(Ordering::Relaxed) > 0 || !selected(Group::Events, "frame dispatcher"));
 
     // Signals shared through memory (section 14): a store and its dirty bit, applied, against the
     // setter call it replaces; 100 of them with one apply against 100 setter calls; a load of a
@@ -418,7 +403,7 @@ fn main() {
         dirty[index / 64].fetch_or(1 << (index % 64), Ordering::Release);
     };
     let size = |i: u32| if i & 1 == 0 { 12.0 } else { 13.0 };
-    if selected("signal: a store") {
+    if selected(Group::Signals, "signal: a store") {
         let slot = ferro_signal_new(FERRO_SIGNAL_F64);
         assert_eq!(ferro_signal_set_f64(slot, 12.0), FERRO_OK);
         assert!(ferro_signal_bind(slot, handle, font_size) > 0);
@@ -429,15 +414,15 @@ fn main() {
             store(slot, size(i));
             ferro_signals_apply();
         });
-        report("signal: a store and an apply (FontSize)", setter, signal);
+        line(Group::Signals, "signal: a store and an apply (FontSize)", setter, signal);
         let call = measure(|i| {
             ferro_signal_set_f64(slot, size(i));
             ferro_signals_apply();
         });
-        report("signal: ferro_signal_set_f64 and an apply", setter, call);
+        line(Group::Signals, "signal: ferro_signal_set_f64 and an apply", setter, call);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
-    if selected("signal: 100") {
+    if selected(Group::Signals, "signal: 100") {
         let blocks: Vec<FerroHandle> = (0..100).map(|_| ferro_create(text_type)).collect();
         let slots: Vec<i64> = blocks
             .iter()
@@ -460,7 +445,7 @@ fn main() {
             }
             ferro_signals_apply();
         });
-        report("signal: 100 stores and one apply", setters, signals);
+        line(Group::Signals, "signal: 100 stores and one apply", setters, signals);
         for slot in slots {
             assert_eq!(ferro_signal_free(slot), FERRO_OK);
         }
@@ -468,7 +453,7 @@ fn main() {
             assert_eq!(ferro_release(block), FERRO_OK);
         }
     }
-    if selected("signal: a load") {
+    if selected(Group::Signals, "signal: a load") {
         let slot = ferro_signal_new(FERRO_SIGNAL_F64);
         assert!(ferro_signal_watch(slot, handle, font_size) > 0);
         let getter = measure(|_| {
@@ -477,14 +462,14 @@ fn main() {
         let signal = measure(|_| {
             black_box(f64::from_bits(values[black_box(slot) as usize].load(Ordering::Acquire)));
         });
-        report("signal: a load of a watched value (FontSize)", getter, signal);
+        line(Group::Signals, "signal: a load of a watched value (FontSize)", getter, signal);
         let call = measure(|_| {
             black_box(ferro_signal_get_f64(black_box(slot)));
         });
-        report("signal: ferro_signal_get_f64", getter, call);
+        line(Group::Signals, "signal: ferro_signal_get_f64", getter, call);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
-    if selected("signal: a frame") {
+    if selected(Group::Signals, "signal: a frame") {
         // A frame of 100 text blocks whose first one has its FontSize bound to a slot: a change of
         // that one value is a store and an apply, against the frame described again.
         let labels: Vec<String> = (0..100).map(|n| format!("Item {n}")).collect();
@@ -525,13 +510,19 @@ fn main() {
             store(slot, size(i));
             ferro_signals_apply();
         });
-        report("signal: a frame of 100, one bound value changes", frames, bound);
+        line(Group::Signals, "signal: a frame of 100, one bound value changes", frames, bound);
         assert_eq!(ferro_frame_clear(root), FERRO_OK);
         assert_eq!(ferro_signal_free(slot), FERRO_OK);
     }
 
     controls();
-    buffers();
+
+    // The cases that register themselves: the data paths, then the pairs.
+    for case in registered::DATA_PATHS.iter().chain(registered::PAIRS) {
+        if selected(case.group, case.name) {
+            report(case.group, case.name, (case.measure)());
+        }
+    }
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.
@@ -588,75 +579,6 @@ unsafe extern "C" fn swatch_render(_: *mut c_void, _: FerroHandle, context: i64)
     ferro_draw_rect(context, 0.0, 0.0, 40.0, 20.0, 2.0, 2.0, brush, 0)
 }
 
-/// The shared-buffer pattern (section 20; #2069) against the same work in Rust.
-fn buffers() {
-    use ferroui_base::media::imaging::WriteableBitmap;
-    use ferroui_base::platform::{AlphaFormat, IPlatformRenderInterface, PixelFormats};
-    use ferroui_base::{FerroLocator, PixelSize, Vector};
-    if !["buffers: lock and release", "buffers: write 16 x 16 pixels"].iter().any(|name| selected(name)) {
-        return;
-    }
-    let renderer: Rc<dyn IPlatformRenderInterface> = Rc::new(memory_renderer::MemoryRenderer);
-    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(renderer);
-    let size = 64;
-    let rust = WriteableBitmap::new(
-        PixelSize::new(size, size),
-        Vector::new(96.0, 96.0),
-        Some(PixelFormats::BGRA8888),
-        Some(AlphaFormat::Premul),
-    );
-    let bitmap = ferro_bitmap_create(size, size, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL);
-    assert_ne!(bitmap, 0);
-    if selected("buffers: lock and release") {
-        let rust_lock = measure(|_| {
-            let lock = rust.lock();
-            black_box(lock.address());
-            lock.dispose();
-        });
-        let abi_lock = measure(|_| {
-            let mut buffer = FerroBuffer {
-                layout: 0,
-                format: 0,
-                alpha: 0,
-                width: 0,
-                height: 0,
-                stride: 0,
-                data: std::ptr::null_mut(),
-                length: 0,
-                generation: 0,
-            };
-            // SAFETY: a pointer to a local.
-            let lock = unsafe { ferro_buffer_lock(bitmap, FERRO_BUFFER_READ_WRITE, &mut buffer) };
-            debug_assert!(lock > 0);
-            black_box(buffer.data);
-            let code = ferro_buffer_release(lock);
-            debug_assert_eq!(code, FERRO_OK);
-        });
-        report("buffers: lock and release", rust_lock, abi_lock);
-    }
-    if selected("buffers: write 16 x 16 pixels") {
-        let pixels: Vec<u8> = (0..16 * 16 * 4).map(|n| n as u8).collect();
-        let rust_write = measure(|_| {
-            let lock = rust.lock();
-            let stride = lock.row_bytes() as usize;
-            lock.with_data(&mut |data| {
-                for row in 0..16 {
-                    data[row * stride..row * stride + 64].copy_from_slice(&pixels[row * 64..row * 64 + 64]);
-                }
-            });
-            lock.dispose();
-        });
-        let abi_write = measure(|i| {
-            let at = (i & 1) as i32;
-            // SAFETY: 16 rows of 64 bytes.
-            let code = unsafe { ferro_buffer_write(bitmap, at, at, 16, 16, 64, pixels.as_ptr(), pixels.len() as i64) };
-            debug_assert_eq!(code, FERRO_OK);
-        });
-        report("buffers: write 16 x 16 pixels (one copy)", rust_write, abi_write);
-    }
-    assert_eq!(ferro_release(bitmap), FERRO_OK);
-}
-
 /// Controls written through the ABI against the same control in Rust.
 fn controls() {
     let class = {
@@ -691,16 +613,16 @@ fn controls() {
         panel.measure(Size::new(400.0, f64::INFINITY));
         panel.arrange(Rect::new(0.0, 0.0, 400.0, panel.desired_size().height));
     };
-    if selected("controls: measure and arrange") {
+    if selected(Group::Controls, "controls: measure and arrange") {
         let rust = measure_n(ITERATIONS / count as u32, |_| {
             pass(&rust_panel, &mut rust_children.iter().map(|c| -> &Layoutable { c }));
         });
         let abi = measure_n(ITERATIONS / count as u32, |_| {
             pass(&foreign_panel, &mut foreign_children.iter().map(|c| -> &Layoutable { c }));
         });
-        report("controls: measure and arrange 1000", rust, abi);
+        line(Group::Controls, "controls: measure and arrange 1000", rust, abi);
     }
-    if selected("controls: render") {
+    if selected(Group::Controls, "controls: render") {
         let mut recorder = RenderDataDrawingContext::new(None);
         let mut render = |children: &mut dyn Iterator<Item = &Visual>| {
             {
@@ -713,9 +635,9 @@ fn controls() {
         };
         let rust = measure_n(ITERATIONS / count as u32, |_| render(&mut rust_children.iter().map(|c| -> &Visual { c })));
         let abi = measure_n(ITERATIONS / count as u32, |_| render(&mut foreign_children.iter().map(|c| -> &Visual { c })));
-        report("controls: render 1000", rust, abi);
+        line(Group::Controls, "controls: render 1000", rust, abi);
     }
-    if selected("controls: registered property") {
+    if selected(Group::Controls, "controls: registered property") {
         let name = "Level";
         // SAFETY: a pointer and the length of a Rust string, no default text.
         let level = unsafe {
@@ -740,14 +662,14 @@ fn controls() {
         let write_registered = measure(|i| {
             ferro_set_f64(builtin, level, size(i));
         });
-        report("controls: write a registered property", write_builtin, write_registered);
+        line(Group::Controls, "controls: write a registered property", write_builtin, write_registered);
         let read_builtin = measure(|_| {
             black_box(ferro_get_f64_or(builtin, font_size, 0.0));
         });
         let read_registered = measure(|_| {
             black_box(ferro_get_f64_or(builtin, level, 0.0));
         });
-        report("controls: read a registered property", read_builtin, read_registered);
+        line(Group::Controls, "controls: read a registered property", read_builtin, read_registered);
         assert_eq!(ferro_release(builtin), FERRO_OK);
     }
     for handle in handles {

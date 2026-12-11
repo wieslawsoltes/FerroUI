@@ -21,6 +21,9 @@
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
+#   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
+#                                  # builds it without running it: $(CARGO_TARGET_DIR)/capi/call_overhead
+#                                  # (the performance gate, scripts/perf/gate.py --only capi)
 #
 # The library is built with cargo first. CARGO_FLAGS go to that build: `--no-default-features
 # --features type-tables` builds the library without the desktop platform (no renderer) and with
@@ -52,7 +55,8 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
-.PHONY: all library run run-gauge run-pixels run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
+
+.PHONY: all library run run-gauge run-pixels run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-build bench-cpp clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/abi_test
 
@@ -93,9 +97,11 @@ test: $(OUT)/abi_test
 test-cpp: $(OUT)/binding_test_cpp
 	$(OUT)/binding_test_cpp
 
-bench: CFLAGS = -std=c11 -O2
+bench bench-build: CFLAGS = -std=c11 -O2
 bench: $(OUT)/call_overhead
 	$(OUT)/call_overhead
+
+bench-build: $(OUT)/call_overhead
 
 run-go: library
 	cd go/hello_world && $(GO_ENV) $(GO) run .

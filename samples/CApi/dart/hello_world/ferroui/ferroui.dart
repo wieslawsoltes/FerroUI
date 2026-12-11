@@ -529,7 +529,7 @@ T _withBytes<T>(List<int> bytes, T Function(ffi.Pointer<ffi.Uint8>) call) {
   }
 }
 
-/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through [lock].
 extension type Bitmap._(int handle) implements FerroObject {
   /// A writeable bitmap, transparent.
@@ -573,7 +573,7 @@ extension type Bitmap._(int handle) implements FerroObject {
   }
 }
 
-/// The memory of an object locked (docs/c-abi.md, section 20): [memory] is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 21): [memory] is its bytes, the memory
 /// itself, rows [stride] bytes apart, valid until [release], which raises the generation of the
 /// content after a write and shows the new pixels.
 class BufferLock {

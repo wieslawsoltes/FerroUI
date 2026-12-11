@@ -273,10 +273,10 @@ protected:
 };
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
-/// The memory of an object locked for `access` (docs/c-abi.md, section 20): the rows are read and
+/// The memory of an object locked for `access` (docs/c-abi.md, section 21): the rows are read and
 /// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
 /// back, which raises the generation of the content after a write and shows the new pixels.
 class BufferLock {
@@ -308,7 +308,7 @@ private:
     FerroBuffer buffer_{};
 };
 
-/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
 /// writeable one is written in place through a `BufferLock`.
 class Bitmap final : public ObjectApi<Bitmap> {
 public:

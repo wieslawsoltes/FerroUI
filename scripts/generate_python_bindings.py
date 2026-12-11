@@ -385,7 +385,7 @@ def run_app(start):
     _check(_app_run(None, on_start, 0))
 '''
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r'''
 
@@ -436,7 +436,7 @@ def _value(result):
 
 
 class BufferLock:
-    """The memory of an object locked for `access` (docs/c-abi.md, section 20): `memory` is its
+    """The memory of an object locked for `access` (docs/c-abi.md, section 21): `memory` is its
     bytes (a ctypes array over the memory itself: no copy), `address` their address, rows `stride`
     bytes apart. Valid until `release`, or the end of a `with` block, which raises the generation of
     the content after a write and shows the new pixels."""
@@ -466,7 +466,7 @@ class BufferLock:
 
 
 class Bitmap(FerroObject):
-    """A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    """A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
     writeable one is written in place through `lock()`."""
 
     __slots__ = ()

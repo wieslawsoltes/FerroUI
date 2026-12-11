@@ -288,7 +288,7 @@ const abi_version: i32 = 1;
 const api_fingerprint: i64 = 4202609419379379804;
 const selection_fingerprint: i64 = 0;
 
-/// The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.
+/// The memory of a lock (docs/c-abi.md, section 21), as the C ABI describes it.
 pub const Buffer = extern struct {
     layout: u32,
     format: i32,
@@ -336,7 +336,7 @@ fn imageValue(result: i64) Error!i64 {
     return result;
 }
 
-/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through `lock`.
 pub const Bitmap = struct {
     handle: Handle,
@@ -393,7 +393,7 @@ pub const Bitmap = struct {
     }
 };
 
-/// The memory of an object locked (docs/c-abi.md, section 20): `memory()` is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 21): `memory()` is its bytes, the memory
 /// itself, rows `buffer.stride` bytes apart, valid until `release`, which raises the generation of
 /// the content after a write and shows the new pixels.
 pub const BufferLock = struct {
