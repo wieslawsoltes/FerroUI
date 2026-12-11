@@ -64,9 +64,11 @@ impl SleepLoopRenderTimer {
 impl Shared {
     fn loop_proc(&self) {
         let mut last_deadline = self.st.elapsed();
+        let mut immediate_first_tick = true;
         loop {
             if self.stopped.load(Ordering::SeqCst) {
                 self.wake_event.wait_one();
+                immediate_first_tick = true;
             }
             if self.released.load(Ordering::SeqCst) {
                 return;
@@ -74,11 +76,17 @@ impl Shared {
 
             let now = self.st.elapsed();
             let tick_interval = Duration::from_secs_f64(1.0 / f64::from(self.desired_fps.load(Ordering::SeqCst)));
-            let deadline = last_deadline + tick_interval;
-            let interrupted = deadline
-                .checked_sub(now)
-                .filter(|remaining| *remaining > Duration::from_millis(1))
-                .is_some_and(|remaining| self.wake_event.wait_one_timeout(remaining));
+            let (deadline, interrupted) = if immediate_first_tick {
+                immediate_first_tick = false;
+                (now, true)
+            } else {
+                let deadline = last_deadline + tick_interval;
+                let interrupted = deadline
+                    .checked_sub(now)
+                    .filter(|remaining| *remaining > Duration::from_millis(1))
+                    .is_some_and(|remaining| self.wake_event.wait_one_timeout(remaining));
+                (deadline, interrupted)
+            };
             if self.released.load(Ordering::SeqCst) {
                 return;
             }
@@ -132,6 +140,12 @@ impl IRenderTimer for SleepLoopRenderTimer {
 
     fn runs_in_background(&self) -> bool {
         true
+    }
+
+    fn request_tick_out_of_turn(&self) {
+        if !self.shared.stopped.load(Ordering::SeqCst) {
+            self.shared.wake_event.set();
+        }
     }
 }
 

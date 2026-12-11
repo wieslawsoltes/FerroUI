@@ -1,0 +1,16 @@
+name: ferroui_flutter_sample
+description: A Flutter application that shows a view of FerroUI through the C ABI (#1490).
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ffi: ^2.1.0
+
+flutter:
+  uses-material-design: true

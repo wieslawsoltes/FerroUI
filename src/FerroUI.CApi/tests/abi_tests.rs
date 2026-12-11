@@ -169,6 +169,7 @@ unsafe extern "C" fn posted_data(user_data: *mut std::ffi::c_void) {
 #[test]
 fn work_is_posted_to_the_ui_thread_from_any_thread() {
     static DATA: AtomicI64 = AtomicI64::new(0);
+    let _posts = cross_thread_posts();
     ui(|| ());
     std::thread::spawn(|| {
         assert_eq!(ferro_post(Some(posted), 40), FERRO_OK);

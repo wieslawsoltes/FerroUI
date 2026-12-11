@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 let siteArgument;
 let screenshotDirectory;
 let extraQuery = "";
-let modes = ["WebGL2", "Software2D"];
+let modes;
 for (let i = 0; i < args.length; i++) {
     const argument = args[i];
     if (["--screenshot-dir", "--mode", "--query"].includes(argument)) {
@@ -31,7 +31,7 @@ for (let i = 0; i < args.length; i++) {
         if (argument === "--screenshot-dir") { screenshotDirectory = path.resolve(value); }
         if (argument === "--query") { extraQuery = value.replace(/^[?&]/, ""); }
         if (argument === "--mode") {
-            assert(["WebGL2", "Software2D"].includes(value), `unknown rendering mode ${value}`);
+            assert(["WebGPU", "WebGL2", "Software2D"].includes(value), `unknown rendering mode ${value}`);
             modes = [value];
         }
     } else {
@@ -41,6 +41,15 @@ for (let i = 0; i < args.length; i++) {
 }
 const site = path.resolve(siteArgument ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(root, "target"), "browser", "control-catalog-browser"));
 assert(fs.existsSync(path.join(site, "index.html")), `no site at ${site}: build it with scripts/build-browser.sh control-catalog-browser`);
+const moduleScript = ["control-catalog-browser.js", "control_catalog_browser.js"]
+    .map((name) => path.join(site, name))
+    .find((file) => fs.existsSync(file));
+const progpuSite = !/(?:^|&)Renderer=(?:Skia|Vello)(?:&|$)/i.test(extraQuery)
+    && moduleScript !== undefined
+    && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
+if (!modes) {
+    modes = progpuSite ? ["WebGPU"] : ["WebGL2", "Software2D"];
+}
 const threaded = fs.existsSync(path.join(site, "ferroui-threads.js"));
 const SIZE = { width: 1280, height: 1000 };
 const START_TIMEOUT = 180_000;
@@ -198,7 +207,9 @@ async function exercise(mode) {
         const initialItem = visibleItems(state)[0];
         modeReport.itemTextBounds = { left: initialItem.x, right: initialItem.x + initialItem.width };
         const rendering = await page.rendering();
-        assert(rendering.kind === (mode === "WebGL2" ? "webgl" : "software") && rendering.gl === (mode === "WebGL2" ? "3" : "0"),
+        const expectedKind = mode === "WebGPU" ? "webgpu" : mode === "WebGL2" ? "webgl" : "software";
+        const expectedGl = mode === "WebGL2" ? "3" : "0";
+        assert(rendering.kind === expectedKind && rendering.gl === expectedGl,
             `the requested renderer was not used: ${JSON.stringify(rendering)}`);
         modeReport.rendering = rendering;
         modeReport.browser = await page.browser();

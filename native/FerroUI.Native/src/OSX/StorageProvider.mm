@@ -80,7 +80,9 @@ public:
         @autoreleasepool
         {
             NSError* error = nil;
-            auto fileUri = [NSURL URLWithString: GetNSString(fileUriStr)];
+            // An empty URI gives no URL here and below, as [NSURL URLWithString:@""] is an empty
+            // URL rather than nil. A FerroUI change.
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             auto bookmarkData = [fileUri bookmarkDataWithOptions:NSURLBookmarkCreationWithSecurityScope includingResourceValuesForKeys:nil relativeToURL:nil error:&error];
             if (bookmarkData)
             {
@@ -128,7 +130,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNSString(fileUriStr)];
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             auto success = [fileUri startAccessingSecurityScopedResource];
             return success;
         }
@@ -139,7 +141,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = [NSURL URLWithString: GetNSString(fileUriStr)];
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSString(fileUriStr)];
             [fileUri stopAccessingSecurityScopedResource];
         }
     }
@@ -384,7 +386,7 @@ public:
             return S_OK;
         }
         
-        auto fileUri = [NSURL URLWithString:GetNSString(fileUriStr)];
+        auto fileUri = [NSURL URLWithString:GetNonEmptyNSString(fileUriStr)];
         if (fileUri == nil)
         {
             ret = nullptr;
@@ -585,7 +587,8 @@ private:
                 else if (filters->GetExtensions(i, array) == 0) {
                     for (NSString* ext in GetNSArrayOfStrings(array))
                     {
-                        if (![file_type_array containsObject:ext]) {
+                        // An empty extension names no file type. A FerroUI change.
+                        if (ext.length != 0 && ![file_type_array containsObject:ext]) {
                             [file_type_array addObject:ext];
                         }
                     }

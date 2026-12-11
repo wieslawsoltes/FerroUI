@@ -1486,7 +1486,7 @@ macro_rules! impl_factory {
             #[allow(clippy::too_many_arguments)]
             fn window_opened(&self, handler: $crate::__private::Rc<dyn Fn(&$crate::__private::WindowOpenedEventArgs)>) -> $crate::__private::Rc<dyn $crate::__private::IDisposable> { <$type as $crate::FactoryImpl>::factory(self).base().window_opened(handler) }
             #[allow(clippy::too_many_arguments)]
-            fn window_closing(&self, handler: $crate::__private::Rc<dyn Fn(&$crate::__private::WindowClosingEventArgs)>) -> $crate::__private::Rc<dyn $crate::__private::IDisposable> { <$type as $crate::FactoryImpl>::factory(self).base().window_closing(handler) }
+            fn window_closing(&self, handler: $crate::__private::Rc<dyn Fn(&$crate::__private::DockWindowClosingEventArgs)>) -> $crate::__private::Rc<dyn $crate::__private::IDisposable> { <$type as $crate::FactoryImpl>::factory(self).base().window_closing(handler) }
             #[allow(clippy::too_many_arguments)]
             fn window_closed(&self, handler: $crate::__private::Rc<dyn Fn(&$crate::__private::WindowClosedEventArgs)>) -> $crate::__private::Rc<dyn $crate::__private::IDisposable> { <$type as $crate::FactoryImpl>::factory(self).base().window_closed(handler) }
             #[allow(clippy::too_many_arguments)]

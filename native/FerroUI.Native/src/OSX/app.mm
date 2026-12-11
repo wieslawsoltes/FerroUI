@@ -56,11 +56,6 @@ ComStaticPtr<IFrnApplicationEvents> _events;
 {
     if([[NSApplication sharedApplication] activationPolicy] != FrnDesiredActivationPolicy)
     {
-        for (NSRunningApplication * app in [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.dock"]) {
-            [app activateWithOptions:NSApplicationActivateIgnoringOtherApps];
-            break;
-        }
-        
         [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"NSFullScreenMenuItemEverywhere"];
         
         [[NSApplication sharedApplication] setHelpMenu: [[NSMenu new] initWithTitle:@""]];

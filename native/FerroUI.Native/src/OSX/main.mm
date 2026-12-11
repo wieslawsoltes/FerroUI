@@ -214,7 +214,9 @@ public:
         _deallocator.set(deallocator);
         _dispatcher.set(dispatcher);
         @autoreleasepool{
-            [[ThreadingInitializer new] do];
+            if (![NSThread isMultiThreaded]) {
+                [[ThreadingInitializer new] do];
+            }
         }
         InitializeFrnApp(events, disableAppDelegate);
         return S_OK;
@@ -373,7 +375,7 @@ public:
 };
 
 // C ABI entry point: the caller takes ownership of the returned reference
-extern "C" IFerroNativeFactory* CreateFerroNative()
+extern "C" __attribute__((visibility("default"))) IFerroNativeFactory* CreateFerroNative()
 {
     return comnew<FerroNative>().getRetainedReference();
 };
