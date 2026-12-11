@@ -36,12 +36,14 @@ impl MarkupTyped for ChoiceMetadata {
                     rust_variant: Some("Primary"),
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                i32::try_from(v)
-                    .ok()
-                    .map(|v| Rc::new(Choice(v)) as ferroui_base::BoxedValue)
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    i32::try_from(v)
+                        .ok()
+                        .map(|v| Rc::new(Choice(v)) as ferroui_base::BoxedValue)
+                },
+                to_value: |v| v.downcast_ref::<Choice>().map(|v| i64::from(v.0)),
             });
-            m.enum_to_value = Some(|v| v.downcast_ref::<Choice>().map(|v| i64::from(v.0)));
             m.enum_i32_factory = ferroui_base::__ferro_compiler_metadata!(@value Some("from_i32"));
             m
         };
@@ -156,10 +158,12 @@ impl MarkupTyped for BitsMetadata {
                     rust_variant: None,
                 },
             ];
-            m.enum_from_value = Some(|v| {
-                (v & !3 == 0).then(|| Rc::new(Bits(v as i32)) as ferroui_base::BoxedValue)
+            m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
+                from_value: |v| {
+                    (v & !3 == 0).then(|| Rc::new(Bits(v as i32)) as ferroui_base::BoxedValue)
+                },
+                to_value: |v| v.downcast_ref::<Bits>().map(|v| i64::from(v.0)),
             });
-            m.enum_to_value = Some(|v| v.downcast_ref::<Bits>().map(|v| i64::from(v.0)));
             // Flags must keep their composition path, even if this unrelated slot is set.
             m.enum_i32_factory =
                 ferroui_base::__ferro_compiler_metadata!(@value Some("must_not_be_called"));
