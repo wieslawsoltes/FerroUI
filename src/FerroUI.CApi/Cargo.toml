@@ -37,7 +37,10 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations"]
+areas = ["operations", "services"]
+# The platform services (section 21): data objects, the clipboard, drag and drop, the pickers,
+# the launcher, notifications.
+services = ["operations", "dep:url"]
 # Asynchronous operations (section 20).
 operations = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
@@ -69,9 +72,9 @@ markup = ["dep:ferroui-markup-xaml-loader"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-# The launcher of the platform services takes an absolute URI (`ferro_launch_uri`); the framework
-# already depends on it.
-url = { workspace = true }
+# The launcher of the platform services takes an absolute URI (`ferro_launch_uri`, feature
+# `services`); the framework already depends on it.
+url = { workspace = true, optional = true }
 ferroui-desktop = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the

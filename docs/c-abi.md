@@ -1248,6 +1248,7 @@ that releases its operation; progress; work of the framework that succeeds, fail
 The services of the platform (#2072) are the framework's: the clipboard, the storage provider and
 the launcher of the window (the top level) of an element, drag and drop, and
 `AppNotificationManager`. What the platform answers later is an asynchronous operation (section 20).
+They are the area `services` (a group of calls and a feature, on by default; it needs `operations`).
 The arguments and the thread are checked at once: an element that is not in a window gives
 `FERRO_INVALID_STATE` before anything starts. A service the platform does not have ends its
 operation with `FERRO_NOT_SUPPORTED`; a refusal of the platform or the user with
