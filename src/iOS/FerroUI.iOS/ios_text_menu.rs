@@ -71,6 +71,12 @@ pub(crate) fn perform(action: Sel) -> bool {
     }
 }
 
+/// Whether a text menu is open (the context menu interaction of the view leaves the press to it,
+/// #1859).
+pub(crate) fn is_open() -> bool {
+    CURRENT.with(|current| current.borrow().is_some())
+}
+
 /// The menu closed: the request goes, and its control is told.
 fn closed() {
     let request = CURRENT.with(|current| current.borrow_mut().take());

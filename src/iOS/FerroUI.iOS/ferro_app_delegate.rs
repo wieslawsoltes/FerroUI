@@ -152,7 +152,7 @@ mod uikit {
         NSArray, NSDictionary, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol, NSString,
         NSURL, NSUserActivity,
     };
-    use objc2_ui_kit::UIUserActivityRestoring;
+    use objc2_ui_kit::{UIMenuBuilder, UIUserActivityRestoring};
     use objc2_ui_kit::{
         UIApplication, UIApplicationDelegate, UIApplicationDidEnterBackgroundNotification,
         UIApplicationLaunchOptionsKey, UIApplicationWillEnterForegroundNotification, UIResponder,
@@ -218,6 +218,22 @@ mod uikit {
             #[unsafe(method(setWindow:))]
             fn set_window(&self, window: Option<&UIWindow>) {
                 *self.ivars().window.borrow_mut() = window.map(|window| window.retain());
+            }
+
+            /// The menu bar of the iPad: the native menu of the top level
+            /// (#1859).
+            #[unsafe(method(buildMenuWithBuilder:))]
+            fn build_menu_with_builder(&self, builder: &ProtocolObject<dyn UIMenuBuilder>) {
+                // SAFETY: the method of the superclass this one overrides,
+                // with its argument.
+                let _: () = unsafe { msg_send![super(self), buildMenuWithBuilder: builder] };
+                crate::ios_platform_menu::build_main_menu(builder, MainThreadMarker::from(self));
+            }
+
+            /// The action of a command of the menu bar.
+            #[unsafe(method(ferroMenuCommand:))]
+            fn ferro_menu_command(&self, sender: Option<&AnyObject>) {
+                crate::ios_platform_menu::perform_main_menu_command(sender);
             }
         }
 
