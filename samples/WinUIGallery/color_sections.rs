@@ -19,13 +19,11 @@ pub(crate) struct ColorGroup {
 
 /// A section of the page.
 pub(crate) struct ColorSection {
-    pub(crate) title: &'static str,
     pub(crate) groups: &'static [ColorGroup],
 }
 
 pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
     ColorSection {
-        title: "Text",
         groups: &[
             ColorGroup {
                 name: r#"Text"#,
@@ -60,7 +58,6 @@ pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
         ],
     },
     ColorSection {
-        title: "Fill",
         groups: &[
             ColorGroup {
                 name: r#"Control Fill"#,
@@ -135,7 +132,6 @@ pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
         ],
     },
     ColorSection {
-        title: "Stroke",
         groups: &[
             ColorGroup {
                 name: r#"Card Stroke"#,
@@ -203,7 +199,6 @@ pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
         ],
     },
     ColorSection {
-        title: "Background",
         groups: &[
             ColorGroup {
                 name: r#"Card Background"#,
@@ -286,7 +281,6 @@ pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
         ],
     },
     ColorSection {
-        title: "Signal",
         groups: &[
             ColorGroup {
                 name: r#"System"#,
@@ -310,7 +304,6 @@ pub(crate) static COLOR_SECTIONS: &[ColorSection] = &[
         ],
     },
     ColorSection {
-        title: "High Contrast",
         groups: &[
             ColorGroup {
                 name: r#"High Contrast"#,

@@ -11,6 +11,7 @@ import type { RuntimeNode, RuntimeProperty, RuntimeSource } from '../src/runtime
 import { resolveRuntimeSource } from '../src/runtimeSource';
 import { openInstalledRuntimeAttachment, readInspectorReceipt } from './installedRuntimeAttachment';
 import { installedRuntimeDebug } from './installedRuntimeDebug';
+import { lineDiffEdits } from './lineDiff.cjs';
 import { until } from './wait';
 
 export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder): Promise<void> {
@@ -207,10 +208,15 @@ async function acceptedProcess(previous?: number): Promise<number> {
 }
 
 async function save(document: vscode.TextDocument, text: string): Promise<void> {
-    assert.notEqual(document.getText(), text);
+    const current = document.getText();
+    assert.notEqual(current, text);
     const edit = new vscode.WorkspaceEdit();
-    edit.replace(document.uri, new vscode.Range(new vscode.Position(0, 0), document.positionAt(document.getText().length)), text);
-    assert.ok(await vscode.workspace.applyEdit(edit) && await document.save());
+    for (const hunk of lineDiffEdits(current, text)) {
+        edit.replace(document.uri, new vscode.Range(document.positionAt(hunk.start), document.positionAt(hunk.end)), hunk.text);
+    }
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    assert.equal(document.getText(), text);
+    assert.ok(await document.save());
 }
 
 async function expectText(client: RuntimeClient, name: string, text: string): Promise<void> {
