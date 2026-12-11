@@ -4,9 +4,10 @@ library (`scripts/capi/app_library.py`) and the generators of bindings, so that 
 bindings of one manifest agree on its fingerprint.
 
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
-(`abi`, a subset of `GROUPS`; the groups of `DEFAULT_GROUPS` when it is left out: the groups of
-`OPT_IN` are exported only to the manifests that name them, so that a call added to the ABI does
-not grow the library of an application that does not use it). The core calls (handles, IDs,
+(`abi`, a subset of `GROUPS`; when it is left out, the groups whose area is a default area,
+`"default": true` in `AREAS` and in the model). A group whose area is not a default one is exported
+only to the manifests that name it, so that a call added to the ABI does not grow the library of an
+application that does not use it (#2081, #2119). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
 `properties` and `events` the application uses, which narrow its generated bindings. A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
@@ -21,22 +22,58 @@ GROUPS = {
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
-}
-
-# The groups a manifest without `abi` has: the groups of before the groups of `OPT_IN`.
-DEFAULT_GROUPS = ("controls", "frames", "signals")
-
-# The groups of calls a manifest names to have them (#2081): every group added after
-# `DEFAULT_GROUPS`, so that a manifest that does not name it exports nothing of it.
-OPT_IN = {
-    # Asynchronous operations (docs/c-abi.md, section 20).
+    # Asynchronous operations (docs/c-abi.md, section 21).
     "operations": ("ferro_operation_",),
-    # The platform services (section 21): data in several formats, the clipboard, drag and drop, the pickers, the
-    # launcher, notifications.
+    # The platform services (docs/c-abi.md, section 22): data in several formats, the clipboard, drag and drop, the
+    # pickers, the launcher, notifications.
     "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
                  "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
 }
-GROUPS.update(OPT_IN)
+
+
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
+# that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
+# area of its own is an optional dependency behind its features), the Cargo features of
+# `ferroui-capi` it needs (`features`: none for an area that is always compiled; a library for a
+# manifest that selects the area is built with them, and so is its pay-for-use row), and its
+# pay-for-use budget, the
+# bytes the stripped library of a manifest may grow by when the manifest adds the area
+# (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
+# is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
+#
+# An area is a default area (`default`) when a manifest that leaves out `abi` has it: the areas of
+# before #2081. Every later area is named by the manifests that use it, and its calls are behind
+# the Cargo features of the area, so that a program that does not use it links none of them.
+AREAS = [
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "operations", "prefixes": list(GROUPS["operations"]), "crate": None, "features": ["operations"],
+     "default": False, "budget_bytes": 20480,
+     "budget_rule": "17,744 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "services", "prefixes": list(GROUPS["services"]), "crate": None, "features": ["services"],
+     "default": False, "budget_bytes": 188416,
+     "budget_rule": "168,736 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+]
+
+# The groups a manifest without `abi` has.
+DEFAULT_GROUPS = tuple(sorted(area["name"] for area in AREAS if area.get("default")))
+
+
+def area_features(area):
+    """The Cargo features of `ferroui-capi` an area needs (`features`; `feature` in a model from
+    before the list), sorted."""
+    features = area.get("features")
+    if features is None:
+        features = [area["feature"]] if area.get("feature") else []
+    return sorted(set(features))
 
 
 def group_of(function):
@@ -95,6 +132,9 @@ class AppSelection:
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         self.exports = sorted(self.functions + self.entries)
+        # The Cargo features of the areas the selection names: the library is built with them.
+        self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
+                                for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
         self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,

@@ -1,5 +1,5 @@
-//! Platform services (#2072, docs/c-abi.md, section 21): the file and folder pickers and the
-//! launcher of the window of an element, as asynchronous operations (docs/c-abi.md, section 20),
+//! Platform services (#2072, docs/c-abi.md, section 22): the file and folder pickers and the
+//! launcher of the window of an element, as asynchronous operations (docs/c-abi.md, section 21),
 //! and the notifications of the application. The clipboard and drag and drop are in `transfer.rs`.
 //!
 //! Every service is the framework's: the storage provider and the launcher of the top level, and
@@ -126,7 +126,7 @@ unsafe fn optional(text: *const c_char, length: i64) -> Result<Option<String>> {
 }
 
 /// Opens the file picker of the platform over the window of `element`: an asynchronous operation
-/// (docs/c-abi.md, section 20) whose result is one text item per chosen file, its local path (its
+/// (docs/c-abi.md, section 21) whose result is one text item per chosen file, its local path (its
 /// URI where it has none). `title` and `filter` are UTF-8 with lengths (negative for
 /// NUL-terminated; `NULL` or empty for none). A filter is one line per file type, `Name|*.png;*.jpg`.
 /// `multiple` lets the user choose several files. It ends with [`FERRO_CANCELED`] when the user

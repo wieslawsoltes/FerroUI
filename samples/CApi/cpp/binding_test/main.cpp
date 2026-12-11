@@ -147,7 +147,7 @@ static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, Ferr
     return 0;
 }
 
-// An asynchronous operation (docs/c-abi.md, section 20): completed by the host here, as a picker
+// An asynchronous operation (docs/c-abi.md, section 21): completed by the host here, as a picker
 // or a read of the clipboard is completed by the platform.
 static void test_operations() {
     std::int64_t operation = ferro_operation_new();
@@ -163,7 +163,7 @@ static void test_operations() {
     CHECK(ferro_operation_release(operation) == FERRO_OK);
 }
 
-// A data object in several formats (docs/c-abi.md, section 21): what the clipboard and a drag carry.
+// A data object in several formats (docs/c-abi.md, section 22): what the clipboard and a drag carry.
 static void test_data() {
     std::int64_t data = ferro_data_new();
     CHECK(data > 0);

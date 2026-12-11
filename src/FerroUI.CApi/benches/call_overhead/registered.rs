@@ -1,0 +1,48 @@
+//! The cases that register themselves (docs/c-abi.md, section 13.5): the data paths and the
+//! pairs. The benchmark runs them after its own cases, in the order of these lists, and the
+//! performance gate measures them like every other case: a case that is gone fails the gate, a
+//! new one is reported as new until main has it.
+//!
+//! - A ticket that adds a data path (shared buffers, batched writes, columnar data, asynchronous
+//!   completions) adds a group to [`Group`](crate::harness::Group), a module of its cases beside
+//!   this one (declared with `#[path]` in `call_overhead.rs`), and its cases to [`DATA_PATHS`]:
+//!   each against the calls it replaces, as the lines of the signals are against the setters.
+//! - A ticket of the generator that emits a function of a shape the hand-written ABI has adds a
+//!   pair to [`PAIRS`]: the generated function and the hand-written one, measured the same way.
+//!   The gate fails when the generated one costs more than the hand-written one by more than
+//!   its tolerance.
+
+use crate::harness::{measure, Case, Group, Measured};
+use ferroui_capi::{ferro_type_id, ferro_type_text_block};
+use std::hint::black_box;
+
+/// The cases of the data paths, in the order they run. A case of an area behind a feature is
+/// compiled with it (the gate builds the benchmark with the features of the areas).
+pub const DATA_PATHS: &[Case] = &[
+    #[cfg(feature = "operations")]
+    Case { group: Group::Async, name: "operation round trip", measure: crate::operations::round_trip },
+];
+
+/// The pairs of a generated function and the hand-written function of the same shape.
+pub const PAIRS: &[Case] =
+    &[Case { group: Group::Pairs, name: "type ID of TextBlock (entry, ferro_type_id)", measure: type_id_of_a_class }];
+
+/// The example pair, until the generator emits functions of the shapes of the hand-written ABI:
+/// the type ID of a class from its generated entry (`ferro_type_text_block`, `api_types.rs`,
+/// section 16) against the hand-written lookup by name (`ferro_type_id`). Both return the same
+/// ID.
+fn type_id_of_a_class() -> Measured {
+    let name = "TextBlock";
+    // SAFETY: a pointer and the length of a Rust string.
+    let by_name = unsafe { ferro_type_id(name.as_ptr().cast(), name.len() as i64) };
+    assert_eq!(ferro_type_text_block(), by_name, "the entry and the lookup return the same ID");
+    let hand_written = measure(|_| {
+        let name = black_box(name);
+        // SAFETY: a pointer and the length of a Rust string.
+        black_box(unsafe { ferro_type_id(name.as_ptr().cast(), name.len() as i64) });
+    });
+    let generated = measure(|_| {
+        black_box(ferro_type_text_block());
+    });
+    Measured::Pair { generated, hand_written }
+}

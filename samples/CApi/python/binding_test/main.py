@@ -160,7 +160,7 @@ def test_markup():
 
 
 def test_operations():
-    """An asynchronous operation (docs/c-abi.md, section 20) over the raw calls of the library."""
+    """An asynchronous operation (docs/c-abi.md, section 21) over the raw calls of the library."""
     import ctypes as c
 
     fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
@@ -189,7 +189,7 @@ def test_operations():
 
 
 def test_data():
-    """A data object in several formats (docs/c-abi.md, section 21)."""
+    """A data object in several formats (docs/c-abi.md, section 22)."""
     import ctypes as c
 
     fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S

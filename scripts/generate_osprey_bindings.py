@@ -119,7 +119,7 @@ EXTERN_TYPES = {
     "callback:FerroEventFn": "fn(int, int, int) -> int",
     "callback:FerroStartFn": "fn(int) -> int",
     "callback:FerroPostFn": "fn(int) -> int",
-    # The completion and progress callbacks of an asynchronous operation (docs/c-abi.md, section 20).
+    # The completion and progress callbacks of an asynchronous operation (docs/c-abi.md, section 21).
     "callback:FerroCompletionFn": "fn(int, int, int32) -> int",
     "callback:FerroProgressFn": "fn(int, int, float) -> int",
     # The callbacks of a control class (docs/c-abi.md, section 15): the data pointer of the

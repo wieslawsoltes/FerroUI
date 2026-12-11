@@ -862,6 +862,18 @@ impl ValueStore {
         self.get_stored_base_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
+    pub(crate) fn unanimated_value<T: StyledValue>(
+        &self, owner: &FerroObject, property: &'static StyledProperty<T>,
+    ) -> T {
+        self.get_base_value(property).unwrap_or_else(|| {
+            if property.inherits() {
+                self.inherited_or_default(owner, property)
+            } else {
+                property.get_default_value_for(owner)
+            }
+        })
+    }
+
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
         let effective = self.get_effective_value(property)?;
         cast_effective_value::<S>(&*effective).try_get_base_value()
@@ -1379,47 +1391,73 @@ impl ValueStore {
     /// of the properties follow one by one in the upstream order: a handler of a change may
     /// change the tree or the values the later walks go through.
     fn inherited_values_changed(&self, owner: &FerroObject, values: &[OldNewValue]) {
-        let walks_one_by_one = values.len() == 1
-            || values.len() > u64::BITS as usize
-            || values.iter().any(|v| v.property.notifying().is_some())
-            || {
-                let all = if values.len() == u64::BITS as usize { u64::MAX } else { (1u64 << values.len()) - 1 };
-                self.inherited_values_heard(owner, values, all)
-            };
-        if walks_one_by_one {
+        if values.len() == 1 || values.len() > u64::BITS as usize {
             for v in values {
+                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
+            }
+            return;
+        }
+        // Compute in a single subtree walk which non-notifying inherited properties are actually
+        // heard by at least one reachable node, skipping whole-subtree walks for unheard properties.
+        let mut notify_mask = 0u64;
+        let mut probe_mask = 0u64;
+        for (i, v) in values.iter().enumerate() {
+            if v.property.notifying().is_some() {
+                notify_mask |= 1u64 << i;
+            } else {
+                probe_mask |= 1u64 << i;
+            }
+        }
+        let mut heard_mask = notify_mask;
+        if probe_mask != 0 {
+            let mut found = 0u64;
+            self.inherited_values_heard_mask(owner, values, probe_mask, &mut found);
+            heard_mask |= found;
+        }
+        if heard_mask == 0 {
+            return;
+        }
+        for (i, v) in values.iter().enumerate() {
+            if (heard_mask & (1u64 << i)) != 0 {
                 self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
             }
         }
     }
 
-    /// Whether the change of one of the inherited `values` in `active` (a bit for each index of
-    /// `values`) is heard on `owner` or on an inheritance child below it that it reaches: the
-    /// walk of `inherited_value_changed` for all those properties at once, without raising
-    /// anything. A property set on an object stops there, as it stops that walk.
-    fn inherited_values_heard(&self, owner: &FerroObject, values: &[OldNewValue], mut active: u64) -> bool {
-        let mut remaining = active;
+    /// Walks the inheritance subtree once, setting a bit in `found` for every property in `active`
+    /// heard by a reachable descendant. Once a property is found (or locally set), its bit is
+    /// cleared from `active` so deeper nodes stop testing it; when `active == 0` the walk stops.
+    fn inherited_values_heard_mask(
+        &self,
+        owner: &FerroObject,
+        values: &[OldNewValue],
+        mut active: u64,
+        found: &mut u64,
+    ) {
+        let mut remaining = active & !*found;
         while remaining != 0 {
             let index = remaining.trailing_zeros() as usize;
+            let bit = 1u64 << index;
             remaining &= remaining - 1;
             crate::perf_count!(InheritedValueWalkVisits);
             let property = values[index].property;
             if self.is_set(property) {
-                active &= !(1u64 << index);
+                active &= !bit;
             } else if owner.hears_inherited(property) {
-                return true;
+                *found |= bit;
+                active &= !bit;
             }
         }
+        active &= !*found;
         if active == 0 {
-            return false;
+            return;
         }
-        let mut heard = false;
         owner.for_each_inheritance_child(|child| {
-            if !heard {
-                heard = child.values().inherited_values_heard(child, values, active);
+            let sub_active = active & !*found;
+            if sub_active != 0 {
+                child.values().inherited_values_heard_mask(child, values, sub_active, found);
             }
         });
-        heard
     }
 
     fn inherited_value_changed(

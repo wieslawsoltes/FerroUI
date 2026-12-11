@@ -13,6 +13,7 @@ mod markup_tests;
 mod operation_tests;
 mod osprey_tests;
 #[cfg(feature = "services")]
+#[cfg(feature = "services")]
 mod services_tests;
 mod signals_tests;
 mod support;
