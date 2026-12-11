@@ -2170,14 +2170,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
             &self.text_rendering,
         );
         // Hinting and baseline alignment nothing asked for follow the transform to the device (#2217):
-        // the transform of the context and the scale of its DPI, which is what the canvas has, read
-        // without asking the canvas. The resolved options are the key of the run's blob cache.
-        let mut device = self.transform();
-        if let Some(post_transform) = self.post_transform {
-            device *= post_transform;
-        }
+        // the transform of the context times its DPI scale (`post_transform`, a scale), which is what
+        // the canvas has, read without asking the canvas. The resolved options are the key of the
+        // run's blob cache.
+        let t = self.transform();
+        let (x, y) = self.post_transform.map_or((1.0, 1.0), |post| (post.m11, post.m22));
         let effective_text_options =
-            effective_text_options.for_device_transform(device.m11, device.m12, device.m21, device.m22);
+            effective_text_options.for_device_transform(t.m11 * x, t.m12 * y, t.m21 * x, t.m22 * y);
 
         glyph_run_impl.draw(
             self.canvas.get(),
