@@ -121,7 +121,7 @@ pub extern "C" fn ferro_event_x(relative_to: FerroHandle) -> f64 {
 }
 
 /// The vertical position of the pointer of the routed event being handled; see
-/// [`ferro_event_x`]. UI thread only.
+/// [`ferro_event_x`] (NaN on a failure, recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_event_y(relative_to: FerroHandle) -> f64 {
     coordinate(relative_to, |point| point.y)

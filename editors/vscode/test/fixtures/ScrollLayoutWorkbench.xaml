@@ -1,0 +1,12 @@
+<Grid xmlns="https://github.com/ferroui" Width="260" Height="164" RowDefinitions="136,28">
+    <ScrollViewer Name="InboxScroll" Width="240" Height="120"
+                  VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Height="360" Spacing="8">
+            <TextBlock Name="Heading" Height="32" Text="Inbox" />
+            <Border Height="102" Background="#BCD6F8"><TextBlock Text="Open" /></Border>
+            <Border Height="102" Background="#DBE8FB"><TextBlock Text="Waiting" /></Border>
+            <Border Height="98" Background="#E5EDF9"><TextBlock Text="Closed" /></Border>
+        </StackPanel>
+    </ScrollViewer>
+    <TextBlock Name="Outside" Grid.Row="1" Text="Outside the scroll viewport" />
+</Grid>

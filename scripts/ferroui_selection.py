@@ -43,15 +43,49 @@ OPTIONAL_GROUPS = {
     "compiled": ("ferro_compiled_load",),
 }
 
-# The Cargo feature of `ferroui-capi` of each optional group.
-GROUP_FEATURES = {
-    "values": "values",
-    "api": "api-table",
-    "lifetimes": "lifetimes",
-    "assets": "assets",
-    "host": "host-frames",
-    "compiled": "compiled-markup",
-}
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
+# that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
+# area of its own is an optional dependency behind its features), the Cargo features of
+# `ferroui-capi` it needs (`features`: none for an area that is always compiled; a library for a
+# manifest that selects the area is built with them, and so is its pay-for-use row), and its
+# pay-for-use budget, the
+# bytes the stripped library of a manifest may grow by when the manifest adds the area
+# (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
+# is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
+AREAS = [
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    # The hand-written parts of #2081: opt-in groups (`OPTIONAL_GROUPS`), each behind its feature.
+    {"name": "values", "prefixes": list(OPTIONAL_GROUPS["values"]), "crate": None, "features": ["values"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+    {"name": "api", "prefixes": list(OPTIONAL_GROUPS["api"]), "crate": None, "features": ["api-table"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+    {"name": "lifetimes", "prefixes": list(OPTIONAL_GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+    {"name": "assets", "prefixes": list(OPTIONAL_GROUPS["assets"]), "crate": None, "features": ["assets"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+    {"name": "host", "prefixes": list(OPTIONAL_GROUPS["host"]), "crate": None, "features": ["host-frames"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+    {"name": "compiled", "prefixes": list(OPTIONAL_GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
+     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+]
+
+
+def area_features(area):
+    """The Cargo features of `ferroui-capi` an area needs (`features`; `feature` in a model from
+    before the list), sorted."""
+    features = area.get("features")
+    if features is None:
+        features = [area["feature"]] if area.get("feature") else []
+    return sorted(set(features))
 
 
 def group_of(function):
@@ -113,12 +147,13 @@ class AppSelection:
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(known)})")
         self.groups = sorted(set(groups))
-        # The Cargo features of `ferroui-capi` the optional groups of the manifest need.
-        self.features = sorted(GROUP_FEATURES[group] for group in self.groups if group in GROUP_FEATURES)
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         # The library registers its compiled documents with this export (`ferroui_app.h`).
         self.exports = sorted(self.functions + self.entries + (["ferro_app_register_markup"] if self.markup else []))
+        # The Cargo features of the areas the selection names: the library is built with them.
+        self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
+                                for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
         # The documents of compiled markup count only for a manifest that has them, so the

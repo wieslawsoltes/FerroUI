@@ -10,7 +10,7 @@ the same offsets). The class entries (`ferro_type_<class>`, `api_types.rs`) are 
 a binding of a selection calls the few it needs by name.
 
 Each entry is filled only when the call is compiled (a call of an optional group carries the
-`#[cfg(feature)]` of its group, `ferroui_selection.GROUP_FEATURES`) and selected: a library built
+`#[cfg(feature)]` of its area, `ferroui_selection.AREAS`) and selected: a library built
 for one application (`scripts/capi/app_library.py`) lists its calls in `FERROUI_CAPI_TABLE`, and
 the entries of the others are null, so the table roots only what the application exports.
 
@@ -26,7 +26,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
-from ferroui_selection import GROUP_FEATURES, OPTIONAL_GROUPS, group_of  # noqa: E402
+from ferroui_selection import AREAS, OPTIONAL_GROUPS, area_features, group_of  # noqa: E402
 
 CRATE = os.path.join(ROOT, "src", "FerroUI.CApi")
 HEADER = os.path.join(CRATE, "include", "ferroui.h")
@@ -110,7 +110,10 @@ def existing_order():
 
 def feature_of(name):
     group = group_of(name)
-    return GROUP_FEATURES.get(group) if group in OPTIONAL_GROUPS else None
+    if group not in OPTIONAL_GROUPS:
+        return None
+    features = next((area_features(area) for area in AREAS if area["name"] == group), [])
+    return features[0] if features else None
 
 
 def generate():
