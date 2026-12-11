@@ -540,8 +540,8 @@ impl SceneBuilder {
         Ok(())
     }
 
-    /// Opens a layer.
-    pub fn push_layer(&mut self, layer: &progpu_native_scene_layer) -> Result<(), SceneBuildError> {
+    /// Opens a layer and returns the arena byte offset of its `progpu_native_scene_layer` record.
+    pub fn push_layer_with_offset(&mut self, layer: &progpu_native_scene_layer) -> Result<u32, SceneBuildError> {
         if self.stack_depth >= PROGPU_NATIVE_SCENE_MAX_STACK_DEPTH as u32 {
             return Err(Self::err("push_layer", 2));
         }
@@ -559,7 +559,23 @@ impl SceneBuilder {
             progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
         )?;
         self.stack_depth += 1;
-        Ok(())
+        Ok(off)
+    }
+
+    /// Enables `PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION` on a previously recorded layer record
+    /// when a child operation inside the layer requires isolated compositing.
+    pub fn set_layer_force_isolation(&mut self, arena_offset: u32) {
+        let flags_offset = arena_offset as usize + std::mem::offset_of!(progpu_native_scene_layer, flags);
+        if flags_offset + 4 <= self.arena.len() {
+            let mut flags = u32::from_ne_bytes(self.arena[flags_offset..flags_offset + 4].try_into().unwrap());
+            flags |= PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32;
+            self.arena[flags_offset..flags_offset + 4].copy_from_slice(&flags.to_ne_bytes());
+        }
+    }
+
+    /// Opens a layer.
+    pub fn push_layer(&mut self, layer: &progpu_native_scene_layer) -> Result<(), SceneBuildError> {
+        self.push_layer_with_offset(layer).map(|_| ())
     }
 
     /// Closes the layer opened last.
@@ -1433,6 +1449,11 @@ impl SceneBuilder {
         self.stream.extend_from_slice(&self.arena);
         self.arena.truncate(arena_base_len);
         Ok(&self.stream)
+    }
+
+    /// Returns the encoded byte length of the last built scene stream.
+    pub fn built_byte_len(&self) -> usize {
+        self.stream.len()
     }
 
     /// Builds the scene stream and moves the backing buffer out without copying, replacing it

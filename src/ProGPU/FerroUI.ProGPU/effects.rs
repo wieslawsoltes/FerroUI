@@ -699,12 +699,13 @@ impl LayerEffects {
         });
         match texture {
             Some(texture) => {
+                let post_version = image.version();
                 let mut images = self.images.borrow_mut();
                 // A few images per effect: keep the most recent ones.
                 if images.len() >= 64 {
                     images.remove(0);
                 }
-                images.push(ImageTexture { image: id, version, texture: texture.clone() });
+                images.push(ImageTexture { image: id, version: post_version, texture: texture.clone() });
                 texture
             }
             None => self

@@ -89,10 +89,12 @@ pub(crate) enum Placement {
         /// Aliased text: whole pixels only, no phases.
         aliased: bool,
     },
-    /// Text under any other transform: rasters at the scale of the transform, drawn through it.
+    /// Text under any other transform (rotated, skewed, or continuous canvas zoom): rasters at
+    /// a quantized mipmap pixel em-size (`pixels_per_em`) shared across all font sizes, drawn
+    /// through the transform.
     Free {
-        /// Device pixels per unit of the run, the root of the area the transform gives a unit.
-        scale: f32,
+        /// Quantized device pixels per em (shared across font sizes so zooming reuses atlas tiles).
+        pixels_per_em: f32,
     },
 }
 
@@ -298,10 +300,10 @@ impl ProGpuGlyphRun {
     fn build_raster(&self, font: &RunFont, placement: Placement) -> RunRaster {
         let em_size = self.font_rendering_em_size;
         let units = f64::from(font.face.units_per_em().max(1));
-        let device_scale = match placement {
-            Placement::Snapped { scale, .. } | Placement::Free { scale } => f64::from(scale),
+        let raster_scale = match placement {
+            Placement::Snapped { scale, .. } => (em_size * f64::from(scale) / units) as f32,
+            Placement::Free { pixels_per_em } => (f64::from(pixels_per_em) / units) as f32,
         };
-        let raster_scale = (em_size * device_scale / units) as f32;
         let mut raster = RunRaster {
             placement,
             keys: Vec::with_capacity(self.glyphs.len().min(64)),

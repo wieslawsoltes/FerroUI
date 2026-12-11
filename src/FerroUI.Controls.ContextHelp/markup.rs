@@ -26,12 +26,12 @@ pub(crate) fn register() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for HelpPlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<HelpPlacementMode>();
+        ValueTypes::register_nullable_enum::<HelpPlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for HelpAnchorVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<HelpAnchorVisibility>();
+        ValueTypes::register_nullable_enum::<HelpAnchorVisibility>();
     }
 }
