@@ -2,6 +2,7 @@ use crate::utils::debug_display::{append_optional_value, build_base_debug_displa
 use crate::documents::{EmbeddedControlRun, IInlineHost, Inline, InlineCollection, TextElement, Typography};
 use crate::{Border, Control, ControlImpl, Decorator, TextLayoutRoundingPlacement};
 use ferroui_base::collections::FerroList;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
@@ -131,6 +132,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "TextLineBounds"
                     | "LayoutRoundingPlacement"
                     | "Inlines"
+                    | "DesignTextEnvironment"
             ))
         .into()
     });
@@ -165,7 +167,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
         match change.property().name() {
             // Properties that affect shaping: invalidate the run cache + layout.
             "FontSize" | "FontWeight" | "FontStyle" | "FontFamily" | "FontStretch" | "FlowDirection"
-            | "LetterSpacing" | "FontFeatures" => {
+            | "LetterSpacing" | "FontFeatures" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
             // What the text is drawn with: the shaped runs stay, with the new style.
@@ -250,7 +252,8 @@ impl VisualImpl for TextBlock {
         // change (#1829): the run properties it kept are made again when they no longer match.
         if crate::text_scaling::was_ever_active() {
             if let Some(properties) = this.run_properties.get() {
-                let (font_size, font_weight) = crate::text_scaling::apply(this, this.font_size(), this.font_weight());
+                let environment = DesignTextEnvironment::get(this);
+                let (font_size, font_weight) = this.drawn_font_size_and_weight(environment.as_ref());
                 if properties.font_rendering_em_size() != font_size || properties.typeface().weight() != font_weight {
                     this.invalidate_text_layout();
                 }
@@ -606,6 +609,7 @@ fn shared_run_properties(
     text_decorations: Option<TextDecorationCollection>,
     foreground: Option<Rc<dyn IBrush>>,
     font_features: Option<FontFeatureCollection>,
+    locale: Option<ferroui_base::utilities::Locale>,
 ) -> Rc<dyn TextRunProperties> {
     let shareable = text_decorations.is_none() && font_features.is_none();
     let same_brush = |kept: Option<&Rc<dyn IBrush>>| match (kept, foreground.as_ref()) {
@@ -628,6 +632,7 @@ fn shared_run_properties(
             let kept = &mut shared.kept;
             let index = kept.iter().position(|properties| {
                 properties.font_rendering_em_size() == font_size
+                    && properties.culture_info() == locale.as_ref()
                     && same_brush(properties.foreground_brush())
                     && *properties.typeface() == typeface
             })?;
@@ -648,7 +653,7 @@ fn shared_run_properties(
         foreground,
         None,
         Default::default(),
-        None,
+        locale,
         font_features,
     ));
     if shareable {
@@ -1519,8 +1524,8 @@ impl TextBlock {
         if let Some(properties) = self.run_properties.get() {
             return properties;
         }
-        // The text size and bold text settings of the system (#1829).
-        let (font_size, font_weight) = crate::text_scaling::apply(self, self.font_size(), self.font_weight());
+        let environment = DesignTextEnvironment::get(self);
+        let (font_size, font_weight) = self.drawn_font_size_and_weight(environment.as_ref());
         let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
         let properties = shared_run_properties(
             typeface,
@@ -1528,9 +1533,18 @@ impl TextBlock {
             self.text_decorations(),
             self.foreground(),
             Typography::effective_font_features(self),
+            environment.as_ref().and_then(DesignTextEnvironment::locale).cloned(),
         );
         self.run_properties.set(Some(properties.clone()));
         properties
+    }
+
+    /// The font size and weight the text is drawn with: the scale of a design preview first, then
+    /// the text size and bold text settings of the system (#1829).
+    fn drawn_font_size_and_weight(&self, environment: Option<&DesignTextEnvironment>) -> (f64, FontWeight) {
+        let size = self.font_size();
+        let size = environment.map_or(size, |settings| settings.scale_font(size));
+        crate::text_scaling::apply(self, size, self.font_weight())
     }
 
     /// The paragraph properties of a layout with `text_alignment`: the ones kept since a property
