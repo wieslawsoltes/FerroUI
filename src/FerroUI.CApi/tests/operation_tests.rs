@@ -303,7 +303,11 @@ fn progress_is_read_and_reported_from_the_dispatcher() {
         assert_eq!(ferro_operation_progress(operation), 1.0);
         run_jobs();
         assert_eq!(LAST_PROGRESS.load(Ordering::SeqCst), 100);
+        // A report made just before the end is still delivered, before the completion.
+        assert_eq!(ferro_operation_set_progress(operation, 0.75), FERRO_OK);
         assert_eq!(complete(operation, FERRO_OK, ""), FERRO_OK);
+        run_jobs();
+        assert_eq!(LAST_PROGRESS.load(Ordering::SeqCst), 75);
         assert_eq!(ferro_operation_set_progress(operation, 0.5), FERRO_INVALID_STATE);
         assert_eq!(ferro_operation_release(operation), FERRO_OK);
         assert!(ferro_operation_progress(operation).is_nan());
