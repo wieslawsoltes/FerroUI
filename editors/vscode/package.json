@@ -63,6 +63,73 @@
       {
         "fileMatch": "*.ferroui-handoff.json",
         "url": "./schemas/design-handoff.schema.json"
+      },
+      {
+        "fileMatch": "*.ferroui-scenario.json",
+        "url": "./schemas/scenario.schema.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "ferroui-xaml",
+        "path": "./snippets/ferroui-xaml.json"
+      },
+      {
+        "language": "rust",
+        "path": "./snippets/ferroui-rsx.json"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "ferroui.gettingStarted",
+        "title": "Get Started with FerroUI Designer",
+        "description": "Design XAML and Rust rsx! views natively, compare variants in Stages, and run live apps with hot reload.",
+        "steps": [
+          {
+            "id": "ferroui.walkthrough.checkHealth",
+            "title": "Verify native helpers & workspace trust",
+            "description": "Check that ferroui-xaml-lsp, ferroui-designer-preview, Cargo, and workspace trust are ready.\n[Check Extension Health](command:ferroui.showHealth)",
+            "media": {
+              "markdown": "media/walkthrough/check-health.md"
+            },
+            "completionEvents": [
+              "onCommand:ferroui.showHealth"
+            ]
+          },
+          {
+            "id": "ferroui.walkthrough.openDesigner",
+            "title": "Open a XAML or Rust rsx! view in Design",
+            "description": "Open a .xaml or .rs view and launch the native visual canvas with synchronized Properties, Outline, Toolbox, and Timeline views.\n[Open Designer](command:ferroui.openDesigner)",
+            "media": {
+              "markdown": "media/walkthrough/open-designer.md"
+            },
+            "completionEvents": [
+              "onCommand:ferroui.openDesigner"
+            ]
+          },
+          {
+            "id": "ferroui.walkthrough.openStages",
+            "title": "Compare variants & prototypes in Stages",
+            "description": "Inspect multiple viewports, themes, states, and interactive prototypes side by side.\n[Open Preview Stages](command:ferroui.openStages)",
+            "media": {
+              "markdown": "media/walkthrough/open-stages.md"
+            },
+            "completionEvents": [
+              "onCommand:ferroui.openStages"
+            ]
+          },
+          {
+            "id": "ferroui.walkthrough.liveApp",
+            "title": "Run with Hot Reload & inspect live apps",
+            "description": "Launch a Cargo app with hot reload to inspect live visual/accessibility trees, trace values, and record UI profiles.\n[Run with Hot Reload](command:ferroui.hotReload.start)",
+            "media": {
+              "markdown": "media/walkthrough/live-app.md"
+            },
+            "completionEvents": [
+              "onCommand:ferroui.hotReload.start"
+            ]
+          }
+        ]
       }
     ],
     "taskDefinitions": [
@@ -379,6 +446,17 @@
         "title": "Show Designer Output",
         "category": "FerroUI",
         "icon": "$(output)"
+      },
+      {
+        "command": "ferroui.showHealth",
+        "title": "Check Extension Health",
+        "category": "FerroUI",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "ferroui.cancelPlacement",
+        "title": "Cancel Placement",
+        "category": "FerroUI"
       },
       {
         "command": "ferroui.buildProjectSchema",
@@ -976,6 +1054,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "ferroui.cancelPlacement",
+          "when": "false"
+        },
         {
           "command": "ferroui.appSessions.preview",
           "when": "false"
@@ -2324,7 +2406,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "npm run check && node --test test/stdioTransport.test.mjs test/nativeExecutable.test.mjs && npm run build && node test/run.mjs",
+    "test": "npm run check && node --test test/stdioTransport.test.mjs test/nativeExecutable.test.mjs test/manifest.test.mjs test/lineDiff.test.mjs && npm run build && node test/run.mjs",
     "test:vsix": "node test/installed.mjs",
     "vscode:prepublish": "node build.mjs --package",
     "package": "node package-vsix.mjs",

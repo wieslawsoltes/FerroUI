@@ -153,7 +153,7 @@ fn respond(
         "projectTemplateCatalog" => Ok(ferroui_designer_project::project_templates::catalog()),
         "projectTemplatePlan" | "projectTemplateCreate" => project_setup::template(method, message["params"].clone()),
         "projectToolchain" => project_setup::toolchain(message["params"].clone()),
-        "hostedListen" => hosted_relay::Relay::listen(message["params"]["nonce"].as_str().unwrap_or("")).map(|relay| {
+        "hostedListen" => hosted_relay::Relay::listen(message["params"]["nonce"].as_str().unwrap_or("")).and_then(|relay| {
             use ferroui_remote_protocol::designer::{
                 DESIGN_ANIMATION_AUTHORING_QUERY, DESIGN_ANIMATION_BOX_SHADOWS_QUERY, DESIGN_ANIMATION_BRUSHES_QUERY, DESIGN_ANIMATION_CLIPS_QUERY, DESIGN_ANIMATION_CURVE_CHANNELS_QUERY,
                 DESIGN_ANIMATION_CURVE_QUERY, DESIGN_ANIMATION_EFFECTS_QUERY, DESIGN_ANIMATION_EFFECT_OBJECTS_QUERY,
@@ -168,7 +168,7 @@ fn respond(
                 DESIGN_SOURCE_SNAPSHOT_QUERY, DESIGN_SOURCE_SNAPSHOT_VERSION,
                 DESIGN_TEMPLATES_QUERY, DESIGN_TEMPLATES_VERSION,
             };
-            let port = relay.port();
+            let port = relay.port()?;
             *hosted = Some(relay);
             let animation = [
                 DESIGN_ANIMATION_QUERY,
@@ -194,7 +194,7 @@ fn respond(
             .join("&");
             let query = format!("{animation}&{DESIGN_SOURCE_SNAPSHOT_QUERY}={DESIGN_SOURCE_SNAPSHOT_VERSION}&{DESIGN_PALETTE_QUERY}={DESIGN_PALETTE_VERSION}&{DESIGN_TEMPLATES_QUERY}={DESIGN_TEMPLATES_VERSION}&{DESIGN_KEYBOARD_QUERY}={DESIGN_KEYBOARD_VERSION}");
             let query = format!("{query}&{DESIGN_LAYOUT_SAMPLE_QUERY}={DESIGN_LAYOUT_SAMPLE_VERSION}&{DESIGN_RUST_LAYOUT_SAMPLE_QUERY}={DESIGN_RUST_LAYOUT_SAMPLE_VERSION}");
-            json!({"port": port, "animationQuery": query})
+            Ok(json!({"port": port, "animationQuery": query}))
         }),
         "hostedRender" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|design| serialize(hosted.as_mut().ok_or("Start an app-hosted session")?.render(design, projects))),
