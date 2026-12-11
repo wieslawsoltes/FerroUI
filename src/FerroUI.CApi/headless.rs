@@ -92,7 +92,8 @@ fn finite(value: f64, what: &str) -> Result<f64> {
 pub extern "C" fn ferro_headless_resize(window: FerroHandle, width: f64, height: f64, scale: f64) -> FerroStatus {
     status(|| {
         for (value, what) in [(width, "width"), (height, "height"), (scale, "scale")] {
-            if !(finite(value, what)? > 0.0) {
+            // `finite` refuses NaN, so the comparison is total.
+            if finite(value, what)? <= 0.0 {
                 return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("the {what} is not positive")));
             }
         }
@@ -120,7 +121,7 @@ pub extern "C" fn ferro_headless_render(window: FerroHandle) -> i64 {
 #[no_mangle]
 pub extern "C" fn ferro_headless_advance(seconds: f64) -> FerroStatus {
     status(|| {
-        if !(finite(seconds, "time")? >= 0.0) {
+        if finite(seconds, "time")? < 0.0 {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, "the time is negative"));
         }
         imp::advance(seconds)
