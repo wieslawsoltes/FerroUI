@@ -82,6 +82,8 @@ mod mac_os_native_menu_commands;
 mod mac_os_platform_dialog;
 #[cfg(all(target_os = "macos", feature = "system-pickers"))]
 mod mac_os_platform_pickers;
+#[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
+mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]

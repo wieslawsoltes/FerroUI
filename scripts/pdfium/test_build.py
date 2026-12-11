@@ -39,6 +39,21 @@ class ArgumentTests(unittest.TestCase):
         self.assertEqual("libpdfium.a", build.library_name("aarch64-apple-darwin"))
 
 
+class CrateTests(unittest.TestCase):
+    def test_the_crate_downloads_from_the_release_of_the_revision(self):
+        path = os.path.join(build.ROOT, "src", "FerroUI.Pdfium.Sys", "pdfium-archives.txt")
+        with open(path, encoding="utf-8") as handle:
+            lines = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
+        release = [line.split("=", 1)[1] for line in lines if line.startswith("release=")]
+        self.assertEqual([build.read_revision()["release"]], release)
+        for line in lines:
+            if line.startswith("release="):
+                continue
+            target, digest = line.split()
+            self.assertIn(target, build.TARGETS)
+            self.assertEqual(64, len(digest))
+
+
 class PackageTests(unittest.TestCase):
     def test_the_archive_is_reproducible_and_has_its_digest(self):
         target = "x86_64-unknown-linux-gnu"
@@ -119,6 +134,56 @@ class IosTemplateTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 build.guard_ios_test_template(directory)
 
+
+
+class WindowsRuntimeTests(unittest.TestCase):
+    # The block of build/config/win/BUILD.gn at PDFium's pinned build revision.
+    DEFAULT_CRT = (
+        'config("default_crt") {\n'
+        "  if (is_component_build) {\n"
+        '    configs = [ ":dynamic_crt" ]\n'
+        "  } else {\n"
+        '    if (current_os == "winuwp") {\n'
+        '      configs = [ ":dynamic_crt" ]\n'
+        "    } else {\n"
+        "      # Desktop Windows: static CRT.\n"
+        '      configs = [ ":static_crt" ]\n'
+        "    }\n"
+        "  }\n"
+        "}\n"
+    )
+
+    def write(self, directory, text, newline="\n"):
+        os.makedirs(os.path.join(directory, "build", "config", "win"), exist_ok=True)
+        with open(os.path.join(directory, build.WIN_CRT_CONFIG), "w", encoding="utf-8", newline="") as handle:
+            handle.write(text.replace("\n", newline))
+
+    def read(self, directory):
+        with open(os.path.join(directory, build.WIN_CRT_CONFIG), encoding="utf-8", newline="") as handle:
+            return handle.read()
+
+    def test_desktop_windows_gets_the_dynamic_runtime_once(self):
+        for newline in ("\n", "\r\n"):
+            with tempfile.TemporaryDirectory() as directory:
+                self.write(directory, self.DEFAULT_CRT, newline)
+                build.use_dynamic_crt(directory)
+                build.use_dynamic_crt(directory)
+                text = self.read(directory)
+                self.assertNotIn('":static_crt"', text)
+                self.assertEqual(text.count('configs = [ ":dynamic_crt" ]'), 3)
+                self.assertEqual(text.replace("\r\n", "\n").count(build.WIN_DYNAMIC_CRT), 1)
+                if newline == "\r\n":
+                    self.assertNotIn("\n", text.replace("\r\n", ""))
+
+    def test_a_changed_configuration_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            self.write(directory, 'config("default_crt") {}\n')
+            with self.assertRaises(SystemExit):
+                build.use_dynamic_crt(directory)
+
+    def test_the_windows_link_manifest_drops_no_runtime(self):
+        for target in ("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"):
+            self.assertFalse([line for line in build.TARGETS[target]["link"] if "NODEFAULTLIB" in line], target)
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,7 +9,7 @@ use crate::text_box::text_box_spell_check::adjust_spelling_errors;
 use crate::text_box_tests::{show_in_window, templated_text_box, test_scope};
 use crate::{Control, MenuFlyout, MenuItem, TextBox};
 use ferroui_base::input::ContextRequestedEventArgs;
-use ferroui_base::interactivity::{IRoutedEventArgs, RoutedEventArgs};
+use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::platform::{
     register_spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
