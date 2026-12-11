@@ -80,6 +80,8 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 `ferroui-controls-inking` (`src/FerroUI.Controls.Inking`, Controls and themes; the port of the inking controls of WinUI with the WinUI styles of the toolbar, docs/porting/winui-inking.md) joined with #283. It compiles its theme documents in its build script (`links = "ferroui_controls_inking_xaml"`) and depends on the WinUI theme, so it is published after it; it is an optional part of the facade (`inking`).
 `ferroui-controls-items-view` (`src/FerroUI.Controls.ItemsView`, Controls and themes; the port of `ItemsView` and `ItemContainer` of WinUI with their control themes) joined with #418 for `0.6.0`. It is an optional part of the framework: an application that does not depend on it links none of it.
 `ferroui-controls-markdown` (`src/FerroUI.Controls.Markdown`, Controls and themes; `MarkdownTextBlock`, Markdown on the rich text elements, with pulldown-cmark, docs/markdown.md) joined with #284. It compiles its theme documents in its build script (`links = "ferroui_controls_markdown_xaml"`), one for each theme of FerroUI, and is not part of the facade; `ferroui-view` has its builders behind the feature `markdown`.
+`ferroui-controls-pdf` (`src/FerroUI.Controls.Pdf`, Controls and themes; `PdfView` and the conversion of PDF page objects to drawing commands, docs/pdf.md) joined with #285. It compiles its theme documents in its build script (`links = "ferroui_controls_pdf_xaml"`), one for each theme of FerroUI, depends on `ferroui-pdfium-sys` and is not part of the facade.
+`ferroui-pdfium-sys` (`src/FerroUI.Pdfium.Sys`, Controls and themes; hand-written declarations of the C API of PDFium and of FerroUI's read-only PDFium patch, external/pdfium/README.md) joined with #285. Its build script links a static PDFium built by `.github/workflows/pdfium.yml`, found through `FERROUI_PDFIUM_DIR`, `FERROUI_PDFIUM_ARCHIVE` or, by default in an online build, a download of the archive of its target from the GitHub release in `pdfium-archives.txt`, checked against its SHA-256 (`FERROUI_PDFIUM_DOWNLOAD=0` turns the download off, `=1` requires it); without one its functions are stubs. Nothing in the facade depends on it.
 `ferroui-controls-repeater` (`src/FerroUI.Controls.Repeater`, Controls and themes; the port of the Repeater of WinUI, docs/porting/winui-repeater/README.md) joined with #269. It is an optional part of the facade (`repeater`).
 `ferroui-controls-password-box` (`src/FerroUI.Controls.PasswordBox`, Controls and themes; WinUI's `PasswordBox` on `TextBox`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_password_box_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-controls-split-menu` (`src/FerroUI.Controls.SplitMenu`, Controls and themes; WinUI's `SplitMenuFlyoutItem` on `MenuItem`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_split_menu_xaml"`), has no theme documents and is not part of the facade.
@@ -376,11 +378,22 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 5. Runs the tests of the workspace (`cargo test --workspace --locked --no-fail-fast --lib --tests`, the command of the CI). They are run here and not taken from the CI because the macOS job of the CI runs for pull requests only, not for a push to main: the commit of a release has not necessarily been tested as it is.
 6. Runs the full dry run: every crate is packaged and built from its package.
 
-**`publish`** (Linux; only for a real release, only after `verify`, in the environment `crates-io`):
+**`vscode-packages`** runs after `verify` for both a dry run and a real release. It calls the installed-package job in Visual designer at the release commit.
 
-1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
-2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
-3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+FerroUI Designer has its own version in `editors/vscode/package.json` and `package-lock.json`. Bump those together when publishing an extension update. VS Code uses the extension’s version for upgrades. The toolkit version still identifies the tag and release asset filenames.
+
+1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64.
+2. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
+3. Checks the extension identity, version, and target in the installed archive before recording it. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+
+For a VSIX-only release candidate, dispatch **Visual designer** on the branch with **Validate the four release VSIXs without publishing** enabled. This runs the same four installed-package jobs from that commit and retains their release evidence as workflow artifacts. [VS Code extension guide](designer/vscode/README.md)
+
+**`publish`** runs on Linux in the `crates-io` environment after the checks for a real release pass.
+
+1. Verifies that all four tested VSIXs and their checksums match the release commit. Checks the extension identity and version in both archive manifests against the checkout and verifies the tested workspace target. An existing tag for the requested version must identify that same commit.
+2. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. The `verify` job has already built every crate from its package.
+3. Creates the GitHub release `v<version>` with generated notes if it does not exist. A preview is marked as a pre-release.
+4. Attaches the patched Skia binding, tested C ABI archives, and the four tested VSIXs with their `.sha256` files.
 
 **The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
 
@@ -397,7 +410,7 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 - **`capi-abi`** compares the header with the one of the last release that has it
   (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
 
-`publish` waits for all three.
+`publish` waits for all three C ABI jobs and the installed VS Code package checks.
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 
@@ -463,6 +476,7 @@ The release:
 
 - [ ] Run the release workflow with `dry_run` off, or push the tag `v<version>` for the commit.
 - [ ] Check that the GitHub release has the patched Skia binding, `skia-bindings-<binding version>-ferroui-<version>.tar.gz` and its `.sha256` (#622; the release workflow uploads them with `scripts/release/skia_bindings_archive.py`, and `docs/apps.md` says how an application uses them).
+- [ ] Check that the GitHub release has `ferroui-designer-<version>-<target>.vsix` and `.vsix.sha256` for `darwin-arm64`, `linux-x64`, `linux-arm64`, and `win32-x64`.
 - [ ] Check that crates.io lists every crate of section 1.1 at the version (the last lines of the job say how many were published and how many skipped).
 
 After the release:
