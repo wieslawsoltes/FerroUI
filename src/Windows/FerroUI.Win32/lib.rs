@@ -61,6 +61,17 @@ mod window_impl_app_wnd_proc;
 mod window_impl_custom_caption_proc;
 
 #[cfg(windows)]
+mod app_notification_manager;
+#[cfg(windows)]
+mod badge_notification_manager;
+// The parts of the jump list that are not calls of the shell are compiled and tested everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod jump_list;
+#[cfg(windows)]
+mod clipboard_history;
+#[cfg(windows)]
+mod web_clipboard;
+#[cfg(windows)]
 mod clipboard_impl;
 #[cfg(windows)]
 mod data_transfer_to_ole_data_object_wrapper;
@@ -85,6 +96,8 @@ mod screen_impl;
 #[cfg(windows)]
 mod simple_window;
 #[cfg(windows)]
+mod spell_checker;
+#[cfg(windows)]
 mod win32_native_to_managed_menu_exporter;
 #[cfg(windows)]
 mod win32_platform;
@@ -102,7 +115,15 @@ pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
 
 #[cfg(windows)]
+pub use app_notification_manager::Win32AppNotificationManager;
+#[cfg(windows)]
+pub use badge_notification_manager::Win32BadgeNotificationManager;
+#[cfg(windows)]
+pub use jump_list::Win32JumpList;
+#[cfg(windows)]
 pub use clipboard_impl::ClipboardImpl;
+#[cfg(windows)]
+pub use spell_checker::Win32SpellChecker;
 #[cfg(windows)]
 pub use cursor_factory::{CursorFactory, CursorImpl};
 #[cfg(windows)]

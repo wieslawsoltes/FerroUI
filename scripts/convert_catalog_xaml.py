@@ -272,6 +272,8 @@ PORT_DOCUMENTS = [
     ("Pages/SankeyChartPage.xaml", "the page of the Sankey chart of the LiveCharts2 port (docs/porting/livecharts2.md)"),
     ("Pages/TreemapChartPage.xaml", "the page of the treemap chart of the LiveCharts2 port (docs/porting/livecharts2.md)"),
     ("Pages/GeoMapPage.xaml", "the page of the geographic map of the LiveCharts2 port (docs/porting/livecharts2.md)"),
+    ("Pages/AnimatedIconPage.xaml", "the page of WinUI's AnimatedIcon of ferroui-animated-visuals (#557)"),
+    ("Pages/AnimatedVisualPlayerPage.xaml", "the page of WinUI's AnimatedVisualPlayer of ferroui-animated-visuals (#557)"),
 ]
 
 

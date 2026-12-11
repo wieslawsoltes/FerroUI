@@ -117,31 +117,60 @@ impl StaticResourceExtension {
         Err(XamlLoadError::with_message(format!("Static resource '{key}' not found.")))
     }
 
+    /// Each parent of the place, the nearest first, until `visit` returns `true`: the walk of
+    /// [`get_first_parent`](crate::ServiceProviderExtensions::get_first_parent), once for every
+    /// caller that looks at several kinds of parent or at several parents of one kind (one copy
+    /// of the walk instead of one for each type and caller).
+    #[inline(never)]
+    pub(crate) fn walk_parents(
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+        visit: &mut dyn FnMut(&BoxedValue) -> bool,
+    ) {
+        let Some(stack) = stack else { return };
+        match stack.clone().as_eager_parent_stack_provider() {
+            Some(eager) => {
+                let mut enumerator = EagerParentStackEnumerator::new(Some(eager));
+                while let Some(parent) = enumerator.try_get_next() {
+                    if visit(&parent) {
+                        return;
+                    }
+                }
+            }
+            None => {
+                for parent in &stack.parents() {
+                    if visit(parent) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The parents that are theme variant providers, the nearest first: the
+    /// ones [`get_dictionary_variant`](Self::get_dictionary_variant) looks at,
+    /// for a caller that reads their keys later (a key is read when it is
+    /// needed, as that function reads it).
+    pub(crate) fn theme_variant_providers(
+        stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>,
+    ) -> Vec<Rc<dyn IThemeVariantProvider>> {
+        let mut providers = Vec::new();
+        Self::walk_parents(stack, &mut |parent| {
+            providers.extend(<Rc<dyn IThemeVariantProvider>>::from_xaml_object(parent));
+            false
+        });
+        providers
+    }
+
     /// The theme variant of the nearest theme dictionary the place is
     /// declared in: the key of the nearest parent that is a theme variant
     /// provider with a key.
     pub(crate) fn get_dictionary_variant(stack: Option<&Rc<dyn IFerroXamlIlParentStackProvider>>) -> Option<ThemeVariant> {
-        let stack = stack?;
-        match stack.clone().as_eager_parent_stack_provider() {
-            Some(eager) => {
-                let mut enumerator = EagerParentStackEnumerator::new(Some(eager));
-
-                while let Some(theme_variant_provider) =
-                    enumerator.try_get_next_of_type::<Rc<dyn IThemeVariantProvider>>()
-                {
-                    if let Some(set_key) = theme_variant_provider.key() {
-                        return Some(set_key);
-                    }
-                }
-
-                None
-            }
-            None => stack
-                .parents()
-                .iter()
-                .filter_map(<Rc<dyn IThemeVariantProvider>>::from_xaml_object)
-                .find_map(|provider| provider.key()),
-        }
+        let mut variant = None;
+        Self::walk_parents(stack, &mut |parent| {
+            variant = <Rc<dyn IThemeVariantProvider>>::from_xaml_object(parent).and_then(|provider| provider.key());
+            variant.is_some()
+        });
+        variant
     }
 }
 

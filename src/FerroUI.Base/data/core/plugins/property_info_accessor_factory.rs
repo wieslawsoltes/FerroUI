@@ -19,8 +19,10 @@ impl PropertyInfoAccessorFactory {
         Rc::new(|reference, property| InpcPropertyAccessor::for_notifying::<O>(reference.clone(), property))
     }
 
-    /// An accessor for a property of an owner that does not notify: the
-    /// value is read once per source.
+    /// An accessor for a property whose declared owner does not notify. Plain
+    /// model values are read once per source; a runtime native object with a
+    /// registered property of the same name supplies native notifications.
+    /// Declared getters/setters are still used in both cases.
     pub fn create_plain_property_accessor() -> PropertyAccessorFactory {
         Rc::new(|reference, property| InpcPropertyAccessor::new(reference.clone(), property, None))
     }
@@ -76,7 +78,7 @@ impl IndexerAccessor {
     fn remove_handler(&self) {
         if let Some(token) = self.token.take() {
             if let Some(o) = self.inner.reference().upgrade() {
-                if let Some(incc) = ModelTypes::find(&*o).and_then(|m| m.as_notify_collection_changed(&*o)) {
+                if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
                     incc.collection_changed().remove(token);
                 }
             }
@@ -108,7 +110,7 @@ impl IPropertyAccessor for IndexerAccessor {
     fn subscribe(&self, listener: AccessorListener) {
         self.inner.subscribe(listener);
         if let Some(o) = self.inner.reference().upgrade() {
-            if let Some(incc) = ModelTypes::find(&*o).and_then(|m| m.as_notify_collection_changed(&*o)) {
+            if let Some(incc) = ModelTypes::find_notify_collection_changed(&*o) {
                 let weak = self.this.clone();
                 let token = incc.collection_changed().add(Rc::new(move |e: &CollectionChange| {
                     if let Some(this) = weak.upgrade() {

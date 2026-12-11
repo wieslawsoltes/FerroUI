@@ -185,6 +185,7 @@ impl FerroObjectImpl for RichTextBlock {
             | "FontVariations"
             | "FontFeatures"
             | "Language"
+            | "DesignTextEnvironment"
             | "Foreground"
             | "FlowDirection"
             | "LetterSpacing"

@@ -14,6 +14,7 @@ static std::atomic<uint64_t> FerroPlayerOwners{0};
 @property(nonatomic,strong) AVPlayerItemVideoOutput *output;
 @property(nonatomic,strong) id endedObserver;
 @property(nonatomic) BOOL ended;
+@property(nonatomic) float desiredRate;
 @property(nonatomic,strong) AVAssetTrack *geometryTrack;
 @property(nonatomic) BOOL geometryReady;
 @property(nonatomic) CGAffineTransform trackTransform;
@@ -59,6 +60,7 @@ void *ferroui_portable_player_create(const char *source) {
             ? [NSURL URLWithString:text] : [NSURL fileURLWithPath:text];
         if (!url) return nullptr;
         FerroPortablePlayer *owner=[FerroPortablePlayer new];
+        owner.desiredRate=1.0f;
         owner.trackTransform=CGAffineTransformIdentity;
         owner.item=[AVPlayerItem playerItemWithURL:url];
         owner.output=[[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
@@ -127,9 +129,18 @@ void ferroui_portable_player_error(void *p,char *buffer,size_t length) {
 void ferroui_portable_player_play(void *p) {
     FerroPortablePlayer *owner=(__bridge FerroPortablePlayer *)p;
     if (owner.ended) {owner.ended=NO;[owner.player seekToTime:kCMTimeZero];}
-    [owner.player play];
+    float rate=owner.desiredRate>0.0f?owner.desiredRate:1.0f;
+    owner.player.rate=rate;
 }
 void ferroui_portable_player_pause(void *p) { [((__bridge FerroPortablePlayer *)p).player pause]; }
+void ferroui_portable_player_set_rate(void *p,double rate) {
+    FerroPortablePlayer *owner=(__bridge FerroPortablePlayer *)p;
+    if (!std::isfinite(rate) || rate<=0.0) return;
+    owner.desiredRate=(float)rate;
+    if (owner.player.timeControlStatus!=AVPlayerTimeControlStatusPaused || owner.player.rate!=0.0f) {
+        owner.player.rate=owner.desiredRate;
+    }
+}
 void ferroui_portable_player_audio(void *p,double volume,int muted) {
     FerroPortablePlayer *owner=(__bridge FerroPortablePlayer *)p;
     owner.player.volume=(float)volume;owner.player.muted=muted!=0;

@@ -8,6 +8,7 @@ use crate::platform::{
     IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect,
 };
 use crate::{PixelRect, Thickness};
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -76,11 +77,16 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
 
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
         rects.clear();
-        let added = self.rects.borrow();
-        let bounds = self.bounds.get();
-        rects.extend(
-            added.iter().map(|rect| pixel_rect_to_ltrb_rect_unscaled(Self::get_inflated_pixel_rect(*rect, bounds))),
-        );
+        let region_rects = self.region.rects();
+        if !region_rects.is_empty() {
+            rects.extend(region_rects.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
+        } else {
+            let added = self.rects.borrow();
+            let bounds = self.bounds.get();
+            rects.extend(
+                added.iter().map(|rect| pixel_rect_to_ltrb_rect_unscaled(Self::get_inflated_pixel_rect(*rect, bounds))),
+            );
+        }
         separate_dirty_rects(rects);
     }
 
@@ -122,6 +128,19 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
     fn copy_uninflated_rects(&self, rects: &mut Vec<LtrbRect>) {
         rects.clear();
         rects.extend_from_slice(&self.rects.borrow());
+    }
+
+    fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
+        out.clear();
+        let region_rects = self.region.rects();
+        if !region_rects.is_empty() {
+            out.extend(region_rects.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
+        } else {
+            let all = self.combined_rect.get();
+            if !all.is_zero_size() {
+                out.push(all);
+            }
+        }
     }
 }
 
@@ -260,9 +279,11 @@ mod tests {
         tracker.begin_draw(&mut ctx);
         tracker.end_draw(&mut ctx);
         tracker.visualize(&mut ctx);
+        // The clip is the rectangle inflated by a pixel for antialiasing, inside the bounds
+        // (upstream 070c3be990).
         assert_eq!(
             vec![
-                "push_clip_region [LtrbPixelRect { left: 1, top: 1, right: 2, bottom: 2 }]".to_string(),
+                "push_clip_region [LtrbPixelRect { left: 0, top: 0, right: 3, bottom: 3 }]".to_string(),
                 "pop_clip".to_string(),
                 "region alpha 150 rects 1".to_string()
             ],
