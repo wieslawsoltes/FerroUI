@@ -1169,7 +1169,7 @@ fn index_crate(api: &mut CrateApi) {
                 Item::Static(item) => (DefKind::Static, &item.ident, &item.vis, &item.attrs),
                 Item::Use(declared) => {
                     let public = matches!(declared.vis, Visibility::Public(_));
-                    let use_cfg = cfgs_of(&module_file, &declared.attrs);
+                    let use_cfg = cfgs_of(module_file, &declared.attrs);
                     let mut flat = Vec::new();
                     flatten_use(&declared.tree, &mut Vec::new(), &mut flat);
                     for (path, name, glob) in flat {
