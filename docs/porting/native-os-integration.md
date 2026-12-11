@@ -180,6 +180,35 @@ with `with_accessibility_settings()` of the builder extension of its platform (o
 `with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
 theirs for every application.
 
+macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
+text setting, so the text scale factor stays 1. Motion and transparency stay members of the
+platform settings (`NativePlatformSettings`); the contrast and the scroller style are the
+`IPlatformAccessibilitySettings` of `MacAccessibilitySettings` (`mac_os_accessibility_settings.rs`),
+over the platform settings, whose members it forwards:
+
+| Setting | macOS | FerroUI |
+|---|---|---|
+| Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
+| Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
+| Increase contrast | `NSWorkspace.accessibilityDisplayShouldIncreaseContrast` | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
+| Show scroll bars | `NSScroller.preferredScrollerStyle`: overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, which
+the native accessibility observer of the platform settings follows, so each raises
+`accessibility_settings_changed` (and `color_values_changed` when the colours change). The
+scroller style changes with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts
+when "Automatically based on mouse or trackpad" switches with the devices connected:
+`MacAccessibilitySettings` observes it and raises its own `accessibility_settings_changed`.
+
+The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
+native library, which every application links whole, carries nothing for them.
+`ferroui_native::register_accessibility_settings` registers the service once the platform is set
+up; `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the
+`ferroui` prelude) calls it, and `with_text_scaling()` includes that call. Nothing else names it,
+so an application that makes neither call links none of it and reports the default values (forced colours from a high contrast appearance still reach the
+theme through the colour values).
+
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
