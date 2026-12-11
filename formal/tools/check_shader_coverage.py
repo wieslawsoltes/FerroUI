@@ -28,7 +28,7 @@ def main() -> int:
 
     manifest = json.loads((formal_dir / "shader_manifest.json").read_text(encoding="utf-8"))
     laws_manifest = json.loads((formal_dir / "laws-manifest.json").read_text(encoding="utf-8"))
-    lean_catalog = (formal_dir / "FerroLean" / "Shaders" / "AllShaders.lean").read_text(encoding="utf-8")
+    lean_catalog = (formal_dir / "FerroLean" / "Catalogs" / "ShaderCatalog.lean").read_text(encoding="utf-8")
 
     audited_laws = {entry["theorem"] for entry in laws_manifest.get("laws", [])}
     shaders = manifest["shaders"]

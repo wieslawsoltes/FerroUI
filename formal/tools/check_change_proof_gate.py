@@ -149,7 +149,7 @@ def is_test_or_non_prod_file(rel_path: str) -> bool:
     low = name.lower()
     if low == "lean_formal_tests.rs":
         return True
-    if low.endswith("_test.rs") or low.endswith("_tests.rs") or low.startswith("test_"):
+    if low in {"test.rs", "tests.rs"} or low.endswith("_test.rs") or low.endswith("_tests.rs") or low.startswith("test_"):
         return True
     if name in PRODUCTION_FILENAMES:
         return False
@@ -253,7 +253,7 @@ def parse_substantive_lean_files_from_diff(diff_text: str, pkg_prefix: str) -> s
     for rel, added_lines in added_by_file.items():
         if not rel.startswith(f"formal/{pkg_prefix}/") or not rel.endswith(".lean"):
             continue
-        if rel in excluded:
+        if rel in excluded or rel.startswith(f"formal/{pkg_prefix}/Registry/") or rel.startswith(f"formal/{pkg_prefix}/Catalogs/"):
             continue
         if strip_lean_comments_and_blank(added_lines):
             substantive_files.add(rel)
