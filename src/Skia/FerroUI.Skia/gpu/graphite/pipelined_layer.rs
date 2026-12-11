@@ -129,7 +129,7 @@ pub(crate) fn band_count(height: i32, asked: usize) -> Option<usize> {
 const STREAM_GAP: Duration = Duration::from_millis(100);
 
 /// A frame that cost less than this is never late, whatever the period.
-const MIN_LATE_COST: Duration = Duration::from_millis(4);
+const MIN_LATE_COST: Duration = Duration::from_millis(8);
 
 /// How many late frames in a row make a layer pipeline its frames.
 const LATE_FRAMES: u32 = 4;
@@ -409,7 +409,7 @@ pub(crate) fn band_clips(size: (i32, i32), bands: usize) -> Vec<(usize, IRect)> 
 const BALANCE_ROWS: i32 = 16;
 
 /// How many frames the time of the bands is averaged over before the bands are looked at.
-const BALANCE_FRAMES: u32 = 8;
+const BALANCE_FRAMES: u32 = 24;
 
 /// The frames after a move that are not counted: a band draws the glyphs that came into it for the first
 /// time, which its recorder rasterizes and uploads.
@@ -1042,6 +1042,10 @@ impl BandWorker {
     fn run(self) {
         let BandWorker { recorder, jobs, results, context, order, unsubmitted, insert_mode } = self;
         let mut recorder = recorder.0;
+        // Periodically purge aged scratch/atlas resources on each band worker so worker recorders
+        // never grow unboundedly over long runs, while keeping the default 256 MiB working budget
+        // so 4x MSAA 2560x1640 targets and atlases never thrash mid-frame.
+        let mut insert_count: u64 = 0;
         let mut held: Vec<Held> = Vec::new();
         // The surfaces that wrap the textures of the layers, by layer, with the textures (which go after
         // the surfaces that wrap them). They
@@ -1099,6 +1103,10 @@ impl BandWorker {
                         }
                         drop(turn);
                         gone |= results.send(BandOutput { layer, index, recorded, inserted, busy }).is_err();
+                    }
+                    insert_count += 1;
+                    if insert_count % super::graphite_gr_context::DEFERRED_CLEANUP_INTERVAL == 0 {
+                        super::graphite_gr_context::perform_recorder_cleanup(&mut recorder, 15_000);
                     }
                     if gone {
                         pool.dispose();
@@ -2027,9 +2035,10 @@ impl ISkiaSurface for PipelinedLayerSurface {
 
         let (width, height) = layer.size;
         let bounds = Rect::new(0.0, 0.0, width as f32, height as f32);
-        // The recorder and the leases of an earlier frame, when they are free again.
+        // Enable Skia's R-tree BBH so each band worker replays only draws intersecting its band
+        // clip instead of linearly walking every command in the frame picture.
         let mut recorder = crate::drawing_context_impl::take_picture_recorder();
-        recorder.begin_recording(bounds, false);
+        recorder.begin_recording(bounds, true);
         let kept = layer.leases.borrow_mut().take().filter(|leases| Rc::strong_count(leases) == 1);
         let leases = match kept {
             Some(leases) => {
