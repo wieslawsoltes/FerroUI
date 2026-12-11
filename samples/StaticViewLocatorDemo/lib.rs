@@ -92,8 +92,6 @@ macro_rules! located_view {
     };
 }
 
-pub(crate) use located_view;
-
 pub mod main_window;
 pub mod reactive_view_locator;
 pub mod view_locator;

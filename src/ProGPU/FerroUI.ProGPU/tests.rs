@@ -11,7 +11,7 @@ fn device() -> Option<Rc<ProGpuDevice>> {
     match ProGpuDevice::new() {
         Ok(device) => Some(Rc::new(device)),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -106,7 +106,7 @@ fn the_engine_renders_into_a_host_metal_texture_on_the_host_queue() {
         MTLCreateSystemDefaultDevice, MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTextureDescriptor, MTLTextureUsage,
     };
     let Some(mtl_device) = MTLCreateSystemDefaultDevice() else {
-        eprintln!("skipped: no Metal device");
+        crate::skip_or_fail_gpu_test("no Metal device");
         return;
     };
     let mtl_queue = mtl_device.newCommandQueue().expect("a command queue");
@@ -235,6 +235,8 @@ fn frame_counters_and_worker_prewarm_leave_first_frame_zero_pipelines() {
     assert_eq!(after_b.render_pipelines_created, 0, "prewarmed first frame creates zero pipelines on thread");
     assert_eq!(after_b.prewarm_waits, 0, "no draw-thread wait after wait_prewarm");
 
-    device.release_texture(texture, view);
-    device_b.release_texture(texture_b, view_b);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device_b.release_texture(texture_b, view_b) };
 }
