@@ -34,18 +34,16 @@ mod tests {
     use crate::media::{Color, DrawingContext, PlatformDrawingContext, imaging::BitmapBlendingMode};
     use crate::media::{ISceneBrushContent, ITileBrush, immutable::ImmutableImageBrush};
     use crate::rendering::composition::drawing::RenderDataDrawingContext;
-    use crate::rendering::composition::server::CompositorDrawingContextProxy;
     use crate::rendering::testing::{DrawingLog, MockDrawingContextImpl, MockPlatformRenderInterface};
 
     #[test]
-    fn color_composition_flushes_pending_clip_and_layer_state_in_order() {
+    fn color_composition_runs_inside_its_clip_and_layer_in_order() {
         let log = DrawingLog::new();
         let mut mock = MockDrawingContextImpl::new(log.clone());
         mock.supports_compositing_layers = true;
         mock.log_transforms = false;
-        let proxy = CompositorDrawingContextProxy::new(Box::new(mock));
         let mut context =
-            DrawingContext::owned(Box::new(PlatformDrawingContext::new(Box::new(proxy))));
+            DrawingContext::owned(Box::new(PlatformDrawingContext::new(Box::new(mock))));
         let bounds = Rect::new(0., 0., 3., 2.);
         let layer = context
             .try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, bounds)
