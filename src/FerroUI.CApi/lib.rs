@@ -72,13 +72,16 @@ mod handles;
 mod ids;
 mod markup;
 // Asynchronous operations: one completion pattern for every asynchronous call (#2073).
+#[cfg(feature = "operations")]
 mod operation;
+#[cfg(feature = "services")]
 mod services;
 mod signals;
 mod strings;
 mod thread;
 mod timer;
 // Data in several formats: the clipboard, drag and drop (#2072).
+#[cfg(feature = "services")]
 mod transfer;
 mod tree;
 mod types;
@@ -110,6 +113,7 @@ pub use frame::{
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
+#[cfg(feature = "operations")]
 pub use operation::{
     ferro_operation_add_bytes, ferro_operation_add_str, ferro_operation_bytes, ferro_operation_cancel,
     ferro_operation_complete, ferro_operation_count, ferro_operation_cstr, ferro_operation_error, ferro_operation_new,
@@ -125,6 +129,7 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+#[cfg(feature = "services")]
 pub use services::{
     ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
@@ -133,6 +138,7 @@ pub use services::{
 };
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
+#[cfg(feature = "services")]
 pub use transfer::{
     ferro_clipboard_clear, ferro_clipboard_get_bytes, ferro_clipboard_get_files, ferro_clipboard_get_formats,
     ferro_clipboard_get_text, ferro_clipboard_set, ferro_clipboard_set_text, ferro_data_add_bytes, ferro_data_add_file,
