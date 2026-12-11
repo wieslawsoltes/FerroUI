@@ -39,6 +39,7 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
+#[cfg(feature = "drawing")]
 use ferroui_base::media::IImmutableBrush;
 use ferroui_base::media::{
     BoxShadows, DrawingContext, FlowDirection, FormattedText, Geometry, IBrush, IPen, PushedState, Typeface,
@@ -318,14 +319,23 @@ fn call_render(
 ) {
     let pointer = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
     let Ok(token) = DRAWING.with(|drawing| {
-        drawing.contexts.push((pointer, Vec::new(), object as *const FerroObject));
+        drawing.contexts.push((pointer, Vec::new()));
+        #[cfg(feature = "images")]
+        drawing.objects.push(object as *const FerroObject);
         drawing.contexts.len() as i64
     }) else {
         return;
     };
     // SAFETY: the language gave a function of the signature.
     let code = with_handle(object, instance, |handle| unsafe { callback(instance.data.get(), handle, token) });
-    let pushed = DRAWING.with(|drawing| drawing.contexts.pop().map(|(_, pushed, _)| pushed)).ok().flatten();
+    let pushed = DRAWING
+        .with(|drawing| {
+            #[cfg(feature = "images")]
+            drawing.objects.pop();
+            drawing.contexts.pop().map(|(_, pushed)| pushed)
+        })
+        .ok()
+        .flatten();
     for state in pushed.into_iter().flatten().rev() {
         context.pop(state);
     }
@@ -1032,25 +1042,37 @@ pub unsafe extern "C" fn ferro_template_part(object: FerroHandle, name: *const c
 
 // ---- drawing -----------------------------------------------------------------------------------
 
-/// A context of a render callback: the context, the states pushed on it through the ABI, and the
-/// object that renders.
-type DrawingTarget = (*mut DrawingContext<'static>, Vec<PushedState>, *const FerroObject);
-
 /// The immutable form of a brush of the drawing calls.
+#[cfg(feature = "drawing")]
 type ImmutableBrush = Rc<dyn IImmutableBrush>;
 
 /// A brush of the drawing calls, and its immutable form when it has one.
+#[cfg(feature = "drawing")]
 type DrawingBrush = (Rc<dyn IBrush>, Option<ImmutableBrush>);
 
-/// The drawing contexts of the render callbacks that run (innermost last) with what each pushed
-/// and the object that renders, and the brushes and pens made for drawing.
+/// The drawing contexts of the render callbacks that run (innermost last) with what each pushed,
+/// and the brushes and pens made for drawing.
 struct Drawing {
-    contexts: Vec<DrawingTarget>,
+    contexts: Vec<(*mut DrawingContext<'static>, Vec<PushedState>)>,
+    /// The objects whose render callbacks run, beside `contexts` (`ferro_draw_image`).
+    #[cfg(feature = "images")]
+    objects: Vec<*const FerroObject>,
+    /// The solid brushes by colour.
+    #[cfg(not(feature = "drawing"))]
+    brushes: Vec<(u32, Rc<dyn IBrush>)>,
+    /// The solid pens by colour and thickness.
+    #[cfg(not(feature = "drawing"))]
+    pens: Vec<(u32, u64, Rc<dyn IPen>)>,
+    /// The brushes by what they are made of (`DrawingKey`), with the form a pen strokes with.
+    #[cfg(feature = "drawing")]
     brushes: Vec<(DrawingKey, Rc<dyn IBrush>, Option<ImmutableBrush>)>,
+    /// The pens by what they are made of.
+    #[cfg(feature = "drawing")]
     pens: Vec<(DrawingKey, Rc<dyn IPen>)>,
 }
 
 /// What a brush or a pen of the drawing calls is made of: the same key is the same ID.
+#[cfg(feature = "drawing")]
 #[derive(PartialEq)]
 pub(crate) enum DrawingKey {
     /// A solid colour (`0xAARRGGBB`), and for a pen its thickness as bits.
@@ -1063,6 +1085,7 @@ pub(crate) enum DrawingKey {
 
 /// Adds a brush of the drawing calls under `key`, or finds the one of the key: its ID. `immutable`
 /// is the same brush as one a pen can stroke with. UI thread only.
+#[cfg(feature = "drawing")]
 pub(crate) fn add_brush(
     key: DrawingKey,
     make: impl FnOnce() -> (Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>),
@@ -1079,6 +1102,7 @@ pub(crate) fn add_brush(
 
 /// Adds a pen of the drawing calls under `key`, or finds the one of the key: its ID. UI thread
 /// only.
+#[cfg(feature = "drawing")]
 pub(crate) fn add_pen(key: DrawingKey, make: impl FnOnce() -> Rc<dyn IPen>) -> Result<i64> {
     DRAWING.with(|drawing| {
         if let Some(index) = drawing.pens.iter().position(|(known, _)| *known == key) {
@@ -1089,12 +1113,14 @@ pub(crate) fn add_pen(key: DrawingKey, make: impl FnOnce() -> Rc<dyn IPen>) -> R
     })
 }
 
+#[cfg(feature = "drawing")]
 #[cold]
 fn not_drawing_id(id: i64) -> Error {
     Error::new(FERRO_INVALID_ARGUMENT, format!("{id} is not a brush or a pen"))
 }
 
 /// The brush of an ID of the drawing calls, and its immutable form when it has one.
+#[cfg(feature = "drawing")]
 pub(crate) fn brush_of(id: i64) -> Result<DrawingBrush> {
     DRAWING
         .with(|drawing| {
@@ -1104,18 +1130,45 @@ pub(crate) fn brush_of(id: i64) -> Result<DrawingBrush> {
 }
 
 /// The pen of an ID of the drawing calls.
+#[cfg(feature = "drawing")]
 pub(crate) fn pen_of(id: i64) -> Result<Rc<dyn IPen>> {
     DRAWING
         .with(|drawing| usize::try_from(id - 1).ok().and_then(|index| drawing.pens.get(index)).map(|(_, pen)| pen.clone()))?
         .ok_or_else(|| not_drawing_id(id))
 }
+}
 
-static DRAWING: UiCell<Drawing> = UiCell::new(Drawing { contexts: Vec::new(), brushes: Vec::new(), pens: Vec::new() });
+static DRAWING: UiCell<Drawing> = UiCell::new(Drawing {
+    contexts: Vec::new(),
+    #[cfg(feature = "images")]
+    objects: Vec::new(),
+    brushes: Vec::new(),
+    pens: Vec::new(),
+});
 
 /// A solid brush of the colour `argb` (`0xAARRGGBB`) for the `ferro_draw_*` functions: its ID (a
 /// positive number), the same for the same colour, or a negative status. Make the brushes of a
 /// control once (at its creation) and draw with their IDs. UI thread only.
 #[no_mangle]
+#[cfg(not(feature = "drawing"))]
+pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
+    status_or_value(|| {
+        let color = argb as u32;
+        DRAWING.with(|drawing| {
+            if let Some(index) = drawing.brushes.iter().position(|(known, _)| *known == color) {
+                return index as i64 + 1;
+            }
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
+            drawing.brushes.push((color, brush));
+            drawing.brushes.len() as i64
+        })
+    })
+}
+
+/// [`ferro_draw_brush`] with the brushes of custom drawing (section 22): a solid brush is kept
+/// with its immutable form, which a stroke made with `ferro_draw_stroke` paints with.
+#[no_mangle]
+#[cfg(feature = "drawing")]
 pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
     status_or_value(|| {
         let color = argb as u32;
@@ -1131,6 +1184,25 @@ pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
 /// A solid pen of the colour `argb` and the thickness `thickness`: its ID, or a negative status.
 /// UI thread only.
 #[no_mangle]
+#[cfg(not(feature = "drawing"))]
+pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
+    status_or_value(|| {
+        let color = argb as u32;
+        let bits = thickness.to_bits();
+        DRAWING.with(|drawing| {
+            if let Some(index) = drawing.pens.iter().position(|(c, t, _)| *c == color && *t == bits) {
+                return index as i64 + 1;
+            }
+            let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(color, thickness));
+            drawing.pens.push((color, bits, pen));
+            drawing.pens.len() as i64
+        })
+    })
+}
+
+/// [`ferro_draw_pen`] with the pens of custom drawing (section 22), kept by what they are made of.
+#[no_mangle]
+#[cfg(feature = "drawing")]
 pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
     status_or_value(|| {
         let color = argb as u32;
@@ -1164,10 +1236,13 @@ pub(crate) fn draw(
                     _ => Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{id} is not a brush or a pen"))),
                 }
             };
-            let Drawing { contexts, brushes, pens } = drawing;
+            let Drawing { contexts, brushes, pens, .. } = drawing;
             let brush = pick(brush, brushes.len())?.map(|index| &brushes[index].1);
+            #[cfg(not(feature = "drawing"))]
+            let pen = pick(pen, pens.len())?.map(|index| &pens[index].2);
+            #[cfg(feature = "drawing")]
             let pen = pick(pen, pens.len())?.map(|index| &pens[index].1);
-            let (pointer, pushed, _) = contexts.last_mut().expect("a context runs");
+            let (pointer, pushed) = contexts.last_mut().expect("a context runs");
             // SAFETY: the context of the running render callback: it lives until the callback
             // returns, when it is taken off this list.
             let target = unsafe { &mut **pointer };
@@ -1179,6 +1254,7 @@ pub(crate) fn draw(
 
 /// The object whose render callback runs `context` (a token of a render callback that runs), for
 /// what is drawn from memory that changes (an image), which invalidates that object again.
+#[cfg(feature = "images")]
 pub(crate) fn rendering_object(context: i64) -> Option<Ref<FerroObject>> {
     DRAWING
         .with(|drawing| {
@@ -1186,7 +1262,7 @@ pub(crate) fn rendering_object(context: i64) -> Option<Ref<FerroObject>> {
             if context != current || current == 0 {
                 return None;
             }
-            let (_, _, object) = drawing.contexts.last()?;
+            let object = drawing.objects.last()?;
             // SAFETY: the object of the running render callback, alive until it returns.
             Some(unsafe { &**object }.to_ref())
         })

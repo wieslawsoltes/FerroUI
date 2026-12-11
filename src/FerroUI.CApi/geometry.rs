@@ -14,7 +14,10 @@ use crate::foreign::{self, DrawingKey};
 use crate::handles;
 use crate::text::FerroRect;
 use crate::thread::UiCell;
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
+use crate::{
+    FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
+    FERRO_TYPE_MISMATCH,
+};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::media::effects::{IEffect, ImmutableBlurEffect, ImmutableDropShadowEffect};
 use ferroui_base::media::immutable::{
@@ -26,7 +29,8 @@ use ferroui_base::media::{
     GradientSpreadMethod, IBrush, IImmutableBrush, IPen, PathCommand, PenLineCap, PenLineJoin, RectangleGeometry,
     StreamGeometry, SweepDirection,
 };
-use ferroui_base::{BoxedValue, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect, Size};
+use ferroui_base::platform::IPlatformRenderInterface;
+use ferroui_base::{BoxedValue, FerroLocator, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect, Size};
 use std::ffi::c_char;
 use std::rc::Rc;
 
@@ -447,12 +451,21 @@ pub extern "C" fn ferro_path_finish(path: i64) -> FerroHandle {
                 Some(taken)
             })?
             .ok_or_else(|| bad_path(path))?;
-        crate::images::renderer()?;
+        renderer()?;
         Ok(StreamGeometry::from_commands(&commands).upcast())
     })
 }
 
 // ---- geometries -------------------------------------------------------------------------------
+
+/// Whether the platform has a renderer, whose geometries these are (a failure without one).
+fn renderer() -> Result<()> {
+    crate::thread::check()?;
+    FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .map(|_| ())
+        .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "no renderer: geometries need the platform of an application"))
+}
 
 /// A handle of a new geometry, or `0` with the failure recorded.
 fn issue(make: impl FnOnce() -> Result<Ref<Geometry>>) -> FerroHandle {
@@ -476,7 +489,7 @@ fn geometry_of(geometry: FerroHandle) -> Result<Ref<Geometry>> {
 pub extern "C" fn ferro_geometry_rectangle(x: f64, y: f64, width: f64, height: f64, radius_x: f64, radius_y: f64) -> FerroHandle {
     issue(|| {
         finite(&[x, y, width, height, radius_x, radius_y])?;
-        crate::images::renderer()?;
+        renderer()?;
         Ok(RectangleGeometry::with_rect_and_radii(Rect::new(x, y, width, height), radius_x, radius_y).upcast())
     })
 }
@@ -487,7 +500,7 @@ pub extern "C" fn ferro_geometry_rectangle(x: f64, y: f64, width: f64, height: f
 pub extern "C" fn ferro_geometry_ellipse(x: f64, y: f64, width: f64, height: f64) -> FerroHandle {
     issue(|| {
         finite(&[x, y, width, height])?;
-        crate::images::renderer()?;
+        renderer()?;
         Ok(EllipseGeometry::with_rect(Rect::new(x, y, width, height)).upcast())
     })
 }
@@ -500,7 +513,7 @@ pub unsafe extern "C" fn ferro_geometry_parse(data: *const c_char, length: i64) 
     issue(|| {
         // SAFETY: the caller passes a string as `ferro_set_str` documents.
         let text = unsafe { crate::strings::borrowed(data, length) }?;
-        crate::images::renderer()?;
+        renderer()?;
         Geometry::parse(text).map_err(|error| Error::new(FERRO_INVALID_VALUE, format!("the path is not valid: {error}")))
     })
 }
