@@ -2,10 +2,10 @@
 //! (docs/porting/native-text-services.md, #1792). Not in the original: there a text control
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
-use crate::{Control, TopLevel};
+use crate::Control;
 use ferroui_base::input::ContextRequestedEventArgs;
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
+    ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
 };
 use ferroui_base::WeakRef;
 use std::cell::RefCell;
@@ -63,17 +63,12 @@ impl TextMenu {
         {
             return None;
         }
-        let top_level = TopLevel::get_top_level(Some(control))?;
-        let platform = top_level.platform_impl()?;
-        let provider: &dyn IOptionalFeatureProvider = &*platform;
-        provider.try_get::<dyn ITextMenuImpl>()
+        crate::menu_request::top_level_feature::<dyn ITextMenuImpl>(control)
     }
 
     /// `rect` of `visual` in device-independent pixels of its top level.
     pub(crate) fn to_top_level(visual: &Visual, rect: Rect) -> Option<Rect> {
-        let top_level = TopLevel::get_top_level(Some(visual))?;
-        let transform = visual.transform_to_visual(&top_level)?;
-        Some(rect.transform_to_aabb(transform))
+        crate::menu_request::to_top_level(visual, rect)
     }
 
     /// States how a text control class shows the text menu of the platform for a context request
@@ -94,10 +89,7 @@ impl TextMenu {
     /// Where the menu of a context request on `control` is shown: at the pointer, at the placement
     /// the control gave, or at `fallback` (its caret or selection) for the keyboard.
     pub(crate) fn anchor(control: &Control, e: &ContextRequestedEventArgs, fallback: Rect) -> Rect {
-        match e.try_get_position(Some(control)) {
-            Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
-            None => e.try_get_placement_rect(control).unwrap_or(fallback),
-        }
+        crate::menu_request::context_request_anchor(control, e, fallback)
     }
 
     /// Shows the text menu of the platform for a context request on a text control (#1792,

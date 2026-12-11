@@ -201,6 +201,60 @@ Beyond text, context menus and menu flyouts are drawn by FerroUI on every platfo
 1. #1860 Android: PopupMenu for context menus and the keyboard shortcuts helper
 1. #1861 iPadOS pointer: UIPointerInteraction effects for FerroUI controls
 
+#### Menus core (#1857)
+
+The contract the platforms implement, in ferroui-base (`ferroui_base::platform`), and the menus
+that use it, in ferroui-controls.
+
+- **Choice.** `PlatformMenu.UseSystemMenu` (attached, inherited, default `true`) on a control, a
+  page or a window, or on a `MenuFlyout` or `ContextMenu` itself (where it wins over the inherited
+  value). `false` keeps the drawn menus.
+- **Contract.** `IPlatformMenuImpl` is an optional feature of the platform implementation of a top
+  level (`try_get_feature`): `show(PlatformMenuRequest) -> bool`, `hide`, `is_open`; one menu is
+  open at a time. A request has the anchor in device-independent pixels of the top level (a point
+  for a pointer, a long press or a placement point, the target's bounds otherwise), the kind
+  (`PlatformMenuKind::Pointer` or `Touch`, a long press or a touch pointer), the entries, and the
+  `invoked(id)` and `closed` callbacks, both on the UI thread.
+- **Model.** `PlatformMenuEntry` is an item or a separator. A `PlatformMenuItem` has an id unique
+  in the request, the text without its access key marker, the access key, the icon, the toggle type
+  (`None`, `CheckBox`, `Radio`) and checked state, whether it is enabled (its `IsEnabled` and its
+  command's `CanExecute`; an item with a sub-menu needs no command), the keyboard accelerator
+  (`MenuItem.InputGesture`) and its text in the format of the platform, and the entries of its
+  sub-menu. Hidden items are left out.
+- **Icons.** `IPlatformMenuIcon` has the size (16 by 16), whether it is a template (a `PathIcon`,
+  `SymbolIcon` or `FontIcon`: only the alpha counts and the platform tints it) and
+  `request_image(scale, done)`. The icon is drawn only when the platform asks: it is hosted for one
+  frame in the overlay layer of the target's top level, outside the window, and the compositor
+  takes a snapshot of it (`Compositor::create_composition_visual_snapshot`), on the GPU of the
+  backend; the pixels (RGBA, premultiplied) are read back once per scale and kept for the request.
+  An icon shown elsewhere at that moment, or a top level without a compositor, gives no image.
+- **Hooks.** `MenuFlyout` overrides `show_at_core`, `show_at_rect_core` and `hide_core`, so a
+  context flyout, `ShowAt`, `ShowAt` with a rectangle and `IsOpen` all ask the platform first.
+  The flyout prepares its target and its presenter in the logical tree of the target (the items get
+  their data context, styles and commands), raises `Opening`, builds the model from its items (items
+  added in `Opening` are in it) and shows the menu; `IsOpen`, `Opened`, `Closing` and `Closed`
+  follow the menu, the popup stays closed. `ContextMenu` asks in `open_core` (a context request and
+  `Open`), and its `Close` closes the platform's menu. A context request at the pointer, a long
+  press or a placement rectangle gives the anchor and the kind (`ContextRequestScope`).
+- **Drawn menus.** A menu is drawn when the choice is `false`, the top level has no menu service,
+  the platform refuses, `Opening` is cancelled, or the menu has an `ItemTemplate`, its own
+  `ItemContainerTheme` or `FlyoutPresenterTheme`, an item that is not a plain `MenuItem` (a
+  subclass, a data item, another control) or a `Separator`, a header that is not text, a
+  `HeaderTemplate`, a local `Template` or an icon that is not a control. A flyout drawn after the
+  platform declined does not raise `Opening` again.
+- **Running items.** `invoked(id)` runs the item as the drawn menu does: a check box item toggles, a
+  radio item is checked and the others of its group (the same `GroupName`, or the same sub-menu
+  without one) are unchecked, then `Click` is raised and the command runs.
+- **Shared with the text menu.** `menu_request.rs` holds the service lookup of the top level, the
+  conversion of anchors to the top level and the anchor of a context request for `TextMenu` and
+  `PlatformMenu`.
+- **Cost.** No statics or registrations run at start-up beyond the type table; without the feature
+  a showing costs one property read and one feature query; the model and icons are built only for
+  a menu the platform shows.
+- **Platform parts.** macOS `NSMenu` (#1858), iOS and iPadOS context menus (#1859) and Android
+  `PopupMenu` (#1860) implement the contract; a backend snapshot without GPU readback returns no
+  image rather than drawing on the CPU.
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.
