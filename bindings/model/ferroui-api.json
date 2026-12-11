@@ -3005,7 +3005,8 @@
    "name": "images",
    "prefixes": [
     "ferro_bitmap_",
-    "ferro_buffer_"
+    "ferro_buffer_",
+    "ferro_draw_image"
    ],
    "crate": null,
    "features": [

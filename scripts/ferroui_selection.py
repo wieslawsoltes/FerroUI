@@ -19,11 +19,12 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
+    # Bitmaps and the shared-buffer pattern (section 21), and drawing a bitmap. Before `controls`,
+    # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
+    "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
-    # Bitmaps and the shared-buffer pattern (section 21).
-    "images": ("ferro_bitmap_", "ferro_buffer_"),
 }
 
 
