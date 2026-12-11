@@ -18,8 +18,11 @@ use std::hint::black_box;
 
 /// The cases of the data paths, in the order they run.
 pub const DATA_PATHS: &[Case] = &[
+    #[cfg(feature = "operations")]
     Case { group: Group::Async, name: "operation round trip", measure: crate::operations::round_trip },
+    #[cfg(feature = "collections")]
     Case { group: Group::Collections, name: "list: insert and remove 1000 keys", measure: crate::collections::bulk_update },
+    #[cfg(feature = "collections")]
     Case { group: Group::Collections, name: "list: replace one key", measure: crate::collections::replace_one },
 ];
 

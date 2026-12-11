@@ -52,8 +52,10 @@
 mod harness;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "operations")]
 #[path = "call_overhead/operations.rs"]
 mod operations;
+#[cfg(feature = "collections")]
 #[path = "call_overhead/collections.rs"]
 mod collections;
 

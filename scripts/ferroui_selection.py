@@ -68,9 +68,20 @@ AREAS = [
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "feature": None,
      "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
-# The opt-in groups of #2081 are areas of the core crate; their budgets follow their first measurement.
-AREAS += [{"name": name, "prefixes": list(prefixes), "crate": None, "feature": None, "budget_bytes": None,
-           "budget_rule": "not measured yet"} for name, prefixes in OPT_IN.items()]
+# The opt-in groups of #2081 are areas of the core crate behind features of their own; their
+# budgets by the rule above, from their first measurement (2026-12-11, release, macOS arm64,
+# vcheck --size of the stack with the guards).
+AREA_BUDGETS = {
+    "operations": (20480, "17,760 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+    "services": (188416, "168,752 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+    "collections": (368640, "333,536 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+    "theming": (77824, "67,728 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+    "system": (20480, "17,600 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+    "diagnostics": (4096, "432 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"),
+}
+AREAS += [{"name": name, "prefixes": list(prefixes), "crate": None, "feature": name,
+           "budget_bytes": AREA_BUDGETS[name][0], "budget_rule": AREA_BUDGETS[name][1]}
+          for name, prefixes in OPT_IN.items()]
 
 
 def group_of(function):
