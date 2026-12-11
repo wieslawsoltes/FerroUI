@@ -48,13 +48,16 @@ final class PlatformHelper {
     // ---- insets -------------------------------------------------------------------------------
 
     /** The number of values {@link #getRootInsets} answers with. */
-    private static final int ROOT_INSETS_LENGTH = 8;
+    private static final int ROOT_INSETS_LENGTH = 13;
 
     /**
      * The insets of the root window of the activity, or null when the window has none yet:
-     * the status bars, navigation bars and display cutout together (left, top, right, bottom),
-     * the bottom of the navigation bars, the bottom of the input method, whether the input method
-     * is visible, and whether the status and navigation bars are visible.
+     * the system bars (status, navigation and caption bars) and display cutout together (left,
+     * top, right, bottom), the bottom of the navigation bars, the bottom of the input method,
+     * whether the input method is visible, whether the status and navigation bars are visible,
+     * the system gesture insets (left, top, right, bottom; API 29), and the bottom of the
+     * tappable element insets (API 30; the navigation bar of three-button navigation, 0 with
+     * gesture navigation).
      */
     static int[] getRootInsets(Activity activity) {
         Window window = activity.getWindow();
@@ -72,8 +75,7 @@ final class PlatformHelper {
 
         int[] result = new int[ROOT_INSETS_LENGTH];
         if (Build.VERSION.SDK_INT >= 30) {
-            Insets bars = insets.getInsets(
-                    WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout());
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             result[0] = bars.left;
             result[1] = bars.top;
             result[2] = bars.right;
@@ -82,6 +84,13 @@ final class PlatformHelper {
             result[5] = insets.getInsets(WindowInsets.Type.ime()).bottom;
             result[6] = insets.isVisible(WindowInsets.Type.ime()) ? 1 : 0;
             result[7] = insets.isVisible(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()) ? 1 : 0;
+            Insets gestures = insets.getInsets(
+                    WindowInsets.Type.systemGestures() | WindowInsets.Type.mandatorySystemGestures());
+            result[8] = gestures.left;
+            result[9] = gestures.top;
+            result[10] = gestures.right;
+            result[11] = gestures.bottom;
+            result[12] = insets.getInsets(WindowInsets.Type.tappableElement()).bottom;
         } else {
             int left = insets.getStableInsetLeft();
             int top = insets.getStableInsetTop();
@@ -106,6 +115,17 @@ final class PlatformHelper {
             result[5] = systemBottom > insets.getStableInsetBottom() ? systemBottom : 0;
             result[6] = result[5] > 0 ? 1 : 0;
             result[7] = insets.getSystemWindowInsetTop() > 0 || systemBottom > 0 ? 1 : 0;
+            if (Build.VERSION.SDK_INT >= 29) {
+                Insets gestures = insets.getSystemGestureInsets();
+                result[8] = gestures.left;
+                result[9] = gestures.top;
+                result[10] = gestures.right;
+                result[11] = gestures.bottom;
+                result[12] = insets.getTappableElementInsets().bottom;
+            } else {
+                // No gesture navigation before API 29: the navigation bar is tappable.
+                result[12] = result[4];
+            }
         }
         return result;
     }
@@ -597,10 +617,12 @@ final class PlatformHelper {
     /**
      * What the platform settings read of the view configuration: the long press timeout, the multi
      * press timeout (API 31) or a negative number, whether the context has a view configuration,
-     * its scaled double tap slop and scaled touch slop, and the density of the display metrics.
+     * its scaled double tap slop and scaled touch slop, the density of the display metrics, and
+     * the scaled minimum and maximum fling velocities of the view configuration (pixels per
+     * second).
      */
     static float[] getInputConfigValues(Context context) {
-        float[] result = new float[6];
+        float[] result = new float[8];
         result[0] = ViewConfiguration.getLongPressTimeout();
         result[1] = Build.VERSION.SDK_INT >= 31 ? ViewConfiguration.getMultiPressTimeout() : -1;
         ViewConfiguration config = ViewConfiguration.get(context);
@@ -608,6 +630,8 @@ final class PlatformHelper {
             result[2] = 1;
             result[3] = config.getScaledDoubleTapSlop();
             result[4] = config.getScaledTouchSlop();
+            result[6] = config.getScaledMinimumFlingVelocity();
+            result[7] = config.getScaledMaximumFlingVelocity();
         }
         Resources resources = context.getResources();
         DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;

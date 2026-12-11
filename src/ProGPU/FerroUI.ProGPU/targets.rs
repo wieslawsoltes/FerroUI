@@ -181,7 +181,7 @@ mod browser_webgpu {
     use progpu_native_sys::progpu::{
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
     };
-    use progpu_native_sys::webgpu::WGPUTextureView;
+    use progpu_native_sys::webgpu::{WGPUTexture, WGPUTextureView};
     use std::cell::Cell;
     use std::collections::VecDeque;
     use std::time::Duration;
@@ -418,14 +418,21 @@ export function progpuJsPendingAsyncPipelineCount() {
                             Some(_) => {}
                         }
                     } else if !prewarm_cb.offscreen_done.get() {
-                        match gpu_cb.offscreen() {
-                            Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                match offscreen.prewarm_step(2) {
-                                    Some(0) | None => prewarm_cb.offscreen_done.set(true),
-                                    Some(_) => {}
+                        // Only prewarm the separate RGBA8 offscreen engine if it was actually
+                        // instantiated by an offscreen effect or bitmap; normal UI pages share
+                        // `engine_cb` directly via the swapchain-format backing layer.
+                        if gpu_cb.has_offscreen() {
+                            match gpu_cb.offscreen() {
+                                Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
+                                    match offscreen.prewarm_step(2) {
+                                        Some(0) | None => prewarm_cb.offscreen_done.set(true),
+                                        Some(_) => {}
+                                    }
                                 }
+                                _ => prewarm_cb.offscreen_done.set(true),
                             }
-                            _ => prewarm_cb.offscreen_done.set(true),
+                        } else {
+                            prewarm_cb.offscreen_done.set(true);
                         }
                     } else if let Some(effect) = prewarm_cb.pending_custom_effects.borrow_mut().pop_front() {
                         if let Some(effects) = gpu_cb.effects() {
@@ -460,7 +467,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 } else {
                     TargetFormat::Bgra8
                 };
-                let engine = self.gpu.engine(format)?;
+                let engine = self.gpu.engine_for_format(format)?.clone();
                 let pair = (format, engine);
                 *self.engine.borrow_mut() = Some(pair.clone());
                 Some(pair)
@@ -551,7 +558,33 @@ export function progpuJsPendingAsyncPipelineCount() {
                         )
                     };
                     if begun != 0 && view != 0 {
-                        if let Err(error) = recording.render(&engine, view as WGPUTextureView, width, height, false) {
+                        if let Some(src_texture) = recording.browser_present_copy.take() {
+                            let copy_w = width.min(src_texture.width());
+                            let copy_h = height.min(src_texture.height());
+                            let has_overlay = recording.scene.command_count() > 0;
+                            let needs_clear = width > src_texture.width() || height > src_texture.height();
+                            if needs_clear {
+                                gpu_for_prewarm.device().copy_texture_cleared(
+                                    src_texture.raw(),
+                                    tex as WGPUTexture,
+                                    view as WGPUTextureView,
+                                    copy_w,
+                                    copy_h,
+                                );
+                            } else {
+                                gpu_for_prewarm.device().copy_texture(
+                                    src_texture.raw(),
+                                    tex as WGPUTexture,
+                                    copy_w,
+                                    copy_h,
+                                );
+                            }
+                            if has_overlay {
+                                if let Err(error) = recording.render(&engine, view as WGPUTextureView, width, height, true) {
+                                    notes::failure(&format!("browser WebGPU overlay frame failed: {error}"));
+                                }
+                            }
+                        } else if let Err(error) = recording.render(&engine, view as WGPUTextureView, width, height, false) {
                             notes::failure(&format!("browser WebGPU frame failed: {error}"));
                         }
                         // SAFETY: releases temporary swapchain handles and flushes trailing commands.
@@ -564,7 +597,8 @@ export function progpuJsPendingAsyncPipelineCount() {
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
             )
-            .with_viewport(render_size);
+            .with_viewport(render_size)
+            .with_browser_target(format);
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 
@@ -740,7 +774,8 @@ mod metal {
                                     };
                                     if let Some(drawable_texture) = wrapped {
                                         gpu.device().copy_texture(src_texture.raw(), drawable_texture, copy_w, copy_h);
-                                        gpu.device().release_texture_only(drawable_texture);
+                                        // SAFETY: the wrapper of the drawable's texture made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture_only(drawable_texture) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -771,7 +806,8 @@ mod metal {
                                                 notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                             }
                                         }
-                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                        // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture(drawable_texture, drawable_view) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -793,7 +829,8 @@ mod metal {
                                     };
                                     if let Some(drawable_texture) = wrapped {
                                         on_present_done = Some(render_and_copy(drawable_texture, None, width, height));
-                                        gpu.device().release_texture_only(drawable_texture);
+                                        // SAFETY: the wrapper of the drawable's texture made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture_only(drawable_texture) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -815,7 +852,8 @@ mod metal {
                                                 notes::failure(&format!("an overlay frame of a window was not drawn: {error}"));
                                             }
                                         }
-                                        gpu.device().release_texture(drawable_texture, drawable_view);
+                                        // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                                        unsafe { gpu.device().release_texture(drawable_texture, drawable_view) };
                                     } else {
                                         notes::failure("the texture of a drawable could not be blitted to");
                                     }
@@ -842,7 +880,8 @@ mod metal {
                             if let Err(error) = result {
                                 notes::failure(&format!("a frame of a window was not drawn: {error}"));
                             }
-                            gpu.device().release_texture(texture, view);
+                            // SAFETY: the wrappers of the drawable made above for this frame, not used after.
+                            unsafe { gpu.device().release_texture(texture, view) };
                         } else {
                             notes::failure("the texture of a drawable could not be drawn to");
                         }
