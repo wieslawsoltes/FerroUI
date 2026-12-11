@@ -90939,7 +90939,7 @@ fn build_controls_macoscontrols_xaml_deferred_614(
     // Controls/MacOSControls.xaml(82,22) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_controls::AnnotatedScrollBarLabel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Content", false, ::ferroui_base::data::core::ValueType::object(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_controls::AnnotatedScrollBarLabel::__markup_get_Content, ::core::option::Option::None); match (&&probe).typed_path_element(&builder, false, "Content", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Content", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::object()), false, false, ::ferroui_controls::AnnotatedScrollBarLabel::__markup_get_Content, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 82, 22)?;
