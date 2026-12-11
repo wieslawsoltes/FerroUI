@@ -1524,8 +1524,8 @@
           "documents": ["Controls/RefreshVisualizer.xaml"],
           "keys": [],
           "type_keys": ["RefreshVisualizer"],
-          "references": ["GlyphGeometryE72C", "RefreshVisualizerBackground", "RefreshVisualizerForeground"],
-          "types": ["ControlTemplate", "ControlTheme", "Grid", "Path", "RefreshVisualizer", "ResourceDictionary", "Setter", "Template"]
+          "references": ["AccentFillColorDefaultBrush", "GlyphGeometryE72C", "RefreshVisualizerBackground", "RefreshVisualizerForeground", "SolidBackgroundFillColorTertiaryBrush", "TextFillColorSecondaryBrush"],
+          "types": ["Border", "ControlTemplate", "ControlTheme", "Grid", "Panel", "Path", "RefreshVisualizer", "ResourceDictionary", "Setter", "Template"]
         },
         {
           "name": "Controls/FlyoutPresenter.xaml",

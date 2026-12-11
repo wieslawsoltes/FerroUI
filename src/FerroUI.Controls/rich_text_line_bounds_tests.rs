@@ -10,7 +10,7 @@ use ferroui_base::media::text_formatting::testing::{
 };
 use ferroui_base::media::{Brushes, TextLineBounds, TextTrimming, TextWrapping};
 use ferroui_base::metadata::{from_markup_value, into_markup_value, MarkupType};
-use ferroui_base::{Point, Rect, Ref, Size, StaticType};
+use ferroui_base::{Point, Rect, Ref, Size};
 use std::rc::Rc;
 
 const MODES: [(TextLineBounds, f64, f64); 4] = [
