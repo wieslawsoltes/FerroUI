@@ -72,10 +72,6 @@ const DOM_DELTA_LINE: i32 = 1;
 /// `deltaMode` of a wheel event: the deltas are pages.
 const DOM_DELTA_PAGE: i32 = 2;
 
-/// The oldest a pointer event of the page can be when it is handled; an
-/// older one has a time stamp of another origin.
-const MAX_EVENT_AGE_MILLISECONDS: f64 = 5000.0;
-
 /// The pixels the wheel delta of the framework stands for: the scroll
 /// content presenter scrolls 50 units per delta of 1, and the reference
 /// implementation of this backend divides the pixel deltas by 50.
@@ -107,6 +103,9 @@ pub struct BrowserInputHandler {
     /// events of the page do not go back.
     last_pointer_timestamp: Cell<u64>,
     touch_device: Rc<TouchDevice>,
+    /// The touch points the page reported down and not yet up or cancelled (not in the
+    /// original), in the order of the events: what `on_touch_sequence_start` retires.
+    active_touches: RefCell<Vec<i64>>,
     pen_device: Rc<PenDevice>,
     wheel_mouse_device: Rc<MouseDevice>,
     mouse_devices: RefCell<Vec<BrowserMouseDevice>>,
@@ -156,6 +155,7 @@ impl BrowserInputHandler {
             sw: Instant::now(),
             last_pointer_timestamp: Cell::new(0),
             touch_device: TouchDevice::new(),
+            active_touches: RefCell::new(Vec::new()),
             pen_device: PenDevice::new(false),
             wheel_mouse_device: MouseDevice::new(),
             mouse_devices: RefCell::new(Vec::new()),
@@ -207,15 +207,29 @@ impl BrowserInputHandler {
     /// tracker takes the pointer for stopped (a page that draws on its own
     /// thread, on a slow phone), a finger lifted while it moves was stamped
     /// as if it had rested before, and a flick did not scroll on. The time
-    /// the browser raised the event is when the finger was there. An age
-    /// that is negative, not a number or older than a few seconds (a browser
-    /// whose time stamps have another origin) stands for an event raised now.
+    /// the browser raised the event is when the finger was there.
     fn event_timestamp(&self, event_age: f64) -> u64 {
         let now = self.sw.elapsed().as_secs_f64() * 1000.0;
-        let age = if (0.0..=MAX_EVENT_AGE_MILLISECONDS).contains(&event_age) { event_age } else { 0.0 };
-        let timestamp = ((now - age).max(0.0) as u64).max(self.last_pointer_timestamp.get());
+        let timestamp = Self::pointer_timestamp(now, event_age, self.last_pointer_timestamp.get());
         self.last_pointer_timestamp.set(timestamp);
         timestamp
+    }
+
+    /// The time stamp, on the clock of the handler (`now` milliseconds since
+    /// it was created), of a pointer event raised `event_age` milliseconds
+    /// ago, and not before `last`, the time stamp of the pointer event before
+    /// it. An age is one of the clock of the page when the event was raised
+    /// while the handler existed: from 0 to `now`. Any other (negative, not a
+    /// number, or older than the handler: a browser whose time stamps have
+    /// another origin) stands for an event raised now. An age is not cut off
+    /// at a length of its own: the events of one gesture that the page handles
+    /// late would get time stamps of two clocks, the ones before the cut of
+    /// the time they were raised and the ones after of the time they were
+    /// handled, and a flick whose last events were handled more than that
+    /// late was taken for a finger that rested before it was lifted.
+    fn pointer_timestamp(now: f64, event_age: f64, last: u64) -> u64 {
+        let age = if (0.0..=now).contains(&event_age) { event_age } else { 0.0 };
+        ((now - age).max(0.0) as u64).max(last)
     }
 
     pub(crate) fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
@@ -504,6 +518,12 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         let type_ = Self::pointer_down_type(pointer_type, buttons);
+        if pointer_type == "touch" {
+            let mut active = self.active_touches.borrow_mut();
+            if !active.contains(&pointer_id) {
+                active.push(pointer_id);
+            }
+        }
 
         let point = Self::create_raw_pointer_with_contact(
             offset_x,
@@ -516,6 +536,20 @@ impl BrowserInputHandler {
             contact_height,
         );
         self.raw_pointer_event(type_, pointer_type, point, Self::to_raw_input_modifiers(modifier), pointer_id, None, event_age)
+    }
+
+    /// A touch that the page reports as primary went down: a new touch sequence starts, and no
+    /// other touch can be down (Pointer Events, `isPrimary`). Every other touch point still
+    /// tracked lost its end on the way (the page was hidden or deactivated, the browser dropped
+    /// the events) and is cancelled first, so that it does not keep its capture, its gesture or
+    /// the place of the primary touch.
+    ///
+    /// Not in the original. Called by the page before the `pointerdown` of the touch.
+    pub fn on_touch_sequence_start(&self, pointer_id: i64) {
+        let stale: Vec<i64> = self.active_touches.borrow().iter().copied().filter(|id| *id != pointer_id).collect();
+        for id in stale {
+            self.on_pointer_cancel("touch", id, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0.0);
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -568,6 +602,9 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         let type_ = Self::pointer_up_type(pointer_type, buttons);
+        if pointer_type == "touch" {
+            self.active_touches.borrow_mut().retain(|id| *id != pointer_id);
+        }
 
         let point = Self::create_raw_pointer_with_contact(
             offset_x,
@@ -629,6 +666,7 @@ impl BrowserInputHandler {
         event_age: f64,
     ) -> bool {
         if pointer_type == "touch" {
+            self.active_touches.borrow_mut().retain(|id| *id != pointer_id);
             let point = Self::create_raw_pointer_with_contact(
                 offset_x,
                 offset_y,
@@ -1181,6 +1219,7 @@ mod tests {
         fn clear_text_input_element(&self, _revision: u32) {}
         fn set_text_input_state(&self, _text: &str, _anchor: i32, _active: i32, _revision: u32) {}
         fn set_input_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
+        fn set_input_element_options(&self, _: &crate::browser_text_input_options::BrowserTextInputOptions) {}
         fn set_bounds(&self, _x: i32, _y: i32, _width: i32, _height: i32, _caret: i32) {}
 
         fn selection_start(&self) -> i32 {
@@ -1540,6 +1579,45 @@ mod tests {
         let cancel = fixture.event(3);
         assert_eq!(12, cancel.downcast_ref::<RawPointerEventArgs>().expect("a pointer event").raw_pointer_id());
         assert!(fixture.handler.mouse_devices.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_primary_touch_cancels_the_touches_whose_end_was_lost() {
+        let _scope = Dispatcher::unit_test_scope();
+        let fixture = Fixture::new();
+        let touch = |index: usize| {
+            let event = fixture.event(index);
+            let touch = event.downcast_ref::<RawTouchEventArgs>().expect("a touch event");
+            (touch.type_(), touch.raw_pointer_id())
+        };
+
+        // Two touches go down; the page is hidden and their ends never arrive.
+        fixture.handler.on_pointer_down("touch", 1, 0, 1.0, 2.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_down("touch", 2, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        // A third one went down and up.
+        fixture.handler.on_pointer_down("touch", 3, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_up("touch", 3, 0, 3.0, 4.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        assert_eq!(4, fixture.event_count());
+
+        // The next primary touch starts a new sequence: the two lost touches are cancelled
+        // before it goes down, the ended one is not.
+        fixture.handler.on_touch_sequence_start(4);
+        fixture.handler.on_pointer_down("touch", 4, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        assert_eq!(7, fixture.event_count());
+        assert_eq!((RawPointerEventType::TouchCancel, 1), touch(4));
+        assert_eq!((RawPointerEventType::TouchCancel, 2), touch(5));
+        assert_eq!((RawPointerEventType::TouchBegin, 4), touch(6));
+
+        // Nothing is left to cancel; a primary touch of a clean sequence cancels nothing.
+        fixture.handler.on_pointer_up("touch", 4, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_touch_sequence_start(5);
+        assert_eq!(8, fixture.event_count());
+
+        // A touch that was cancelled by the page is not cancelled again.
+        fixture.handler.on_pointer_down("touch", 6, 0, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_pointer_cancel("touch", 6, 5.0, 6.0, 0.5, 0.0, 0.0, 0.0, 0, 0.0);
+        fixture.handler.on_touch_sequence_start(7);
+        assert_eq!(10, fixture.event_count());
     }
 
     #[test]
@@ -1951,6 +2029,24 @@ mod tests {
         assert!(fixture.event(1).timestamp() >= now);
         assert!(fixture.event(2).timestamp() >= fixture.event(1).timestamp());
         assert_eq!(fixture.event(2).timestamp(), fixture.event(3).timestamp());
+    }
+
+    #[test]
+    fn a_pointer_event_handled_long_after_it_was_raised_keeps_the_time_it_was_raised() {
+        // A gesture whose events are handled more than a minute late: each keeps its own time.
+        let now = 200_000.0;
+        let raised = [100_000u32, 100_016, 100_032, 100_048];
+        let mut last = 0;
+        for time in raised {
+            last = BrowserInputHandler::pointer_timestamp(now, now - f64::from(time), last);
+            assert_eq!(last, u64::from(time));
+        }
+        // An age of another origin (older than the handler, negative, not a number) is now, and the
+        // time stamps do not go back.
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, now + 1.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, -5.0, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, f64::NAN, 0), 200_000);
+        assert_eq!(BrowserInputHandler::pointer_timestamp(now, 150_000.0, 60_000), 60_000);
     }
 
     #[test]

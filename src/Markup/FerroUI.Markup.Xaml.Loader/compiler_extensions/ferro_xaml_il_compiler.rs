@@ -237,6 +237,7 @@ impl FerroXamlIlCompiler {
         insert_before::<PropertyReferenceResolver>(
             &mut transformers,
             vec![
+                Box::new(FerroXamlIlPropertyAliasTransformer),
                 Box::new(FerroXamlIlRegisterNamedObjectTransformer),
                 Box::new(FerroXamlIlResolveClassesPropertiesTransformer),
                 Box::new(FerroXamlIlTransformInstanceAttachedProperties),
@@ -377,6 +378,30 @@ impl FerroXamlIlCompiler {
     pub fn set_create_source_info(&self, value: bool) {
         self.resource_transformer.set_create_source_info(value);
         self.add_source_info_transformer.set_create_source_info(value);
+    }
+
+    #[cfg(any(feature = "runtime", feature = "compiler"))]
+    pub(crate) fn transform_source(
+        &self,
+        document: &mut XamlDocument,
+        revision: Option<u64>,
+        file_path: Option<String>,
+        base_uri: Option<&str>,
+    ) -> XamlResult<()> {
+        let snapshot = revision.filter(|_| self.create_source_info()).map(|revision| {
+            std::sync::Arc::new(XamlSourceStamp {
+                revision,
+                file_path,
+                loader_uri: base_uri
+                    .and_then(|uri| ferroui_base::utilities::UriRef::parse_absolute(uri).ok())
+                    .filter(|uri| uri.scheme() == ferroui_base::platform::ASSET_SCHEME)
+                    .map(|uri| std::sync::Arc::from(uri.as_str())),
+            })
+        });
+        self.add_source_info_transformer.set_source_snapshot(snapshot);
+        let result = self.transform(document);
+        self.add_source_info_transformer.set_source_snapshot(None);
+        result
     }
 
     pub fn is_design_mode(&self) -> bool {

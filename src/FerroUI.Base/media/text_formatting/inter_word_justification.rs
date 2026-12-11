@@ -241,8 +241,6 @@ impl JustificationProperties for InterWordJustification {
                 let justified_run: Rc<dyn TextRun> = Rc::new(shaped_text.with_shaped_buffer(writable_buffer));
 
                 line_impl.replace_text_run(run_index, justified_run);
-
-                shaped_text.dispose();
             }
         }
     }

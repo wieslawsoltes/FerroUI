@@ -15,9 +15,9 @@ use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::{CompositionTransparencyLevel, ICompositionTargetDebugEvents};
 use crate::rendering::{LayoutPassTiming, RendererDebugOverlays};
 use crate::{Matrix, PixelRect, PixelSize, Size};
+use rustc_hash::FxHashMap;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -45,7 +45,7 @@ pub struct ServerCompositionTarget {
     redraw_requested: Cell<bool>,
     full_redraw_requested: Cell<bool>,
     disposed: Cell<bool>,
-    attached_visuals: RefCell<HashMap<*const ServerCompositionVisual, Rc<ServerCompositionVisual>>>,
+    attached_visuals: RefCell<FxHashMap<*const ServerCompositionVisual, Rc<ServerCompositionVisual>>>,
     dirty_rects: Rc<dyn IDirtyRectTracker>,
     /// Whether a frame is drawn one dirty rectangle at a time, each under a
     /// clip that is its rectangle, and not under one clip of them all: what
@@ -155,14 +155,14 @@ impl ServerCompositionTarget {
         // applies the batch. The render interface is lent for the call.
         compositor.render_interface().with_platform_render_interface(|platform_render| {
             if platform_render.supports_regions() && compositor.options().region_dirty_rect_clipping() {
-                let max_rects = compositor.options().max_dirty_rects.unwrap_or(8);
+                let max_rects = compositor.options().max_dirty_rects.unwrap_or(24);
                 dirty_rects = Some(if max_rects <= 0 {
                     Rc::new(RegionDirtyRectTracker::new(platform_render))
                 } else {
                     Rc::new(MultiDirtyRectTracker::new(
                         platform_render,
                         max_rects,
-                        // WPF uses 50K, but that merges stuff rather aggressively
+                        // WPF uses 50K, we want to be more conservative.
                         compositor.options().dirty_rect_merge_eagerness.unwrap_or(1000.0),
                     ))
                 });
@@ -186,7 +186,7 @@ impl ServerCompositionTarget {
                 redraw_requested: Cell::new(false),
                 full_redraw_requested: Cell::new(false),
                 disposed: Cell::new(false),
-                attached_visuals: RefCell::new(HashMap::new()),
+                attached_visuals: RefCell::new(FxHashMap::default()),
                 dirty_rects,
                 draws_rects_apart: Cell::new(false),
                 separate_rects: RefCell::new(Vec::new()),
@@ -570,6 +570,9 @@ impl ServerCompositionTarget {
             }
             if !self.dirty_rects.is_empty() {
                 self.begin_scene(render_bounds, pixel_size);
+                let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
+                let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
+                layer.set_frame_dirty_rows(Some(rows));
                 let mut context = layer.create_drawing_context();
                 self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
                 context.dispose();

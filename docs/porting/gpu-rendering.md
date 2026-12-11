@@ -244,16 +244,27 @@ The route, in pull requests stacked on the Skia ones:
      a frame of the context is held by a WebGL2 fence until the copy is done. A frame on a 3D mesh
      (#608) is copied once more on the GPU into a texture the GL executor can name.
    - *Written, off by default: DMA-BUF frames on Vello's own Vulkan device on Linux* (#575,
-     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`). It needs both
-     `FERROUI_MEDIA_DMA_BUF=1` and `FERROUI_VELLO_DMA_BUF_IMPORT=1`, and has not run yet. The GL route
-     stays the default wherever the renderer has a context of OpenGL. NV12, what hardware decoders
-     usually produce, is imported as an `R8` and an `R8G8` image and converted by one pass
-     (`nv12_conversion_texture`, BT.709 in full or limited range).
+     `gpu/dma_buf_external_objects.rs`, `ferroui-media-linux/dma_buf.rs`). Vello still gates its
+     importer behind `FERROUI_VELLO_DMA_BUF_IMPORT=1` (while `ferroui-media-linux` activates
+     DMA-BUF automatically whenever the renderer advertises `DMA_BUF_FILE_DESCRIPTOR` with no GL
+     context, unless `FERROUI_MEDIA_DMA_BUF=0`). The GL route stays the default wherever the
+     renderer has a context of OpenGL. NV12, what hardware decoders usually produce, is imported as
+     an `R8` and an `R8G8` image and converted by one pass (`nv12_conversion_texture`, BT.709 in
+     full or limited range).
    - *Written, off by default: frames shared by an NT handle on Vello's Direct3D 12 device on
-     Windows* (#575, `gpu/d3d12_external_objects.rs`, `WindowsFrameProducer::SharedHandle`). It needs
-     both `FERROUI_MEDIA_NT_HANDLE=1` and `FERROUI_VELLO_NT_HANDLE_IMPORT=1`, and has not run yet.
-     The GL route stays the default wherever the renderer has a context of OpenGL. The decoder's
-     texture arrays are not shareable, so each frame costs one GPU copy.
+     Windows* (#575, `gpu/d3d12_external_objects.rs`, `WindowsFrameProducer::SharedHandle`). Vello
+     still gates its importer behind `FERROUI_VELLO_NT_HANDLE_IMPORT=1` (while
+     `ferroui-media-windows` activates `SharedHandle` automatically whenever the renderer advertises
+     `D3D11_TEXTURE_NT_HANDLE` with no GL context, unless `FERROUI_MEDIA_NT_HANDLE=0`). The GL
+     route stays the default wherever the renderer has a context of OpenGL. The decoder's texture
+     arrays are not shareable, so each frame costs one GPU copy.
+   - *Done: ProGPU cross-platform shared media frames* (#1737, `src/ProGPU/FerroUI.ProGPU/`).
+     `ProGpuContext` exposes `IExternalObjectsRenderInterfaceContextFeature` across Apple Metal
+     (`IOSurfaceRef` + `MetalSharedEvent`), Windows Direct3D 12 (`D3D11_TEXTURE_NT_HANDLE`), Linux
+     & Android Vulkan DMA-BUF (`DMA_BUF_FILE_DESCRIPTOR` for `XR24`/`XB24`/`NV12`), OpenGL/GLES
+     fallback (`SHARED_GL_TEXTURE`), and Browser WebGPU (`BROWSER_TRANSFERRED_FRAME` via
+     `GPUQueue.copyExternalImageToTexture`), converting once on the GPU through `LayerEffects` WGSL
+     host programs and retiring frame leases non-blockingly via `wgpuQueueOnSubmittedWorkDone`.
    - *Written, not run in a browser yet: the page transitions and the shader effects of an
      application* (`web_gl/shader_programs.rs`). The images of a transition are textures of the
      context, uploaded once per version and bound after the content. An application's effect brings

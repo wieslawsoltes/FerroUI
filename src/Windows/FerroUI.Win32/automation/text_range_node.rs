@@ -16,6 +16,7 @@ use super::interop::{
 use super::marshalling::{
     ComVariant, SafeArrayMarshaller, SafeArrayRef, ptr_to_string_bstr, string_to_bstr,
 };
+use super::trace::{traced, Range};
 use super::text_pattern_marshalling::{
     attribute, attribute_from_variant, attribute_to_variant, endpoint, identity_of, provider_error,
     unit,
@@ -228,24 +229,28 @@ impl Drop for TextRangeNode {
 
 impl ITextRangeProviderImpl for TextRangeNode {
     fn clone(&self) -> Result<Option<ComPtr<ITextRangeProvider>>, HResult> {
-        let owner = self.owner;
-        let range = self.invoke(move |range| {
-            range
-                .clone_range()
-                .map(|range| Self::new(owner, range))
-                .map_err(provider_error)
-        })?;
-        Ok(Some(range.into_inner()))
+        traced(Range(self.id, self.owner), "Clone", || {
+            let owner = self.owner;
+            let range = self.invoke(move |range| {
+                range
+                    .clone_range()
+                    .map(|range| Self::new(owner, range))
+                    .map_err(provider_error)
+            })?;
+            Ok(Some(range.into_inner()))
+        })
     }
 
     fn compare(&self, range: Option<&ITextRangeProvider>) -> Result<i32, HResult> {
-        let identity = identity_of(range.ok_or(HResult(E_INVALIDARG))?)?;
-        let key = identity.as_ptr() as usize;
-        self.invoke(move |range| {
-            range
-                .compare(&*Self::target(key)?)
-                .map(i32::from)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), "Compare", || {
+            let identity = identity_of(range.ok_or(HResult(E_INVALIDARG))?)?;
+            let key = identity.as_ptr() as usize;
+            self.invoke(move |range| {
+                range
+                    .compare(&*Self::target(key)?)
+                    .map(i32::from)
+                    .map_err(provider_error)
+            })
         })
     }
 
@@ -255,23 +260,27 @@ impl ITextRangeProviderImpl for TextRangeNode {
         target_range: Option<&ITextRangeProvider>,
         target_endpoint: TextPatternRangeEndpoint,
     ) -> Result<i32, HResult> {
-        let source_endpoint = endpoint(source_endpoint)?;
-        let target_endpoint = endpoint(target_endpoint)?;
-        let identity = identity_of(target_range.ok_or(HResult(E_INVALIDARG))?)?;
-        let key = identity.as_ptr() as usize;
-        self.invoke(move |range| {
-            range
-                .compare_endpoints(source_endpoint, &*Self::target(key)?, target_endpoint)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), "CompareEndpoints", || {
+            let source_endpoint = endpoint(source_endpoint)?;
+            let target_endpoint = endpoint(target_endpoint)?;
+            let identity = identity_of(target_range.ok_or(HResult(E_INVALIDARG))?)?;
+            let key = identity.as_ptr() as usize;
+            self.invoke(move |range| {
+                range
+                    .compare_endpoints(source_endpoint, &*Self::target(key)?, target_endpoint)
+                    .map_err(provider_error)
+            })
         })
     }
 
     fn expand_to_enclosing_unit(&self, value: TextUnit) -> Result<(), HResult> {
-        let value = unit(value)?;
-        self.invoke(move |range| {
-            range
-                .expand_to_enclosing_unit(value)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), format_args!("ExpandToEnclosingUnit {}", value.0), || {
+            let value = unit(value)?;
+            self.invoke(move |range| {
+                range
+                    .expand_to_enclosing_unit(value)
+                    .map_err(provider_error)
+            })
         })
     }
 
@@ -281,18 +290,20 @@ impl ITextRangeProviderImpl for TextRangeNode {
         value: ComVariant,
         backward: i32,
     ) -> Result<Option<ComPtr<ITextRangeProvider>>, HResult> {
-        let id = attribute(id);
-        // SAFETY: the COM caller supplies a live borrowed VARIANT. No ownership
-        // of its string/interface/array is transferred to this input parameter.
-        let value = unsafe { attribute_from_variant(id, &value) }?;
-        let owner = self.owner;
-        let found = self.invoke(move |range| {
-            range
-                .find_attribute(id, &value, backward != 0)
-                .map(|found| found.map(|range| Self::new(owner, range)))
-                .map_err(provider_error)
-        })?;
-        Ok(found.map(SendTextRange::into_inner))
+        traced(Range(self.id, self.owner), "FindAttribute", || {
+            let id = attribute(id);
+            // SAFETY: the COM caller supplies a live borrowed VARIANT. No ownership
+            // of its string/interface/array is transferred to this input parameter.
+            let value = unsafe { attribute_from_variant(id, &value) }?;
+            let owner = self.owner;
+            let found = self.invoke(move |range| {
+                range
+                    .find_attribute(id, &value, backward != 0)
+                    .map(|found| found.map(|range| Self::new(owner, range)))
+                    .map_err(provider_error)
+            })?;
+            Ok(found.map(SendTextRange::into_inner))
+        })
     }
 
     fn find_text(
@@ -301,78 +312,90 @@ impl ITextRangeProviderImpl for TextRangeNode {
         backward: i32,
         ignore_case: i32,
     ) -> Result<Option<ComPtr<ITextRangeProvider>>, HResult> {
-        // SAFETY: `text` is a borrowed BSTR according to the COM contract. Its
-        // length prefix, including embedded null characters, is honored.
-        let text = unsafe { ptr_to_string_bstr(text) }.ok_or(HResult(E_INVALIDARG))?;
-        if text.is_empty() {
-            return Err(HResult(E_INVALIDARG));
-        }
-        let owner = self.owner;
-        let found = self.invoke(move |range| {
-            range
-                .find_text(&text, backward != 0, ignore_case != 0)
-                .map(|found| found.map(|range| Self::new(owner, range)))
-                .map_err(provider_error)
-        })?;
-        Ok(found.map(SendTextRange::into_inner))
+        traced(Range(self.id, self.owner), "FindText", || {
+            // SAFETY: `text` is a borrowed BSTR according to the COM contract. Its
+            // length prefix, including embedded null characters, is honored.
+            let text = unsafe { ptr_to_string_bstr(text) }.ok_or(HResult(E_INVALIDARG))?;
+            if text.is_empty() {
+                return Err(HResult(E_INVALIDARG));
+            }
+            let owner = self.owner;
+            let found = self.invoke(move |range| {
+                range
+                    .find_text(&text, backward != 0, ignore_case != 0)
+                    .map(|found| found.map(|range| Self::new(owner, range)))
+                    .map_err(provider_error)
+            })?;
+            Ok(found.map(SendTextRange::into_inner))
+        })
     }
 
     fn get_attribute_value(&self, id: i32) -> Result<ComVariant, HResult> {
-        attribute_to_variant(self.invoke(move |range| {
-            range
-                .get_attribute_value(attribute(id))
-                .map_err(provider_error)
-        })?)
+        traced(Range(self.id, self.owner), format_args!("GetAttributeValue {id}"), || {
+            attribute_to_variant(self.invoke(move |range| {
+                range
+                    .get_attribute_value(attribute(id))
+                    .map_err(provider_error)
+            })?)
+        })
     }
 
     fn get_bounding_rectangles(&self) -> Result<SafeArrayRef, HResult> {
-        let values = self.invoke(|range| {
-            let peer = range.peer().map_err(provider_error)?;
-            let rectangles = range.get_bounding_rectangles().map_err(provider_error)?;
-            let mut result = Vec::with_capacity(rectangles.len().saturating_mul(4));
-            for rectangle in rectangles {
-                let screen = super::automation_node_text::to_screen(&peer, rectangle)?;
-                if ![screen.x, screen.y, screen.width, screen.height]
-                    .iter()
-                    .all(|x| x.is_finite())
-                {
-                    return Err(HResult(E_FAIL));
+        traced(Range(self.id, self.owner), "GetBoundingRectangles", || {
+            let values = self.invoke(|range| {
+                let peer = range.peer().map_err(provider_error)?;
+                let rectangles = range.get_bounding_rectangles().map_err(provider_error)?;
+                let mut result = Vec::with_capacity(rectangles.len().saturating_mul(4));
+                for rectangle in rectangles {
+                    let screen = super::automation_node_text::to_screen(&peer, rectangle)?;
+                    if ![screen.x, screen.y, screen.width, screen.height]
+                        .iter()
+                        .all(|x| x.is_finite())
+                    {
+                        return Err(HResult(E_FAIL));
+                    }
+                    result.extend_from_slice(&[screen.x, screen.y, screen.width, screen.height]);
                 }
-                result.extend_from_slice(&[screen.x, screen.y, screen.width, screen.height]);
-            }
-            Ok(result)
-        })?;
-        SafeArrayMarshaller::convert_to_unmanaged(Some(&values)).map_err(|_| HResult(E_FAIL))
+                Ok(result)
+            })?;
+            SafeArrayMarshaller::convert_to_unmanaged(Some(&values)).map_err(|_| HResult(E_FAIL))
+        })
     }
 
     fn get_enclosing_element(&self) -> Result<Option<ComPtr<IRawElementProviderSimple>>, HResult> {
-        let node = self.invoke(|range| {
-            let peer = range.get_enclosing_element().map_err(provider_error)?;
-            AutomationNode::get_or_create(Some(&peer))
-                .map(SendProvider)
-                .ok_or(ELEMENT_NOT_AVAILABLE)
-        })?;
-        Ok(Some(node.into_inner()))
+        traced(Range(self.id, self.owner), "GetEnclosingElement", || {
+            let node = self.invoke(|range| {
+                let peer = range.get_enclosing_element().map_err(provider_error)?;
+                AutomationNode::get_or_create(Some(&peer))
+                    .map(SendProvider)
+                    .ok_or(ELEMENT_NOT_AVAILABLE)
+            })?;
+            Ok(Some(node.into_inner()))
+        })
     }
 
     fn get_text(&self, max_length: i32) -> Result<*mut u16, HResult> {
-        let max_length = match max_length {
-            -1 => None,
-            0.. => Some(max_length as usize),
-            _ => return Err(HResult(E_INVALIDARG)),
-        };
-        let text = self.invoke(move |range| range.get_text(max_length).map_err(provider_error))?;
-        let result = string_to_bstr(&text);
-        if result.is_null() {
-            Err(HResult(0x8007_000E))
-        } else {
-            Ok(result)
-        }
+        traced(Range(self.id, self.owner), format_args!("GetText {max_length}"), || {
+            let max_length = match max_length {
+                -1 => None,
+                0.. => Some(max_length as usize),
+                _ => return Err(HResult(E_INVALIDARG)),
+            };
+            let text = self.invoke(move |range| range.get_text(max_length).map_err(provider_error))?;
+            let result = string_to_bstr(&text);
+            if result.is_null() {
+                Err(HResult(0x8007_000E))
+            } else {
+                Ok(result)
+            }
+        })
     }
 
     fn move_(&self, value: TextUnit, count: i32) -> Result<i32, HResult> {
-        let value = unit(value)?;
-        self.invoke(move |range| range.move_by(value, count).map_err(provider_error))
+        traced(Range(self.id, self.owner), format_args!("Move {} {count}", value.0), || {
+            let value = unit(value)?;
+            self.invoke(move |range| range.move_by(value, count).map_err(provider_error))
+        })
     }
 
     fn move_endpoint_by_unit(
@@ -381,12 +404,14 @@ impl ITextRangeProviderImpl for TextRangeNode {
         by: TextUnit,
         count: i32,
     ) -> Result<i32, HResult> {
-        let value = endpoint(value)?;
-        let by = unit(by)?;
-        self.invoke(move |range| {
-            range
-                .move_endpoint_by_unit(value, by, count)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), format_args!("MoveEndpointByUnit {} {} {count}", value.0, by.0), || {
+            let value = endpoint(value)?;
+            let by = unit(by)?;
+            self.invoke(move |range| {
+                range
+                    .move_endpoint_by_unit(value, by, count)
+                    .map_err(provider_error)
+            })
         })
     }
 
@@ -396,51 +421,63 @@ impl ITextRangeProviderImpl for TextRangeNode {
         target_range: Option<&ITextRangeProvider>,
         target_endpoint: TextPatternRangeEndpoint,
     ) -> Result<(), HResult> {
-        let source_endpoint = endpoint(source_endpoint)?;
-        let target_endpoint = endpoint(target_endpoint)?;
-        let identity = identity_of(target_range.ok_or(HResult(E_INVALIDARG))?)?;
-        let key = identity.as_ptr() as usize;
-        self.invoke(move |range| {
-            range
-                .move_endpoint_by_range(source_endpoint, &*Self::target(key)?, target_endpoint)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), "MoveEndpointByRange", || {
+            let source_endpoint = endpoint(source_endpoint)?;
+            let target_endpoint = endpoint(target_endpoint)?;
+            let identity = identity_of(target_range.ok_or(HResult(E_INVALIDARG))?)?;
+            let key = identity.as_ptr() as usize;
+            self.invoke(move |range| {
+                range
+                    .move_endpoint_by_range(source_endpoint, &*Self::target(key)?, target_endpoint)
+                    .map_err(provider_error)
+            })
         })
     }
 
     fn select(&self) -> Result<(), HResult> {
-        self.invoke(|range| range.select().map_err(provider_error))
+        traced(Range(self.id, self.owner), "Select", || {
+            self.invoke(|range| range.select().map_err(provider_error))
+        })
     }
 
     fn add_to_selection(&self) -> Result<(), HResult> {
-        self.invoke(|range| range.add_to_selection().map_err(provider_error))
+        traced(Range(self.id, self.owner), "AddToSelection", || {
+            self.invoke(|range| range.add_to_selection().map_err(provider_error))
+        })
     }
 
     fn remove_from_selection(&self) -> Result<(), HResult> {
-        self.invoke(|range| range.remove_from_selection().map_err(provider_error))
+        traced(Range(self.id, self.owner), "RemoveFromSelection", || {
+            self.invoke(|range| range.remove_from_selection().map_err(provider_error))
+        })
     }
 
     fn scroll_into_view(&self, align_to_top: i32) -> Result<(), HResult> {
-        self.invoke(move |range| {
-            range
-                .scroll_into_view(align_to_top != 0)
-                .map_err(provider_error)
+        traced(Range(self.id, self.owner), "ScrollIntoView", || {
+            self.invoke(move |range| {
+                range
+                    .scroll_into_view(align_to_top != 0)
+                    .map_err(provider_error)
+            })
         })
     }
 
     fn get_children(&self) -> Result<SafeArrayRef, HResult> {
-        let children = self.invoke(|range| {
-            range
-                .get_children()
-                .map_err(provider_error)?
-                .iter()
-                .map(|peer| {
-                    AutomationNode::get_or_create(Some(peer))
-                        .map(SendProvider)
-                        .ok_or(ELEMENT_NOT_AVAILABLE)
-                })
-                .collect::<Result<Vec<_>, _>>()
-        })?;
-        let children: Vec<_> = children.into_iter().map(SendProvider::into_inner).collect();
-        SafeArrayMarshaller::convert_to_unmanaged(Some(&children)).map_err(|_| HResult(E_FAIL))
+        traced(Range(self.id, self.owner), "GetChildren", || {
+            let children = self.invoke(|range| {
+                range
+                    .get_children()
+                    .map_err(provider_error)?
+                    .iter()
+                    .map(|peer| {
+                        AutomationNode::get_or_create(Some(peer))
+                            .map(SendProvider)
+                            .ok_or(ELEMENT_NOT_AVAILABLE)
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            })?;
+            let children: Vec<_> = children.into_iter().map(SendProvider::into_inner).collect();
+            SafeArrayMarshaller::convert_to_unmanaged(Some(&children)).map_err(|_| HResult(E_FAIL))
+        })
     }
 }

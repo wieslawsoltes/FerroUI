@@ -69,16 +69,7 @@ impl TextLineBreak {
     /// An addition for rich text (`docs/porting/winui-rich-text.md`).
     #[doc(hidden)]
     pub fn fork(&self) -> Rc<Self> {
-        let remaining = self.remaining_runs.borrow().as_ref().map(|runs| {
-            runs.iter()
-                .map(|run| {
-                    if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                        shaped.add_reference();
-                    }
-                    run.clone()
-                })
-                .collect()
-        });
+        let remaining = self.remaining_runs.borrow().clone();
         Rc::new(Self {
             text_end_of_line: self.text_end_of_line.clone(),
             flow_direction: self.flow_direction,
@@ -99,7 +90,6 @@ impl TextLineBreak {
     #[doc(hidden)]
     pub fn fork_with_object_runs(&self, mut replace: impl FnMut(&Rc<dyn TextRun>) -> Option<Rc<dyn TextRun>>) -> Rc<Self> {
         let fork = self.fork();
-        // Keep the fork's shaping references installed while invoking user code.
         let remaining = fork.remaining_runs.borrow().clone();
         if let Some(remaining) = remaining {
             let mapped = remaining
@@ -117,7 +107,6 @@ impl TextLineBreak {
                         .unwrap_or_else(|| run.clone())
                 })
                 .collect();
-            // Shaped handles are identical: their ownership moves between the vectors.
             *fork.remaining_runs.borrow_mut() = Some(mapped);
         }
         fork
@@ -126,29 +115,8 @@ impl TextLineBreak {
     /// Releases an unused continuation after a fork has been accepted.
     #[doc(hidden)]
     pub fn release_remaining_runs(&self) {
-        let remaining = self.remaining_runs.borrow_mut().take();
-        if let Some(runs) = remaining {
-            for run in runs {
-                if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                    shaped.dispose();
-                }
-            }
-        }
-    }
-}
-
-/// Deviation (DEVIATIONS.md, Text formatting): upstream's `WrappingTextLineBreak` never
-/// disposes the runs left over by a wrapped line that no next line consumed; dropping
-/// the break here releases their shaping references.
-impl Drop for TextLineBreak {
-    fn drop(&mut self) {
-        if let Some(runs) = self.remaining_runs.get_mut().take() {
-            for run in runs {
-                if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                    shaped.dispose();
-                }
-            }
-        }
+        // The runs are released with their last handle.
+        drop(self.remaining_runs.borrow_mut().take());
     }
 }
 

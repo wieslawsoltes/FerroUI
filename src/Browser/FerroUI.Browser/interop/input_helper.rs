@@ -1,5 +1,6 @@
 use super::completion_helper::{await_promise, PromiseOutcome};
 use super::{non_null, JsObject};
+use crate::browser_element_bridge::{UserGesture, UserGestureKind, UserGestureScope};
 use crate::browser_top_level_impl::BrowserTopLevelImpl;
 use ferroui_base::input::text_input::{TextInputMethodState, TextSelection};
 use wasm_bindgen::prelude::*;
@@ -95,6 +96,18 @@ extern "C" {
         language: &str,
     );
 
+    /// Sets the keyboard hints of the input element of a client without the exact-edit
+    /// connection as attributes: `inputmode`, `enterkeyhint`, `autocapitalize` (not while the
+    /// input is masked) and `lang`. Never suggestions.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = setInputElementOptions)]
+    pub fn set_input_element_options(
+        html_element: &JsObject,
+        input_mode: &str,
+        enter_key_hint: &str,
+        capitalization: &str,
+        language: &str,
+    );
+
     /// Installs the handlers of the page that are not bound to a view.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = initializeBackgroundHandlers)]
     pub fn initialize_background_handlers(global_this: &JsObject);
@@ -102,6 +115,14 @@ extern "C" {
     /// Whether the clipboard of the page can hold values of a format.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = isClipboardFormatSupported)]
     pub fn is_clipboard_format_supported(format: &str) -> bool;
+
+    /// Whether the page has the `clipboardchange` event of the Clipboard API.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = isClipboardChangeSupported)]
+    pub fn is_clipboard_change_supported(global_this: &JsObject) -> bool;
+
+    /// Starts or stops calling [`on_clipboard_change`] for `clipboardchange`.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = listenToClipboardChanges)]
+    pub fn listen_to_clipboard_changes(global_this: &JsObject, listen: bool);
 
     /// Creates the list of items written to the clipboard.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = createWriteableClipboardSource)]
@@ -295,6 +316,10 @@ pub fn release_pointer_capture(container_element: &JsObject, pointer_id: i64) {
 /// A key went down. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyDown)]
 pub fn on_key_down(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
+    // Not in the original: a request of the element bridge made while the key is dispatched runs
+    // in this event (browser_element_bridge.rs).
+    let _gesture =
+        UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyDown, "", key.as_deref()));
     match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
         Some(top_level) => top_level.input_handler().on_key_down(code.as_deref(), key.as_deref(), modifier),
         None => false,
@@ -304,6 +329,7 @@ pub fn on_key_down(top_level_id: i32, code: Option<String>, key: Option<String>,
 /// A key went up. Returns whether the application handled it.
 #[wasm_bindgen(js_name = InputHelper_OnKeyUp)]
 pub fn on_key_up(top_level_id: i32, code: Option<String>, key: Option<String>, modifier: i32) -> bool {
+    let _gesture = UserGestureScope::enter(UserGesture::new(UserGestureKind::KeyUp, "", key.as_deref()));
     match BrowserTopLevelImpl::try_get_top_level(top_level_id) {
         Some(top_level) => top_level.input_handler().on_key_up(code.as_deref(), key.as_deref(), modifier),
         None => false,
@@ -502,6 +528,14 @@ pub fn on_pointer_down(
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        // Not in the original: a press on the view itself ends the requests of the element bridge
+        // (a press on one of its elements never gets here), and a request made while the press is
+        // dispatched runs in this event (browser_element_bridge.rs).
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerDown, pointer_type, None));
+        if let Some(bridge) = top_level.created_element_bridge() {
+            bridge.on_view_pointer_down();
+        }
         top_level.input_handler().on_pointer_down_with_contact(
             pointer_type,
             pointer_id as i64,
@@ -517,6 +551,16 @@ pub fn on_pointer_down(
             modifier,
             event_age,
         );
+    }
+}
+
+/// A touch that the page reports as primary is about to go down: the touch
+/// points whose end was lost are cancelled first (not in the original; see
+/// `BrowserInputHandler::on_touch_sequence_start`).
+#[wasm_bindgen(js_name = InputHelper_OnTouchSequenceStart)]
+pub fn on_touch_sequence_start(top_level_id: i32, pointer_id: f64) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().on_touch_sequence_start(pointer_id as i64);
     }
 }
 
@@ -541,6 +585,8 @@ pub fn on_pointer_up(
     event_age: f64,
 ) {
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        let _gesture =
+            UserGestureScope::enter(UserGesture::new(UserGestureKind::PointerUp, pointer_type, None));
         top_level.input_handler().on_pointer_up_with_contact(
             pointer_type,
             pointer_id as i64,
@@ -634,6 +680,12 @@ pub fn on_wheel(
     if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
         top_level.input_handler().on_wheel(offset_x, offset_y, delta_x, delta_y, delta_mode, modifier);
     }
+}
+
+/// The page's clipboard changed (`clipboardchange`).
+#[wasm_bindgen(js_name = InputHelper_OnClipboardChange)]
+pub fn on_clipboard_change() {
+    crate::clipboard_impl::on_clipboard_change();
 }
 
 /// A drag operation of the page entered, moved over, left or dropped on the

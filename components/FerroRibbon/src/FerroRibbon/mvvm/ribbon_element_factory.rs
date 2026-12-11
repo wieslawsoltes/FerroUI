@@ -1,7 +1,7 @@
 //! Source RibbonElementFactory.cs. Supported creation paths are native virtuals;
 //! missing known model kinds fail explicitly rather than masquerading as unsupported.
 use super::{RibbonAction, RibbonModelBindings, model_values::box_command_parameter};
-use crate::compat::{DataTemplateSelectorExt, DataTemplateSelectorImpl};
+use ferroui_controls::templates::IDataTemplateSelector;
 use crate::{commands::adapt_core_command, controls::*};
 use ferroribbon_core::{RibbonString, commands::ICommand, model::*};
 use ferroui_base::{
@@ -42,7 +42,7 @@ pub struct RibbonElementFactory {
     ribbon: RefCell<Option<FactoryRibbonContext>>,
     ribbon_owners: RefCell<Vec<ferroui_base::WeakRef<Ribbon>>>,
     commands: Rc<ChangeToken>,
-    content_template_selector: RefCell<Option<Rc<dyn DataTemplateSelectorImpl>>>,
+    content_template_selector: RefCell<Option<Rc<dyn IDataTemplateSelector>>>,
 }
 ferro_class!(RibbonElementFactory:FerroObject, virtuals RibbonElementFactoryImpl:FerroObjectImpl {
     fn create_backstage(this,model:Option<Rc<dyn RibbonBackstageModelImpl>>,bindings:Option<Rc<RibbonModelBindings>>)->Ref<RibbonBackstage>;
@@ -74,7 +74,7 @@ ferro_class!(RibbonElementFactory:FerroObject, virtuals RibbonElementFactoryImpl
     fn create_custom(this,model:Rc<dyn RibbonCustomItemModelImpl>,bindings:Rc<RibbonModelBindings>)->Ref<Control>;
     fn create_slider(this,model:Rc<dyn RibbonSliderModelImpl>,bindings:Rc<RibbonModelBindings>)->Ref<Control>;
 });
-ferro_class_info!(RibbonElementFactory{new:RibbonElementFactory::new,markup:{namespace:"FerroRibbon.Controls.Mvvm",properties:[ContentTemplateSelector:Option<Rc<dyn DataTemplateSelectorImpl>>{get:RibbonElementFactory::content_template_selector,set:RibbonElementFactory::set_content_template_selector},Ribbon:Option<Ref<Ribbon>>{get:RibbonElementFactory::ribbon}],methods:[fn InvalidateCommands()=>RibbonElementFactory::invalidate_commands]}});
+ferro_class_info!(RibbonElementFactory{new:RibbonElementFactory::new,markup:{namespace:"FerroRibbon.Controls.Mvvm",properties:[ContentTemplateSelector:Option<Rc<dyn IDataTemplateSelector>>{get:RibbonElementFactory::content_template_selector,set:RibbonElementFactory::set_content_template_selector},Ribbon:Option<Ref<Ribbon>>{get:RibbonElementFactory::ribbon}],methods:[fn InvalidateCommands()=>RibbonElementFactory::invalidate_commands]}});
 impl FerroObjectImpl for RibbonElementFactory {}
 pub(super) fn text(value: Option<RibbonString>) -> Option<String> {
     value.map(|v| {
@@ -148,10 +148,10 @@ impl RibbonElementFactory {
                 FactoryRibbonContext::Parent(ribbon) => ribbon.upgrade(),
             })
     }
-    pub fn content_template_selector(&self) -> Option<Rc<dyn DataTemplateSelectorImpl>> {
+    pub fn content_template_selector(&self) -> Option<Rc<dyn IDataTemplateSelector>> {
         self.content_template_selector.borrow().clone()
     }
-    pub fn set_content_template_selector(&self, value: Option<Rc<dyn DataTemplateSelectorImpl>>) {
+    pub fn set_content_template_selector(&self, value: Option<Rc<dyn IDataTemplateSelector>>) {
         let old = self.content_template_selector.replace(value);
         drop(old);
     }
@@ -511,7 +511,7 @@ impl RibbonElementFactoryImpl for RibbonElementFactory {
                         e.set_content(Some(content.clone()));
                         e.set_content_template(
                             f.content_template_selector()
-                                .and_then(|selector| selector.select_template(Some(content))),
+                                .and_then(|selector| selector.select_template(Some(&content))),
                         );
                     }
                     None => {

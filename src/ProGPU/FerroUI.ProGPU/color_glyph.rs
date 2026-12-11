@@ -31,6 +31,34 @@ pub(crate) struct ColrLayer {
     pub color: Option<Color>,
 }
 
+/// Color stop in a `COLR` v1 gradient (`color == None` uses the foreground color).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ColrV1Stop {
+    pub offset: f64,
+    pub color: Option<Color>,
+    pub alpha: f64,
+}
+
+/// Fill paint of a `COLR` v1 glyph layer.
+#[derive(Clone, Debug)]
+pub(crate) enum ColrV1Fill {
+    Solid { color: Option<Color>, alpha: f64 },
+    Linear { p0: (f64, f64), p1: (f64, f64), spread: u8, stops: Vec<ColrV1Stop> },
+    Radial { c0: (f64, f64), r0: f64, c1: (f64, f64), r1: f64, spread: u8, stops: Vec<ColrV1Stop> },
+    Sweep { center: (f64, f64), start_angle: f64, spread: u8, stops: Vec<ColrV1Stop> },
+}
+
+/// Flattened draw operation for a `COLR` v1 glyph in font design units (Y up).
+#[derive(Clone, Debug)]
+pub(crate) struct ColrV1Draw {
+    pub glyph: u16,
+    /// Transform active when `PaintGlyph` was entered (applies to glyph outline).
+    pub glyph_transform: ferroui_base::Matrix,
+    /// Transform active when the paint leaf was reached (applies to gradient coordinates).
+    pub paint_transform: ferroui_base::Matrix,
+    pub fill: ColrV1Fill,
+}
+
 const SBIX_TAG: u32 = u32::from_be_bytes(*b"sbix");
 const CBLC_TAG: u32 = u32::from_be_bytes(*b"CBLC");
 const CBDT_TAG: u32 = u32::from_be_bytes(*b"CBDT");
@@ -66,6 +94,28 @@ fn read_u16(data: &[u8], offset: usize) -> Option<u16> {
 fn read_i16(data: &[u8], offset: usize) -> Option<i16> {
     let bytes = data.get(offset..offset + 2)?;
     Some(i16::from_be_bytes([bytes[0], bytes[1]]))
+}
+
+#[inline]
+fn read_u24(data: &[u8], offset: usize) -> Option<usize> {
+    let bytes = data.get(offset..offset + 3)?;
+    Some(((bytes[0] as usize) << 16) | ((bytes[1] as usize) << 8) | (bytes[2] as usize))
+}
+
+#[inline]
+fn read_i32(data: &[u8], offset: usize) -> Option<i32> {
+    let bytes = data.get(offset..offset + 4)?;
+    Some(i32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+}
+
+#[inline]
+fn read_f2dot14(data: &[u8], offset: usize) -> Option<f64> {
+    Some(f64::from(read_i16(data, offset)?) / 16384.0)
+}
+
+#[inline]
+fn read_fixed(data: &[u8], offset: usize) -> Option<f64> {
+    Some(f64::from(read_i32(data, offset)?) / 65536.0)
 }
 
 #[inline]
@@ -192,6 +242,267 @@ pub(crate) fn colr_v0_layers(face: &FontFace, glyph_id: u16) -> Option<Vec<ColrL
         layers.push(ColrLayer { glyph: layer_glyph, color });
     }
     Some(layers)
+}
+
+/// Extracts flattened draw commands for a `COLR` v1 glyph in font design units (Y up), if present.
+pub(crate) fn colr_v1_draws(face: &FontFace, glyph_id: u16) -> Option<Vec<ColrV1Draw>> {
+    let colr = face.table(COLR_TAG)?;
+    let cpal = face.table(CPAL_TAG)?;
+    if read_u16(colr, 0)? != 1 || colr.len() < 26 {
+        return None;
+    }
+    let base_list_off = read_u32(colr, 14)? as usize;
+    let layer_list_off = read_u32(colr, 18)? as usize;
+    let root_paint = find_colr_v1_base_paint(colr, base_list_off, glyph_id)?;
+    let ctx = ColrV1Ctx { colr, cpal, base_list_off, layer_list_off };
+    let mut out = Vec::new();
+    ctx.visit_paint(root_paint, ferroui_base::Matrix::IDENTITY, None, &mut out, 0);
+    (!out.is_empty()).then_some(out)
+}
+
+struct ColrV1Ctx<'a> {
+    colr: &'a [u8],
+    cpal: &'a [u8],
+    base_list_off: usize,
+    layer_list_off: usize,
+}
+
+fn find_colr_v1_base_paint(colr: &[u8], base_list_off: usize, glyph_id: u16) -> Option<usize> {
+    if base_list_off == 0 {
+        return None;
+    }
+    let num_records = read_u32(colr, base_list_off)? as usize;
+    let mut lo = 0usize;
+    let mut hi = num_records;
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let rec = base_list_off.checked_add(4)?.checked_add(mid.checked_mul(6)?)?;
+        let gid = read_u16(colr, rec)?;
+        if gid == glyph_id {
+            let rel = read_u32(colr, rec + 2)? as usize;
+            return base_list_off.checked_add(rel);
+        } else if gid < glyph_id {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    None
+}
+
+impl ColrV1Ctx<'_> {
+    fn palette_color(&self, palette_index: u16) -> Option<Option<Color>> {
+        if palette_index == 0xFFFF {
+            return Some(None);
+        }
+        let num_entries = usize::from(read_u16(self.cpal, 2)?);
+        let num_palettes = usize::from(read_u16(self.cpal, 4)?);
+        let num_records = usize::from(read_u16(self.cpal, 6)?);
+        let records_off = read_u32(self.cpal, 8)? as usize;
+        if num_palettes == 0 || usize::from(palette_index) >= num_entries {
+            return None;
+        }
+        let pal0 = usize::from(read_u16(self.cpal, 12)?);
+        let idx = pal0.checked_add(usize::from(palette_index))?;
+        if idx >= num_records {
+            return None;
+        }
+        let off = records_off.checked_add(idx * 4)?;
+        let b = read_u8(self.cpal, off)?;
+        let g = read_u8(self.cpal, off + 1)?;
+        let r = read_u8(self.cpal, off + 2)?;
+        let a = read_u8(self.cpal, off + 3)?;
+        Some(Some(Color::from_argb(a, r, g, b)))
+    }
+
+    fn read_color_line(&self, offset: usize) -> Option<(u8, Vec<ColrV1Stop>)> {
+        let spread = read_u8(self.colr, offset)?;
+        let count = usize::from(read_u16(self.colr, offset + 1)?);
+        let mut stops = Vec::with_capacity(count);
+        for i in 0..count {
+            let rec = offset.checked_add(3 + i * 6)?;
+            let stop_offset = read_f2dot14(self.colr, rec)?;
+            let pal = read_u16(self.colr, rec + 2)?;
+            let alpha = read_f2dot14(self.colr, rec + 4)?.clamp(0.0, 1.0);
+            let color = self.palette_color(pal)?;
+            stops.push(ColrV1Stop { offset: stop_offset, color, alpha });
+        }
+        (!stops.is_empty()).then_some((spread, stops))
+    }
+
+    fn read_fill(&self, offset: usize) -> Option<ColrV1Fill> {
+        let fmt = read_u8(self.colr, offset)?;
+        match fmt {
+            2 | 3 => {
+                let pal = read_u16(self.colr, offset + 1)?;
+                let alpha = read_f2dot14(self.colr, offset + 3)?.clamp(0.0, 1.0);
+                Some(ColrV1Fill::Solid { color: self.palette_color(pal)?, alpha })
+            }
+            4 | 5 => {
+                let cl_off = offset.checked_add(read_u24(self.colr, offset + 1)?)?;
+                let (spread, stops) = self.read_color_line(cl_off)?;
+                let (x0, y0) = (f64::from(read_i16(self.colr, offset + 4)?), f64::from(read_i16(self.colr, offset + 6)?));
+                let (x1, y1) = (f64::from(read_i16(self.colr, offset + 8)?), f64::from(read_i16(self.colr, offset + 10)?));
+                let (x2, y2) = (f64::from(read_i16(self.colr, offset + 12)?), f64::from(read_i16(self.colr, offset + 14)?));
+                // Project p1 onto the line through p0 perpendicular to (p2 - p0).
+                let (nx, ny) = (-(y2 - y0), x2 - x0);
+                let n2 = nx * nx + ny * ny;
+                let (ex, ey) = if n2 > 1e-9 {
+                    let scale = ((x1 - x0) * nx + (y1 - y0) * ny) / n2;
+                    (x0 + nx * scale, y0 + ny * scale)
+                } else {
+                    (x1, y1)
+                };
+                Some(ColrV1Fill::Linear { p0: (x0, y0), p1: (ex, ey), spread, stops })
+            }
+            6 | 7 => {
+                let cl_off = offset.checked_add(read_u24(self.colr, offset + 1)?)?;
+                let (spread, stops) = self.read_color_line(cl_off)?;
+                let x0 = f64::from(read_i16(self.colr, offset + 4)?);
+                let y0 = f64::from(read_i16(self.colr, offset + 6)?);
+                let r0 = f64::from(read_u16(self.colr, offset + 8)?);
+                let x1 = f64::from(read_i16(self.colr, offset + 10)?);
+                let y1 = f64::from(read_i16(self.colr, offset + 12)?);
+                let r1 = f64::from(read_u16(self.colr, offset + 14)?);
+                Some(ColrV1Fill::Radial { c0: (x0, y0), r0, c1: (x1, y1), r1, spread, stops })
+            }
+            8 | 9 => {
+                let cl_off = offset.checked_add(read_u24(self.colr, offset + 1)?)?;
+                let (spread, stops) = self.read_color_line(cl_off)?;
+                let cx = f64::from(read_i16(self.colr, offset + 4)?);
+                let cy = f64::from(read_i16(self.colr, offset + 6)?);
+                let start_angle = read_f2dot14(self.colr, offset + 8)? * 180.0;
+                Some(ColrV1Fill::Sweep { center: (cx, cy), start_angle, spread, stops })
+            }
+            _ => None,
+        }
+    }
+
+    fn read_child_transform(&self, offset: usize) -> Option<(usize, ferroui_base::Matrix)> {
+        use ferroui_base::Matrix;
+        let fmt = read_u8(self.colr, offset)?;
+        let child = offset.checked_add(read_u24(self.colr, offset + 1)?)?;
+        let m = match fmt {
+            12 | 13 => {
+                let t_off = offset.checked_add(read_u24(self.colr, offset + 4)?)?;
+                Matrix::new(
+                    read_fixed(self.colr, t_off)?,
+                    read_fixed(self.colr, t_off + 4)?,
+                    read_fixed(self.colr, t_off + 8)?,
+                    read_fixed(self.colr, t_off + 12)?,
+                    read_fixed(self.colr, t_off + 16)?,
+                    read_fixed(self.colr, t_off + 20)?,
+                )
+            }
+            14 | 15 => Matrix::create_translation(
+                f64::from(read_i16(self.colr, offset + 4)?),
+                f64::from(read_i16(self.colr, offset + 6)?),
+            ),
+            16 | 17 => Matrix::create_scale(read_f2dot14(self.colr, offset + 4)?, read_f2dot14(self.colr, offset + 6)?),
+            18 | 19 => {
+                let (sx, sy) = (read_f2dot14(self.colr, offset + 4)?, read_f2dot14(self.colr, offset + 6)?);
+                let (cx, cy) = (f64::from(read_i16(self.colr, offset + 8)?), f64::from(read_i16(self.colr, offset + 10)?));
+                Matrix::create_translation(-cx, -cy) * Matrix::create_scale(sx, sy) * Matrix::create_translation(cx, cy)
+            }
+            20 | 21 => {
+                let s = read_f2dot14(self.colr, offset + 4)?;
+                Matrix::create_scale(s, s)
+            }
+            22 | 23 => {
+                let s = read_f2dot14(self.colr, offset + 4)?;
+                let (cx, cy) = (f64::from(read_i16(self.colr, offset + 6)?), f64::from(read_i16(self.colr, offset + 8)?));
+                Matrix::create_translation(-cx, -cy) * Matrix::create_scale(s, s) * Matrix::create_translation(cx, cy)
+            }
+            24 | 25 => Matrix::create_rotation((read_f2dot14(self.colr, offset + 4)? * 180.0).to_radians()),
+            26 | 27 => {
+                let rad = (read_f2dot14(self.colr, offset + 4)? * 180.0).to_radians();
+                let (cx, cy) = (f64::from(read_i16(self.colr, offset + 6)?), f64::from(read_i16(self.colr, offset + 8)?));
+                Matrix::create_translation(-cx, -cy) * Matrix::create_rotation(rad) * Matrix::create_translation(cx, cy)
+            }
+            28 | 29 => {
+                let tx = (read_f2dot14(self.colr, offset + 4)? * 180.0).to_radians().tan();
+                let ty = (read_f2dot14(self.colr, offset + 6)? * 180.0).to_radians().tan();
+                Matrix::new(1.0, ty, -tx, 1.0, 0.0, 0.0)
+            }
+            30 | 31 => {
+                let tx = (read_f2dot14(self.colr, offset + 4)? * 180.0).to_radians().tan();
+                let ty = (read_f2dot14(self.colr, offset + 6)? * 180.0).to_radians().tan();
+                let (cx, cy) = (f64::from(read_i16(self.colr, offset + 8)?), f64::from(read_i16(self.colr, offset + 10)?));
+                Matrix::create_translation(-cx, -cy) * Matrix::new(1.0, ty, -tx, 1.0, 0.0, 0.0) * Matrix::create_translation(cx, cy)
+            }
+            _ => return None,
+        };
+        Some((child, m))
+    }
+
+    fn visit_paint(
+        &self,
+        offset: usize,
+        transform: ferroui_base::Matrix,
+        glyph_clip: Option<(u16, ferroui_base::Matrix)>,
+        out: &mut Vec<ColrV1Draw>,
+        depth: u8,
+    ) {
+        if depth >= 64 || out.len() >= 2048 {
+            return;
+        }
+        let Some(fmt) = read_u8(self.colr, offset) else { return };
+        match fmt {
+            1 => {
+                let Some(count) = read_u8(self.colr, offset + 1).map(usize::from) else { return };
+                let Some(first) = read_u32(self.colr, offset + 2).map(|v| v as usize) else { return };
+                if self.layer_list_off == 0 {
+                    return;
+                }
+                let Some(total) = read_u32(self.colr, self.layer_list_off).map(|v| v as usize) else { return };
+                for i in 0..count {
+                    let idx = first.saturating_add(i);
+                    if idx >= total {
+                        break;
+                    }
+                    let Some(slot) = self.layer_list_off.checked_add(4 + idx * 4) else { break };
+                    let Some(rel) = read_u32(self.colr, slot).map(|v| v as usize) else { break };
+                    if let Some(child) = self.layer_list_off.checked_add(rel) {
+                        self.visit_paint(child, transform, glyph_clip, out, depth + 1);
+                    }
+                }
+            }
+            2..=9 => {
+                if let (Some((glyph, glyph_transform)), Some(fill)) = (glyph_clip, self.read_fill(offset)) {
+                    out.push(ColrV1Draw { glyph, glyph_transform, paint_transform: transform, fill });
+                }
+            }
+            10 => {
+                let Some(rel) = read_u24(self.colr, offset + 1) else { return };
+                let Some(gid) = read_u16(self.colr, offset + 4) else { return };
+                if let Some(child) = offset.checked_add(rel) {
+                    self.visit_paint(child, transform, Some((gid, transform)), out, depth + 1);
+                }
+            }
+            11 => {
+                let Some(gid) = read_u16(self.colr, offset + 1) else { return };
+                if let Some(child) = find_colr_v1_base_paint(self.colr, self.base_list_off, gid) {
+                    self.visit_paint(child, transform, glyph_clip, out, depth + 1);
+                }
+            }
+            12..=31 => {
+                if let Some((child, m)) = self.read_child_transform(offset) {
+                    self.visit_paint(child, m * transform, glyph_clip, out, depth + 1);
+                }
+            }
+            32 => {
+                let Some(src_rel) = read_u24(self.colr, offset + 1) else { return };
+                let Some(dst_rel) = read_u24(self.colr, offset + 5) else { return };
+                if let Some(dst) = offset.checked_add(dst_rel) {
+                    self.visit_paint(dst, transform, glyph_clip, out, depth + 1);
+                }
+                if let Some(src) = offset.checked_add(src_rel) {
+                    self.visit_paint(src, transform, glyph_clip, out, depth + 1);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

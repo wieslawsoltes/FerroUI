@@ -309,6 +309,35 @@ fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<
         }
     }
 }
+/// The operation of the nullable form of an enumeration with tables
+/// ([`ValueTypes::register_nullable_enum`]): its two tables, and the code that every enumeration
+/// shares.
+fn enum_nullable_operation<T: crate::StyledValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
+    nullable_enum_member(T::members()?, T::nullable_members()?, request)
+}
+
+/// [`nullable_operation`] of an enumeration, read from the table of its members and the table of
+/// its nullable form (`None` first, then `Some` of each member in order): the contents of a nullable
+/// member is the member, a null and a wrapped member are the static values of the nullable form.
+#[inline(never)]
+fn nullable_enum_member(
+    members: &'static crate::EnumMembers,
+    nullable: &'static crate::EnumMembers,
+    request: NullableRequest<'_>,
+) -> Option<BoxedValue> {
+    match request {
+        NullableRequest::Unwrap(value) => {
+            let index = nullable.index_of(nullable.number_of(value.as_any())?)?;
+            crate::ferro_property::box_enum_member(members, index.checked_sub(1)?)
+        }
+        NullableRequest::Null => crate::ferro_property::box_enum_member(nullable, 0),
+        NullableRequest::Wrap(value) => {
+            let index = members.index_of(members.number_of(value)?)?;
+            crate::ferro_property::box_enum_member(nullable, index + 1)
+        }
+    }
+}
+
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
 type FromObjectFn = fn(Ref<FerroObject>) -> Option<BoxedValue>;
 type InterfaceFn = Rc<dyn Fn(&Ref<FerroObject>) -> Option<BoxedValue>>;
@@ -495,7 +524,9 @@ fn apply_global(applied: usize) {
     }
 }
 
-fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+#[cold]
+#[inline(never)]
+fn init_registry_and_apply_globals() {
     let initialized = REGISTRY.with(|r| r.borrow().is_some());
     if !initialized {
         REGISTRY.with(|r| *r.borrow_mut() = Some(Registry::default()));
@@ -512,6 +543,14 @@ fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
             break;
         }
         apply_global(applied);
+    }
+}
+
+fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+    let needs_init = REGISTRY.with(|r| r.borrow().is_none())
+        || GLOBAL_APPLIED.get() != GLOBAL_LEN.load(std::sync::atomic::Ordering::Acquire);
+    if needs_init {
+        init_registry_and_apply_globals();
     }
     REGISTRY.with(|r| f(r.borrow_mut().as_mut().expect("registry is initialized")))
 }
@@ -822,9 +861,14 @@ impl ValueTypes {
     /// and when its markup metadata becomes known ([`MarkupType::value_types`](crate::metadata::MarkupType::value_types)).
     /// A type nothing uses is not registered, and the code of its registrations is not linked.
     #[inline]
+    #[cfg(not(ferroui_no_reflection))]
     pub fn register_used<T: ?Sized + ValueTypeRegistration>() {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
+
+    #[cfg(ferroui_no_reflection)]
+    #[inline(always)]
+    pub fn register_used<T: ?Sized + ValueTypeRegistration>() {}
 
     /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
@@ -864,6 +908,22 @@ impl ValueTypes {
     /// to `Option<T>` when a target requires it.
     pub fn register_nullable<T: PropertyValue>() {
         insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), nullable_operation::<T>);
+    }
+
+    /// Registers `Option<T>` as the nullable form of the enumeration `T`, as
+    /// [`register_nullable`](Self::register_nullable) does, with the tables of the members of `T`
+    /// and of its nullable form ([`StyledValue::MEMBERS`](crate::StyledValue::MEMBERS),
+    /// [`StyledValue::NULLABLE_MEMBERS`](crate::StyledValue::NULLABLE_MEMBERS)): the conversions
+    /// are code that every enumeration shares, and a boxed null, member or nullable member is a box
+    /// of a static value of its type. A type without the tables (a set of flags, an enumeration
+    /// whose nullable form is wider than it) registers as with `register_nullable`; the choice is
+    /// made when the function is compiled.
+    pub fn register_nullable_enum<T: crate::StyledValue + PropertyValue>() {
+        if T::HAS_NULLABLE_MEMBERS {
+            insert_nullable(TypeId::of::<Option<T>>(), ValueType::of::<T>(), enum_nullable_operation::<T>);
+        } else {
+            Self::register_nullable::<T>();
+        }
     }
 
     /// Registers an assignability cast: values of `TFrom` are values of
@@ -963,6 +1023,28 @@ impl ValueTypes {
     /// [`register_conversion_with`](Self::register_conversion_with).
     pub fn register_conversion<TFrom: 'static, TTo: PropertyValue>(convert: fn(&TFrom) -> Option<TTo>) {
         insert_conversion((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::Typed(TypedConvert::conversion(convert)));
+    }
+
+    /// Registers the conversion of text to the enumeration `T` by the names of its members, as
+    /// the default converter of an enumeration reads them in the managed original
+    /// (`EnumConverter`): a name in any case with space around it, the names of flags separated
+    /// by commas. A number of a member converts without it. A library that edits an enumeration
+    /// with no conversion from text of its own as text registers it (the inspector of the Dock
+    /// edits `Orientation` in a text box). The nullable form of `T` converts from text the same
+    /// way.
+    // Deviation (DEVIATIONS.md, Bindings): the conversion of a value converts text to an
+    // enumeration by its member names only once this is registered for the enumeration.
+    pub fn register_enum_text_conversion<T: crate::metadata::MarkupTyped + PropertyValue + Clone>()
+    where
+        Option<T>: PropertyValue,
+    {
+        fn from_text<T: crate::metadata::MarkupTyped + Clone + 'static>(text: &String) -> Option<T> {
+            let markup = T::MARKUP;
+            let member = markup.enum_from_value(markup.find_enum_value(text)?)?;
+            member.downcast_ref::<T>().cloned()
+        }
+        Self::register_conversion::<String, T>(from_text::<T>);
+        Self::register_conversion::<String, Option<T>>(|text| from_text::<T>(text).map(Some));
     }
 
     /// Registers a conversion as [`register_conversion`](Self::register_conversion) does, with
@@ -1624,7 +1706,7 @@ impl ValueTypes {
                     None => (enumeration(MarkupType::find_by_nullable_handle(target.id()))?, true),
                 };
                 let number = Self::try_convert(Some(value), ValueType::of::<i32>())??;
-                let member = (markup.enum_from_value?)(i64::from(*number.downcast_ref::<i32>()?))?;
+                let member = markup.enum_from_value(i64::from(*number.downcast_ref::<i32>()?))?;
                 match is_nullable {
                     true => Self::try_convert_registered(&member, target),
                     false => Some(member),
@@ -1634,10 +1716,7 @@ impl ValueTypes {
                 let target_id =
                     with_registry(|r| r.nullable_inner.get(&target.id()).map_or(target.id(), |inner| inner.id()));
                 number_kind(target_id)?;
-                let number = match markup.enum_to_value {
-                    Some(to_value) => to_value(&**value)?,
-                    None => markup.find_enum_member_of(&**value)?.value,
-                };
+                let number = markup.enum_to_value(&**value)?;
                 let number: BoxedValue = Rc::new(i32::try_from(number).ok()?);
                 Self::try_convert(Some(&number), target)?
             }
@@ -2002,11 +2081,7 @@ impl ValueTypes {
 
     /// The numeric value of a value of the enumeration `id`.
     fn enumeration_value(value: &BoxedValue, id: TypeId) -> Option<i64> {
-        let markup = crate::metadata::MarkupType::find_by_handle(id)?;
-        match markup.enum_to_value {
-            Some(to_value) => to_value(&**value),
-            None => markup.find_enum_member_of(&**value).map(|member| member.value),
-        }
+        crate::metadata::MarkupType::find_by_handle(id)?.enum_to_value(&**value)
     }
 }
 
@@ -2815,6 +2890,48 @@ mod tests {
 
     ferro_markup_enum!(flags NamedFlags { One = NamedFlags::ONE, Two = NamedFlags::TWO }, { namespace: "Tests.Display" });
 
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub enum TableMode {
+        Low = 2,
+        High = 5,
+    }
+
+    ferro_markup_enum!(TableMode { Low, High }, { namespace: "Tests.Display" });
+
+    /// The nullable form of an enumeration registered with its tables: a member wraps into a box
+    /// of a static value of the nullable form, a null is one too, and a nullable member (whichever
+    /// box holds it) unwraps to the member; the values are the same as boxes of their own.
+    #[test]
+    fn the_nullable_form_of_an_enumeration_converts_through_its_tables() {
+        register_named();
+        MarkupType::register_all(&[<TableMode as MarkupTyped>::MARKUP]);
+        ValueTypes::register_nullable_enum::<TableMode>();
+        let nullable = ValueType::of::<Option<TableMode>>();
+        assert_eq!(ValueTypes::nullable_inner(nullable), Some(ValueType::of::<TableMode>()));
+        assert!(ValueTypes::accepts_null(nullable));
+
+        let high: BoxedValue = Rc::new(TableMode::High);
+        let wrapped = ValueTypes::try_convert(Some(&high), nullable).flatten().expect("the nullable member");
+        assert_eq!(wrapped.downcast_ref::<Option<TableMode>>(), Some(&Some(TableMode::High)));
+        assert_eq!(wrapped.type_name(), std::any::type_name::<Option<TableMode>>());
+        let own: BoxedValue = Rc::new(Some(TableMode::High));
+        assert!(wrapped.value_eq(&*own));
+        assert!(own.value_eq(&*wrapped));
+        assert!(!wrapped.value_eq(&*(Rc::new(Some(TableMode::Low)) as BoxedValue)));
+        assert!(!wrapped.value_eq(&*(Rc::new(None::<TableMode>) as BoxedValue)));
+
+        let null = ValueTypes::null_value(nullable).expect("the null");
+        assert_eq!(null.downcast_ref::<Option<TableMode>>(), Some(&None));
+        assert!(null.value_eq(&*(Rc::new(None::<TableMode>) as BoxedValue)));
+
+        let low = ValueTypes::normalize(Rc::new(Some(TableMode::Low))).expect("the member");
+        assert_eq!(low.downcast_ref::<TableMode>(), Some(&TableMode::Low));
+        let high = ValueTypes::normalize(wrapped).expect("the member");
+        assert_eq!(high.downcast_ref::<TableMode>(), Some(&TableMode::High));
+        assert!(ValueTypes::normalize(null).is_none());
+        assert!(ValueTypes::normalize(Rc::new(None::<TableMode>)).is_none());
+    }
+
     /// `TypeUtilities.TryConvert`: a value of an enumeration converts to a numeric type, and
     /// a value that converts to the underlying type of an enumeration converts to it.
     #[test]
@@ -2849,6 +2966,35 @@ mod tests {
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<bool>()).is_none());
         // An enumeration does not convert to another one.
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<NamedFlags>()).is_none());
+    }
+
+    /// `EnumConverter`: text converts to an enumeration that states no conversion of its own by
+    /// the names of its members (any case, comma-separated flags) once that is registered for
+    /// the enumeration, and by the number of a member always.
+    #[test]
+    fn text_converts_to_an_enumeration_by_its_member_names() {
+        register_named();
+        MarkupType::register_all(&[<NamedFlags as MarkupTyped>::MARKUP]);
+        ValueTypes::register_nullable::<NamedMode>();
+        let convert = |text: &str, target: ValueType| ValueTypes::try_convert(Some(&(Rc::new(text.to_owned()) as BoxedValue)), target).flatten();
+
+        assert!(convert("Second", ValueType::of::<NamedMode>()).is_none(), "names convert only once registered");
+        assert!(convert("1", ValueType::of::<NamedMode>()).is_some(), "the number of a member");
+        ValueTypes::register_enum_text_conversion::<NamedMode>();
+        ValueTypes::register_enum_text_conversion::<NamedFlags>();
+
+        for text in ["Second", "second", " SECOND ", "1"] {
+            let mode = convert(text, ValueType::of::<NamedMode>()).unwrap_or_else(|| panic!("{text:?}"));
+            assert_eq!(mode.downcast_ref::<NamedMode>(), Some(&NamedMode::Second), "{text:?}");
+        }
+        let mode = convert("First", ValueType::of::<Option<NamedMode>>()).expect("a member");
+        assert_eq!(mode.downcast_ref::<Option<NamedMode>>(), Some(&Some(NamedMode::First)));
+        let flags = convert("One, two", ValueType::of::<NamedFlags>()).expect("flags");
+        assert_eq!(flags.downcast_ref::<NamedFlags>(), Some(&(NamedFlags::ONE | NamedFlags::TWO)));
+        // A name of no member, an empty text and a number of no member are no value.
+        for text in ["Third", "", "7", "First,Third"] {
+            assert!(convert(text, ValueType::of::<NamedMode>()).is_none(), "{text:?}");
+        }
     }
 
     #[test]

@@ -15,7 +15,7 @@ ferroui_base::ferro_markup_type!(interface dyn IWrapDockMetadata as "IWrapDock" 
     namespace:"FerroDock.Model.Controls",this:Rc<dyn IWrapDock>,handles:[Rc<dyn IWrapDock>,Option<Rc<dyn IWrapDock>>],base:Rc<dyn IDock>,interfaces:[Rc<dyn IDock>],
     attributes:[RequiresDataTemplate],
     properties:[
-        Orientation:ferrodock_model::core::Orientation{get:|this:&Rc<dyn IWrapDock>|this.orientation(),try_set:|this:&Rc<dyn IWrapDock>,value:ferrodock_model::core::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
+        Orientation:ferroui_base::layout::Orientation{get:|this:&Rc<dyn IWrapDock>|this.orientation(),try_set:|this:&Rc<dyn IWrapDock>,value:ferroui_base::layout::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
     ],
 });
 static METADATA: MarkupType = MarkupType {

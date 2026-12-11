@@ -1,15 +1,19 @@
 use crate::presenters::TableViewCellsPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
-use crate::{ContentControlImpl, ControlImpl, ListBoxItem, TableViewColumn};
+use crate::table_view::{set_presentation_pseudo_classes, ROW_PRESENTATION_PSEUDO_CLASSES};
+use crate::{ContentControlImpl, ControlImpl, ListBoxItem, TableView, TableViewCell, TableViewColumn};
 use ferroui_base::collections::FerroList;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
+use crate::primitives::TemplatedControl;
 use ferroui_base::layout::LayoutableImpl;
+use ferroui_base::media::IBrush;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl,
     VisualImpl,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 const PART_CELLS_PRESENTER: &str = "PART_CellsPresenter";
 
@@ -19,13 +23,19 @@ pub struct TableViewRow {
     base: ListBoxItem,
     cells_presenter: RefCell<Option<Ref<TableViewCellsPresenter>>>,
     columns: RefCell<Option<FerroList<Ref<TableViewColumn>>>>,
+    /// Whether the background is the one the table set (`RowBackground`,
+    /// `AlternatingRowBackground`), so that the table clears only its own.
+    has_table_background: Cell<bool>,
 }
 
 ferro_class!(TableViewRow: ListBoxItem);
 ferro_class_info!(TableViewRow {
     new: TableViewRow::new,
     markup: {
-        attributes: [TemplatePart("PART_CellsPresenter", type(Ref<TableViewCellsPresenter>))],
+        attributes: [
+            TemplatePart("PART_CellsPresenter", type(Ref<TableViewCellsPresenter>)),
+            PseudoClasses(":nohorizontalgridlines", ":compact", ":comfortable"),
+        ],
     },
 });
 ferro_impl_classes!(
@@ -63,7 +73,12 @@ impl TemplatedControlImpl for TableViewRow {
 impl TableViewRow {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: ListBoxItem::construct(), cells_presenter: RefCell::new(None), columns: RefCell::new(None) }
+        Self {
+            base: ListBoxItem::construct(),
+            cells_presenter: RefCell::new(None),
+            columns: RefCell::new(None),
+            has_table_background: Cell::new(false),
+        }
     }
 
     pub fn new() -> Ref<Self> {
@@ -77,6 +92,38 @@ impl TableViewRow {
 
     pub(crate) fn set_columns(&self, value: Option<FerroList<Ref<TableViewColumn>>>) {
         *self.columns.borrow_mut() = value;
+    }
+
+    /// Sets the background the table gives the row, or clears the one it gave.
+    pub(crate) fn set_table_background(&self, value: Option<Rc<dyn IBrush>>) {
+        match value {
+            Some(brush) => {
+                self.set_value(TemplatedControl::background_property(), Some(brush));
+                self.has_table_background.set(true);
+            }
+            None if self.has_table_background.replace(false) => {
+                self.clear_value(TemplatedControl::background_property());
+            }
+            None => {}
+        }
+    }
+
+    /// Sets the pseudo-classes of the presentation options of `table_view` (WinUI's
+    /// `GridLinesVisibility` and `Density`): `:nohorizontalgridlines`, `:compact` and
+    /// `:comfortable`, which the control theme of the row styles; `None` clears them.
+    pub(crate) fn update_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        set_presentation_pseudo_classes(self, table_view, &ROW_PRESENTATION_PSEUDO_CLASSES);
+    }
+
+    /// Sets the pseudo-classes of the presentation options of `table_view` on the cells of the
+    /// row, or clears them.
+    pub(crate) fn update_cells_presentation_pseudo_classes(&self, table_view: Option<&TableView>) {
+        let Some(cells_presenter) = self.cells_presenter() else { return };
+        for child in cells_presenter.children().snapshot().iter() {
+            if let Some(cell) = child.downcast_ref::<TableViewCell>() {
+                cell.update_presentation_pseudo_classes(table_view);
+            }
+        }
     }
 
     fn cells_presenter(&self) -> Option<Ref<TableViewCellsPresenter>> {
@@ -93,6 +140,13 @@ impl TableViewRow {
         if let Some(cells_presenter) = self.cells_presenter() {
             cells_presenter.invalidate_measure();
         }
+    }
+
+    /// The cells of the row, in the order of the columns.
+    pub(crate) fn cells(&self) -> Vec<Ref<crate::TableViewCell>> {
+        self.cells_presenter()
+            .map(|presenter| presenter.children().snapshot().iter().filter_map(|child| child.cast::<crate::TableViewCell>()).collect())
+            .unwrap_or_default()
     }
 
     pub(crate) fn rebuild_cells(&self) {
