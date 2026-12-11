@@ -223,9 +223,12 @@ define_class!(
 
         /// The tick of the display link of inertia scrolling.
         #[unsafe(method(ferroUpdateInertiaScrolling:))]
-        fn ferro_update_inertia_scrolling(&self, _link: &CADisplayLink) {
+        fn ferro_update_inertia_scrolling(&self, link: &CADisplayLink) {
             if let Some(state) = self.ivars().state.get() {
-                state.input.update_inertia_scrolling();
+                // The time of the frame the link is preparing (#1842).
+                let elapsed = std::time::Duration::try_from_secs_f64(link.targetTimestamp() - link.timestamp())
+                    .unwrap_or_default();
+                state.input.update_inertia_scrolling(elapsed);
             }
         }
 
@@ -626,6 +629,10 @@ pub struct TopLevelImpl {
     feedback: Rc<dyn IPlatformFeedback>,
     /// The pointer of the iPad over the controls (#1861); none elsewhere.
     _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
+    /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
+    /// feature.
+    #[cfg(feature = "alerts")]
+    dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -656,6 +663,8 @@ impl TopLevelImpl {
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
+            #[cfg(feature = "alerts")]
+            dialog: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -776,6 +785,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
             return Some(Rc::new(service));
+        }
+
+        // The alerts of the platform with the `alerts` feature only: this arm names them, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
+            return Some(Rc::new(dialog));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {

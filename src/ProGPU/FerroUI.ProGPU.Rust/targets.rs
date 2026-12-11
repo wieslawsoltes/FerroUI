@@ -2,6 +2,7 @@
 //! (`wgpu::hal::api::Metal`), CPU-readback framebuffer surfaces, and unavailable fallback targets.
 
 use crate::bitmap::{is_supported, write_frame};
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use crate::device::ProGpuEngine;
 use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
@@ -194,10 +195,10 @@ impl IRenderTarget for FramebufferRenderTarget {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) use metal::MetalRenderTarget;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod metal {
     use super::*;
     use crate::device::TargetFormat;

@@ -7,10 +7,17 @@
 //! a smoke layer that takes the pointer, with the keyboard focus kept inside it. The visual states
 //! of the template are pseudo-classes: `:showing`, `:full-size`, one of the button states
 //! ([`BUTTON_STATES`]) and one of `:primary-default`, `:secondary-default` and `:close-default`.
+//!
+//! A dialog whose content is text only shows the alert of the platform instead where the platform
+//! has one and `PlatformDialog.UseSystemDialog` allows it (#1863, [`PlatformDialog`]); see
+//! [`ContentDialog::show_async`].
 
-use crate::primitives::{OverlayLayer, TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
+use crate::platform::{IPlatformDialogImpl, PlatformAlertRequest, PlatformDialogOperation};
+use crate::primitives::{
+    OverlayLayer, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt,
+};
 use crate::templates::IDataTemplate;
-use crate::{Button, ContentControl, ContentControlImpl, Control, ControlImpl, TopLevel};
+use crate::{Button, ContentControl, ContentControlImpl, Control, ControlImpl, PlatformDialog, TextBlock, TopLevel};
 use ferroui_base::animation::easings::{Easing, SplineEasing};
 use ferroui_base::animation::{
     Animation, Cue, FillMode, IAnimationSetter, IGlobalClock, KeyFrame, SignedDuration,
@@ -28,7 +35,7 @@ use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroLocator,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, LocatorExtensions, Ref, Size,
-    StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
+    StaticType, StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::fmt;
@@ -316,6 +323,8 @@ pub struct ContentDialog {
     click_in_progress: Cell<bool>,
     previous_focus: RefCell<Option<WeakRef<InputElement>>>,
     fade_timer: RefCell<Option<Subscription>>,
+    /// The platform's alert that shows the dialog, while it is open (#1863).
+    system_dialog: RefCell<Option<Rc<dyn IPlatformDialogImpl>>>,
     opened: Rc<HandlerList<dyn Fn()>>,
     closing: Handlers<ContentDialogClosingEventArgs>,
     closed: Handlers<ContentDialogClosedEventArgs>,
@@ -534,6 +543,7 @@ impl ContentDialog {
             click_in_progress: Cell::new(false),
             previous_focus: RefCell::new(None),
             fade_timer: RefCell::new(None),
+            system_dialog: RefCell::new(None),
             opened: Rc::new(HandlerList::new()),
             closing: Rc::new(HandlerList::new()),
             closed: Rc::new(HandlerList::new()),
@@ -746,6 +756,15 @@ impl ContentDialog {
 
     /// Shows the dialog over the window of `host` (WinUI's `ShowAsync`, with `host` as its
     /// `XamlRoot`). The returned future gives the result when the dialog closes.
+    ///
+    /// A dialog whose content is text only is shown with the alert of the platform where the
+    /// platform has one and `PlatformDialog.UseSystemDialog` allows it (#1863): see
+    /// [`PlatformDialog`]. Its result and its events are the drawn dialog's, except that the
+    /// platform's alert has already closed when `PrimaryButtonClick`, `SecondaryButtonClick`,
+    /// `CloseButtonClick` and `Closing` are raised: their deferrals still hold the result back,
+    /// but `Cancel` cannot keep the dialog open. A cancelled button click does not execute the
+    /// button's command and the dialog closes with [`ContentDialogResult::None`]; a cancelled
+    /// `Closing` is ignored.
     pub fn show_async(&self, host: &Visual) -> Result<ContentDialogOperation, ContentDialogError> {
         if self.is_open() {
             return Err(ContentDialogError::AlreadyOpen);
@@ -757,8 +776,17 @@ impl ContentDialog {
             .snapshot()
             .iter()
             .any(|child| child.clone().cast::<ContentDialog>().is_some_and(|dialog| dialog.is_open()));
-        if another_open {
+        // Asked for only where the platform has dialogs; nothing of the dialog is read otherwise.
+        let system_dialog = PlatformDialog::feature(&top_level);
+        if another_open || system_dialog.as_ref().is_some_and(|feature| feature.is_open()) {
             return Err(ContentDialogError::AnotherDialogOpen);
+        }
+        if let Some(feature) = system_dialog {
+            if PlatformDialog::uses_system_dialog(self, host, &*feature) {
+                if let Some(alert) = self.system_alert_request().and_then(|request| feature.show_alert(request)) {
+                    return Ok(self.show_system_dialog(feature, alert));
+                }
+            }
         }
 
         *self.previous_focus.borrow_mut() =
@@ -783,9 +811,173 @@ impl ContentDialog {
         Ok(ContentDialogOperation { state })
     }
 
-    /// Closes the dialog with [`ContentDialogResult::None`]; `Closing` can still keep it open.
+    /// Closes the dialog with [`ContentDialogResult::None`]; `Closing` can still keep it open,
+    /// except the platform's alert (#1863), which closes.
     pub fn hide(&self) {
+        let system_dialog = self.system_dialog.borrow().clone();
+        if let Some(system_dialog) = system_dialog {
+            // The alert completes with `None`, which closes the dialog without a button click.
+            if !self.hide_in_progress.replace(true) {
+                system_dialog.dismiss();
+            }
+            return;
+        }
         self.hide_internal(ContentDialogResult::None);
+    }
+
+    /// The platform's alert for this dialog when its content is text only (#1863): the content
+    /// is none, a string or a plain `TextBlock` (not a derived class, no inlines), the title is
+    /// none or a string, there is no content or title template, no template set on the dialog
+    /// itself (a template from the theme is fine), the dialog is not `FullSizeDesired`, and it
+    /// has a button. Otherwise `None`, and the dialog is drawn.
+    fn system_alert_request(&self) -> Option<PlatformAlertRequest> {
+        if self.full_size_desired() || self.title_template().is_some() || self.content_template().is_some() {
+            return None;
+        }
+        let template = TemplatedControl::template_property();
+        if self.get_local_value(template).flatten().is_some() || self.has_local_value_binding(template.as_property()) {
+            return None;
+        }
+        fn text_of(value: &BoxedValue) -> Option<String> {
+            if let Some(text) = value.downcast_ref::<String>() {
+                return Some(text.clone());
+            }
+            if let Some(text) = value.downcast_ref::<&'static str>() {
+                return Some((*text).to_owned());
+            }
+            value.downcast_ref::<Rc<str>>().map(|text| text.to_string())
+        }
+        let title = match self.title() {
+            None => None,
+            Some(title) => Some(text_of(&title)?),
+        };
+        let message = match self.content() {
+            None => None,
+            Some(content) => match text_of(&content) {
+                Some(text) => Some(text),
+                None => {
+                    let block = Control::from_boxed(&content)?.cast::<TextBlock>()?;
+                    if !std::ptr::eq(block.get_type(), <TextBlock as StaticType>::TYPE) || block.has_complex_content() {
+                        return None;
+                    }
+                    block.text()
+                }
+            },
+        };
+        let text = |text: Option<String>| text.filter(|text| !text.is_empty());
+        let request = PlatformAlertRequest {
+            title,
+            message,
+            primary_button_text: text(self.primary_button_text()),
+            secondary_button_text: text(self.secondary_button_text()),
+            close_button_text: text(self.close_button_text()),
+            is_primary_button_enabled: self.is_primary_button_enabled(),
+            is_secondary_button_enabled: self.is_secondary_button_enabled(),
+            default_button: self.default_button(),
+            destructive_button: PlatformDialog::get_destructive_button(self),
+        };
+        let has_button = request.primary_button_text.is_some()
+            || request.secondary_button_text.is_some()
+            || request.close_button_text.is_some();
+        has_button.then_some(request)
+    }
+
+    /// The dialog is open in the platform's alert: `Opened` now, the rest when the alert closes.
+    fn show_system_dialog(
+        &self,
+        feature: Rc<dyn IPlatformDialogImpl>,
+        alert: PlatformDialogOperation<ContentDialogResult>,
+    ) -> ContentDialogOperation {
+        let state = Rc::new(OperationState::default());
+        *self.operation.borrow_mut() = Some(state.clone());
+        *self.system_dialog.borrow_mut() = Some(feature);
+        self.hide_in_progress.set(false);
+        self.click_in_progress.set(false);
+        for (_, handler) in self.opened.snapshot().iter() {
+            handler();
+        }
+        let weak = self.to_ref().downgrade();
+        alert.on_completed(move |result| {
+            if let Some(this) = weak.upgrade() {
+                this.on_system_dialog_closed(result);
+            }
+        });
+        ContentDialogOperation { state }
+    }
+
+    /// The platform's alert closed with `result`: the button's click event and command, as for
+    /// the drawn dialog, then `Closing` and `Closed`. `None` is the close button unless `hide`
+    /// closed the alert or the dialog has no close button (a dismissal, as Escape is for the
+    /// drawn dialog).
+    fn on_system_dialog_closed(&self, result: ContentDialogResult) {
+        if self.system_dialog.borrow().is_none() {
+            return;
+        }
+        let button = match result {
+            ContentDialogResult::Primary => ContentDialogButton::Primary,
+            ContentDialogResult::Secondary => ContentDialogButton::Secondary,
+            ContentDialogResult::None if !self.hide_in_progress.get() && self.is_button_available(ContentDialogButton::Close) => {
+                ContentDialogButton::Close
+            }
+            ContentDialogResult::None => {
+                self.close_system_dialog(ContentDialogResult::None);
+                return;
+            }
+        };
+        self.click_in_progress.set(true);
+        let (handlers, command, parameter) = match button {
+            ContentDialogButton::Primary => {
+                (&self.primary_click, self.primary_button_command(), self.primary_button_command_parameter())
+            }
+            ContentDialogButton::Secondary => {
+                (&self.secondary_click, self.secondary_button_command(), self.secondary_button_command_parameter())
+            }
+            _ => (&self.close_click, self.close_button_command(), self.close_button_command_parameter()),
+        };
+        let deferral = Rc::new(DeferralState::default());
+        let args = ContentDialogButtonClickEventArgs { cancel: Rc::default(), deferral: deferral.clone() };
+        Self::raise(handlers, &args);
+        let weak = self.to_ref().downgrade();
+        deferral.run_when_complete(move || {
+            let Some(this) = weak.upgrade() else {
+                return;
+            };
+            this.click_in_progress.set(false);
+            // Deviation (DEVIATIONS.md, Platform dialogs): the alert has closed and cannot be
+            // kept open; a cancelled click skips the command and ends with no result.
+            if args.cancel() {
+                this.close_system_dialog(ContentDialogResult::None);
+                return;
+            }
+            if let Some(command) = command {
+                if command.can_execute(parameter.as_ref()) {
+                    command.execute(parameter.as_ref());
+                }
+            }
+            this.close_system_dialog(result);
+        });
+    }
+
+    /// `Closing`, whose deferrals hold the result back and whose `Cancel` cannot keep the
+    /// platform's alert open, then the result and `Closed`.
+    fn close_system_dialog(&self, result: ContentDialogResult) {
+        self.hide_in_progress.set(true);
+        let deferral = Rc::new(DeferralState::default());
+        let args = ContentDialogClosingEventArgs { result, cancel: Rc::default(), deferral: deferral.clone() };
+        Self::raise(&self.closing, &args);
+        let weak = self.to_ref().downgrade();
+        deferral.run_when_complete(move || {
+            let Some(this) = weak.upgrade() else {
+                return;
+            };
+            this.system_dialog.borrow_mut().take();
+            let Some(state) = this.operation.borrow_mut().take() else {
+                return;
+            };
+            this.hide_in_progress.set(false);
+            state.complete(result);
+            Self::raise(&this.closed, &ContentDialogClosedEventArgs { result });
+        });
     }
 
     /// `HideInternal`: raises `Closing` and closes unless a handler cancels.
