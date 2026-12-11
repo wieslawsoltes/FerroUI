@@ -297,7 +297,7 @@ class Selection:
         self.named = set(manifest.get("classes", [])) if manifest else set(bases)
         # The groups of calls beyond the core (`ferroui_selection.GROUPS`): a backend leaves out the
         # wrappers of a group the selection does not have, whose calls its library does not export.
-        self.groups = set(GROUPS) if manifest is None else set(manifest.get("abi", GROUPS))
+        self.groups = set(GROUPS) if manifest is None else set(AppSelection(model, manifest).groups)
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint

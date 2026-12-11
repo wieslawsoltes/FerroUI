@@ -4,10 +4,10 @@ library (`scripts/capi/app_library.py`) and the generators of bindings, so that 
 bindings of one manifest agree on its fingerprint.
 
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
-(`abi`, a subset of `GROUPS`; all of them when it is left out). The core calls (handles, IDs,
-values, events, the application and the thread) are always there. It can also list the
-`properties` and `events` the application uses, which narrow its generated bindings. A manifest
-can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
+(`abi`, a subset of `GROUPS`; all of them but the `OPT_IN_GROUPS` when it is left out). The core
+calls (handles, IDs, values, events, the application and the thread) are always there. It can
+also list the `properties` and `events` the application uses, which narrow its generated bindings.
+A manifest can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
 """
 
 # The groups of calls of the ABI beyond the core, by the prefix of their names.
@@ -25,7 +25,13 @@ GROUPS = {
     "images": ("ferro_bitmap_", "ferro_buffer_"),
     # Key-frame animations, transitions, composition animations and the manual clock (section 24).
     "animations": ("ferro_animation_", "ferro_transition_", "ferro_composition_"),
+    # The headless API: deterministic rendering, frames, input and the testing calls (section 25).
+    "headless": ("ferro_headless_",),
 }
+
+# The groups a manifest without `abi` leaves out: the calls of tests and tools, which an application
+# that ships asks for by name.
+OPT_IN_GROUPS = ("headless",)
 
 
 def group_of(function):
@@ -76,7 +82,7 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(GROUPS))
+        groups = manifest.get("abi", sorted(group for group in GROUPS if group not in OPT_IN_GROUPS))
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")

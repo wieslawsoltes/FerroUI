@@ -224,11 +224,26 @@ pub(crate) fn begin_hosted() -> Result<()> {
     })
 }
 
+/// Sets the headless mode up (`ferro_headless_init`): host-driven, on the headless platform.
+/// [`FERRO_INVALID_STATE`] as for [`begin_hosted`].
+pub(crate) fn begin_headless() -> Result<()> {
+    begin_hosted()?;
+    APP.with(|app| app.headless.set(true));
+    Ok(())
+}
+
+/// Whether the application runs on the headless platform: `ferro_headless_init`, or
+/// `ferro_app_run` with `FERROUI_HEADLESS=1`.
+pub(crate) fn is_headless() -> bool {
+    APP.with(|app| app.headless.get())
+}
+
 /// Undoes [`begin_hosted`] when the setup of the platform failed.
 pub(crate) fn abort_hosted() {
     APP.with(|app| {
         app.hosted.set(false);
         app.started.set(false);
+        app.headless.set(false);
     });
 }
 
@@ -300,19 +315,9 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 /// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
 #[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> Result<ferroui_controls::AppBuilder> {
-    use ferroui_base::media::FontManagerOptions;
-    use ferroui_fonts_inter::AppBuilderExtension;
-    use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::SkiaApplicationExtensions;
-
-    Ok(builder
-        .use_skia()
-        .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..FerroHeadlessPlatformOptions::default() })
-        .with_inter_font()
-        .with(std::rc::Rc::new(FontManagerOptions {
-            default_family_name: Some("fonts:Inter#Inter".into()),
-            ..FontManagerOptions::default()
-        })))
+    // The deterministic setup of the headless API (docs/c-abi.md, section 25.2), with the light
+    // theme and the default accent; the clock is the clock of the machine, as the loop runs.
+    Ok(crate::headless::deterministic_builder(builder, crate::FERRO_THEME_LIGHT, crate::FERRO_HEADLESS_ACCENT))
 }
 
 /// `FERROUI_HEADLESS=1` with a library built without the feature `headless`: an error rather than a

@@ -49,6 +49,8 @@ mod animations;
 mod app;
 // Automation peers of classes written in another language (#2077).
 mod automation;
+// The headless API: deterministic rendering, frames, input and tests without a window server (#2042).
+mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -95,6 +97,7 @@ pub use events::{
     ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_subscribe_routes, ferro_unsubscribe,
 };
 pub use foreign::*;
+pub use headless::*;
 pub use geometry::*;
 pub use frame::{
     ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit,

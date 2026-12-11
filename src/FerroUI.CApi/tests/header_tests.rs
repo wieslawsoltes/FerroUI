@@ -1,6 +1,7 @@
 //! The C header is generated from the sources of the crate, never written by hand: this test
 //! writes it with cbindgen and compares it with `include/ferroui.h`. With
-//! `FERROUI_CAPI_WRITE_HEADER=1` it writes the file instead.
+//! `FERROUI_CAPI_WRITE_HEADER=1` it writes the file instead, and with `FERROUI_CAPI_HEADER_OUT=<path>`
+//! it also writes the generated header to `path`.
 
 use std::path::Path;
 
@@ -24,6 +25,10 @@ fn the_header_is_up_to_date() {
     if std::env::var_os("FERROUI_CAPI_WRITE_HEADER").is_some() {
         std::fs::write(&path, &header).expect("the header is written");
         return;
+    }
+    // A build machine that builds a commit for another writes the header where that one reads it.
+    if let Some(out) = std::env::var_os("FERROUI_CAPI_HEADER_OUT") {
+        std::fs::write(out, &header).expect("the header is written to FERROUI_CAPI_HEADER_OUT");
     }
     let current = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
     assert!(
