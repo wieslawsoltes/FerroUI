@@ -1,5 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:winui="using:FerroUI.Themes.WinUI">
+<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Default">
       <SolidColorBrush x:Key="PanelSurface" Color="#FFF0F4FB" />
@@ -11,7 +10,7 @@
       <SolidColorBrush x:Key="PanelAccent" Color="#FF24334B" />
       <SolidColorBrush x:Key="PanelText" Color="#FFE4E9F5" />
     </ResourceDictionary>
-    <ResourceDictionary x:Key="{x:Static winui:WinUITheme.HighContrast}">
+    <ResourceDictionary x:Key="{x:Static WinUITheme.HighContrast}">
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="Colors/High Contrast.xaml" />
       </ResourceDictionary.MergedDictionaries>
