@@ -8,6 +8,7 @@ use crate::automation::{
     AutomationElementIdentifiers, AutomationError, AutomationProperties, ExpandCollapsePatternIdentifiers,
     ExpandCollapseState, ValuePatternIdentifiers,
 };
+use crate::primitives::AccessText;
 use crate::{ComboBox, ComboBoxItem, ContentControl, Control, TextBlock};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
@@ -274,7 +275,7 @@ impl AutomationPeerImpl for UnrealizedSelectionPeer {
                     .and_then(|presenter| presenter.child())
                     .and_then(|child| child.cast::<TextBlock>());
                 if let Some(text) = text {
-                    result = text.text();
+                    result = AccessText::automation_text(&text);
                 }
             }
 

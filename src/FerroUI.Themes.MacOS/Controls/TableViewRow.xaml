@@ -139,5 +139,16 @@
     <Style Selector="^:selected:disabled /template/ Rectangle#PART_SelectionIndicator">
       <Setter Property="Fill" Value="{DynamicResource TabularSurfaceSelectionIndicatorDisabledBrush}" />
     </Style>
+    <!-- GridLinesVisibility and Density of the table (WinUI): the table gives the row its
+         pseudo-classes, as the styles of the control theme of the table do not reach it. -->
+    <Style Selector="^:nohorizontalgridlines">
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="^:compact">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightCompact}" />
+    </Style>
+    <Style Selector="^:comfortable">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

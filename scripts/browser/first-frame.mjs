@@ -242,7 +242,11 @@ const instrumentation = `(() => {
         if (context && !context.__ferroTimed) {
             context.__ferroTimed = true;
             t.contexts.push(type);
-            const names = type === "2d" ? ["putImageData"] : ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"];
+            const names = type === "2d"
+                ? ["putImageData"]
+                : type === "webgpu"
+                    ? ["getCurrentTexture"]
+                    : ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements"];
             for (const name of names) {
                 const f = context[name];
                 if (typeof f === "function") context[name] = function (...a) { mark(); return f.apply(this, a); };
@@ -421,7 +425,7 @@ async function load(takeScreenshot, profile_, wasmProfile) {
         const first = timing.rendered ?? timing.frame;
         const long = timing.longTasks.filter(([start]) => start < first).map(([, duration]) => duration);
         const longTasks = { count: long.length, sum: long.reduce((a, b) => a + b, 0), longest: Math.max(0, ...long) };
-        const inWorker = reported.kind === "webgl" ? `webgl (OpenGL ES ${reported.gl}) in a worker` : reported.kind === "software" ? "2d in a worker" : undefined;
+        const inWorker = reported.kind === "webgpu" ? "webgpu in a worker" : reported.kind === "webgl" ? `webgl (OpenGL ES ${reported.gl}) in a worker` : reported.kind === "software" ? "2d in a worker" : undefined;
         const result = { requests, transferred, sent, warm, mode: timing.contexts[0] ?? inWorker, contexts: timing.contexts, wasm: module, product,
             draw: shift(timing.draw), frame: shift(timing.frame), splash: shift(timing.splash), splashFrames: timing.splashFrames, rendered: shift(timing.rendered),
             framesReported: Number(reported.frames ?? 0), longTasks, threads, pageLoads: timing.pageLoads, renderThread: reported.on_render_thread === "true" && reported.other_thread === "true",

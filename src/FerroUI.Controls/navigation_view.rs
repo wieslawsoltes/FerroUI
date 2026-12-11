@@ -198,7 +198,6 @@ pub struct NavigationView {
     initial_nonforced_layout: Cell<bool>,
     is_closed_compact: Cell<bool>,
     list_size_compact: Cell<bool>,
-    initial_list_size_state_set: Cell<bool>,
     is_left_pane_title_empty: Cell<bool>,
     updating_parts: Cell<bool>,
     update_pending: Cell<bool>,
@@ -520,7 +519,6 @@ impl NavigationView {
             initial_nonforced_layout: Cell::new(true),
             is_closed_compact: Cell::new(false),
             list_size_compact: Cell::new(false),
-            initial_list_size_state_set: Cell::new(false),
             is_left_pane_title_empty: Cell::new(true),
             updating_parts: Cell::new(false),
             update_pending: Cell::new(false),
@@ -1501,13 +1499,9 @@ impl NavigationView {
         // UpdateIsClosedCompact.
         let closed_compact = !self.is_pane_open() && !top && self.is_compact_split_mode();
         self.is_closed_compact.set(closed_compact);
-        if !self.initial_list_size_state_set.get() && parts.split.is_some() {
-            self.initial_list_size_state_set.set(true);
-            self.list_size_compact.set(closed_compact);
-        }
-        if self.is_pane_open() {
-            self.list_size_compact.set(false);
-        }
+        // A closed pane can change between minimal and compact modes without an
+        // IsPaneOpen change. Keep its list width in sync even when no close event runs.
+        self.list_size_compact.set(closed_compact);
 
         // UpdatePaneVisibility, UpdatePaneToggleButtonVisibility, UpdatePaneButtonsWidths.
         settings.set(NavigationViewTemplateSettings::top_pane_visibility_property(), pane_visible && top);

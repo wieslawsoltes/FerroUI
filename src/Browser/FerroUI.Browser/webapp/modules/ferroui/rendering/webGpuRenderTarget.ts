@@ -24,8 +24,18 @@ export class WebGpuRenderTarget extends WebRenderTarget {
         ProGpuWebGpuBridge.get().registerCanvas(targetId, canvas, context);
     }
 
+    protected override onResizeFramesChanged(active: boolean): void {
+        if (!active) {
+            ProGpuWebGpuBridge.get().releaseResizeSnapshot();
+        }
+    }
+
+    protected override snapshotForResize(w: number, h: number): Promise<ImageBitmap> | undefined {
+        return ProGpuWebGpuBridge.get().createResizeBitmap(this.targetId, w, h);
+    }
+
     public override release(): void {
-        ProGpuWebGpuBridge.get().unregisterCanvas(this.targetId);
         super.release();
+        ProGpuWebGpuBridge.get().unregisterCanvas(this.targetId);
     }
 }

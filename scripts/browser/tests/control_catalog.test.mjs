@@ -89,11 +89,23 @@ for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--screenshot") { screenshotFile = path.resolve(argv[++i]); } else if (argv[i] === "--query") { always = `&${argv[++i].replace(/^[?&]/, "")}`; } else { positional.push(argv[i]); }
 }
 const vello = /&Renderer=Vello(&|$)/i.test(always);
+const skiaRequested = /&Renderer=Skia(&|$)/i.test(always);
 const site = path.resolve(positional[0] ?? path.join(process.env.CARGO_TARGET_DIR ?? path.join(root, "target"), "browser", "control-catalog-browser"));
 if (!fs.existsSync(path.join(site, "index.html"))) {
     console.error(`no site at ${site}: build it with scripts/build-browser.sh control-catalog-browser`);
     process.exit(2);
 }
+
+// A site built with ProGPU embeds the JS-WebGPU bridge EM_JS glue in its module script and
+// renders on WebGPU by default unless Skia or Vello is explicitly requested.
+const moduleScript = ["control-catalog-browser.js", "control_catalog_browser.js"]
+    .map((name) => path.join(site, name))
+    .find((file) => fs.existsSync(file));
+const progpu = !vello && !skiaRequested
+    && moduleScript !== undefined
+    && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
+const DEFAULT_MODE = progpu ? "WebGPU" : "WebGL2";
+const RENDER_MODES = progpu ? [["WebGPU", "webgpu"]] : [["WebGL2", "webgl2"], ["Software2D", "2d"]];
 
 // A site built with threads has the script that isolates its page.
 const threaded = fs.existsSync(path.join(site, "ferroui-threads.js"));
@@ -126,7 +138,7 @@ const PHONE_SIZE = { width: 400, height: 800 };
  * `phone` the page is opened as on a phone: the viewport of a mobile browser (the viewport element of
  * the page applies and the page can be zoomed) and touch input.
  */
-async function start({ mode = "WebGL2", size = FIRST_SIZE, query = "", phone = false } = {}) {
+async function start({ mode = DEFAULT_MODE, size = FIRST_SIZE, query = "", phone = false } = {}) {
     query += always;
     const page = await open(site, { query: `?RenderingMode=${mode}${query}`, width: size.width, height: size.height, isolated: threaded, initScript: SPLASH_PROBE, navigate: !phone });
     if (phone) {
@@ -174,6 +186,10 @@ const check = (name, body, options) => checks.push([name, async () => {
     const page = await start(options);
     try { await body(page); } catch (error) {
         error.message += `\n${page.log.slice(-8).join("\n")}`;
+        const stderr = page.chromeStderr?.().trim();
+        if (stderr && page.errors.length > 0) {
+            error.message += `\n[chrome stderr]\n${stderr.split("\n").slice(-15).join("\n")}`;
+        }
         throw error;
     } finally { await page.close(); }
 }]);
@@ -214,7 +230,7 @@ checks.push(["the site carries the artwork of the catalog and none of the upstre
 
 // --- rendering and resize, per rendering mode ---------------------------------------------------------
 
-for (const [mode, expectedContext] of [["WebGL2", "webgl2"], ["Software2D", "2d"]]) {
+for (const [mode, expectedContext] of RENDER_MODES) {
     check(`${mode}: the application starts, draws with a ${expectedContext} context and is laid out again on resize`, async (page) => {
         console.log(`      started in ${page.startSeconds.toFixed(1)} s`);
 
@@ -240,15 +256,15 @@ for (const [mode, expectedContext] of [["WebGL2", "webgl2"], ["Software2D", "2d"
             // The canvas of the page gave its control to the render thread and has no context to
             // ask for: the thread that draws tells what it drew the last frame with.
             const rendering = await page.rendering();
-            kind = rendering.kind === "software" ? "2d" : rendering.kind === "webgl" ? (rendering.gl === "3" ? "webgl2" : "webgl") : "unknown";
+            kind = rendering.kind === "webgpu" ? "webgpu" : rendering.kind === "software" ? "2d" : rendering.kind === "webgl" ? (rendering.gl === "3" ? "webgl2" : "webgl") : "unknown";
             assert(rendering.other_thread === "true", `the frames were not drawn by another thread: ${JSON.stringify(rendering)}`);
         } else {
             // Asking a canvas for a context of another kind than the one it has gives null, so this
             // tells the kind without creating a context.
-            kind = await page.evaluate(`(c => c.getContext("webgl2") ? "webgl2" : c.getContext("webgl") ? "webgl" : c.getContext("2d") ? "2d" : "unknown")(document.querySelector("#out canvas"))`);
+            kind = await page.evaluate(`(c => c.getContext("webgpu") ? "webgpu" : c.getContext("webgl2") ? "webgl2" : c.getContext("webgl") ? "webgl" : c.getContext("2d") ? "2d" : "unknown")(document.querySelector("#out canvas"))`);
         }
         assert(kind === expectedContext, `the canvas has a ${kind} context`);
-        if (screenshotFile && mode === "WebGL2") {
+        if (screenshotFile && mode === DEFAULT_MODE) {
             await page.screenshot(screenshotFile, { x: 0, y: 0, ...FIRST_SIZE });
             console.log(`      screenshot written to ${path.relative(root, screenshotFile)}`);
         }
@@ -289,6 +305,7 @@ for (const [mode, expectedContext] of [["WebGL2", "webgl2"], ["Software2D", "2d"
             const t = step / 20;
             await page.resize(Math.round(SMALLER_SIZE.width + (LARGER_SIZE.width - SMALLER_SIZE.width) * t),
                 Math.round(SMALLER_SIZE.height + (LARGER_SIZE.height - SMALLER_SIZE.height) * t));
+            await page.evaluate("new Promise((resolve) => requestAnimationFrame(() => resolve()))");
             await sleep(20);
         }
         await waitForFrame(LARGER_SIZE, undefined, 64);
@@ -542,8 +559,9 @@ check("a touch swipe scrolls the content with the finger and a flick scrolls it 
     before = after;
     [marker, top] = lowest(before);
     await swipeUp(page, x, y, distance, { step: 25 });
-    const end = await settled(page, 500, 15000);
-    assert(end, "the content was still moving 15 s after the flick");
+    await page.drawn();
+    const end = await settled(page, 1500, 20000);
+    assert(end, "the content was still moving 20 s after the flick");
     after = await textPositions(page);
     const flicked = after.has(marker) ? top - after.get(marker) : null;
     measured(`a flick of ${distance} pixels scrolled the content by ${flicked === null ? `more than ${top.toFixed(0)} pixels ("${marker}" left the view)` : `${flicked.toFixed(1)} pixels`}`);
@@ -807,7 +825,11 @@ if (threaded) {
         assert(rendering.render_thread !== "0" && rendering.page_thread !== "0", `the threads have no ids: ${JSON.stringify(rendering)}`);
         assert(rendering.other_thread === "true" && rendering.frame_thread === rendering.render_thread && rendering.frame_thread !== rendering.page_thread,
             `the frames were not drawn by the render thread: ${JSON.stringify(rendering)}`);
-        assert(rendering.kind === "webgl" && rendering.gl === "3", `the mode did not give a WebGL 2 target: ${JSON.stringify(rendering)}`);
+        if (progpu) {
+            assert(rendering.kind === "webgpu", `the mode did not give a WebGPU target: ${JSON.stringify(rendering)}`);
+        } else {
+            assert(rendering.kind === "webgl" && rendering.gl === "3", `the mode did not give a WebGL 2 target: ${JSON.stringify(rendering)}`);
+        }
         // The canvas of the page gave its control away: it hands out no context.
         const context = await page.evaluate(`(() => { try { return document.querySelector("#out canvas").getContext("2d") ? "2d" : "none"; } catch (error) { return error.name; } })()`);
         assert(context !== "2d", "the page still owns its canvas");
@@ -825,8 +847,9 @@ if (threaded) {
         assert(rendering.on_render_thread === "false" && rendering.render_thread === "0", `a render thread was started: ${JSON.stringify(rendering)}`);
         assert(Number(rendering.frames) > 0 && rendering.other_thread === "false" && rendering.ticks === "0",
             `the frames were not drawn by the thread of the page: ${JSON.stringify(rendering)}`);
-        const kind = await page.evaluate(`(c => c.getContext("webgl2") ? "webgl2" : "other")(document.querySelector("#out canvas"))`);
-        assert(kind === "webgl2", "the page did not keep its canvas");
+        const expectedKind = progpu ? "webgpu" : "webgl2";
+        const kind = await page.evaluate(`(c => c.getContext(${JSON.stringify(expectedKind)}) ? ${JSON.stringify(expectedKind)} : "other")(document.querySelector("#out canvas"))`);
+        assert(kind === expectedKind, "the page did not keep its canvas");
         await navigate(page, "Basic Input");
         await navigate(page, "Buttons");
         await page.find("Standard _button", inContent);

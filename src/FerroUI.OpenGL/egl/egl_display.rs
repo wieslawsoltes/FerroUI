@@ -124,9 +124,11 @@ impl EglDisplay {
             // Check if eglMakeCurrent can work with EGL_NONE as read-write surfaces
             let extensions = self.egl.query_string(self.handle(), EGL_EXTENSIONS);
             if !extensions.is_some_and(|extensions| extensions.contains("EGL_KHR_surfaceless_context")) {
-                // Attempt to create a PBuffer as a surface for offscreen rendering
-                // (As in the original the test combines the bits with `|`, so it never fails.)
-                if (self.config.surface_type() | EGL_PBUFFER_BIT) == 0 {
+                // Attempt to create a PBuffer as a surface for offscreen rendering. Deviation: the
+                // original combines the bits with `|`, a test that never fails; the bit is tested
+                // with `&`, so a config without PBUFFER surfaces gets this error before the
+                // creation below fails with a less clear one.
+                if (self.config.surface_type() & EGL_PBUFFER_BIT) == 0 {
                     return Err(OpenGlError::new(
                         "Platform doesn't support EGL_KHR_surfaceless_context and PBUFFER surfaces",
                     ));
@@ -319,10 +321,14 @@ mod tests {
         // SAFETY: the interface passes a valid count pointer and a buffer of `config_size`
         // configurations or null.
         unsafe {
-            *num_configs = 2;
-            if !configs.is_null() && config_size >= 2 {
+            if !configs.is_null() && config_size >= 1 {
                 *configs = 11;
-                *configs.add(1) = 22;
+                if config_size >= 2 {
+                    *configs.add(1) = 22;
+                }
+                *num_configs = config_size.min(2);
+            } else {
+                *num_configs = 2;
             }
         }
         1

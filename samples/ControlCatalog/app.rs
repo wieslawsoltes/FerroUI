@@ -56,6 +56,12 @@ pub struct App {
     tree_data_grid_fluent: RefCell<Option<Rc<dyn IStyle>>>,
     /// The WinUI styles of the inking controls (`ferroui-controls-inking`), not in the original.
     inking_winui: RefCell<Option<Rc<dyn IStyle>>>,
+    /// The styles of the contextual help and wizard controls for the WinUI and the Fluent theme (the
+    /// pages HelpCard, HelpOverlay and Wizard), not in the original.
+    guidance_winui: RefCell<Option<Rc<dyn IStyle>>>,
+    guidance_fluent: RefCell<Option<Rc<dyn IStyle>>>,
+    #[cfg(feature = "classic-themes")]
+    guidance_simple: RefCell<Option<Rc<dyn IStyle>>>,
     #[cfg(feature = "classic-themes")]
     tree_data_grid_generic: RefCell<Option<Rc<dyn IStyle>>>,
     /// Not in the original: the control themes of the NavigationView shell and of its Frame for the
@@ -126,6 +132,7 @@ impl ApplicationImpl for App {
             *this.tree_data_grid_generic.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("TreeDataGridGeneric"));
             *this.classic_shell_fluent.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("ClassicShellFluent"));
             *this.classic_shell_simple.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("ClassicShellSimple"));
+            *this.guidance_simple.borrow_mut() = Self::styles_of(&[resource("ContextHelpSimple"), resource("WizardSimple")]);
             this.resources().merged_dictionaries().add(classic_themes.into());
         }
         *this.winui_theme.borrow_mut() = from_markup_value::<Ref<WinUITheme>>(&this.resource("WinUITheme"));
@@ -142,6 +149,10 @@ impl ApplicationImpl for App {
         *this.color_picker_fluent.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&this.resource("ColorPickerFluent"));
         *this.tree_data_grid_fluent.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&this.resource("TreeDataGridFluent"));
         *this.inking_winui.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&this.resource("InkingWinUI"));
+        *this.guidance_winui.borrow_mut() =
+            Self::styles_of(&[this.resource("ContextHelpWinUI"), this.resource("WizardWinUI")]);
+        *this.guidance_fluent.borrow_mut() =
+            Self::styles_of(&[this.resource("ContextHelpFluent"), this.resource("WizardFluent")]);
 
         // Not in the original: the symbol font of the WinUI controls (SymbolIcon, FontIcon and the
         // glyphs of InfoBar, RatingControl, NavigationView...; docs/porting/winui-controls.md,
@@ -204,6 +215,10 @@ impl App {
             color_picker_simple: RefCell::new(None),
             tree_data_grid_fluent: RefCell::new(None),
             inking_winui: RefCell::new(None),
+            guidance_winui: RefCell::new(None),
+            guidance_fluent: RefCell::new(None),
+            #[cfg(feature = "classic-themes")]
+            guidance_simple: RefCell::new(None),
             #[cfg(feature = "classic-themes")]
             tree_data_grid_generic: RefCell::new(None),
             #[cfg(feature = "classic-themes")]
@@ -217,6 +232,15 @@ impl App {
             available_renderers: RefCell::new(Vec::new()),
             renderer_switcher: RefCell::new(None),
         }
+    }
+
+    /// One style made of the styles `values` (resources of a dictionary), in their order.
+    fn styles_of(values: &[Option<BoxedValue>]) -> Option<Rc<dyn IStyle>> {
+        let styles = Styles::new();
+        for value in values {
+            styles.add(from_markup_value::<Rc<dyn IStyle>>(value)?);
+        }
+        Some(styles.into())
     }
 
     pub fn new() -> Ref<Self> {
@@ -508,7 +532,12 @@ impl App {
             // for the Fluent and the Simple theme (ClassicShell/), which have none; the other themes
             // have their own.
             app.theme_styles_container.add(Style::new());
+            // Not in the original: the styles of the contextual help and wizard controls for the theme.
+            app.theme_styles_container.add(Style::new());
         }
+        let guidance = |styles: &RefCell<Option<Rc<dyn IStyle>>>| {
+            styles.borrow().clone().expect("the contextual help and wizard styles of the catalog")
+        };
 
         // The TreeDataGrid has Fluent styles, whose brushes come from resources the Fluent and the
         // WinUI themes define, and the generic styles they build on, which the Simple theme takes.
@@ -531,6 +560,7 @@ impl App {
                 let classic_shell_fluent =
                     app.classic_shell_fluent.borrow().clone().expect("the Fluent shell styles of ClassicThemes.xaml");
                 app.theme_styles_container.set(5, classic_shell_fluent);
+                app.theme_styles_container.set(6, guidance(&app.guidance_fluent));
             }
             #[cfg(feature = "classic-themes")]
             CatalogTheme::Simple => {
@@ -545,6 +575,7 @@ impl App {
                 let classic_shell_simple =
                     app.classic_shell_simple.borrow().clone().expect("the Simple shell styles of ClassicThemes.xaml");
                 app.theme_styles_container.set(5, classic_shell_simple);
+                app.theme_styles_container.set(6, guidance(&app.guidance_simple));
             }
             CatalogTheme::WinUI => {
                 // Not in the original: the WinUI theme of the port (docs/porting/winui-theme.md),
@@ -562,6 +593,7 @@ impl App {
                 let inking_winui = app.inking_winui.borrow().clone().expect("the inking WinUI styles of App.xaml");
                 app.theme_styles_container.set(4, inking_winui);
                 app.theme_styles_container.set(5, Style::new());
+                app.theme_styles_container.set(6, guidance(&app.guidance_winui));
             }
             #[cfg(feature = "macos-theme")]
             CatalogTheme::MacOS => {
@@ -573,6 +605,7 @@ impl App {
                 app.theme_styles_container.set(2, Style::new());
                 app.theme_styles_container.set(3, tree_data_grid_fluent());
                 app.theme_styles_container.set(5, Style::new());
+                app.theme_styles_container.set(6, guidance(&app.guidance_fluent));
             }
             #[cfg(not(feature = "macos-theme"))]
             CatalogTheme::MacOS => panic!(
@@ -588,6 +621,7 @@ impl App {
                 app.theme_styles_container.set(2, Style::new());
                 app.theme_styles_container.set(3, tree_data_grid_fluent());
                 app.theme_styles_container.set(5, Style::new());
+                app.theme_styles_container.set(6, guidance(&app.guidance_fluent));
             }
             #[cfg(not(feature = "material-theme"))]
             CatalogTheme::Material => panic!(

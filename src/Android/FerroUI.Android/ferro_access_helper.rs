@@ -194,6 +194,7 @@ impl FerroAccessHelper {
                 this.base.invalidate_virtual_view_with(peer_view_id, CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
             } else if ev.property() == AutomationElementIdentifiers::bounding_rectangle_property()
                 || ev.property() == AutomationElementIdentifiers::class_name_property()
+                || ev.property() == AutomationElementIdentifiers::is_enabled_property()
             {
                 this.base.invalidate_virtual_view(peer_view_id);
             }
