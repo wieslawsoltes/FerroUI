@@ -1,0 +1,85 @@
+{
+  "FerroUI RSX View Function": {
+    "prefix": "rsx-view",
+    "description": "FerroUI declarative rsx! view function",
+    "body": [
+      "pub fn ${1:my_view}() -> Element {",
+      "    rsx! {",
+      "        UserControl {",
+      "            StackPanel { spacing: ${2:12.0}, margin: ${3:16.0},",
+      "                $0",
+      "            }",
+      "        }",
+      "    }",
+      "}"
+    ]
+  },
+  "FerroUI RSX Vertical Stack": {
+    "prefix": "rsx-vstack",
+    "description": "Vertical StackPanel in rsx!",
+    "body": [
+      "StackPanel { spacing: ${1:8.0},",
+      "    $0",
+      "}"
+    ]
+  },
+  "FerroUI RSX Horizontal Stack": {
+    "prefix": "rsx-hstack",
+    "description": "Horizontal StackPanel in rsx!",
+    "body": [
+      "StackPanel { orientation: ::ferroui_base::layout::Orientation::Horizontal, spacing: ${1:8.0},",
+      "    $0",
+      "}"
+    ]
+  },
+  "FerroUI RSX Grid": {
+    "prefix": "rsx-grid",
+    "description": "Grid layout in rsx!",
+    "body": [
+      "Grid { row_definitions: \"${1:Auto,*}\", column_definitions: \"${2:Auto,*}\",",
+      "    $0",
+      "}"
+    ]
+  },
+  "FerroUI RSX Card Border": {
+    "prefix": "rsx-card",
+    "description": "Styled Border card in rsx!",
+    "body": [
+      "Border { background: \"${1:#FFFFFF}\", border_brush: \"${2:#DCE3EE}\", border_thickness: ${3:1.0}, corner_radius: ${4:12.0}, padding: ${5:20.0},",
+      "    $0",
+      "}"
+    ]
+  },
+  "FerroUI RSX Button": {
+    "prefix": "rsx-btn",
+    "description": "Button with click handler in rsx!",
+    "body": [
+      "Button { name: \"${1:actionButton}\", content: \"${2:Save}\", on_click: move |_| { $0 } }"
+    ]
+  },
+  "FerroUI RSX Animation Style": {
+    "prefix": "rsx-anim",
+    "description": "Inline ferroui_view::style animation in rsx!",
+    "body": [
+      "styles: [",
+      "    ferroui_view::style(\"${1:Border#Card}\").animation(",
+      "        ferroui_view::animation(ferroui_view::ms(${2:400}))",
+      "            .key_frame(0.0, |key| key.set(ferroui_base::Visual::opacity_property(), ${3:0.0}))",
+      "            .key_frame(1.0, |key| key.set(ferroui_base::Visual::opacity_property(), ${4:1.0}))",
+      "            .fill_mode(ferroui_base::animation::FillMode::Both)",
+      "    ),",
+      "],$0"
+    ]
+  },
+  "FerroUI RSX Visual State Group": {
+    "prefix": "rsx-vsg",
+    "description": "Inline visual_states group in rsx!",
+    "body": [
+      "visual_states: [",
+      "    ::ferroui_view::visual_state_group(\"${1:CommonStates}\")",
+      "        .state(\"${2:Normal}\", |state| state.set(\"\", \"Opacity\", \"1\"))",
+      "        .state(\"${3:Active}\", |state| state.set(\"\", \"Opacity\", \"0.85\")),",
+      "],$0"
+    ]
+  }
+}
