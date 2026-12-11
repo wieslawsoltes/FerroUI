@@ -104,6 +104,8 @@ pub fn run_main(href: &str) {
                 App::select_initial_catalog_theme(theme);
             }
         })
+        // The contrast of the page (#1833).
+        .with_text_scaling()
         .start_browser_app("out", Some(options));
 
     #[cfg(all(feature = "cdp", target_arch = "wasm32"))]

@@ -180,6 +180,27 @@ with `with_accessibility_settings()` of the builder extension of its platform (o
 `with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
 theirs for every application.
 
+#### Browser settings (#1833)
+
+`BrowserPlatformSettings` reads the media queries of the page (`dom.ts`, `getDarkMode`):
+
+- **Contrast.** `forced-colors: active` is `PlatformContrast::ForcedColors` and the high contrast
+  of the theme (its high contrast dictionary), with the CSS system colours of the page (#560);
+  `prefers-contrast: more` without forced colours is `PlatformContrast::More` and keeps the
+  colours. Before, more contrast also chose the high contrast of the theme.
+- **Motion.** `prefers-reduced-motion: reduce` turns `animations_enabled` off; it is read for each
+  animation, so a change applies to the next one.
+- **Changes.** The page listens to the change events of the four queries: a change of the colour
+  scheme or of forced colours raises `color_values_changed`; a change of the contrast or of
+  reduced motion raises `accessibility_settings_changed`.
+- **Text size.** A browser has no text scale setting for a page (its zoom changes the device pixel
+  ratio, which the view follows already); `text_scale_factor` stays 1.
+- **Registration.** The `IPlatformAccessibilitySettings` of `BrowserPlatformSettings` (the
+  contrast it reports) is registered by `with_accessibility_settings()` of `BrowserAppBuilder`
+  (which `with_text_scaling()` includes) once the platform is set up; nothing else names it, so an
+  application that makes neither call links none of it and the page reports the default values. Forced colours reach the theme through the
+  colour values, and reduced motion is reported, either way.
+
 Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
 namespace `org.freedesktop.appearance`):
 
