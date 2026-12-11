@@ -5,14 +5,18 @@ pub use contract_metadata::{IControlRecyclingIdProviderMetadata, IControlRecycli
 pub use ferrodock_controls_recycling_model::{IControlRecycling, IControlRecyclingIdProvider};
 use ferroui_base::{
     data::core::ValueTypes,
-    metadata::{MarkupAssembly, MarkupType, MarkupTyped},
+    metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE},
 };
 use std::rc::Rc;
-/// Original logical recycling-model assembly identity.
+/// Original logical recycling-model assembly identity. Its contracts are in the default XML
+/// namespace, with the recycling controls of `FerroUI.Controls.Recycling` (#1279).
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroDock.Controls.Recycling.Model",
     crate_name: "ferrodock_controls_recycling_model_ferro",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[XmlnsDefinition {
+        xml_namespace: FERRO_XML_NAMESPACE,
+        namespace: "FerroUI.Controls.Recycling.Model",
+    }],
     xmlns_prefixes: &[],
     metadata: &[],
 };

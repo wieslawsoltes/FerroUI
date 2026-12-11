@@ -57,22 +57,35 @@ mod indexed {
     use super::*;
     use std::cell::RefCell;
     use ferroui_base::controls::{DeferredContentFailed, DeferredResourceGroup, IDeferredResourceGroup, ResourceKey};
-    use super::super::super::xaml_il_runtime_helpers::CompactDeferredContext;
+    use super::super::super::xaml_il_runtime_helpers::DeferredCapture;
 
     struct Rows<S: RowSource> {
         rows: S,
         document: &'static DocumentInfo,
-        contexts: RefCell<Vec<Option<CompactDeferredContext>>>,
+        /// The captures of the rows (#1519), each with the first row that takes it: a row takes
+        /// the capture of the last entry that starts at or before it. Rows are added in order,
+        /// so the entries are ordered; a table added under unchanged parents has one.
+        captures: RefCell<Vec<(usize, DeferredCapture)>>,
     }
 
+    impl<S: RowSource> Rows<S> {
+        fn capture(&self, index: usize) -> DeferredCapture {
+            let captures = self.captures.borrow();
+            let at = captures.partition_point(|(first, _)| *first <= index);
+            captures[at.checked_sub(1).expect("an indexed row has a compact capture")].1.clone()
+        }
+    }
+
+    // `release` keeps the default: the captures hold no value of their own (rows whose capture
+    // owns one are added as ordinary deferred content), and they are shared by many rows.
     impl<S: RowSource> IDeferredResourceGroup for Rows<S> {
         fn try_build(
             &self, index: usize, provider: Option<&Rc<dyn IServiceProvider>>,
         ) -> Result<MarkupValue, DeferredContentFailed> {
             // Release the borrow before application code runs: a resource build
             // can reenter registration/lookup on the same dictionary.
-            let context = self.contexts.borrow()[index].as_ref().expect("an indexed row has a compact capture").clone();
-            let built = context.try_build(provider, |provider| self.rows.row(index)?.build(provider, self.document));
+            let capture = self.capture(index);
+            let built = capture.try_build(provider, |provider| self.rows.row(index)?.build(provider, self.document));
             match built {
                 Ok(value) => Ok(value),
                 Err(error) => {
@@ -81,13 +94,6 @@ mod indexed {
                 }
             }
         }
-
-        fn release(&self, index: usize) {
-            // The dictionary holds the value of the row: its capture is not needed again. The
-            // slot stays, so the other rows keep their indices. Dropped after the borrow ends.
-            let released = self.contexts.borrow_mut()[index].take();
-            drop(released);
-        }
     }
 
     pub(in super::super) fn add_rows<S: RowSource>(
@@ -95,35 +101,39 @@ mod indexed {
         rows: S,
     ) -> Result<(), XamlLoadError> {
         if rows.len() == 0 { return Ok(()); }
-        let source = Rc::new(Rows {
-            rows, document, contexts: RefCell::new(Vec::with_capacity(rows.len())),
-        });
+        let source = Rc::new(Rows { rows, document, captures: RefCell::new(Vec::new()) });
         let group = DeferredResourceGroup::new(source.clone());
+        // The capture of the previous row, the generation of `context` it was taken at, whether
+        // it owns a value, and whether it is in `captures` yet.
+        let mut current: Option<(u64, DeferredCapture, bool, bool)> = None;
         for index in 0..rows.len() {
             let row = rows.row(index)?;
             let (key, line, position) = row.info();
-            // Capture immediately before each insertion. A preceding resource
-            // notification may have changed the declaration's parent stack.
-            let captured = CompactDeferredContext::capture(&super::super::super::compiled::service_provider(context))
-                .map_err(|error| super::super::super::compiled::at("InvalidOperationException", error.message(), line, position))?;
-            let key = ResourceKey::from(key);
-            let ordinary = if captured.has_owned_values() {
-                source.contexts.borrow_mut().push(None);
-                Some(captured.into_deferred(super::super::super::DeferredContentBuilder::try_new(
-                    move |provider| row.build(provider, document),
-                )))
-            } else {
-                source.contexts.borrow_mut().push(Some(captured));
-                None
-            };
-            if dictionary.contains_key(&key) {
-                let error = invoked(Err::<(), _>(format!("An item with the same key has already been added. Key: {key}")), line, position);
-                source.contexts.borrow_mut().pop();
-                return error;
+            // A notification of a preceding insertion may have changed the parent stack of the
+            // declaration: the capture is taken again when the generation of the context moved.
+            let generation = context.capture_generation();
+            if current.as_ref().is_none_or(|(taken_at, ..)| *taken_at != generation) {
+                let captured = context.deferred_capture()
+                    .map_err(|error| super::super::super::compiled::at("InvalidOperationException", error.message(), line, position))?;
+                let owned = captured.has_owned_values();
+                current = Some((generation, captured, owned, false));
             }
-            match ordinary {
-                Some(content) => dictionary.add_deferred(key, content),
-                None => dictionary.add_indexed_deferred(key, group.clone(), index),
+            let (_, captured, owned, recorded) = current.as_mut().expect("the capture of the row");
+            let key = ResourceKey::from(key);
+            if dictionary.contains_key(&key) {
+                return invoked(Err::<(), _>(format!("An item with the same key has already been added. Key: {key}")), line, position);
+            }
+            if *owned {
+                let content = captured.clone().into_deferred(super::super::super::DeferredContentBuilder::try_new(
+                    move |provider| row.build(provider, document),
+                ));
+                dictionary.add_deferred(key, content);
+            } else {
+                if !*recorded {
+                    source.captures.borrow_mut().push((index, captured.clone()));
+                    *recorded = true;
+                }
+                dictionary.add_indexed_deferred(key, group.clone(), index);
             }
         }
         Ok(())
