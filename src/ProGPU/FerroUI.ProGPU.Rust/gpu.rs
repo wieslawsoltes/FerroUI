@@ -233,7 +233,8 @@ impl Recording {
     }
 }
 
-const POOLED_TEXTURES: usize = 32;
+const POOLED_TEXTURES: usize = 96;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 192 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 const CACHED_BITMAP_TEXTURES: usize = 128;
 
@@ -278,15 +279,21 @@ impl Gpu {
         bgra: bool,
         with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
     ) -> Rc<GpuTexture> {
+        let mut reused: Option<Rc<GpuTexture>> = None;
         {
             let cache = self.bitmap_textures.borrow();
             if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
-                if *cached_ver == version && tex.width() == width && tex.height() == height {
-                    return tex.clone();
+                if tex.width() == width && tex.height() == height {
+                    if *cached_ver == version {
+                        return tex.clone();
+                    }
+                    if Rc::strong_count(tex) == 1 {
+                        reused = Some(tex.clone());
+                    }
                 }
             }
         }
-        let tex = GpuTexture::new(&self.device, width, height);
+        let tex = reused.unwrap_or_else(|| GpuTexture::new(&self.device, width, height));
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
@@ -335,10 +342,14 @@ impl Gpu {
         {
             return texture.clone();
         }
-        while textures.len() >= POOLED_TEXTURES {
+        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
+        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
+        while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {
                 Some(index) => {
-                    textures.remove(index);
+                    let removed = textures.remove(index);
+                    total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
                 }
                 None => break,
             }

@@ -95,7 +95,8 @@ impl Frames {
         let (texture, view) = device.create_target(SIZE, SIZE);
         recording.render_whole(&engine, view, SIZE, SIZE, &mut self.tree).expect("the frame");
         let pixels = device.read_rgba8(texture, SIZE, SIZE);
-        device.release_texture(texture, view);
+        // SAFETY: the target made above on this device, not used after.
+        unsafe { device.release_texture(texture, view) };
         pixels
     }
 }

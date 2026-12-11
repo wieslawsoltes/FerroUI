@@ -638,15 +638,25 @@ What it measures:
   fails or a filter that selects no test is a row `FAILED` in the table and exit status 1; a
   build that fails is exit status 2. A change that adds a counter-asserting test adds its filter
   to `COUNTER_CHECKS`.
-- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16
-  and the still wall at tier 20 in a headless window of 1280 x 820 points at a scaling of 2, as
-  the desktop program opens them, rendered through the compositor into a raster Skia framebuffer
-  in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no pointer
-  device. The screens drive their own frames through the top level's animation frame callback,
-  which advances the frame index once a frame, so nothing depends on wall time; 60 frames of
-  warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's busy time a
-  frame (animation callback, layout, recording, commit), the render thread's time a frame, and
-  the wall time a frame. Alone:
+- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16,
+  the still wall at tier 20, and the patchwork at tier 17 in a headless window of 1280 x 820
+  points at a scaling of 2, as the desktop program opens them, rendered through the compositor
+  into a raster Skia framebuffer or a Metal offscreen surface (`GATE_SURFACE=metal` / `--surface
+  metal`) in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no
+  pointer device. The screens drive their own frames through the top level's animation frame
+  callback, which advances the frame index once a frame, so nothing depends on wall time; 60
+  frames of warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's
+  busy time a frame (animation callback, layout, recording, commit), the render thread's time a
+  frame, the wall time a frame, **and over-time stability statistics** (`wall_p50_ms`,
+  `wall_p95_ms`, `wall_p99_ms`, `wall_max_ms`, `worst_window_ms` 16-frame rolling burst,
+  `early_mean_ms` -> `late_mean_ms` `drift_ratio`, `spike_count` / `spike_pct`, and a 24-bucket
+  sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
+  periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
+  `scripts/perf/gate.py` gates on tail percentiles, worst rolling window, drift ratio, and spike
+  rate in addition to the mean, prints shared-scale terminal sparklines, embeds Mermaid
+  `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
+  `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
+  wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
 
   ```sh
   cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
@@ -751,7 +761,10 @@ What it measures:
   first commit of the composition tree, the first drawing and whatever the platform asks to be
   painted when a window is shown keep the thread until the second, which is the time by which the
   scene is on the screen and the application answers. A scene that holds the display's rate shows
-  no change of its time a frame; its first frames still do.
+  no change of its time a frame; its first frames still do. The scenes of the PDF control's GPU page
+  textures (`pdf-scroll`, `pdf-zoom` and their `-vector` twins drawn from the pages' commands;
+  docs/pdf.md, section 4) run when `--window-scenes` names them, with the feature `pdf` of the frame
+  benchmarks and a linked PDFium (`FERROUI_PDFIUM_DIR`).
 - **The browser suite** (`browser`, only when it is named, with `--browser-site`): what a switch
   between pages of the control catalog asks of WebGL in headless Chrome
   (`scripts/browser/navigation-cost.mjs`; section 9.56). The site is a folder
@@ -4962,7 +4975,13 @@ which is why the gate counts them.
   `scripts/browser/navigation-cost.mjs`: about twice what a frame of one rectangle
   uploads, a third of what the frames of regions did). It also checks that the frames are
   drawn with WebGL on the thread of the page, where they are counted, and that a page
-  shown again links no program and uploads no more than its first visit. It runs in the
+  shown again links no program and uploads no more than its first visit. On a ProGPU site
+  (WebGPU) the check is that no switch links a pipeline again (one of a descriptor it linked
+  before: `scripts/browser/gpu-pipelines.mjs`); the pipelines a switch links for the first
+  time are printed. A pipeline that only a state of an animation needs (the composite of an
+  opacity group, for the selection indicator of the drawer that fades out; the clip masks of
+  such a group under a clip) is linked by the first frame that draws that state, and the few
+  frames of a switch on SwiftShader fall on it by chance, in any switch. It runs in the
   browser job of every pull request, in the browser workflow for the modules without and
   with threads, and in the Pages workflow before the site is published.
 - `scripts/perf/gate.py --only browser --browser-site <folder or address>` puts the same
@@ -8778,7 +8797,7 @@ To validate interactive scaling on realistic applications (33,228 real retained 
    - Fixed CoreText default family resolution in `native.m` (`q_font` passed `kCTFontSymbolicTrait: @(0)` with no family name, causing CoreText on macOS to match the first alphabetical font `Academy Engraved LET` which lacks bold faces and forced every `SemiBold`/`Bold` label through synthetic-bold `CGPathCreateCopyByFlattening` + Metal compute passes instead of the glyph atlas) and guarded `FontSimulations::Bold` on `font.weight.0 < 600` in `fonts.rs`.
    - Enabled `MetalTarget::clips_regions_per_draw() -> true` (`metal.rs`), made `BOX_SHADOWS` cache keys translation-invariant (`effects.rs`), and added a 4096-entry `ferro_thread_local!` `QUARTZ_SHAPE_CACHE` (`fonts.rs`).
 4. **Vello GPU (`FerroUI.Vello`):**
-   - Extended closed-form Gaussian box shadows to `radius <= min_edge / 3.0` (`drawing_context_impl/box_shadows.rs`), reused `platform_queue` directly in `gpu/metal.rs` so `order_platform_after_device` is a zero-cost no-op, bypassed intermediate `region_texture` + copy on full-target covered frames (`scene/vello_gpu_scene_sink.rs`), and skipped dead `rounded_rect_path(rect)` construction for plain rectangles.
+   - Extended closed-form Gaussian box shadows to `radius <= min_edge / 3.0` (`drawing_context_impl/box_shadows.rs`), reused `platform_queue` directly in `gpu/metal.rs` so `order_platform_after_device` is a zero-cost no-op (reverted by #2030: a queue of the platform with 64 command buffers hangs a frame of many layers, `vello-backend.md`, section 11.2), bypassed intermediate `region_texture` + copy on full-target covered frames (`scene/vello_gpu_scene_sink.rs`), and skipped dead `rounded_rect_path(rect)` construction for plain rectangles.
 
 **Measured (`app:3000` = `33,228` elements, `1280×800`, macOS M3 Pro, 3 iterations, p50 ms, 100% Pixels `OK`, `idle_frames=0`):**
 

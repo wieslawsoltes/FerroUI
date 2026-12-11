@@ -246,29 +246,20 @@ impl FerroNativeMenuExporter {
                 }
 
                 MenuTarget::Window(native_window) => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            native_window.set_main_menu(Some(native_menu.native())).check();
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        native_window.set_main_menu(Some(native_menu.native())).check();
                     }
                 }
 
                 MenuTarget::TrayIcon(tray_icon) => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            tray_icon.set_menu(Some(native_menu.native())).check();
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        tray_icon.set_menu(Some(native_menu.native())).check();
                     }
                 }
 
                 MenuTarget::Dock => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            self.factory.set_dock_menu(native_menu.native());
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        self.factory.set_dock_menu(native_menu.native());
                     }
                 }
             }
@@ -297,29 +288,34 @@ impl FerroNativeMenuExporter {
         self.weak_self.upgrade().expect("the exporter is alive while it is borrowed")
     }
 
-    /// Creates the native menu for `menu` on first use and updates it;
-    /// returns whether it was just created (and still has to be handed to
-    /// its target).
-    fn ensure_native_menu(&self, menu: &Ref<NativeMenu>) -> bool {
-        let mut set_menu = false;
-
-        let native_menu = self.native_menu.borrow().clone();
-        let native_menu = match native_menu {
-            Some(native_menu) => native_menu,
-            None => {
-                let native_menu = FrnMenu::create(&*self.factory);
-
-                native_menu.initialize(&self.this(), menu, Some(""));
-                *self.native_menu.borrow_mut() = Some(native_menu.clone());
-
-                set_menu = true;
-                native_menu
+    /// The native menu that mirrors `menu`, and whether it was just created.
+    /// The native menu of a menu that `menu` replaced (#2041) is detached from
+    /// that menu and released: its items and its changes no longer reach the
+    /// native side.
+    fn mirror(&self, menu: &Ref<NativeMenu>) -> (Rc<FrnMenu>, bool) {
+        let current = self.native_menu.borrow().clone();
+        if let Some(current) = current {
+            if current.mirrors(menu) {
+                return (current, false);
             }
-        };
+            current.deinitialise();
+        }
+
+        let native_menu = FrnMenu::create(&*self.factory);
+        native_menu.initialize(&self.this(), menu, Some(""));
+        *self.native_menu.borrow_mut() = Some(native_menu.clone());
+        (native_menu, true)
+    }
+
+    /// Updates the native menu of `menu`, which is created on first use and
+    /// when `menu` replaced the exported menu; returns it when it was just
+    /// created and still has to be handed to its target.
+    fn ensure_native_menu(&self, menu: &Ref<NativeMenu>) -> Option<Rc<FrnMenu>> {
+        let (native_menu, created) = self.mirror(menu);
 
         native_menu.update(&*self.factory, menu);
 
-        set_menu
+        created.then_some(native_menu)
     }
 
     /// Exports the application menu: `menu` becomes the submenu of the
@@ -328,6 +324,7 @@ impl FerroNativeMenuExporter {
         let menu_item = menu.parent();
 
         let app_menu_holder = menu_item.as_ref().and_then(|menu_item| menu_item.parent());
+        let had_holder = app_menu_holder.is_some();
 
         let menu_item = menu_item.unwrap_or_else(NativeMenuItem::new);
 
@@ -340,29 +337,17 @@ impl FerroNativeMenuExporter {
 
         menu_item.set_menu(Some(menu.clone()));
 
-        let mut set_menu = false;
+        let (native_menu, created) = self.mirror(&app_menu_holder);
 
-        let native_menu = self.native_menu.borrow().clone();
-        let native_menu = match native_menu {
-            Some(native_menu) => native_menu,
-            None => {
-                let native_menu = FrnMenu::create(&*self.factory);
-
-                native_menu.initialize(&self.this(), &app_menu_holder, Some(""));
-                *self.native_menu.borrow_mut() = Some(native_menu.clone());
-
-                if !mac_options().disable_default_application_menu_items {
-                    self.populate_standard_osx_menu_items(menu);
-                }
-
-                set_menu = true;
-                native_menu
-            }
-        };
+        // The standard items are added once to a menu: on the first export, and to a menu that
+        // replaced the application menu and was not exported before.
+        if created && (!self.exported.get() || !had_holder) && !mac_options().disable_default_application_menu_items {
+            self.populate_standard_osx_menu_items(menu);
+        }
 
         native_menu.update(&*self.factory, &app_menu_holder);
 
-        if set_menu {
+        if created {
             self.factory.set_app_menu(native_menu.native());
         }
     }
@@ -370,6 +355,16 @@ impl FerroNativeMenuExporter {
     #[cfg(test)]
     pub(crate) fn native_menu(&self) -> Option<Rc<FrnMenu>> {
         self.native_menu.borrow().clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_tray_icon_with(
+        tray_icon: ComPtr<IFrnTrayIcon>,
+        factory: Rc<dyn IMenuFactory>,
+    ) -> Rc<FerroNativeMenuExporter> {
+        let this = Self::new(factory, MenuTarget::TrayIcon(tray_icon), true, None);
+        this.do_layout_reset(false);
+        this
     }
 
     #[cfg(test)]
