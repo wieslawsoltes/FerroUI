@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 4202609419379379804;
+pub(crate) const API_FINGERPRINT: i64 = 8980559152741283545;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1159] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1161] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1057,6 +1057,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1159] = [
     "IsTabStop",
     "IsTextCompletionEnabled",
     "IsTextPredictionEnabled",
+    "IsTextScaleFactorEnabled",
     "IsTextSearchEnabled",
     "IsTextSelectionEnabled",
     "IsTextTrimmed",
@@ -1525,6 +1526,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1159] = [
     "TextElement.FontStyle",
     "TextElement.FontWeight",
     "TextElement.Foreground",
+    "TextElement.IsTextScaleFactorEnabled",
     "TextElement.Language",
     "TextElement.LetterSpacing",
     "TextFilter",
