@@ -526,6 +526,42 @@ fn a_press_on_the_view_dismisses_the_requests_made_before_it() {
 }
 
 #[test]
+fn an_element_held_without_a_control_lies_over_its_anchor_until_it_is_moved() {
+    let fixture = Fixture::new();
+    let element = fixture
+        .bridge
+        .acquire_at(
+            Rect::new(10.0, 20.0, 30.0, 40.0),
+            Size::new(400.0, 300.0),
+            &BrowserElementOptions {
+                kind: BrowserElementKind::Input("time".to_string()),
+                attributes: vec![("aria-label".to_string(), "Alarm".to_string())],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        fixture.page.take(),
+        ["create 1 input", "attribute 1 type=time", "attribute 1 aria-label=Alarm", "bounds 1 10 20 30 40"]
+    );
+
+    // A request names nothing: there is no control.
+    let (events, handler) = recorder();
+    in_gesture(UserGestureKind::PointerUp, "touch", || element.request(BrowserElementAction::ShowPicker, handler))
+        .unwrap();
+    assert_eq!(fixture.page.take(), ["request 1 1 0", "run 1 ShowPicker"]);
+
+    element.move_to(Rect::new(-10.0, 290.0, 30.0, 40.0), Size::new(400.0, 300.0));
+    assert_eq!(fixture.page.take(), ["bounds 1 0 290 20 10"]);
+    element.move_to(Rect::new(500.0, 0.0, 30.0, 40.0), Size::new(400.0, 300.0));
+    assert_eq!(fixture.page.take(), ["bounds 1 hidden"]);
+
+    drop(element);
+    assert_eq!(delivered(&events), [BrowserElementEvent::Completed(BrowserElementCompletion::Released)]);
+    assert_eq!(fixture.page.take().last().map(String::as_str), Some("reset 1"));
+}
+
+#[test]
 fn a_focused_element_ends_when_the_focus_leaves_it_and_gives_the_focus_back() {
     let fixture = Fixture::new();
     let control = button();
