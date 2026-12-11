@@ -297,6 +297,18 @@ class FerroUiChangeProofGateTests(unittest.TestCase):
             self.assertEqual(code, 1, report)
             self.assertTrue(any("Stale sourceFile pointers" in f for f in report["failures"]), report)
 
+    def test_11_proxy_cross_crate_primary_law_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo, base = _make_fixture_repo(pathlib.Path(td))
+            mpath = repo / "formal" / "codebase_manifest.json"
+            manifest = json.loads(mpath.read_text())
+            manifest["units"][1]["primaryLaw"] = "FerroLean.Alpha.alpha_max_pos"
+            _write(mpath, json.dumps(manifest, indent=2))
+            _commit_all(repo, "borrow proxy primaryLaw from another crate")
+            code, report = gate.check_gate(repo, base_ref=base, head_ref="HEAD")
+            self.assertEqual(code, 1, report)
+            self.assertTrue(any("proxy/cross-crate primaryLaw" in f for f in report["failures"]), report)
+
 
 if __name__ == "__main__":
     unittest.main()

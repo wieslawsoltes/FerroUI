@@ -1897,6 +1897,602 @@ private def lawsChunk31 : List LawEntry := [
     summary     := "XamlNamespaceScope::load_conditions preserves outermost-first order with strictly unique (Nodup) conditions." }
 ]
 
+private def lawsChunk32 : List LawEntry := [
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_bundle_register_idempotent"
+    subsystem   := "Behaviors"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Behaviors/lib.rs"
+    sourceLines := "L44-L62"
+    summary     := "Xaml.Behaviors bundle registration is idempotent and always includes core interactivity." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_anim_explicit_precedes_builder"
+    subsystem   := "Behaviors/Animations"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Behaviors.Animations/animations/animation_runner.rs"
+    sourceLines := "L48-L65"
+    summary     := "AnimationRunner strictly prefers explicit animation over builder and requires control." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_custom_range_rule_empty_and_monotone"
+    subsystem   := "Behaviors/Custom"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/rules/range_validation_rule.rs"
+    sourceLines := "L92-L106"
+    summary     := "RangeValidationRule rejects inverted bounds (min > max) and is monotone under widening." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_draggable_shift_mutually_exclusive"
+    subsystem   := "Behaviors/Draggable"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/item_drag_behavior.rs"
+    sourceLines := "L158-L217"
+    summary     := "ItemDragBehavior backward and forward target shifts are strictly mutually exclusive." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_events_detach_idempotent_and_clears"
+    subsystem   := "Behaviors/Events"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_behavior.rs"
+    sourceLines := "L46-L115"
+    summary     := "PointerEventsBehavior detach clears all 3 handler tokens and is idempotent." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_reactiveui_nav_back_prevents_underflow"
+    subsystem   := "Behaviors/ReactiveUI"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_back_action.rs"
+    sourceLines := "L37-L52"
+    summary     := "NavigateBackAction prevents stack underflow by requiring stack depth >= 1." },
+  { theoremName := "FerroLean.DirectDockBehaviors.behaviors_interactivity_cmp_duality"
+    subsystem   := "Behaviors/Interactivity"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactivity/helpers/comparison_condition_type_helper.rs"
+    sourceLines := "L87-L111"
+    summary     := "ComparisonConditionType satisfies exact Boolean complement duality across all 6 operators." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_deferred_batch_size_bounded"
+    subsystem   := "Dock/Deferred"
+    sourceFile  := "src/Dock/FerroDock.Controls.DeferredContentControl/timeline_queue.rs"
+    sourceLines := "L106-L219"
+    summary     := "TimelineQueue batch_size is always in [1, due.len()] for non-empty due queues." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_recycling_key_requires_non_whitespace_id"
+    subsystem   := "Dock/Recycling"
+    sourceFile  := "src/Dock/FerroDock.Controls.Recycling/control_recycling.rs"
+    sourceLines := "L145-L172"
+    summary     := "ControlRecycling uses provider ID as key iff enabled and non-whitespace." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_recycling_model_addr_eq_equiv"
+    subsystem   := "Dock/RecyclingModel"
+    sourceFile  := "src/Dock/FerroDock.Controls.Recycling.Model/i_control_recycling.rs"
+    sourceLines := "L8-L37"
+    summary     := "IControlRecycling pointer-address equality forms an exact equivalence relation." }
+]
+
+private def lawsChunk33 : List LawEntry := [
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_recycling_ferro_bridge_preserves_option"
+    subsystem   := "Dock/RecyclingFerro"
+    sourceFile  := "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/contract_metadata.rs"
+    sourceLines := "L14-L28"
+    summary     := "Recycling metadata value bridge preserves Option presence across source conversions." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_ferro_mdi_clamp_contained"
+    subsystem   := "Dock/Ferro"
+    sourceFile  := "src/Dock/FerroDock.Ferro/mdi/classic_mdi_layout_manager.rs"
+    sourceLines := "L218-L289"
+    summary     := "ClassicMdiLayoutManager clamp_bounds contains every MDI window within [0, available]." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_diagnostics_overlay_no_duplicate_attach"
+    subsystem   := "Dock/Diagnostics"
+    sourceFile  := "src/Dock/FerroDock.Ferro.Diagnostics/dock_debug_overlay_manager.rs"
+    sourceLines := "L43-L112"
+    summary     := "DockDebugOverlayManager duplicate-attach guard preserves Nodup across tracked docks." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_themes_browser_compact_precedence"
+    subsystem   := "Dock/Themes"
+    sourceFile  := "src/Dock/FerroDock.Ferro.Themes.Browser/browser_tab_theme.rs"
+    sourceLines := "L121-L137"
+    summary     := "BrowserTabTheme queries compact_styles before base Styles iff Compact density is active." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_themes_fluent_presets_bijection"
+    subsystem   := "Dock/Themes"
+    sourceFile  := "src/Dock/FerroDock.Ferro.Themes.Fluent/dock_fluent_theme_manager.rs"
+    sourceLines := "L9-L29"
+    summary     := "DockFluentThemeManager maps 5 distinct preset names bijectively to ferres:// preset URIs." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_themes_simple_override_singleton_idempotent"
+    subsystem   := "Dock/Themes"
+    sourceFile  := "src/Dock/FerroDock.Ferro.Themes.Simple/dock_simple_theme.rs"
+    sourceLines := "L138-L199"
+    summary     := "DockSimpleTheme maintains at most 1 cached document template override idempotently." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_markup_ext_fallback_preserves_hit"
+    subsystem   := "Dock/MarkupExt"
+    sourceFile  := "src/Dock/FerroDock.MarkupExtension/reference_extension.rs"
+    sourceLines := "L38-L55"
+    summary     := "ReferenceExtension preserves scope hit presence via identity fallback." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_model_ferro_enum_parse_arity_exact"
+    subsystem   := "Dock/ModelFerro"
+    sourceFile  := "src/Dock/FerroDock.Model.Ferro/enum_text.rs"
+    sourceLines := "L10-L49"
+    summary     := "FerroDock enum_text::parse enforces exact single-argument arity." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_model_rxui_nan_eq_reflexive"
+    subsystem   := "Dock/ModelRxUI"
+    sourceFile  := "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs"
+    sourceLines := "L161-L179"
+    summary     := "DockWindow NaN-aware equality guard is reflexive preventing spurious PropertyChanged events." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_model_rxui_ferro_blocks_self_cast_cycle"
+    subsystem   := "Dock/ModelRxUIFerro"
+    sourceFile  := "src/Dock/FerroDock.Model.ReactiveUI.Ferro/reactive_metadata/model_probe.rs"
+    sourceLines := "L26-L49"
+    summary     := "Reactive model_probe rejects self IDockable casts to guarantee cast termination." }
+]
+
+private def lawsChunk34 : List LawEntry := [
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_busy_service_balanced_scope"
+    subsystem   := "Dock/Services"
+    sourceFile  := "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_busy_service.rs"
+    sourceLines := "L102-L118"
+    summary     := "DockBusyService preserves isBusy <-> busy_count > 0 across nested begin/dispose scopes." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_services_ferro_serial_single_active"
+    subsystem   := "Dock/ServicesFerro"
+    sourceFile  := "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro/controls/dock_reactive_user_control.rs"
+    sourceLines := "L45-L73"
+    summary     := "DockReactiveUserControl SerialDisposable maintains at most one active activation handle." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_runtime_value_bridge_roundtrip"
+    subsystem   := "Dock/Runtime"
+    sourceFile  := "src/Dock/FerroDock.Runtime/value_bridge.rs"
+    sourceLines := "L37-L96"
+    summary     := "FerroDock Runtime to_source_value / from_source_value form an exact roundtrip identity." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
+    subsystem   := "Dock/Serializer"
+    sourceFile  := "src/Dock/FerroDock.Serializer.SystemTextJson/polymorphic_metadata.rs"
+    sourceLines := "L143-L195"
+    summary     := "Polymorphic nearest-ancestor dispatch admits iff exactly 1 minimal ancestor exists." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_serializer_gen_rejects_open_or_abstract"
+    subsystem   := "Dock/SerializerGen"
+    sourceFile  := "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs"
+    sourceLines := "L33-L113"
+    summary     := "GenerationModelBuilder rejects open generic and abstract type registrations." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_serializer_gen_rust_only_last_segment"
+    subsystem   := "Dock/SerializerRust"
+    sourceFile  := "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs"
+    sourceLines := "L12-L82"
+    summary     := "Rust generic metadata restricts angle-bracketed type arguments to the final path segment." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_serializer_rxui_custom_model_preserves_nodup"
+    subsystem   := "Dock/SerializerRxUI"
+    sourceFile  := "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI/model_registration.rs"
+    sourceLines := "L131-L166"
+    summary     := "ReactiveUI serializer custom model registration preserves pairwise distinct discriminators." },
+  { theoremName := "FerroLean.DirectDockBehaviors.dock_settings_host_mode_never_default"
+    subsystem   := "Dock/Settings"
+    sourceFile  := "src/Dock/FerroDock.Settings/dock_settings.rs"
+    sourceLines := "L454-L501"
+    summary     := "resolve_floating_window_host_mode always resolves to Managed or Native, never Default." },
+  { theoremName := "FerroLean.DirectControlsThemes.ferroui_facade_always_exports_core_triad"
+    subsystem   := "Core/Facade"
+    sourceFile  := "src/FerroUI/lib.rs"
+    sourceLines := "L139-L143"
+    summary     := "FerroUI forbid(unsafe_code) facade unconditionally exports base, controls, and markup." },
+  { theoremName := "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"
+    subsystem   := "Build/Scan"
+    sourceFile  := "src/FerroUI.Build.Scan/compiled_names.rs"
+    sourceLines := "L137-L160"
+    summary     := "Compiled XAML symbol collision relation is reflexive and symmetric." }
+]
+
+private def lawsChunk35 : List LawEntry := [
+  { theoremName := "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"
+    subsystem   := "Build/Tasks"
+    sourceFile  := "src/FerroUI.Build.Tasks/deterministic_id_generator.rs"
+    sourceLines := "L14-L30"
+    summary     := "DeterministicIdGenerator produces strictly distinct IDs for up to 2^32 invocations." },
+  { theoremName := "FerroLean.DirectControlsThemes.ident_macros_rejects_empty_and_leading_digit"
+    subsystem   := "Macros/Ident"
+    sourceFile  := "src/FerroUI.Ident.Macros/lib.rs"
+    sourceLines := "L252-L256"
+    summary     := "is_identifier rejects empty strings and leading digits before Ident::new." },
+  { theoremName := "FerroLean.DirectControlsThemes.view_macros_route_rejects_segment_after_rest"
+    subsystem   := "Macros/View"
+    sourceFile  := "src/FerroUI.View.Macros/route.rs"
+    sourceLines := "L16-L37"
+    summary     := "Route parse_pattern forbids any segment following a terminal Rest (*) wildcard." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_charts_axis_valid_implies_pos_span"
+    subsystem   := "Controls/Charts"
+    sourceFile  := "src/FerroUI.Controls.Charts/linear_axis.rs"
+    sourceLines := "L135-L164"
+    summary     := "LinearAxis::validate_range guarantees strictly positive span and spacing <= max - min." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"
+    subsystem   := "Controls/ColorPicker"
+    sourceFile  := "src/FerroUI.Controls.ColorPicker/helpers/color_helper.rs"
+    sourceLines := "L27-L44"
+    summary     := "Rec.709 luminance weights sum to exact unity (10000/10000) and are coordinatewise monotone." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_context_help_card_contained"
+    subsystem   := "Controls/ContextHelp"
+    sourceFile  := "src/FerroUI.Controls.ContextHelp/help_callout_layout.rs"
+    sourceLines := "L172-L181"
+    summary     := "clamp_card contains every callout card within viewport area without inverted clamp panic." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_flipview_edge_buttons_hidden_without_wrap"
+    subsystem   := "Controls/FlipView"
+    sourceFile  := "src/FerroUI.Controls.FlipView/flip_view.rs"
+    sourceLines := "L205-L222"
+    summary     := "FlipView hides boundary navigation buttons when non-wrapping and preserves them when wrapping." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_icons_rejects_degenerate_dims"
+    subsystem   := "Controls/Icons"
+    sourceFile  := "src/FerroUI.Controls.Icons/placement.rs"
+    sourceLines := "L13-L20"
+    summary     := "Icon placement rejects non-positive bounds or source extents preventing zero-division." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_inking_shortest_twist_delta_bounded"
+    subsystem   := "Controls/Inking"
+    sourceFile  := "src/FerroUI.Controls.Inking/ink_point.rs"
+    sourceLines := "L72-L119"
+    summary     := "InkPoint shortest-arc twist delta always lies in [-180, 180) degrees." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_itemsview_target_in_bounds_and_empty_safe"
+    subsystem   := "Controls/ItemsView"
+    sourceFile  := "src/FerroUI.Controls.ItemsView/items_view.rs"
+    sourceLines := "L163-L172"
+    summary     := "ItemsView keyboard navigation rejects out-of-range targets and empty-source End=-1." }
+]
+
+private def lawsChunk36 : List LawEntry := [
+  { theoremName := "FerroLean.DirectControlsThemes.controls_keytips_limit_contained_and_idempotent"
+    subsystem   := "Controls/KeyTips"
+    sourceFile  := "src/FerroUI.Controls.KeyTips/key_tip_math.rs"
+    sourceLines := "L54-L89"
+    summary     := "KeyTip place_tip clamp keeps tips inside [0, room] and is idempotent." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
+    subsystem   := "Controls/LiveCharts"
+    sourceFile  := "src/FerroUI.Controls.LiveCharts/tooltip_motion.rs"
+    sourceLines := "L137-L147"
+    summary     := "TooltipMotion clamps progress to [0, 1] and handles duration <= 0 without division by zero." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_motion_ticks_nonneg_and_monotone"
+    subsystem   := "Controls/Motion"
+    sourceFile  := "src/FerroUI.Controls.Motion/implicit_transitions.rs"
+    sourceLines := "L24-L26"
+    summary     := "std_duration clamps negative ticks to 0 and converts monotonically without u64 wraparound." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_password_box_hidden_never_exposes"
+    subsystem   := "Controls/PasswordBox"
+    sourceFile  := "src/FerroUI.Controls.PasswordBox/password_box.rs"
+    sourceLines := "L157-L169"
+    summary     := "PasswordBox Hidden mode never reveals plaintext or displays the reveal button." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_pdf_page_index_in_bounds"
+    subsystem   := "Controls/Pdf"
+    sourceFile  := "src/FerroUI.Controls.Pdf/document.rs"
+    sourceLines := "L148-L173"
+    summary     := "PDF page-index FFI guard guarantees 0 <= index <= i32::MAX and index < page_count." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_repeater_index_path_rejects_negative"
+    subsystem   := "Controls/Repeater"
+    sourceFile  := "src/FerroUI.Controls.Repeater/selection/index_path.rs"
+    sourceLines := "L45-L52"
+    summary     := "IndexPath::get_at cleanly rejects negative i32 indices without panicking." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_splitmenu_narrow_never_hits_primary"
+    subsystem   := "Controls/SplitMenu"
+    sourceFile  := "src/FerroUI.Controls.SplitMenu/split_menu_flyout_item.rs"
+    sourceLines := "L23-L28"
+    summary     := "SplitMenu primary/submenu hit-test rejects primary hits whenever width <= 40." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_teaching_tip_tail_opposite_involution"
+    subsystem   := "Controls/TeachingTip"
+    sourceFile  := "src/FerroUI.Controls.TeachingTip/teaching_tip.rs"
+    sourceLines := "L547-L560"
+    summary     := "TeachingTip tail edge placement is a fixed-point-free involution across opposite sides." },
+  { theoremName := "FerroLean.DirectControlsThemes.controls_webview_closed_permanently_blocks_engine"
+    subsystem   := "Controls/WebView"
+    sourceFile  := "src/FerroUI.Controls.WebView/core_web_view2.rs"
+    sourceLines := "L78-L92"
+    summary     := "Closed CoreWebView2 unconditionally blocks live engine access." },
+  { theoremName := "FerroLean.DirectControlsThemes.desktop_macos_renderer_branches_mutually_exclusive"
+    subsystem   := "Platform/Desktop"
+    sourceFile  := "src/FerroUI.Desktop/app_builder_desktop_extensions.rs"
+    sourceLines := "L62-L111"
+    summary     := "Desktop macOS Quartz/Skia/Vello feature branches are pairwise mutually exclusive." }
+]
+
+private def lawsChunk37 : List LawEntry := [
+  { theoremName := "FerroLean.DirectControlsThemes.dialogs_glob_prefix_suffix_non_overlapping"
+    subsystem   := "Controls/Dialogs"
+    sourceFile  := "src/FerroUI.Dialogs/internal/managed_file_chooser_filter_view_model.rs"
+    sourceLines := "L30-L57"
+    summary     := "FileNamePattern length guard prevents prefix/suffix overlap and slice underflow." },
+  { theoremName := "FerroLean.DirectControlsThemes.themes_fluent_7shade_lightness_monotone"
+    subsystem   := "Themes/Fluent"
+    sourceFile  := "src/FerroUI.Themes.Fluent/Accents/system_accent_colors.rs"
+    sourceLines := "L148-L171"
+    summary     := "Fluent 7-shade accent generator preserves Dark3 <= Dark2 <= Dark1 <= Base <= Light1 <= Light2 <= Light3." },
+  { theoremName := "FerroLean.DirectControlsThemes.themes_macos_tab_clamp_min_dominates_and_nonneg"
+    subsystem   := "Themes/MacOS"
+    sourceFile  := "src/FerroUI.Themes.MacOS/Primitives/tab_view_equal_width_panel.rs"
+    sourceLines := "L271-L273"
+    summary     := "MacOS tab-width clamp is non-negative and min-dominant even when max < min." },
+  { theoremName := "FerroLean.DirectControlsThemes.themes_simple_asset_partition_conserves_count"
+    subsystem   := "Themes/Simple"
+    sourceFile  := "src/FerroUI.Themes.Simple/build.rs"
+    sourceLines := "L80-L105"
+    summary     := "SimpleTheme compiled and excluded runtime XAML assets form an exact count-conserving partition." },
+  { theoremName := "FerroLean.DirectToolingText.designer_snap_tolerance_bounded_and_antitone"
+    subsystem   := "Designer"
+    sourceFile  := "src/FerroUI.Designer/canvas_snapping.rs"
+    sourceLines := "L29-L42"
+    summary     := "CanvasSnapQuery world-space tolerance is bounded by 100*t and monotonically non-increasing in zoom." },
+  { theoremName := "FerroLean.DirectToolingText.designer_collab_host_invite_forbids_owner_escalation"
+    subsystem   := "Designer/CollabHost"
+    sourceFile  := "src/FerroUI.Designer.Collaboration.Host/rooms.rs"
+    sourceLines := "L270-L299"
+    summary     := "RoomStore::invite_checked restricts creation to Owner and forbids Owner privilege escalation." },
+  { theoremName := "FerroLean.DirectToolingText.designer_language_range_ordered_and_bounded"
+    subsystem   := "Designer/Language"
+    sourceFile  := "src/FerroUI.Designer.Language/line_index.rs"
+    sourceLines := "L48-L140"
+    summary     := "LineIndex enforces ordered spans start <= end <= docLen <= 16 MiB." },
+  { theoremName := "FerroLean.DirectToolingText.designer_project_confined_path_strictly_inside_root"
+    subsystem   := "Designer/Project"
+    sourceFile  := "src/FerroUI.Designer.Project/design_handoff/paths.rs"
+    sourceLines := "L8-L30"
+    summary     := "Design handoff path confinement guarantees target path is strictly beneath root." },
+  { theoremName := "FerroLean.DirectToolingText.designer_tools_guide_pigeonhole_fresh_id"
+    subsystem   := "Designer/Tools"
+    sourceFile  := "src/FerroUI.Designer.Tools/canvas_guides.rs"
+    sourceLines := "L101-L167"
+    summary     := "Pigeonhole bound over 1..=257 guarantees fresh nonzero guide ID whenever guides.len() < 256." },
+  { theoremName := "FerroLean.DirectToolingText.designer_support_hosted_anim_strictly_monotonic"
+    subsystem   := "Designer/Support"
+    sourceFile  := "src/FerroUI.DesignerSupport/remote/hosted_animation.rs"
+    sourceLines := "L350-L356"
+    summary     := "HostedAnimations::claim enforces exact revision pin and strictly increasing request IDs." }
+]
+
+private def lawsChunk38 : List LawEntry := [
+  { theoremName := "FerroLean.DirectToolingText.devtools_cdp_depth_bounded"
+    subsystem   := "DevTools"
+    sourceFile  := "src/FerroUI.DevTools/protocol.rs"
+    sourceLines := "L65-L113"
+    summary     := "CDP DOM depth validator normalizes -1 to 256 and bounds effective depth to [1, 256]." },
+  { theoremName := "FerroLean.DirectToolingText.diagnostics_thickness_reentrancy_no_cycle"
+    subsystem   := "Diagnostics"
+    sourceFile  := "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs"
+    sourceLines := "L80-L110"
+    summary     := "ThicknessEditor reentrancy guard prevents recursive update cycles and clears on exit." },
+  { theoremName := "FerroLean.DirectToolingText.edit_bracket_bitset_slot_in_bounds"
+    subsystem   := "Text/Edit"
+    sourceFile  := "src/FerroUI.Edit/bracket_balance.rs"
+    sourceLines := "L257-L320"
+    summary     := "BracketStack bitset indexing id/64 < 4 and id%64 < 64 stays strictly within 4x64 words." },
+  { theoremName := "FerroLean.DirectToolingText.fonts_inter_face_subset_and_counts"
+    subsystem   := "Text/Fonts"
+    sourceFile  := "src/FerroUI.Fonts.Inter/build.rs"
+    sourceLines := "L27-L51"
+    summary     := "Inter face selector exports 4 standard or 6 full faces with monotone subset inclusion." },
+  { theoremName := "FerroLean.DirectToolingText.fonts_web_stream_read_bounds_and_conservation"
+    subsystem   := "Text/WebFonts"
+    sourceFile  := "src/FerroUI.Fonts.Web/font_data_stream.rs"
+    sourceLines := "L12-L44"
+    summary     := "FontDataStream read advances cursor monotonically within data.len() and conserves byte count." },
+  { theoremName := "FerroLean.DirectToolingText.textmate_encoded_attrs_pack_unpack_bijection"
+    subsystem   := "Text/TextMate"
+    sourceFile  := "src/FerroUI.TextMate/metadata.rs"
+    sourceLines := "L16-L57"
+    summary     := "EncodedTokenAttributes 6-field 32-bit bitpacking is an exact lossless bijection." },
+  { theoremName := "FerroLean.DirectToolingText.textmate_grammars_full_catalog_dominates_demo"
+    subsystem   := "Text/TextMate"
+    sourceFile  := "src/FerroUI.TextMate.Grammars/build.rs"
+    sourceLines := "L7-L56"
+    summary     := "TextMate Grammars full_catalog feature strictly dominates the 5-package editor_demo subset." },
+  { theoremName := "FerroLean.DirectToolingText.pretext_contracts_default_family_nonempty"
+    subsystem   := "Text/Pretext"
+    sourceFile  := "src/Pretext/FerroUI.Pretext.Contracts/pretext_font_descriptor.rs"
+    sourceLines := "L10-L31"
+    summary     := "PretextFontDescriptor normalizes blank family names to non-empty Arial." },
+  { theoremName := "FerroLean.DirectToolingText.pretext_layout_carved_slots_meet_min_width"
+    subsystem   := "Text/Pretext"
+    sourceFile  := "src/Pretext/FerroUI.Pretext.Layout/obstacle_layout_helper.rs"
+    sourceLines := "L9-L55"
+    summary     := "ObstacleLayoutHelper retains only carved line slots with width >= min_slot_width." },
+  { theoremName := "FerroLean.DirectToolingText.pretext_media_bidi_parity_partition"
+    subsystem   := "Text/Pretext"
+    sourceFile  := "src/Pretext/FerroUI.Pretext.Media/ferro_text_measurer_factory.rs"
+    sourceLines := "L284-L304"
+    summary     := "Pretext bidi embedding-level parity partitions LTR (even) and RTL (odd) strictly." }
+]
+
+private def lawsChunk39 : List LawEntry := [
+  { theoremName := "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"
+    subsystem   := "Markup/XamlLoader"
+    sourceFile  := "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_diagnostic_codes.rs"
+    sourceLines := "L9-L89"
+    summary     := "FRN XAML loader diagnostic codes partition into disjoint 1xxx..5xxx and 9999 bands." },
+  { theoremName := "FerroLean.DirectToolingText.markup_xaml_winui_edits_non_overlapping"
+    subsystem   := "Markup/WinUI"
+    sourceFile  := "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs"
+    sourceLines := "L132-L150"
+    summary     := "WinUI XAML migrator cursor check guarantees monotonically non-overlapping byte spans." },
+  { theoremName := "FerroLean.DirectToolingText.protranslate_binding_not_found_returns_unset"
+    subsystem   := "I18n/ProTranslate"
+    sourceFile  := "src/ProTranslate/FerroUI.ProTranslate/binding_source.rs"
+    sourceLines := "L123-L157"
+    summary     := "TranslationBindingSource returns UnsetValue iff resource_not_found is true." },
+  { theoremName := "FerroLean.DirectToolingText.protranslate_build_arity_exceeds_last"
+    subsystem   := "I18n/ProTranslate"
+    sourceFile  := "src/ProTranslate/FerroUI.ProTranslate.Build/compiler.rs"
+    sourceLines := "L333-L359"
+    summary     := "CatalogCompiler format arity last+1 strictly exceeds the highest placeholder index." },
+  { theoremName := "FerroLean.DirectToolingText.protranslate_formats_surrogate_decode_valid_scalar"
+    subsystem   := "I18n/ProTranslate"
+    sourceFile  := "src/ProTranslate/FerroUI.ProTranslate.Formats/text.rs"
+    sourceLines := "L38-L117"
+    summary     := "ProTranslate UTF-16 surrogate pair decoder maps into valid supplementary Unicode [0x10000, 0x10FFFF]." },
+  { theoremName := "FerroLean.DirectToolingText.protranslate_studio_session_alignment_and_fresh_id"
+    subsystem   := "I18n/ProTranslate"
+    sourceFile  := "src/ProTranslate/FerroUI.ProTranslate.Studio/document.rs"
+    sourceLines := "L90-L141"
+    summary     := "TranslationSession validates 1-to-1 entry/status alignment and next_entry_id > entry count." },
+  { theoremName := "FerroLean.DirectToolingText.svl_table_first_entry_wins"
+    subsystem   := "Markup/SVL"
+    sourceFile  := "src/StaticViewLocator/FerroUI.StaticViewLocator/table.rs"
+    sourceLines := "L54-L93"
+    summary     := "StaticViewLocator TypeTable enforces first-entry-wins duplicate key semantics." },
+  { theoremName := "FerroLean.DirectToolingText.svl_macros_mapping_requires_exact_pair"
+    subsystem   := "Markup/SVL"
+    sourceFile  := "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros/lib.rs"
+    sourceLines := "L145-L155"
+    summary     := "static_view_mapping macro enforces exact 2-type arity (VM, View)." },
+  { theoremName := "FerroLean.DirectToolingText.reactive_testing_due_time_strict_forward_progress"
+    subsystem   := "Data/ReactiveTest"
+    sourceFile  := "src/FerroUI.Reactive.Testing/lib.rs"
+    sourceLines := "L57-L74"
+    summary     := "TestTime::adjust_due_time guarantees strict forward progress (> clock and >= due)." },
+  { theoremName := "FerroLean.DirectToolingText.reactiveui_controls_scheduler_single_in_flight_drain"
+    subsystem   := "Data/RxUIControls"
+    sourceFile  := "src/FerroUI.ReactiveUI.Controls/ferro_scheduler.rs"
+    sourceLines := "L167-L199"
+    summary     := "FerroScheduler drain_posted flag ensures at most one in-flight drain callback." }
+]
+
+private def lawsChunk40 : List LawEntry := [
+  { theoremName := "FerroLean.DirectToolingText.reactiveui_testing_scheduler_bracket_restores_exact"
+    subsystem   := "Data/RxUITest"
+    sourceFile  := "src/FerroUI.ReactiveUI.Testing/scheduler_extensions.rs"
+    sourceLines := "L37-L57"
+    summary     := "with_scheduler RAII bracket restores exact prior (main, pool) schedulers on drop." },
+  { theoremName := "FerroLean.DirectToolingText.splat_resolver_contract_norm_and_last_wins"
+    subsystem   := "Data/Splat"
+    sourceFile  := "src/FerroUI.Splat/service_location/modern_dependency_resolver.rs"
+    sourceLines := "L207-L245"
+    summary     := "ModernDependencyResolver normalizes None/empty contract identically and uses last-registration-wins." },
+  { theoremName := "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"
+    subsystem   := "Tools/MicroCom"
+    sourceFile  := "src/tools/MicroCom.CodeGenerator/rust.rs"
+    sourceLines := "L448-L498"
+    summary     := "MicroCom COM vtable inheritance preserves slot count >= base >= 3 (IUnknown)." },
+  { theoremName := "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"
+    subsystem   := "Tools/RichTextOracle"
+    sourceFile  := "src/tools/RichTextOracle/probes.rs"
+    sourceLines := "L118-L235"
+    summary     := "RichTextOracle TOM COM vtable slot offsets are strictly increasing from IUnknown(3) to set_url(85)." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_project_identity_and_behind_plane_rejected"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Media/renderer.rs"
+    sourceLines := "L298-L309"
+    summary     := "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_apple_import_rejects_stale_gen_or_wrong_device"
+    subsystem   := "Media/Apple"
+    sourceFile  := "src/FerroUI.Media.Apple/lib.rs"
+    sourceLines := "L60-L96"
+    summary     := "AppleTextureImporter rejects stale device generations and cross-device IOSurface frames." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_browser_frame_budget_encloses_plane"
+    subsystem   := "Media/Browser"
+    sourceFile  := "src/FerroUI.Media.Browser/lib.rs"
+    sourceLines := "L250-L296"
+    summary     := "WebGlFrameProducer checked byte budget encloses RGBA8 plane stride*height." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_recording_cancel_idempotent_and_terminal"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera/lib.rs"
+    sourceLines := "L522-L593"
+    summary     := "CameraRecording cancel is idempotent, preserves Complete terminal state, and restricts finish to Active." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_android_photo_len_positive_and_64mib_bounded"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Android/lib.rs"
+    sourceLines := "L333-L367"
+    summary     := "Android JNI photo capture enforces 0 < length <= 64 MiB before byte allocation." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_apple_rejects_unknown_color_or_no_surface"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Apple/lib.rs"
+    sourceLines := "L183-L229"
+    summary     := "AppleCameraSession admits only CoreVideo SDR color tags {1, 2} backed by an IOSurface." }
+]
+
+private def lawsChunk41 : List LawEntry := [
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_browser_settings_strictly_positive"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Browser/lib.rs"
+    sourceLines := "L271-L288"
+    summary     := "Browser camera parse_settings requires strictly positive width, height, and fps." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_controls_qr_corner_in_unit_square"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Controls/qr_preview.rs"
+    sourceLines := "L200-L220"
+    summary     := "QrOutline retains only detection corners strictly within the unit square [0, 1]^2." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_linux_fps_quant_positive_and_u32_safe"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Linux/lib.rs"
+    sourceLines := "L131-L142"
+    summary     := "Linux camera FPS millisecond quantization bounds numerator to [1, u32::MAX]." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_camera_windows_rational_fps_nonzero_den"
+    subsystem   := "Media/Camera"
+    sourceFile  := "src/FerroUI.Media.Camera.Windows/lib.rs"
+    sourceLines := "L200-L214"
+    summary     := "Windows Media Foundation camera FPS guard enforces nonzero numerator and denominator." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_controls_uniform_stretch_fits_bounds"
+    subsystem   := "Media/Controls"
+    sourceFile  := "src/FerroUI.Media.Controls/texture_presenter.rs"
+    sourceLines := "L410-L468"
+    summary     := "TexturePresenter Stretch::Uniform scaling fits rendered frame inside viewport bounds." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_metal_alloc_respects_budget_and_stride"
+    subsystem   := "Media/Metal"
+    sourceFile  := "src/FerroUI.Media.Metal/lib.rs"
+    sourceLines := "L205-L258"
+    summary     := "MetalTextureRenderer rejects post-allocation frames exceeding reserved bytes or mismatching stride." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_opengl_submission_drop_never_frees_unscheduled_recording"
+    subsystem   := "Media/OpenGL"
+    sourceFile  := "src/FerroUI.Media.OpenGL/renderer.rs"
+    sourceLines := "L50-L71"
+    summary     := "OpenGL Submission::drop quarantines unscheduled recordings rather than prematurely freeing storage." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_qr_android_age_clamped_and_plane_bounded"
+    subsystem   := "Media/Qr"
+    sourceFile  := "src/FerroUI.Media.Qr.Android/lib.rs"
+    sourceLines := "L20-L44"
+    summary     := "AndroidQrAnalyzer bounds plane area <= 921600 px and clamps expiration age <= 250 ms." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_qr_apple_admit_bounds"
+    subsystem   := "Media/Qr"
+    sourceFile  := "src/FerroUI.Media.Qr.Apple/lib.rs"
+    sourceLines := "L34-L54"
+    summary     := "Apple Vision QR admission enforces valid frame, dimension limits, and max_age staleness." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_volume_and_rate_closed_intervals"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video/player.rs"
+    sourceLines := "L409-L452"
+    summary     := "MediaPlayer enforces volume in [0, 1] and playback_rate in [0.5, 2.0]." }
+]
+
+private def lawsChunk42 : List LawEntry := [
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_android_seek_fence_blocks_stale"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Android/lib.rs"
+    sourceLines := "L269-L278"
+    summary     := "Android video seek-epoch fence suppresses stale pre-seek frames whenever completedSeek < seek." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_apple_clean_aperture_contained"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Apple/geometry.rs"
+    sourceLines := "L12-L75"
+    summary     := "Apple video geometry clean-aperture check enforces positive crop contained inside frame." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_browser_resource_cap_fits_u32"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Browser/lib.rs"
+    sourceLines := "L115-L123"
+    summary     := "Browser video resource loader caps encoded buffers at 256 MiB (< u32::MAX)." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_linux_file_uri_length_bounds"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Linux/lib.rs"
+    sourceLines := "L18-L36"
+    summary     := "RFC 3986 file:// URI percent-encoding length always lies in [7 + n, 7 + 3n]." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_video_windows_eos_restart_requires_seek_flush"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Windows/lib.rs"
+    sourceLines := "L100-L121"
+    summary     := "Windows EOS restart gate resolves play() only once state == Playing and seek_done >= epoch." },
+  { theoremName := "FerroLean.DirectMediaPlatform.media_windows_epoch_retire_rejects_stale"
+    subsystem   := "Media/Windows"
+    sourceFile  := "src/FerroUI.Media.Windows/lib.rs"
+    sourceLines := "L196-L208"
+    summary     := "WindowsFrameStream::queue_import rejects every frame whose epoch mismatches active epoch." },
+  { theoremName := "FerroLean.DirectMediaPlatform.metal_viewport_clamp_in_bounds"
+    subsystem   := "Graphics/Metal"
+    sourceFile  := "src/FerroUI.Metal/scene3d.rs"
+    sourceLines := "L579-L648"
+    summary     := "Scene3DMetalExecutor texture max(1) and viewport clamp guarantee 1 <= viewport <= texture_size." },
+  { theoremName := "FerroLean.DirectMediaPlatform.native_deferred_framebuffer_bgra8_aligned4"
+    subsystem   := "Platform/Native"
+    sourceFile  := "src/FerroUI.Native/deferred_framebuffer.rs"
+    sourceLines := "L35-L46"
+    summary     := "DeferredFramebuffer BGRA8 backing byte length is 4-byte aligned and matches w*h*4 for non-neg dims." },
+  { theoremName := "FerroLean.DirectMediaPlatform.pdfium_sys_fs_matrix_identity_preserves_point"
+    subsystem   := "Graphics/Pdfium"
+    sourceFile  := "src/FerroUI.Pdfium.Sys/lib.rs"
+    sourceLines := "L91-L106"
+    summary     := "PDFium C-ABI FS_MATRIX::IDENTITY acts as the exact 2D affine point identity." },
+  { theoremName := "FerroLean.DirectMediaPlatform.progpu_rust_bitmap_row_copy_in_bounds"
+    subsystem   := "Graphics/ProGPU"
+    sourceFile  := "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs"
+    sourceLines := "L112-L141"
+    summary     := "ProGpuBitmap::from_pixels stride/len guard proves every row slice copy stays strictly in bounds." }
+]
+
+private def lawsChunk43 : List LawEntry := [
+  { theoremName := "FerroLean.DirectMediaPlatform.x11_pixel_density_in_sane_set_and_resets_absurd"
+    subsystem   := "Platform/X11"
+    sourceFile  := "src/FerroUI.X11/screens/x11_screens_scaling.rs"
+    sourceLines := "L222-L250"
+    summary     := "X11 guess_pixel_density always returns a discrete sane scale in {1.0..2.0} and resets >3.0 to 1.0." },
+  { theoremName := "FerroLean.DirectMediaPlatform.linux_fb_locked_slice_never_exceeds_mmap"
+    subsystem   := "Platform/LinuxFB"
+    sourceFile  := "src/Linux/FerroUI.LinuxFramebuffer/output/fb_dev_back_buffer.rs"
+    sourceLines := "L78-L114"
+    summary     := "FbLockedFramebuffer length clamp never exceeds the underlying mmap byte length." }
+]
+
 def allLaws : List LawEntry :=
   lawsChunk0 ++
   lawsChunk1 ++
@@ -1929,6 +2525,18 @@ def allLaws : List LawEntry :=
   lawsChunk28 ++
   lawsChunk29 ++
   lawsChunk30 ++
-  lawsChunk31
+  lawsChunk31 ++
+  lawsChunk32 ++
+  lawsChunk33 ++
+  lawsChunk34 ++
+  lawsChunk35 ++
+  lawsChunk36 ++
+  lawsChunk37 ++
+  lawsChunk38 ++
+  lawsChunk39 ++
+  lawsChunk40 ++
+  lawsChunk41 ++
+  lawsChunk42 ++
+  lawsChunk43
 
 end FerroLean.Registry

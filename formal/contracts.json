@@ -764,6 +764,689 @@
       "file": "external/XamlX/src/XamlX/ast/namespace_scope.rs",
       "pattern": "self\\.declarations\\s*\\.get\\(alias\\)\\s*\\.map\\(String::as_str\\)\\s*\\.or_else\\(\\|\\| self\\.parent\\.as_ref\\(\\)\\.and_then\\(\\|parent\\| parent\\.lookup\\(alias\\)\\)\\)",
       "dotall": true
+    },
+    {
+      "id": "direct.behaviors.register_interactivity",
+      "file": "src/Behaviors/FerroUI.Xaml.Behaviors/lib.rs",
+      "pattern": "ferroui_xaml_interactivity::register_types\\(\\);"
+    },
+    {
+      "id": "direct.behaviors_anim.builder_fallback",
+      "file": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations/animations/animation_runner.rs",
+      "pattern": "built = animation_builder\\.and_then\\(\\|builder\\| builder\\.build\\(control\\)\\);"
+    },
+    {
+      "id": "direct.behaviors_custom.range_cmp",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/rules/range_validation_rule.rs",
+      "pattern": "if matches!\\(ValueTypes::compare\\(value, &minimum\\), Some\\(Ordering::Less\\) \\| None\\) \\{"
+    },
+    {
+      "id": "direct.behaviors_draggable.target_shift",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/item_drag_behavior.rs",
+      "pattern": "if target_start > dragged_start && dragged_delta_end >= target_mid \\{"
+    },
+    {
+      "id": "direct.behaviors_events.routing",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_behavior.rs",
+      "pattern": "RoutingStrategies::TUNNEL \\| RoutingStrategies::BUBBLE,"
+    },
+    {
+      "id": "direct.behaviors_rxui.nav_back_empty",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_back_action.rs",
+      "pattern": "if router\\.navigation_stack\\(\\)\\.count\\(\\) == 0 \\{"
+    },
+    {
+      "id": "direct.behaviors_interactivity.cmp_lte",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactivity/helpers/comparison_condition_type_helper.rs",
+      "pattern": "ComparisonConditionType::LessThanOrEqual => comparison != Ordering::Greater,"
+    },
+    {
+      "id": "direct.dock_deferred.batch_size",
+      "file": "src/Dock/FerroDock.Controls.DeferredContentControl/timeline_queue.rs",
+      "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)"
+    },
+    {
+      "id": "direct.dock_recycling.non_ws_id",
+      "file": "src/Dock/FerroDock.Controls.Recycling/control_recycling.rs",
+      "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{"
+    },
+    {
+      "id": "direct.dock_recycling_model.addr_eq",
+      "file": "src/Dock/FerroDock.Controls.Recycling.Model/i_control_recycling.rs",
+      "pattern": "std::ptr::addr_eq\\(self as \\*const Self, other as \\*const Self\\)"
+    },
+    {
+      "id": "direct.dock_recycling_ferro.meta_prop",
+      "file": "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/contract_metadata.rs",
+      "pattern": "properties:\\[TryToUseIdAsKey:bool\\{get:\\|this:&Rc<dyn IControlRecycling>\\|this\\.try_to_use_id_as_key\\(\\),set:\\|this:&Rc<dyn IControlRecycling>,value\\|this\\.set_try_to_use_id_as_key\\(value\\)\\}\\],"
+    },
+    {
+      "id": "direct.dock_ferro.mdi_clamp",
+      "file": "src/Dock/FerroDock.Ferro/mdi/classic_mdi_layout_manager.rs",
+      "pattern": "if x \\+ width > available\\.width \\{"
+    },
+    {
+      "id": "direct.dock_diag.contains_key",
+      "file": "src/Dock/FerroDock.Ferro.Diagnostics/dock_debug_overlay_manager.rs",
+      "pattern": "if self\\.helpers\\.borrow\\(\\)\\.contains_key\\(&dock\\) \\{"
+    },
+    {
+      "id": "direct.dock_themes_browser.compact",
+      "file": "src/Dock/FerroDock.Ferro.Themes.Browser/browser_tab_theme.rs",
+      "pattern": "if self\\.density_style\\.get\\(\\) == DockDensityStyle::Compact \\{"
+    },
+    {
+      "id": "direct.dock_themes_fluent.uri_prefix",
+      "file": "src/Dock/FerroDock.Ferro.Themes.Fluent/dock_fluent_theme_manager.rs",
+      "pattern": "const PRESET_URI_PREFIX: &str = \"ferres://FerroDock\\.Ferro\\.Themes\\.Fluent/Presets/Ide/\";"
+    },
+    {
+      "id": "direct.dock_themes_simple.cache_guard",
+      "file": "src/Dock/FerroDock.Ferro.Themes.Simple/dock_simple_theme.rs",
+      "pattern": "if !self\\.cache_document_tab_content\\.get\\(\\) \\{"
+    },
+    {
+      "id": "direct.dock_markup_ext.scope_find",
+      "file": "src/Dock/FerroDock.MarkupExtension/reference_extension.rs",
+      "pattern": "let value = scope\\.find_value\\(&name\\)\\?;"
+    },
+    {
+      "id": "direct.dock_model_ferro.enum_parse",
+      "file": "src/Dock/FerroDock.Model.Ferro/enum_text.rs",
+      "pattern": "let number = candidate\\.parse::<i32>\\(\\)\\.ok\\(\\)\\.map\\(i64::from\\)\\.or_else\\(\\|\\| \\{"
+    },
+    {
+      "id": "direct.dock_model_rxui.nan_eq",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs",
+      "pattern": "if current == value \\|\\| \\(current\\.is_nan\\(\\) && value\\.is_nan\\(\\)\\) \\{"
+    },
+    {
+      "id": "direct.dock_model_rxui_ferro.probe",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI.Ferro/reactive_metadata/model_probe.rs",
+      "pattern": "if original\\.as_ref\\(\\)\\.type_id\\(\\) == TypeId::of::<Rc<dyn IDockable>>\\(\\) \\{"
+    },
+    {
+      "id": "direct.dock_services.busy_count",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_busy_service.rs",
+      "pattern": "if count <= 0 \\{"
+    },
+    {
+      "id": "direct.dock_services_ferro.serial",
+      "file": "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro/controls/dock_reactive_user_control.rs",
+      "pattern": "handle\\.set_disposable\\(Some\\(next\\)\\);"
+    },
+    {
+      "id": "direct.dock_runtime.native_downcast",
+      "file": "src/Dock/FerroDock.Runtime/value_bridge.rs",
+      "pattern": "if let Some\\(value\\) = value\\.downcast_ref::<NativeValue>\\(\\) \\{"
+    },
+    {
+      "id": "direct.dock_serializer.unique_chosen",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson/polymorphic_metadata.rs",
+      "pattern": "if chosen\\.replace\\(position\\)\\.is_some\\(\\) \\{"
+    },
+    {
+      "id": "direct.dock_serializer_gen.cycle",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs",
+      "pattern": "return Err\\(CompilationError\\(\"Cyclic base type\"\\.into\\(\\)\\)\\);"
+    },
+    {
+      "id": "direct.dock_serializer_rust.last_seg",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs",
+      "pattern": "syn::PathArguments::AngleBracketed\\(a\\) if index == last => \\{"
+    },
+    {
+      "id": "direct.dock_serializer_rxui.blank_name",
+      "file": "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI/model_registration.rs",
+      "pattern": "if model\\.name\\.trim\\(\\)\\.is_empty\\(\\)"
+    },
+    {
+      "id": "direct.dock_settings.host_mode",
+      "file": "src/Dock/FerroDock.Settings/dock_settings.rs",
+      "pattern": "if mode != DockFloatingWindowHostMode::Default \\{"
+    },
+    {
+      "id": "direct.ferroui.forbid_unsafe",
+      "file": "src/FerroUI/lib.rs",
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]"
+    },
+    {
+      "id": "direct.build_scan.names_collide",
+      "file": "src/FerroUI.Build.Scan/compiled_names.rs",
+      "pattern": "a == b \\|\\| is_deferred_of\\(a, b\\) \\|\\| is_deferred_of\\(b, a\\)"
+    },
+    {
+      "id": "direct.build_tasks.det_id_wrap",
+      "file": "src/FerroUI.Build.Tasks/deterministic_id_generator.rs",
+      "pattern": "self\\.next_id\\.set\\(id\\.wrapping_add\\(1\\)\\);"
+    },
+    {
+      "id": "direct.ident_macros.first_char",
+      "file": "src/FerroUI.Ident.Macros/lib.rs",
+      "pattern": "chars\\.next\\(\\)\\.is_some_and\\(\\|first\\| first == '_' \\|\\| first\\.is_alphabetic\\(\\)\\)"
+    },
+    {
+      "id": "direct.view_macros.route_rest",
+      "file": "src/FerroUI.View.Macros/route.rs",
+      "pattern": "if matches!\\(segments\\.last\\(\\), Some\\(Segment::Rest\\)\\) \\{"
+    },
+    {
+      "id": "direct.controls_charts.spacing",
+      "file": "src/FerroUI.Controls.Charts/linear_axis.rs",
+      "pattern": "if spacing\\.is_some_and\\(\\|spacing\\| spacing > maximum - minimum\\) \\{"
+    },
+    {
+      "id": "direct.controls_colorpicker.rec709",
+      "file": "src/FerroUI.Controls.ColorPicker/helpers/color_helper.rs",
+      "pattern": "0\\.2126 \\* rg \\+ 0\\.7152 \\* gg \\+ 0\\.0722 \\* bg"
+    },
+    {
+      "id": "direct.controls_context_help.clamp",
+      "file": "src/FerroUI.Controls.ContextHelp/help_callout_layout.rs",
+      "pattern": "x\\.clamp\\(area\\.x, \\(area\\.right\\(\\) - width\\)\\.max\\(area\\.x\\)\\),"
+    },
+    {
+      "id": "direct.controls_flipview.has_next",
+      "file": "src/FerroUI.Controls.FlipView/flip_view.rs",
+      "pattern": "let has_next = shown && \\(wraps \\|\\| index < self\\.item_count\\(\\) - 1\\);"
+    },
+    {
+      "id": "direct.controls_icons.degen_dims",
+      "file": "src/FerroUI.Controls.Icons/placement.rs",
+      "pattern": "if bounds\\.width <= 0\\.0 \\|\\| bounds\\.height <= 0\\.0 \\|\\| source\\.width <= 0\\.0 \\|\\| source\\.height <= 0\\.0 \\{"
+    },
+    {
+      "id": "direct.controls_inking.twist_arc",
+      "file": "src/FerroUI.Controls.Inking/ink_point.rs",
+      "pattern": "\\(f64::from\\(b\\.twist\\) - f64::from\\(a\\.twist\\) \\+ 540\\.0\\)\\.rem_euclid\\(360\\.0\\) - 180\\.0;"
+    },
+    {
+      "id": "direct.controls_itemsview.target_flt",
+      "file": "src/FerroUI.Controls.ItemsView/items_view.rs",
+      "pattern": "let Some\\(target\\) = target\\.filter\\(\\|target\\| \\*target >= 0 && \\*target < this\\.item_count\\(\\)\\) else \\{ return \\};"
+    },
+    {
+      "id": "direct.controls_keytips.limit_clamp",
+      "file": "src/FerroUI.Controls.KeyTips/key_tip_math.rs",
+      "pattern": "let limit = \\|value: f64, size: f64, room: f64\\| value\\.min\\(room - size\\)\\.max\\(0\\.0\\);"
+    },
+    {
+      "id": "direct.controls_livecharts.tooltip_t",
+      "file": "src/FerroUI.Controls.LiveCharts/tooltip_motion.rs",
+      "pattern": "let t = \\(\\(now_ms - self\\.start_ms\\) / self\\.duration_ms\\)\\.clamp\\(0\\.0, 1\\.0\\);"
+    },
+    {
+      "id": "direct.controls_motion.ticks_ns",
+      "file": "src/FerroUI.Controls.Motion/implicit_transitions.rs",
+      "pattern": "Duration::from_nanos\\(u64::try_from\\(value\\.ticks\\(\\)\\)\\.unwrap_or\\(0\\)\\.saturating_mul\\(100\\)\\)"
+    },
+    {
+      "id": "direct.controls_password.reveal_mode",
+      "file": "src/FerroUI.Controls.PasswordBox/password_box.rs",
+      "pattern": "self\\.set_reveal_password\\(mode == PasswordRevealMode::Visible\\);"
+    },
+    {
+      "id": "direct.controls_pdf.page_idx",
+      "file": "src/FerroUI.Controls.Pdf/document.rs",
+      "pattern": "let index = i32::try_from\\(index\\)\\.ok\\(\\)\\.filter\\(\\|index\\| \\(\\*index as usize\\) < self\\.page_count\\(\\)\\)\\?;"
+    },
+    {
+      "id": "direct.controls_repeater.index_path",
+      "file": "src/FerroUI.Controls.Repeater/selection/index_path.rs",
+      "pattern": "usize::try_from\\(index\\)\\.ok\\(\\)\\.and_then\\(\\|i\\| self\\.0\\.get\\(i\\)\\.copied\\(\\)\\)\\.ok_or\\(SelectionError::IndexOutOfRange\\)"
+    },
+    {
+      "id": "direct.controls_splitmenu.primary",
+      "file": "src/FerroUI.Controls.SplitMenu/split_menu_flyout_item.rs",
+      "pattern": "point\\.x >= 0\\.0 && point\\.y >= 0\\.0 && point\\.y <= size\\.height && point\\.x < size\\.width - SUBMENU_PART_WIDTH"
+    },
+    {
+      "id": "direct.controls_teaching_tip.tail",
+      "file": "src/FerroUI.Controls.TeachingTip/teaching_tip.rs",
+      "pattern": "let tail = self\\.has_tail\\(\\)\\.then\\(\\|\\| self\\.preferred_placement\\(\\)\\.tail_class\\(\\)\\);"
+    },
+    {
+      "id": "direct.controls_webview.closed_guard",
+      "file": "src/FerroUI.Controls.WebView/core_web_view2.rs",
+      "pattern": "\\(!self\\.closed\\.get\\(\\)\\)\\.then_some\\(&self\\.engine\\)"
+    },
+    {
+      "id": "direct.desktop.vello_excl",
+      "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
+      "pattern": "#\\[cfg\\(all\\(feature = \"vello\", not\\(feature = \"skia\"\\), not\\(feature = \"quartz\"\\)\\)\\)\\]"
+    },
+    {
+      "id": "direct.dialogs.glob_len_guard",
+      "file": "src/FerroUI.Dialogs/internal/managed_file_chooser_filter_view_model.rs",
+      "pattern": "if text\\.len\\(\\) < first\\.len\\(\\) \\+ last\\.len\\(\\) \\|\\| !text\\.starts_with\\(first\\) \\|\\| !text\\.ends_with\\(last\\) \\{"
+    },
+    {
+      "id": "direct.themes_fluent.dark1_step",
+      "file": "src/FerroUI.Themes.Fluent/Accents/system_accent_colors.rs",
+      "pattern": "const DARK1_STEP: f64 = 28\\.5 / 255\\.0;"
+    },
+    {
+      "id": "direct.themes_macos.tab_clamp",
+      "file": "src/FerroUI.Themes.MacOS/Primitives/tab_view_equal_width_panel.rs",
+      "pattern": "width\\.min\\(self\\.max_item_width\\(\\)\\)\\.max\\(self\\.min_item_width\\(\\)\\.max\\(0\\.0\\)\\)"
+    },
+    {
+      "id": "direct.themes_simple.compiled_part",
+      "file": "src/FerroUI.Themes.Simple/build.rs",
+      "pattern": "let compiled = \\|asset_path: &str\\| !excluded\\.iter\\(\\)\\.any\\(\\|\\(path, _\\)\\| path == asset_path\\);"
+    },
+    {
+      "id": "direct.designer.snap_tol",
+      "file": "src/FerroUI.Designer/canvas_snapping.rs",
+      "pattern": "tolerance: settings\\.snap_tolerance / zoom\\.max\\(CANVAS_MIN_ZOOM\\),"
+    },
+    {
+      "id": "direct.designer_collab_host.no_owner",
+      "file": "src/FerroUI.Designer.Collaboration.Host/rooms.rs",
+      "pattern": "role != Role::Owner"
+    },
+    {
+      "id": "direct.designer_lang.start_le_end",
+      "file": "src/FerroUI.Designer.Language/line_index.rs",
+      "pattern": "require\\(start <= end, \"Range ends before it starts\"\\)\\?;"
+    },
+    {
+      "id": "direct.designer_project.confined",
+      "file": "src/FerroUI.Designer.Project/design_handoff/paths.rs",
+      "pattern": "path\\.starts_with\\(root\\) && path != root,"
+    },
+    {
+      "id": "direct.designer_tools.max_guides",
+      "file": "src/FerroUI.Designer.Tools/canvas_guides.rs",
+      "pattern": "pub const MAX_GUIDES: usize = (256);",
+      "expected": "256"
+    },
+    {
+      "id": "direct.designer_support.claim_rev",
+      "file": "src/FerroUI.DesignerSupport/remote/hosted_animation.rs",
+      "pattern": "if revision != self\\.revision \\|\\| request <= self\\.last_request \\{"
+    },
+    {
+      "id": "direct.devtools.cdp_depth",
+      "file": "src/FerroUI.DevTools/protocol.rs",
+      "pattern": "if d < -1 \\|\\| d == 0 \\|\\| d > 256 \\{"
+    },
+    {
+      "id": "direct.diagnostics.thickness_guard",
+      "file": "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
+      "pattern": "this\\.is_updating_thickness\\.set\\(true\\);"
+    },
+    {
+      "id": "direct.edit.bracket_bitset",
+      "file": "src/FerroUI.Edit/bracket_balance.rs",
+      "pattern": "\\.any\\(\\|&id\\| top\\.present\\[id / 64\\] & \\(1_u64 << \\(id % 64\\)\\) != 0\\)"
+    },
+    {
+      "id": "direct.fonts_inter.face_filter",
+      "file": "src/FerroUI.Fonts.Inter/build.rs",
+      "pattern": "FACES\\.iter\\(\\)\\.filter\\(\\|\\(_, standard\\)\\| \\*standard \\|\\| all_weights\\)\\.map\\(\\|\\(name, _\\)\\| \\*name\\)\\.collect\\(\\);"
+    },
+    {
+      "id": "direct.fonts_web.stream_count",
+      "file": "src/FerroUI.Fonts.Web/font_data_stream.rs",
+      "pattern": "let count = rest\\.len\\(\\)\\.min\\(buffer\\.len\\(\\)\\);"
+    },
+    {
+      "id": "direct.textmate.fg_bitpack",
+      "file": "src/FerroUI.TextMate/metadata.rs",
+      "pattern": "\\| \\(\\(foreground as u32\\) & 511\\) << 15"
+    },
+    {
+      "id": "direct.textmate_grammars.demo_pkgs",
+      "file": "src/FerroUI.TextMate.Grammars/build.rs",
+      "pattern": "const EDITOR_DEMO_PACKAGES: &\\[&str\\] = &\\[\"csharp\", \"css\", \"html\", \"javascript\", \"rust\"\\];"
+    },
+    {
+      "id": "direct.pretext_contracts.default",
+      "file": "src/Pretext/FerroUI.Pretext.Contracts/pretext_font_descriptor.rs",
+      "pattern": "Self::new\\(16\\.0, \"Arial\", 400, false\\)"
+    },
+    {
+      "id": "direct.pretext_layout.min_slot_w",
+      "file": "src/Pretext/FerroUI.Pretext.Layout/obstacle_layout_helper.rs",
+      "pattern": "slots\\.retain\\(\\|slot\\| slot\\.width\\(\\) >= min_slot_width\\);"
+    },
+    {
+      "id": "direct.pretext_media.bidi_parity",
+      "file": "src/Pretext/FerroUI.Pretext.Media/ferro_text_measurer_factory.rs",
+      "pattern": "let flow = if bidi\\.resolved_paragraph_embedding_level\\(\\) & 1 == 0 \\{"
+    },
+    {
+      "id": "direct.markup_loader.frn9999",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_diagnostic_codes.rs",
+      "pattern": "pub const UNKNOWN: &\\'static str = \"(FRN9999)\";",
+      "expected": "FRN9999"
+    },
+    {
+      "id": "direct.markup_winui.no_overlap",
+      "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
+      "pattern": "if edit\\.span\\.bytes\\.start < cursor \\{"
+    },
+    {
+      "id": "direct.protranslate.not_found_unset",
+      "file": "src/ProTranslate/FerroUI.ProTranslate/binding_source.rs",
+      "pattern": "Ok\\(Some\\(if localized\\.resource_not_found \\{"
+    },
+    {
+      "id": "direct.protranslate_build.arity",
+      "file": "src/ProTranslate/FerroUI.ProTranslate.Build/compiler.rs",
+      "pattern": "let arity = entry\\.placeholders\\.last\\(\\)\\.map_or\\(0, \\|i\\| i \\+ 1\\);"
+    },
+    {
+      "id": "direct.protranslate_formats.surrog",
+      "file": "src/ProTranslate/FerroUI.ProTranslate.Formats/text.rs",
+      "pattern": "code = 0x10000 \\+ \\(\\(code - 0xd800\\) << 10\\) \\+ low - 0xdc00;"
+    },
+    {
+      "id": "direct.protranslate_studio.align",
+      "file": "src/ProTranslate/FerroUI.ProTranslate.Studio/document.rs",
+      "pattern": "if self\\.catalog\\.entries\\.len\\(\\) != self\\.entry_status\\.len\\(\\) \\{"
+    },
+    {
+      "id": "direct.svl.first_wins",
+      "file": "src/StaticViewLocator/FerroUI.StaticViewLocator/table.rs",
+      "pattern": "index\\.entry\\(entry\\.type_id\\(\\)\\)\\.or_insert\\(entry\\.value\\);"
+    },
+    {
+      "id": "direct.svl_macros.arity_2",
+      "file": "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros/lib.rs",
+      "pattern": "if types\\.len\\(\\) != 2 \\{"
+    },
+    {
+      "id": "direct.reactive_test.due_time",
+      "file": "src/FerroUI.Reactive.Testing/lib.rs",
+      "pattern": "if due_time <= clock \\{"
+    },
+    {
+      "id": "direct.rxui_controls.drain_posted",
+      "file": "src/FerroUI.ReactiveUI.Controls/ferro_scheduler.rs",
+      "pattern": "if self\\.ready\\.borrow\\(\\)\\.is_empty\\(\\) \\|\\| self\\.drain_posted\\.replace\\(true\\) \\{"
+    },
+    {
+      "id": "direct.rxui_testing.set_main_sched",
+      "file": "src/FerroUI.ReactiveUI.Testing/scheduler_extensions.rs",
+      "pattern": "RxSchedulers::set_main_thread_scheduler\\(scheduler\\.clone\\(\\)\\);"
+    },
+    {
+      "id": "direct.splat.last_wins",
+      "file": "src/FerroUI.Splat/service_location/modern_dependency_resolver.rs",
+      "pattern": "let registration = snapshot\\.get\\(&key\\(service_type, contract\\)\\)\\?\\.last\\(\\)\\?\\.clone\\(\\);"
+    },
+    {
+      "id": "direct.microcom_gen.vtbl_base",
+      "file": "src/tools/MicroCom.CodeGenerator/rust.rs",
+      "pattern": "pub base: \\{base\\}Vtbl,"
+    },
+    {
+      "id": "direct.richtext_oracle.ts_68_slots",
+      "file": "src/tools/RichTextOracle/probes.rs",
+      "pattern": "assert!\\(size_of::<TextSelectionVTable>\\(\\) == 68 \\* slot\\);"
+    },
+    {
+      "id": "direct.media.project_w",
+      "file": "src/FerroUI.Media/renderer.rs",
+      "pattern": "let w = matrix\\[3\\] \\* u \\+ matrix\\[7\\] \\* v \\+ matrix\\[15\\];"
+    },
+    {
+      "id": "direct.media_apple.gen_check",
+      "file": "src/FerroUI.Media.Apple/lib.rs",
+      "pattern": "if m\\.device_generation != interop\\.shared_context_generation\\(\\) \\{"
+    },
+    {
+      "id": "direct.media_browser.checked_mul2",
+      "file": "src/FerroUI.Media.Browser/lib.rs",
+      "pattern": "\\.and_then\\(\\|bytes\\| bytes\\.checked_mul\\(if self\\.transfer && self\\.analysis \\{ 2 \\} else \\{ 1 \\}\\)\\)"
+    },
+    {
+      "id": "direct.media_camera.active_finish",
+      "file": "src/FerroUI.Media.Camera/lib.rs",
+      "pattern": "if self\\.0\\.state\\.get\\(\\) != RecordingState::Active \\{"
+    },
+    {
+      "id": "direct.media_cam_android.64mib",
+      "file": "src/FerroUI.Media.Camera.Android/lib.rs",
+      "pattern": "if length <= 0 \\|\\| length > 64 \\* 1024 \\* 1024 \\{"
+    },
+    {
+      "id": "direct.media_cam_apple.color_1_2",
+      "file": "src/FerroUI.Media.Camera.Apple/lib.rs",
+      "pattern": "if !matches!\\(color, 1 \\| 2\\) \\|\\| buffer\\.surface\\(\\)\\.is_none\\(\\) \\{"
+    },
+    {
+      "id": "direct.media_cam_browser.pos_fps",
+      "file": "src/FerroUI.Media.Camera.Browser/lib.rs",
+      "pattern": "if width == 0 \\|\\| height == 0 \\|\\| !fps\\.is_finite\\(\\) \\|\\| fps <= 0\\. \\{"
+    },
+    {
+      "id": "direct.media_cam_controls.qr_unit",
+      "file": "src/FerroUI.Media.Camera.Controls/qr_preview.rs",
+      "pattern": "\\.all\\(\\|\\(x, y\\)\\| \\(0\\. \\.\\.=1\\.\\)\\.contains\\(x\\) && \\(0\\. \\.\\.=1\\.\\)\\.contains\\(y\\)\\)"
+    },
+    {
+      "id": "direct.media_cam_linux.fps_u32",
+      "file": "src/FerroUI.Media.Camera.Linux/lib.rs",
+      "pattern": "if !n\\.is_finite\\(\\) \\|\\| n < 1\\. \\|\\| n > u32::MAX as f64 \\{"
+    },
+    {
+      "id": "direct.media_cam_win.fps_nonzero",
+      "file": "src/FerroUI.Media.Camera.Windows/lib.rs",
+      "pattern": "if s\\.fps_n == 0 \\|\\| s\\.fps_d == 0 \\{"
+    },
+    {
+      "id": "direct.media_controls.uniform_s",
+      "file": "src/FerroUI.Media.Controls/texture_presenter.rs",
+      "pattern": "let s = \\(bounds\\.width / w\\)\\.min\\(bounds\\.height / h\\);"
+    },
+    {
+      "id": "direct.media_metal.alloc_check",
+      "file": "src/FerroUI.Media.Metal/lib.rs",
+      "pattern": "if actual_bytes > bytes \\|\\| actual_stride != stride \\{"
+    },
+    {
+      "id": "direct.media_opengl.recording_drop",
+      "file": "src/FerroUI.Media.OpenGL/renderer.rs",
+      "pattern": "if !self\\.recording \\{"
+    },
+    {
+      "id": "direct.media_qr_android.age_250",
+      "file": "src/FerroUI.Media.Qr.Android/lib.rs",
+      "pattern": "JavaValue::Long\\(options\\.max_age\\.as_millis\\(\\)\\.min\\(250\\) as i64\\),"
+    },
+    {
+      "id": "direct.media_qr_apple.dim_guard",
+      "file": "src/FerroUI.Media.Qr.Apple/lib.rs",
+      "pattern": "if metadata\\.width > options\\.max_width \\|\\| metadata\\.height > options\\.max_height \\{"
+    },
+    {
+      "id": "direct.media_video.volume_0_1",
+      "file": "src/FerroUI.Media.Video/player.rs",
+      "pattern": "if !options\\.volume\\.is_finite\\(\\) \\|\\| !\\(0\\.0\\.\\.=1\\.0\\)\\.contains\\(&options\\.volume\\) \\{"
+    },
+    {
+      "id": "direct.media_video_android.seek_fnc",
+      "file": "src/FerroUI.Media.Video.Android/lib.rs",
+      "pattern": "if self\\.seek\\.get\\(\\) > call_long\\(&self\\.java, \"completedSeek\", \"\\(\\)J\", &\\[\\]\\) \\{"
+    },
+    {
+      "id": "direct.media_video_apple.aspect1",
+      "file": "src/FerroUI.Media.Video.Apple/geometry.rs",
+      "pattern": "if !self\\.pixel_aspect\\.is_finite\\(\\) \\|\\| \\(self\\.pixel_aspect - 1\\.\\)\\.abs\\(\\) > 1e-6 \\{"
+    },
+    {
+      "id": "direct.media_video_browser.256mib",
+      "file": "src/FerroUI.Media.Video.Browser/lib.rs",
+      "pattern": "if encoded\\.len\\(\\) > 256 \\* 1024 \\* 1024 \\{"
+    },
+    {
+      "id": "direct.media_video_linux.file_uri",
+      "file": "src/FerroUI.Media.Video.Linux/lib.rs",
+      "pattern": "if byte\\.is_ascii_alphanumeric\\(\\) \\|\\| b\"/-\\._~\"\\.contains\\(&byte\\) \\{"
+    },
+    {
+      "id": "direct.media_video_win.restart_ep",
+      "file": "src/FerroUI.Media.Video.Windows/lib.rs",
+      "pattern": "Ok\\(s\\) if s\\.state == 2 && restart_epoch\\.is_none_or\\(\\|epoch\\| s\\.seek_done >= epoch\\) => \\{"
+    },
+    {
+      "id": "direct.media_windows.epoch_check",
+      "file": "src/FerroUI.Media.Windows/lib.rs",
+      "pattern": "if info\\.epoch != self\\.epoch\\.get\\(\\) \\{"
+    },
+    {
+      "id": "direct.metal.viewport_clamp",
+      "file": "src/FerroUI.Metal/scene3d.rs",
+      "pattern": "let width = target\\.size\\.0\\.clamp\\(1, texture_size\\.0\\);"
+    },
+    {
+      "id": "direct.native.deferred_fb_len",
+      "file": "src/FerroUI.Native/deferred_framebuffer.rs",
+      "pattern": "let length = width\\.max\\(0\\) as usize \\* height\\.max\\(0\\) as usize \\* 4;"
+    },
+    {
+      "id": "direct.pdfium_sys.fs_matrix_id",
+      "file": "src/FerroUI.Pdfium.Sys/lib.rs",
+      "pattern": "pub const IDENTITY: Self = Self \\{ a: 1\\.0, b: 0\\.0, c: 0\\.0, d: 1\\.0, e: 0\\.0, f: 0\\.0 \\};"
+    },
+    {
+      "id": "direct.progpu_rust.bitmap_stride",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
+      "pattern": "if stride < row_bytes \\|\\| \\(height > 0 && data\\.len\\(\\) < stride \\* \\(height - 1\\) \\+ row_bytes\\) \\{"
+    },
+    {
+      "id": "direct.x11.sane_densities",
+      "file": "src/FerroUI.X11/screens/x11_screens_scaling.rs",
+      "pattern": "let sane_pixel_densities = \\[1\\.0, 1\\.25, 1\\.50, 1\\.75, 2\\.0\\];"
+    },
+    {
+      "id": "direct.linux_fb.mmap_clamp",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/output/fb_dev_back_buffer.rs",
+      "pattern": "let length = self\\.byte_length\\(\\)\\.min\\(mapping\\.len\\(\\)\\);"
+    },
+    {
+      "id": "direct.native_cpp.comptr",
+      "file": "native/FerroUI.Native/inc/comimpl.h",
+      "pattern": "class ComPtr"
+    },
+    {
+      "id": "direct.android.buffer_layout",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/android_framebuffer.rs",
+      "pattern": "pub\\(crate\\) fn buffer_layout\\(format: i32, stride: i32\\) -> \\(PixelFormat, AlphaFormat, i32\\) \\{"
+    },
+    {
+      "id": "direct.behaviors_interactions.dtb",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions/core/data_trigger_behavior.rs",
+      "pattern": "pub struct DataTriggerBehavior \\{"
+    },
+    {
+      "id": "direct.behaviors_dnd.context_drag",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior_base.rs",
+      "pattern": "ContextDragBehaviorBase"
+    },
+    {
+      "id": "direct.behaviors_resp.adaptive",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs",
+      "pattern": "pub struct AdaptiveClassSetters"
+    },
+    {
+      "id": "direct.browser.surface_shared",
+      "file": "src/Browser/FerroUI.Browser/rendering/browser_surface_shared.rs",
+      "pattern": "pub struct BrowserSurfaceShared \\{"
+    },
+    {
+      "id": "direct.anim_visuals.min_play",
+      "file": "src/FerroUI.AnimatedVisuals/player.rs",
+      "pattern": "const MIN_PLAY: Duration = Duration::from_millis\\((20)\\);",
+      "expected": "20"
+    },
+    {
+      "id": "direct.controls_wizard.next_id",
+      "file": "src/FerroUI.Controls.Wizard/wizard_session.rs",
+      "pattern": "static NEXT_ID: AtomicUsize = AtomicUsize::new\\((1)\\);",
+      "expected": "1"
+    },
+    {
+      "id": "direct.freedesktop.at_spi_coord",
+      "file": "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_coordinate_helper.rs",
+      "pattern": "pub\\(crate\\) struct AtSpiCoordinateHelper;"
+    },
+    {
+      "id": "direct.livecharts.stacker",
+      "file": "src/FerroUI.LiveCharts/kernel/stacker.rs",
+      "pattern": "pub struct StackedValue \\{"
+    },
+    {
+      "id": "direct.media_android.surface_frames",
+      "file": "src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java",
+      "pattern": "public final class SurfaceFrames \\{"
+    },
+    {
+      "id": "direct.media_qr.options",
+      "file": "src/FerroUI.Media.Qr/lib.rs",
+      "pattern": "pub struct QrOptions \\{"
+    },
+    {
+      "id": "direct.media_video_ctrl.transport",
+      "file": "src/FerroUI.Media.Video.Controls/media_transport_controls.rs",
+      "pattern": "const PLAY: &str = \"M6 3 L17 10 L6 17 Z\";"
+    },
+    {
+      "id": "direct.osprey.scene_data",
+      "file": "src/FerroUI.OspreyNative/surface.rs",
+      "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);"
+    },
+    {
+      "id": "direct.system.slot_order_map",
+      "file": "src/FerroUI.System/collections/generic/slot_order_map.rs",
+      "pattern": "pub struct SlotOrderMap<K, V> \\{"
+    },
+    {
+      "id": "direct.themes_material.pos_thresh",
+      "file": "src/FerroUI.Themes.Material/sheet_state.rs",
+      "pattern": "pub const POSITIONAL_THRESHOLD: f64 = (56\\.0);",
+      "expected": "56.0"
+    },
+    {
+      "id": "direct.themes_winui.tab_min_w",
+      "file": "src/FerroUI.Themes.WinUI/Primitives/tab_view_equal_width_panel.rs",
+      "pattern": "const DEFAULT_MIN_ITEM_WIDTH: f64 = (48\\.0);",
+      "expected": "48.0"
+    },
+    {
+      "id": "direct.headless.fb_metrics",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "pattern": "struct FramebufferMetrics \\{"
+    },
+    {
+      "id": "direct.markup_xaml.xbind_ext",
+      "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/x_bind/extension.rs",
+      "pattern": "pub struct XBindExtension \\{"
+    },
+    {
+      "id": "direct.protranslate_core.culture",
+      "file": "src/ProTranslate/FerroUI.ProTranslate.Core/culture.rs",
+      "pattern": "pub struct Culture \\{"
+    },
+    {
+      "id": "direct.svl_build.resolution_mode",
+      "file": "src/StaticViewLocator/FerroUI.StaticViewLocator.Build/generator.rs",
+      "pattern": "pub enum ResolutionMode \\{"
+    },
+    {
+      "id": "direct.win32.bytes_per_pixel_4",
+      "file": "src/Windows/FerroUI.Win32/framebuffer_manager.rs",
+      "pattern": "const BYTES_PER_PIXEL: i32 = (4);",
+      "expected": "4"
+    },
+    {
+      "id": "direct.ios.orientation_unknown",
+      "file": "src/iOS/FerroUI.iOS/ios_screens.rs",
+      "pattern": "pub const UNKNOWN: isize = (0);",
+      "expected": "0"
     }
   ]
 }

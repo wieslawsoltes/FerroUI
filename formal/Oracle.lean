@@ -328,6 +328,19 @@ private def handleLine (line : String) : String :=
     match FerroLean.Controls.clampCandidateIndex (idx.toNat?.getD 0) (cnt.toNat?.getD 0) with
     | some n => toString n
     | none => "none"
+  | ["mdi_clamp", pos, sz, avail] =>
+    let (x, w) := FerroLean.DirectDockBehaviors.clampMdiAxis (pos.toInt?.getD 0) (sz.toInt?.getD 0) (avail.toInt?.getD 0)
+    s!"{x} {w}"
+  | ["twist_delta", a, b] =>
+    toString (FerroLean.DirectControlsThemes.shortestTwistDelta (a.toInt?.getD 0) (b.toInt?.getD 0))
+  | ["cdp_depth", d] =>
+    match FerroLean.DirectToolingText.cdpNormDepth (d.toInt?.getD 0) with
+    | some n => toString n
+    | none => "err"
+  | ["tm_pack", l, t, b, s, f, bg] =>
+    toString (FerroLean.DirectToolingText.tmPackAttrs (l.toNat?.getD 0) (t.toNat?.getD 0) (b.toNat?.getD 0) (s.toNat?.getD 0) (f.toNat?.getD 0) (bg.toNat?.getD 0))
+  | ["x11_density", d] =>
+    toString (FerroLean.DirectMediaPlatform.x11GuessDensity (d.toNat?.getD 100))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

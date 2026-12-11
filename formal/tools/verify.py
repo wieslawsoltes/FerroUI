@@ -147,6 +147,12 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("ribbon_reduce 1 large medium 500 200 120", "medium 420"),
     ("candidate_clamp 9 4", "3"),
     ("candidate_clamp 0 0", "none"),
+    ("mdi_clamp 900 300 1000", "700 300"),
+    ("twist_delta 350 10", "20"),
+    ("cdp_depth -1", "256"),
+    ("cdp_depth 0", "err"),
+    ("tm_pack 5 2 1 3 10 20", "335879685"),
+    ("x11_density 350", "100"),
 ]
 
 
