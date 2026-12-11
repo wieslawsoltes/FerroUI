@@ -854,6 +854,8 @@ pub struct ProGpuEngine {
     rendered_frames: Cell<u32>,
     #[cfg(not(target_os = "emscripten"))]
     prewarm_started: Cell<bool>,
+    #[cfg(not(target_os = "emscripten"))]
+    saved_pipeline_keys: Cell<u64>,
 }
 
 const REGISTRATION_OUTLINES: usize = 4096;
@@ -920,6 +922,8 @@ impl ProGpuEngine {
             rendered_frames: Cell::new(0),
             #[cfg(not(target_os = "emscripten"))]
             prewarm_started: Cell::new(false),
+            #[cfg(not(target_os = "emscripten"))]
+            saved_pipeline_keys: Cell::new(0),
         };
         instance.maybe_prewarm_from_env();
         Ok(instance)
@@ -968,6 +972,12 @@ impl ProGpuEngine {
         if frame != 2 && frame != 16 && frame % 32 != 0 {
             return;
         }
+        let counters = self.engine.borrow().read_frame_counters();
+        let used = counters.render_pipelines_total.saturating_add(counters.compute_pipelines_total);
+        if used == 0 || (frame > 16 && used <= self.saved_pipeline_keys.get()) {
+            return;
+        }
+        self.saved_pipeline_keys.set(used);
         if let Some(path) = self.pipeline_record_path.clone() {
             let record = self.write_pipeline_record();
             if !record.is_empty() {

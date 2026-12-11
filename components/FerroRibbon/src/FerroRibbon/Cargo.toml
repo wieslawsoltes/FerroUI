@@ -7,7 +7,6 @@ rust-version = "1.93"
 # MIT, with the Apache-2.0 portions named in NOTICE.md (LICENSE-APACHE-2.0.md).
 license = "MIT AND Apache-2.0"
 repository.workspace = true
-homepage.workspace = true
 readme.workspace = true
 categories.workspace = true
 keywords = ["gui", "ui", "ribbon", "xaml", "controls"]

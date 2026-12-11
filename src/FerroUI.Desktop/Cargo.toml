@@ -51,6 +51,10 @@ alerts = ["ferroui-native/alerts"]
 # macOS (`ferroui-native/share`). Opt-in on the desktop, so an application that does not share
 # links none of it; without it `DataTransferManager::is_supported` is `false`.
 share = ["ferroui-native/share"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true
