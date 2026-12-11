@@ -2760,8 +2760,8 @@
    "features": [
     "values"
    ],
-   "budget_bytes": null,
-   "budget_rule": "not measured yet: reported, not held"
+   "budget_bytes": 65536,
+   "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

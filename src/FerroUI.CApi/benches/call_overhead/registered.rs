@@ -20,23 +20,36 @@ use std::hint::black_box;
 pub const DATA_PATHS: &[Case] = &[
     // Tagged values and batches (#2110, docs/c-abi.md, section 26).
     #[cfg(feature = "values")]
-    Case { group: Group::Values, name: "100 writes of FontSize (calls / one batch)", measure: crate::hand_written::batch_writes },
+    Case {
+        group: Group::Values,
+        name: "100 writes of FontSize (calls / one batch)",
+        measure: crate::hand_written::batch_writes,
+    },
     #[cfg(feature = "values")]
-    Case { group: Group::Values, name: "100 reads of FontSize (calls / one batch)", measure: crate::hand_written::batch_reads },
+    Case {
+        group: Group::Values,
+        name: "100 reads of FontSize (calls / one batch)",
+        measure: crate::hand_written::batch_reads,
+    },
     #[cfg(feature = "values")]
-    Case { group: Group::Values, name: "one write (ferro_set_f64 / ferro_set_value)", measure: crate::hand_written::one_value },
+    Case {
+        group: Group::Values,
+        name: "one write (ferro_set_f64 / ferro_set_value)",
+        measure: crate::hand_written::one_value,
+    },
     #[cfg(feature = "values")]
-    Case { group: Group::Values, name: "100 texts change (frame / one batch)", measure: crate::hand_written::batch_texts },
+    Case {
+        group: Group::Values,
+        name: "100 texts change (frame / one batch)",
+        measure: crate::hand_written::batch_texts,
+    },
     #[cfg(feature = "values")]
     Case { group: Group::Values, name: "raise Click (scalars / values)", measure: crate::hand_written::event_values },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.
-pub const PAIRS: &[Case] = &[Case {
-    group: Group::Pairs,
-    name: "type ID of TextBlock (entry, ferro_type_id)",
-    measure: type_id_of_a_class,
-}];
+pub const PAIRS: &[Case] =
+    &[Case { group: Group::Pairs, name: "type ID of TextBlock (entry, ferro_type_id)", measure: type_id_of_a_class }];
 
 /// The example pair, until the generator emits functions of the shapes of the hand-written ABI:
 /// the type ID of a class from its generated entry (`ferro_type_text_block`, `api_types.rs`,
