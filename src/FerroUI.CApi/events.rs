@@ -11,6 +11,7 @@ use crate::{
     FerroEventDataFn, FerroEventFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED,
     FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
+#[cfg(feature = "input")]
 use ferroui_base::input::KeyEventArgs;
 use ferroui_base::interactivity::{
     IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
@@ -134,6 +135,7 @@ fn subscribe_routes(
                         args.set_handled(true);
                     }
                 });
+            #[cfg(feature = "input")]
             if event.event_args_is::<KeyEventArgs>() {
                 crate::input::track_keys();
             }
@@ -184,6 +186,7 @@ pub extern "C" fn ferro_subscribe(object: FerroHandle, event: i64, function: Fer
 /// routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative
 /// status on a failure. UI thread only.
 #[no_mangle]
+#[cfg(feature = "input")]
 pub extern "C" fn ferro_subscribe_routes(
     object: FerroHandle,
     event: i64,

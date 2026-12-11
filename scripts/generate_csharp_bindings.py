@@ -767,7 +767,8 @@ def generate(model, manifest=None):
     lines.append("        {")
     lines += [f"            {entry}();" for entry in entries]
     lines += ["        }", "    }", ""]
-    lines += INPUT.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     if "animations" in selection.groups:

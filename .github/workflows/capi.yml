@@ -144,11 +144,11 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
-        run: cargo test --locked -p ferroui-capi --no-default-features --lib
+        run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
       - name: C tests of the ABI
-        run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables"
+        run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,areas"
       - name: Tests of the C++ bindings
-        run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables"
+        run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,areas"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
         run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup --lib markup
@@ -156,16 +156,16 @@ jobs:
       - name: Tests of the Python bindings
         env:
           FERROUI_MARKUP: 1
-        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup"
+        run: make -C samples/CApi test-python CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
       # The Swift bindings (#1490): the toolchain of the runner image.
       - name: Tests of the Swift bindings
         env:
           FERROUI_MARKUP: 1
-        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup"
+        run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
-        run: cargo bench --locked -p ferroui-capi --no-default-features --bench call_overhead
+        run: cargo bench --locked -p ferroui-capi --no-default-features --features areas --bench call_overhead
 
   # The C hello world on the desktop platform: the library with Skia, the sample compiled and
   # linked against it, and a smoke run of three seconds (FERROUI_SMOKE_EXIT_MS); on macOS also the
@@ -251,8 +251,8 @@ jobs:
         run: |
           make -C samples/CApi run CARGO_FLAGS="--no-default-features --features desktop"
           make -C samples/CApi run-gauge CARGO_FLAGS="--no-default-features --features desktop"
-          make -C samples/CApi run-pixels CARGO_FLAGS="--no-default-features --features desktop"
-          make -C samples/CApi run-knob CARGO_FLAGS="--no-default-features --features desktop"
+          make -C samples/CApi run-pixels CARGO_FLAGS="--no-default-features --features desktop,images"
+          make -C samples/CApi run-knob CARGO_FLAGS="--no-default-features --features desktop,drawing,input,accessibility,animations"
           make -C samples/CApi run-cpp CARGO_FLAGS="--no-default-features --features desktop"
 
   sample-linux:

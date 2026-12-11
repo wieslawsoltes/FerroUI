@@ -729,7 +729,8 @@ def generate(model, manifest=None):
               f"let ferroBufferTooSmall: Int32 = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"let ferroApiFingerprintOfBindings: Int64 = {model['fingerprint']}",
               f"let ferroSelectionFingerprintOfBindings: Int64 = {selection.fingerprint}", ""]
-    lines += INPUT.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     if "animations" in selection.groups:

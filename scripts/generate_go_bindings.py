@@ -855,10 +855,16 @@ def generate_entries(model, selection):
     return "\n".join(lines) + "\n"
 
 
+# The files written for a group of calls when the selection has it.
+GROUP_FILES = {"images.go", "input.go"}
+
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     files = [("runtime.go", RUNTIME), ("api.go", generate_api(model, selection)),
-             ("entries.go", generate_entries(model, selection)), ("input.go", INPUT)]
+             ("entries.go", generate_entries(model, selection))]
+    if "input" in selection.groups:
+        files.append(("input.go", INPUT))
     if "images" in selection.groups:
         files.append(("images.go", IMAGES))
     if "animations" in selection.groups:
@@ -886,7 +892,18 @@ def main():
         if manifest_path:
             with open(manifest_path, encoding="utf-8") as file:
                 manifest = json.load(file)
-        for name, text in generate(model, manifest):
+        files = generate(model, manifest)
+        # The file of a group the selection does not have is not part of its bindings.
+        for name in sorted(GROUP_FILES - {name for name, _ in files}):
+            path = os.path.join(directory, name)
+            if os.path.exists(path):
+                if options.check:
+                    print(f"stale: {os.path.relpath(path, ROOT)} (its group is not selected)")
+                    stale = True
+                else:
+                    os.remove(path)
+                    print(f"removed {os.path.relpath(path, ROOT)}")
+        for name, text in files:
             path = os.path.join(directory, name)
             current = open(path, encoding="utf-8").read() if os.path.exists(path) else None
             if current == text:

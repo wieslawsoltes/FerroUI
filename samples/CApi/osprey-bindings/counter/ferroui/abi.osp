@@ -12,7 +12,7 @@ namespace ferroui;
 fn apiFingerprint() = 4202609419379379804
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -7109948713256253313
+fn selectionFingerprint() = -2701022723679236768
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 

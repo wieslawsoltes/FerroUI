@@ -729,7 +729,8 @@ def generate(model, manifest=None):
     lines += RUNTIME.rstrip("\n").split("\n")
     lines += ["", f"inline constexpr std::int64_t api_fingerprint = {_int64(model['fingerprint'])};",
               f"inline constexpr std::int64_t selection_fingerprint = {_int64(selection.fingerprint)};", ""]
-    lines += INPUT.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     if "animations" in selection.groups:
