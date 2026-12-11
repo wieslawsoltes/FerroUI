@@ -27,7 +27,10 @@ With the by-use library it also measures the cases of the C ABI size gate (docs/
   stripped shared library with dead stripping and a link map. The archive is built once: a
   selection changes only the value of the fingerprint the library returns, not its size;
 - the pay-for-use rows: the hello world classes with the core calls alone, and with each area of
-  the model (`areas`) added, and the growth of the library each area adds;
+  the model (`areas`) added, and the growth of the library each area adds. An area behind Cargo
+  features (`areas[].features`) is linked from a by-use archive built with exactly those features
+  (one build per set of features); the core row, the samples and the static programs keep the
+  plain by-use archive;
 - the root check of each per-application library: its exported `ferro_` symbols (`nm`) are the
   export list of the selection, and its link map names no `ferro_` function outside it (no call
   of an unselected area). `--compare` writes the table of two
@@ -103,13 +106,15 @@ def has_by_use(source):
         return re.search(r"^type-tables\s*=", file.read(), re.M) is not None
 
 
-def build(source, profile, mode, options):
+def build(source, profile, mode, options, features=None):
     """Builds the library of a mode and returns its native libraries (the link line of a static
-    program, after the archive)."""
+    program, after the archive). `features` are added to the features of the mode (the features
+    of an area, for its pay-for-use row)."""
     cargo = os.environ.get("CARGO", "cargo")
     # Touch the root of the crate so that rustc runs and prints the native libraries.
     os.utime(os.path.join(source, "src", "FerroUI.CApi", "lib.rs"))
-    command = [cargo, "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi", "--lib", *MODES[mode]]
+    flags = with_features(MODES[mode], features or [])
+    command = [cargo, "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi", "--lib", *flags]
     for value in options.cargo_config:
         command += ["--config", value]
     command += ["--", "--print", "native-static-libs"]
@@ -121,6 +126,44 @@ def build(source, profile, mode, options):
     if not found:
         raise SystemExit("rustc printed no native-static-libs line")
     return found[-1].split()
+
+
+def with_features(flags, features):
+    """Cargo flags with `features` added to their `--features`, or as a `--features` of their own."""
+    if not features:
+        return list(flags)
+    flags = list(flags)
+    if "--features" in flags:
+        at = flags.index("--features") + 1
+        flags[at] = ",".join([*flags[at].split(","), *features])
+        return flags
+    return [*flags, "--features", ",".join(features)]
+
+
+def area_features(area):
+    """The Cargo features of `ferroui-capi` an area of the model needs (`features`; `feature` in a
+    model from before the list), sorted."""
+    features = area.get("features")
+    if features is None:
+        features = [area["feature"]] if area.get("feature") else []
+    return sorted(set(features))
+
+
+def area_archive(source, directory, profile, options, features, cache):
+    """The by-use archive with `features` added, built once per set of features: (archive, native
+    libraries). The plain by-use archive is the one of the libraries of the samples, of the static
+    programs and of the core row; an area's row is built with exactly its own features, so that
+    its growth is what the area costs, and nothing of another area."""
+    key = tuple(features)
+    if key not in cache:
+        native = build(source, profile, "by-use", options, list(features))
+        target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(source, "target")
+        out = os.path.join(directory, "areas", "-".join(features))
+        os.makedirs(out, exist_ok=True)
+        archive = os.path.join(out, "libferroui_capi.a")
+        shutil.copy(os.path.join(target, profile, "libferroui_capi.a"), archive)
+        cache[key] = (archive, native)
+    return cache[key]
 
 
 def text_sizes(path):
@@ -191,7 +234,8 @@ def measure_mode(source, profile, mode, work, options):
         }
         os.remove(link_map)
     if mode == "by-use":
-        apps = measure_apps(source, directory, archive, native)
+        apps = measure_apps(source, directory, archive, native,
+                            lambda features, cache: area_archive(source, directory, profile, options, features, cache))
         if apps:
             result["apps"] = apps
     return result
@@ -268,10 +312,12 @@ def link_app(name, manifest, source, directory, archive, native):
     }
 
 
-def measure_apps(source, directory, archive, native):
+def measure_apps(source, directory, archive, native, archive_with=None):
     """The cases of the size gate on the by-use archive of the tree: the libraries of `APPS`, and
     the pay-for-use rows of the areas of its model. Nothing for a tree without
-    `scripts/capi/app_library.py`."""
+    `scripts/capi/app_library.py`. `archive_with(features, cache)` builds the by-use archive with
+    the features of an area (`area_archive`); an area without features is linked from the plain
+    archive."""
     if not os.path.exists(os.path.join(source, "scripts", "capi", "app_library.py")):
         return {}
     apps = {}
@@ -286,15 +332,20 @@ def measure_apps(source, directory, archive, native):
     variants = os.path.join(directory, "pay-for-use")
     os.makedirs(variants, exist_ok=True)
     pay_for_use = {}
+    cache = {}
     for area in [None, *areas]:
         label = "core" if area is None else area["name"]
+        features = [] if area is None else area_features(area)
         manifest = os.path.join(variants, f"{label}.ferroui.json")
         with open(manifest, "w", encoding="utf-8") as file:
             json.dump({"classes": classes, "abi": [] if area is None else [area["name"]]}, file)
-        linked = link_app(f"pay-for-use-{label}", manifest, source, directory, archive, native)
+        row_archive, row_native = archive, native
+        if features and archive_with is not None:
+            row_archive, row_native = archive_with(features, cache)
+        linked = link_app(f"pay-for-use-{label}", manifest, source, directory, row_archive, row_native)
         pay_for_use[label] = {"dylib_stripped": linked["dylib_stripped"], "exports": linked["exports"],
                               "budget_bytes": None if area is None else area.get("budget_bytes"),
-                              "root_problems": linked["root_problems"]}
+                              "features": features, "root_problems": linked["root_problems"]}
     return {"libraries": apps, "pay_for_use": pay_for_use}
 
 

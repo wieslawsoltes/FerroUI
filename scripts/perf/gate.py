@@ -62,7 +62,10 @@ What is measured (see docs/porting/desktop-performance.md, section 8.1):
   the hand-written function of the same shape, measured in one run: the generated one over the
   hand-written one regresses beyond 1 + the tolerance times the factor (and the floor), unless
   the base is over it as well (`over its limit (as the base)`). The C twin needs `make` and a C
-  compiler (not on Windows); without them the Rust benchmark alone is measured.
+  compiler (not on Windows); without them the Rust benchmark alone is measured. Both programs
+  are built with the Cargo features of the areas of the ABI each side has (`capi_features`: what
+  the areas of its model name and its `ferroui-capi` declares), so that the cases of an area
+  behind a feature are measured; a side without them builds as before.
 
 What is checked without a measurement, on the candidate alone and once (`counters`): the tests
 that assert how much work an operation does, read from the framework's performance counters
@@ -172,6 +175,8 @@ CAPI_C_FILES = (CAPI_SAMPLE / "call_overhead.c", CAPI_SAMPLE / "Makefile")
 CAPI_PROTOCOL = "CALL_OVERHEAD_GATE"
 CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--no-default-features", "--bench", "call_overhead"]
 CAPI_C_CARGO_FLAGS = "--release --no-default-features --features type-tables"
+CAPI_MANIFEST = Path("src/FerroUI.CApi/Cargo.toml")
+CAPI_MODEL = Path("bindings/model/ferroui-api.json")
 
 # The variables of the benchmark harness that list the selected benchmarks and that run one class
 # of them (`tests/FerroUI.Benchmarks/harness.rs`).
@@ -1333,6 +1338,37 @@ def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) ->
     return window_metrics(side, scene, report, seconds, log)
 
 
+def capi_features(root: Path) -> list[str]:
+    """The Cargo features of the areas of the C ABI of a tree: those the areas of its model name
+    (`areas[].features`, or `feature`) that `ferroui-capi` declares in its `[features]`."""
+    try:
+        model = json.loads((root / CAPI_MODEL).read_text(encoding="utf-8"))
+        manifest = (root / CAPI_MANIFEST).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
+    table = re.search(r"(?ms)^\[features\]\s*$(.*?)(?=^\[|\Z)", manifest)
+    declared = set(re.findall(r"(?m)^([A-Za-z0-9_-]+)\s*=", table.group(1))) if table else set()
+    wanted = set()
+    for area in model.get("areas", []):
+        features = area.get("features")
+        if features is None:
+            features = [area["feature"]] if area.get("feature") else []
+        wanted.update(features)
+    return sorted(wanted & declared)
+
+
+def capi_args(side: Side, args: list[str]) -> list[str]:
+    """`args` of the Rust benchmark of the C ABI with the features of the areas of `side`."""
+    features = capi_features(side.root)
+    return [*args, "--features", ",".join(features)] if features else list(args)
+
+
+def capi_c_cargo_flags(side: Side) -> str:
+    """The cargo flags of the library of the C twin of `side`: the tables of types and the
+    features of its areas."""
+    return CAPI_C_CARGO_FLAGS + "".join(f",{feature}" for feature in capi_features(side.root))
+
+
 def capi_c_target(side: Side) -> Path:
     """The target folder of the C twin of a side: the library it links is built with other
     features than the Rust benchmark's, and the two builds would replace each other's library."""
@@ -1354,7 +1390,7 @@ def build_capi_c(side: Side, log: Path, echo: bool) -> None:
         str(side.root / CAPI_SAMPLE),
         "bench-build",
         f"CARGO={shlex.join(cargo_command())}",
-        f"CARGO_FLAGS={CAPI_C_CARGO_FLAGS}",
+        f"CARGO_FLAGS={capi_c_cargo_flags(side)}",
         "PROFILE=release",
     ]
     env = {**os.environ, "CARGO_TARGET_DIR": str(capi_c_target(side))}
@@ -1366,7 +1402,7 @@ def build_capi_c(side: Side, log: Path, echo: bool) -> None:
 
 def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: bool) -> str:
     """A run of the C ABI suite on `side`: the Rust benchmark, then the C twin when it is built."""
-    output = run_cargo(side, SUITES["capi"]["run"], env, log, echo, measuring=True)
+    output = run_cargo(side, capi_args(side, SUITES["capi"]["run"]), env, log, echo, measuring=True)
     if not with_c:
         return output
     c_log = log.with_name(f"{log.stem}-c{log.suffix}")
@@ -2443,7 +2479,10 @@ def gate(options: argparse.Namespace) -> int:
                 continue
             print(f"build: {' '.join(cargo_command() + SUITES[suite]['build'])}")
             if suite == "capi":
-                print(f"run:   {variables} {' '.join(cargo_command() + SUITES[suite]['run'])}")
+                features = capi_features(root)
+                print(f"features of the areas (candidate): {', '.join(features) if features else 'none'}")
+                print(f"run:   {variables} {' '.join(cargo_command() + SUITES[suite]['run'])}"
+                      + (f" --features {','.join(features)}" if features else ""))
                 if capi_c_available():
                     print(f"build: make -C {CAPI_SAMPLE} bench-build CARGO_FLAGS=\"{CAPI_C_CARGO_FLAGS}\" PROFILE=release, CARGO_TARGET_DIR=<target>-capi-c")
                     print(f"run:   {variables} <target>-capi-c/capi/call_overhead")
@@ -2480,6 +2519,8 @@ def gate(options: argparse.Namespace) -> int:
         for side in (base, candidate):
             if suite == "window" and device is not None:
                 build_device(side, device, scratch, logs, options.verbose)
+            elif suite == "capi":
+                run_cargo(side, capi_args(side, SUITES[suite]["build"]), env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
             else:
                 run_cargo(side, SUITES[suite]["build"], env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
             if suite == "capi" and capi_c:

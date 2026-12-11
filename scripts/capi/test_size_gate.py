@@ -79,6 +79,126 @@ ferroui-capi-charts = { workspace = true }
         self.assertEqual(len(size_gate.check_optional(text, model)), 1)
 
 
+class AreaFeatureTests(unittest.TestCase):
+    MANIFEST = """[package]
+name = "ferroui-capi"
+
+[features]
+default = ["desktop", "areas"]
+areas = ["operations", "collections"]
+operations = []
+collections = []
+desktop = []
+
+[dependencies]
+ferroui-base = { workspace = true }
+"""
+
+    def test_the_features_an_area_names_are_declared(self):
+        model = {"areas": [{"name": "operations", "features": ["operations"]},
+                           {"name": "collections", "feature": "collections"},
+                           {"name": "frames", "features": []}]}
+        self.assertEqual(size_gate.check_optional(self.MANIFEST, model), [])
+        model["areas"].append({"name": "theming", "features": ["theming"]})
+        problems = size_gate.check_optional(self.MANIFEST, model)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("the area theming needs the feature theming", problems[0])
+
+    def test_features_are_added_to_the_flags_of_a_mode(self):
+        self.assertEqual(size_report.with_features(size_report.MODES["by-use"], ["operations", "services"]),
+                         ["--no-default-features", "--features", "desktop,operations,services"])
+        self.assertEqual(size_report.with_features([], ["operations"]), ["--features", "operations"])
+        self.assertEqual(size_report.with_features(size_report.MODES["by-use"], []), size_report.MODES["by-use"])
+
+    def test_the_features_of_an_area(self):
+        self.assertEqual(size_report.area_features({"features": ["b", "a", "a"]}), ["a", "b"])
+        self.assertEqual(size_report.area_features({"feature": "theming"}), ["theming"], "a model from before the list")
+        self.assertEqual(size_report.area_features({"feature": None}), [])
+
+    def test_each_area_row_is_built_with_exactly_its_features(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            (source / "scripts" / "capi").mkdir(parents=True)
+            (source / "scripts" / "capi" / "app_library.py").write_text("", encoding="utf-8")
+            (source / "bindings" / "model").mkdir(parents=True)
+            areas = [{"name": "frames", "features": []},
+                     {"name": "operations", "features": ["operations"]},
+                     {"name": "services", "features": ["services", "operations"]},
+                     {"name": "queue", "features": ["operations"]}]
+            (source / "bindings" / "model" / "ferroui-api.json").write_text(json.dumps({"areas": areas}), encoding="utf-8")
+            for manifest in size_report.APPS.values():
+                (source / manifest).parent.mkdir(parents=True, exist_ok=True)
+                (source / manifest).write_text('{"classes": ["Window"]}', encoding="utf-8")
+            linked, built = {}, []
+
+            def link_app(name, manifest, source_, directory, archive, native):
+                linked[name] = archive
+                return {"dylib_stripped": 1000 + len(name), "exports": 1, "root_problems": []}
+
+            def archive_with(features, cache):
+                key = tuple(features)
+                if key not in cache:
+                    built.append(key)
+                    cache[key] = ("-".join(features) + ".a", [])
+                return cache[key]
+
+            saved = size_report.link_app
+            size_report.link_app = link_app
+            try:
+                result = size_report.measure_apps(str(source), folder, "by-use.a", [], archive_with)
+            finally:
+                size_report.link_app = saved
+            for name in size_report.APPS:
+                self.assertEqual(linked[name], "by-use.a", f"{name}: the library of a sample keeps the by-use archive")
+            self.assertEqual(linked["pay-for-use-core"], "by-use.a")
+            self.assertEqual(linked["pay-for-use-frames"], "by-use.a")
+            self.assertEqual(linked["pay-for-use-operations"], "operations.a")
+            self.assertEqual(linked["pay-for-use-services"], "operations-services.a")
+            self.assertEqual(linked["pay-for-use-queue"], "operations.a")
+            self.assertEqual(built, [("operations",), ("operations", "services")], "one build per set of features")
+            self.assertEqual(result["pay_for_use"]["services"]["features"], ["operations", "services"])
+
+
+class SelectionFeatureTests(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import ferroui_selection
+
+        self.selection = ferroui_selection
+        sys.path.insert(0, str(ROOT / "scripts" / "capi"))
+        import app_library
+
+        self.app_library = app_library
+        import json
+
+        self.model = json.loads((ROOT / size_gate.MODEL).read_text(encoding="utf-8"))
+
+    def test_the_sample_manifests_build_with_no_feature_of_an_area(self):
+        import json
+
+        for name, manifest in size_report.APPS.items():
+            selection = self.selection.AppSelection(self.model, json.loads((ROOT / manifest).read_text(encoding="utf-8")))
+            self.assertEqual(selection.features, [], name)
+            self.assertEqual(self.app_library.features_of(selection), ["--no-default-features", "--features", "desktop"], name)
+
+    def test_a_manifest_builds_with_the_features_of_the_areas_it_names(self):
+        model = dict(self.model)
+        model["areas"] = [*self.model["areas"], {"name": "frames-extra", "features": ["frames-extra"]}]
+        model["areas"][0] = {**model["areas"][0], "features": ["frame-records", "frames-extra"]}
+        selection = self.selection.AppSelection(model, {"classes": ["Window"], "abi": ["frames"]})
+        self.assertEqual(selection.features, ["frame-records", "frames-extra"])
+        self.assertEqual(self.app_library.features_of(selection),
+                         ["--no-default-features", "--features", "desktop,frame-records,frames-extra"])
+        other = self.selection.AppSelection(model, {"classes": ["Window"], "abi": ["signals"]})
+        self.assertEqual(other.features, [], "the features of an area the manifest does not name")
+
+    def test_every_area_of_the_model_lists_its_features(self):
+        for area in self.model["areas"]:
+            self.assertIsInstance(area["features"], list, area["name"])
+
+
 class DependencyTests(unittest.TestCase):
     def test_extra_and_missing_crates_fail(self):
         problems = size_gate.compare_tree("by-use", {"ferroui-base", "serde"}, {"ferroui-base", "ferroui-controls"})

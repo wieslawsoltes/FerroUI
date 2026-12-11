@@ -111,6 +111,33 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(gate.SUITES["capi"]["run"][0], "bench")
         self.assertIn("--no-default-features", gate.SUITES["capi"]["run"])
 
+    def test_the_benchmarks_build_with_the_features_of_the_areas_a_side_has(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "src" / "FerroUI.CApi").mkdir(parents=True)
+            (root / "bindings" / "model").mkdir(parents=True)
+            side = gate.Side("candidate", root, root / "target", "candidate")
+            self.assertEqual(gate.capi_features(root), [], "a tree without a model or a manifest")
+            (root / gate.CAPI_MANIFEST).write_text(
+                '[package]\nname = "ferroui-capi"\n\n[features]\ndefault = ["desktop"]\noperations = []\n'
+                'collections = []\ndesktop = []\n\n[dependencies]\nferroui-base = { workspace = true }\n',
+                encoding="utf-8")
+            areas = [{"name": "frames", "features": []}, {"name": "operations", "features": ["operations"]},
+                     {"name": "collections", "feature": "collections"}, {"name": "theming", "features": ["theming"]}]
+            (root / gate.CAPI_MODEL).write_text(json.dumps({"areas": areas}), encoding="utf-8")
+            self.assertEqual(gate.capi_features(root), ["collections", "operations"], "only the declared ones")
+            self.assertEqual(gate.capi_args(side, gate.SUITES["capi"]["run"])[-2:], ["--features", "collections,operations"])
+            self.assertEqual(gate.capi_c_cargo_flags(side),
+                             "--release --no-default-features --features type-tables,collections,operations")
+
+    def test_a_side_without_areas_builds_as_before(self):
+        side = gate.Side("base", Path(__file__).resolve().parents[2], Path("target"), "base")
+        self.assertEqual(gate.capi_args(side, gate.SUITES["capi"]["run"]), gate.SUITES["capi"]["run"])
+        self.assertEqual(gate.capi_c_cargo_flags(side), gate.CAPI_C_CARGO_FLAGS)
+
     def test_the_c_target_is_beside_the_side_target(self):
         candidate = gate.Side("candidate", Path("."), Path("/scratch/target-candidate"), "candidate")
         self.assertEqual(gate.capi_c_target(candidate), Path("/scratch/target-candidate-capi-c"))

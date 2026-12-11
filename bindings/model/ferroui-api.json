@@ -2546,7 +2546,7 @@
     "ferro_subscribe_dispatch"
    ],
    "crate": null,
-   "feature": null,
+   "features": [],
    "budget_bytes": 57344,
    "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
@@ -2557,7 +2557,7 @@
     "ferro_signals_"
    ],
    "crate": null,
-   "feature": null,
+   "features": [],
    "budget_bytes": 20480,
    "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
@@ -2574,7 +2574,7 @@
     "ferro_raise"
    ],
    "crate": null,
-   "feature": null,
+   "features": [],
    "budget_bytes": 114688,
    "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   }

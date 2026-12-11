@@ -14,7 +14,9 @@
   functions (a `static` or `const` whose type names `fn`): anything that names every generated
   function keeps every generated function in every library.
 - `optional`: every dependency of `ferroui-capi` that is an area of the model (`areas[].crate`) or
-  is named `ferroui-capi-<area>` is `optional = true`, behind the feature of its area.
+  is named `ferroui-capi-<area>` is `optional = true`, behind the feature of its area, and every
+  feature an area names (`areas[].features`) is a feature of `ferroui-capi`, so that the library of
+  a manifest and the pay-for-use row of the area can be built with it.
 - `deps`: `cargo tree` of `ferroui-capi` for each feature set of `allowed-dependencies.json`
   (`--target all`, normal dependencies) lists only the allowed crates. A crate that is not allowed
   fails; an allowed crate the tree no longer has fails too, so that the list stays exact. A change
@@ -103,9 +105,23 @@ def dependencies(manifest_text: str) -> dict[str, str]:
     return found
 
 
+def declared_features(manifest_text: str) -> set[str]:
+    """The names of the `[features]` of a manifest."""
+    table = re.search(r"(?ms)^\[features\]\s*$(.*?)(?=^\[|\Z)", manifest_text)
+    return set(re.findall(r"(?m)^([A-Za-z0-9_-]+)\s*=", table.group(1))) if table else set()
+
+
 def check_optional(manifest_text: str, model: dict) -> list[str]:
     areas = {area.get("crate") for area in model.get("areas", []) if area.get("crate")}
     problems = []
+    declared = declared_features(manifest_text)
+    for area in model.get("areas", []):
+        features = area.get("features")
+        if features is None:
+            features = [area["feature"]] if area.get("feature") else []
+        for feature in features:
+            if feature not in declared:
+                problems.append(f"{MANIFEST}: the area {area.get('name')} needs the feature {feature}, which is not declared")
     for name, text in dependencies(manifest_text).items():
         if name in areas or name.startswith("ferroui-capi-"):
             if not re.search(r"\boptional\s*=\s*true\b", text):

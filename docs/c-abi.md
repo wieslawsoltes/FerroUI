@@ -618,7 +618,10 @@ The keys are `capi/<group>/<case>` for the Rust benchmark and `capi-c/<group>/<c
 time is the one through the ABI (the Rust column is the framework, which its own benchmarks
 gate). The C twin needs `make` and a C compiler; on Windows the Rust benchmark alone is measured.
 A base whose benchmark does not print the lines of the gate (main before it) is measured with
-the candidate's benchmark code, which the output says.
+the candidate's benchmark code, which the output says. Each side's benchmark and C twin are built
+with the features of the areas it has (the `features` of the areas of its model that
+`ferroui-capi` declares), so the cases of an area behind a feature (`#[cfg(feature = ...)]` in
+`registered.rs`) are measured.
 
 **Groups and cases.** Every case of `benches/call_overhead.rs` belongs to a group
 (`benches/call_overhead/harness.rs`):
@@ -1111,11 +1114,13 @@ How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
 The calls beyond the core form areas an application selects: today the groups `frames`,
 `signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
-`areas`, each with its name, the prefixes of its calls, its crate and feature, and its pay-for-use
-budget. Today all three live in the core crate (`crate` and `feature` are empty). An area the
-generator adds (#2107, #2118) lives in a crate of its own, `ferroui-capi-<area>`, an optional
-dependency of `ferroui-capi` behind the feature of the area, so an application that does not
-select it does not compile it.
+`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
+`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
+the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
+`ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
+built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
+others, so an application that does not select an area does not compile it.
 
 ### 17.2 The size and dependency gate
 
@@ -1132,7 +1137,7 @@ measured for the ref and the baseline, with the release and the dist profile:
 | the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0, unless the sample uses the change |
 | the full library | `libferroui_capi.dylib` with the default features, stripped, and the static `hello_world.c` of the full mode by crate (`size_by_crate.py`) | growth reported |
 | the by-use library | `libferroui_capi.dylib` with `--no-default-features --features desktop`, stripped | growth reported |
-| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds | within the budget of the area in the model (`areas[].budget_bytes`; reported while it has none) |
+| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds; an area behind features is linked from a by-use archive built with exactly its features, the core row from the plain one | within the budget of the area in the model (`areas[].budget_bytes`; reported while it has none) |
 | the root check | the exported `ferro_` symbols of each per-application library (`nm`) against the export list of its selection, and its link map against the selection | equal, and no call of an unselected area linked |
 
 `size_report.py --compare <ref> <baseline> --gate --allow-growth <names>` holds the ref to these
@@ -1145,7 +1150,8 @@ gate` of `capi.yml`):
   `#[used]`, no `#[link_section]`, no registration (`inventory`, `linkme`, constructors) and no
   static table of functions: anything that names every generated function keeps all of them;
 - `optional`: every area crate (`ferroui-capi-<area>`, or `areas[].crate` of the model) is an
-  optional dependency of `ferroui-capi`;
+  optional dependency of `ferroui-capi`, and every feature an area names is a feature of
+  `ferroui-capi`;
 - `deps`: `cargo tree -p ferroui-capi --target all -e normal` for each feature set of
   `scripts/capi/allowed-dependencies.json` (`by-use`: `--no-default-features --features desktop`,
   the feature set of every sample manifest; `headless`: `--no-default-features`) lists exactly the
