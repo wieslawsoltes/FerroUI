@@ -150,3 +150,11 @@
 149	ferroboard_core
 150	ferroboard_core_ferro
 151	ferroboard_controls
+152	ferroui_designer_rsx
+153	ferroui_motion
+154	ferroui_motion_editor
+155	ferroui_reload_protocol
+156	ferroui_view_syntax
+157	ferroui_pdfium_sys
+158	ferroui_controls_pdf
+159	ferroui_markup_syntax

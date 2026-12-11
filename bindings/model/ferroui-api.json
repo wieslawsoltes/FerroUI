@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -1502375989900186067,
+ "fingerprint": -899287299476857910,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -10,7 +10,7 @@
     "name": "ferro_abi_version",
     "returns": "i32",
     "params": [],
-    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Any thread."
+    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Never fails. Any thread."
    },
    {
     "name": "ferro_show",
@@ -186,7 +186,7 @@
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
-    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Any thread."
+    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Never fails. Any thread."
    },
    {
     "name": "ferro_last_error_code",
@@ -220,7 +220,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`]. UI thread only."
+    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`] (NaN on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_event_button",
@@ -312,7 +312,7 @@
       "type": "callback:FerroReleaseFn"
      }
     ],
-    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails, `release` is called before this returns. UI thread only."
+    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called before this returns. UI thread only."
    },
    {
     "name": "ferro_unsubscribe",
@@ -567,7 +567,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI thread only."
+    "doc": "The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`], owned by the caller until the release function of the instance is called with it (`NULL` for none or on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_property_register",
@@ -1285,13 +1285,13 @@
     "name": "ferro_frame_event_text",
     "returns": "utf8",
     "params": [],
-    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. UI thread only."
+    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_event_f64",
     "returns": "f64",
     "params": [],
-    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). UI thread only."
+    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_find",
@@ -1367,13 +1367,13 @@
     "name": "ferro_api_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Any thread."
+    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Never fails. Any thread."
    },
    {
     "name": "ferro_selection_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Any thread."
+    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Never fails. Any thread."
    },
    {
     "name": "ferro_type_id",
@@ -1418,7 +1418,7 @@
       "type": "i64"
      }
     ],
-    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any thread."
+    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A negative status for a name that is `NULL` or not UTF-8. Any thread."
    },
    {
     "name": "ferro_markup_load",
@@ -1696,7 +1696,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
+    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set; `false` for a slot that is not in the table (recorded). Any thread."
    },
    {
     "name": "ferro_init",
@@ -1708,7 +1708,7 @@
     "name": "ferro_is_ui_thread",
     "returns": "bool",
     "params": [],
-    "doc": "Whether the calling thread is the UI thread. Any thread."
+    "doc": "Whether the calling thread is the UI thread. Never fails. Any thread."
    },
    {
     "name": "ferro_post",
@@ -1738,7 +1738,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released."
+    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released. Any thread, the UI thread included (the work then runs later, not inside the call)."
    },
    {
     "name": "ferro_run_jobs",
@@ -2538,6 +2538,47 @@
    }
   ]
  },
+ "areas": [
+  {
+   "name": "frames",
+   "prefixes": [
+    "ferro_frame_",
+    "ferro_subscribe_dispatch"
+   ],
+   "crate": null,
+   "features": [],
+   "budget_bytes": 57344,
+   "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "signals",
+   "prefixes": [
+    "ferro_signal_",
+    "ferro_signals_"
+   ],
+   "crate": null,
+   "features": [],
+   "budget_bytes": 20480,
+   "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "controls",
+   "prefixes": [
+    "ferro_class_",
+    "ferro_property_register",
+    "ferro_draw_",
+    "ferro_layout_",
+    "ferro_object_",
+    "ferro_panel_",
+    "ferro_template_part",
+    "ferro_raise"
+   ],
+   "crate": null,
+   "features": [],
+   "budget_bytes": 114688,
+   "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+  }
+ ],
  "frame": {
   "byte_order": "little-endian",
   "alignment": 8,
@@ -11125,6 +11166,8 @@
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
@@ -49291,6 +49334,80 @@
      "doc": "The view that navigates the content (WinUI's `ZoomedOutView`)."
     }
    ]
+  },
+  {
+   "id": 1157,
+   "name": "HapticFeedback.IsEnabled",
+   "words": [
+    "haptic",
+    "feedback",
+    "is",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "HapticFeedback",
+     "kind": "attached",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsEnabled` attached property."
+    }
+   ]
+  },
+  {
+   "id": 1158,
+   "name": "ScrollViewer.OverscrollEffect",
+   "words": [
+    "scroll",
+    "viewer",
+    "overscroll",
+    "effect"
+   ],
+   "declarations": [
+    {
+     "owner": "ScrollViewer",
+     "kind": "attached",
+     "value": {
+      "rust": "OverscrollEffect",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "OverscrollEffect"
+     },
+     "default": "OverscrollEffect::Platform",
+     "read_only": false,
+     "doc": "Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its content is pulled or flung past an edge by touch (not upstream, #1840). Inherited."
+    }
+   ]
+  },
+  {
+   "id": 1159,
+   "name": "ScrollViewer.ScrollPhysics",
+   "words": [
+    "scroll",
+    "viewer",
+    "scroll",
+    "physics"
+   ],
+   "declarations": [
+    {
+     "owner": "ScrollViewer",
+     "kind": "attached",
+     "value": {
+      "rust": "ScrollPhysicsKind",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "ScrollPhysicsKind"
+     },
+     "default": "ScrollPhysicsKind::Platform",
+     "read_only": false,
+     "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
+    }
+   ]
   }
  ],
  "events": [
@@ -58378,6 +58495,58 @@
    "doc": "Defines vertical or horizontal orientation."
   },
   {
+   "name": "OverscrollEffect",
+   "words": [
+    "overscroll",
+    "effect"
+   ],
+   "rust_path": "ferroui_base::input::OverscrollEffect",
+   "members": [
+    {
+     "name": "Platform",
+     "words": [
+      "platform"
+     ],
+     "value": 0,
+     "doc": "The effect of the system ([`PlatformScrolling::overscroll_effect`]): the stretch on Android 12 and later, the glow before, the rubber band on iOS and macOS, none on Windows, Linux and in the browser."
+    },
+    {
+     "name": "Stretch",
+     "words": [
+      "stretch"
+     ],
+     "value": 1,
+     "doc": "The content stretches from the edge (Android 12 and later): a scale of the content about the edge, by [`OverscrollEffect::stretch_scale`]."
+    },
+    {
+     "name": "Glow",
+     "words": [
+      "glow"
+     ],
+     "value": 2,
+     "doc": "A glow at the edge over the content (Android before 12), drawn on the GPU."
+    },
+    {
+     "name": "RubberBand",
+     "words": [
+      "rubber",
+      "band"
+     ],
+     "value": 3,
+     "doc": "The content moves past the edge and springs back (iOS, macOS)."
+    },
+    {
+     "name": "None",
+     "words": [
+      "none"
+     ],
+     "value": 4,
+     "doc": "The content stops at the edge."
+    }
+   ],
+   "doc": "What a scroll viewer shows when its content is pulled or flung past an edge (`ScrollViewer.OverscrollEffect`)."
+  },
+  {
    "name": "PagerControlButtonVisibility",
    "words": [
     "pager",
@@ -59151,6 +59320,50 @@
     }
    ],
    "doc": "Specifies the visibility of a scroll bar for scrollable content."
+  },
+  {
+   "name": "ScrollPhysicsKind",
+   "words": [
+    "scroll",
+    "physics",
+    "kind"
+   ],
+   "rust_path": "ferroui_base::input::ScrollPhysicsKind",
+   "members": [
+    {
+     "name": "Platform",
+     "words": [
+      "platform"
+     ],
+     "value": 0,
+     "doc": "The physics of the system ([`PlatformScrolling::physics`])."
+    },
+    {
+     "name": "Standard",
+     "words": [
+      "standard"
+     ],
+     "value": 1,
+     "doc": "FerroUI's inertia: the velocity keeps 15 % of itself each second ([`StandardScrollPhysics`]); the physics of the desktop platforms."
+    },
+    {
+     "name": "Android",
+     "words": [
+      "android"
+     ],
+     "value": 2,
+     "doc": "The fling of Android's `OverScroller` and the stretch rules of its `EdgeEffect` ([`AndroidScrollPhysics`])."
+    },
+    {
+     "name": "Apple",
+     "words": [
+      "apple"
+     ],
+     "value": 3,
+     "doc": "The deceleration and the rubber band of the scroll views of iOS and macOS ([`AppleScrollPhysics`])."
+    }
+   ],
+   "doc": "The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`)."
   },
   {
    "name": "ScrollingChainMode",
@@ -63277,8 +63490,8 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 7033631545749657280,
- "areas": [
+ "model_fingerprint": -6524489879682395794,
+ "generated_areas": [
   {
    "name": "base",
    "crate": "ferroui-capi-base",
@@ -63306,7 +63519,11 @@
     "FerroBaseVector3D",
     "FerroBaseTimelineSample",
     "FerroBaseResourcesChangedEventArgs",
+    "FerroBaseAndroidScrollPhysics",
+    "FerroBaseAppleScrollPhysics",
+    "FerroBaseOverscrollMotion",
     "FerroBasePointerPointProperties",
+    "FerroBasePointerWheelGesture",
     "FerroBaseClipboardContentOptions",
     "FerroBaseTextInputMethodTextBounds",
     "FerroBaseTextSelection",
@@ -63446,6 +63663,8 @@
     "ferro_base_reset",
     "ferro_base_to_web_clipboard_format",
     "ferro_base_masked_surrounding_text",
+    "ferro_base_rubber_band_distance",
+    "ferro_base_rubber_band_pull",
     "ferro_base_shader_uniform_name",
     "ferro_base_shader_uniform_name_matches",
     "ferro_base_register_library_effects",
@@ -63478,9 +63697,6 @@
     "ferro_base_equals",
     "ferro_base_release_resting_buffers",
     "ferro_base_release_free_pages",
-    "ferro_base_is_white_space",
-    "ferro_base_is_letter",
-    "ferro_base_is_digit",
     "ferro_base_register_types",
     "ferro_box_shadow_animator_interpolate_core",
     "ferro_color_animator_interpolate_core",
@@ -63497,8 +63713,10 @@
     "ferro_animatable_enable_transitions",
     "ferro_animatable_disable_transitions",
     "ferro_animation_new",
+    "ferro_animation_set_fill_at_animation_priority",
     "ferro_animation_speed_ratio",
     "ferro_animation_set_speed_ratio",
+    "ferro_animation_uses_custom_animators",
     "ferro_animator_key_frame_fill_before",
     "ferro_animator_key_frame_set_fill_before",
     "ferro_animator_key_frame_fill_after",
@@ -63529,6 +63747,7 @@
     "ferro_resources_changed_event_args_create",
     "ferro_resources_changed_event_args_last_sequence_number",
     "ferro_resources_changed_event_args_is_newer_than",
+    "ferro_design_text_environment_font_size",
     "ferro_gesture_recognizer_target",
     "ferro_pinch_gesture_recognizer_new",
     "ferro_pull_gesture_recognizer_new",
@@ -63662,7 +63881,23 @@
     "ferro_physical_key_to_qwerty_key_symbol",
     "ferro_pointer_get_next_free_id",
     "ferro_pointer_update_kind_get_mouse_button",
+    "ferro_pointer_wheel_phase_is_contact",
+    "ferro_pointer_wheel_phase_is_momentum",
+    "ferro_pointer_wheel_phase_is_end",
     "ferro_scroll_gesture_event_args_get_next_free_id",
+    "ferro_scroll_physics_kind_resolve",
+    "ferro_overscroll_effect_resolve",
+    "ferro_overscroll_effect_stretch_scale",
+    "ferro_overscroll_effect_glow_opacity",
+    "ferro_overscroll_effect_glow_scale",
+    "ferro_overscroll_motion_at",
+    "ferro_overscroll_motion_is_at_rest",
+    "ferro_apple_scroll_physics_new",
+    "ferro_android_scroll_physics_new",
+    "ferro_android_scroll_physics_deceleration_rate",
+    "ferro_android_scroll_physics_fling_duration",
+    "ferro_android_scroll_physics_spline_position",
+    "ferro_android_scroll_physics_spline_position_view",
     "ferro_interactive_new",
     "ferro_interactive_get_interactive_parent",
     "ferro_layout_extensions_align",
@@ -63673,6 +63908,8 @@
     "ferro_layout_helper_arrange_child",
     "ferro_layout_helper_invalidate_self_and_children_measure",
     "ferro_layout_helper_get_layout_scale",
+    "ferro_layout_helper_round_winui_size",
+    "ferro_layout_helper_round_winui_point",
     "ferro_layout_helper_round_layout_size_up",
     "ferro_layout_helper_round_layout_thickness",
     "ferro_layout_helper_round_layout_point",
@@ -63781,6 +64018,7 @@
     "ferro_blur_effect_radius",
     "ferro_blur_effect_set_radius",
     "ferro_custom_effect_registry_is_registered",
+    "ferro_custom_effect_registry_invocation_name",
     "ferro_shader_uniform_type_sksl",
     "ferro_shader_uniform_type_wgsl",
     "ferro_shader_uniform_type_components",
@@ -65392,6 +65630,7 @@
     "ferro_window_drawn_decorations_content_overlay",
     "ferro_window_drawn_decorations_content_underlay",
     "ferro_window_drawn_decorations_content_fullscreen_popover",
+    "ferro_column_template_member_name",
     "ferro_embeddable_control_root_new",
     "ferro_embeddable_control_root_enforce_client_size",
     "ferro_embeddable_control_root_set_enforce_client_size",
@@ -66083,6 +66322,9 @@
     "ferro_wrap_panel_set_item_width",
     "ferro_wrap_panel_item_height",
     "ferro_wrap_panel_set_item_height",
+    "ferro_haptic_feedback_get_is_enabled",
+    "ferro_haptic_feedback_set_is_enabled",
+    "ferro_haptic_feedback_perform",
     "ferro_system_backdrop_element_new",
     "ferro_system_backdrop_element_system_backdrop",
     "ferro_system_backdrop_element_set_system_backdrop",
@@ -66393,6 +66635,10 @@
     "ferro_scroll_viewer_get_is_scroll_chaining_enabled",
     "ferro_scroll_viewer_set_vertical_scroll_bar_visibility_on",
     "ferro_scroll_viewer_get_is_scroll_inertia_enabled",
+    "ferro_scroll_viewer_get_overscroll_effect",
+    "ferro_scroll_viewer_set_overscroll_effect_on",
+    "ferro_scroll_viewer_get_scroll_physics",
+    "ferro_scroll_viewer_set_scroll_physics_on",
     "ferro_scroll_viewer_set_is_scroll_inertia_enabled_on",
     "ferro_scroll_viewer_get_is_deferred_scrolling_enabled",
     "ferro_scroll_viewer_set_is_deferred_scrolling_enabled_on",
@@ -68057,6 +68303,7 @@
     "ferro_adaptive_trigger_set_min_window_width",
     "ferro_adaptive_trigger_min_window_height",
     "ferro_adaptive_trigger_set_min_window_height",
+    "ferro_adaptive_trigger_qualifies_at",
     "ferro_visual_state_new",
     "ferro_visual_state_with_name",
     "ferro_visual_state_name",
@@ -68068,7 +68315,12 @@
     "ferro_visual_state_group_name",
     "ferro_visual_state_group_set_name",
     "ferro_visual_state_group_current_state",
+    "ferro_visual_state_group_trigger_viewport",
+    "ferro_visual_state_group_trigger_state",
+    "ferro_visual_state_group_winning_trigger",
+    "ferro_visual_state_group_pending_state",
     "ferro_visual_state_manager_new",
+    "ferro_visual_state_manager_set_preview_trigger_viewport",
     "ferro_visual_state_manager_get_custom_visual_state_manager",
     "ferro_visual_state_manager_set_custom_visual_state_manager",
     "ferro_visual_state_manager_go_to_state",
@@ -68087,12 +68339,12 @@
   }
  ],
  "coverage": {
-  "generated": 5128,
-  "covered": 5470,
-  "exportable": 31045,
-  "pending": 22338,
-  "excluded": 5419,
-  "items": 69400
+  "generated": 5174,
+  "covered": 5489,
+  "exportable": 31870,
+  "pending": 23992,
+  "excluded": 5462,
+  "items": 71987
  },
  "crates": [
   {
@@ -68561,12 +68813,12 @@
    "id": 30,
    "file": "crates/ferroui_designer_core.json",
    "counts": {
-    "items": 75,
+    "items": 108,
     "generated": 0,
     "covered": 1,
-    "exportable": 33,
-    "pending": 37,
-    "excluded": 4
+    "exportable": 40,
+    "pending": 55,
+    "excluded": 12
    }
   },
   {
@@ -68576,13 +68828,19 @@
    "id": 31,
    "file": "crates/ferroui_designer_project.json",
    "counts": {
-    "items": 60,
+    "items": 288,
     "generated": 0,
-    "covered": 1,
-    "exportable": 13,
-    "pending": 45,
-    "excluded": 1
+    "covered": 3,
+    "exportable": 69,
+    "pending": 213,
+    "excluded": 3
    }
+  },
+  {
+   "name": "ferroui_designer_preview",
+   "package": "ferroui-designer-preview",
+   "dir": "src/FerroUI.Designer.Preview",
+   "skipped": "no library target"
   },
   {
    "name": "ferroui_designer_tools",
@@ -68591,11 +68849,11 @@
    "id": 32,
    "file": "crates/ferroui_designer_tools.json",
    "counts": {
-    "items": 179,
+    "items": 383,
     "generated": 0,
-    "covered": 1,
-    "exportable": 47,
-    "pending": 130,
+    "covered": 2,
+    "exportable": 109,
+    "pending": 271,
     "excluded": 1
    }
   },
@@ -68606,12 +68864,27 @@
    "id": 33,
    "file": "crates/ferroui_designer_language.json",
    "counts": {
-    "items": 82,
+    "items": 184,
     "generated": 0,
     "covered": 1,
-    "exportable": 9,
-    "pending": 70,
+    "exportable": 18,
+    "pending": 163,
     "excluded": 2
+   }
+  },
+  {
+   "name": "ferroui_designer_rsx",
+   "package": "ferroui-designer-rsx",
+   "dir": "src/FerroUI.Designer.Rsx",
+   "id": 152,
+   "file": "crates/ferroui_designer_rsx.json",
+   "counts": {
+    "items": 179,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 56,
+    "pending": 123,
+    "excluded": 0
    }
   },
   {
@@ -68621,12 +68894,42 @@
    "id": 34,
    "file": "crates/ferroui_designer_animation.json",
    "counts": {
-    "items": 110,
+    "items": 403,
     "generated": 0,
-    "covered": 1,
-    "exportable": 25,
-    "pending": 83,
-    "excluded": 1
+    "covered": 3,
+    "exportable": 104,
+    "pending": 293,
+    "excluded": 3
+   }
+  },
+  {
+   "name": "ferroui_motion",
+   "package": "ferroui-motion",
+   "dir": "src/FerroUI.Motion",
+   "id": 153,
+   "file": "crates/ferroui_motion.json",
+   "counts": {
+    "items": 342,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 150,
+    "pending": 186,
+    "excluded": 6
+   }
+  },
+  {
+   "name": "ferroui_motion_editor",
+   "package": "ferroui-motion-editor",
+   "dir": "src/FerroUI.Motion.Editor",
+   "id": 154,
+   "file": "crates/ferroui_motion_editor.json",
+   "counts": {
+    "items": 149,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 90,
+    "pending": 59,
+    "excluded": 0
    }
   },
   {
@@ -68651,11 +68954,11 @@
    "id": 36,
    "file": "crates/ferroui_designer_collaboration_host.json",
    "counts": {
-    "items": 81,
+    "items": 100,
     "generated": 0,
     "covered": 1,
-    "exportable": 11,
-    "pending": 67,
+    "exportable": 15,
+    "pending": 82,
     "excluded": 2
    }
   },
@@ -68666,12 +68969,12 @@
    "id": 37,
    "file": "crates/ferroui_designer.json",
    "counts": {
-    "items": 936,
+    "items": 1297,
     "generated": 0,
-    "covered": 6,
-    "exportable": 448,
-    "pending": 482,
-    "excluded": 0
+    "covered": 7,
+    "exportable": 537,
+    "pending": 752,
+    "excluded": 1
    }
   },
   {
@@ -68831,6 +69134,18 @@
    "skipped": "not published (publish = false)"
   },
   {
+   "name": "ferroui_controls_pdf_default_namespace_tests",
+   "package": "ferroui-controls-pdf-default-namespace-tests",
+   "dir": "tests/FerroUI.Controls.Pdf.DefaultNamespace.Tests",
+   "skipped": "not published (publish = false)"
+  },
+  {
+   "name": "ferroui_controls_pdf_comparison",
+   "package": "ferroui-controls-pdf-comparison",
+   "dir": "tests/FerroUI.Controls.Pdf.Comparison",
+   "skipped": "not published (publish = false)"
+  },
+  {
    "name": "ferroui_controls_default_namespace_tests",
    "package": "ferroui-controls-default-namespace-tests",
    "dir": "tests/FerroUI.Controls.DefaultNamespace.Tests",
@@ -68933,11 +69248,26 @@
    "id": 42,
    "file": "crates/ferroui_hot_reload.json",
    "counts": {
-    "items": 106,
+    "items": 107,
     "generated": 0,
     "covered": 0,
-    "exportable": 23,
+    "exportable": 24,
     "pending": 83,
+    "excluded": 0
+   }
+  },
+  {
+   "name": "ferroui_reload_protocol",
+   "package": "ferroui-reload-protocol",
+   "dir": "src/FerroUI.ReloadProtocol",
+   "id": 155,
+   "file": "crates/ferroui_reload_protocol.json",
+   "counts": {
+    "items": 14,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 9,
+    "pending": 5,
     "excluded": 0
    }
   },
@@ -69179,12 +69509,12 @@
    "id": 58,
    "file": "crates/ferroui_base.json",
    "counts": {
-    "items": 15587,
-    "generated": 1735,
+    "items": 15668,
+    "generated": 1765,
     "covered": 382,
-    "exportable": 6200,
-    "pending": 5949,
-    "excluded": 1321
+    "exportable": 6214,
+    "pending": 5983,
+    "excluded": 1324
    }
   },
   {
@@ -69194,12 +69524,12 @@
    "id": 59,
    "file": "crates/ferroui_controls.json",
    "counts": {
-    "items": 10313,
-    "generated": 3393,
-    "covered": 1962,
-    "exportable": 2591,
-    "pending": 2110,
-    "excluded": 257
+    "items": 10356,
+    "generated": 3409,
+    "covered": 1965,
+    "exportable": 2593,
+    "pending": 2131,
+    "excluded": 258
    }
   },
   {
@@ -69269,12 +69599,12 @@
    "id": 64,
    "file": "crates/ferroui_view.json",
    "counts": {
-    "items": 3127,
+    "items": 3223,
     "generated": 0,
     "covered": 8,
-    "exportable": 2255,
-    "pending": 739,
-    "excluded": 125
+    "exportable": 2267,
+    "pending": 806,
+    "excluded": 142
    }
   },
   {
@@ -69282,6 +69612,21 @@
    "package": "ferroui-view-macros",
    "dir": "src/FerroUI.View.Macros",
    "skipped": "a procedural macro crate: its API runs in the compiler"
+  },
+  {
+   "name": "ferroui_view_syntax",
+   "package": "ferroui-view-syntax",
+   "dir": "src/FerroUI.View.Syntax",
+   "id": 156,
+   "file": "crates/ferroui_view_syntax.json",
+   "counts": {
+    "items": 6,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 1,
+    "pending": 5,
+    "excluded": 0
+   }
   },
   {
    "name": "ferroui_capi",
@@ -69350,11 +69695,11 @@
    "id": 69,
    "file": "crates/ferroui_controls_webview.json",
    "counts": {
-    "items": 118,
+    "items": 136,
     "generated": 0,
     "covered": 6,
-    "exportable": 69,
-    "pending": 43,
+    "exportable": 81,
+    "pending": 49,
     "excluded": 0
    }
   },
@@ -69524,6 +69869,36 @@
    }
   },
   {
+   "name": "ferroui_pdfium_sys",
+   "package": "ferroui-pdfium-sys",
+   "dir": "src/FerroUI.Pdfium.Sys",
+   "id": 157,
+   "file": "crates/ferroui_pdfium_sys.json",
+   "counts": {
+    "items": 82,
+    "generated": 0,
+    "covered": 3,
+    "exportable": 5,
+    "pending": 74,
+    "excluded": 0
+   }
+  },
+  {
+   "name": "ferroui_controls_pdf",
+   "package": "ferroui-controls-pdf",
+   "dir": "src/FerroUI.Controls.Pdf",
+   "id": 158,
+   "file": "crates/ferroui_controls_pdf.json",
+   "counts": {
+    "items": 103,
+    "generated": 0,
+    "covered": 6,
+    "exportable": 71,
+    "pending": 26,
+    "excluded": 0
+   }
+  },
+  {
    "name": "ferroui_controls_context_help",
    "package": "ferroui-controls-context-help",
    "dir": "src/FerroUI.Controls.ContextHelp",
@@ -69605,11 +69980,11 @@
    "id": 86,
    "file": "crates/ferroui_controls_treedatagrid.json",
    "counts": {
-    "items": 1184,
+    "items": 1187,
     "generated": 0,
-    "covered": 62,
+    "covered": 63,
     "exportable": 611,
-    "pending": 298,
+    "pending": 300,
     "excluded": 213
    }
   },
@@ -69650,17 +70025,32 @@
    }
   },
   {
+   "name": "ferroui_markup_syntax",
+   "package": "ferroui-markup-syntax",
+   "dir": "src/Markup/FerroUI.Markup.Syntax",
+   "id": 159,
+   "file": "crates/ferroui_markup_syntax.json",
+   "counts": {
+    "items": 46,
+    "generated": 0,
+    "covered": 0,
+    "exportable": 28,
+    "pending": 18,
+    "excluded": 0
+   }
+  },
+  {
    "name": "ferroui_markup",
    "package": "ferroui-markup",
    "dir": "src/Markup/FerroUI.Markup",
    "id": 89,
    "file": "crates/ferroui_markup.json",
    "counts": {
-    "items": 33,
+    "items": 30,
     "generated": 0,
     "covered": 2,
     "exportable": 3,
-    "pending": 28,
+    "pending": 25,
     "excluded": 0
    }
   },
@@ -69671,12 +70061,12 @@
    "id": 90,
    "file": "crates/ferroui_markup_xaml.json",
    "counts": {
-    "items": 703,
+    "items": 718,
     "generated": 0,
     "covered": 18,
-    "exportable": 222,
-    "pending": 386,
-    "excluded": 77
+    "exportable": 228,
+    "pending": 394,
+    "excluded": 78
    }
   },
   {
@@ -69701,10 +70091,10 @@
    "id": 92,
    "file": "crates/ferroui_markup_xaml_loader.json",
    "counts": {
-    "items": 1006,
+    "items": 1005,
     "generated": 0,
     "covered": 5,
-    "exportable": 290,
+    "exportable": 289,
     "pending": 688,
     "excluded": 23
    }
@@ -69716,12 +70106,12 @@
    "id": 93,
    "file": "crates/ferroui_build_scan.json",
    "counts": {
-    "items": 136,
+    "items": 191,
     "generated": 0,
     "covered": 0,
-    "exportable": 50,
-    "pending": 85,
-    "excluded": 1
+    "exportable": 66,
+    "pending": 123,
+    "excluded": 2
    }
   },
   {
@@ -69731,12 +70121,12 @@
    "id": 94,
    "file": "crates/ferroui_build.json",
    "counts": {
-    "items": 157,
+    "items": 161,
     "generated": 0,
     "covered": 1,
-    "exportable": 39,
-    "pending": 110,
-    "excluded": 7
+    "exportable": 40,
+    "pending": 112,
+    "excluded": 8
    }
   },
   {
@@ -69866,11 +70256,11 @@
    "id": 103,
    "file": "crates/ferroui_android.json",
    "counts": {
-    "items": 156,
+    "items": 159,
     "generated": 0,
     "covered": 3,
-    "exportable": 60,
-    "pending": 91,
+    "exportable": 61,
+    "pending": 93,
     "excluded": 2
    }
   },
@@ -69881,11 +70271,11 @@
    "id": 104,
    "file": "crates/ferroui_browser.json",
    "counts": {
-    "items": 370,
+    "items": 372,
     "generated": 0,
     "covered": 2,
     "exportable": 186,
-    "pending": 180,
+    "pending": 182,
     "excluded": 2
    }
   },
@@ -70067,11 +70457,11 @@
    "id": 116,
    "file": "crates/ferroui_inspect.json",
    "counts": {
-    "items": 66,
+    "items": 95,
     "generated": 0,
     "covered": 3,
-    "exportable": 19,
-    "pending": 44,
+    "exportable": 28,
+    "pending": 64,
     "excluded": 0
    }
   },
@@ -70097,11 +70487,11 @@
    "id": 118,
    "file": "crates/ferroui_mcp.json",
    "counts": {
-    "items": 22,
+    "items": 23,
     "generated": 0,
     "covered": 0,
     "exportable": 4,
-    "pending": 18,
+    "pending": 19,
     "excluded": 0
    }
   },
@@ -70247,11 +70637,11 @@
    "id": 128,
    "file": "crates/ferroui_xaml_interactions_responsive.json",
    "counts": {
-    "items": 90,
+    "items": 93,
     "generated": 0,
     "covered": 24,
     "exportable": 51,
-    "pending": 15,
+    "pending": 18,
     "excluded": 0
    }
   },
@@ -70421,11 +70811,11 @@
    "id": 138,
    "file": "crates/ferroui_remote_protocol.json",
    "counts": {
-    "items": 272,
+    "items": 344,
     "generated": 0,
     "covered": 5,
-    "exportable": 104,
-    "pending": 137,
+    "exportable": 139,
+    "pending": 174,
     "excluded": 26
    }
   },
@@ -70436,11 +70826,11 @@
    "id": 139,
    "file": "crates/ferroui_designer_support.json",
    "counts": {
-    "items": 36,
+    "items": 40,
     "generated": 0,
     "covered": 0,
-    "exportable": 16,
-    "pending": 20,
+    "exportable": 17,
+    "pending": 23,
     "excluded": 0
    }
   },
@@ -70940,6 +71330,12 @@
    "name": "todo_mvc",
    "package": "todo-mvc",
    "dir": "samples/TodoMvc",
+   "skipped": "not published (publish = false)"
+  },
+  {
+   "name": "todo_workbench",
+   "package": "todo-workbench",
+   "dir": "samples/TodoWorkbench",
    "skipped": "not published (publish = false)"
   },
   {

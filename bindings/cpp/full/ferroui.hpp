@@ -224,7 +224,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -1502375989900186067;
+inline constexpr std::int64_t api_fingerprint = -899287299476857910;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// Background sources for acrylic.
@@ -1078,6 +1078,16 @@ enum class Orientation : std::int64_t {
     Vertical = 1,
 };
 
+/// What a scroll viewer shows when its content is pulled or flung past an edge
+/// (`ScrollViewer.OverscrollEffect`).
+enum class OverscrollEffect : std::int64_t {
+    Platform = 0,
+    Stretch = 1,
+    Glow = 2,
+    RubberBand = 3,
+    None = 4,
+};
+
 /// When a navigation button of a [`PagerControl`] is shown (WinUI's `PagerControlButtonVisibility`,
 /// with its values).
 enum class PagerControlButtonVisibility : std::int64_t {
@@ -1211,6 +1221,14 @@ enum class ScrollBarVisibility : std::int64_t {
     Auto = 1,
     Hidden = 2,
     Visible = 3,
+};
+
+/// The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`).
+enum class ScrollPhysicsKind : std::int64_t {
+    Platform = 0,
+    Standard = 1,
+    Android = 2,
+    Apple = 3,
 };
 
 /// Whether a scroll or zoom past the end chains to an outer scroller (WinUI's
@@ -13143,6 +13161,16 @@ public:
     /// property.
     static bool get_is_scroll_inertia_enabled(const Object& target) { return detail::get_bool(target.handle(), 819); }
     static void set_is_scroll_inertia_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 819, value_)); }
+    /// ScrollViewer.OverscrollEffect (attached). Defines the `OverscrollEffect` attached property:
+    /// what a scroll viewer shows when its content is pulled or flung past an edge by touch (not
+    /// upstream, #1840). Inherited.
+    static OverscrollEffect get_overscroll_effect(const Object& target) { return static_cast<OverscrollEffect>(detail::get_i64(target.handle(), 1158)); }
+    static void set_overscroll_effect(const Object& target, OverscrollEffect value_) { detail::check(ferro_set_i64(target.handle(), 1158, static_cast<std::int64_t>(value_))); }
+    /// ScrollViewer.ScrollPhysics (attached). Defines the `ScrollPhysics` attached property: the
+    /// fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream,
+    /// #1840). Inherited.
+    static ScrollPhysicsKind get_scroll_physics(const Object& target) { return static_cast<ScrollPhysicsKind>(detail::get_i64(target.handle(), 1159)); }
+    static void set_scroll_physics(const Object& target, ScrollPhysicsKind value_) { detail::check(ferro_set_i64(target.handle(), 1159, static_cast<std::int64_t>(value_))); }
     /// ScrollViewer.VerticalScrollBarVisibility (attached). Defines the
     /// `VerticalScrollBarVisibility` property.
     static ScrollBarVisibility get_vertical_scroll_bar_visibility(const Object& target) { return static_cast<ScrollBarVisibility>(detail::get_i64(target.handle(), 820)); }

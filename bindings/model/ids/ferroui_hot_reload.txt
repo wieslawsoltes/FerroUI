@@ -105,3 +105,4 @@
 104	constructor ferroui_hot_reload::FileWatcher::new
 105	constructor ferroui_hot_reload::FileWatcher::with_baseline
 106	constructor ferroui_hot_reload::FileWatcher::with_directories
+107	function ferroui_hot_reload::notify_editor_on_open

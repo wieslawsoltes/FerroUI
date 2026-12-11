@@ -1183,3 +1183,6 @@
 1182	constructor ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new
 1183	constructor ferroui_controls_treedatagrid::TreeDataGridFluentTheme::with_service_provider
 1184	method ferroui_controls_treedatagrid::TreeDataGridFluentTheme::as_style
+1185	static_method ferroui_controls_treedatagrid::TreeDataGrid::column_definitions_property
+1186	method ferroui_controls_treedatagrid::TreeDataGrid::set_column_definitions
+1187	constructor ferroui_controls_treedatagrid::TreeDataGridColumns::from_columns

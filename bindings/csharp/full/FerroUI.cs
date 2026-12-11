@@ -281,7 +281,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -1502375989900186067L;
+        internal const long ApiFingerprint = -899287299476857910L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -1174,6 +1174,16 @@ namespace FerroUI.Bindings
         Vertical = 1,
     }
 
+    /// <summary>What a scroll viewer shows when its content is pulled or flung past an edge (`ScrollViewer.OverscrollEffect`).</summary>
+    public enum OverscrollEffect : long
+    {
+        Platform = 0,
+        Stretch = 1,
+        Glow = 2,
+        RubberBand = 3,
+        None = 4,
+    }
+
     /// <summary>When a navigation button of a [`PagerControl`] is shown (WinUI's `PagerControlButtonVisibility`, with its values).</summary>
     public enum PagerControlButtonVisibility : long
     {
@@ -1317,6 +1327,15 @@ namespace FerroUI.Bindings
         Auto = 1,
         Hidden = 2,
         Visible = 3,
+    }
+
+    /// <summary>The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`).</summary>
+    public enum ScrollPhysicsKind : long
+    {
+        Platform = 0,
+        Standard = 1,
+        Android = 2,
+        Apple = 3,
     }
 
     /// <summary>Whether a scroll or zoom past the end chains to an outer scroller (WinUI's `ScrollingChainMode`).</summary>
@@ -11541,6 +11560,12 @@ namespace FerroUI.Bindings
         /// <summary>The attached property ScrollViewer.IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.</summary>
         public static bool GetIsScrollInertiaEnabled(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 819, 0) != 0;
         public static void SetIsScrollInertiaEnabled(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 819, value ? (byte)1 : (byte)0)); }
+        /// <summary>The attached property ScrollViewer.OverscrollEffect. Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its content is pulled or flung past an edge by touch (not upstream, #1840). Inherited.</summary>
+        public static global::FerroUI.Bindings.OverscrollEffect GetOverscrollEffect(IFerroObject self) => (global::FerroUI.Bindings.OverscrollEffect)Native.ferro_get_i64_or(self.Handle, 1158, 0);
+        public static void SetOverscrollEffect(IFerroObject target, global::FerroUI.Bindings.OverscrollEffect value) { Native.Check(Native.ferro_set_i64(target.Handle, 1158, (long)value)); }
+        /// <summary>The attached property ScrollViewer.ScrollPhysics. Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited.</summary>
+        public static global::FerroUI.Bindings.ScrollPhysicsKind GetScrollPhysics(IFerroObject self) => (global::FerroUI.Bindings.ScrollPhysicsKind)Native.ferro_get_i64_or(self.Handle, 1159, 0);
+        public static void SetScrollPhysics(IFerroObject target, global::FerroUI.Bindings.ScrollPhysicsKind value) { Native.Check(Native.ferro_set_i64(target.Handle, 1159, (long)value)); }
         /// <summary>The attached property ScrollViewer.VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility` property.</summary>
         public static global::FerroUI.Bindings.ScrollBarVisibility GetVerticalScrollBarVisibility(IFerroObject self) => (global::FerroUI.Bindings.ScrollBarVisibility)Native.ferro_get_i64_or(self.Handle, 820, 0);
         public static void SetVerticalScrollBarVisibility(IFerroObject target, global::FerroUI.Bindings.ScrollBarVisibility value) { Native.Check(Native.ferro_set_i64(target.Handle, 820, (long)value)); }

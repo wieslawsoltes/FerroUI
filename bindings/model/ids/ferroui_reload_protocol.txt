@@ -1,0 +1,15 @@
+# The stable IDs of the items of `ferroui_reload_protocol` (append-only; written by ferroui-capi-gen).
+1	function ferroui_reload_protocol::fingerprint
+2	enum ferroui_reload_protocol::Language
+3	enum ferroui_reload_protocol::Status
+4	function ferroui_reload_protocol::enabled
+5	function ferroui_reload_protocol::ready
+6	function ferroui_reload_protocol::source
+7	function ferroui_reload_protocol::source_with_frame
+8	function ferroui_reload_protocol::mcp_endpoint
+9	struct ferroui_reload_protocol::FrameRequest
+10	enum ferroui_reload_protocol::FrameStatus
+11	constructor ferroui_reload_protocol::FrameRequest::startup
+12	method ferroui_reload_protocol::FrameRequest::ready
+13	method ferroui_reload_protocol::FrameRequest::complete
+14	static_method ferroui_reload_protocol::FrameRequest::complete_batch

@@ -35,3 +35,7 @@
 34	method ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage::as_string
 35	static_method ferroui_designer_support::remote::RemoteDesignerEntryPoint::parse_command_line_args
 36	static_method ferroui_designer_support::remote::RemoteDesignerEntryPoint::main
+37	function ferroui_designer_support::register_preview_animation_codec
+38	enum ferroui_designer_support::PreviewFixture
+39	function ferroui_designer_support::register_preview_fixture
+40	static_method ferroui_designer_support::remote::RemoteDesignerEntryPoint::run_if_requested

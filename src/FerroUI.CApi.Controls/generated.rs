@@ -634,6 +634,41 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_controls::HapticFeedbackType` with the value `value`.
+    pub fn haptic_feedback_type_from(value: i32) -> Outcome<::ferroui_controls::HapticFeedbackType> {
+        match value {
+            0 => Ok(::ferroui_controls::HapticFeedbackType::Click),
+            1 => Ok(::ferroui_controls::HapticFeedbackType::LongPress),
+            2 => Ok(::ferroui_controls::HapticFeedbackType::SelectionChanged),
+            3 => Ok(::ferroui_controls::HapticFeedbackType::ToggleOn),
+            4 => Ok(::ferroui_controls::HapticFeedbackType::ToggleOff),
+            5 => Ok(::ferroui_controls::HapticFeedbackType::Confirm),
+            6 => Ok(::ferroui_controls::HapticFeedbackType::Reject),
+            7 => Ok(::ferroui_controls::HapticFeedbackType::ThresholdReached),
+            8 => Ok(::ferroui_controls::HapticFeedbackType::Alignment),
+            9 => Ok(::ferroui_controls::HapticFeedbackType::LevelChanged),
+            10 => Ok(::ferroui_controls::HapticFeedbackType::TextHandleMove),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls::HapticFeedbackType`.
+    pub fn haptic_feedback_type_to(value: ::ferroui_controls::HapticFeedbackType) -> i32 {
+        match value {
+            ::ferroui_controls::HapticFeedbackType::Click => 0,
+            ::ferroui_controls::HapticFeedbackType::LongPress => 1,
+            ::ferroui_controls::HapticFeedbackType::SelectionChanged => 2,
+            ::ferroui_controls::HapticFeedbackType::ToggleOn => 3,
+            ::ferroui_controls::HapticFeedbackType::ToggleOff => 4,
+            ::ferroui_controls::HapticFeedbackType::Confirm => 5,
+            ::ferroui_controls::HapticFeedbackType::Reject => 6,
+            ::ferroui_controls::HapticFeedbackType::ThresholdReached => 7,
+            ::ferroui_controls::HapticFeedbackType::Alignment => 8,
+            ::ferroui_controls::HapticFeedbackType::LevelChanged => 9,
+            ::ferroui_controls::HapticFeedbackType::TextHandleMove => 10,
+        }
+    }
+
     /// The member of `ferroui_controls::IncrementalLoadingTrigger` with the value `value`.
     pub fn incremental_loading_trigger_from(value: i32) -> Outcome<::ferroui_controls::IncrementalLoadingTrigger> {
         match value {
@@ -2953,6 +2988,23 @@ pub mod enums {
             ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Minute => 4,
             ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::TimePeriod => 5,
             ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::Second => 6,
+        }
+    }
+
+    /// The member of `ferroui_controls::diagnostics::ColumnTemplateMember` with the value `value`.
+    pub fn column_template_member_from(value: i32) -> Outcome<::ferroui_controls::diagnostics::ColumnTemplateMember> {
+        match value {
+            0 => Ok(::ferroui_controls::diagnostics::ColumnTemplateMember::Display),
+            1 => Ok(::ferroui_controls::diagnostics::ColumnTemplateMember::Editing),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_controls::diagnostics::ColumnTemplateMember`.
+    pub fn column_template_member_to(value: ::ferroui_controls::diagnostics::ColumnTemplateMember) -> i32 {
+        match value {
+            ::ferroui_controls::diagnostics::ColumnTemplateMember::Display => 0,
+            ::ferroui_controls::diagnostics::ColumnTemplateMember::Editing => 1,
         }
     }
 
@@ -10538,6 +10590,18 @@ pub unsafe extern "C" fn ferro_window_drawn_decorations_content_fullscreen_popov
         let receiver = shim::object::<::ferroui_controls::chrome::WindowDrawnDecorationsContent>(object)?;
         let result = ::ferroui_controls::chrome::WindowDrawnDecorationsContent::fullscreen_popover(&receiver);
         out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::diagnostics::ColumnTemplateMember::name` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_column_template_member_name(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::column_template_member_from(this)?;
+        let result = ::ferroui_controls::diagnostics::ColumnTemplateMember::name(receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -18385,6 +18449,40 @@ pub extern "C" fn ferro_wrap_panel_set_item_height(object: FerroHandle, value: f
     })
 }
 
+/// Calls `ferroui_controls::HapticFeedback::get_is_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_haptic_feedback_get_is_enabled(element: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_base::input::InputElement>(element)?;
+        let result = ::ferroui_controls::HapticFeedback::get_is_enabled(&element);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::HapticFeedback::set_is_enabled` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_haptic_feedback_set_is_enabled(element: FerroHandle, value: bool) -> FerroStatus {
+    shim::run(|| {
+        let element = shim::object::<::ferroui_base::input::InputElement>(element)?;
+        ::ferroui_controls::HapticFeedback::set_is_enabled(&element, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::HapticFeedback::perform` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_haptic_feedback_perform(element: FerroHandle, feedback_type: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let element = shim::object::<::ferroui_base::input::InputElement>(element)?;
+        let result = ::ferroui_controls::HapticFeedback::perform(&element, crate::enums::haptic_feedback_type_from(feedback_type)?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::SystemBackdropElement::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_system_backdrop_element_new(out: *mut FerroHandle) -> FerroStatus {
@@ -21897,6 +21995,54 @@ pub unsafe extern "C" fn ferro_scroll_viewer_get_is_scroll_inertia_enabled(contr
         let control = shim::object::<::ferroui_controls::Control>(control)?;
         let result = ::ferroui_controls::ScrollViewer::get_is_scroll_inertia_enabled(&control);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ScrollViewer::get_overscroll_effect` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scroll_viewer_get_overscroll_effect(control: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::ScrollViewer::get_overscroll_effect(&control);
+        out.set(::ferroui_capi_base::enums::overscroll_effect_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ScrollViewer::set_overscroll_effect_on` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_scroll_viewer_set_overscroll_effect_on(control: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::ScrollViewer::set_overscroll_effect_on(&control, ::ferroui_capi_base::enums::overscroll_effect_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ScrollViewer::get_scroll_physics` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scroll_viewer_get_scroll_physics(control: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        let result = ::ferroui_controls::ScrollViewer::get_scroll_physics(&control);
+        out.set(::ferroui_capi_base::enums::scroll_physics_kind_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::ScrollViewer::set_scroll_physics_on` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_scroll_viewer_set_scroll_physics_on(control: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let control = shim::object::<::ferroui_controls::Control>(control)?;
+        ::ferroui_controls::ScrollViewer::set_scroll_physics_on(&control, ::ferroui_capi_base::enums::scroll_physics_kind_from(value)?);
         Ok(())
     })
 }
@@ -40789,6 +40935,18 @@ pub extern "C" fn ferro_adaptive_trigger_set_min_window_height(object: FerroHand
     })
 }
 
+/// Calls `ferroui_controls::AdaptiveTrigger::qualifies_at` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_adaptive_trigger_qualifies_at(object: FerroHandle, viewport: ::ferroui_capi_base::FerroBaseSize, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::AdaptiveTrigger>(object)?;
+        let result = ::ferroui_controls::AdaptiveTrigger::qualifies_at(&receiver, viewport.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::VisualState::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_state_new(out: *mut FerroHandle) -> FerroStatus {
@@ -40920,6 +41078,55 @@ pub unsafe extern "C" fn ferro_visual_state_group_current_state(object: FerroHan
     })
 }
 
+/// Calls `ferroui_controls::VisualStateGroup::trigger_viewport` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_state_group_trigger_viewport(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSize, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_controls::VisualStateGroup>(object)?;
+        let result = ::ferroui_controls::VisualStateGroup::trigger_viewport(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseSize::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VisualStateGroup::trigger_state` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_state_group_trigger_state(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::VisualStateGroup>(object)?;
+        let result = ::ferroui_controls::VisualStateGroup::trigger_state(&receiver);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VisualStateGroup::winning_trigger` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_state_group_winning_trigger(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::VisualStateGroup>(object)?;
+        let result = ::ferroui_controls::VisualStateGroup::winning_trigger(&receiver);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VisualStateGroup::pending_state` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_visual_state_group_pending_state(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls::VisualStateGroup>(object)?;
+        let result = ::ferroui_controls::VisualStateGroup::pending_state(&receiver);
+        out.set(shim::optional_handle(result.as_ref())?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::VisualStateManager::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_visual_state_manager_new(out: *mut FerroHandle) -> FerroStatus {
@@ -40928,6 +41135,17 @@ pub unsafe extern "C" fn ferro_visual_state_manager_new(out: *mut FerroHandle) -
         shim::ui()?;
         let result = ::ferroui_controls::VisualStateManager::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls::VisualStateManager::set_preview_trigger_viewport` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_visual_state_manager_set_preview_trigger_viewport(scope: FerroHandle, size: ::ferroui_capi_base::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let scope = shim::object::<::ferroui_base::Visual>(scope)?;
+        ::ferroui_controls::VisualStateManager::set_preview_trigger_viewport(&scope, size.into_rust()?);
         Ok(())
     })
 }

@@ -21,3 +21,4 @@
 20	method ferroui_mcp::RequestContext::is_cancelled
 21	method ferroui_mcp::RequestContext::check_cancelled
 22	method ferroui_mcp::RequestContext::remaining
+23	function ferroui_mcp::serve_private

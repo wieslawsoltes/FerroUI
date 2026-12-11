@@ -442,7 +442,7 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -1502375989900186067;
+const int _apiFingerprint = -899287299476857910;
 const int _selectionFingerprint = 0;
 
 void _registerTypes() {
@@ -1299,6 +1299,16 @@ extension type const Orientation(int value) {
   static const Orientation vertical = Orientation(1);
 }
 
+/// What a scroll viewer shows when its content is pulled or flung past an edge
+/// (`ScrollViewer.OverscrollEffect`).
+extension type const OverscrollEffect(int value) {
+  static const OverscrollEffect platform = OverscrollEffect(0);
+  static const OverscrollEffect stretch = OverscrollEffect(1);
+  static const OverscrollEffect glow = OverscrollEffect(2);
+  static const OverscrollEffect rubberBand = OverscrollEffect(3);
+  static const OverscrollEffect none = OverscrollEffect(4);
+}
+
 /// When a navigation button of a [`PagerControl`] is shown (WinUI's
 /// `PagerControlButtonVisibility`, with its values).
 extension type const PagerControlButtonVisibility(int value) {
@@ -1433,6 +1443,14 @@ extension type const ScrollBarVisibility(int value) {
   static const ScrollBarVisibility auto = ScrollBarVisibility(1);
   static const ScrollBarVisibility hidden = ScrollBarVisibility(2);
   static const ScrollBarVisibility visible = ScrollBarVisibility(3);
+}
+
+/// The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`).
+extension type const ScrollPhysicsKind(int value) {
+  static const ScrollPhysicsKind platform = ScrollPhysicsKind(0);
+  static const ScrollPhysicsKind standard = ScrollPhysicsKind(1);
+  static const ScrollPhysicsKind android = ScrollPhysicsKind(2);
+  static const ScrollPhysicsKind apple = ScrollPhysicsKind(3);
 }
 
 /// Whether a scroll or zoom past the end chains to an outer scroller (WinUI's
@@ -9837,6 +9855,16 @@ extension type ScrollViewer._(int handle) implements ContentControl {
   /// property.
   static bool getIsScrollInertiaEnabled(FerroObject target) => _getBool(target.handle, 819);
   static void setIsScrollInertiaEnabled(FerroObject target, bool value) => _setBool(target.handle, 819, value);
+  /// ScrollViewer.OverscrollEffect (attached). Defines the `OverscrollEffect` attached
+  /// property: what a scroll viewer shows when its content is pulled or flung past an edge by
+  /// touch (not upstream, #1840). Inherited.
+  static OverscrollEffect getOverscrollEffect(FerroObject target) => OverscrollEffect(_getI64(target.handle, 1158));
+  static void setOverscrollEffect(FerroObject target, OverscrollEffect value) => _setI64(target.handle, 1158, value.value);
+  /// ScrollViewer.ScrollPhysics (attached). Defines the `ScrollPhysics` attached property: the
+  /// fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream,
+  /// #1840). Inherited.
+  static ScrollPhysicsKind getScrollPhysics(FerroObject target) => ScrollPhysicsKind(_getI64(target.handle, 1159));
+  static void setScrollPhysics(FerroObject target, ScrollPhysicsKind value) => _setI64(target.handle, 1159, value.value);
   /// ScrollViewer.VerticalScrollBarVisibility (attached). Defines the
   /// `VerticalScrollBarVisibility` property.
   static ScrollBarVisibility getVerticalScrollBarVisibility(FerroObject target) => ScrollBarVisibility(_getI64(target.handle, 820));
