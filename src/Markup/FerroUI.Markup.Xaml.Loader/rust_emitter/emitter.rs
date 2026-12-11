@@ -3869,19 +3869,11 @@ impl<'a> Emitter<'a> {
         Ok(format!("rt::boxed(rt::clr_property_info({arguments}))"))
     }
 
-    /// The arguments that describe a plain property to the run-time helpers:
-    /// the metadata that declares its accessors, its name, whether it is
-    /// static, the handle of its type, and whether its getter returns the
-    /// shared boolean boxes.
-    fn property_info_arguments(&self, node: &Rc<dyn IXamlAstNode>, property: &Rc<dyn IXamlProperty>) -> EmitResult<String> {
-        let (markup, rest, _) = self.property_info_parts(node, property)?;
-        Ok(format!("{markup}, {rest}"))
-    }
-
-    /// [`property_info_arguments`](Self::property_info_arguments) in parts: the metadata, the
-    /// other arguments, and, with the option of compile-time declared properties on (#603,
-    /// [`set_compile_time_declared_properties`]), the position of the property in its
-    /// declaration when the type system knows it.
+    /// The arguments that describe a plain property to the run-time helpers, in parts: the
+    /// metadata that declares its accessors; its name, whether it is static, the handle of its
+    /// type, and whether its getter returns the shared boolean boxes; and, with the option of
+    /// compile-time declared properties on (#603, [`set_compile_time_declared_properties`]), the
+    /// position of the property in its declaration when the type system knows it.
     fn property_info_parts(
         &self,
         node: &Rc<dyn IXamlAstNode>,
