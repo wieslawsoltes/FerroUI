@@ -111,14 +111,24 @@ pub fn validate(name: &str, args: &Value) -> Result<(), String> {
         let spec = schema["properties"]
             .get(key)
             .ok_or_else(|| format!("Unknown argument: {key}"))?;
-        let valid = match spec["type"].as_str() {
-            Some("integer") => value.as_u64().is_some(),
-            Some("number") => value.as_f64().is_some_and(f64::is_finite),
-            Some("string") => value.as_str().is_some_and(|s| s.len() <= 65536),
-            Some("boolean") => value.is_boolean(),
-            Some("array") => value
-                .as_array()
-                .is_some_and(|a| a.len() <= 128 && a.iter().all(Value::is_string)),
+        // FerroLean: inspect_union_schema_blocks_object_and_oversize_string — validate scalar and union `"type"` specs.
+        let matches_type = |ty: &str, v: &Value| match ty {
+            "integer" => v.as_u64().is_some(),
+            "number" => v.as_f64().is_some_and(f64::is_finite),
+            "string" => v.as_str().is_some_and(|s| s.len() <= 65536),
+            "boolean" => v.is_boolean(),
+            "null" => v.is_null(),
+            "array" => v.as_array().is_some_and(|a| {
+                a.len() <= 128 && a.iter().all(|el| el.as_str().is_some_and(|s| s.len() <= 65536))
+            }),
+            _ => true,
+        };
+        let valid = match &spec["type"] {
+            Value::String(ty) => matches_type(ty, value),
+            Value::Array(types) => types
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|ty| matches_type(ty, value)),
             _ => true,
         };
         if !valid {

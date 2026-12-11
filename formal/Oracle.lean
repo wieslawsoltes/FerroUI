@@ -198,6 +198,81 @@ private def handleLine (line : String) : String :=
     toString (mirrorStyleSearch ax (val.toInt?.getD 0))
   | ["sfnt_checksum", sum] =>
     toString (sfntHeadAdjustment (sum.toNat?.getD 0))
+  | ["codebase_unit_count"] =>
+    toString FerroLean.allFerroCodebaseUnits.length
+  | ["dock_resize", t, n, d, tMin, tMax, nMin, nMax] =>
+    let (t', n') := FerroLean.Controls.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
+      (tMin.toInt?.getD 0) (tMax.toInt?.getD 10000) (nMin.toInt?.getD 0) (nMax.toInt?.getD 10000)
+    s!"{t'} {n'}"
+  | ["tdg_cell_end", s, c, sz] =>
+    toString (FerroLean.Controls.tdgCellRangeEnd (s.toInt?.getD 0) (c.toInt?.getD 0) (sz.toInt?.getD 0))
+  | ["tdg_move_index", idx, oldI, newI, cnt] =>
+    toString (FerroLean.Controls.mapMovedIndex (idx.toNat?.getD 0) (oldI.toNat?.getD 0) (newI.toNat?.getD 0) (cnt.toNat?.getD 0))
+  | ["drag_effects", alt, shift, ctrl] =>
+    toString (FerroLean.Controls.dragEffectsOf (alt == "1") (shift == "1") (ctrl == "1"))
+  | ["selection_coerce", s, e, cnt] =>
+    match FerroLean.Controls.selectionCoerceRange (s.toInt?.getD 0) (e.toInt?.getD 0) (cnt.toInt?.getD 0) with
+    | some (lo, hi) => s!"{lo} {hi}"
+    | none => "-1 -1"
+  | ["hebrew_months", y] =>
+    toString (FerroLean.Controls.hebrewMonthsBefore (y.toInt?.getD 1))
+  | ["material_sheet", vp, sh] =>
+    let (e, p, h) := FerroLean.Controls.materialSheetAnchors (vp.toNat?.getD 0) (sh.toNat?.getD 0)
+    s!"{e} {p} {h}"
+  | ["dd_page", tot, reqP, reqS] =>
+    let (ps, p, sk, ln) := FerroLean.Data.ddPageWindow (tot.toNat?.getD 0) (reqP.toNat?.getD 1) (reqS.toNat?.getD 25)
+    s!"{ps} {p} {sk} {ln}"
+  | ["dd_move_win", st, sz, pr, cu] =>
+    if FerroLean.Data.ddMoveWithinWindow (st.toNat?.getD 0) (sz.toNat?.getD 0) (pr.toNat?.getD 0) (cu.toNat?.getD 0) then "1" else "0"
+  | ["rxui_cmd", uCan, inF] =>
+    let ce := FerroLean.Data.rxCmdCanExecute (uCan == "1") (inF.toNat?.getD 0)
+    let ie := FerroLean.Data.rxCmdIsExecuting (inF.toNat?.getD 0)
+    s!"{if ce then 1 else 0} {if ie then 1 else 0}"
+  | ["di_validate", pL, cL, root, val] =>
+    toString (FerroLean.Data.diValidateLifetime (pL.toNat?.getD 0) (cL.toNat?.getD 0) (root == "1") (val == "1"))
+  | ["capi_handle", idx, gen] =>
+    let h := FerroLean.Data.capiPackHandle (idx.toNat?.getD 0) (gen.toNat?.getD 1)
+    s!"{h} {FerroLean.Data.capiUnpackIdx h} {FerroLean.Data.capiUnpackGen h}"
+  | ["zigzag_encode", v] =>
+    toString (FerroLean.Tooling.zigzagEncode (v.toInt?.getD 0))
+  | ["zigzag_decode", u] =>
+    toString (FerroLean.Tooling.zigzagDecode (u.toNat?.getD 0))
+  | ["compact_f64_tag", k] =>
+    toString (FerroLean.Tooling.compactF64Tag (k.toInt?.getD 0))
+  | ["mcp_step", st, ev] =>
+    let e := match ev with
+      | "init" => FerroLean.Tooling.McpEvent.initialize
+      | "initialized" => FerroLean.Tooling.McpEvent.initialized
+      | "ping" => FerroLean.Tooling.McpEvent.ping
+      | "close" => FerroLean.Tooling.McpEvent.close
+      | _ => FerroLean.Tooling.McpEvent.method
+    let (s', ok) := FerroLean.Tooling.mcpStep (st.toNat?.getD 0) e
+    s!"{s'} {if ok then 1 else 0}"
+  | ["bson_step", dig, rd, len] =>
+    match FerroLean.Tooling.bsonCheckedAdvance (dig.toInt?.getD 0) (rd.toInt?.getD 0) (len.toInt?.getD 0) with
+    | some n => toString n
+    | none => "err"
+  | ["vnc_tight_len", n] =>
+    match FerroLean.Graphics.vncTightEncodeLen (n.toNat?.getD 0) with
+    | some bs => showNatCsv bs
+    | none => "err"
+  | ["vnc_pf_valid", bpp, d, rb, rs, gb, gs, bb, bs] =>
+    if FerroLean.Graphics.vncPixelFormatValid (bpp.toNat?.getD 0) (d.toNat?.getD 0) (rb.toNat?.getD 0) (rs.toNat?.getD 0)
+        (gb.toNat?.getD 0) (gs.toNat?.getD 0) (bb.toNat?.getD 0) (bs.toNat?.getD 0) then "1" else "0"
+  | ["vulkan_swap_count", minC, maxC] =>
+    toString (FerroLean.Graphics.vulkanClampImageCount (minC.toNat?.getD 2) (maxC.toNat?.getD 0))
+  | ["qr_plane_valid", w, h, rs, ps, len] =>
+    if FerroLean.Graphics.qrPlaneValid (w.toNat?.getD 0) (h.toNat?.getD 0) (rs.toNat?.getD 0) (ps.toNat?.getD 0) (len.toNat?.getD 0) then "1" else "0"
+  | ["headless_stride", w, bpp] =>
+    toString (FerroLean.Platform.headlessRowBytes (w.toNat?.getD 0) (bpp.toNat?.getD 4))
+  | ["wayland_geom", sw, sh, lp, tp, rp, bp] =>
+    let (x, y, w, h) := FerroLean.Platform.waylandWindowGeom (sw.toNat?.getD 0) (sh.toNat?.getD 0) (lp.toNat?.getD 0) (tp.toNat?.getD 0) (rp.toNat?.getD 0) (bp.toNat?.getD 0)
+    s!"{x} {y} {w} {h}"
+  | ["wayland_minmax", mnW, mnH, mxW, mxH] =>
+    let (a, b, c, d) := FerroLean.Platform.waylandMinMaxClamp (mnW.toNat?.getD 0) (mnH.toNat?.getD 0) (mxW.toNat?.getD 0) (mxH.toNat?.getD 0)
+    s!"{a} {b} {c} {d}"
+  | ["brotli_done", done, len] =>
+    toString (FerroLean.Platform.brotliDoneStep (done == "1") (len.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

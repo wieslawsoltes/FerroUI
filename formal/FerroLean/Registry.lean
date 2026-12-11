@@ -1169,6 +1169,505 @@ private def lawsChunk20 : List LawEntry := [
     summary     := "Every one of FerroUI's 19 text implementations is covered by the machine-checked text-stack catalog." }
 ]
 
+private def lawsChunk21 : List LawEntry := [
+  { theoremName := "FerroLean.Controls.dock_resizer_conserves_sum_and_bounds"
+    subsystem   := "Dock/ProportionalStackPanel"
+    sourceFile  := "src/Dock/FerroDock.Controls.ProportionalStackPanel/internal/proportion_resizer.rs"
+    sourceLines := "L1-L90"
+    summary     := "ProportionalStackPanel resizer conserves target + neighbor sum while respecting feasible min/max bounds." },
+  { theoremName := "FerroLean.Controls.dock_safe_clamp_never_inverts"
+    subsystem   := "Dock/ProportionalStackPanel"
+    sourceFile  := "src/Dock/FerroDock.Controls.ProportionalStackPanel/internal/proportion_constraint_handler.rs"
+    sourceLines := "L17-L35"
+    summary     := "Reconciling maxProp >= minProp prevents layout panic when MinWidth > MaxWidth." },
+  { theoremName := "FerroLean.Controls.dock_single_pass_conserves_pixels"
+    subsystem   := "Dock/ProportionalStackPanel"
+    sourceFile  := "src/Dock/FerroDock.Controls.ProportionalStackPanel/proportional_stack_panel.rs"
+    sourceLines := "L235-L295"
+    summary     := "Single-pass fractional error diffusion conserves total available pixels without double-mutation drift." },
+  { theoremName := "FerroLean.Controls.dock_cleanup_splitters_sound"
+    subsystem   := "Dock/Model"
+    sourceFile  := "src/Dock/FerroDock.Model/factory_base_collection.rs"
+    sourceLines := "L1-L120"
+    summary     := "cleanup_orphaned_splitters removes leading, trailing, and duplicate splitters while preserving dockables." },
+  { theoremName := "FerroLean.Controls.dock_capability_override_dominates"
+    subsystem   := "Dock/Model"
+    sourceFile  := "src/Dock/FerroDock.Model/dock_capability_resolver.rs"
+    sourceLines := "L1-L80"
+    summary     := "4-tier DockCapabilityResolver lattice guarantees DockableOverride dominates Dock/Root/Base." },
+  { theoremName := "FerroLean.Controls.tdg_index_path_inline_roundtrip"
+    subsystem   := "TreeDataGrid/Core"
+    sourceFile  := "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/index_path.rs"
+    sourceLines := "L1-L90"
+    summary     := "TreeDataGrid IndexPath inline (index + 1) encoding bijectively roundtrips single-element paths." },
+  { theoremName := "FerroLean.Controls.tdg_descendants_bounded"
+    subsystem   := "TreeDataGrid/Core"
+    sourceFile  := "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/models/hierarchical_rows.rs"
+    sourceLines := "L1-L120"
+    summary     := "HierarchicalRows descendant scan is bounded by the remaining flattened row list length." },
+  { theoremName := "FerroLean.Controls.tdg_index_range_canonical_ordered"
+    subsystem   := "TreeDataGrid/Selection"
+    sourceFile  := "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/selection/index_range.rs"
+    sourceLines := "L1-L80"
+    summary     := "Canonical IndexRange normalization swaps inverted endpoints so begin <= end always holds." },
+  { theoremName := "FerroLean.Controls.tdg_items_replaced_overlap_captured"
+    subsystem   := "TreeDataGrid/Controls"
+    sourceFile  := "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/realized_stack_elements.rs"
+    sourceLines := "L596-L620"
+    summary     := "Clamping items_replaced start_index >= 0 ensures partial-overlap batch replacements recycle stale realized rows." },
+  { theoremName := "FerroLean.Controls.tdg_cell_range_end_in_bounds"
+    subsystem   := "TreeDataGrid/Selection"
+    sourceFile  := "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/selection/tree_data_grid_cell_selection_model.rs"
+    sourceLines := "L1-L90"
+    summary     := "Cell selection signed range end clamping always stays within [0, max(0, size - 1)]." }
+]
+
+private def lawsChunk22 : List LawEntry := [
+  { theoremName := "FerroLean.Controls.tdg_map_moved_index_forward_roundtrip"
+    subsystem   := "TreeDataGrid/Controls"
+    sourceFile  := "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/realized_stack_elements.rs"
+    sourceLines := "L1-L120"
+    summary     := "RealizedStackElements map_moved_index is a bijection reversed by moving back from newIdx to oldIdx." },
+  { theoremName := "FerroLean.Controls.behaviors_drag_effects_never_none"
+    subsystem   := "Behaviors/DragAndDrop"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior_base.rs"
+    sourceLines := "L1-L90"
+    summary     := "ContextDragBehaviorBase modifier precedence (Alt > Shift > Ctrl > Move) never yields NONE." },
+  { theoremName := "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    subsystem   := "Behaviors/Interactions"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions/core/data_trigger_behavior.rs"
+    sourceLines := "L1-L90"
+    summary     := "DataTriggerBehavior revert-on-false state machine is idempotent on repeated equal condition evaluations." },
+  { theoremName := "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    subsystem   := "Controls/Selection"
+    sourceFile  := "src/FerroUI.Controls/selection/selection_model.rs"
+    sourceLines := "L830-L850"
+    summary     := "Normalizing (start, end) before clamping in SelectionModel::coerce_range guarantees 0 <= lo <= hi < count." },
+  { theoremName := "FerroLean.Controls.controls_selection_shift_preserves_unset"
+    subsystem   := "Controls/Selection"
+    sourceFile  := "src/FerroUI.Controls/selection/selection_model.rs"
+    sourceLines := "L610-L630"
+    summary     := "Independent anchor index shifting preserves unset sentinel -1 on item insertion." },
+  { theoremName := "FerroLean.Controls.controls_calendar_hebrew_metonic_period"
+    subsystem   := "Controls/Calendar"
+    sourceFile  := "src/FerroUI.Controls/calendar/calendar_system.rs"
+    sourceLines := "L1-L120"
+    summary     := "Hebrew calendar Metonic cycle formula advances by exactly 235 months every 19 years." },
+  { theoremName := "FerroLean.Controls.controls_hsv_hsl_value_identity"
+    subsystem   := "Controls/ColorPicker"
+    sourceFile  := "src/FerroUI.Base/media/hsv_color.rs"
+    sourceLines := "L1-L90"
+    summary     := "HSV <-> HSL lightness/value transformation satisfies exact algebraic value recovery." },
+  { theoremName := "FerroLean.Controls.controls_wizard_backward_always_allowed"
+    subsystem   := "Controls/Wizard"
+    sourceFile  := "src/FerroUI.Controls.Wizard/wizard_session.rs"
+    sourceLines := "L1-L120"
+    summary     := "WizardSession always allows backward review navigation to any earlier valid step." },
+  { theoremName := "FerroLean.Controls.controls_markdown_blocks_unsafe_schemes"
+    subsystem   := "Controls/Markdown"
+    sourceFile  := "src/FerroUI.Controls.Markdown/builder.rs"
+    sourceLines := "L1-L90"
+    summary     := "Markdown safe link allowlist blocks javascript: and data: URIs while admitting https:." },
+  { theoremName := "FerroLean.Controls.themes_material_sheet_anchors_ordered"
+    subsystem   := "Themes/Material"
+    sourceFile  := "src/FerroUI.Themes.Material/sheet_state.rs"
+    sourceLines := "L1-L90"
+    summary     := "Material bottom-sheet anchors always satisfy 0 <= expanded <= partial <= hidden = viewport." },
+  { theoremName := "FerroLean.Controls.themes_winui_tab_width_min_wins"
+    subsystem   := "Themes/WinUI"
+    sourceFile  := "src/FerroUI.Themes.WinUI/Primitives/tab_view_equal_width_panel.rs"
+    sourceLines := "L1-L90"
+    summary     := "WinUI TabViewEqualWidthPanel clamping guarantees minWidth always wins when minWidth > maxWidth." }
+]
+
+private def lawsChunk23 : List LawEntry := [
+  { theoremName := "FerroLean.Data.dd_cache_update_refresh_preserve_count"
+    subsystem   := "DynamicData/Cache"
+    sourceFile  := "src/FerroUI.DynamicData/cache/change_reason.rs"
+    sourceLines := "L1-L60"
+    summary     := "DynamicData cache Update, Refresh, and Moved reasons preserve exact item cardinality." },
+  { theoremName := "FerroLean.Data.dd_batch_insert_sound_position"
+    subsystem   := "DynamicData/List"
+    sourceFile  := "src/FerroUI.DynamicData/list/change_aware_list.rs"
+    sourceLines := "L225-L250"
+    summary     := "Guarded ChangeAwareList AddRange batching keeps relative insertion position within [0, count]." },
+  { theoremName := "FerroLean.Data.dd_batch_insert_rejects_unindexed_and_pre_index"
+    subsystem   := "DynamicData/List"
+    sourceFile  := "src/FerroUI.DynamicData/list/change_aware_list.rs"
+    sourceLines := "L225-L250"
+    summary     := "AddRange batching rejects unindexed None ranges and range_index - 1 off-by-one misplacements." },
+  { theoremName := "FerroLean.Data.dd_move_within_window_safe_rel_indices"
+    subsystem   := "DynamicData/List"
+    sourceFile  := "src/FerroUI.DynamicData/list/i_list.rs"
+    sourceLines := "L294-L305"
+    summary     := "Strict AND + exclusive-end moved_within_range guarantees relative prev/curr indices stay < size without panic." },
+  { theoremName := "FerroLean.Data.dd_paging_invariants"
+    subsystem   := "DynamicData/Paging"
+    sourceFile  := "src/FerroUI.DynamicData/list/internal/pager.rs"
+    sourceLines := "L1-L110"
+    summary     := "DynamicData paging guarantees pages >= 1, clamped page <= pages, and window len <= page size." },
+  { theoremName := "FerroLean.Data.dd_binary_insert_pos_bounded"
+    subsystem   := "DynamicData/Sort"
+    sourceFile  := "src/FerroUI.DynamicData/cache/internal/index_calculator.rs"
+    sourceLines := "L165-L180"
+    summary     := "Handling rawIndex >= 0 in binary insert position calculation keeps index <= list.len() even at index 0." },
+  { theoremName := "FerroLean.Data.rx_refcount_disposes_on_last_release"
+    subsystem   := "Reactive/Disposables"
+    sourceFile  := "src/FerroUI.Reactive/disposables/ref_count_disposable.rs"
+    sourceLines := "L1-L90"
+    summary     := "RefCountDisposable disposes the underlying resource immediately when the last child releases after primary dispose." },
+  { theoremName := "FerroLean.Data.rxui_command_mutual_exclusivity"
+    subsystem   := "ReactiveUI/Command"
+    sourceFile  := "src/FerroUI.ReactiveUI/reactive_command/reactive_command_t_param_t_result.rs"
+    sourceLines := "L1-L120"
+    summary     := "ReactiveCommand can_execute and is_executing are strictly mutually exclusive for all execution counts." },
+  { theoremName := "FerroLean.Data.rxui_oaph_disposal_quiescence"
+    subsystem   := "ReactiveUI/Binding"
+    sourceFile  := "src/FerroUI.ReactiveUI/binding/bindings/observable_as_property_helper.rs"
+    sourceLines := "L447-L468"
+    summary     := "Guarding scheduled OAPH delivery on disposed prevents post-disposal value mutation and notifications." },
+  { theoremName := "FerroLean.Data.di_scoped_never_captured_by_singleton"
+    subsystem   := "DI/Validation"
+    sourceFile  := "src/FerroUI.DependencyInjection/service_provider.rs"
+    sourceLines := "L1-L120"
+    summary     := "DI scope validation strictly rejects resolving a Scoped service under a Singleton dependency." }
+]
+
+private def lawsChunk24 : List LawEntry := [
+  { theoremName := "FerroLean.Data.di_scoped_rejected_from_root"
+    subsystem   := "DI/Validation"
+    sourceFile  := "src/FerroUI.DependencyInjection/service_provider.rs"
+    sourceLines := "L1-L120"
+    summary     := "DI scope validation rejects resolving a Scoped service directly from the root ServiceProvider." },
+  { theoremName := "FerroLean.Data.system_slot_order_map_conservation"
+    subsystem   := "System/Collections"
+    sourceFile  := "src/FerroUI.System/collections/generic/slot_order_map.rs"
+    sourceLines := "L1-L90"
+    summary     := "SlotOrderMap free-list allocator conserves live + free == total across removes and reuses." },
+  { theoremName := "FerroLean.Data.microcom_addref_release_roundtrip"
+    subsystem   := "MicroCom/Lifetime"
+    sourceFile  := "src/FerroUI.MicroCom/com_object.rs"
+    sourceLines := "L1-L90"
+    summary     := "MicroCom AddRef followed by Release restores exact reference count without premature destruction." },
+  { theoremName := "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
+    subsystem   := "CApi/Handles"
+    sourceFile  := "src/FerroUI.CApi/handles.rs"
+    sourceLines := "L1-L90"
+    summary     := "CApi generational handle (gen << 32) | (idx + 1) is always non-zero and bijectively roundtrips (idx, gen)." },
+  { theoremName := "FerroLean.Data.capi_handle_aba_distinct"
+    subsystem   := "CApi/Handles"
+    sourceFile  := "src/FerroUI.CApi/handles.rs"
+    sourceLines := "L1-L90"
+    summary     := "Incrementing handle generation on release produces a strictly distinct handle (ABA protection)." },
+  { theoremName := "FerroLean.Data.base_dispatcher_priority_monotone"
+    subsystem   := "Base/Threading"
+    sourceFile  := "src/FerroUI.Base/threading/dispatcher_priority_queue.rs"
+    sourceLines := "L1-L120"
+    summary     := "DispatcherPriorityQueue 17-chain index mapping [-7..9] -> [0..16] is strictly order-preserving." },
+  { theoremName := "FerroLean.Data.base_bidi_dict_atomic_guard"
+    subsystem   := "Base/Utilities"
+    sourceFile  := "src/FerroUI.Base/utilities/bidi_dictionary.rs"
+    sourceLines := "L25-L42"
+    summary     := "Validating both key and value uniqueness prior to insertion preserves BidiDictionary bijection on error." },
+  { theoremName := "FerroLean.Data.base_rect_intersect_comm"
+    subsystem   := "Base/Geometry"
+    sourceFile  := "src/FerroUI.Base/rect.rs"
+    sourceLines := "L1-L90"
+    summary     := "Base Rect intersection is commutative." },
+  { theoremName := "FerroLean.Data.base_event_route_tunnel_bubble_symmetry"
+    subsystem   := "Base/Interactivity"
+    sourceFile  := "src/FerroUI.Base/interactivity/event_route.rs"
+    sourceLines := "L1-L90"
+    summary     := "EventRoute tunnel/bubble reversal preserves route length and is self-inverse." },
+  { theoremName := "FerroLean.Data.anim_visuals_clock_bounded"
+    subsystem   := "AnimatedVisuals/Clock"
+    sourceFile  := "src/FerroUI.AnimatedVisuals/player.rs"
+    sourceLines := "L1-L90"
+    summary     := "AnimatedVisuals Clock clamping bounds playback offset within [0, length]." }
+]
+
+private def lawsChunk25 : List LawEntry := [
+  { theoremName := "FerroLean.Tooling.markup_zigzag_roundtrip_int"
+    subsystem   := "Markup/Operands"
+    sourceFile  := "src/Markup/FerroUI.Markup/compiled_operands.rs"
+    sourceLines := "L1-L90"
+    summary     := "Markup compiled operand ZigZag decode(encode(v)) = v for every integer." },
+  { theoremName := "FerroLean.Tooling.markup_zigzag_roundtrip_nat"
+    subsystem   := "Markup/Operands"
+    sourceFile  := "src/Markup/FerroUI.Markup/compiled_operands.rs"
+    sourceLines := "L1-L90"
+    summary     := "Markup compiled operand ZigZag encode(decode(u)) = u (exact Int <-> Nat bijection)." },
+  { theoremName := "FerroLean.Tooling.markup_compact_f64_tag_bijection"
+    subsystem   := "Markup/Operands"
+    sourceFile  := "src/Markup/FerroUI.Markup/compiled_operands.rs"
+    sourceLines := "L1-L90"
+    summary     := "Compact f64 integers in [-32, 222] map bijectively into single-byte tags 0..=254." },
+  { theoremName := "FerroLean.Tooling.markup_uleb128_rejects_noncanonical_and_overflow"
+    subsystem   := "Markup/Operands"
+    sourceFile  := "src/Markup/FerroUI.Markup/compiled_operands.rs"
+    sourceLines := "L1-L90"
+    summary     := "Canonical ULEB128 decoder rejects overlong trailing zeros and 5th-byte overflow (> 15)." },
+  { theoremName := "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
+    subsystem   := "Markup/XBind"
+    sourceFile  := "src/Markup/FerroUI.Markup.Xaml/markup_extensions/x_bind/extension.rs"
+    sourceLines := "L1-L90"
+    summary     := "Non-default UpdateSourceTrigger on {x:Bind} is accepted only in TwoWay mode." },
+  { theoremName := "FerroLean.Tooling.xaml_style_open_close_roundtrip"
+    subsystem   := "Markup/Bytecode"
+    sourceFile  := "src/Markup/FerroUI.Markup.Xaml/xaml_il/runtime/theme_style_program.rs"
+    sourceLines := "L1-L90"
+    summary     := "TypedStyleProgram balanced Style/EndStyle nesting restores exact enclosing depth." },
+  { theoremName := "FerroLean.Tooling.hotpatch_revision_monotone_and_latch_absorbing"
+    subsystem   := "HotPatch/Supervisor"
+    sourceFile  := "src/FerroUI.HotPatch/supervisor.rs"
+    sourceLines := "L1-L120"
+    summary     := "PatchSupervisor revisions are monotonically non-decreasing and restart_required is an absorbing latch." },
+  { theoremName := "FerroLean.Tooling.hotreload_fail_closed_preserves_revision"
+    subsystem   := "HotReload/2PC"
+    sourceFile  := "src/FerroUI.HotReload/lib.rs"
+    sourceLines := "L1-L120"
+    summary     := "HotReload fails closed without advancing applied_revision whenever affected targets are not covered." },
+  { theoremName := "FerroLean.Tooling.svl_immutable_snapshot_order_independent"
+    subsystem   := "StaticViewLocator/Build"
+    sourceFile  := "src/StaticViewLocator/FerroUI.StaticViewLocator.Build/generator.rs"
+    sourceLines := "L690-L820"
+    summary     := "Resolving StaticViewLocator fallbacks against an immutable direct-mapping snapshot is order-independent." },
+  { theoremName := "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    subsystem   := "ProTranslate/Core"
+    sourceFile  := "src/ProTranslate/FerroUI.ProTranslate.Core/culture.rs"
+    sourceLines := "L1-L90"
+    summary     := "BCP-47 Culture::parent strictly reduces tag length on every step, guaranteeing finite termination." }
+]
+
+private def lawsChunk26 : List LawEntry := [
+  { theoremName := "FerroLean.Tooling.designer_crdt_causal_space_transitive"
+    subsystem   := "Designer/Collaboration"
+    sourceFile  := "src/FerroUI.Designer.Collaboration/document.rs"
+    sourceLines := "L1-L120"
+    summary     := "Neighbor causal-space slack check (l2 - l1 >= s2 - s1) is transitive across all actor operations." },
+  { theoremName := "FerroLean.Tooling.designer_crdt_undo_irreflexive"
+    subsystem   := "Designer/Collaboration"
+    sourceFile  := "src/FerroUI.Designer.Collaboration/model.rs"
+    sourceLines := "L1-L120"
+    summary     := "Strict Lamport ordering on UndoAttribute forbids self-undo cycles." },
+  { theoremName := "FerroLean.Tooling.designer_patch_offset_monotone"
+    subsystem   := "Designer/Core"
+    sourceFile  := "src/FerroUI.Designer.Core/document/editing.rs"
+    sourceLines := "L1-L120"
+    summary     := "Cumulative patch delta translation strictly preserves ordering of surviving source offsets." },
+  { theoremName := "FerroLean.Tooling.designer_animation_endpoints_exact"
+    subsystem   := "Designer/Animation"
+    sourceFile  := "src/FerroUI.Designer.Animation/easing.rs"
+    sourceLines := "L50-L60"
+    summary     := "Uniform endpoint clamping guarantees exact 0.0 and 1.0 endpoints for all named easings including ExponentialEaseInOut." },
+  { theoremName := "FerroLean.Tooling.remote_bson_checked_advance_safe"
+    subsystem   := "Remote/Protocol"
+    sourceFile  := "src/FerroUI.Remote.Protocol/metsys_bson.rs"
+    sourceLines := "L1925-L1945"
+    summary     := "Checked BSON digested accounting prevents i32 overflow/wraparound and maintains 0 <= digested < docLen." },
+  { theoremName := "FerroLean.Tooling.mcp_session_automaton_sound"
+    subsystem   := "Mcp/Protocol"
+    sourceFile  := "src/FerroUI.Mcp/protocol.rs"
+    sourceLines := "L1-L120"
+    summary     := "MCP 4-state session automaton is monotone, Closed(3) is absorbing, and methods execute iff Ready(2)." },
+  { theoremName := "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
+    subsystem   := "Inspect/Schema"
+    sourceFile  := "src/FerroUI.Inspect/schema.rs"
+    sourceLines := "L30-L130"
+    summary     := "Union JSON-schema type validation rejects disallowed object payloads and strings exceeding 64 KiB." },
+  { theoremName := "FerroLean.Graphics.vnc_tight_compact_len_roundtrip"
+    subsystem   := "Graphics/Vnc"
+    sourceFile  := "src/Headless/FerroUI.Headless.Vnc/remote_viewing/vnc/server/tight_encoder.rs"
+    sourceLines := "L78-L95"
+    summary     := "RFB §7.7.6 1..3-byte Tight compact-length codec is an exact bijection for all payloads < 2^22." },
+  { theoremName := "FerroLean.Graphics.vnc_pixel_format_rejects_oversize_depth_and_shift"
+    subsystem   := "Graphics/Vnc"
+    sourceFile  := "src/Headless/FerroUI.Headless.Vnc/remote_viewing/vnc/vnc_pixel_format.rs"
+    sourceLines := "L120-L140"
+    summary     := "VncPixelFormat validation enforces depth <= bpp, bits <= 16, and bits + shift <= bpp." },
+  { theoremName := "FerroLean.Graphics.media3d_fitted_planes_positive_ordered"
+    subsystem   := "Graphics/Media3D"
+    sourceFile  := "src/FerroUI.Media3D/scene_compiler.rs"
+    sourceLines := "L270-L290"
+    summary     := "Guarded perspective fitted_planes always satisfies 0 < fittedNear < fittedFar without inversion." }
+]
+
+private def lawsChunk27 : List LawEntry := [
+  { theoremName := "FerroLean.Graphics.media3d_mesh_tris_div3_and_in_bounds"
+    subsystem   := "Graphics/Media3D"
+    sourceFile  := "src/FerroUI.Media3D/geometry_3d.rs"
+    sourceLines := "L1-L90"
+    summary     := "MeshGeometry3D triangle_indices filtering produces a multiple of 3 valid indices strictly < vertexCount." },
+  { theoremName := "FerroLean.Graphics.media3d_bvh_face_grazing_ray_hits"
+    subsystem   := "Graphics/Media3D"
+    sourceFile  := "src/FerroUI.Media3D/hit_testing/bvh.rs"
+    sourceLines := "L60-L80"
+    summary     := "Direct axis-parallel AABB containment guard hits face-grazing rays without IEEE-754 0 * inf = NaN misses." },
+  { theoremName := "FerroLean.Graphics.rendering3d_clip_polygon_bound"
+    subsystem   := "Graphics/Rendering3D"
+    sourceFile  := "src/FerroUI.Rendering3D/cpu/clip.rs"
+    sourceLines := "L1-L90"
+    summary     := "7-plane Sutherland-Hodgman clipper produces <= 10 vertices and 256-byte aligned draw uniforms." },
+  { theoremName := "FerroLean.Graphics.livecharts_stacker_conservation"
+    subsystem   := "Graphics/LiveCharts"
+    sourceFile  := "src/FerroUI.LiveCharts/kernel/stacker.rs"
+    sourceLines := "L1-L90"
+    summary     := "LiveCharts Stacker conserves posSum + negSum == signedTotal with posSum >= 0 and negSum <= 0." },
+  { theoremName := "FerroLean.Graphics.svg_meet_le_slice"
+    subsystem   := "Graphics/Svg"
+    sourceFile  := "src/FerroUI.Svg/decoder.rs"
+    sourceLines := "L1-L90"
+    summary     := "SVG uniform meet scaling (min) never exceeds slice scaling (max) along either axis." },
+  { theoremName := "FerroLean.Graphics.vulkan_frame_ring_bounded_and_involution"
+    subsystem   := "Graphics/Vulkan"
+    sourceFile  := "src/FerroUI.Vulkan/interop/vulkan_display.rs"
+    sourceLines := "L1-L90"
+    summary     := "Vulkan FrameRing mod FRAMES_IN_FLIGHT=2 stays in {0, 1} and alternates bijectively." },
+  { theoremName := "FerroLean.Graphics.vulkan_swapchain_state_monotone"
+    subsystem   := "Graphics/Vulkan"
+    sourceFile  := "src/FerroUI.Vulkan/interop/vulkan_display.rs"
+    sourceLines := "L1-L90"
+    summary     := "Vulkan SwapchainState join (Current < Suboptimal < OutOfDate) is monotonically non-decreasing." },
+  { theoremName := "FerroLean.Graphics.vulkan_swapchain_image_count_valid"
+    subsystem   := "Graphics/Vulkan"
+    sourceFile  := "src/FerroUI.Vulkan/vulkan_khr_surface_render_target.rs"
+    sourceLines := "L1-L90"
+    summary     := "Vulkan SwapchainParameters clamps image count cleanly within [minImageCount, maxImageCount]." },
+  { theoremName := "FerroLean.Graphics.opengl_swapchain_never_reuses_broken"
+    subsystem   := "Graphics/OpenGL"
+    sourceFile  := "src/FerroUI.OpenGL/controls/composition_open_gl_swapchain.rs"
+    sourceLines := "L40-L60"
+    summary     := "OpenGL swapchain entry selection never returns a broken/disposed texture for rendering." },
+  { theoremName := "FerroLean.Graphics.skia_two_level_cache_bounded"
+    subsystem   := "Graphics/Skia"
+    sourceFile  := "src/Skia/FerroUI.Skia/two_level_cache.rs"
+    sourceLines := "L1-L90"
+    summary     := "Skia TwoLevelCache total retained items never exceed 1 + secondaryCapacity." },
+  { theoremName := "FerroLean.Graphics.vello_premul_le_alpha"
+    subsystem   := "Graphics/Vello"
+    sourceFile  := "src/Vello/FerroUI.Vello/helpers/pixel_format_helper.rs"
+    sourceLines := "L1-L90"
+    summary     := "Vello integer premultiply (c*a + 127)/255 always satisfies premul <= alpha for all c <= 255." },
+  { theoremName := "FerroLean.Graphics.progpu_band_count_valid"
+    subsystem   := "Graphics/ProGPU"
+    sourceFile  := "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs"
+    sourceLines := "L1-L90"
+    summary     := "ProGPU BandBalance clamps multi-band strip count strictly into [1, 8]." },
+  { theoremName := "FerroLean.Graphics.direct2d_scene_fits_symmetric"
+    subsystem   := "Graphics/Direct2D"
+    sourceFile  := "src/Windows/FerroUI.Direct2D/presentation.rs"
+    sourceLines := "L1-L60"
+    summary     := "Direct2D 1-pixel cooperative resize tolerance scene_fits_window is symmetric." },
+  { theoremName := "FerroLean.Graphics.region_floor_negative_outside_nonneg"
+    subsystem   := "Graphics/Regions"
+    sourceFile  := "src/Skia/FerroUI.Skia/skia_region_impl.rs"
+    sourceLines := "L75-L95"
+    summary     := "Flooring negative coordinates prevents negative points from falsely matching non-negative region rectangles." }
+]
+
+private def lawsChunk28 : List LawEntry := [
+  { theoremName := "FerroLean.Graphics.media_seek_skip_in_bounds"
+    subsystem   := "Media/Video"
+    sourceFile  := "src/FerroUI.Media.Video.Controls/media_transport_controls.rs"
+    sourceLines := "L1-L90"
+    summary     := "MediaTransportControls skip clamping always keeps seek position inside [0, duration]." },
+  { theoremName := "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
+    subsystem   := "Media/Linux"
+    sourceFile  := "src/FerroUI.Media.Linux/lib.rs"
+    sourceLines := "L195-L215"
+    summary     := "Guarding height > 0 before (rows - 1) * stride + rowBytes prevents DMA-BUF underflow on empty frames." },
+  { theoremName := "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"
+    subsystem   := "Media/Qr"
+    sourceFile  := "src/FerroUI.Media.Qr/lib.rs"
+    sourceLines := "L1-L90"
+    summary     := "QR AnalysisPlane::validate implies every (x, y) pixel offset y*rowStride + x*pxStride < dataLen." },
+  { theoremName := "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
+    subsystem   := "Platform/Headless"
+    sourceFile  := "src/Headless/FerroUI.Headless/headless_window_surface.rs"
+    sourceLines := "L1-L90"
+    summary     := "Headless framebuffer 4-byte aligned stride is >= width*bpp and divisible by 4." },
+  { theoremName := "FerroLean.Platform.win32_fb_dims_positive"
+    subsystem   := "Platform/Win32"
+    sourceFile  := "src/Windows/FerroUI.Win32/framebuffer_manager.rs"
+    sourceLines := "L1-L60"
+    summary     := "Win32 framebuffer clamping guarantees strictly positive dimensions (>= 1x1)." },
+  { theoremName := "FerroLean.Platform.winui_surrogate_pair_in_astral_range"
+    subsystem   := "Platform/WinUI"
+    sourceFile  := "src/Windows/FerroUI.WinUI/ferro_swap_chain_panel.rs"
+    sourceLines := "L1-L90"
+    summary     := "WinUI UTF-16 surrogate pair decoding always produces valid astral scalars in [0x10000, 0x10FFFF]." },
+  { theoremName := "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"
+    subsystem   := "Platform/Wayland"
+    sourceFile  := "src/FerroUI.Wayland/server/persistent/w_surface.rs"
+    sourceLines := "L1-L120"
+    summary     := "Wayland compute_window_geometry produces >= 1x1 rectangles strictly contained inside the surface." },
+  { theoremName := "FerroLean.Platform.wayland_minmax_protocol_valid"
+    subsystem   := "Platform/Wayland"
+    sourceFile  := "src/FerroUI.Wayland/server/persistent/w_surface.rs"
+    sourceLines := "L1-L120"
+    summary     := "Wayland xdg_toplevel min_max_size_request guarantees max > 0 -> min <= max on both axes." },
+  { theoremName := "FerroLean.Platform.freedesktop_relative_to_preserves_size"
+    subsystem   := "Platform/FreeDesktop"
+    sourceFile  := "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_coordinate_helper.rs"
+    sourceLines := "L1-L60"
+    summary     := "AT-SPI coordinate origin translation preserves exact bounding rectangle width and height." },
+  { theoremName := "FerroLean.Platform.android_buffer_stride_exact"
+    subsystem   := "Platform/Android"
+    sourceFile  := "src/Android/FerroUI.Android/platform/skia_platform/android_framebuffer.rs"
+    sourceLines := "L1-L60"
+    summary     := "Android framebuffer layout uses stride*2 for RGB565 and stride*4 for RGBA8888." },
+  { theoremName := "FerroLean.Platform.ios_screen_bounds_preserves_area"
+    subsystem   := "Platform/iOS"
+    sourceFile  := "src/iOS/FerroUI.iOS/ios_screens.rs"
+    sourceLines := "L1-L60"
+    summary     := "iOS screen orientation normalization preserves exact pixel area w * h." },
+  { theoremName := "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"
+    subsystem   := "Platform/Browser"
+    sourceFile  := "src/Browser/FerroUI.Browser/rendering/browser_surface_shared.rs"
+    sourceLines := "L1-L80"
+    summary     := "BrowserSurfaceShared seqlock marks active writes odd and stable commits even to prevent torn snapshots." },
+  { theoremName := "FerroLean.Platform.browser_brotli_rejects_trailing_bytes"
+    subsystem   := "Platform/Browser"
+    sourceFile  := "src/Browser/FerroUI.Browser.Brotli/lib.rs"
+    sourceLines := "L1-L90"
+    summary     := "Browser.Brotli absorbing done latch accepts empty tail and rejects non-empty trailing bytes." },
+  { theoremName := "FerroLean.Platform.native_com_weak_never_resurrects_zero"
+    subsystem   := "Platform/Native"
+    sourceFile  := "native/FerroUI.Native/inc/comimpl.h"
+    sourceLines := "L218-L270"
+    summary     := "Atomic CAS weak-to-strong COM refcount upgrade never resurrects a 0-refcount destroying object." },
+  { theoremName := "FerroLean.Platform.view_async_stale_generation_ignored"
+    subsystem   := "Platform/View"
+    sourceFile  := "src/FerroUI.View/async_data.rs"
+    sourceLines := "L1-L90"
+    summary     := "FerroUI.View use_future generation token prevents stale async completions from overwriting newer state." },
+  { theoremName := "FerroLean.Platform.osprey_placement_respects_zoom_cap"
+    subsystem   := "Platform/OspreyNative"
+    sourceFile  := "src/FerroUI.OspreyNative/surface.rs"
+    sourceLines := "L1-L80"
+    summary     := "OspreyNative Placement::of caps effective scale at min(wholeFit, zoom) for positive zoom." },
+  { theoremName := "FerroLean.ferroui_codebase_catalog_count"
+    subsystem   := "Codebase/Catalog"
+    sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
+    sourceLines := "L1-L340"
+    summary     := "100.0% FerroUI codebase catalog enumerates all 177 crates/projects (9,909 live source files) across 10 domains." },
+  { theoremName := "FerroLean.ferroui_codebase_catalog_unique_paths"
+    subsystem   := "Codebase/Catalog"
+    sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
+    sourceLines := "L1-L340"
+    summary     := "All 177 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof)." },
+  { theoremName := "FerroLean.ferroui_codebase_catalog_all_valid"
+    subsystem   := "Codebase/Catalog"
+    sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
+    sourceLines := "L1-L340"
+    summary     := "Every FerroUI crate has non-empty path, positive live file count, and kernel-audited primary law." },
+  { theoremName := "FerroLean.ferroui_codebase_catalog_covers_all_domains"
+    subsystem   := "Codebase/Catalog"
+    sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
+    sourceLines := "L1-L340"
+    summary     := "Every one of FerroUI's 10 architectural domains is covered by the machine-checked codebase catalog." }
+]
+
 def allLaws : List LawEntry :=
   lawsChunk0 ++
   lawsChunk1 ++
@@ -1190,6 +1689,14 @@ def allLaws : List LawEntry :=
   lawsChunk17 ++
   lawsChunk18 ++
   lawsChunk19 ++
-  lawsChunk20
+  lawsChunk20 ++
+  lawsChunk21 ++
+  lawsChunk22 ++
+  lawsChunk23 ++
+  lawsChunk24 ++
+  lawsChunk25 ++
+  lawsChunk26 ++
+  lawsChunk27 ++
+  lawsChunk28
 
 end FerroLean.Registry

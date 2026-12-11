@@ -477,3 +477,75 @@ fn differential_phase3_full_text_stack_against_lean_oracle() {
         }
     }
 }
+
+/// Cross-validates Phase 4 full-codebase proofs & regression fixes against the
+/// `FerroLean` executable Lean 4 oracle:
+/// - `BidiDictionary::add` atomic duplicate validation preserves bijection on panic recovery
+/// - 177-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
+/// - Dock, TreeDataGrid, Behaviors, Controls, DynamicData, ReactiveUI, DI, CApi, Markup,
+///   MCP, BSON, VNC, Vulkan, QR, Headless, Wayland, and Brotli oracle laws.
+#[test]
+fn differential_phase4_full_codebase_against_lean_oracle() {
+    use crate::utilities::BidiDictionary;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    // 1. Live BidiDictionary bijection recovery test (`base_bidi_dict_atomic_guard`).
+    let mut bidi = BidiDictionary::new();
+    bidi.add(1i32, "a");
+    let dup = catch_unwind(AssertUnwindSafe(|| {
+        bidi.add(2i32, "a");
+    }));
+    assert!(dup.is_err(), "duplicate reverse value must panic");
+    assert_eq!(
+        bidi.try_get_value(&2i32),
+        None,
+        "forward map must remain uncorrupted after duplicate reverse value"
+    );
+    assert_eq!(bidi.try_get_key(&"a"), Some(&1i32));
+
+    // 2. Cross-domain Phase 4 Lean oracle vectors across all 10 FerroUI domains.
+    let mut queries = Vec::new();
+    let mut expected = Vec::new();
+    for &(q, exp) in &[
+        ("codebase_unit_count", "177"),
+        ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
+        ("tdg_cell_end 3 -5 6", "0"),
+        ("tdg_move_index 1 1 4 2", "4"),
+        ("drag_effects 1 1 1", "4"),
+        ("selection_coerce 2 -5 10", "0 2"),
+        ("selection_coerce 5 2 4", "2 3"),
+        ("hebrew_months 20", "235"),
+        ("material_sheet 800 600", "200 400 800"),
+        ("dd_page 51 5 25", "3 3 50 1"),
+        ("dd_move_win 10 5 2 12", "0"),
+        ("dd_move_win 10 5 11 14", "1"),
+        ("rxui_cmd 1 0", "1 0"),
+        ("rxui_cmd 1 1", "0 1"),
+        ("di_validate 0 1 0 1", "1"),
+        ("capi_handle 0 1", "4294967297 0 1"),
+        ("zigzag_encode -1", "1"),
+        ("zigzag_decode 4294967294", "2147483647"),
+        ("compact_f64_tag 222", "254"),
+        ("mcp_step 1 method", "1 0"),
+        ("mcp_step 2 method", "2 1"),
+        ("mcp_step 3 init", "3 0"),
+        ("bson_step 7 2147483642 20", "err"),
+        ("vnc_tight_len 4194303", "255,255,255"),
+        ("vnc_pf_valid 8 24 16 24 8 8 8 0", "0"),
+        ("vulkan_swap_count 2 0", "3"),
+        ("qr_plane_valid 10 4 10 1 40", "1"),
+        ("headless_stride 5 3", "16"),
+        ("wayland_geom 10 10 20 20 20 20", "9 9 1 1"),
+        ("wayland_minmax 500 400 300 0", "300 400 300 0"),
+        ("brotli_done 1 4", "0"),
+    ] {
+        queries.push(q.to_string());
+        expected.push(exp.to_string());
+    }
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in expected.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}

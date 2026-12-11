@@ -228,16 +228,12 @@ impl<T: Clone + PartialEq> ChangeAwareList<T> {
             Some(ListChangeReason::AddRange) => {
                 let last = self.changes.last_mut().expect("there is a last change");
                 let range = last.range_mut();
-                // Upstream's index of a range without one is -1.
-                let range_index = range.index().map_or(-1, |index| index as isize);
-                let minimum = (range_index - 1).max(0);
-                let maximum = range_index + range.count() as isize;
-                let position = index as isize;
-                if position >= minimum && position <= maximum {
-                    let insert_position = (position - range_index).clamp(0, range.count() as isize) as usize;
-                    range.insert(insert_position, item.clone());
-                    if position < range_index {
-                        range.set_starting_index(Some(index));
+                // FerroLean: dd_batch_insert_sound_position — batch only into indexed ranges at [ri, ri + count].
+                if let Some(range_index) = range.index() {
+                    if index >= range_index && index <= range_index + range.count() {
+                        range.insert(index - range_index, item.clone());
+                    } else {
+                        self.changes.push(Change::new(ListChangeReason::Add, item.clone(), Some(index)));
                     }
                 } else {
                     self.changes.push(Change::new(ListChangeReason::Add, item.clone(), Some(index)));

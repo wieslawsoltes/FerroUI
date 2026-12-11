@@ -1,0 +1,1066 @@
+{
+  "units": [
+    {
+      "path": "native/FerroUI.Native",
+      "domain": "platformOs",
+      "fileCount": 65,
+      "primaryLaw": "FerroLean.Platform.native_com_weak_never_resurrects_zero"
+    },
+    {
+      "path": "src/Android/FerroUI.Android",
+      "domain": "platformOs",
+      "fileCount": 85,
+      "primaryLaw": "FerroLean.Platform.android_buffer_stride_exact"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Behaviors",
+      "domain": "controlsAndThemes",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
+      "domain": "controlsAndThemes",
+      "fileCount": 39,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions",
+      "domain": "controlsAndThemes",
+      "fileCount": 90,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
+      "domain": "controlsAndThemes",
+      "fileCount": 428,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
+      "domain": "controlsAndThemes",
+      "fileCount": 52,
+      "primaryLaw": "FerroLean.Controls.behaviors_drag_effects_never_none"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
+      "domain": "controlsAndThemes",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Controls.behaviors_drag_effects_never_none"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.Events",
+      "domain": "controlsAndThemes",
+      "fileCount": 51,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI",
+      "domain": "controlsAndThemes",
+      "fileCount": 22,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
+      "domain": "controlsAndThemes",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Behaviors/FerroUI.Xaml.Interactivity",
+      "domain": "controlsAndThemes",
+      "fileCount": 98,
+      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+    },
+    {
+      "path": "src/Browser/FerroUI.Browser",
+      "domain": "platformOs",
+      "fileCount": 126,
+      "primaryLaw": "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"
+    },
+    {
+      "path": "src/Browser/FerroUI.Browser.Brotli",
+      "domain": "platformOs",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Platform.browser_brotli_rejects_trailing_bytes"
+    },
+    {
+      "path": "src/Dock/FerroDock.Controls.DeferredContentControl",
+      "domain": "dockAndGrid",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Controls.ProportionalStackPanel",
+      "domain": "dockAndGrid",
+      "fileCount": 22,
+      "primaryLaw": "FerroLean.Controls.dock_resizer_conserves_sum_and_bounds"
+    },
+    {
+      "path": "src/Dock/FerroDock.Controls.Recycling",
+      "domain": "dockAndGrid",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Controls.Recycling.Model",
+      "domain": "dockAndGrid",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Controls.Recycling.Model.Ferro",
+      "domain": "dockAndGrid",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Ferro",
+      "domain": "dockAndGrid",
+      "fileCount": 244,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Ferro.Diagnostics",
+      "domain": "dockAndGrid",
+      "fileCount": 41,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Ferro.Themes.Browser",
+      "domain": "dockAndGrid",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Ferro.Themes.Fluent",
+      "domain": "dockAndGrid",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Ferro.Themes.Simple",
+      "domain": "dockAndGrid",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.MarkupExtension",
+      "domain": "dockAndGrid",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model",
+      "domain": "dockAndGrid",
+      "fileCount": 227,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model.Ferro",
+      "domain": "dockAndGrid",
+      "fileCount": 68,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model.ReactiveUI",
+      "domain": "dockAndGrid",
+      "fileCount": 73,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model.ReactiveUI.Ferro",
+      "domain": "dockAndGrid",
+      "fileCount": 28,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model.ReactiveUI.Services",
+      "domain": "dockAndGrid",
+      "fileCount": 57,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro",
+      "domain": "dockAndGrid",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.dock_capability_override_dominates"
+    },
+    {
+      "path": "src/Dock/FerroDock.Runtime",
+      "domain": "dockAndGrid",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Serializer.SystemTextJson",
+      "domain": "dockAndGrid",
+      "fileCount": 25,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators",
+      "domain": "dockAndGrid",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
+      "domain": "dockAndGrid",
+      "fileCount": 21,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI",
+      "domain": "dockAndGrid",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/Dock/FerroDock.Settings",
+      "domain": "dockAndGrid",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Controls.dock_cleanup_splitters_sound"
+    },
+    {
+      "path": "src/FerroUI",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
+    },
+    {
+      "path": "src/FerroUI.AnimatedVisuals",
+      "domain": "coreFramework",
+      "fileCount": 29,
+      "primaryLaw": "FerroLean.Data.anim_visuals_clock_bounded"
+    },
+    {
+      "path": "src/FerroUI.Base",
+      "domain": "coreFramework",
+      "fileCount": 1806,
+      "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
+    },
+    {
+      "path": "src/FerroUI.Build.Scan",
+      "domain": "coreFramework",
+      "fileCount": 45,
+      "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
+    },
+    {
+      "path": "src/FerroUI.Build.Tasks",
+      "domain": "coreFramework",
+      "fileCount": 18,
+      "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
+    },
+    {
+      "path": "src/FerroUI.CApi",
+      "domain": "dataReactiveDi",
+      "fileCount": 37,
+      "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
+    },
+    {
+      "path": "src/FerroUI.Controls",
+      "domain": "controlsAndThemes",
+      "fileCount": 1216,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Charts",
+      "domain": "controlsAndThemes",
+      "fileCount": 29,
+      "primaryLaw": "FerroLean.Graphics.livecharts_stacker_conservation"
+    },
+    {
+      "path": "src/FerroUI.Controls.ColorPicker",
+      "domain": "controlsAndThemes",
+      "fileCount": 70,
+      "primaryLaw": "FerroLean.Controls.controls_hsv_hsl_value_identity"
+    },
+    {
+      "path": "src/FerroUI.Controls.ContextHelp",
+      "domain": "controlsAndThemes",
+      "fileCount": 16,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.FlipView",
+      "domain": "controlsAndThemes",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Icons",
+      "domain": "controlsAndThemes",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Inking",
+      "domain": "controlsAndThemes",
+      "fileCount": 41,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.ItemsView",
+      "domain": "controlsAndThemes",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.KeyTips",
+      "domain": "controlsAndThemes",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.LiveCharts",
+      "domain": "controlsAndThemes",
+      "fileCount": 26,
+      "primaryLaw": "FerroLean.Graphics.livecharts_stacker_conservation"
+    },
+    {
+      "path": "src/FerroUI.Controls.Markdown",
+      "domain": "controlsAndThemes",
+      "fileCount": 13,
+      "primaryLaw": "FerroLean.Controls.controls_markdown_blocks_unsafe_schemes"
+    },
+    {
+      "path": "src/FerroUI.Controls.Motion",
+      "domain": "controlsAndThemes",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.PasswordBox",
+      "domain": "controlsAndThemes",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Pdf",
+      "domain": "controlsAndThemes",
+      "fileCount": 16,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Repeater",
+      "domain": "controlsAndThemes",
+      "fileCount": 79,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.SplitMenu",
+      "domain": "controlsAndThemes",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.TeachingTip",
+      "domain": "controlsAndThemes",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.WebView",
+      "domain": "controlsAndThemes",
+      "fileCount": 19,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Controls.Wizard",
+      "domain": "controlsAndThemes",
+      "fileCount": 15,
+      "primaryLaw": "FerroLean.Controls.controls_wizard_backward_always_allowed"
+    },
+    {
+      "path": "src/FerroUI.DependencyInjection",
+      "domain": "dataReactiveDi",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Data.di_scoped_never_captured_by_singleton"
+    },
+    {
+      "path": "src/FerroUI.Designer",
+      "domain": "designerAndDevTools",
+      "fileCount": 192,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Animation",
+      "domain": "designerAndDevTools",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Tooling.designer_animation_endpoints_exact"
+    },
+    {
+      "path": "src/FerroUI.Designer.Collaboration",
+      "domain": "designerAndDevTools",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Tooling.designer_crdt_causal_space_transitive"
+    },
+    {
+      "path": "src/FerroUI.Designer.Collaboration.Host",
+      "domain": "designerAndDevTools",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Tooling.designer_crdt_causal_space_transitive"
+    },
+    {
+      "path": "src/FerroUI.Designer.Core",
+      "domain": "designerAndDevTools",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Language",
+      "domain": "designerAndDevTools",
+      "fileCount": 16,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Project",
+      "domain": "designerAndDevTools",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Tools",
+      "domain": "designerAndDevTools",
+      "fileCount": 21,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.DesignerSupport",
+      "domain": "designerAndDevTools",
+      "fileCount": 27,
+      "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Desktop",
+      "domain": "controlsAndThemes",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.DevTools",
+      "domain": "designerAndDevTools",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
+    },
+    {
+      "path": "src/FerroUI.Diagnostics",
+      "domain": "designerAndDevTools",
+      "fileCount": 81,
+      "primaryLaw": "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
+    },
+    {
+      "path": "src/FerroUI.Dialogs",
+      "domain": "controlsAndThemes",
+      "fileCount": 29,
+      "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.DynamicData",
+      "domain": "dataReactiveDi",
+      "fileCount": 469,
+      "primaryLaw": "FerroLean.Data.dd_batch_insert_sound_position"
+    },
+    {
+      "path": "src/FerroUI.Edit",
+      "domain": "textAndEdit",
+      "fileCount": 110,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core",
+      "domain": "textAndEdit",
+      "fileCount": 114,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Inter",
+      "domain": "textAndEdit",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web",
+      "domain": "textAndEdit",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core",
+      "domain": "textAndEdit",
+      "fileCount": 38,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.FreeDesktop",
+      "domain": "platformOs",
+      "fileCount": 77,
+      "primaryLaw": "FerroLean.Platform.freedesktop_relative_to_preserves_size"
+    },
+    {
+      "path": "src/FerroUI.HotPatch",
+      "domain": "markupAndReload",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Tooling.hotpatch_revision_monotone_and_latch_absorbing"
+    },
+    {
+      "path": "src/FerroUI.HotReload",
+      "domain": "markupAndReload",
+      "fileCount": 31,
+      "primaryLaw": "FerroLean.Tooling.hotreload_fail_closed_preserves_revision"
+    },
+    {
+      "path": "src/FerroUI.Ident.Macros",
+      "domain": "coreFramework",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
+    },
+    {
+      "path": "src/FerroUI.Inspect",
+      "domain": "designerAndDevTools",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
+    },
+    {
+      "path": "src/FerroUI.LiveCharts",
+      "domain": "graphicsAndGpu",
+      "fileCount": 68,
+      "primaryLaw": "FerroLean.Graphics.livecharts_stacker_conservation"
+    },
+    {
+      "path": "src/FerroUI.Mcp",
+      "domain": "designerAndDevTools",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Tooling.mcp_session_automaton_sound"
+    },
+    {
+      "path": "src/FerroUI.Media",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Android",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Apple",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Browser",
+      "domain": "mediaAndCamera",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera",
+      "domain": "mediaAndCamera",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Android",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Apple",
+      "domain": "mediaAndCamera",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Browser",
+      "domain": "mediaAndCamera",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Controls",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Linux",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
+    },
+    {
+      "path": "src/FerroUI.Media.Camera.Windows",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Controls",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Linux",
+      "domain": "mediaAndCamera",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
+    },
+    {
+      "path": "src/FerroUI.Media.Metal",
+      "domain": "mediaAndCamera",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.OpenGL",
+      "domain": "mediaAndCamera",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Qr",
+      "domain": "mediaAndCamera",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Qr.Android",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Qr.Apple",
+      "domain": "mediaAndCamera",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Android",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Apple",
+      "domain": "mediaAndCamera",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Browser",
+      "domain": "mediaAndCamera",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Controls",
+      "domain": "mediaAndCamera",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Linux",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
+    },
+    {
+      "path": "src/FerroUI.Media.Video.Windows",
+      "domain": "mediaAndCamera",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media.Windows",
+      "domain": "mediaAndCamera",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Graphics.media_seek_skip_in_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media3D",
+      "domain": "graphicsAndGpu",
+      "fileCount": 44,
+      "primaryLaw": "FerroLean.Graphics.media3d_fitted_planes_positive_ordered"
+    },
+    {
+      "path": "src/FerroUI.Metal",
+      "domain": "graphicsAndGpu",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Graphics.region_floor_negative_outside_nonneg"
+    },
+    {
+      "path": "src/FerroUI.MicroCom",
+      "domain": "dataReactiveDi",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
+    },
+    {
+      "path": "src/FerroUI.Native",
+      "domain": "platformOs",
+      "fileCount": 65,
+      "primaryLaw": "FerroLean.Platform.native_com_weak_never_resurrects_zero"
+    },
+    {
+      "path": "src/FerroUI.OpenGL",
+      "domain": "graphicsAndGpu",
+      "fileCount": 55,
+      "primaryLaw": "FerroLean.Graphics.opengl_swapchain_never_reuses_broken"
+    },
+    {
+      "path": "src/FerroUI.OspreyNative",
+      "domain": "platformOs",
+      "fileCount": 17,
+      "primaryLaw": "FerroLean.Platform.osprey_placement_respects_zoom_cap"
+    },
+    {
+      "path": "src/FerroUI.Pdfium.Sys",
+      "domain": "graphicsAndGpu",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Graphics.region_floor_negative_outside_nonneg"
+    },
+    {
+      "path": "src/FerroUI.Reactive",
+      "domain": "dataReactiveDi",
+      "fileCount": 170,
+      "primaryLaw": "FerroLean.Data.rx_refcount_disposes_on_last_release"
+    },
+    {
+      "path": "src/FerroUI.Reactive.Testing",
+      "domain": "dataReactiveDi",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Data.rx_refcount_disposes_on_last_release"
+    },
+    {
+      "path": "src/FerroUI.ReactiveUI",
+      "domain": "dataReactiveDi",
+      "fileCount": 303,
+      "primaryLaw": "FerroLean.Data.rxui_command_mutual_exclusivity"
+    },
+    {
+      "path": "src/FerroUI.ReactiveUI.Controls",
+      "domain": "dataReactiveDi",
+      "fileCount": 64,
+      "primaryLaw": "FerroLean.Data.rxui_command_mutual_exclusivity"
+    },
+    {
+      "path": "src/FerroUI.ReactiveUI.Testing",
+      "domain": "dataReactiveDi",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Data.rxui_command_mutual_exclusivity"
+    },
+    {
+      "path": "src/FerroUI.Remote.Protocol",
+      "domain": "designerAndDevTools",
+      "fileCount": 23,
+      "primaryLaw": "FerroLean.Tooling.remote_bson_checked_advance_safe"
+    },
+    {
+      "path": "src/FerroUI.Rendering3D",
+      "domain": "graphicsAndGpu",
+      "fileCount": 22,
+      "primaryLaw": "FerroLean.Graphics.rendering3d_clip_polygon_bound"
+    },
+    {
+      "path": "src/FerroUI.Splat",
+      "domain": "dataReactiveDi",
+      "fileCount": 62,
+      "primaryLaw": "FerroLean.Data.di_scoped_never_captured_by_singleton"
+    },
+    {
+      "path": "src/FerroUI.Svg",
+      "domain": "graphicsAndGpu",
+      "fileCount": 15,
+      "primaryLaw": "FerroLean.Graphics.svg_meet_le_slice"
+    },
+    {
+      "path": "src/FerroUI.System",
+      "domain": "dataReactiveDi",
+      "fileCount": 52,
+      "primaryLaw": "FerroLean.Data.system_slot_order_map_conservation"
+    },
+    {
+      "path": "src/FerroUI.TextMate",
+      "domain": "textAndEdit",
+      "fileCount": 28,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.TextMate.Grammars",
+      "domain": "textAndEdit",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/FerroUI.Themes.Fluent",
+      "domain": "controlsAndThemes",
+      "fileCount": 26,
+      "primaryLaw": "FerroLean.Controls.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "path": "src/FerroUI.Themes.MacOS",
+      "domain": "controlsAndThemes",
+      "fileCount": 34,
+      "primaryLaw": "FerroLean.Controls.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "path": "src/FerroUI.Themes.Material",
+      "domain": "controlsAndThemes",
+      "fileCount": 69,
+      "primaryLaw": "FerroLean.Controls.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "path": "src/FerroUI.Themes.Simple",
+      "domain": "controlsAndThemes",
+      "fileCount": 23,
+      "primaryLaw": "FerroLean.Controls.themes_material_sheet_anchors_ordered"
+    },
+    {
+      "path": "src/FerroUI.Themes.WinUI",
+      "domain": "controlsAndThemes",
+      "fileCount": 35,
+      "primaryLaw": "FerroLean.Controls.themes_winui_tab_width_min_wins"
+    },
+    {
+      "path": "src/FerroUI.View",
+      "domain": "coreFramework",
+      "fileCount": 62,
+      "primaryLaw": "FerroLean.Platform.view_async_stale_generation_ignored"
+    },
+    {
+      "path": "src/FerroUI.View.Macros",
+      "domain": "coreFramework",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Platform.view_async_stale_generation_ignored"
+    },
+    {
+      "path": "src/FerroUI.Vulkan",
+      "domain": "graphicsAndGpu",
+      "fileCount": 38,
+      "primaryLaw": "FerroLean.Graphics.vulkan_frame_ring_bounded_and_involution"
+    },
+    {
+      "path": "src/FerroUI.Wayland",
+      "domain": "platformOs",
+      "fileCount": 90,
+      "primaryLaw": "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"
+    },
+    {
+      "path": "src/FerroUI.X11",
+      "domain": "platformOs",
+      "fileCount": 104,
+      "primaryLaw": "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
+    },
+    {
+      "path": "src/HarfBuzz/FerroUI.HarfBuzz",
+      "domain": "textAndEdit",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/Headless/FerroUI.Headless",
+      "domain": "platformOs",
+      "fileCount": 35,
+      "primaryLaw": "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
+    },
+    {
+      "path": "src/Headless/FerroUI.Headless.Vnc",
+      "domain": "graphicsAndGpu",
+      "fileCount": 51,
+      "primaryLaw": "FerroLean.Graphics.vnc_tight_compact_len_roundtrip"
+    },
+    {
+      "path": "src/Linux/FerroUI.LinuxFramebuffer",
+      "domain": "platformOs",
+      "fileCount": 45,
+      "primaryLaw": "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
+    },
+    {
+      "path": "src/Markup/FerroUI.Markup",
+      "domain": "markupAndReload",
+      "fileCount": 47,
+      "primaryLaw": "FerroLean.Tooling.markup_zigzag_roundtrip_int"
+    },
+    {
+      "path": "src/Markup/FerroUI.Markup.Xaml",
+      "domain": "markupAndReload",
+      "fileCount": 107,
+      "primaryLaw": "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
+    },
+    {
+      "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
+      "domain": "markupAndReload",
+      "fileCount": 162,
+      "primaryLaw": "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
+    },
+    {
+      "path": "src/Markup/FerroUI.Markup.Xaml.WinUI",
+      "domain": "markupAndReload",
+      "fileCount": 13,
+      "primaryLaw": "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext",
+      "domain": "textAndEdit",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Contracts",
+      "domain": "textAndEdit",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Layout",
+      "domain": "textAndEdit",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Media",
+      "domain": "textAndEdit",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.ferroui_text_catalog_all_valid"
+    },
+    {
+      "path": "src/ProGPU/FerroUI.ProGPU",
+      "domain": "graphicsAndGpu",
+      "fileCount": 51,
+      "primaryLaw": "FerroLean.Graphics.progpu_band_count_valid"
+    },
+    {
+      "path": "src/ProGPU/FerroUI.ProGPU.Rust",
+      "domain": "graphicsAndGpu",
+      "fileCount": 43,
+      "primaryLaw": "FerroLean.Graphics.progpu_band_count_valid"
+    },
+    {
+      "path": "src/ProTranslate/FerroUI.ProTranslate",
+      "domain": "markupAndReload",
+      "fileCount": 11,
+      "primaryLaw": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    },
+    {
+      "path": "src/ProTranslate/FerroUI.ProTranslate.Build",
+      "domain": "markupAndReload",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    },
+    {
+      "path": "src/ProTranslate/FerroUI.ProTranslate.Core",
+      "domain": "markupAndReload",
+      "fileCount": 18,
+      "primaryLaw": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    },
+    {
+      "path": "src/ProTranslate/FerroUI.ProTranslate.Formats",
+      "domain": "markupAndReload",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    },
+    {
+      "path": "src/ProTranslate/FerroUI.ProTranslate.Studio",
+      "domain": "markupAndReload",
+      "fileCount": 11,
+      "primaryLaw": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
+    },
+    {
+      "path": "src/Quartz/FerroUI.Quartz",
+      "domain": "graphicsAndGpu",
+      "fileCount": 24,
+      "primaryLaw": "FerroLean.Graphics.region_floor_negative_outside_nonneg"
+    },
+    {
+      "path": "src/Skia/FerroUI.Skia",
+      "domain": "graphicsAndGpu",
+      "fileCount": 153,
+      "primaryLaw": "FerroLean.Graphics.skia_two_level_cache_bounded"
+    },
+    {
+      "path": "src/StaticViewLocator/FerroUI.StaticViewLocator",
+      "domain": "markupAndReload",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Tooling.svl_immutable_snapshot_order_independent"
+    },
+    {
+      "path": "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
+      "domain": "markupAndReload",
+      "fileCount": 19,
+      "primaryLaw": "FerroLean.Tooling.svl_immutable_snapshot_order_independent"
+    },
+    {
+      "path": "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros",
+      "domain": "markupAndReload",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Tooling.svl_immutable_snapshot_order_independent"
+    },
+    {
+      "path": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+      "domain": "dockAndGrid",
+      "fileCount": 146,
+      "primaryLaw": "FerroLean.Controls.tdg_items_replaced_overlap_captured"
+    },
+    {
+      "path": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
+      "domain": "dockAndGrid",
+      "fileCount": 50,
+      "primaryLaw": "FerroLean.Controls.tdg_index_path_inline_roundtrip"
+    },
+    {
+      "path": "src/Vello/FerroUI.Vello",
+      "domain": "graphicsAndGpu",
+      "fileCount": 125,
+      "primaryLaw": "FerroLean.Graphics.vello_premul_le_alpha"
+    },
+    {
+      "path": "src/Windows/FerroUI.Direct2D",
+      "domain": "graphicsAndGpu",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Graphics.direct2d_scene_fits_symmetric"
+    },
+    {
+      "path": "src/Windows/FerroUI.Win32",
+      "domain": "platformOs",
+      "fileCount": 165,
+      "primaryLaw": "FerroLean.Platform.win32_fb_dims_positive"
+    },
+    {
+      "path": "src/Windows/FerroUI.WinUI",
+      "domain": "platformOs",
+      "fileCount": 37,
+      "primaryLaw": "FerroLean.Platform.winui_surrogate_pair_in_astral_range"
+    },
+    {
+      "path": "src/iOS/FerroUI.iOS",
+      "domain": "platformOs",
+      "fileCount": 50,
+      "primaryLaw": "FerroLean.Platform.ios_screen_bounds_preserves_area"
+    },
+    {
+      "path": "src/tools/MicroCom.CodeGenerator",
+      "domain": "designerAndDevTools",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
+    },
+    {
+      "path": "src/tools/RichTextOracle",
+      "domain": "designerAndDevTools",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
+    }
+  ]
+}

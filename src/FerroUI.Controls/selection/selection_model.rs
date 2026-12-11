@@ -612,14 +612,19 @@ impl<T: PropertyValue> SelectionModel<T> {
     /// The implementation of `on_items_added` of this type.
     pub fn base_on_items_added(&self, index: i32, items: ItemsView<'_>) -> CollectionChangeState<T> {
         let count = items.len() as i32;
-        let mut shifted = self.selected_index() >= index;
-        let shift_count = if shifted { count } else { 0 };
-
-        self.selected_index.set(self.selected_index.get() + shift_count);
-        self.anchor_index.set(self.anchor_index.get() + shift_count);
+        let selected_shifted = self.selected_index() >= index;
+        if selected_shifted {
+            self.selected_index.set(self.selected_index.get() + count);
+        }
+        // FerroLean: controls_selection_shift_preserves_unset — shift anchor independently of selected_index.
+        let anchor = self.anchor_index.get();
+        let anchor_shifted = anchor >= 0 && anchor >= index;
+        if anchor_shifted {
+            self.anchor_index.set(anchor + count);
+        }
 
         let base_result = self.base.on_items_added(index, items);
-        shifted |= base_result.shift_delta != 0;
+        let shifted = selected_shifted || anchor_shifted || base_result.shift_delta != 0;
 
         CollectionChangeState { shift_index: index, shift_delta: if shifted { count } else { 0 }, removed_items: None }
     }
@@ -835,11 +840,13 @@ impl<T: PropertyValue> SelectionModel<T> {
             None => i32::MAX,
         };
 
-        if start > max || (start < 0 && end < 0) {
+        // FerroLean: controls_selection_coerce_range_in_bounds — normalize (lo, hi) before clamping.
+        let (lo, hi) = if start <= end { (start, end) } else { (end, start) };
+        if max < 0 || lo > max || hi < 0 {
             return IndexRange::from_index(-1);
         }
 
-        IndexRange::new(start.max(0), end.min(max))
+        IndexRange::new(lo.max(0), hi.min(max))
     }
 
     fn trim_invalid_selections(&self, operation: &Operation<T>) {
