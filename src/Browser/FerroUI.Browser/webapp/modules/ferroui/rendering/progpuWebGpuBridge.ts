@@ -416,6 +416,12 @@ export class ProGpuWebGpuBridge {
     private resizeSnapInFlight = false;
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
+    private cachedDataView: DataView | undefined;
+    private cachedViewBuffer: ArrayBufferLike | undefined;
+    private cachedViewOffset = -1;
+    private cachedViewLength = -1;
+    private readonly submitScratch: any[] = [];
+    private readonly dynOffsetsScratch: number[] = [];
 
     public packetsSubmitted = 0;
     public commandsExecuted = 0;
@@ -795,8 +801,25 @@ export class ProGpuWebGpuBridge {
         return this.executePacket(device, targetId, ptr, length, heap);
     }
 
-    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+    private getHeapView(heap: Uint8Array): DataView {
+        if (
+            this.cachedDataView != null &&
+            this.cachedViewBuffer === heap.buffer &&
+            this.cachedViewOffset === heap.byteOffset &&
+            this.cachedViewLength === heap.byteLength
+        ) {
+            return this.cachedDataView;
+        }
         const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
+        this.cachedDataView = view;
+        this.cachedViewBuffer = heap.buffer;
+        this.cachedViewOffset = heap.byteOffset;
+        this.cachedViewLength = heap.byteLength;
+        return view;
+    }
+
+    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+        const view = this.getHeapView(heap);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
         const flags = view.getUint16(ptr + 6, true);
@@ -1564,10 +1587,11 @@ export class ProGpuWebGpuBridge {
                 if (dynCount === 0) {
                     pass?.setBindGroup(groupIndex, group);
                 } else {
-                    const offsets: number[] = [];
+                    const offsets = this.dynOffsetsScratch;
+                    offsets.length = dynCount;
                     let cur = p + 16;
                     for (let i = 0; i < dynCount; i++) {
-                        offsets.push(view.getUint32(cur, true));
+                        offsets[i] = view.getUint32(cur, true);
                         cur += 4;
                     }
                     pass?.setBindGroup(groupIndex, group, offsets);
@@ -1727,7 +1751,8 @@ export class ProGpuWebGpuBridge {
             }
             case 70: { // Submit
                 const count = view.getUint32(p, true);
-                const buffers: any[] = [];
+                const buffers = this.submitScratch;
+                buffers.length = 0;
                 let cur = p + 4;
                 for (let i = 0; i < count; i++) {
                     const cb = this.resources.get(view.getUint32(cur, true));
@@ -1735,6 +1760,7 @@ export class ProGpuWebGpuBridge {
                     cur += 4;
                 }
                 device.queue.submit(buffers);
+                buffers.length = 0;
                 break;
             }
             case 71: { // QueueWriteBuffer
@@ -1742,9 +1768,13 @@ export class ProGpuWebGpuBridge {
                 const bufOffset = readU64(view, p + 8) ?? 0;
                 const dataSize = view.getUint32(p + 16, true);
                 if (buf != null && dataSize > 0) {
-                    const upload = makeUploadView(heapU8, p + 24, dataSize);
                     this.bytesUploaded += dataSize;
-                    device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+                        const upload = heapU8.slice(p + 24, p + 24 + dataSize);
+                        device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                    } else {
+                        device.queue.writeBuffer(buf, bufOffset, heapU8, p + 24, dataSize);
+                    }
                 }
                 break;
             }
