@@ -32,10 +32,13 @@ pub enum Group {
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Shared buffers (section 21): a lock, a release and a copy of pixels.
+    #[cfg(feature = "images")]
     Buffers,
     /// Text measurement for custom drawing (section 22).
+    #[cfg(feature = "drawing")]
     Text,
     /// The data of input events read in a handler (section 23).
+    #[cfg(feature = "input")]
     Input,
 }
 
@@ -51,8 +54,11 @@ impl Group {
             Group::Signals => "signals",
             Group::Controls => "controls",
             Group::Pairs => "pairs",
+            #[cfg(feature = "images")]
             Group::Buffers => "buffers",
+            #[cfg(feature = "drawing")]
             Group::Text => "text",
+            #[cfg(feature = "input")]
             Group::Input => "input",
         }
     }

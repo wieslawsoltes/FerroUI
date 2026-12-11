@@ -50,14 +50,18 @@
 
 #[path = "call_overhead/harness.rs"]
 mod harness;
+#[cfg(feature = "input")]
 #[path = "call_overhead/input.rs"]
 mod input;
+#[cfg(feature = "images")]
 #[path = "call_overhead/buffers.rs"]
 mod buffers;
+#[cfg(feature = "images")]
 #[path = "../tests/memory_renderer.rs"]
 mod memory_renderer;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "drawing")]
 #[path = "call_overhead/text.rs"]
 mod text;
 

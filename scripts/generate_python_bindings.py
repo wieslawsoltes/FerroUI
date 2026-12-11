@@ -732,7 +732,8 @@ def generate(model, manifest=None):
               f"_BUFFER_TOO_SMALL = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"_API_FINGERPRINT = {model['fingerprint']}",
               f"_SELECTION_FINGERPRINT = {selection.fingerprint}", "", ""]
-    lines += INPUT.strip("\n").split("\n") + ["", ""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + ["", ""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]

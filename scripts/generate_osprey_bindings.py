@@ -64,7 +64,7 @@ import json
 import os
 import sys
 
-from ferroui_selection import GROUPS, AppSelection, selected_names
+from ferroui_selection import DEFAULT_GROUPS, GROUPS, AppSelection, selected_names
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -295,9 +295,10 @@ class Selection:
                     self.classes.add(name)
                     name = bases.get(name)
         self.named = set(manifest.get("classes", [])) if manifest else set(bases)
-        # The groups of calls beyond the core (`ferroui_selection.GROUPS`): a backend leaves out the
-        # wrappers of a group the selection does not have, whose calls its library does not export.
-        self.groups = set(GROUPS) if manifest is None else set(manifest.get("abi", GROUPS))
+        # The groups of calls beyond the core (`ferroui_selection.GROUPS`; a manifest without `abi`
+        # has the default ones): a backend leaves out the wrappers of a group the selection does not
+        # have, whose calls its library does not export.
+        self.groups = set(GROUPS) if manifest is None else set(manifest.get("abi", DEFAULT_GROUPS))
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint

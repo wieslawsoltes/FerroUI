@@ -4610,6 +4610,7 @@
    ],
    "crate": null,
    "features": [],
+   "default": true,
    "budget_bytes": 57344,
    "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
@@ -4621,6 +4622,7 @@
    ],
    "crate": null,
    "features": [],
+   "default": true,
    "budget_bytes": 20480,
    "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
@@ -4634,15 +4636,77 @@
     "ferro_object_",
     "ferro_panel_",
     "ferro_template_part",
-    "ferro_raise",
-    "ferro_text_",
-    "ferro_path_",
-    "ferro_geometry_"
+    "ferro_raise"
    ],
    "crate": null,
    "features": [],
+   "default": true,
    "budget_bytes": 114688,
    "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "images",
+   "prefixes": [
+    "ferro_bitmap_",
+    "ferro_buffer_",
+    "ferro_draw_image"
+   ],
+   "crate": null,
+   "features": [
+    "images"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "drawing",
+   "prefixes": [
+    "ferro_text_layout_",
+    "ferro_text_measure",
+    "ferro_path_",
+    "ferro_geometry_",
+    "ferro_draw_linear_gradient",
+    "ferro_draw_radial_gradient",
+    "ferro_draw_conic_gradient",
+    "ferro_draw_brush_object",
+    "ferro_draw_stroke",
+    "ferro_draw_text_layout",
+    "ferro_draw_geometry",
+    "ferro_draw_push_geometry_clip",
+    "ferro_draw_shadow",
+    "ferro_draw_push_blur",
+    "ferro_draw_push_drop_shadow"
+   ],
+   "crate": null,
+   "features": [
+    "drawing"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "input",
+   "prefixes": [
+    "ferro_event_value",
+    "ferro_event_text",
+    "ferro_event_set_handled",
+    "ferro_event_source",
+    "ferro_event_capture",
+    "ferro_focus_move",
+    "ferro_subscribe_routes",
+    "ferro_class_on_input",
+    "ferro_class_set_text_input",
+    "ferro_text_input_set_caret"
+   ],
+   "crate": null,
+   "features": [
+    "input"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
   }
  ],
  "frame": {

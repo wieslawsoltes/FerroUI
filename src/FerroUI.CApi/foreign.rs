@@ -32,17 +32,25 @@ use crate::{
     FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::controls::NameScopeRef;
+#[cfg(feature = "input")]
 use ferroui_base::input::text_input::{
     TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextSelection,
 };
 use ferroui_base::input::{
-    FocusChangedEventArgs, HoldingRoutedEventArgs, InputElement, InputElementImpl, InputElementImplExt, KeyEventArgs,
-    PointerCaptureLostEventArgs, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
-    PointerWheelEventArgs, TappedEventArgs, TextInputEventArgs,
+    InputElementImpl, InputElementImplExt, KeyEventArgs, PointerEventArgs, PointerPressedEventArgs,
+    PointerReleasedEventArgs,
 };
-use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, InteractiveImpl, RoutingStrategies};
+#[cfg(feature = "input")]
+use ferroui_base::input::{
+    FocusChangedEventArgs, HoldingRoutedEventArgs, InputElement, PointerCaptureLostEventArgs, PointerWheelEventArgs,
+    TappedEventArgs, TextInputEventArgs,
+};
+use ferroui_base::interactivity::InteractiveImpl;
+#[cfg(feature = "input")]
+use ferroui_base::interactivity::{IRoutedEventArgs, Interactive, RoutingStrategies};
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
+#[cfg(feature = "drawing")]
 use ferroui_base::media::IImmutableBrush;
 use ferroui_base::media::{
     BoxShadows, DrawingContext, FlowDirection, FormattedText, Geometry, IBrush, IPen, PushedState, Typeface,
@@ -52,8 +60,10 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_overrides, instantiate, FerroObject, FerroObjectImpl, FerroObjectImplExt,
     FerroObjectVTable, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry, Matrix, ObjectType, Point,
     Rect, Ref, RoundedRect, Size, StyledElementImpl, StyledPropertyOptions, TypeIdentity, TypeInfo, Upcast, VisualImpl,
-    VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
+    VisualImplExt, VisualTreeAttachmentEventArgs,
 };
+#[cfg(feature = "input")]
+use ferroui_base::WeakRef;
 use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
 use ferroui_controls::{ContentControl, ContentControlImpl, Control, ControlImpl, Decorator, Panel, PanelImpl};
 use std::cell::{Cell, RefCell};
@@ -187,8 +197,10 @@ struct Callbacks {
     apply_template: Cell<FerroNotifyFn>,
     pointer: Cell<FerroPointerFn>,
     key: Cell<FerroKeyFn>,
+    #[cfg(feature = "input")]
     input: Cell<FerroInputFn>,
     /// Whether instances take the composition of an input method ([`ferro_class_set_text_input`]).
+    #[cfg(feature = "input")]
     text_input: Cell<bool>,
 }
 
@@ -235,8 +247,10 @@ struct Instance {
     /// The name scope of the applied template (a content control), for [`ferro_template_part`].
     template: RefCell<Option<NameScopeRef>>,
     /// The caret an input method places its window at ([`ferro_text_input_set_caret`]).
+    #[cfg(feature = "input")]
     caret: Cell<Rect>,
     /// The client of the input method of the instance, once it was asked for.
+    #[cfg(feature = "input")]
     input_method: RefCell<Option<Rc<ForeignInputMethod>>>,
 }
 
@@ -361,14 +375,23 @@ fn call_render(
 ) {
     let pointer = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
     let Ok(token) = DRAWING.with(|drawing| {
-        drawing.contexts.push((pointer, Vec::new(), object as *const FerroObject));
+        drawing.contexts.push((pointer, Vec::new()));
+        #[cfg(feature = "images")]
+        drawing.objects.push(object as *const FerroObject);
         drawing.contexts.len() as i64
     }) else {
         return;
     };
     // SAFETY: the language gave a function of the signature.
     let code = with_handle(object, instance, |handle| unsafe { callback(instance.data.get(), handle, token) });
-    let pushed = DRAWING.with(|drawing| drawing.contexts.pop().map(|(_, pushed, _)| pushed)).ok().flatten();
+    let pushed = DRAWING
+        .with(|drawing| {
+            #[cfg(feature = "images")]
+            drawing.objects.pop();
+            drawing.contexts.pop().map(|(_, pushed)| pushed)
+        })
+        .ok()
+        .flatten();
     for state in pushed.into_iter().flatten().rev() {
         context.pop(state);
     }
@@ -484,6 +507,35 @@ macro_rules! foreign_class {
             }
         } }
 
+        #[cfg(not(feature = "input"))]
+        ferro_overrides! { impl InputElementImpl for $name {
+            fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+                Self::parent_on_pointer_pressed(this, e);
+                pointer(this, &this.instance, FERRO_POINTER_PRESSED, e);
+            }
+
+            fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+                Self::parent_on_pointer_released(this, e);
+                pointer(this, &this.instance, FERRO_POINTER_RELEASED, e);
+            }
+
+            fn on_pointer_moved(this: &Self, e: &PointerEventArgs) {
+                Self::parent_on_pointer_moved(this, e);
+                pointer(this, &this.instance, FERRO_POINTER_MOVED, e);
+            }
+
+            fn on_key_down(this: &Self, e: &KeyEventArgs) {
+                Self::parent_on_key_down(this, e);
+                key(this.upcast(), &this.instance, FERRO_KEY_DOWN, e);
+            }
+
+            fn on_key_up(this: &Self, e: &KeyEventArgs) {
+                Self::parent_on_key_up(this, e);
+                key(this.upcast(), &this.instance, FERRO_KEY_UP, e);
+            }
+        } }
+
+        #[cfg(feature = "input")]
         ferro_overrides! { impl InputElementImpl for $name {
             fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
                 Self::parent_on_pointer_pressed(this, e);
@@ -586,10 +638,16 @@ fn pointer<T: Upcast<FerroObject> + Upcast<ferroui_base::Visual>>(
     let modifiers = i64::from(e.key_modifiers().bits());
     let object: &FerroObject = this.upcast();
     // SAFETY: the language gave a function of the signature.
+    #[cfg(feature = "input")]
     let code = crate::event_data::handling(e, || {
         with_handle(object, instance, |handle| unsafe {
             callback(instance.data.get(), handle, kind, position.x, position.y, modifiers)
         })
+    });
+    // SAFETY: the language gave a function of the signature.
+    #[cfg(not(feature = "input"))]
+    let code = with_handle(object, instance, |handle| unsafe {
+        callback(instance.data.get(), handle, kind, position.x, position.y, modifiers)
     });
     if code < 0 {
         callback_failed(class, "pointer", code);
@@ -609,9 +667,14 @@ fn key(object: &FerroObject, instance: &Instance, kind: i32, e: &KeyEventArgs) {
     let modifiers = i64::from(e.key_modifiers.bits());
     let key = e.key as i64;
     // SAFETY: the language gave a function of the signature.
+    #[cfg(feature = "input")]
     let code = crate::event_data::handling(e, || {
         with_handle(object, instance, |handle| unsafe { callback(instance.data.get(), handle, kind, key, modifiers) })
     });
+    // SAFETY: the language gave a function of the signature.
+    #[cfg(not(feature = "input"))]
+    let code =
+        with_handle(object, instance, |handle| unsafe { callback(instance.data.get(), handle, kind, key, modifiers) });
     if code < 0 {
         callback_failed(class, "key", code);
     } else if code == 1 {
@@ -621,6 +684,7 @@ fn key(object: &FerroObject, instance: &Instance, kind: i32, e: &KeyEventArgs) {
 
 /// Calls the input callback of the class of an instance, with the event as the event being
 /// handled.
+#[cfg(feature = "input")]
 fn input(object: &FerroObject, instance: &Instance, kind: i32, e: &dyn IRoutedEventArgs) {
     let Some(class) = instance.class.get() else {
         return;
@@ -642,11 +706,13 @@ fn input(object: &FerroObject, instance: &Instance, kind: i32, e: &dyn IRoutedEv
 /// The client of the input method of an instance of a class that takes text input: the
 /// composition of the input method goes to its input callback ([`FERRO_INPUT_COMPOSITION`]), and
 /// the window of the input method is placed at its caret ([`ferro_text_input_set_caret`]).
+#[cfg(feature = "input")]
 pub(crate) struct ForeignInputMethod {
     object: WeakRef<FerroObject>,
     events: TextInputMethodClientEvents,
 }
 
+#[cfg(feature = "input")]
 impl TextInputMethodClient for ForeignInputMethod {
     fn events(&self) -> &TextInputMethodClientEvents {
         &self.events
@@ -725,6 +791,7 @@ impl TextInputMethodClient for ForeignInputMethod {
 
 /// Gives the instances of the classes that take text input their client of the input method when
 /// the input method asks the focused element for one. Once per process.
+#[cfg(feature = "input")]
 fn provide_input_methods() -> Result<()> {
     static PROVIDED: UiCell<bool> = UiCell::new(false);
     if PROVIDED.with(|provided| std::mem::replace(provided, true))? {
@@ -1038,6 +1105,7 @@ pub extern "C" fn ferro_class_on_pointer(class_id: i64, callback: FerroPointerFn
 pub extern "C" fn ferro_class_on_key(class_id: i64, callback: FerroKeyFn) -> FerroStatus {
     status(|| {
         class_of(class_id)?.callbacks.key.set(callback);
+        #[cfg(feature = "input")]
         crate::input::track_keys();
         Ok(())
     })
@@ -1049,6 +1117,7 @@ pub extern "C" fn ferro_class_on_key(class_id: i64, callback: FerroKeyFn) -> Fer
 /// and `ferro_event_text`, and `1` marks the event as handled. The key and pointer callbacks read
 /// the same data. UI thread only.
 #[no_mangle]
+#[cfg(feature = "input")]
 pub extern "C" fn ferro_class_on_input(class_id: i64, callback: FerroInputFn) -> FerroStatus {
     status(|| {
         class_of(class_id)?.callbacks.input.set(callback);
@@ -1063,6 +1132,7 @@ pub extern "C" fn ferro_class_on_input(class_id: i64, callback: FerroInputFn) ->
 /// committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard focus
 /// (set `Focusable`). UI thread only.
 #[no_mangle]
+#[cfg(feature = "input")]
 pub extern "C" fn ferro_class_set_text_input(class_id: i64, enabled: bool) -> FerroStatus {
     status(|| {
         class_of(class_id)?.callbacks.text_input.set(enabled);
@@ -1076,6 +1146,7 @@ pub extern "C" fn ferro_class_set_text_input(class_id: i64, enabled: bool) -> Fe
 /// Places the caret of an instance of a class that takes text input (in its coordinates): the
 /// input method shows its candidate window there. UI thread only.
 #[no_mangle]
+#[cfg(feature = "input")]
 pub extern "C" fn ferro_text_input_set_caret(object: FerroHandle, x: f64, y: f64, width: f64, height: f64) -> FerroStatus {
     status(|| {
         let target = handles::get(object)?;
@@ -1328,25 +1399,37 @@ pub unsafe extern "C" fn ferro_template_part(object: FerroHandle, name: *const c
 
 // ---- drawing -----------------------------------------------------------------------------------
 
-/// A context of a render callback: the context, the states pushed on it through the ABI, and the
-/// object that renders.
-type DrawingTarget = (*mut DrawingContext<'static>, Vec<PushedState>, *const FerroObject);
-
 /// The immutable form of a brush of the drawing calls.
+#[cfg(feature = "drawing")]
 type ImmutableBrush = Rc<dyn IImmutableBrush>;
 
 /// A brush of the drawing calls, and its immutable form when it has one.
+#[cfg(feature = "drawing")]
 type DrawingBrush = (Rc<dyn IBrush>, Option<ImmutableBrush>);
 
-/// The drawing contexts of the render callbacks that run (innermost last) with what each pushed
-/// and the object that renders, and the brushes and pens made for drawing.
+/// The drawing contexts of the render callbacks that run (innermost last) with what each pushed,
+/// and the brushes and pens made for drawing.
 struct Drawing {
-    contexts: Vec<DrawingTarget>,
+    contexts: Vec<(*mut DrawingContext<'static>, Vec<PushedState>)>,
+    /// The objects whose render callbacks run, beside `contexts` (`ferro_draw_image`).
+    #[cfg(feature = "images")]
+    objects: Vec<*const FerroObject>,
+    /// The solid brushes by colour.
+    #[cfg(not(feature = "drawing"))]
+    brushes: Vec<(u32, Rc<dyn IBrush>)>,
+    /// The solid pens by colour and thickness.
+    #[cfg(not(feature = "drawing"))]
+    pens: Vec<(u32, u64, Rc<dyn IPen>)>,
+    /// The brushes by what they are made of (`DrawingKey`), with the form a pen strokes with.
+    #[cfg(feature = "drawing")]
     brushes: Vec<(DrawingKey, Rc<dyn IBrush>, Option<ImmutableBrush>)>,
+    /// The pens by what they are made of.
+    #[cfg(feature = "drawing")]
     pens: Vec<(DrawingKey, Rc<dyn IPen>)>,
 }
 
 /// What a brush or a pen of the drawing calls is made of: the same key is the same ID.
+#[cfg(feature = "drawing")]
 #[derive(PartialEq)]
 pub(crate) enum DrawingKey {
     /// A solid colour (`0xAARRGGBB`), and for a pen its thickness as bits.
@@ -1359,6 +1442,7 @@ pub(crate) enum DrawingKey {
 
 /// Adds a brush of the drawing calls under `key`, or finds the one of the key: its ID. `immutable`
 /// is the same brush as one a pen can stroke with. UI thread only.
+#[cfg(feature = "drawing")]
 pub(crate) fn add_brush(
     key: DrawingKey,
     make: impl FnOnce() -> (Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>),
@@ -1375,6 +1459,7 @@ pub(crate) fn add_brush(
 
 /// Adds a pen of the drawing calls under `key`, or finds the one of the key: its ID. UI thread
 /// only.
+#[cfg(feature = "drawing")]
 pub(crate) fn add_pen(key: DrawingKey, make: impl FnOnce() -> Rc<dyn IPen>) -> Result<i64> {
     DRAWING.with(|drawing| {
         if let Some(index) = drawing.pens.iter().position(|(known, _)| *known == key) {
@@ -1385,12 +1470,14 @@ pub(crate) fn add_pen(key: DrawingKey, make: impl FnOnce() -> Rc<dyn IPen>) -> R
     })
 }
 
+#[cfg(feature = "drawing")]
 #[cold]
 fn not_drawing_id(id: i64) -> Error {
     Error::new(FERRO_INVALID_ARGUMENT, format!("{id} is not a brush or a pen"))
 }
 
 /// The brush of an ID of the drawing calls, and its immutable form when it has one.
+#[cfg(feature = "drawing")]
 pub(crate) fn brush_of(id: i64) -> Result<DrawingBrush> {
     DRAWING
         .with(|drawing| {
@@ -1400,18 +1487,45 @@ pub(crate) fn brush_of(id: i64) -> Result<DrawingBrush> {
 }
 
 /// The pen of an ID of the drawing calls.
+#[cfg(feature = "drawing")]
 pub(crate) fn pen_of(id: i64) -> Result<Rc<dyn IPen>> {
     DRAWING
         .with(|drawing| usize::try_from(id - 1).ok().and_then(|index| drawing.pens.get(index)).map(|(_, pen)| pen.clone()))?
         .ok_or_else(|| not_drawing_id(id))
 }
+}
 
-static DRAWING: UiCell<Drawing> = UiCell::new(Drawing { contexts: Vec::new(), brushes: Vec::new(), pens: Vec::new() });
+static DRAWING: UiCell<Drawing> = UiCell::new(Drawing {
+    contexts: Vec::new(),
+    #[cfg(feature = "images")]
+    objects: Vec::new(),
+    brushes: Vec::new(),
+    pens: Vec::new(),
+});
 
 /// A solid brush of the colour `argb` (`0xAARRGGBB`) for the `ferro_draw_*` functions: its ID (a
 /// positive number), the same for the same colour, or a negative status. Make the brushes of a
 /// control once (at its creation) and draw with their IDs. UI thread only.
 #[no_mangle]
+#[cfg(not(feature = "drawing"))]
+pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
+    status_or_value(|| {
+        let color = argb as u32;
+        DRAWING.with(|drawing| {
+            if let Some(index) = drawing.brushes.iter().position(|(known, _)| *known == color) {
+                return index as i64 + 1;
+            }
+            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
+            drawing.brushes.push((color, brush));
+            drawing.brushes.len() as i64
+        })
+    })
+}
+
+/// [`ferro_draw_brush`] with the brushes of custom drawing (section 22): a solid brush is kept
+/// with its immutable form, which a stroke made with `ferro_draw_stroke` paints with.
+#[no_mangle]
+#[cfg(feature = "drawing")]
 pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
     status_or_value(|| {
         let color = argb as u32;
@@ -1427,6 +1541,25 @@ pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
 /// A solid pen of the colour `argb` and the thickness `thickness`: its ID, or a negative status.
 /// UI thread only.
 #[no_mangle]
+#[cfg(not(feature = "drawing"))]
+pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
+    status_or_value(|| {
+        let color = argb as u32;
+        let bits = thickness.to_bits();
+        DRAWING.with(|drawing| {
+            if let Some(index) = drawing.pens.iter().position(|(c, t, _)| *c == color && *t == bits) {
+                return index as i64 + 1;
+            }
+            let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(color, thickness));
+            drawing.pens.push((color, bits, pen));
+            drawing.pens.len() as i64
+        })
+    })
+}
+
+/// [`ferro_draw_pen`] with the pens of custom drawing (section 22), kept by what they are made of.
+#[no_mangle]
+#[cfg(feature = "drawing")]
 pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
     status_or_value(|| {
         let color = argb as u32;
@@ -1460,10 +1593,13 @@ pub(crate) fn draw(
                     _ => Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{id} is not a brush or a pen"))),
                 }
             };
-            let Drawing { contexts, brushes, pens } = drawing;
+            let Drawing { contexts, brushes, pens, .. } = drawing;
             let brush = pick(brush, brushes.len())?.map(|index| &brushes[index].1);
+            #[cfg(not(feature = "drawing"))]
+            let pen = pick(pen, pens.len())?.map(|index| &pens[index].2);
+            #[cfg(feature = "drawing")]
             let pen = pick(pen, pens.len())?.map(|index| &pens[index].1);
-            let (pointer, pushed, _) = contexts.last_mut().expect("a context runs");
+            let (pointer, pushed) = contexts.last_mut().expect("a context runs");
             // SAFETY: the context of the running render callback: it lives until the callback
             // returns, when it is taken off this list.
             let target = unsafe { &mut **pointer };
@@ -1475,6 +1611,7 @@ pub(crate) fn draw(
 
 /// The object whose render callback runs `context` (a token of a render callback that runs), for
 /// what is drawn from memory that changes (an image), which invalidates that object again.
+#[cfg(feature = "images")]
 pub(crate) fn rendering_object(context: i64) -> Option<Ref<FerroObject>> {
     DRAWING
         .with(|drawing| {
@@ -1482,7 +1619,7 @@ pub(crate) fn rendering_object(context: i64) -> Option<Ref<FerroObject>> {
             if context != current || current == 0 {
                 return None;
             }
-            let (_, _, object) = drawing.contexts.last()?;
+            let object = drawing.objects.last()?;
             // SAFETY: the object of the running render callback, alive until it returns.
             Some(unsafe { &**object }.to_ref())
         })

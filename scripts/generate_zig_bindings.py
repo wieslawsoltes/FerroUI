@@ -603,7 +603,8 @@ def generate(model, manifest=None):
     lines += ["", f"const abi_version: i32 = {model['abi_version']};",
               f"const api_fingerprint: i64 = {model['fingerprint']};",
               f"const selection_fingerprint: i64 = {selection.fingerprint};", ""]
-    lines += INPUT.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
