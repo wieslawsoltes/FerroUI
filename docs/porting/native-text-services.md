@@ -91,9 +91,9 @@ and the long press that selects a word is felt as `LONG_PRESS` (`FeedbackAction:
 Material theme's handles are already the platform's teardrops in the primary color; the other
 themes keep their own handles on Android.
 
-`TextMenu` in ferroui-controls names no text control. Each text control class states, when it is
-initialised, how a control of it shows the platform's menu for a context request and, for a text
-box, how it closes the menu it keeps:
+`TextMenu` in ferroui-controls names no text control. Each text control class of ferroui-controls
+states, when it is initialised, how a control of it shows the platform's menu for a context request
+and, for a text box, how it closes the menu it keeps:
 
 ```rust
 pub(crate) type ShowTextMenu = fn(&Control, &ContextRequestedEventArgs, TextMenuKind) -> Option<bool>;
@@ -116,6 +116,23 @@ depends on for the desktop: `ferroui-desktop`, the facade `ferroui`, `ferroui-vi
 `ferroui-capi`. Without it the text controls show the menus of the port and the application links
 no text menu. The phone platforms (Android, iOS) keep their menus linked: there the menu is how
 text is edited. Section 3 states how an application turns it on.
+
+A text control of another crate (the code editor, #1812) implements a small public interface of
+ferroui-controls and asks `TextMenu::try_show_for_target` (its touch selection) or
+`TextMenu::try_show_for_target_context_request` (its context requests); `TextMenu::hide_for`,
+`is_open_for` and `update_anchor_for` close and move its menu:
+
+```rust
+pub trait ITextMenuTarget {
+    fn text_menu_commands(&self) -> TextMenuCommands;
+    fn text_menu_selected_text(&self) -> Option<String>;
+    fn text_menu_is_read_only(&self) -> bool;
+    /// The selection, or the caret, in the coordinates of the control.
+    fn text_menu_anchor(&self) -> Rect;
+    /// Runs the commands of the menu; holds the control weakly.
+    fn text_menu_invoker(&self) -> Rc<dyn Fn(TextMenuCommand)>;
+}
+```
 
 ## 3. Choosing the platform's menu or the port's
 
@@ -251,6 +268,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
    no browser menu is possible; section 9).
 9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
    editable ComboBox, PasswordBox and the code editor.
+13. #1812 The code editor (FerroEdit): its context requests and its touch selection through
+    `ITextMenuTarget`, its own menu the fallback.
 10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
     every theme.
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.
