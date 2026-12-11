@@ -78,35 +78,47 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
     /// Panics when the context cannot be made current with the window (the
     /// exception of the reference).
     fn begin_draw(&self, scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+        let handle = self.info.handle();
         let size = scene_info.size;
+        if handle == 0 || size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         let deferred_display = self.context.display().deferred_display();
-        //if (expectedSize.HasValue)
         {
-            xlib::x_configure_resize_window(deferred_display, self.info.handle() as _, size.width, size.height);
+            xlib::x_lock_display(deferred_display);
+            xlib::x_configure_resize_window(deferred_display, handle as _, size.width, size.height);
             xlib::x_flush(deferred_display);
 
             if self.last_size.get() != Some(size) {
-                xlib::x_sync(deferred_display, true);
+                xlib::x_sync(deferred_display, false);
                 self.last_size.set(Some(size));
             }
+            xlib::x_unlock_display(deferred_display);
             self.context.glx().wait_x();
         }
 
-        let old_context = match self.context.make_current_with(self.info.handle() as _) {
-            Ok(old_context) => old_context,
-            Err(error) => panic!("{error}"),
-        };
+        let old_context = self
+            .context
+            .make_current_with(handle as _)
+            .map_err(|error| ferroui_base::RenderTargetCorruptedError::new_with_message(error.to_string()))?;
 
         // Reset to default FBO first
         self.context.gl_interface().bind_framebuffer(GL_FRAMEBUFFER, 0);
 
-        Rc::new(Session {
+        Ok(Rc::new(Session {
             context: self.context.clone(),
             info: self.info.clone(),
             size: Some(size),
             clear_context: old_context,
             disposed: Cell::new(false),
-        })
+        }))
     }
 
     fn dispose(&self) {
