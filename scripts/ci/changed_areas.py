@@ -109,21 +109,37 @@ TARGETS = {
         # `--workspace --lib --tests` without these packages (still built where another needs them).
         "workspace": True,
         "exclude": ("ferroui-render-backends-comparison", "ferroui-vello",
-                    "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks"),
-        "roots": [root("ferroui-markup-xaml")],
+                    "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks",
+                    # `--exclude 'ferroribbon*'`: Ribbon is built by ferroribbon.yml.
+                    "ferroribbon-core", "ferroribbon", "ferroribbon-platform", "ferroribbon-sample",
+                    "ferroribbon-native-probe", "ferroribbon-browser", "ferroribbon-core-consumer",
+                    "ferroribbon-markup-consumer", "ferroribbon-search-consumer",
+                    # `--exclude 'ferroboard*'`: the FerroBoard step builds the libraries, the
+                    # sample and the consumer again (below), not the browser and mobile hosts.
+                    "ferroboard-browser", "ferroboard-ios", "ferroboard-android",
+                    "ferroboard-native-android"),
+        "roots": [root("ferroui-markup-xaml")] + [root(name) for name in (
+            # The FerroBoard step (components/FerroBoard/scripts/check_component.py).
+            "ferroboard-core", "ferroboard-core-ferro", "ferroboard-controls", "ferroboard-sample",
+            "ferroboard-native-consumer",
+        )],
     },
     "macos": {
         "platform": MACOS,
         "roots": [
             root("ferroui-native"), root("ferroui-metal"), root("ferroui-desktop"),
-            root("ferroui-skia"), root("virtualization-demo"), root("ferroui-hot-reload"),
+            root("ferroui-skia"), root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("virtualization-demo"), root("ferroui-hot-reload"),
             root("control-catalog-desktop", dev=False),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
         ],
     },
     "windows": {
         "platform": WINDOWS,
         "roots": [
             root("ferroui-win32"), root("ferroui-desktop"),
+            root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
             root("hello-world", dev=False, features=("direct2d",)),
             root("ferroui-integration-tests-win32"),
             root("control-catalog-desktop", dev=False),
@@ -143,13 +159,15 @@ TARGETS = {
             "ferroui-base", "ferroui-controls", "ferroui-markup", "ferroui-markup-xaml",
             "ferroui-markup-xaml-loader", "ferroui-opengl", "ferroui-skia", "ferroui-harfbuzz",
             "ferroui-fonts-inter", "ferroui-themes-simple", "ferroui-themes-fluent", "mini-mvvm",
-            "control-catalog", "control-catalog-browser",
+            "control-catalog", "control-catalog-browser", "gauntlet-benchmark-browser",
         )] + [root("ferroui-browser")],
     },
     "x11": {
         "platform": LINUX,
         "roots": [
             root("ferroui-x11", features=("example",)), root("ferroui-vulkan"), root("ferroui-skia"),
+            root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
             root("ferroui-freedesktop"), root("ferroui-desktop"),
             root("control-catalog-desktop", dev=False, features=("diagnostics",)),
             root("gpu-interop"),

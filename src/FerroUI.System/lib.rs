@@ -16,9 +16,8 @@
 //! - [`collections::object_model`]: `System.Collections.ObjectModel` (`ObservableCollection`).
 //! - [`collections::specialized`]: `System.Collections.Specialized` (`INotifyCollectionChanged` and
 //!   the arguments of a change).
-//! - [`threading`]: `System.Threading` (`CancellationToken` and its source) and
-//!   `System.Threading.Tasks` (`Task.Run`; the deprecated `Task<T>` and `TaskCompletionSource<T>`,
-//!   wrappers over [`task::Shared`] since 0.5.0).
+//! - [`threading`]: `System.Threading` (`CancellationToken`) and `System.Threading.Tasks`
+//!   (`Task.Run`).
 //! - [`task`]: the executor of the workspace (named after `std::task`): futures spawned on their
 //!   thread, their handles ([`task::JoinHandle`], [`task::Shared`]) and where their polls run
 //!   ([`task::Schedule`]), and the one-shot channel ([`task::oneshot`]); `threading::tasks` runs
@@ -48,7 +47,7 @@ pub use i_disposable::IDisposable;
 pub use subscription::Subscription;
 pub use i_observable::{IObservable, IObserver, ObservableError, SubscribeGuard};
 pub use i_progress::IProgress;
-pub use styled_value::{EnumValue, StyledValue};
+pub use styled_value::{EnumMembers, EnumValue, StyledValue};
 pub use xml_nesting::xml_nesting_is_within;
 
 #[cfg(test)]

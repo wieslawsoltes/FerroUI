@@ -380,7 +380,10 @@ fn capture_current_culture_is_read_at_each_parse_without_mutating_its_format() {
         format: std::rc::Rc<NumberFormatInfo>,
     }
     impl ICultureDataProvider for Provider {
-        fn get_number_format(&self, _: &str) -> Option<std::rc::Rc<NumberFormatInfo>> {
+        fn get_number_format_by_locale(
+            &self,
+            _: &ferroui_base::utilities::Locale,
+        ) -> Option<std::rc::Rc<NumberFormatInfo>> {
             self.reads.set(self.reads.get() + 1);
             Some(self.format.clone())
         }

@@ -38,7 +38,7 @@ use crate::compiler_extensions::transformers::{
     XamlIlNthChildSelector, XamlIlNthChildSelectorType, XamlIlOrSelectorNode, XamlIlPropertyEqualsSelector,
     XamlDirectCallAddHandler, XamlIlSelectorInitialNode, XamlIlSelectorNode, XamlIlStringSelector, XamlIlStringSelectorType, XamlIlTypeSelector,
     XamlIlAndQueryNode, XamlIlHeightQuery, XamlIlOrQueryNode, XamlIlQueryInitialNode, XamlIlQueryNode, XamlIlWidthQuery,
-    XamlSourceInfoValueManipulation, DevelopmentKeyNode,
+    XamlSourceInfoValueManipulation, XamlSourceStamp, DevelopmentKeyNode,
 };
 use crate::compiler_extensions::transformers::x_bind::{XBindEventKind, XBindEventSetter};
 use crate::compiler_extensions::{
@@ -1095,6 +1095,14 @@ struct Emitter<'a> {
     /// The theme dictionaries the body assigned a key outside every unit (#853,
     /// [`theme_units::ThemeUnitPlan::keys_in_runs`]), by the local that holds them.
     keyed_theme_dictionaries: HashSet<String>,
+    /// The conditions of conditional namespaces tested around the code being written.
+    load_conditions: Vec<xamlx::parsers::XamlLoadCondition>,
+}
+
+/// The tests [`Emitter::enter_load_conditions`] opened, and the compiler locals before them.
+struct LoadConditionGuards<'a> {
+    opened: usize,
+    compiler_locals: HashMap<usize, (String, Kind<'a>)>,
 }
 
 struct ScopedNamespaceTable {
@@ -1149,7 +1157,12 @@ impl<'a> Emitter<'a> {
         target: &Typed<'a>,
     ) -> Option<u32> {
         let plan = theme_units::ThemeUnitPlan::current();
-        if !plan.keys_in_runs() || self.deferred_depth != 0 || assignment.property.name() != "Key" {
+        // An entry under a condition stays out of the units: their code is written unguarded.
+        if !plan.keys_in_runs()
+            || self.deferred_depth != 0
+            || !self.load_conditions.is_empty()
+            || assignment.property.name() != "Key"
+        {
             return None;
         }
         if assignment.property.declaring_type.borrow().full_name() != "FerroUI.Controls.IThemeVariantProvider" {
@@ -1229,6 +1242,40 @@ impl<'a> Emitter<'a> {
             self.line(format!("::core::mem::drop({guard});"));
             self.namespace_aliases = previous;
         }
+    }
+    /// Opens a test of each condition that guards `assignment` and is not tested around it
+    /// already (a conditional namespace that is only answered when the document loads).
+    fn enter_load_conditions(&mut self, node: &Rc<dyn IXamlAstNode>) -> Option<LoadConditionGuards<'a>> {
+        let last_value = node
+            .cast::<XamlPropertyAssignmentNode>()
+            .and_then(|assignment| assignment.values.borrow().last().and_then(|value| value.namespace_scope()));
+        let mut opened = 0;
+        let mut locals = None;
+        for scope in [node.namespace_scope(), last_value].iter().flatten() {
+            for condition in scope.load_conditions() {
+                if self.load_conditions.contains(condition) {
+                    continue;
+                }
+                // A local of the block is not visible after it.
+                locals.get_or_insert_with(|| self.compiler_locals.clone());
+                self.line(format!(
+                    "if rt::xaml_condition({}, {}) {{",
+                    rust_string_literal(&condition.name),
+                    rust_string_literal(&condition.argument),
+                ));
+                self.load_conditions.push(condition.clone());
+                opened += 1;
+            }
+        }
+        locals.map(|compiler_locals| LoadConditionGuards { opened, compiler_locals })
+    }
+    fn leave_load_conditions(&mut self, guards: Option<LoadConditionGuards<'a>>) {
+        let Some(guards) = guards else { return };
+        for _ in 0..guards.opened {
+            self.line("}".to_string());
+            self.load_conditions.pop();
+        }
+        self.compiler_locals = guards.compiler_locals;
     }
     fn scoped_namespace_table(&mut self, aliases: &HashMap<String, String>) -> String {
         if aliases == &self.root_namespace_aliases && self.entry_path_types.is_none() {
@@ -2298,7 +2345,16 @@ impl<'a> Emitter<'a> {
         self.leave_namespace_scope(scope);
         result
     }
+    /// A manipulation, inside the tests of the conditions that guard it. A group is tested as
+    /// a whole: an element built top-down is assigned and then initialised by two of its
+    /// members, through a local the first one declares.
     fn manipulation_scoped(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>) -> EmitResult<()> {
+        let guards = self.enter_load_conditions(node);
+        let result = self.manipulation_guarded(node, target);
+        self.leave_load_conditions(guards);
+        result
+    }
+    fn manipulation_guarded(&mut self, node: &Rc<dyn IXamlAstNode>, target: &Typed<'a>) -> EmitResult<()> {
         if let Some(n) = node.cast::<XamlObjectInitializationNode>() {
             return self.object_initialization(node, &n, target);
         }
@@ -2370,7 +2426,7 @@ impl<'a> Emitter<'a> {
         }
         if let Some(n) = node.cast::<XamlSourceInfoValueManipulation>() {
             // `XamlSourceInfo.SetXamlSourceInfo(target, new XamlSourceInfo(line, position, document))`.
-            let info = self.source_info(node, node.line(), node.position(), n.document.as_deref())?;
+            let info = self.source_info(node, node.line(), node.position(), n.document.as_deref(), n.source_stamp())?;
             let setter = self.types.method(n.types.xaml_source_info_setter.as_ref())
                 .ok_or_else(|| unsupported(node, "SetXamlSourceInfo is not a method of the run-time type system"))?;
             let call = self.declared_call(node, &setter, &[Typed { expr: target.expr.clone(), kind: target.kind }, info])?;
@@ -2382,10 +2438,18 @@ impl<'a> Emitter<'a> {
 
     /// `new XamlSourceInfo(line, position, document)` (the source information of the
     /// node at `line`, `position` of the document named `document`).
-    fn source_info(&mut self, node: &Rc<dyn IXamlAstNode>, line: i32, position: i32, document: Option<&str>) -> EmitResult<Typed<'a>> {
+    fn source_info(&mut self, node: &Rc<dyn IXamlAstNode>, line: i32, position: i32, document: Option<&str>, stamp: Option<&XamlSourceStamp>) -> EmitResult<Typed<'a>> {
         let types = self.configuration.try_get_ferro_types().map_err(|e| failed(node, e))?;
         let document = match document {
-            Some(document) => format!("::core::option::Option::Some(::std::string::String::from({}))", rust_string_literal(document)),
+            Some(document) => {
+                let path = rust_string_literal(document);
+                let path = if stamp.is_some() && !std::path::Path::new(document).has_root() {
+                    format!("::core::concat!(::core::env!(\"CARGO_MANIFEST_DIR\"), \"/\", {path})")
+                } else {
+                    path
+                };
+                format!("::core::option::Option::Some(::std::string::String::from({path}))")
+            }
             None => "::core::option::Option::None".to_string(),
         };
         let arguments = [
@@ -2393,7 +2457,14 @@ impl<'a> Emitter<'a> {
             self.exact(Known::I32, format!("{position}_i32")),
             Typed { expr: document, kind: Kind::Exact { id: self.types.known(Known::OptionString), nullable: None } },
         ];
-        let info = self.constructor_call(node, &types.xaml_source_info_constructor, &arguments)?;
+        let mut info = self.constructor_call(node, &types.xaml_source_info_constructor, &arguments)?;
+        if let Some(stamp) = stamp {
+            let revision = stamp.revision;
+            info.expr = format!("{}.with_source_revision({revision}_u64)", info.expr);
+            if let Some(uri) = &stamp.loader_uri {
+                info.expr = format!("{}.with_loader_uri({})", info.expr, rust_string_literal(uri));
+            }
+        }
         Ok(self.bind(&info, "source_info"))
     }
 
@@ -2517,7 +2588,7 @@ impl<'a> Emitter<'a> {
             // An entry a merge inlined from a document of a unit of the theme (#568) is written
             // between the markers of its unit.
             let unit = match self.deferred_depth {
-                0 => self.documents.units().and_then(|units| units.unit_of(node)),
+                0 if self.load_conditions.is_empty() => self.documents.units().and_then(|units| units.unit_of(node)),
                 _ => None,
             };
             if let Some(unit) = unit {
@@ -3478,7 +3549,7 @@ impl<'a> Emitter<'a> {
             value,
         ])?;
         self.line(format!("{call};"));
-        let info = self.source_info(node, setter.line, setter.position, setter.document.as_deref())?;
+        let info = self.source_info(node, setter.line, setter.position, setter.document.as_deref(), None)?;
         let dictionary_setter = self.types.method(setter.types.xaml_source_info_dictionary_setter.as_ref())
             .ok_or_else(|| unsupported(node, "SetXamlSourceInfo is not a method of the run-time type system"))?;
         let call = self.declared_call(node, &dictionary_setter, &[dictionary, key, info])?;
@@ -3833,19 +3904,11 @@ impl<'a> Emitter<'a> {
         Ok(format!("rt::boxed(rt::clr_property_info({arguments}))"))
     }
 
-    /// The arguments that describe a plain property to the run-time helpers:
-    /// the metadata that declares its accessors, its name, whether it is
-    /// static, the handle of its type, and whether its getter returns the
-    /// shared boolean boxes.
-    fn property_info_arguments(&self, node: &Rc<dyn IXamlAstNode>, property: &Rc<dyn IXamlProperty>) -> EmitResult<String> {
-        let (markup, rest, _) = self.property_info_parts(node, property)?;
-        Ok(format!("{markup}, {rest}"))
-    }
-
-    /// [`property_info_arguments`](Self::property_info_arguments) in parts: the metadata, the
-    /// other arguments, and, with the option of compile-time declared properties on (#603,
-    /// [`set_compile_time_declared_properties`]), the position of the property in its
-    /// declaration when the type system knows it.
+    /// The arguments that describe a plain property to the run-time helpers, in parts: the
+    /// metadata that declares its accessors; its name, whether it is static, the handle of its
+    /// type, and whether its getter returns the shared boolean boxes; and, with the option of
+    /// compile-time declared properties on (#603, [`set_compile_time_declared_properties`]), the
+    /// position of the property in its declaration when the type system knows it.
     fn property_info_parts(
         &self,
         node: &Rc<dyn IXamlAstNode>,
@@ -5773,6 +5836,7 @@ pub fn emit_function<'a>(
         row_tables: Vec::new(),
         deferred_depth: 0,
         keyed_theme_dictionaries: HashSet::new(),
+        load_conditions: Vec::new(),
         theme_styles: theme_styles::StylePool::new(function_name, &document_name.replace('`', "'").replace(['\r', '\n'], " ")),
     };
     // `Build`: the root object, then `Populate` with a context of its own (its name

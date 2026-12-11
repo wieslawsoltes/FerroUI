@@ -56,7 +56,8 @@
 - (void) resizeRenderTarget
 {
     FrnPixelSize size { MAX(_lastPixelSize.Width, 1), MAX(_lastPixelSize.Height, 1) };
-    [_currentRenderTarget resize:size withScale:static_cast<float>([[self window] backingScaleFactor])];
+    float scale = [self window] != nil ? static_cast<float>([[self window] backingScaleFactor]) : 1.0f;
+    [_currentRenderTarget resize:size withScale:scale];
 }
 
 - (void) requestDisplay
@@ -83,9 +84,14 @@
     _currentRenderTarget = target;
     auto layer = [target layer];
     [self setLayer: layer];
+    [self setLayerContentsPlacement: NSViewLayerContentsPlacementTopLeft];
     [layer setDelegate: self];
     layer.needsDisplayOnBoundsChange = YES;
     [self resizeRenderTarget];
+    if ([self inLiveResize])
+    {
+        [target setInLiveResize:true];
+    }
     if(_painting)
     {
         // A render target that a paint creates is drawn by that paint, at the
@@ -170,6 +176,24 @@
     return true;
 }
 
+- (void)viewWillStartLiveResize
+{
+    [super viewWillStartLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:true];
+    }
+}
+
+- (void)viewDidEndLiveResize
+{
+    [super viewDidEndLiveResize];
+    if (_currentRenderTarget)
+    {
+        [_currentRenderTarget setInLiveResize:false];
+    }
+}
+
 -(void)setFrameSize:(NSSize)newSize
 {
     [super setFrameSize:newSize];
@@ -183,11 +207,13 @@
     parent->UpdateCursor();
 
     auto fsize = [self convertSizeToBacking: [self frame].size];
+    int pixelWidth = static_cast<int>(ceil(fsize.width));
+    int pixelHeight = static_cast<int>(ceil(fsize.height));
 
-    if(_lastPixelSize.Width != (int)fsize.width || _lastPixelSize.Height != (int)fsize.height)
+    if(_lastPixelSize.Width != pixelWidth || _lastPixelSize.Height != pixelHeight)
     {
-        _lastPixelSize.Width = (int)fsize.width;
-        _lastPixelSize.Height = (int)fsize.height;
+        _lastPixelSize.Width = pixelWidth;
+        _lastPixelSize.Height = pixelHeight;
         [self updateRenderTarget];
 
         auto reason = [self inLiveResize] ? ResizeUser : _resizeReason;
@@ -242,8 +268,8 @@
 - (void) viewDidChangeBackingProperties
 {
     auto fsize = [self convertSizeToBacking: [self frame].size];
-    _lastPixelSize.Width = (int)fsize.width;
-    _lastPixelSize.Height = (int)fsize.height;
+    _lastPixelSize.Width = static_cast<int>(ceil(fsize.width));
+    _lastPixelSize.Height = static_cast<int>(ceil(fsize.height));
     [self updateRenderTarget];
 
     auto parent = _parent.tryGet();
@@ -328,10 +354,22 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         delta.X = [event scrollingDeltaX] / speed;
         delta.Y = [event scrollingDeltaY] / speed;
 
+#if FRN_TRACKPAD_SCROLL
+        // An event that ends the contact or the momentum of a trackpad gesture is sent even when
+        // it scrolls by nothing (#1842): it releases a scroll viewer pulled past its edge. The
+        // `trackpad-scroll` feature of ferroui-native (FRN_TRACKPAD_SCROLL).
+        const NSEventPhase ends = NSEventPhaseEnded | NSEventPhaseCancelled;
+        bool endsPhase = ([event phase] & ends) != 0 || ([event momentumPhase] & ends) != 0;
+        if(delta.X == 0 && delta.Y == 0 && !endsPhase)
+        {
+            return;
+        }
+#else
         if(delta.X == 0 && delta.Y == 0)
         {
             return;
         }
+#endif
     }
     else if (type == Magnify)
     {
@@ -439,6 +477,23 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
     if(parent != nullptr)
     {
         ComPtr<IFrnTopLevelWheelEvents> wheelEvents;
+#if FRN_TRACKPAD_SCROLL
+        // The phases of a trackpad gesture (#1842), the `trackpad-scroll` feature.
+        ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
+        if(type == Wheel && parent->TopLevelEvents->QueryInterface(
+            &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents.getPPV())) == S_OK)
+        {
+            FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
+            scrollPhaseEvents->RawScrollWheelEvent(timestamp, modifiers, point, delta,
+                platformDelta, [event hasPreciseScrollingDeltas],
+                static_cast<int>([event phase]), static_cast<int>([event momentumPhase]));
+        }
+        else if(type == Wheel && delta.X == 0 && delta.Y == 0)
+        {
+            // Only the scroll phase events take an end that scrolls by nothing.
+        }
+        else
+#endif
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
             &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents.getPPV())) == S_OK)
         {

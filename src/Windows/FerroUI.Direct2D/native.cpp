@@ -55,8 +55,9 @@ struct DrawCommand {
     double matrix[6],params[4];
     Ptr resource;double shift;
     int textAliased,fillEvenOdd;
+    double shape[6];
 };
-static_assert(sizeof(DrawCommand)==120,"Rust/native draw command layout mismatch");
+static_assert(sizeof(DrawCommand)==168,"Rust/native draw command layout mismatch");
 static void check(HRESULT hr) {
     if (FAILED(hr)) {
         char message[64]; sprintf_s(message, "Windows graphics HRESULT 0x%08lx", hr);
@@ -1679,13 +1680,8 @@ API void d2_draw_positioned_glyph_run(Ptr p,Ptr glyphs,double shift,int aliased,
 API void d2_glyphs(Ptr p,Ptr font,double size,const uint16_t* ids,const double* positions,size_t n,double r,double g,double b,double a) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     NativeTiming timing(7);PositionedGlyphRun run(*static_cast<Font*>(font),size,ids,positions,n);drawGlyphs(surface(p).frame(),run,0,r,g,b,a);
 } CATCH_VOID
-static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+static bool rectWithinClip(const D2D1_RECT_F& local,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
     if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
-    if(!path.hasLocalBounds) {
-        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
-        path.hasLocalBounds=true;
-    }
-    const auto& local=path.localBounds;
     const double left=(double)local.left*matrix._11,top=(double)local.top*matrix._22;
     const double right=(double)local.right*matrix._11,bottom=(double)local.bottom*matrix._22;
     constexpr double limit=1<<20;
@@ -1694,6 +1690,14 @@ static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1
     // Keep a full device pixel for coverage and float transform rounding.
     return left+matrix._31>=clip.left+1.&&top+matrix._32>=clip.top+1.&&
         right+matrix._31<=clip.right-1.&&bottom+matrix._32<=clip.bottom-1.;
+}
+static bool fillWithinClip(Path& path,const D2D1_MATRIX_3X2_F& matrix,const D2D1_RECT_F& clip) {
+    if(matrix._12!=0||matrix._21!=0||matrix._11<=0||matrix._22<=0)return false;
+    if(!path.hasLocalBounds) {
+        if(FAILED(path.geometry->GetBounds(nullptr,&path.localBounds)))return false;
+        path.hasLocalBounds=true;
+    }
+    return rectWithinClip(path.localBounds,matrix,clip);
 }
 API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
     auto& e=engine();auto& s=surface(p);auto& f=s.frame();auto dc=f.dc.Get();
@@ -1833,6 +1837,42 @@ API void d2_draw_batch(Ptr p,const DrawCommand* commands,size_t count) try {std:
             Clip clip{path.geometry,matrix};
             f.clips.push_back(clip);
             Surface::applyClip(f,clip);
+        }
+        else if(c.kind==5) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillRectangle(rect,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==6) {
+            flush();
+            auto rect=RectF((float)c.shape[0],(float)c.shape[1],(float)c.shape[2],(float)c.shape[3]);
+            if(pendingClips()&&!rectWithinClip(rect,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            auto rounded=RoundedRect(rect,(float)c.shape[4],(float)c.shape[5]);
+            dc->FillRoundedRectangle(rounded,f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==7) {
+            flush();
+            float cx=(float)c.shape[0],cy=(float)c.shape[1],rx=(float)c.shape[2],ry=(float)c.shape[3];
+            auto bounds=RectF(cx-rx,cy-ry,cx+rx,cy+ry);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->FillEllipse(Ellipse(Point2F(cx,cy),rx,ry),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])));
+            ++statistics[1];
+        }
+        else if(c.kind==8) {
+            flush();
+            float x0=(float)c.shape[0],y0=(float)c.shape[1],x1=(float)c.shape[2],y1=(float)c.shape[3],w=(float)c.shape[4];
+            float pad=w*0.5f+1.f;
+            auto bounds=RectF(std::min(x0,x1)-pad,std::min(y0,y1)-pad,std::max(x0,x1)+pad,std::max(y0,y1)+pad);
+            if(pendingClips()&&!rectWithinClip(bounds,matrix,clipInterior))applyPendingClips();
+            setActual(matrix);
+            dc->DrawLine(Point2F(x0,y0),Point2F(x1,y1),f.solid(color(c.params[0],c.params[1],c.params[2],c.params[3])),w,nullptr);
+            ++statistics[1];
         }
         else throw std::runtime_error("Invalid native drawing command");
     }

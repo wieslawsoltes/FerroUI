@@ -589,7 +589,7 @@ FerroUI-only crates have no upstream source directory (for example the MicroCom 
 
 ## Rust-only files
 
-927 Rust source files have no upstream counterpart (475 without a recorded reason). They are listed at the end of each project page.
+928 Rust source files have no upstream counterpart (476 without a recorded reason). They are listed at the end of each project page.
 
 | Project | Rust file | Reason |
 |---|---|---|
@@ -902,6 +902,7 @@ FerroUI-only crates have no upstream source directory (for example the MicroCom 
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/threading/dispatcher_task.rs` | futures that run on a dispatcher: the executor half of what upstream gets from `Task` and its synchronization context (porting guide: asynchronous members return DispatcherTask) |
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/threading/dispatcher_tests_exception.rs` | a part of an upstream test suite (`&lt;Suite&gt;Tests_&lt;Part&gt;.cs` or `&lt;Suite&gt;Tests.&lt;Part&gt;.cs`): the scanner takes only `*_tests.rs` for a test file |
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/type_system.rs` | object model runtime (Ref/WeakRef handles, TypeInfo, class macros): replaces the CLR type system, virtual dispatch and GC references |
+| [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/utilities/absent_cell.rs` | **unmapped** |
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/utilities/cancel_event_args.rs` | counterpart of .NET `System.ComponentModel.CancelEventArgs` |
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/utilities/compare_info.rs` | counterpart of .NET `StringComparison`, `CompareOptions` and `CultureInfo.CompareInfo` |
 | [Avalonia.Base](tracking/Avalonia.Base.md) | `src/FerroUI.Base/utilities/culture_info.rs` | minimal counterpart of .NET `System.Globalization.CultureInfo` |

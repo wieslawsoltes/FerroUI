@@ -17,7 +17,7 @@ use super::compiled::{CLASS_GROUP_NOT_TRANSFORMED, GROUP_NOT_TRANSFORMED};
 use super::compiled::{compile_documents_with, file_of, generate_class_file_with, ClassConstructor, ClassFile, ClassGroup, CompiledDocument, EmitterHost, GeneratedFile};
 use super::compiled_resources::CompiledMarkupTypeSystem;
 use super::runtime_types::RuntimeEmitTypes;
-use super::source::function_name_of;
+use ferroui_build_scan::compiled_names::function_name_of;
 use super::transform::TransformOptions;
 #[cfg(any(test, feature = "testing"))]
 use super::transform::{transform_group, DocumentSource, TransformedDocument};
@@ -171,6 +171,17 @@ fn borrowed<'a>(
 pub fn transformed_tree(name: &str, xaml: &str, configuration: &RuntimeXamlLoaderConfiguration) -> Result<String, String> {
     let transformed = transform_with_runtime_types(&[(name, xaml, None, None)], configuration, &[]).map_err(|error| error.message())?;
     transformed.first().map(|transformed| crate::testing::objects::dump_tree(&transformed.root)).ok_or_else(|| "The document was not transformed".to_string())
+}
+
+/// The namespace table of a document as the compiler resolves it. With the `testing` feature.
+#[cfg(any(test, feature = "testing"))]
+pub fn transformed_namespace_table(
+    name: &str,
+    xaml: &str,
+    configuration: &RuntimeXamlLoaderConfiguration,
+) -> Option<super::NamespaceTable> {
+    let transformed = transform_with_runtime_types(&[(name, xaml, None, None)], configuration, &[]).ok()?;
+    transformed.into_iter().next()?.namespaces
 }
 
 /// The transformed trees of the group of the document registered for

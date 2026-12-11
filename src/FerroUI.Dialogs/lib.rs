@@ -49,4 +49,6 @@ pub use managed_storage_provider::ManagedStorageProvider;
 pub use register_types::{register_types, ASSEMBLY};
 
 #[cfg(test)]
+mod default_xml_namespace_tests;
+#[cfg(test)]
 mod tests;

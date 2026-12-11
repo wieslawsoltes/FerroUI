@@ -1,8 +1,10 @@
 #!/bin/bash
 # Builds a browser application and assembles its site.
 #
-#   scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both]
-#                            [--features <list>] [--no-default-features] [--webapp-prebuilt]
+#   scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both]
+#                            [--features <list>] [--no-default-features]
+#                            [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>]
+#                            [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]
 #
 # <application> is either an example of the browser crate (src/Browser/FerroUI.Browser/examples/
 # <application>, with its host page in wwwroot/) or a binary package of the workspace with its host
@@ -21,6 +23,8 @@
 # invocation installs, type checks, lints and bundles the module. --both does that
 # once for its two sites when a reusable receipt can cover their shared script inputs;
 # custom external tool configuration falls back to full validation in each child.
+# --reuse-webapp verifies the current receipt and rebuilds the script module if it is stale.
+# --editor-messages records Cargo's JSON messages and prints the rendered compiler diagnostics.
 #
 # An application in a repository of its own, with this repository as a submodule: set
 # FERROUI_BROWSER_WORKSPACE to the directory of its cargo workspace. The binary package is looked
@@ -32,6 +36,9 @@
 #
 # The module is built with the `browser` profile of the workspace (optimised for size, see
 # docs/porting/browser-platform.md, section 18), or with the `dev` profile with --debug.
+# The ordinary development output preserves function names. --debug-symbols also retains DWARF.
+# --unwind builds with `browser-unwind`, the `browser` profile with unwinding, for a module that links code
+# which throws exceptions (C++ compiled with -fwasm-exceptions).
 #
 # --features <list> turns on features of the package that is built (cargo's --features): `vello`
 # adds the Vello render backend to the module beside Skia (the feature of the browser crate for its
@@ -77,6 +84,16 @@
 # that site chooses the module at run time (the loader; docs/porting/browser-render-worker.md,
 # "B2.8"). This is the site to publish: a module built with threads cannot start in a page that is
 # not cross-origin isolated or in a browser that cannot render from a worker.
+#
+# --brotli (opt-in, #1550) packages the site for a static host that compresses with gzip only, such
+# as GitHub Pages: each WebAssembly module is written as `<module>.wasm.br` (brotli, about a third
+# smaller on the wire than gzip), which the loader of the page decodes while it downloads
+# (scripts/browser/brotli-site.mjs, which says what changes in the site; the decoder is built from
+# src/Browser/FerroUI.Browser.Brotli for wasm32-unknown-unknown, a target scripts/browser/setup.sh
+# adds). --brotli-quality sets the quality (default 11), and --keep-raw-wasm keeps the plain `.wasm`
+# beside it, as a fallback and for measuring both. With --both the two sites are built as usual and
+# the composed site is packaged. A host that negotiates brotli itself should get the site without
+# the option (docs/apps.md).
 set -euo pipefail
 
 APPLICATION=""
@@ -86,25 +103,49 @@ THREADS=""
 BOTH=""
 FEATURES=""
 WEBAPP_PREBUILT=""
+REUSE_WEBAPP=""
+EDITOR_MESSAGES=""
+DEBUG_SYMBOLS=""
 NO_DEFAULT_FEATURES=""
+BROTLI=""
+BROTLI_QUALITY="11"
+KEEP_RAW_WASM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) PROFILE="debug";;
+    --debug-symbols) PROFILE="debug"; DEBUG_SYMBOLS="1";;
+    --unwind) PROFILE="browser-unwind"; DEBUG_SYMBOLS="";;
     --out) shift; OUT="$1";;
     --threads) THREADS="1";;
     --both) BOTH="1";;
     --features) shift; FEATURES="$1";;
     --no-default-features) NO_DEFAULT_FEATURES="1";;
     --webapp-prebuilt) WEBAPP_PREBUILT="1";;
+    --reuse-webapp) REUSE_WEBAPP="1";;
+    --editor-messages) shift; EDITOR_MESSAGES="$1";;
+    --brotli) BROTLI="1";;
+    --brotli-quality) shift; BROTLI_QUALITY="${1:-}";;
+    --keep-raw-wasm) KEEP_RAW_WASM="1";;
     -*) echo "unknown option: $1" >&2; exit 2;;
     *) APPLICATION="$1";;
   esac
   shift
 done
 if [ -z "$APPLICATION" ]; then
-  echo "usage: scripts/build-browser.sh <application> [--debug] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt]" >&2
+  echo "usage: scripts/build-browser.sh <application> [--debug | --debug-symbols | --unwind] [--out <directory>] [--threads | --both] [--features <list>] [--no-default-features] [--webapp-prebuilt | --reuse-webapp] [--editor-messages <file>] [--brotli [--brotli-quality <1..11>] [--keep-raw-wasm]]" >&2
   exit 2
 fi
+case "$BROTLI_QUALITY" in
+  [1-9]|10|11) ;;
+  *) echo "--brotli-quality takes a quality from 1 to 11: $BROTLI_QUALITY" >&2; exit 2;;
+esac
+if [ -z "$BROTLI" ] && { [ -n "$KEEP_RAW_WASM" ] || [ "$BROTLI_QUALITY" != "11" ]; }; then
+  echo "--brotli-quality and --keep-raw-wasm go with --brotli" >&2
+  exit 2
+fi
+# The options of scripts/browser/brotli-site.mjs.
+BROTLI_OPTIONS=(--quality "$BROTLI_QUALITY")
+[ -n "$KEEP_RAW_WASM" ] && BROTLI_OPTIONS+=(--keep-raw-wasm)
 case "$FEATURES" in
   *[!A-Za-z0-9_,-]*) echo "--features takes a list of feature names separated by commas: $FEATURES" >&2; exit 2;;
 esac
@@ -114,12 +155,26 @@ if [ -n "$BOTH" ] && [ -n "$THREADS" ]; then
   echo "--both builds the site with threads too: give one of --threads and --both" >&2
   exit 2
 fi
+if [ -n "$BOTH" ] && [ -n "$EDITOR_MESSAGES" ]; then
+  echo "write editor messages for one browser target at a time" >&2
+  exit 2
+fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CRATE="$ROOT/src/Browser/FerroUI.Browser"
 # The cargo workspace of the application: this repository, or that of FERROUI_BROWSER_WORKSPACE.
 WORKSPACE="$(cd "${FERROUI_BROWSER_WORKSPACE:-$ROOT}" && pwd)"
 TARGET_DIR="${CARGO_TARGET_DIR:-$WORKSPACE/target}"
+prepare_webapp() {
+  local builder="$ROOT/scripts/browser/build-webapp.mjs"
+  if [ -n "$WEBAPP_PREBUILT" ]; then
+    node "$builder" verify
+  elif [ -n "$REUSE_WEBAPP" ] && node "$builder" verify >/dev/null 2>&1; then
+    echo "Reusing the validated browser script module."
+  else
+    node "$builder" build
+  fi
+}
 # Where cargo builds. The threaded mode has its own directory: its standard library and its flags
 # differ, and sharing the directory would rebuild everything at each change of mode.
 BUILD_DIR="$TARGET_DIR"
@@ -128,17 +183,18 @@ BUILD_DIR="$TARGET_DIR"
 if [ -n "$BOTH" ]; then
   command -v node >/dev/null || { echo "node is not on PATH" >&2; exit 1; }
   MODE=()
+  prepare_webapp
   if [ -n "$WEBAPP_PREBUILT" ]; then
-    node "$ROOT/scripts/browser/build-webapp.mjs" verify
     MODE+=(--webapp-prebuilt)
   else
-    node "$ROOT/scripts/browser/build-webapp.mjs" build
     # An ordinary full build can succeed with custom external configuration whose inputs
     # cannot be bounded by a receipt. Keep --both usable in that case; each child runs all
     # validation gates. A present receipt is always verified again by the child before reuse.
     if [ -f "$CRATE/dist/.ferroui-validated-webapp.json" ]; then MODE+=(--webapp-prebuilt); fi
   fi
-  [ "$PROFILE" = "debug" ] && MODE+=(--debug)
+  if [ -n "$DEBUG_SYMBOLS" ]; then MODE+=(--debug-symbols)
+  elif [ "$PROFILE" = "debug" ]; then MODE+=(--debug)
+  elif [ "$PROFILE" = "browser-unwind" ]; then MODE+=(--unwind); fi
   [ -n "$FEATURES" ] && MODE+=(--features "$FEATURES")
   [ -n "$NO_DEFAULT_FEATURES" ] && MODE+=(--no-default-features)
   "$0" "$APPLICATION" ${MODE[@]+"${MODE[@]}"}
@@ -149,8 +205,14 @@ if [ -n "$BOTH" ]; then
   # refuses to replace a directory it does not recognise. A directory given with --out is left to
   # that check.
   [ -z "$OUT" ] && rm -rf "$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION"
-  exec node "$ROOT/scripts/browser/combine-site.mjs" "$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION" \
+  node "$ROOT/scripts/browser/combine-site.mjs" "$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION" \
     "$TARGET_DIR/browser-threads$SITE_SUFFIX/$APPLICATION" "${OUT:-$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION}"
+  if [ -n "$BROTLI" ]; then
+    echo "== brotli"
+    CARGO_TARGET_DIR="$TARGET_DIR" node "$ROOT/scripts/browser/brotli-site.mjs" \
+      "${OUT:-$TARGET_DIR/browser-both$SITE_SUFFIX/$APPLICATION}" "${BROTLI_OPTIONS[@]}"
+  fi
+  exit 0
 fi
 if [ -n "$THREADS" ]; then
   BUILD_DIR="$TARGET_DIR/threads"
@@ -179,8 +241,10 @@ fi
 OUT="${OUT:-$TARGET_DIR/browser$SITE_SUFFIX/$APPLICATION}"
 
 command -v node >/dev/null || { echo "node is not on PATH" >&2; exit 1; }
-# An example of the browser crate, or else the binary of the workspace package of that name.
-if [ -d "$CRATE/examples/$APPLICATION" ]; then
+ROOT_REAL="$(cd "$ROOT" && pwd -P)"
+WORKSPACE_REAL="$(cd "$WORKSPACE" && pwd -P)"
+# Bundled examples belong to the toolkit workspace. An external workspace can use the same name.
+if [ "$WORKSPACE_REAL" = "$ROOT_REAL" ] && [ -d "$CRATE/examples/$APPLICATION" ]; then
   KIND="example"
   WWWROOT="$CRATE/examples/$APPLICATION/wwwroot"
   CARGO_SELECTION=(-p ferroui-browser --example "$APPLICATION")
@@ -229,8 +293,6 @@ abspath() {
   esac
 }
 [ -n "$OUT" ] || { echo "the output directory is empty" >&2; exit 2; }
-ROOT_REAL="$(cd "$ROOT" && pwd -P)"
-WORKSPACE_REAL="$(cd "$WORKSPACE" && pwd -P)"
 TARGET_REAL="$(abspath "$TARGET_DIR")"
 OUT_REAL="$(abspath "$OUT")"
 case "$OUT_REAL" in
@@ -289,34 +351,40 @@ if [ -n "$THREADS" ]; then
     # A piece of the list of flags below, as it is written there.
     NO_CHECK_FEATURES='"-Clink-arg=-Wl,--no-check-features", '
   else
-    SKIA_THREADS="${FERROUI_BROWSER_SKIA_THREADS:-${EMSDK:+$(dirname "$EMSDK")/skia-threads}}"
-    [ -n "$SKIA_THREADS" ] || { echo "EMSDK is not set: activate the Emscripten SDK first, or set FERROUI_BROWSER_SKIA_THREADS" >&2; exit 1; }
-    SKIA_THREADS="$SKIA_THREADS/$("$ROOT/scripts/browser/skia-threads-shim.sh" --id)"
-    if [ ! -f "$SKIA_THREADS/complete" ] || ! compgen -G "$SKIA_THREADS/skia-binaries-*.tar.gz" >/dev/null; then
-      echo "no Skia binaries with a bindings shim compiled for threads at $SKIA_THREADS: run scripts/browser/setup.sh --threads" >&2
-      exit 1
+    TREE_FLAGS=()
+    [ -n "$FEATURES" ] && TREE_FLAGS+=(--features "$FEATURES")
+    [ -n "$NO_DEFAULT_FEATURES" ] && TREE_FLAGS+=(--no-default-features)
+    NEEDS_SKIA=1
+    if ! (cd "$WORKSPACE" && cargo tree -p "${CARGO_SELECTION[1]}" ${TREE_FLAGS[@]+"${TREE_FLAGS[@]}"} \
+      --target wasm32-unknown-emscripten --prefix none -e normal 2>/dev/null | grep -q '^skia-bindings '); then
+      NEEDS_SKIA=0
     fi
-    export SKIA_BINARIES_URL="file://$SKIA_THREADS/skia-binaries-{key}.tar.gz"
+    if [ "$NEEDS_SKIA" = "1" ]; then
+      SKIA_THREADS="${FERROUI_BROWSER_SKIA_THREADS:-${EMSDK:+$(dirname "$EMSDK")/skia-threads}}"
+      [ -n "$SKIA_THREADS" ] || { echo "EMSDK is not set: activate the Emscripten SDK first, or set FERROUI_BROWSER_SKIA_THREADS" >&2; exit 1; }
+      SKIA_THREADS="$SKIA_THREADS/$("$ROOT/scripts/browser/skia-threads-shim.sh" --id)"
+      if [ ! -f "$SKIA_THREADS/complete" ] || ! compgen -G "$SKIA_THREADS/skia-binaries-*.tar.gz" >/dev/null; then
+        echo "no Skia binaries with a bindings shim compiled for threads at $SKIA_THREADS: run scripts/browser/setup.sh --threads" >&2
+        exit 1
+      fi
+      export SKIA_BINARIES_URL="file://$SKIA_THREADS/skia-binaries-{key}.tar.gz"
+    fi
   fi
 fi
 
 echo "== script module"
-if [ -n "$WEBAPP_PREBUILT" ]; then
-  node "$ROOT/scripts/browser/build-webapp.mjs" verify
-else
-  node "$ROOT/scripts/browser/build-webapp.mjs" build
-fi
+prepare_webapp
 
-echo "== WebAssembly module ($PROFILE${THREADS:+, threads})"
+echo "== WebAssembly module ($PROFILE${THREADS:+, threads}${DEBUG_SYMBOLS:+, DWARF})"
 FLAGS=()
-[ "$PROFILE" = "browser" ] && FLAGS+=(--profile browser)
+[ "$PROFILE" != "debug" ] && FLAGS+=(--profile "$PROFILE")
 [ -n "$FEATURES" ] && FLAGS+=(--features "$FEATURES")
 [ -n "$NO_DEFAULT_FEATURES" ] && FLAGS+=(--no-default-features)
 if [ -n "$THREADS" ]; then
   # The standard library that ships with a toolchain is built without atomics and cannot be linked
   # into a module with shared memory: it is rebuilt from rust-src with the flags of the build.
   # The panic runtime is the one of the profile: `browser` inherits `panic = "abort"` from
-  # `release` (#567), the dev profile of --debug unwinds.
+  # `release` (#567), `browser-unwind` and the dev profile of --debug unwind.
   if [ "$PROFILE" = "browser" ]; then PANIC_RUNTIME=panic_abort; else PANIC_RUNTIME=panic_unwind; fi
   FLAGS+=(--target-dir "$BUILD_DIR" -Zbuild-std=std,$PANIC_RUNTIME)
   # Added to the flags of the target in .cargo/config.toml (an array given with --config is appended
@@ -349,13 +417,34 @@ trap 'rm -f -- "$MESSAGES"' EXIT
 # Outside this repository cargo finds the configuration of the browser target only when the
 # configuration of the application includes it (docs/apps.md); otherwise it is given here. Given
 # twice, its link arguments would be repeated.
-if [ "$WORKSPACE" != "$ROOT" ] \
+if [ "$WORKSPACE_REAL" != "$ROOT_REAL" ] \
     && ! grep -qsF "${ROOT_REAL#"$WORKSPACE_REAL"/}/.cargo/config.toml" "$WORKSPACE/.cargo/config.toml"; then
   FLAGS+=(--config "$ROOT/.cargo/config.toml")
 fi
+# Pass the flags through Cargo so a cached ordinary build cannot satisfy a DWARF build.
+# cargo rustc applies them only to the selected binary or example, reusing its dependencies.
+CARGO_COMMAND=build
+RUSTC_FLAGS=()
+if [ -n "$DEBUG_SYMBOLS" ]; then
+  CARGO_COMMAND=rustc
+  RUSTC_FLAGS+=(-- -Cdebuginfo=2 -Cstrip=none -Clink-arg=-g3)
+elif [ "$PROFILE" = "debug" ]; then
+  CARGO_COMMAND=rustc
+  RUSTC_FLAGS+=(-- -Cdebuginfo=0 -Clink-arg=-g2)
+fi
 # Bash 3 (the macOS system shell) treats an empty array as unset under -u.
-(cd "$WORKSPACE" && cargo build --locked --target wasm32-unknown-emscripten "${CARGO_SELECTION[@]}" ${FLAGS[@]+"${FLAGS[@]}"} \
-  --message-format=json-render-diagnostics > "$MESSAGES")
+STATUS=0
+(cd "$WORKSPACE" && cargo "$CARGO_COMMAND" --locked --target wasm32-unknown-emscripten "${CARGO_SELECTION[@]}" ${FLAGS[@]+"${FLAGS[@]}"} \
+  --message-format=json-render-diagnostics ${RUSTC_FLAGS[@]+"${RUSTC_FLAGS[@]}"} > "$MESSAGES") || STATUS=$?
+if [ -n "$EDITOR_MESSAGES" ]; then
+  cp -- "$MESSAGES" "$EDITOR_MESSAGES"
+  node -e 'for (const line of require("fs").readFileSync(process.argv[1], "utf8").split("\n")) {
+    let message;
+    try { message = JSON.parse(line); } catch { continue; }
+    if (message.reason === "compiler-message" && message.message?.rendered) process.stderr.write(message.message.rendered);
+  }' "$MESSAGES"
+fi
+[ "$STATUS" -eq 0 ] || exit "$STATUS"
 
 echo "== site"
 BUILT="$BUILD_DIR/wasm32-unknown-emscripten/$PROFILE"
@@ -439,7 +528,7 @@ if [ -n "$THREADS" ]; then
   # name Cargo gives the script (control_catalog_browser.js against control-catalog-browser.js).
   # Without the file every worker fails to load and the module never finishes starting. The
   # script under the worker's name is the script of the module itself, imported.
-  WORKER_SCRIPT="$(sed -n 's/.*new Worker(new URL("\([^"]*\.js\)",import\.meta\.url).*/\1/p' "$BUILT/$APPLICATION.js" | head -n 1)"
+  WORKER_SCRIPT="$(sed -n "s/.*new Worker(new URL(['\"]\\([^'\"]*\\.js\\)['\"],[[:space:]]*import\\.meta\\.url).*/\\1/p" "$BUILT/$APPLICATION.js" | head -n 1)"
   if [ -n "$WORKER_SCRIPT" ] && [ "$WORKER_SCRIPT" != "$APPLICATION.js" ]; then
     printf 'import "./%s";\n' "$APPLICATION.js" > "$OUT/$WORKER_SCRIPT"
   fi
@@ -455,5 +544,35 @@ node -e 'const fs = require("fs"), path = require("path");
   for (const dir of dirs) if (fs.existsSync(dir)) console.log(dir);' "$MESSAGES" | while read -r SITE_FILES; do
   cp -R "$SITE_FILES"/. "$OUT"/
 done
+# Asset files the loader registers before the application starts (#1549): the asset lists of the
+# site that say `"loader": true` (ferroui-fonts-inter with its feature `separate-assets`) are named
+# in the host page, `<meta name="ferroui-assets" content='[...]'>`, which
+# scripts/browser/threads/ferroui-loader.js reads. A site without such a list is unchanged.
+node -e 'const fs = require("fs"), path = require("path");
+  const out = process.argv[1], assets = path.join(out, "assets");
+  if (!fs.existsSync(assets)) process.exit(0);
+  const lists = [];
+  for (const name of fs.readdirSync(assets).filter((name) => name.endsWith(".json")).sort()) {
+    let list;
+    try { list = JSON.parse(fs.readFileSync(path.join(assets, name), "utf8")); } catch { continue; }
+    if (list?.loader !== true || typeof list.assembly !== "string" || typeof list.directory !== "string" || !Array.isArray(list.startup)) continue;
+    lists.push({ assembly: list.assembly, directory: list.directory, files: list.startup });
+  }
+  if (lists.length === 0) process.exit(0);
+  const page = path.join(out, "index.html");
+  if (!fs.existsSync(page)) throw new Error(`${page}: no host page to name the asset files of the site in`);
+  const html = fs.readFileSync(page, "utf8");
+  if (html.includes("name=\"ferroui-assets\"")) throw new Error(`${page} names asset files already`);
+  const content = JSON.stringify(lists).replaceAll("&", "&amp;").replaceAll("\x27", "&#39;");
+  const at = html.indexOf("</head>");
+  if (at < 0) throw new Error(`${page} has no </head>`);
+  fs.writeFileSync(page, `${html.slice(0, at)}    <meta name="ferroui-assets" content=\x27${content}\x27>\n  ${html.slice(at)}`);
+  console.log(`asset files the loader registers: ${lists.map((list) => `${list.assembly} (${list.files.length})`).join(", ")}`);' "$OUT"
+# Brotli packaging (#1550): the module as `.wasm.br`, the decoder, the marker the loader reads and the
+# preload of the module rewritten. The decoder is built into the target directory of the build.
+if [ -n "$BROTLI" ]; then
+  echo "== brotli"
+  CARGO_TARGET_DIR="$TARGET_DIR" node "$ROOT/scripts/browser/brotli-site.mjs" "$OUT" "${BROTLI_OPTIONS[@]}"
+fi
 ls -la "$OUT"
 echo "site written to $OUT"

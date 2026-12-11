@@ -2420,6 +2420,7 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 | `threading/dispatcher_task.rs` | futures that run on a dispatcher: the executor half of what upstream gets from `Task` and its synchronization context (porting guide: asynchronous members return DispatcherTask) | `DispatcherTask`, `TaskBody`, `TaskCompletion`, `TaskShared`, `TaskStart`, `TaskState`, `TaskStatus` |
 | `threading/dispatcher_tests_exception.rs` | a part of an upstream test suite (`&lt;Suite&gt;Tests_&lt;Part&gt;.cs` or `&lt;Suite&gt;Tests.&lt;Part&gt;.cs`): the scanner takes only `*_tests.rs` for a test file | `DispatcherTests`, `JobFailed` |
 | `type_system.rs` | object model runtime (Ref/WeakRef handles, TypeInfo, class macros): replaces the CLR type system, virtual dispatch and GC references | `ChangeHandlerLayer`, `ClassDefaults`, `DefaultConstructible`, `InheritedReaction`, `InheritedReactions`, `IntoRef`, `Nullable`, `ObjectType`, `Ref`, `StaticType`, `Subclassable`, `TypeIdentity`, ... (16 total) |
+| `utilities/absent_cell.rs` | **unmapped** | `Absent`, `AbsentCell` |
 | `utilities/cancel_event_args.rs` | counterpart of .NET `System.ComponentModel.CancelEventArgs` | `CancelEventArgs` |
 | `utilities/compare_info.rs` | counterpart of .NET `StringComparison`, `CompareOptions` and `CultureInfo.CompareInfo` | `CompareInfo`, `CompareOptions`, `ICompareRules`, `OrdinalUnits`, `StringComparison` |
 | `utilities/culture_info.rs` | minimal counterpart of .NET `System.Globalization.CultureInfo` | `CultureIdentity`, `CultureInfo`, `CultureTypes` |

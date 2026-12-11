@@ -725,23 +725,53 @@ impl IRenderTarget for VelloWebGlRenderTarget {
         &self,
         scene_info: &RenderTargetSceneInfo,
     ) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {
-        let target =
-            self.target.borrow().clone().unwrap_or_else(|| panic!("VelloWebGlRenderTarget has been disposed"));
+        self.try_create_drawing_context(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_create_drawing_context(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<
+        (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties),
+        ferroui_base::platform::RenderTargetError,
+    > {
+        let Some(target) = self.target.borrow().clone() else {
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "VelloWebGlRenderTarget has been disposed",
+            )
+            .into());
+        };
+        let state = target.state();
+        if state.is_corrupted {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         // A frame of the counters of the backend (`perf`), as on the other targets: without it the
         // canvas of a page counted no frame, and what a frame counted was never reported (#1139).
         let frame_start = crate::perf::frame_start();
 
         // The session gives the canvas the size the view has at this
         // moment; the scene is made for that size.
-        let session = target.begin_draw(scene_info);
+        let session = target.try_begin_draw(scene_info)?;
         let scaling = session.scaling();
 
         if session.is_y_flipped() {
             session.dispose();
-            panic!("The Vello backend does not draw to an OpenGL surface whose origin is its bottom-left corner");
+            return Err(ferroui_base::RenderTargetCorruptedError::new_with_message(
+                "The Vello backend does not draw to an OpenGL surface whose origin is its bottom-left corner",
+            )
+            .into());
         }
 
-        let (width, height) = scene_size(session.size());
+        let session_size = session.size();
+        if session_size.width <= 0 || session_size.height <= 0 {
+            session.dispose();
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+
+        let (width, height) = scene_size(session_size);
         let sink = VelloWebGlSceneSink::new(self.gpu.clone(), width, height);
 
         let create_info = CreateInfo {
@@ -773,7 +803,7 @@ impl IRenderTarget for VelloWebGlRenderTarget {
             })],
         );
 
-        (Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false })
+        Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
     }
 
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {

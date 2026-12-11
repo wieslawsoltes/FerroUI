@@ -41,6 +41,42 @@ platform of the operating system with Skia and HarfBuzz, and the Fluent theme. W
 everything else works on a thread the host drives (`ferro_init`, `ferro_run_jobs`), which is
 how the tests and the benchmark run.
 
+### 1.1 Getting the library
+
+The crate is on crates.io from 0.7: a Rust build (`cargo build -p ferroui-capi`, or a dependency on
+it) makes the libraries for any target. Each release also has the prebuilt C ABI of every desktop
+target as a file of its GitHub release, `ferroui-capi-<version>-<target>.tar.gz` (`.zip` on
+Windows), with its SHA-256 (docs/release-components.md, section 1.2):
+
+| In the archive | What |
+| --- | --- |
+| `include/ferroui.h`, `include/ferroui.hpp` | the header and the C++ bindings |
+| `lib/libferroui.1.dylib`, `lib/libferroui.so.1` (Windows: `ferroui_capi.dll` with `ferroui_capi.dll.lib`) | the dynamic library, every class |
+| `lib/libferroui.a` (Windows: `ferroui_capi.lib`) | the static library, every class |
+| `lib/libferroui-by-use.a` (Windows: `ferroui_capi-by-use.lib`) | the static library by use (section 16) |
+| `lib/pkgconfig/`, `lib/cmake/FerroUI/` | the build integration below |
+| `share/ferroui/` | the Osprey bindings, the API model and the C samples with a `CMakeLists.txt` |
+| `LICENSE`, `NOTICE.md`, `THIRD-PARTY.md` | the licence and the notices, with those of Skia and HarfBuzz |
+
+With CMake:
+
+```cmake
+find_package(FerroUI 0.7 CONFIG REQUIRED)   # CMAKE_PREFIX_PATH=<the archive's folder>
+target_link_libraries(app PRIVATE FerroUI::ferroui)          # dynamic
+target_link_libraries(app PRIVATE FerroUI::ferroui_static)   # static, every class
+target_link_libraries(app PRIVATE FerroUI::ferroui_by_use)   # static, by use
+```
+
+With pkg-config (`PKG_CONFIG_PATH=<the archive's folder>/lib/pkgconfig`):
+
+```sh
+cc app.c $(pkg-config --cflags --libs ferroui)          # dynamic
+cc app.c $(pkg-config --cflags --libs ferroui-static)   # static, with the native libraries it needs
+```
+
+The dynamic library's name carries the ABI version (`FERRO_ABI_VERSION`, section 7): its install
+name is `@rpath/libferroui.1.dylib`, its SONAME `libferroui.so.1`.
+
 ## 2. Handles and lifetime
 
 - A `FerroHandle` is a `uint64_t`: the index of a slot of the handle table of the UI thread
@@ -216,7 +252,9 @@ and runs the main loop until the last window shown with `ferro_show` closes or `
 is called. `on_start` returns `0` to run the loop; any other value ends the call with
 `FERRO_START_FAILED`. `options` is reserved and must be `NULL` in ABI version 1 (a later
 version adds a structure whose first field is its size). With `FERROUI_SMOKE_EXIT_MS=<n>` the
-windows close after `n` milliseconds, as for every sample.
+windows close after `n` milliseconds, as for every sample. A host that already owns the loop of
+its thread (Flutter, a native application) sets the application up with `ferro_app_init_hosted`
+instead and drives the loop itself (section 19).
 
 **Versioning.** `ferro_abi_version()` returns `FERRO_ABI_VERSION`, which a binding checks
 before its first call. Additions keep the version; a change that breaks a binding raises it.
@@ -334,13 +372,15 @@ machine: the numbers say how large the overhead is, not its exact value.
 
 ## 10. What the ABI is not (yet)
 
-- No markup: controls are created and composed through the calls above. XAML through the C
-  API is step 7 of #636.
+- Markup is loaded at run time in a library built with the feature `markup` (section 18); there
+  is no compiled markup through the ABI.
 - No typed per-control functions in C: bindings generate them from the API model (section 12;
   Osprey first), and a selection trims them in phase 2.
 - No batch of writes (`ferro_set_values`): each scalar write is one direct call, which also
   serves languages without arrays across their FFI (#950); a frame is the batch (section 13).
-- Mobile and the browser start through their hosts, not `ferro_app_run`.
+- Mobile and the browser start through their hosts, not `ferro_app_run`; a host that owns its
+  loop uses the host-driven mode (section 19). iOS and the browser have no host-driven mode in
+  the ABI yet.
 
 ## 11. Phase 2 and later
 
@@ -355,8 +395,14 @@ machine: the numbers say how large the overhead is, not its exact value.
   extension types over `dart:ffi`; a standalone Dart program is not on the main thread of the
   process, so its windows run on Linux and Windows and not on macOS), and C# (`bindings/csharp/`,
   `scripts/generate_csharp_bindings.py`: `LibraryImport`, value-type wrappers, constrained
-  extension methods that do not box). Still to come: Flutter
-  (`dart:ffi`, `ffigen`); C#, Python, Swift and Zig as demand shows.
+  extension methods that do not box). Python (`bindings/python/`,
+  `scripts/generate_python_bindings.py`: `ctypes`, classes with properties, `IntEnum`), Swift
+  (`bindings/swift/`, `scripts/generate_swift_bindings.py`: the library opened with `dlopen`, a
+  struct and a protocol per class) and Zig (`bindings/zig/`, `scripts/generate_zig_bindings.py`:
+  `extern` functions, properties and events checked against the chain of a class at compile time)
+  are there too (#1490), and so is the Flutter embedding over the host-driven mode (section 19,
+  `samples/CApi/flutter/`). Still to come: the shipping of the library in a Flutter bundle
+  (#1578).
 - **Osprey (#950):** the generated bindings of section 12 (shape 1: an Osprey executable over
   the dynamic library with named-function callbacks); FerroUI owning the process with Osprey as
   a library is shape 2.
@@ -953,3 +999,157 @@ the bindings of a manifest with or without them. The code of a class's propertie
 class, which is what the `classes` of the manifest select.
 
 How to ship the library in each language is docs/c-abi-languages.md, section 8.
+
+## 18. Markup through the ABI
+
+A library built with the feature `markup` loads XAML at run time with the run-time loader of the
+framework (`ferroui-markup-xaml-loader`), so a binding can describe a screen as markup and keep
+the calls of the ABI for what changes:
+
+| Function | What it does |
+| --- | --- |
+| `ferro_markup_load(text, length)` | loads the text as XAML and returns the handle of its root object, with one reference counted; `0` and `FERRO_INVALID_VALUE` for markup that does not load, with the message of the loader (its line and position) as the last error |
+| `ferro_markup_find(root, name, length)` | the handle of the element named `name` (`x:Name` or `Name`) in the name scope of `root`, with one reference counted; `FERRO_NOT_FOUND` when no element has the name, `FERRO_TYPE_MISMATCH` when `root` was not loaded from markup |
+
+Both are UI thread only, and both are in every library: without the feature they return
+`FERRO_NOT_SUPPORTED` (as `ferro_app_run` does without the desktop platform), so a binding is the
+same for every build. The feature is off by default: the loader brings the XAML compiler of the
+framework, which a library of controls built with calls does not need. A type named in markup is
+found as `ferro_type_id` finds it: every type with `type-tables`, and in the by-use mode (section
+16) the classes the library has.
+
+```c
+const char *xaml =
+    "<StackPanel xmlns=\"https://github.com/ferroui\" "
+    "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
+    "<TextBlock x:Name=\"Title\" Text=\"Hello\" /></StackPanel>";
+FerroHandle root = ferro_markup_load(xaml, -1);
+FerroHandle title = ferro_markup_find(root, "Title", -1);
+ferro_set_str(title, ferro_property_id("Text", -1), "Hello from C", -1);
+```
+
+The generated bindings have it as `load_markup` and `find` (Python), `loadMarkup` and `find`
+(Swift, Zig). The Rust tests are `src/FerroUI.CApi/tests/markup_tests.rs`; the binding tests of
+Python, Swift and Zig run it when `FERROUI_MARKUP=1` and the library has the feature.
+
+**To measure (validation of #1490).** The size of the library with and without `markup` (the
+loader and the XAML compiler), the time of a load of a screen of the samples against the same
+screen built with calls, and the call overhead of the new bindings against C (section 8):
+`ctypes` costs microseconds a call, so a Python program builds a screen from markup or from frames
+(section 12) rather than with a call per property.
+
+## 19. The host-driven mode and views in windows of a host
+
+`ferro_app_run` owns the loop of its thread until the application ends. A host that already owns
+that loop (a Flutter application, a native application that embeds views of FerroUI, a game loop)
+cannot call it. The host-driven mode sets the framework up without a loop, lets the host drive the
+loop of the UI thread from its own, and shows content in views placed in the host's windows
+(#1490).
+
+### 19.1 The loop
+
+| Function | What it does |
+| --- | --- |
+| `ferro_app_init_hosted(flags)` | makes the calling thread the UI thread and sets the platform of the operating system up as `ferro_app_run` does (with the Fluent theme), but runs no loop and returns; once per process, and not with `ferro_app_run` (`FERRO_INVALID_STATE`) |
+| `ferro_app_pump(timeout_ms)` | runs what is ready on the UI thread: posted work, due timers, layout and rendering, events of the platform; waits at most `timeout_ms` for events when the platform's loop is one of the framework's own; not reentrant |
+| `ferro_app_next_wake()` | the milliseconds until the thread needs a pump: `0` when work is ready, the time to the next timer, `FERRO_WAKE_NONE` when nothing is scheduled |
+| `ferro_app_set_wake(wake, token)` | `wake(token)` (a `FerroWakeFn`, which returns nothing) is called on any thread when the UI thread has new work or a new timer; it must not call the library, only schedule a pump on the host's loop; `NULL` removes it |
+| `ferro_app_wait_handle()` | a file descriptor that becomes readable when the platform has events (Linux without `FERRO_HOSTED_GLIB`), or `FERRO_NOT_SUPPORTED` |
+| `ferro_app_loop_kind()` | `FERRO_LOOP_SYSTEM` when the host's loop of the system delivers the events of the platform, `FERRO_LOOP_PUMPED` when they come only through `ferro_app_pump` |
+
+All of them are UI thread only. The dispatcher of the UI thread becomes a hosted dispatcher
+(`HostedDispatcherImpl` of `ferroui-base`) that wraps the loop the platform installed and passes
+every call on, so the platform works as under its own loop; it adds the wake callback, the next
+wake time and the pump. A platform whose loop a host can run one step at a time implements
+`IHostPumpedDispatcherImpl` (`pump(timeout_ms)`, `wait_handle()`).
+
+What each platform needs from the host:
+
+| Platform | Loop | What the host does |
+| --- | --- | --- |
+| macOS, iOS | the run loop of the main thread (`FERRO_LOOP_SYSTEM`) | runs `NSApplication` or `UIApplication` as usual, on the main thread, which is the UI thread; the signal and the timers of the platform are sources of that run loop and the display link drives rendering. The platform does not install its application delegate, its menu or its process name. A pump is optional. iOS has no hosted setup in the ABI yet |
+| Windows | the message queue of the thread (`FERRO_LOOP_SYSTEM`) | runs its message loop (`GetMessage`, `DispatchMessage`) on the UI thread; the signal and the timer of the platform are messages of its message window. A host without a message loop pumps: `ferro_app_pump` takes the messages of the thread, and gives `WM_QUIT` back to the host |
+| Linux, `FERRO_HOSTED_GLIB` | the main context of GLib (`FERRO_LOOP_SYSTEM`) | runs the GLib main loop (GTK, the runner of a Flutter application); the connection to the X server is a source of it |
+| Linux | the loop of the X11 platform (`FERRO_LOOP_PUMPED`) | pumps when woken, when its timer for `ferro_app_next_wake` is due, and when `ferro_app_wait_handle` (the event poll of the connection and of the wake-up pipe) is readable |
+| Android | the main looper (`FERRO_LOOP_SYSTEM`) | nothing: the activity runs the looper. The library is the native library of the application with the feature `android`; the application class of `ferroui-android` (`FerroApplication`, named in the manifest with the meta-data `org.ferroui.android.library`) loads it and sets the platform up, and the host then calls `ferro_app_init_hosted` on the main thread |
+| no platform (a build without `desktop`) | the managed loop of the framework (`FERRO_LOOP_PUMPED`) | pumps; posted work, timers and frames work, views do not |
+
+A host that pumps does it the same way on every platform:
+
+```c
+static void pump_now(void);
+
+static void wake(int64_t token) { post_to_my_loop(pump_now); }   /* any thread */
+
+static void pump_now(void) {                                      /* the UI thread */
+    ferro_app_pump(0);
+    int64_t next = ferro_app_next_wake();
+    if (next == 0) post_to_my_loop(pump_now);
+    else if (next != FERRO_WAKE_NONE) start_my_timer(next, pump_now);
+}
+
+/* At start, on the UI thread: */
+ferro_app_init_hosted(0);
+ferro_app_set_wake(wake, 0);
+pump_now();
+```
+
+The Wayland platform's loop (the managed loop, or GLib) can be pumped the same way, but it has no
+views in windows of a host (Wayland has no embedding of another client's surface), and
+`ferro_app_init_hosted` sets up X11 on Linux: under a Wayland session the views use XWayland.
+
+### 19.2 Views in windows of a host
+
+| Function | What it does |
+| --- | --- |
+| `ferro_view_create(parent, kind)` | a view for content of the framework, placed in `parent`; returns the handle of its root (a root with one control, its property `Content`), with one reference counted |
+| `ferro_view_native_handle(view, &handle)` | the native view: an `NSView *`, an `HWND`, an X11 window, or the handle of the Android view |
+| `ferro_view_set_bounds(view, x, y, width, height)` | places the view in its parent, in the units of the parent (points of AppKit, from the bottom-left corner unless the parent is flipped; pixels of the client area on Windows and X11); the content is laid out for the size. On Android the parent lays the view out |
+| `ferro_view_close(view)` | takes the view out of its parent, stops its rendering and releases what the library held; the handle stays valid until it is released |
+
+| `kind` | `parent` | The view |
+| --- | --- | --- |
+| `FERRO_VIEW_DETACHED` | `NULL` | not placed: the host places the native view (a platform view of Flutter on macOS) |
+| `FERRO_VIEW_NSVIEW` | `NSView *` (macOS) | the embeddable top level of the platform, added as a subview |
+| `FERRO_VIEW_HWND` | `HWND` (Windows) | the embedded window of the Windows platform, made a child window of the parent |
+| `FERRO_VIEW_X11` | X11 `Window` (Linux) | an XEmbed plug, embedded in the parent and mapped |
+| `FERRO_VIEW_ANDROID` | the handle of a `FerroView` (`getNativeHandle()`) | the root of that view, which the host created |
+
+The views reuse the embedding the platforms have: the embeddable top level of macOS and Windows
+(`create_embeddable_top_level`), the XEmbed plug of X11 (`XEmbedPlug`), the `FerroView` of
+Android. A view is a native view of the system, so input reaches it from the system as it does any
+native view, and it renders on the GPU as a window does. A kind of another platform, or a build
+without a platform, gives `FERRO_NOT_SUPPORTED`.
+
+### 19.3 Flutter
+
+`samples/CApi/flutter/` is a Flutter application with a view of FerroUI; its README has the steps
+of each platform. The generated Dart bindings (section 12) have the mode as `FerroHost` (`init`,
+which also pumps from the event loop of the isolate through a `NativeCallable.listener` wake
+callback and a `Timer` for the next wake, `pump`, `loopKind`, `shutdown`) and `HostView`
+(`create`, `nativeHandle`, `setBounds`, `setContent`, `closeView`).
+
+- Dart calls the library on the platform thread, which is the UI thread: Flutter runs Dart there
+  when its platform and UI threads are merged.
+- macOS and Android show the view as a platform view (on Android in hybrid composition, since the
+  `FerroView` draws into a `SurfaceView`). Flutter has no platform views on Windows and Linux: the
+  view is a child window of the window of the Flutter view (an `HWND`, an X11 window the runner
+  gives over a channel), placed over a placeholder widget after every layout, and drawn above the
+  Flutter content in its rectangle.
+- On Linux the sample passes `FERRO_HOSTED_GLIB`: the GTK runner runs the main context of GLib.
+
+### 19.4 Tests
+
+`src/FerroUI.CApi/tests/hosted_tests.rs` (without the desktop platform, on the managed loop): the
+mode is set up once and on the UI thread; work posted from another thread calls the wake callback
+on that thread, is the next wake, and runs in a pump; a removed callback is not called; a timer is
+the next wake and a pump waits for it; an idle pump returns by its timeout; a pump inside a pump is
+refused; the view functions check their arguments. `ferroui-base` tests the managed loop's pump
+(`platform/managed_dispatcher_impl.rs`) and the hosted dispatcher over it
+(`threading/hosted_dispatcher_impl.rs`): a signal from another thread wakes the host, a timer is
+the next wake, background processing runs in the next pump.
+
+**To validate.** The views on each platform (macOS, Windows, Linux X11 and XWayland, Android), with
+their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
+message queue from a host without a loop of its own; the cost of a pump against the loop of the
+platform.

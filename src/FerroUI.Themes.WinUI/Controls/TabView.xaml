@@ -56,7 +56,6 @@
 -->
 <ResourceDictionary xmlns="https://github.com/ferroui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:converters="using:FerroUI.Controls.Converters"
                     x:ClassModifier="internal">
   <Design.PreviewWith>
     <Border Width="520" Padding="20">
@@ -93,7 +92,7 @@
                     Padding="{DynamicResource TabViewItemLeftScrollButtonContainerPadding}"
                     VerticalAlignment="Bottom">
               <Border.IsVisible>
-                <MultiBinding Converter="{x:Static converters:MenuScrollingVisibilityConverter.Instance}"
+                <MultiBinding Converter="{x:Static MenuScrollingVisibilityConverter.Instance}"
                               ConverterParameter="-1">
                   <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                   <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />
@@ -130,7 +129,7 @@
                     Padding="{DynamicResource TabViewItemRightScrollButtonContainerPadding}"
                     VerticalAlignment="Bottom">
               <Border.IsVisible>
-                <MultiBinding Converter="{x:Static converters:MenuScrollingVisibilityConverter.Instance}"
+                <MultiBinding Converter="{x:Static MenuScrollingVisibilityConverter.Instance}"
                               ConverterParameter="-1">
                   <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="HorizontalScrollBarVisibility" />
                   <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Offset.X" />

@@ -180,6 +180,15 @@ extern "C" {
     pub fn qm_text_options(surface: Ptr, hinting: i32);
     pub fn qm_end_context(surface: Ptr);
     pub fn qm_rectangle(surface: Ptr, rect: *const f64, r: f64, g: f64, b: f64, a: f64);
+    pub fn qm_rectangle_stroke(
+        surface: Ptr,
+        rect: *const f64,
+        thickness: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    );
     pub fn qm_begin_layer_bounds(surface: Ptr, opacity: f64, blend: i32, bounds: *const f64);
     pub fn qm_prepare(
         surface: Ptr,
@@ -312,4 +321,14 @@ extern "C" {
 #[cfg(feature = "metal")]
 extern "C" {
     pub fn qm_acrylic(ctx: Ptr, colors: *const f64, noise: Ptr, replace: i32);
+    pub fn qm_box_shadow(
+        ctx: Ptr,
+        caster: *const f64,
+        cutout: *const f64,
+        sigma: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+        a: f64,
+    ) -> i32;
 }

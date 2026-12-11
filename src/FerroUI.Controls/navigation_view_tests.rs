@@ -335,6 +335,56 @@ fn explicit_modes_drive_the_split_view_and_move_the_containers_to_the_top_pane()
 }
 
 #[test]
+fn closed_mode_changes_update_list_size_without_opening_or_closing_the_pane() {
+    let _app = start();
+    let nav = NavigationView::new();
+    nav.set_pane_display_mode(NavigationViewPaneDisplayMode::LeftMinimal);
+    nav.set_is_pane_open(false);
+    let home = item("Home");
+    nav.menu_items().add(boxed(&home));
+    let _scene = attach(&nav, 390.0);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let seen = events.clone();
+    nav.pane_opening(move || seen.borrow_mut().push("opening")).detach();
+    let seen = events.clone();
+    nav.pane_opened(move || seen.borrow_mut().push("opened")).detach();
+    let seen = events.clone();
+    nav.pane_closing(move |_| seen.borrow_mut().push("closing")).detach();
+    let seen = events.clone();
+    nav.pane_closed(move || seen.borrow_mut().push("closed")).detach();
+
+    // A phone drawer has used its full list size before closing in overlay mode.
+    nav.set_is_pane_open(true);
+    nav.set_is_pane_open(false);
+    assert_eq!(&*events.borrow(), &["opening", "opened", "closing", "closed"]);
+    assert!(!has_class(&nav, ":list-size-compact"));
+    events.borrow_mut().clear();
+
+    for mode in [
+        NavigationViewPaneDisplayMode::LeftCompact,
+        NavigationViewPaneDisplayMode::LeftMinimal,
+        NavigationViewPaneDisplayMode::LeftCompact,
+    ] {
+        nav.set_pane_display_mode(mode);
+        let compact = mode == NavigationViewPaneDisplayMode::LeftCompact;
+        assert!(!nav.is_pane_open());
+        assert_eq!(has_class(&nav, ":list-size-compact"), compact);
+        assert_eq!(has_class(&home, ":closed-compact-and-top-level-item"), compact);
+        assert!(
+            events.borrow().is_empty(),
+            "a closed mode change must not synthesize pane events"
+        );
+    }
+
+    nav.set_is_pane_open(true);
+    assert!(!has_class(&nav, ":list-size-compact"));
+    nav.set_is_pane_open(false);
+    assert!(has_class(&nav, ":list-size-compact"));
+    assert_eq!(&*events.borrow(), &["opening", "opened", "closing", "closed"]);
+    assert_eq!(host(&nav, "MenuItemsHost").children().get(0), home.upcast::<Control>());
+}
+
+#[test]
 fn pane_lengths_coerce_negative_values_without_changing_existing_split_view_defaults() {
     let _app = start();
     let nav = NavigationView::new();
@@ -1434,4 +1484,66 @@ fn the_templated_parent_of_the_parts_is_the_navigation_view() {
     let split = part::<SplitView>(&nav, "RootSplitView");
     let templated: Option<Ref<TemplatedControl>> = split.templated_parent().and_then(|parent| parent.cast());
     assert!(templated.is_some_and(|parent| parent.ptr_eq(&nav)));
+}
+
+
+/// `MenuItemTemplateSelector` as the WinUI Gallery uses it: a selector that overrides the item form
+/// only, choosing a header, a separator or an item.
+struct MenuSelector {
+    calls: Cell<usize>,
+}
+
+impl crate::templates::IDataTemplateSelector for MenuSelector {
+    fn select_template(&self, value: Option<&BoxedValue>) -> Option<Rc<dyn crate::templates::IDataTemplate>> {
+        self.calls.set(self.calls.get() + 1);
+        let data = value.and_then(|value| value.downcast_ref::<String>())?.clone();
+        Some(FuncDataTemplate::for_type::<String>(
+            move |_, _| {
+                if data == "Heading" {
+                    Some(NavigationViewItemHeader::new().upcast())
+                } else if data == "-" {
+                    Some(NavigationViewItemSeparator::new().upcast())
+                } else {
+                    Some(item(&data).upcast())
+                }
+            },
+            false,
+        ))
+    }
+
+    fn select_template_with_container(
+        &self,
+        _item: Option<&BoxedValue>,
+        container: Option<&Ref<crate::Control>>,
+    ) -> Option<Rc<dyn crate::templates::IDataTemplate>> {
+        assert!(container.is_none(), "the items factory asks without a container");
+        None
+    }
+}
+
+#[test]
+fn menu_item_template_selector_chooses_the_container_of_each_data_item() {
+    let _app = start();
+    let nav = NavigationView::new();
+    let selector = Rc::new(MenuSelector { calls: Cell::new(0) });
+    nav.set_menu_item_template_selector(Some(selector.clone()));
+    for data in ["Heading", "-", "A"] {
+        nav.menu_items().add(Some(Rc::new(data.to_owned())));
+    }
+    let heading: Option<BoxedValue> = Some(Rc::new("Heading".to_owned()));
+    let separator: Option<BoxedValue> = Some(Rc::new("-".to_owned()));
+    let data: Option<BoxedValue> = Some(Rc::new("A".to_owned()));
+    assert!(nav.container_from_menu_item(&heading).unwrap().cast::<NavigationViewItemHeader>().is_some());
+    assert!(nav.container_from_menu_item(&separator).unwrap().cast::<NavigationViewItemSeparator>().is_some());
+    assert!(nav.container_from_menu_item(&data).unwrap().cast::<NavigationViewItem>().is_some());
+    assert!(selector.calls.get() >= 3);
+
+    // A menu item template wins over the selector.
+    let calls = selector.calls.get();
+    nav.set_menu_item_template(Some(FuncDataTemplate::for_type::<String>(
+        |data, _| Some(item(data).upcast()),
+        false,
+    )));
+    assert!(nav.container_from_menu_item(&heading).unwrap().cast::<NavigationViewItem>().is_some());
+    assert_eq!(selector.calls.get(), calls);
 }

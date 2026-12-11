@@ -14,6 +14,8 @@ mod rerender_tests;
 mod resource_tests;
 mod route_tests;
 mod template_tests;
+#[cfg(feature = "treedatagrid")]
+mod tree_data_grid_tests;
 mod values_tests;
 mod api_tests;
 mod tools_tests;
@@ -21,3 +23,5 @@ mod performance_tests;
 mod patterns_tests;
 #[cfg(feature = "inking")]
 mod inking_tests;
+#[cfg(feature = "markdown")]
+mod markdown_tests;

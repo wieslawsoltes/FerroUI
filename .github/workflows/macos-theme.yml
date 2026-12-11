@@ -1,12 +1,17 @@
 name: macOS 26 theme
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   # A pull request runs it when it changes the theme or its scripts (docs/ci.md). Changes of the
   # platform settings of ferroui-base, the native platform (ferroui-native, native/, the MicroCom
   # generator), the catalog, the facade crate or the dependencies do not start it on a pull
   # request: the CI workflow tests those (the native platform in its macOS job), and the nightly
   # run of main runs this workflow.
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.Themes.MacOS/**'
       - 'scripts/macos-theme/**'
@@ -37,7 +42,31 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   contracts:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Theme, compiled markup, resources and runtime
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -47,6 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          submodules: true
           persist-credentials: false
           fetch-depth: 0
       - name: Native evidence and source contract regressions
@@ -108,6 +138,8 @@ jobs:
           retention-days: 14
 
   native-settings:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: AppKit accessibility settings bridge
     runs-on: macos-26
     timeout-minutes: 60
@@ -117,6 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          submodules: true
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
@@ -139,6 +172,8 @@ jobs:
           retention-days: 14
 
   native-reference:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Native AppKit reference evidence (macOS 26)
     # Explicit GA label, verified against actions/runner-images#13739.
     # Do not use macos-latest: a later OS changes the reference appearance.
@@ -150,6 +185,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          submodules: true
           persist-credentials: false
       - name: Verify the reference OS and record toolchain
         run: |
