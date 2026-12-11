@@ -422,7 +422,10 @@ jobs:
       - name: Free disk space
         run: |
           df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/microsoft /opt/google /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
           df -h /
       - name: System packages
         run: |
@@ -495,6 +498,19 @@ jobs:
       # The components are members of the workspace (docs/release-components.md, section 3.1) but
       # are left out of the run of the workspace above: FerroBoard is tested here, Ribbon in
       # ferroribbon.yml on Linux, macOS and Windows.
+      # The FerroBoard run builds a second copy of the framework crates; the test executables of
+      # the workspace run above are no longer used and take several GB, which the runner's disk
+      # does not have to spare (No space left on device on main, 2026-12-11).
+      - name: Free the space of the workspace test executables
+        run: |
+          df -h /
+          # Test executables are `<name>-<16 hex>` files next to the build outputs
+          # (target/debug/build/<crate>/<hash>/out and target/debug/deps); build scripts and
+          # libraries stay, so the later steps rebuild only what they need.
+          find target/debug -type f -perm -u+x -regextype posix-extended \
+            -regex '.*/[A-Za-z0-9_]+-[0-9a-f]{16}' ! -name 'build-script-*' -delete || true
+          rm -rf target/debug/incremental
+          df -h /
       - name: Test the FerroBoard component
         env:
           CARGO_BUILD_JOBS: 1
