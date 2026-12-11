@@ -1902,14 +1902,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // pixels (#2218): the rectangles' scale times the area scale of the transform to the device.
         let interpolation_mode = self.render_options.bitmap_interpolation_mode;
         let sampling_options = if interpolation_mode == BitmapInterpolationMode::Unspecified && !is_upscaling {
-            let mut device = self.transform();
-            if let Some(post_transform) = self.post_transform {
-                device *= post_transform;
-            }
-            let area_scale = (device.m11 * device.m22 - device.m12 * device.m21).abs()
-                * f64::from(d.width())
-                * f64::from(d.height())
-                / (f64::from(s.width()) * f64::from(s.height()));
+            // The DPI scale of the context (`post_transform`) is a scale.
+            let t = self.transform();
+            let dpi = self.post_transform.map_or(1.0, |post| post.m11 * post.m22);
+            let area_scale = ((t.m11 * t.m22 - t.m12 * t.m21) * dpi * f64::from(d.width() * d.height())
+                / f64::from(s.width() * s.height()))
+            .abs();
             to_sk_sampling_options_for_draw(interpolation_mode, is_upscaling, area_scale)
         } else {
             to_sk_sampling_options_scaled(interpolation_mode, is_upscaling)
