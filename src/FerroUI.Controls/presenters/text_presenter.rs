@@ -1,19 +1,22 @@
 use crate::documents::{TextElement, Typography};
 use crate::primitives::{TextSelectionHandleCanvas, TextSelectorLayer};
 use crate::{Border, Control, ControlImpl, TextBlock, TextBox, TextBoxTextInputMethodClient};
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{
-    GenericTextRunProperties, LogicalDirection, TextLayout, TextLayoutOptions, TextRunCache, TextRunProperties,
-    TextParagraphStyles,
+    FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, LogicalDirection,
+    TextLayout, TextParagraphStyles, TextRunCache, TextRunProperties,
 };
 use ferroui_base::media::{
     BaselineAlignment, BrushExtensions, Brushes, CharacterHit, Color, DrawingContext, FlowDirection, FontFamily,
     FontFeatureCollection, FontStretch, FontStyle, FontWeight, IBrush, IImmutableBrush, IPen, TextAlignment,
     TextWrapping, Typeface,
 };
+use ferroui_base::media::{Geometry, StreamGeometry};
+use ferroui_base::platform::{IGeometryContext, SpellingError};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{HandlerList, MathUtilities, ReadOnlyMemory, ValueSpan};
@@ -32,6 +35,40 @@ use std::time::Duration;
 /// when its ranges or run properties change. A span supplies complete run
 /// properties; unspanned text uses the control's defaults.
 pub type TextStyleOverrides = Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>;
+
+/// The colour of the wavy underline of a misspelled word (the red of the proofing marks of
+/// WinUI's text controls).
+const SPELLING_ERROR_COLOR: Color = Color::from_rgb(0xE8, 0x11, 0x23);
+
+/// The wavy line under each rectangle of misspelled text (its bottom edge, one pixel up), in a
+/// period of four device-independent pixels; `None` when there is none.
+pub(crate) fn spelling_error_geometry(rects: &[Rect], origin: Point) -> Option<Ref<Geometry>> {
+    const AMPLITUDE: f64 = 1.0;
+    const HALF_PERIOD: f64 = 2.0;
+    let rects: Vec<&Rect> = rects.iter().filter(|rect| rect.width > 0.0).collect();
+    if rects.is_empty() {
+        return None;
+    }
+    let geometry = StreamGeometry::new();
+    {
+        let mut context = geometry.open();
+        for rect in rects {
+            let left = origin.x + rect.x;
+            let right = left + rect.width;
+            let y = origin.y + rect.bottom() - AMPLITUDE - 1.0;
+            context.begin_figure(Point::new(left, y), false);
+            let mut x = left;
+            let mut up = true;
+            while x < right {
+                x = (x + HALF_PERIOD).min(right);
+                context.line_to(Point::new(x, if up { y - AMPLITUDE } else { y + AMPLITUDE }), true);
+                up = !up;
+            }
+            context.end_figure(false);
+        }
+    }
+    Some(geometry.upcast())
+}
 
 /// The control that displays the text of a text box: the text, the
 /// selection, the pre-edit text of an input method and the caret.
@@ -79,6 +116,9 @@ struct TextPresenterEditing {
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
     font_features_subscription: RefCell<Option<Subscription>>,
+    /// The misspelled words of `Text` the presenter underlines (#1261): set by the text box
+    /// that checks its spelling, `None` while it does not.
+    spelling_errors: RefCell<Option<Rc<[SpellingError]>>>,
 }
 
 impl Drop for TextPresenter {
@@ -142,7 +182,7 @@ impl FerroObjectImpl for TextPresenter {
             "PreeditText" | "Foreground" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
             | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
             | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
-            | "SelectionForegroundBrush" | "ShowSelectionHighlight" => {
+            | "SelectionForegroundBrush" | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
             }
             // Properties that do not affect shaping: preserve the run cache.
@@ -314,8 +354,12 @@ impl TextPresenterImpl for TextPresenter {
         let preedit_text = this.preedit_text().filter(|preedit_text| !preedit_text.is_empty());
         let preedit_text = preedit_text.map(|preedit_text| ReadOnlyMemory::<u16>::from_str(&preedit_text));
         let text = Self::get_combined_text(this.utf16_text(), caret_index, preedit_text.as_ref());
-        // The text size and bold text settings of the system (#1829).
-        let (font_size, font_weight) = crate::text_scaling::apply(this, this.font_size(), this.font_weight());
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let environment = DesignTextEnvironment::get(this);
+        let font_size = this.font_size();
+        let font_size = environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size));
+        let (font_size, font_weight) = crate::text_scaling::apply(this, font_size, this.font_weight());
         let typeface = Typeface::with_style(this.font_family(), this.font_style(), font_weight, this.font_stretch());
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
@@ -323,8 +367,11 @@ impl TextPresenterImpl for TextPresenter {
         let length = selection_start.max(selection_end) - start;
 
         let defaults: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
-            typeface.clone(), font_size, None, this.foreground(), None,
-            BaselineAlignment::Baseline, None, Typography::effective_font_features(this),
+            typeface,
+            font_size,
+            None, this.foreground(), None, BaselineAlignment::Baseline,
+            environment.as_ref().and_then(DesignTextEnvironment::locale).cloned(),
+            Typography::effective_font_features(this),
         ));
         let styles = this.text_style_overrides();
         let removed = this.editing.current_im_client.borrow().as_ref().and_then(Weak::upgrade)
@@ -334,7 +381,7 @@ impl TextPresenterImpl for TextPresenter {
             .then(|| this.selection_foreground_brush()).flatten()
             .map(|brush| (start, length, brush));
         let text_style_overrides = super::text_presenter_styles::compose(
-            defaults, styles, committed_length, removed, caret_index,
+            defaults.clone(), styles, committed_length, removed, caret_index,
             preedit_text.as_ref().map_or(0, |text| text.len() as i32), selected_foreground,
         );
         let paragraph_styles = this.text_paragraph_styles();
@@ -362,12 +409,12 @@ impl TextPresenterImpl for TextPresenter {
             this.create_text_layout_internal(
                 this.constraint.get(),
                 Some(ReadOnlyMemory::from_vec(password)),
-                typeface,
+                defaults,
                 text_style_overrides,
                 None,
             )
         } else {
-            this.create_text_layout_internal(this.constraint.get(), text, typeface, text_style_overrides, paragraph_styles)
+            this.create_text_layout_internal(this.constraint.get(), text, defaults, text_style_overrides, paragraph_styles)
         }
     }
 
@@ -563,6 +610,7 @@ impl TextPresenter {
                 caret_bounds_changed: HandlerList::new(),
                 current_im_client: RefCell::new(None),
                 font_features_subscription: RefCell::new(None),
+                spelling_errors: RefCell::new(None),
             }),
             text_layout: RefCell::new(None),
             text_run_cache: RefCell::new(None),
@@ -913,7 +961,7 @@ impl TextPresenter {
         &self,
         constraint: Size,
         text: Option<ReadOnlyMemory<u16>>,
-        typeface: Typeface,
+        defaults: Rc<dyn TextRunProperties>,
         text_style_overrides: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>>,
         paragraph_styles: Option<TextParagraphStyles>,
     ) -> Rc<TextLayout> {
@@ -922,26 +970,15 @@ impl TextPresenter {
 
         let text_run_cache = self.text_run_cache.borrow_mut().get_or_insert_with(|| Rc::new(TextRunCache::new())).clone();
 
-        Rc::new(TextLayout::from_utf16_with_paragraph_styles(
-            text.unwrap_or_default(),
-            typeface,
-            TextLayoutOptions {
-                font_size: crate::text_scaling::font_size(self, self.font_size()),
-                foreground: self.foreground(),
-                text_alignment: self.text_alignment(),
-                text_wrapping: self.text_wrapping(),
-                text_trimming: None,
-                text_decorations: None,
-                flow_direction: self.flow_direction(),
-                max_width,
-                max_height,
-                line_height: self.line_height(),
-                letter_spacing: self.letter_spacing(),
-                max_lines: 0,
-                font_features: Typography::effective_font_features(self),
-                text_style_overrides,
-                text_run_cache: Some(text_run_cache),
-            },
+        let source = Rc::new(FormattedTextSource::new(
+            text.unwrap_or_default(), defaults.clone(), text_style_overrides,
+        ));
+        let paragraph = Rc::new(GenericTextParagraphProperties::with_all(
+            self.flow_direction(), self.text_alignment(), true, false, defaults,
+            self.text_wrapping(), self.line_height(), 0.0, self.letter_spacing(),
+        ));
+        Rc::new(TextLayout::from_text_source_with_paragraph_styles(
+            source, paragraph, None, max_width, max_height, 0, Some(text_run_cache),
             paragraph_styles,
         ))
     }
@@ -968,6 +1005,51 @@ impl TextPresenter {
         }
 
         text_layout.draw(context, Point::new(left, top));
+
+        self.render_spelling_errors(context, &text_layout, Point::new(left, top));
+    }
+
+    /// The misspelled words of `Text` the presenter underlines, in UTF-16 code units of the
+    /// committed text (#1261).
+    pub fn spelling_errors(&self) -> Option<Rc<[SpellingError]>> {
+        self.editing.spelling_errors.borrow().clone()
+    }
+
+    /// Sets the misspelled words the presenter underlines (`None` or empty: none).
+    pub(crate) fn set_spelling_errors(&self, value: Option<Rc<[SpellingError]>>) {
+        let value = value.filter(|errors| !errors.is_empty());
+        let changed = match (&*self.editing.spelling_errors.borrow(), &value) {
+            (None, None) => false,
+            (Some(old), Some(new)) => old[..] != new[..],
+            _ => true,
+        };
+        if changed {
+            *self.editing.spelling_errors.borrow_mut() = value;
+            self.invalidate_visual();
+        }
+    }
+
+    /// Underlines the misspelled words with a wavy line under each line of each word, stroked
+    /// as one geometry through the drawing context (the GPU path of every backend). A word
+    /// that the pre-edit text of an input method splits is not underlined while it is there.
+    fn render_spelling_errors(&self, context: &mut DrawingContext, text_layout: &TextLayout, origin: Point) {
+        let Some(errors) = self.spelling_errors() else { return };
+        let preedit_length = self.preedit_text().map_or(0, |text| text.encode_utf16().count());
+        let caret_index = self.caret_index().max(0) as usize;
+        let mut rects = Vec::new();
+        for error in errors.iter() {
+            let (start, end) = match preedit_length {
+                0 => (error.start, error.end()),
+                _ if error.end() <= caret_index => (error.start, error.end()),
+                _ if error.start >= caret_index => (error.start + preedit_length, error.end() + preedit_length),
+                _ => continue,
+            };
+            rects.extend(text_layout.hit_test_text_range(start as i32, (end - start) as i32));
+        }
+        let Some(geometry) = spelling_error_geometry(&rects, origin) else { return };
+        let brush: Rc<dyn IImmutableBrush> = Rc::new(ImmutableSolidColorBrush::new(SPELLING_ERROR_COLOR));
+        let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::with_brush(Some(brush), 1.0));
+        context.draw_geometry(None, Some(&pen), &geometry);
     }
 
     /// The end points of the line the caret is drawn as.

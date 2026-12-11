@@ -123,7 +123,9 @@ impl GpuTexture {
 
 impl Drop for GpuTexture {
     fn drop(&mut self) {
-        self.device.release_texture(self.texture, self.view);
+        // SAFETY: the texture and its view were made on `device` for this value, which owns them
+        // and is dropped here.
+        unsafe { self.device.release_texture(self.texture, self.view) };
     }
 }
 
@@ -320,15 +322,21 @@ impl Gpu {
         bgra: bool,
         with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
     ) -> Rc<GpuTexture> {
+        let mut reused: Option<Rc<GpuTexture>> = None;
         {
             let cache = self.bitmap_textures.borrow();
             if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
-                if *cached_ver == version && tex.width() == width && tex.height() == height {
-                    return tex.clone();
+                if tex.width() == width && tex.height() == height {
+                    if *cached_ver == version {
+                        return tex.clone();
+                    }
+                    if Rc::strong_count(tex) == 1 {
+                        reused = Some(tex.clone());
+                    }
                 }
             }
         }
-        let tex = GpuTexture::new(&self.device, width, height);
+        let tex = reused.unwrap_or_else(|| GpuTexture::new(&self.device, width, height));
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
