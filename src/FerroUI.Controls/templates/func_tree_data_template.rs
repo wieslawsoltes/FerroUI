@@ -78,7 +78,7 @@ impl IDataTemplate for FuncTreeDataTemplate {
     }
 
     fn as_recycling_data_template(&self) -> Option<&dyn IRecyclingDataTemplate> {
-        Some(self)
+        self.base.as_recycling_data_template()
     }
 
     fn as_tree_data_template(&self) -> Option<&dyn ITreeDataTemplate> {

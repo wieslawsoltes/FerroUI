@@ -168,7 +168,7 @@ impl IDataTemplate for FuncDataTemplate {
     }
 
     fn as_recycling_data_template(&self) -> Option<&dyn IRecyclingDataTemplate> {
-        Some(self)
+        self.supports_recycling.then_some(self as &dyn IRecyclingDataTemplate)
     }
 }
 

@@ -24,6 +24,10 @@ use ferroui_base::{
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+ferroui_base::ferro_thread_local! {
+    static REATTACHING_RECYCLED_CONTAINER: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Presents a single item of data inside a templated control.
 #[repr(C)]
 pub struct ContentPresenter {
@@ -89,6 +93,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
 impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
+        if !Self::is_reattaching_recycled_container() {
+            this.recycling_data_template.set(None);
+        }
         this.created_child.set(false);
         this.invalidate_measure();
     }
@@ -728,6 +735,22 @@ impl ContentPresenter {
                 border_thickness
             }
         }
+    }
+
+    fn is_reattaching_recycled_container() -> bool {
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.get() > 0)
+    }
+
+    pub(crate) fn with_recycled_container_reattach<R>(f: impl FnOnce() -> R) -> R {
+        struct Guard;
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            }
+        }
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        f()
     }
 
     fn verify_scale(&self) {
