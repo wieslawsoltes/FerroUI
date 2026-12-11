@@ -553,15 +553,22 @@ impl<'a> Generator<'a> {
                 }
             }
             Shape::Ref { inner, mutable } if matches!(**inner, Shape::Slice(_)) => {
-                let Shape::Slice(item) = &**inner else { unreachable!() };
+                let Shape::Slice(item) = &**inner else {
+                    unreachable!()
+                };
                 self.sequence_param(&c, name, item, *mutable, false, area, used)
             }
             Shape::Vec(item) if ty.trim_start().starts_with("Vec<") => {
                 self.sequence_param(&c, name, item, false, true, area, used)
             }
             Shape::Array(item, length) => self.array_param(&c, item, length, false),
-            Shape::Ref { inner, mutable: false } if matches!(**inner, Shape::Array(..)) => {
-                let Shape::Array(item, length) = &**inner else { unreachable!() };
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Array(..)) => {
+                let Shape::Array(item, length) = &**inner else {
+                    unreachable!()
+                };
                 self.array_param(&c, item, length, true)
             }
             other => Err(format!(
@@ -610,19 +617,44 @@ impl<'a> Generator<'a> {
         used: &mut HashSet<String>,
     ) -> Plan<ParamPlan> {
         let count = safe_name(&format!("{name}_count"), used);
-        let count_param = CParam { name: count.clone(), ty: ctype("i64", "int64_t"), zero: "0".to_string() };
+        let count_param = CParam {
+            name: count.clone(),
+            ty: ctype("i64", "int64_t"),
+            zero: "0".to_string(),
+        };
         match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
                 let (rust, c_ty, call) = if mutable {
-                    (format!("*mut {}", ty.rust), format!("{}*", ty.c), "slice_mut")
+                    (
+                        format!("*mut {}", ty.rust),
+                        format!("{}*", ty.c),
+                        "slice_mut",
+                    )
                 } else {
-                    (format!("*const {}", ty.rust), format!("const {}*", ty.c), "slice")
+                    (
+                        format!("*const {}", ty.rust),
+                        format!("const {}*", ty.c),
+                        "slice",
+                    )
                 };
                 Ok(ParamPlan {
-                    params: vec![CParam { name: c.to_string(), zero: zero_of(&ctype(&rust, "")), ty: CType { rust, c: c_ty } }, count_param],
-                    prelude: vec![format!("let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;")],
-                    argument: if owned { format!("{c}.to_vec()") } else { c.to_string() },
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            zero: zero_of(&ctype(&rust, "")),
+                            ty: CType { rust, c: c_ty },
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;"
+                    )],
+                    argument: if owned {
+                        format!("{c}.to_vec()")
+                    } else {
+                        c.to_string()
+                    },
                 })
             }
             Shape::Struct(path) if !mutable => {
@@ -642,29 +674,56 @@ impl<'a> Generator<'a> {
                     argument: if owned { c.to_string() } else { format!("&{c}") },
                 })
             }
-            other => Err(format!("a sequence of {} is not in this wave", other.text())),
+            other => Err(format!(
+                "a sequence of {} is not in this wave",
+                other.text()
+            )),
         }
     }
 
     /// An array of numbers in, by pointer (`const float* name` for a `[f32; 4]`).
-    fn array_param(&self, c: &str, item: &Shape, length: &str, by_reference: bool) -> Plan<ParamPlan> {
-        let Shape::Prim(kind) = item else { return Err("an array of values that are not numbers".to_string()) };
-        let ty = prim(kind).filter(|_| plain_prim(kind)).ok_or("an array of values that are not numbers")?;
-        let length = crate::items::integer_of(length).ok_or_else(|| format!("an array of {length} items"))?;
+    fn array_param(
+        &self,
+        c: &str,
+        item: &Shape,
+        length: &str,
+        by_reference: bool,
+    ) -> Plan<ParamPlan> {
+        let Shape::Prim(kind) = item else {
+            return Err("an array of values that are not numbers".to_string());
+        };
+        let ty = prim(kind)
+            .filter(|_| plain_prim(kind))
+            .ok_or("an array of values that are not numbers")?;
+        let length = crate::items::integer_of(length)
+            .ok_or_else(|| format!("an array of {length} items"))?;
         Ok(ParamPlan {
             params: vec![CParam {
                 name: c.to_string(),
-                ty: CType { rust: format!("*const [{}; {length}]", ty.rust), c: format!("const {}*", ty.c) },
+                ty: CType {
+                    rust: format!("*const [{}; {length}]", ty.rust),
+                    c: format!("const {}*", ty.c),
+                },
                 zero: "std::ptr::null()".to_string(),
             }],
             prelude: vec![format!("let {c} = *unsafe {{ shim::value({c}) }}?;")],
-            argument: if by_reference { format!("&{c}") } else { c.to_string() },
+            argument: if by_reference {
+                format!("&{c}")
+            } else {
+                c.to_string()
+            },
         })
     }
 
     /// A sequence out: the caller's buffer (the two-call form), or a view the result is moved
     /// into (`FerroSlice`, the `_view` form).
-    fn sequence_output(&self, ty: &str, item: &Shape, area: &str, used: &mut HashSet<String>) -> Plan<OutPlan> {
+    fn sequence_output(
+        &self,
+        ty: &str,
+        item: &Shape,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<OutPlan> {
         let (item_rust, item_c, convert) = match item {
             Shape::Prim(kind) if plain_prim(kind) => {
                 let ty = prim(kind).ok_or("no C form")?;
@@ -674,22 +733,36 @@ impl<'a> Generator<'a> {
                 let (mirror, c_name) = self.mirror(path, area)?;
                 (mirror.clone(), c_name, Some(mirror))
             }
-            other => return Err(format!("a sequence of {} is not in this wave", other.text())),
+            other => {
+                return Err(format!(
+                    "a sequence of {} is not in this wave",
+                    other.text()
+                ))
+            }
         };
         if self.view_form.get() {
             let out = out_name("out", used);
             let memory = format!("{}::memory", self.area_path("base", area));
-            let slice = if area == "base" { "crate::FerroSlice".to_string() } else { "::ferroui_capi_base::FerroSlice".to_string() };
+            let slice = if area == "base" {
+                "crate::FerroSlice".to_string()
+            } else {
+                "::ferroui_capi_base::FerroSlice".to_string()
+            };
             let moved = ty.trim_start().starts_with("Vec<");
             let items = match &convert {
-                Some(mirror) => format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()"),
+                Some(mirror) => {
+                    format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()")
+                }
                 None if moved => "result".to_string(),
                 None => "result.to_vec()".to_string(),
             };
             return Ok(OutPlan {
                 params: vec![CParam {
                     name: out.clone(),
-                    ty: CType { rust: format!("*mut {slice}"), c: "FerroSlice*".to_string() },
+                    ty: CType {
+                        rust: format!("*mut {slice}"),
+                        c: "FerroSlice*".to_string(),
+                    },
                     zero: "std::ptr::null_mut()".to_string(),
                 }],
                 checks: vec![format!("let {out} = unsafe {{ shim::out({out}) }}?;")],
@@ -707,13 +780,26 @@ impl<'a> Generator<'a> {
             params: vec![
                 CParam {
                     name: buffer.clone(),
-                    ty: CType { rust: format!("*mut {item_rust}"), c: format!("{item_c}*") },
+                    ty: CType {
+                        rust: format!("*mut {item_rust}"),
+                        c: format!("{item_c}*"),
+                    },
                     zero: "std::ptr::null_mut()".to_string(),
                 },
-                CParam { name: capacity.clone(), ty: ctype("i64", "int64_t"), zero: "-1".to_string() },
-                CParam { name: count.clone(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".to_string() },
+                CParam {
+                    name: capacity.clone(),
+                    ty: ctype("i64", "int64_t"),
+                    zero: "-1".to_string(),
+                },
+                CParam {
+                    name: count.clone(),
+                    ty: ctype("*mut i64", "int64_t*"),
+                    zero: "std::ptr::null_mut()".to_string(),
+                },
             ],
-            checks: vec![format!("let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;")],
+            checks: vec![format!(
+                "let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;"
+            )],
             writes: vec![write],
         })
     }
@@ -933,8 +1019,13 @@ impl<'a> Generator<'a> {
                 }
             }
             Shape::Vec(item) | Shape::Array(item, _) => self.sequence_output(ty, item, area, used),
-            Shape::Ref { inner, mutable: false } if matches!(**inner, Shape::Slice(_) | Shape::Array(..)) => {
-                let (Shape::Slice(item) | Shape::Array(item, _)) = &**inner else { unreachable!() };
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Slice(_) | Shape::Array(..)) => {
+                let (Shape::Slice(item) | Shape::Array(item, _)) = &**inner else {
+                    unreachable!()
+                };
                 self.sequence_output(ty, item, area, used)
             }
             other => Err(format!(
@@ -1098,7 +1189,10 @@ pub fn generate(
             let (_, item) = &mut items[krate][shim.item];
             item.status = Status::Generated;
             item.reason = String::new();
-            item.detail.set(if shim.view { "c_view" } else { "c_function" }, shim.c_name.as_str());
+            item.detail.set(
+                if shim.view { "c_view" } else { "c_function" },
+                shim.c_name.as_str(),
+            );
             item.detail.set("area", area.name);
             generated.functions.push((
                 area.name.to_string(),
@@ -1278,17 +1372,30 @@ fn field_supported(
 /// The Rust type, the C element type and the C dimensions of an array of numbers, or of arrays
 /// of numbers (`[[f32; 4]; 5]`: `float name[5][4]`).
 fn array_form(shape: &Shape) -> Option<(String, String, String)> {
-    let Shape::Array(inner, length) = shape else { return None };
+    let Shape::Array(inner, length) = shape else {
+        return None;
+    };
     let length = crate::items::integer_of(length)?;
     match &**inner {
         Shape::Prim(kind) if plain_prim(kind) => {
             let ty = prim(kind)?;
-            Some((format!("[{}; {length}]", ty.rust), ty.c, format!("[{length}]")))
+            Some((
+                format!("[{}; {length}]", ty.rust),
+                ty.c,
+                format!("[{length}]"),
+            ))
         }
         array @ Shape::Array(..) => {
             let (rust, c, dimensions) = array_form(array)?;
-            matches!(**inner, Shape::Array(ref item, _) if matches!(**item, Shape::Prim(_)))
-                .then(|| (format!("[{rust}; {length}]"), c, format!("[{length}]{dimensions}")))
+            matches!(**inner, Shape::Array(ref item, _) if matches!(**item, Shape::Prim(_))).then(
+                || {
+                    (
+                        format!("[{rust}; {length}]"),
+                        c,
+                        format!("[{length}]{dimensions}"),
+                    )
+                },
+            )
         }
         _ => None,
     }
@@ -1493,14 +1600,22 @@ impl Generator<'_> {
             (_, Some(parent)) => format!("::{parent}::{}", item.name),
             _ => return Err("a member without its type".to_string()),
         };
-        // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`; a name that is taken gets
-        // the area in front.
+        // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`. A name of the hand-written
+        // core (`bindings/model/hand-written.json`) is never generated: the item is left out, so a
+        // hand-written function that takes a name replaces the generated one, and no generated
+        // function changes its name. A name another generated function took gets the area in
+        // front.
         let suffix = if view { "_view" } else { "" };
         let base_name = match (item.kind, &parent_name) {
             ("function", _) => format!("ferro_{}_{}{suffix}", area.name, snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("a member without its type".to_string()),
         };
+        if self.hand_written.contains(&base_name) {
+            return Err(format!(
+                "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
+            ));
+        }
         let c_name = if names.contains(&base_name) {
             let longer = format!(
                 "ferro_{}_{}",
@@ -1747,8 +1862,16 @@ impl Generator<'_> {
                         )
                     }
                     array @ Shape::Array(..) => {
-                        let Some((rust_ty, c_ty, dimensions)) = array_form(array) else { continue };
-                        (rust_ty, c_ty, dimensions, format!("self.{c_field}"), format!("value.{rust_field}"))
+                        let Some((rust_ty, c_ty, dimensions)) = array_form(array) else {
+                            continue;
+                        };
+                        (
+                            rust_ty,
+                            c_ty,
+                            dimensions,
+                            format!("self.{c_field}"),
+                            format!("value.{rust_field}"),
+                        )
                     }
                     _ => continue,
                 };
