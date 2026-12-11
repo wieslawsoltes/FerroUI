@@ -146,6 +146,7 @@ mod menu_base;
 mod menu_item;
 mod menu_item_access_key_handler;
 mod menu_item_toggle_type;
+mod modal_surfaces;
 mod i_native_menu_exporter_events_impl_bridge;
 mod i_native_menu_item_exporter_events_impl_bridge;
 mod native_dock;

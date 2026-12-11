@@ -14,7 +14,6 @@ use ferroui_base::ElementRef;
 use crate::{Control, ControlImpl, PixelPointEventArgs, PlacementMode, TopLevel, Window, WindowBase};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
-use ferroui_base::input::navigation::XYFocus;
 use ferroui_base::input::{InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
@@ -990,8 +989,8 @@ impl Popup {
         // open (#2037).
         if self.is_light_dismiss_enabled() || self.keeps_directional_focus.get() {
             let surface = popup_host.as_control().upcast::<InputElement>();
-            XYFocus::open_modal_surface(&surface);
-            handler_cleanup.add(Disposable::create(move || XYFocus::close_modal_surface(&surface)));
+            crate::modal_surfaces::open(&surface);
+            handler_cleanup.add(Disposable::create(move || crate::modal_surfaces::close(&surface)));
         }
 
         if self.is_light_dismiss_enabled() {
