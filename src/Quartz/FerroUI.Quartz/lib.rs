@@ -14,6 +14,9 @@ mod metal;
 pub use metal::statistics as metal_statistics;
 #[cfg(feature = "metal")]
 pub use metal::submission_count as metal_submission_count;
+/// The Metal statistics as labelled counters of the memory diagnostics (#1909).
+#[cfg(feature = "metal")]
+mod memory_counters;
 mod drawing;
 mod ffi;
 mod fonts;
@@ -62,6 +65,8 @@ impl QuartzApplicationExtensions for AppBuilder {
         }
         self.use_rendering_subsystem(
             || {
+                #[cfg(feature = "metal")]
+                memory_counters::register();
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(QuartzRenderInterface) as Rc<dyn IPlatformRenderInterface>)

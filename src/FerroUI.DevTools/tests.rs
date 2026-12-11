@@ -314,3 +314,20 @@ fn children_arrive_before_the_response_and_unsafe_style_queries_are_rejected() {
         assert!(result[0].get("error").is_some(), "{selector}: {result:?}");
     }
 }
+
+#[test]
+fn performance_metrics_are_the_labelled_memory_counters() {
+    // #1909.
+    let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_app, window, _, _, _) = fixture();
+    let mut session = CdpSession::new(&window.upcast::<TopLevel>(), "1");
+    command(&mut session, "Performance.enable", json!({}));
+    let metrics = command(&mut session, "Performance.getMetrics", json!({}));
+    let names: Vec<&str> = metrics["metrics"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).collect();
+    assert!(names.contains(&"Bitmaps.Live bitmaps"), "{names:?}");
+    assert!(names.contains(&"Bitmaps.Decoded bytes"), "{names:?}");
+    assert!(names.contains(&"Visual tree.Visuals"), "{names:?}");
+    let visuals = metrics["metrics"].as_array().unwrap().iter().find(|m| m["name"] == "Visual tree.Visuals").unwrap();
+    assert!(visuals["value"].as_u64().unwrap() >= 3);
+    command(&mut session, "Performance.disable", json!({}));
+}

@@ -179,7 +179,7 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".enable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay"
+                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
             )
         }) {
             let newly_enabled = self.enabled.insert(domain.into());
@@ -191,7 +191,7 @@ impl CdpSession {
         if let Some(domain) = method.strip_suffix(".disable").filter(|d| {
             matches!(
                 *d,
-                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay"
+                "DOM" | "CSS" | "Page" | "Runtime" | "Log" | "Accessibility" | "Overlay" | "Performance"
             )
         }) {
             self.enabled.remove(domain);
@@ -319,6 +319,14 @@ impl CdpSession {
             "Schema.getDomains" => {
                 let schema: Value = serde_json::from_str(include_str!("protocol.json")).expect("embedded protocol");
                 Ok(json!({"domains":schema["domains"].as_array().unwrap().iter().map(|d|json!({"name":d["domain"],"version":"1.3"})).collect::<Vec<_>>()}))
+            }
+            // Addition of the port (#1909): the labelled memory counters, with the visual tree of the
+            // target, as the metrics of the Performance domain (`category.name`).
+            "Performance.getMetrics" => {
+                let root = self.inspector.root()?;
+                let mut counters = ferroui_base::diagnostics::MemoryDiagnostics::snapshot();
+                counters.extend(ferroui_base::diagnostics::MemoryDiagnostics::visual_tree_counters(&root, 15));
+                Ok(json!({"metrics":counters.iter().map(|c|json!({"name":c.key(),"value":c.value})).collect::<Vec<_>>()}))
             }
             "Runtime.runIfWaitingForDebugger" => Ok(json!({})),
             // These client setup commands have no effect on a native, non-navigating target.

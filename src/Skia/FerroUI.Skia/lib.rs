@@ -30,6 +30,7 @@ mod i_skia_api_lease_feature;
 mod immutable_bitmap;
 mod line_geometry_impl;
 mod locked_framebuffer;
+mod memory_counters;
 mod metal_libraries;
 mod picture_render_target;
 mod pipeline_records;

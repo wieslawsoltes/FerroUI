@@ -21,9 +21,18 @@ pub struct Bitmap {
 
 /// Wraps a platform bitmap in a counted reference that disposes it when the
 /// last reference is released.
+///
+/// The bitmap and the bytes of its pixels are counted in the memory diagnostics (#1909) until it
+/// is released.
 pub(crate) fn create_bitmap_ref(platform_impl: std::sync::Arc<crate::platform::SharedBitmapImpl>) -> RefCounted<crate::platform::SharedBitmapImpl> {
     let item = platform_impl.clone();
-    RefCountable::create(platform_impl, move || item.dispose())
+    let size = platform_impl.pixel_size();
+    let bytes = size.width.max(0) as u64 * size.height.max(0) as u64 * 4;
+    crate::diagnostics::memory_diagnostics::bitmap_created(bytes);
+    RefCountable::create(platform_impl, move || {
+        item.dispose();
+        crate::diagnostics::memory_diagnostics::bitmap_released(bytes);
+    })
 }
 
 impl Bitmap {
