@@ -313,6 +313,13 @@ macro_rules! __ferro_value_types {
 /// [`StyledValue`](crate::StyledValue): the property store keeps a member of a plain enumeration
 /// as an [`EnumValue`](crate::EnumValue) (the members are then listed exhaustively) and a set of
 /// flags as it is.
+///
+/// A plain enumeration is a table of data and no code of its own: the members are static values
+/// of the type in one table, a static of the declaring crate ([`EnumMembers`](crate::EnumMembers)),
+/// and the conversions between a member, its name and its numeric value are code that every
+/// enumeration shares ([`MarkupEnumValues::Members`](super::MarkupEnumValues::Members)). The type
+/// is an enumeration without fields whose representation is its discriminant, at most 64 bits
+/// wide (the table checks it at compile time).
 #[macro_export]
 macro_rules! ferro_markup_enum {
     ($type_:ident { $($member:ident $(= $variant:ident)?),* $(,)? } $(, { $($body:tt)* })?) => {
@@ -340,21 +347,13 @@ macro_rules! ferro_markup_enum {
                             ),
                         },)*
                     ];
-                    // The one function that makes values of the type: a member is its
-                    // numeric value (`MarkupEnumMember::get`).
-                    markup.enum_from_value = ::std::option::Option::Some(|value| {
-                        let member: $type_ = $(
-                            if value == $crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?) as i64 {
-                                $crate::__ferro_markup_enum_variant!($type_, $member $(, $variant)?)
-                            } else
-                        )* {
-                            return ::std::option::Option::None;
-                        };
-                        ::std::option::Option::Some(::std::rc::Rc::new(member) as $crate::BoxedValue)
-                    });
-                    markup.enum_to_value = ::std::option::Option::Some(|value| {
-                        value.downcast_ref::<$type_>().map(|value| ::std::clone::Clone::clone(value) as i64)
-                    });
+                    // The values of the type are its members in the table of the type (a static
+                    // of this crate, `StyledValue::MEMBERS`): the conversions between a member
+                    // and its numeric value are code every enumeration shares, and the type has
+                    // none of its own (`MarkupEnumMember::get`).
+                    markup.enum_values = ::std::option::Option::Some(&$crate::metadata::MarkupEnumValues::Members(
+                        ::std::option::Option::unwrap(<$type_ as $crate::StyledValue>::MEMBERS),
+                    ));
                     $($crate::__ferro_markup_items!(markup, $type_, untyped; $($body)*);)?
                     markup
                 };
@@ -395,27 +394,29 @@ macro_rules! ferro_markup_enum {
                             rust_variant: ::std::option::Option::None,
                         },)*
                     ];
-                    markup.enum_from_value = ::std::option::Option::Some(|value| {
-                        #[allow(unused_mut)]
-                        let mut result = $type_::empty();
-                        #[allow(unused_mut)]
-                        let mut rest = value;
-                        $(
-                            {
-                                let bits = $value.bits() as i64;
-                                if value & bits == bits {
-                                    result = result | $value;
-                                    rest &= !bits;
+                    // A value of a set of flags combines members: it is no static member, and
+                    // the conversions are the type's own.
+                    markup.enum_values = ::std::option::Option::Some(&$crate::metadata::MarkupEnumValues::Functions {
+                        from_value: |value| {
+                            #[allow(unused_mut)]
+                            let mut result = $type_::empty();
+                            #[allow(unused_mut)]
+                            let mut rest = value;
+                            $(
+                                {
+                                    let bits = $value.bits() as i64;
+                                    if value & bits == bits {
+                                        result = result | $value;
+                                        rest &= !bits;
+                                    }
                                 }
+                            )*
+                            if rest != 0 {
+                                return ::std::option::Option::None;
                             }
-                        )*
-                        if rest != 0 {
-                            return ::std::option::Option::None;
-                        }
-                        ::std::option::Option::Some(::std::rc::Rc::new(result) as $crate::BoxedValue)
-                    });
-                    markup.enum_to_value = ::std::option::Option::Some(|value| {
-                        value.downcast_ref::<$type_>().map(|value| value.bits() as i64)
+                            ::std::option::Option::Some(::std::rc::Rc::new(result) as $crate::BoxedValue)
+                        },
+                        to_value: |value| value.downcast_ref::<$type_>().map(|value| value.bits() as i64),
                     });
                     $($crate::__ferro_markup_items!(markup, $type_, untyped; $($body)*);)?
                     markup

@@ -6,6 +6,7 @@ use crate::documents::{
     MarkerAlignment, MarkerType, Paragraph, RichTextDocument, TextHighlightRegion, Typography,
 };
 use crate::text_block::InlinesTextSource;
+use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::media::text_formatting::TextRun;
 use ferroui_base::media::text_formatting::{
     FontFamilyLineMetrics, GenericTextParagraphProperties, GenericTextRunProperties,
@@ -344,9 +345,13 @@ impl RichTextSource {
             }
             let length = block.text_length();
             let properties: Rc<dyn TextRunProperties> = if empty {
-                // The text size and bold text settings of the system (#1829).
-                let (font_size, font_weight) =
-                    crate::text_scaling::apply(view, view.font_size(), view.font_weight());
+                // The scale of a design preview first, then the text size and bold text
+                // settings of the system (#1829).
+                let (font_size, font_weight) = crate::text_scaling::apply(
+                    view,
+                    DesignTextEnvironment::font_size(view, view.font_size()),
+                    view.font_weight(),
+                );
                 Rc::new(GenericTextRunProperties::with_all(
                     Typeface::with_style(view.font_family(), view.font_style(), font_weight, view.font_stretch()),
                     font_size,
@@ -360,8 +365,11 @@ impl RichTextSource {
                     Typography::effective_font_features(view),
                 ))
             } else {
-                let (font_size, font_weight) =
-                    crate::text_scaling::apply(&block, block.font_size(), block.font_weight());
+                let (font_size, font_weight) = crate::text_scaling::apply(
+                    &block,
+                    DesignTextEnvironment::font_size(&block, block.font_size()),
+                    block.font_weight(),
+                );
                 Rc::new(GenericTextRunProperties::with_all(
                     Typeface::with_style(block.font_family(), block.font_style(), font_weight, block.font_stretch()),
                     font_size,

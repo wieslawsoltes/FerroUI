@@ -71,7 +71,9 @@ Package `org.ferroui.android`, sources in `src/Android/FerroUI.Android/java/org/
 | `ConfigurationChangedReceiver` | `android.content.BroadcastReceiver` | `AndroidPlatformSettings.ConfigurationChangedReceiver` | `onReceive` of `ACTION_CONFIGURATION_CHANGED` |
 | `FerroAccessHelper` | `View.AccessibilityDelegate`, with an `AccessibilityNodeProvider` | `AvaloniaAccessHelper`, and what it inherits from `ExploreByTouchHelper` of AndroidX | the node of a virtual view, its actions, the focused virtual view; the hover events and the focus changes of the view (section 7.3) |
 | `NativeClickListener` | `View.OnClickListener` | (the event binding of the managed runtime) | `onClick`, for a view an application written in Rust creates (`interop::listeners`) |
+| `ClipboardChangeListener` | `ClipboardManager.OnPrimaryClipChangedListener` | (none: WinUI's `Clipboard.ContentChanged`, #1264) | `onPrimaryClipChanged`, through `NativeCallback`, for `IClipboard::content_changed` while the application listens |
 | `StorageHelper` | (static) | the calls of `AndroidStorageItem` and `AndroidStorageProvider` that upstream wraps in `try`/`catch`, and the queries `DocumentFile` makes | the columns of a document, the children of a tree, create, delete and move of a document, the persistable permissions, the descriptors of the streams; an exception is caught in Java and its text kept for the native side |
+| `SpellCheckerHelper` | `SpellCheckerSession.SpellCheckerSessionListener` | (none: upstream's Android platform has no spell checker) | the results of `getSentenceSuggestions` of the session of the spell checker of the system: the words that look like typos with their suggestions (`spell_checker.rs`, #1261); looked up and registered only when the application asks for the spell checker (`use_platform_spell_checker`), not when the library is loaded |
 | `PlatformHelper` | (static) | calls upstream makes inline on framework objects that return more than one value, or that set fields | the insets of a window, the displays, the system features, the insets listener and the insets animation callback of the decor view, the colour and input values of the platform settings, the fields of an `EditorInfo`, an `ExtractedText`, the layout parameters of a native control |
 
 ### 3.1 Objects on both sides
@@ -302,7 +304,7 @@ One row per upstream file. "Java" names the class of the Java layer that belongs
 | `Platform/Vulkan/VulkanNativeInterop.cs` | 25 | `platform/vulkan/vulkan_native_interop.rs` | | Vulkan | the table and the structure of `ash` (section 6.1) |
 | `Platform/Vulkan/VulkanSupport.cs` | 71 | `platform/vulkan/vulkan_support.rs` | | Vulkan | with the feature `vulkan` (section 6.1) |
 
-Files of the port without an upstream file: `interop/java.rs` (JNI, section 2.1), `interop/ndk.rs` (the NDK, section 2.2), `interop/natives.rs` (the table of native methods and the guard of section 2.3), `android_egl.rs` (the EGL library of the system and the platform graphics of section 6), `log.rs` (the log of the system, where the standard streams of a process go nowhere), `interop/listeners.rs` (a click listener whose handler is a closure, for the native controls of an application), `explore_by_touch_helper.rs` (what the access helper inherits from a library class upstream, section 7.3), `automation/node_info.rs` (the values of an accessibility node).
+Files of the port without an upstream file: `interop/java.rs` (JNI, section 2.1), `interop/ndk.rs` (the NDK, section 2.2), `interop/natives.rs` (the table of native methods and the guard of section 2.3), `android_egl.rs` (the EGL library of the system and the platform graphics of section 6), `log.rs` (the log of the system, where the standard streams of a process go nowhere), `interop/listeners.rs` (a click listener whose handler is a closure, for the native controls of an application), `spell_checker.rs` (the spell checker of the system behind `ISpellChecker`, #1261; `winui-controls.md` section 10.15), `explore_by_touch_helper.rs` (what the access helper inherits from a library class upstream, section 7.3), `automation/node_info.rs` (the values of an accessibility node).
 
 ## 9. Packaging without Gradle
 
@@ -314,6 +316,10 @@ Files of the port without an upstream file: `interop/java.rs` (JNI, section 2.1)
 4. `zip` adds `classes.dex` and `lib/arm64-v8a/lib<name>.so`; `zipalign` aligns; `apksigner` signs with a debug key that `keytool` generates once under the build directory.
 
 Nothing of this writes outside the build directory. A release configuration (`--release`) uses the release profile of cargo; signing for a store is the application's business.
+
+Use `--debugger` with a debuggable `dev` APK to package the NDK’s `lldb-server` for the selected ABI as `libferroui_lldb_server.so`. Android extracts the helper with the app’s native libraries. The build adds an ELF build ID to the application library so LLDB can match its local symbols. Keep the original Cargo library for source debugging. [Debug Rust on Android in VS Code](../designer/vscode/runtime.md#debug-rust-on-android)
+
+Set `FERROUI_ANDROID_DEBUG_KEYSTORE` to share the packager’s debug signing key across output directories. Managed VS Code builds use this to stage each APK separately and update the same installed package. [Build and redeploy Android source in VS Code](../designer/vscode/runtime.md#build-and-redeploy-android-source-in-vs-code)
 
 ## 10. Verification
 

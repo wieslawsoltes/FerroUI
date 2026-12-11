@@ -584,67 +584,67 @@ pub(super) fn register_value_type_table() {
 
 impl crate::data::core::ValueTypeRegistration for RelativeUnit {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<RelativeUnit>();
+        ValueTypes::register_nullable_enum::<RelativeUnit>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for FillMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillMode>();
+        ValueTypes::register_nullable_enum::<FillMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for IterationType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<IterationType>();
+        ValueTypes::register_nullable_enum::<IterationType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PlayState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlayState>();
+        ValueTypes::register_nullable_enum::<PlayState>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PlaybackBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlaybackBehavior>();
+        ValueTypes::register_nullable_enum::<PlaybackBehavior>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PlaybackDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlaybackDirection>();
+        ValueTypes::register_nullable_enum::<PlaybackDirection>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for SlideAxis {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SlideAxis>();
+        ValueTypes::register_nullable_enum::<SlideAxis>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for ResetBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ResetBehavior>();
+        ValueTypes::register_nullable_enum::<ResetBehavior>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BindingErrorType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BindingErrorType>();
+        ValueTypes::register_nullable_enum::<BindingErrorType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BindingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BindingMode>();
+        ValueTypes::register_nullable_enum::<BindingMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BindingPriority {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BindingPriority>();
+        ValueTypes::register_nullable_enum::<BindingPriority>();
     }
 }
 
@@ -656,25 +656,25 @@ impl crate::data::core::ValueTypeRegistration for BindingValueType {
 
 impl crate::data::core::ValueTypeRegistration for RelativeSourceMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<RelativeSourceMode>();
+        ValueTypes::register_nullable_enum::<RelativeSourceMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TreeType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TreeType>();
+        ValueTypes::register_nullable_enum::<TreeType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for UpdateSourceTrigger {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<UpdateSourceTrigger>();
+        ValueTypes::register_nullable_enum::<UpdateSourceTrigger>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for DataFormatKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DataFormatKind>();
+        ValueTypes::register_nullable_enum::<DataFormatKind>();
     }
 }
 
@@ -686,19 +686,19 @@ impl crate::data::core::ValueTypeRegistration for DragDropEffects {
 
 impl crate::data::core::ValueTypeRegistration for HoldingState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<HoldingState>();
+        ValueTypes::register_nullable_enum::<HoldingState>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for Key {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Key>();
+        ValueTypes::register_nullable_enum::<Key>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for KeyDeviceType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<KeyDeviceType>();
+        ValueTypes::register_nullable_enum::<KeyDeviceType>();
     }
 }
 
@@ -716,49 +716,49 @@ impl crate::data::core::ValueTypeRegistration for KeyStates {
 
 impl crate::data::core::ValueTypeRegistration for KeyboardNavigationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<KeyboardNavigationMode>();
+        ValueTypes::register_nullable_enum::<KeyboardNavigationMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for MouseButton {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<MouseButton>();
+        ValueTypes::register_nullable_enum::<MouseButton>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for NavigationDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationDirection>();
+        ValueTypes::register_nullable_enum::<NavigationDirection>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for NavigationMethod {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationMethod>();
+        ValueTypes::register_nullable_enum::<NavigationMethod>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PhysicalKey {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PhysicalKey>();
+        ValueTypes::register_nullable_enum::<PhysicalKey>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PointerType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PointerType>();
+        ValueTypes::register_nullable_enum::<PointerType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PointerUpdateKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PointerUpdateKind>();
+        ValueTypes::register_nullable_enum::<PointerUpdateKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PullDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PullDirection>();
+        ValueTypes::register_nullable_enum::<PullDirection>();
     }
 }
 
@@ -770,19 +770,19 @@ impl crate::data::core::ValueTypeRegistration for RawInputModifiers {
 
 impl crate::data::core::ValueTypeRegistration for StandardCursorType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<StandardCursorType>();
+        ValueTypes::register_nullable_enum::<StandardCursorType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for SwipeDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SwipeDirection>();
+        ValueTypes::register_nullable_enum::<SwipeDirection>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for WindowDecorationsElementRole {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WindowDecorationsElementRole>();
+        ValueTypes::register_nullable_enum::<WindowDecorationsElementRole>();
     }
 }
 
@@ -794,25 +794,25 @@ impl crate::data::core::ValueTypeRegistration for XYFocusNavigationModes {
 
 impl crate::data::core::ValueTypeRegistration for XYFocusNavigationStrategy {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<XYFocusNavigationStrategy>();
+        ValueTypes::register_nullable_enum::<XYFocusNavigationStrategy>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for ContextMenuAction {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ContextMenuAction>();
+        ValueTypes::register_nullable_enum::<ContextMenuAction>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextInputContentType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextInputContentType>();
+        ValueTypes::register_nullable_enum::<TextInputContentType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextInputReturnKeyType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextInputReturnKeyType>();
+        ValueTypes::register_nullable_enum::<TextInputReturnKeyType>();
     }
 }
 
@@ -824,85 +824,85 @@ impl crate::data::core::ValueTypeRegistration for RoutingStrategies {
 
 impl crate::data::core::ValueTypeRegistration for HorizontalAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<HorizontalAlignment>();
+        ValueTypes::register_nullable_enum::<HorizontalAlignment>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for Orientation {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Orientation>();
+        ValueTypes::register_nullable_enum::<Orientation>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for VerticalAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<VerticalAlignment>();
+        ValueTypes::register_nullable_enum::<VerticalAlignment>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for ChildIndexChangedAction {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ChildIndexChangedAction>();
+        ValueTypes::register_nullable_enum::<ChildIndexChangedAction>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for AcrylicBackgroundSource {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AcrylicBackgroundSource>();
+        ValueTypes::register_nullable_enum::<AcrylicBackgroundSource>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for AlignmentX {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AlignmentX>();
+        ValueTypes::register_nullable_enum::<AlignmentX>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for AlignmentY {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AlignmentY>();
+        ValueTypes::register_nullable_enum::<AlignmentY>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BackgroundSizing {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BackgroundSizing>();
+        ValueTypes::register_nullable_enum::<BackgroundSizing>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BaselineAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BaselineAlignment>();
+        ValueTypes::register_nullable_enum::<BaselineAlignment>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BaselinePixelAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BaselinePixelAlignment>();
+        ValueTypes::register_nullable_enum::<BaselinePixelAlignment>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BrushMappingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BrushMappingMode>();
+        ValueTypes::register_nullable_enum::<BrushMappingMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for EdgeMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<EdgeMode>();
+        ValueTypes::register_nullable_enum::<EdgeMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for FillRule {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillRule>();
+        ValueTypes::register_nullable_enum::<FillRule>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for FlowDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FlowDirection>();
+        ValueTypes::register_nullable_enum::<FlowDirection>();
     }
 }
 
@@ -914,145 +914,145 @@ impl crate::data::core::ValueTypeRegistration for FontSimulations {
 
 impl crate::data::core::ValueTypeRegistration for FontStretch {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FontStretch>();
+        ValueTypes::register_nullable_enum::<FontStretch>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for FontStyle {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FontStyle>();
+        ValueTypes::register_nullable_enum::<FontStyle>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for GeometryCombineMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GeometryCombineMode>();
+        ValueTypes::register_nullable_enum::<GeometryCombineMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for GlyphDrawingType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GlyphDrawingType>();
+        ValueTypes::register_nullable_enum::<GlyphDrawingType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for GradientSpreadMethod {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<GradientSpreadMethod>();
+        ValueTypes::register_nullable_enum::<GradientSpreadMethod>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for IntersectionResult {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<IntersectionResult>();
+        ValueTypes::register_nullable_enum::<IntersectionResult>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PenLineCap {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PenLineCap>();
+        ValueTypes::register_nullable_enum::<PenLineCap>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PenLineJoin {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PenLineJoin>();
+        ValueTypes::register_nullable_enum::<PenLineJoin>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for Stretch {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Stretch>();
+        ValueTypes::register_nullable_enum::<Stretch>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for StretchDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<StretchDirection>();
+        ValueTypes::register_nullable_enum::<StretchDirection>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for SweepDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<SweepDirection>();
+        ValueTypes::register_nullable_enum::<SweepDirection>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextAlignment>();
+        ValueTypes::register_nullable_enum::<TextAlignment>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextDecorationLocation {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextDecorationLocation>();
+        ValueTypes::register_nullable_enum::<TextDecorationLocation>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextDecorationUnit {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextDecorationUnit>();
+        ValueTypes::register_nullable_enum::<TextDecorationUnit>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextHintingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextHintingMode>();
+        ValueTypes::register_nullable_enum::<TextHintingMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextRenderingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextRenderingMode>();
+        ValueTypes::register_nullable_enum::<TextRenderingMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TextWrapping {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextWrapping>();
+        ValueTypes::register_nullable_enum::<TextWrapping>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for TileMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TileMode>();
+        ValueTypes::register_nullable_enum::<TileMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BitmapBlendingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BitmapBlendingMode>();
+        ValueTypes::register_nullable_enum::<BitmapBlendingMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for BitmapInterpolationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<BitmapInterpolationMode>();
+        ValueTypes::register_nullable_enum::<BitmapInterpolationMode>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for OperationType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<OperationType>();
+        ValueTypes::register_nullable_enum::<OperationType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for FormFactorType {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FormFactorType>();
+        ValueTypes::register_nullable_enum::<FormFactorType>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for PlatformThemeVariant {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<PlatformThemeVariant>();
+        ValueTypes::register_nullable_enum::<PlatformThemeVariant>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for WellKnownFolder {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<WellKnownFolder>();
+        ValueTypes::register_nullable_enum::<WellKnownFolder>();
     }
 }
 
@@ -1064,37 +1064,37 @@ impl crate::data::core::ValueTypeRegistration for RendererDebugOverlays {
 
 impl crate::data::core::ValueTypeRegistration for ContainerSizing {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<ContainerSizing>();
+        ValueTypes::register_nullable_enum::<ContainerSizing>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for StyleQueryComparisonOperator {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<StyleQueryComparisonOperator>();
+        ValueTypes::register_nullable_enum::<StyleQueryComparisonOperator>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for DateTimeKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DateTimeKind>();
+        ValueTypes::register_nullable_enum::<DateTimeKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for DayOfWeek {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<DayOfWeek>();
+        ValueTypes::register_nullable_enum::<DayOfWeek>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for UriKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<UriKind>();
+        ValueTypes::register_nullable_enum::<UriKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for CalendarWeekRule {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<CalendarWeekRule>();
+        ValueTypes::register_nullable_enum::<CalendarWeekRule>();
     }
 }
 

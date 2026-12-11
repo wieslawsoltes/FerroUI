@@ -97,7 +97,7 @@ mod imp {
     use crate::ferro_android_application::FerroAndroidApplication;
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
     use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
-    use ferroui_base::input::IKeyboardDevice;
+    use ferroui_base::input::{IKeyboardDevice, PlatformScrolling};
     use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
@@ -135,6 +135,12 @@ mod imp {
         /// reports the shortcut the user chooses (#1276). Without this call
         /// `JumpList::is_supported()` is `false`.
         fn use_platform_jump_list(&self) -> AppBuilder;
+
+        /// Registers the spell checker of the system (a `SpellCheckerSession` of its text
+        /// services) as the spell checker of the application once the platform services are set
+        /// up, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words
+        /// (#1261). Where the user turned the spell checker off, nothing is checked.
+        fn use_platform_spell_checker(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
@@ -152,6 +158,12 @@ mod imp {
 
         fn use_platform_jump_list(&self) -> AppBuilder {
             self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
+        }
+
+        fn use_platform_spell_checker(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| {
+                crate::AndroidSpellChecker::register();
+            })
         }
     }
 
@@ -207,7 +219,7 @@ mod imp {
             // The accessibility settings of the system, for text scaling, which every Android
             // application has (`use_android`), and the scroll bars (#1830).
             let accessibility_settings: Rc<dyn IPlatformAccessibilitySettings> = android_settings.clone();
-            let platform_settings: Rc<dyn IPlatformSettings> = android_settings;
+            let platform_settings: Rc<dyn IPlatformSettings> = android_settings.clone();
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
             let activatable_lifetime = AndroidActivatableLifetime::new();
@@ -225,6 +237,10 @@ mod imp {
                 .to_constant(platform_settings)
                 .bind::<dyn IPlatformAccessibilitySettings>()
                 .to_constant(accessibility_settings)
+                // The scrolling of the device (#1841): the edge effect of its API level and the
+                // fling velocities of its view configuration, read when a scroll viewer asks.
+                .bind::<PlatformScrolling>()
+                .to_func(move || Some(Rc::new(android_settings.scrolling())))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
                 .bind::<Arc<dyn IRenderLoop>>()
