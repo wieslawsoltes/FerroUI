@@ -1,5 +1,5 @@
 use super::*;
-use crate::{PreviewSourceAnchor, PreviewStageState, PreviewStageStatus};
+use crate::{DefinitionPreviewOptions, PreviewSourceAnchor, PreviewStageState, PreviewStageStatus, PreviewStageTarget};
 use ferroui_base::media::FlowDirection;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::Ref;
@@ -281,6 +281,7 @@ fn definition_stage_part_selection_enters_the_original_definition_and_preserves_
     config.environment.width = 768.0;
     config.environment.height = 1024.0;
     config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor,
         options: DefinitionPreviewOptions::default(),
     };
