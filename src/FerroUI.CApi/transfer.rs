@@ -1,4 +1,4 @@
-//! Data in several formats for the clipboard and drag and drop (#2072, docs/c-abi.md, section 21):
+//! Data in several formats for the clipboard and drag and drop (#2072, docs/c-abi.md, section 22):
 //! a data object built from C or received by a drop target, the clipboard, and drag and drop.
 //!
 //! **Data objects.** A data ID ([`ferro_data_new`]) is data the caller builds: text, files and bytes
@@ -15,7 +15,7 @@
 //! with a name of the platform (a MIME type, a uniform type identifier on macOS).
 //!
 //! **The clipboard** is the clipboard of the window of an element, read and written with the
-//! asynchronous operations of the ABI (docs/c-abi.md, section 20).
+//! asynchronous operations of the ABI (docs/c-abi.md, section 21).
 //!
 //! UI thread only, as everything else here.
 
@@ -557,7 +557,7 @@ impl Drop for Dispose {
 }
 
 /// Reads the text on the clipboard of the window of `element`: an asynchronous operation
-/// (docs/c-abi.md, section 20) whose result is one text item, or no item when the clipboard holds
+/// (docs/c-abi.md, section 21) whose result is one text item, or no item when the clipboard holds
 /// no text ([`ferro_operation_count`](crate::ferro_operation_count)). It ends with
 /// [`FERRO_NOT_SUPPORTED`] where the platform has no clipboard and [`FERRO_ACCESS_DENIED`] where
 /// the platform refuses the read. A negative status at once for an element that is not in a window

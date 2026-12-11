@@ -1,4 +1,4 @@
-//! Screens, windows and system information (#2076, docs/c-abi.md, section 24).
+//! Screens, windows and system information (#2076, docs/c-abi.md, section 25).
 //!
 //! - **Screens** of the window of an element: their bounds and working areas in physical pixels,
 //!   their scaling (DPI is 96 times it), the primary one and the one a window is on, and a

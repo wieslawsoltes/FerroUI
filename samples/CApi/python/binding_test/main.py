@@ -160,7 +160,7 @@ def test_markup():
 
 
 def test_operations():
-    """An asynchronous operation (docs/c-abi.md, section 20) over the raw calls of the library."""
+    """An asynchronous operation (docs/c-abi.md, section 21) over the raw calls of the library."""
     import ctypes as c
 
     fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
@@ -189,7 +189,7 @@ def test_operations():
 
 
 def test_data():
-    """A data object in several formats (docs/c-abi.md, section 21)."""
+    """A data object in several formats (docs/c-abi.md, section 22)."""
     import ctypes as c
 
     fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
@@ -211,7 +211,7 @@ def test_data():
 
 
 def test_lists():
-    """A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22)."""
+    """A list of keys feeding a list box, and its selection (docs/c-abi.md, section 23)."""
     import ctypes as c
 
     fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
@@ -234,7 +234,7 @@ def test_lists():
 
 
 def test_theming():
-    """A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23)."""
+    """A theme variant and a resource found for custom drawing (docs/c-abi.md, section 24)."""
     import ctypes as c
 
     fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
@@ -256,13 +256,13 @@ def test_theming():
 
 
 def test_system():
-    """A system setting (docs/c-abi.md, section 24): there is no platform in this test."""
+    """A system setting (docs/c-abi.md, section 25): there is no platform in this test."""
     setting = _ferroui._fn("ferro_system_setting", _ferroui._I, _ferroui._I)
     check(setting(1) in (0, 1, -12), "dark mode, or no platform")
 
 
 def test_diagnostics():
-    """The log sink (docs/c-abi.md, section 25)."""
+    """The log sink (docs/c-abi.md, section 26)."""
     import ctypes as c
 
     fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S

@@ -2,9 +2,9 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), asynchronous
- * operations (section 20), the platform services (section 21), collections (section 22),
- * themes and resources (section 23), screens, windows and system settings (section 24) and
- * diagnostics (section 25). No
+ * operations (section 21), the platform services (section 22), collections (section 23), themes
+ * and resources (section 24), screens, windows and system settings (section 25) and diagnostics
+ * (section 26). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *

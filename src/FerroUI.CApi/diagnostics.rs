@@ -1,4 +1,4 @@
-//! Diagnostics and logging (#2079, docs/c-abi.md, section 25).
+//! Diagnostics and logging (#2079, docs/c-abi.md, section 26).
 //!
 //! - **A log sink**: the framework's log records (level, area, message) reach a C function, from
 //!   a level up ([`ferro_log_set_sink`]).

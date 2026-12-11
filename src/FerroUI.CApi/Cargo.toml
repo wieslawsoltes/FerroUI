@@ -38,18 +38,18 @@ type-tables = ["ferroui-base/full-reflection"]
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
 areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
-# The log sink, failure locations, DevTools and the counters of a window (section 25).
+# The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
-# Screens, windows and system settings (section 24).
+# Screens, windows and system settings (section 25).
 system = []
-# Themes, resources, style classes and styles at run time (section 23).
+# Themes, resources, style classes and styles at run time (section 24).
 theming = []
-# Lists, templates, the selection of items and commands (section 22).
+# Lists, templates, the selection of items and commands (section 23).
 collections = []
-# The platform services (section 21): data objects, the clipboard, drag and drop, the pickers,
+# The platform services (section 22): data objects, the clipboard, drag and drop, the pickers,
 # the launcher, notifications.
 services = ["operations", "dep:url"]
-# Asynchronous operations (section 20).
+# Asynchronous operations (section 21).
 operations = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
@@ -76,7 +76,7 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
-# `ferro_last_error_location` (#2079, docs/c-abi.md, section 25): each failure remembers where in
+# `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
 error-locations = []
