@@ -19,6 +19,7 @@ import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FerroAccessibility } from "./ferroui/accessibility";
 import { EditContextHelper } from "./ferroui/editContext";
+import { ElementBridge } from "./ferroui/elementBridge";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -67,6 +68,7 @@ export {
     NativeControlHost,
     FerroAccessibility,
     EditContextHelper,
+    ElementBridge,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,
