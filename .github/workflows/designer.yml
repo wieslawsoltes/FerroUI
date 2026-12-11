@@ -128,9 +128,9 @@ jobs:
     name: Native studio, MCP and render smoke
     if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.installed-vsix)
     runs-on: ubuntu-latest
-    # One native build feeds Studio and both VS Code hosts. Cold runners have
-    # reached 45 minutes while the minimum-version host is still running.
-    timeout-minutes: 60
+    # One native build feeds Studio and both VS Code hosts. Cold runners can
+    # exceed 60 minutes while the minimum-version host is still running.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
