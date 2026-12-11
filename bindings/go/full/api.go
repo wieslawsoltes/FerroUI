@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -1502375989900186067
+const apiFingerprint int64 = -899287299476857910
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -1010,6 +1010,18 @@ const (
 	OrientationVertical Orientation = 1
 )
 
+// OverscrollEffect: What a scroll viewer shows when its content is pulled or flung past an
+// edge (`ScrollViewer.OverscrollEffect`).
+type OverscrollEffect int64
+
+const (
+	OverscrollEffectPlatform OverscrollEffect = 0
+	OverscrollEffectStretch OverscrollEffect = 1
+	OverscrollEffectGlow OverscrollEffect = 2
+	OverscrollEffectRubberBand OverscrollEffect = 3
+	OverscrollEffectNone OverscrollEffect = 4
+)
+
 // PagerControlButtonVisibility: When a navigation button of a [`PagerControl`] is shown
 // (WinUI's `PagerControlButtonVisibility`, with its values).
 type PagerControlButtonVisibility int64
@@ -1182,6 +1194,17 @@ const (
 	ScrollBarVisibilityAuto ScrollBarVisibility = 1
 	ScrollBarVisibilityHidden ScrollBarVisibility = 2
 	ScrollBarVisibilityVisible ScrollBarVisibility = 3
+)
+
+// ScrollPhysicsKind: The physics of the touch scrolling of a scroll viewer
+// (`ScrollViewer.ScrollPhysics`).
+type ScrollPhysicsKind int64
+
+const (
+	ScrollPhysicsKindPlatform ScrollPhysicsKind = 0
+	ScrollPhysicsKindStandard ScrollPhysicsKind = 1
+	ScrollPhysicsKindAndroid ScrollPhysicsKind = 2
+	ScrollPhysicsKindApple ScrollPhysicsKind = 3
 )
 
 // ScrollingChainMode: Whether a scroll or zoom past the end chains to an outer scroller
@@ -13002,6 +13025,20 @@ func ScrollViewerSetIsScrollChainingEnabled(target Wrapper, value bool) error { 
 func ScrollViewerIsScrollInertiaEnabled(target Wrapper) bool { return getBool(target.Handle(), 819) }
 // ScrollViewerSetIsScrollInertiaEnabled writes the attached property ScrollViewer.IsScrollInertiaEnabled.
 func ScrollViewerSetIsScrollInertiaEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 819, value) }
+
+// ScrollViewerOverscrollEffect reads the attached property ScrollViewer.OverscrollEffect.
+// Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its
+// content is pulled or flung past an edge by touch (not upstream, #1840). Inherited.
+func ScrollViewerOverscrollEffect(target Wrapper) OverscrollEffect { return OverscrollEffect(getI64(target.Handle(), 1158)) }
+// ScrollViewerSetOverscrollEffect writes the attached property ScrollViewer.OverscrollEffect.
+func ScrollViewerSetOverscrollEffect(target Wrapper, value OverscrollEffect) error { return setI64(target.Handle(), 1158, int64(value)) }
+
+// ScrollViewerScrollPhysics reads the attached property ScrollViewer.ScrollPhysics. Defines
+// the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch
+// scrolling of a scroll viewer (not upstream, #1840). Inherited.
+func ScrollViewerScrollPhysics(target Wrapper) ScrollPhysicsKind { return ScrollPhysicsKind(getI64(target.Handle(), 1159)) }
+// ScrollViewerSetScrollPhysics writes the attached property ScrollViewer.ScrollPhysics.
+func ScrollViewerSetScrollPhysics(target Wrapper, value ScrollPhysicsKind) error { return setI64(target.Handle(), 1159, int64(value)) }
 
 // ScrollViewerVerticalScrollBarVisibility reads the attached property
 // ScrollViewer.VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility`

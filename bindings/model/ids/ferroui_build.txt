@@ -156,3 +156,7 @@
 155	constructor ferroui_build::xaml_compiler_diagnostics_filter::XamlCompilerDiagnosticsFilter::new
 156	method ferroui_build::xaml_compiler_diagnostics_filter::XamlCompilerDiagnosticsFilter::handle
 157	method ferroui_build::xaml_compiler_diagnostics_filter::XamlCompilerDiagnosticsFilter::handle_code
+158	struct ferroui_build::XamlDocumentFile
+159	macro ferroui_build::xaml_document_file
+160	method ferroui_build::XamlGroup::document_files
+161	method ferroui_build::XamlDocumentFile::key

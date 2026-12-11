@@ -224,8 +224,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -1502375989900186067;
-inline constexpr std::int64_t selection_fingerprint = 9137427419815298278;
+inline constexpr std::int64_t api_fingerprint = -899287299476857910;
+inline constexpr std::int64_t selection_fingerprint = 611614007339757340;
 
 /// Defines how a background is drawn relative to its border.
 enum class BackgroundSizing : std::int64_t {

@@ -1005,3 +1005,4 @@
 1004	method ferroui_markup_xaml_loader::testing::TestFramework::create_context
 1005	method ferroui_markup_xaml_loader::testing::TestFramework::reported_diagnostics
 1006	method ferroui_markup_xaml_loader::testing::TestFramework::transform
+1007	static_method ferroui_markup_xaml_loader::FerroRuntimeXamlLoader::parse_literal_constant
