@@ -1,0 +1,7 @@
+# The severities of the markup compiler's diagnostics in the build script (`build.rs`).
+#
+# `TopmostWindowTest.xaml` reports FRN3001: its class has no constructor without arguments (the
+# constructor takes the name of the window, as the class it ports), so the run-time loader cannot
+# create it. The application creates it with its name and the document is compiled into the
+# class, so the build does not report it as a warning of the crate.
+ferro_xaml_diagnostic.FRN3001.severity = none
