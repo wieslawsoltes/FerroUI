@@ -4,17 +4,42 @@ import { fileURLToPath } from 'node:url';
 import { packageVsix, runNode } from './package-vsix.mjs';
 import { verifyNativeExecutable } from './verify-native-executable.mjs';
 
-const [directory, output] = process.argv.slice(2);
-const { platform, arch } = process;
-const sourceRevision = process.env.FERROUI_VSIX_SOURCE_REVISION;
-if (!directory || !['darwin', 'linux', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch)) {
-    throw new Error('Pass the directory containing both native binaries for this macOS, Linux or Windows machine.');
+const SUPPORTED_TARGETS = new Set([
+    'darwin-arm64',
+    'darwin-x64',
+    'linux-x64',
+    'linux-arm64',
+    'win32-x64',
+    'win32-arm64',
+]);
+
+function parseArgs(argv) {
+    const positional = [];
+    let target = process.env.FERROUI_VSIX_TARGET || `${process.platform}-${process.arch}`;
+    for (let index = 0; index < argv.length; index++) {
+        const arg = argv[index];
+        if (arg === '--target') {
+            target = argv[++index];
+            if (!target) throw new Error('Expected a target after --target (for example darwin-x64 or win32-arm64).');
+        } else if (arg.startsWith('--target=')) {
+            target = arg.slice('--target='.length);
+        } else {
+            positional.push(arg);
+        }
+    }
+    return { directory: positional[0], output: positional[1], target };
 }
+
+const { directory, output, target } = parseArgs(process.argv.slice(2));
+const sourceRevision = process.env.FERROUI_VSIX_SOURCE_REVISION;
+if (!directory || !SUPPORTED_TARGETS.has(target)) {
+    throw new Error(`Pass the directory containing both native binaries and a supported target (${[...SUPPORTED_TARGETS].join(', ')}).`);
+}
+const [platform, arch] = target.split('-');
 if (sourceRevision && !/^[0-9a-f]{40}$/.test(sourceRevision)) throw new Error('The VSIX documentation revision must be a full Git commit.');
 
 const extension = fileURLToPath(new URL('./', import.meta.url));
 const manifest = JSON.parse(await readFile(join(extension, 'package.json'), 'utf8'));
-const target = `${platform}-${arch}`;
 const defaultName = `${manifest.name}-${target}-${manifest.version}.vsix`;
 let destination = output ? resolve(output) : join(extension, defaultName);
 if (output && (await existingInfo(destination))?.isDirectory()) destination = join(destination, defaultName);
@@ -58,10 +83,12 @@ try {
 }
 
 async function stageAssets(cwd) {
-    const assets = ['.vscodeignore', 'README.md', 'CHANGELOG.md', 'LICENSE', 'media/icon.png',
-        'language-configuration.json', 'syntaxes/ferroui-xaml.tmLanguage.json', 'schemas/design-handoff.schema.json'];
-    const media = await readdir(join(extension, 'media'), { withFileTypes: true });
-    assets.push(...media.filter(file => file.isFile() && file.name.endsWith('.css')).map(file => join('media', file.name)));
+    const assets = ['.vscodeignore', 'package.nls.json', 'README.md', 'CHANGELOG.md', 'LICENSE', 'media/icon.png',
+        'language-configuration.json', 'syntaxes/ferroui-xaml.tmLanguage.json'];
+    for (const [folder, suffix] of [['media', '.css'], ['media/showcase', '.png'], ['media/walkthrough', '.md'], ['schemas', '.json'], ['snippets', '.json']]) {
+        const entries = await readdir(join(extension, folder), { withFileTypes: true });
+        assets.push(...entries.filter(file => file.isFile() && file.name.endsWith(suffix)).map(file => join(folder, file.name)));
+    }
     for (const asset of assets) {
         const target = join(cwd, asset);
         await mkdir(dirname(target), { recursive: true });
