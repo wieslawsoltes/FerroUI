@@ -1432,11 +1432,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.draw_box_shadows(&rect, box_shadows, false);
 
-        let path = rounded_rect_path(rect);
+        let needs_path = pen.is_some() || (brush.is_some() && rect.is_rounded());
+        let path = needs_path.then(|| rounded_rect_path(rect));
 
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if let Some(path) = path.as_ref().filter(|_| rect.is_rounded()) {
+                self.fill_path(brush, rect.rect, path, Fill::NonZero);
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1449,7 +1450,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_box_shadows(&rect, box_shadows, true);
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            if let Some(path) = path.as_ref() {
+                self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), path);
+            }
         }
     }
 

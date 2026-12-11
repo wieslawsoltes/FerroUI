@@ -313,7 +313,8 @@ impl LayoutableImpl for TextBlock {
                 // Reset the text layout when the constraint is not matching.
                 // Deviation (DEVIATIONS.md, Text block): unless the layout is the
                 // one the new constraint would create (`keeps_text_layout_for`).
-                if !this.keeps_text_layout_for(deflated_size) {
+                let kept = this.keeps_text_layout_for(deflated_size);
+                if !kept {
                     if this.has_text_layout() {
                         ferroui_base::perf_count!(TextBlockLayoutDropsMeasureConstraint);
                     }
@@ -321,8 +322,11 @@ impl LayoutableImpl for TextBlock {
                 }
                 this.constraint.set(deflated_size);
 
-                // Force arrange so text will be properly aligned.
-                this.invalidate_arrange();
+                // Force arrange so text will be properly aligned, unless the layout was kept and
+                // left-aligned text cannot shift horizontally on a width change.
+                if !kept || this.layout_text_alignment.get() != TextAlignment::Left {
+                    this.invalidate_arrange();
+                }
             }
 
             this.ensure_text_runs();
@@ -453,7 +457,8 @@ impl TextBlockImpl for TextBlock {
         }
 
         let mut top = padding.top;
-        let text_height = this.text_layout().height();
+        let text_layout = this.text_layout();
+        let text_height = text_layout.height();
         let bounds_height = this.bounds().height;
 
         if bounds_height < text_height {
@@ -468,7 +473,7 @@ impl TextBlockImpl for TextBlock {
         // `Above` the height layout rounding adds to the block goes above the text, as WinUI's
         // TextBlock puts it (docs/porting/text-rendering.md, section 6). With the default,
         // `Below`, the text starts at the top as the reference draws it.
-        top += this.layout_rounding_offset_of(&this.text_layout(), padding, layout_scale);
+        top += this.layout_rounding_offset_of(&text_layout, padding, layout_scale);
 
         this.render_text_layout(context, Point::new(padding.left, top));
     }
@@ -487,26 +492,49 @@ impl TextBlockImpl for TextBlock {
 
         let max_size = this.get_max_size_from_constraint();
 
-        let text_run_cache = this.text_run_cache();
-
         if !this.has_complex_content() {
             // A plain text: the layout the font manager keeps for this text with these
             // properties and this constraint, made now when there is none (a FerroUI addition,
             // docs/porting/desktop-performance.md, section 9.29).
             let text = text.unwrap_or("");
             let paragraph_properties: Rc<dyn TextParagraphProperties> = paragraph_properties;
+            // Avoid eagerly allocating a `TextRunCache` for shareable plain text whose layout is
+            // cached on `FontManager` (`into_shared()` discards the run cache).
+            let existing_cache = this.text_run_cache.get().map(|cache| {
+                cache.apply_style_change(|| (this.foreground(), this.text_decorations()));
+                cache
+            });
+            let text_run_cache = if existing_cache.is_some() || text.len() <= 1024 {
+                existing_cache
+            } else {
+                Some(this.text_run_cache())
+            };
+
+            let text_trimming = this.text_trimming();
+            let cache_max_width = if paragraph_properties.text_wrapping() == TextWrapping::NoWrap
+                && Rc::ptr_eq(&text_trimming, &<dyn TextTrimming>::none())
+                && paragraph_properties.text_alignment() == TextAlignment::Left
+                && paragraph_properties.flow_direction() == FlowDirection::LeftToRight
+                && max_size.width > 0.0
+            {
+                f64::INFINITY
+            } else {
+                max_size.width
+            };
 
             return TextLayout::shared_plain(
                 text,
                 || Rc::new(SimpleTextSource::new(this.utf16_text(text), default_properties)),
                 &paragraph_properties,
-                &this.text_trimming(),
-                max_size.width,
+                &text_trimming,
+                cache_max_width,
                 max_size.height,
                 this.max_lines(),
-                Some(text_run_cache),
+                text_run_cache,
             );
         }
+
+        let text_run_cache = this.text_run_cache();
 
         this.ensure_text_runs();
 
@@ -527,7 +555,7 @@ impl TextBlockImpl for TextBlock {
 }
 
 /// The default run properties of text blocks that are kept to be shared, by the last use.
-const SHARED_RUN_PROPERTIES: usize = 8;
+const SHARED_RUN_PROPERTIES: usize = 32;
 
 /// The kept run properties of the thread, with the glyph typeface generation they were kept in.
 struct KeptRunProperties {

@@ -2361,7 +2361,73 @@ impl ProGpuDrawingContext {
         })
     }
 
+    /// Proportionally scales corner radii so adjacent corners never exceed the rectangle's
+    /// width or height, matching CSS Backgrounds & Borders Level 3 and Skia's `SkRRect`.
+    pub(crate) fn clamp_rounded_rect(mut rect: RoundedRect) -> RoundedRect {
+        let w = if rect.rect.width.is_finite() { rect.rect.width.max(0.0) } else { 0.0 };
+        let h = if rect.rect.height.is_finite() { rect.rect.height.max(0.0) } else { 0.0 };
+        if w <= 0.0 || h <= 0.0 {
+            rect.radii_top_left = Vector::ZERO;
+            rect.radii_top_right = Vector::ZERO;
+            rect.radii_bottom_right = Vector::ZERO;
+            rect.radii_bottom_left = Vector::ZERO;
+            return rect;
+        }
+        let sanitize = |v: Vector| {
+            Vector::new(
+                if v.x.is_finite() { v.x.max(0.0) } else { 0.0 },
+                if v.y.is_finite() { v.y.max(0.0) } else { 0.0 },
+            )
+        };
+        let mut tl = sanitize(rect.radii_top_left);
+        let mut tr = sanitize(rect.radii_top_right);
+        let mut br = sanitize(rect.radii_bottom_right);
+        let mut bl = sanitize(rect.radii_bottom_left);
+        let mut scale = 1.0_f64;
+        let top = tl.x + tr.x;
+        if top > w {
+            scale = scale.min(w / top);
+        }
+        let bottom = bl.x + br.x;
+        if bottom > w {
+            scale = scale.min(w / bottom);
+        }
+        let left = tl.y + bl.y;
+        if left > h {
+            scale = scale.min(h / left);
+        }
+        let right = tr.y + br.y;
+        if right > h {
+            scale = scale.min(h / right);
+        }
+        if scale < 1.0 {
+            tl = Vector::new(tl.x * scale, tl.y * scale);
+            tr = Vector::new(tr.x * scale, tr.y * scale);
+            br = Vector::new(br.x * scale, br.y * scale);
+            bl = Vector::new(bl.x * scale, bl.y * scale);
+            // Guard against 1-ULP floating-point overshoot so adjacent arc endpoints never invert.
+            if tl.x + tr.x > w {
+                tr.x = (w - tl.x).max(0.0);
+            }
+            if bl.x + br.x > w {
+                br.x = (w - bl.x).max(0.0);
+            }
+            if tl.y + bl.y > h {
+                bl.y = (h - tl.y).max(0.0);
+            }
+            if tr.y + br.y > h {
+                br.y = (h - tr.y).max(0.0);
+            }
+        }
+        rect.radii_top_left = tl;
+        rect.radii_top_right = tr;
+        rect.radii_bottom_right = br;
+        rect.radii_bottom_left = bl;
+        rect
+    }
+
     fn rounded_rect_path(rect: &RoundedRect) -> PathData {
+        let rect = Self::clamp_rounded_rect(*rect);
         let mut builder = crate::geometry::PathBuilder::default();
         use ferroui_base::media::SweepDirection;
         use ferroui_base::platform::IGeometryContext;
@@ -2428,6 +2494,9 @@ impl ProGpuDrawingContext {
     }
 
     fn box_shadows(&mut self, brush: Option<&dyn IBrush>, rect: &RoundedRect, shadows: &BoxShadows) {
+        if rect.rect.width > 8192.0 || rect.rect.height > 8192.0 {
+            return;
+        }
         let uniform = rect.is_uniform() && rect.radii_top_left.x == rect.radii_top_left.y;
         let opaque = Self::opaque(brush);
         for shadow in shadows.iter() {
@@ -3174,6 +3243,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn draw_rectangle(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, rect: RoundedRect, box_shadows: &BoxShadows) {
+        let rect = Self::clamp_rounded_rect(rect);
         if box_shadows.count() != 0 {
             self.box_shadows(brush, &rect, box_shadows);
         }
@@ -3317,6 +3387,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn push_clip_rounded(&mut self, clip: RoundedRect) {
+        let clip = Self::clamp_rounded_rect(clip);
         if !clip.is_rounded() {
             self.push_clip(clip.rect);
             return;

@@ -3460,14 +3460,16 @@ fn a_visual_gets_its_composition_visual_when_it_sets_what_the_compositor_applies
     assert!(clipping.has_composition_visual());
     assert!(Rc::ptr_eq(&composition_parent(&inner), &own_visual(&clipping)));
 
-    // Hidden, it hides what is under it.
+    // Hidden, it hides what is under it. Its visibility is not something it needs a
+    // composition visual of its own for: what is under it follows its effective visibility.
     let (hidden, covered) = decorator_with_layer();
     hidden.set_bounds(Rect::new(200.0, 200.0, 40.0, 30.0));
     s.canvas.add(&hidden);
     s.assert_hit_test(215.0, 215.0, None, &[&covered]);
     hidden.set_is_visible(false);
     s.assert_hit_test(215.0, 215.0, None, &[]);
-    assert!(hidden.has_composition_visual());
+    assert!(!hidden.has_composition_visual());
+    assert!(!own_visual(&covered).visible());
 }
 
 #[test]
@@ -3571,11 +3573,13 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert_eq!(Vector3D::new(65.0, 60.0, 0.0), own_visual(&child).offset());
     s.assert_hit_test(70.0, 65.0, None, &[&child]);
 
-    // With many below it, it gets a composition visual, which is the one thing a move writes.
+    // With many below it, more than a move re-positions, it gets a composition visual, which
+    // is the one thing a move writes.
+    let count = crate::visual::ELIDED_MOVE_VISUALS as usize + 4;
     let many = TestBorder::new();
-    many.set_bounds(Rect::new(300.0, 300.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 300.0, count as f64 * 30.0, 20.0));
     let mut cells = Vec::new();
-    for i in 0..12 {
+    for i in 0..count {
         let cell = TestBorder::layer(i as f64 * 30.0, 0.0, 20.0, 20.0);
         many.add(&cell);
         cells.push(cell);
@@ -3585,7 +3589,7 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert!(!many.has_composition_visual());
     assert_eq!(Vector3D::new(330.0, 300.0, 0.0), own_visual(&cells[1]).offset());
 
-    many.set_bounds(Rect::new(300.0, 400.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 400.0, count as f64 * 30.0, 20.0));
     s.run_jobs();
     assert!(many.has_composition_visual());
     assert_eq!(Vector3D::new(300.0, 400.0, 0.0), own_visual(&many).offset());
@@ -4364,7 +4368,8 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     assert_eq!(0.5, own_visual(&other).opacity());
     s.assert_hit_test(205.0, 205.0, None, &[&other]);
 
-    // Hidden, it is neither shown nor hit.
+    // Hidden, it is neither shown nor hit. It stays an item, one that is hidden: its
+    // visibility is not something it needs a composition visual of its own for.
     let hidden = TestBorder::filled(300.0, 300.0, 20.0, 10.0);
     s.canvas.add(&hidden);
     s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
@@ -4372,7 +4377,14 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     hidden.set_is_visible(false);
     s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
     s.assert_hit_test(305.0, 305.0, None, &[]);
-    assert!(hidden.composition_item().is_none());
+    assert!(!hidden.has_composition_visual());
+    assert!(!item_of(&hidden).is_visible());
+
+    // Shown again, the item is shown and hit where it was.
+    hidden.set_is_visible(true);
+    s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
+    s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
+    assert!(item_of(&hidden).is_visible());
 }
 
 #[test]
@@ -5309,4 +5321,125 @@ fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
     s.run_jobs();
     assert_eq!(created_layers.load(Ordering::Relaxed), 2, "corrupted draw-ahead layer must be replaced");
     assert_eq!(replacement_draws.load(Ordering::Relaxed), 1, "replacement layer must receive a full redraw on the same tick");
+}
+
+#[test]
+fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
+    /// A visual whose custom hit test runs a re-entrant `hit_test_first` from the
+    /// visual root (excluding itself), matching `LightDismissOverlayLayer::hit_test`.
+    #[repr(C)]
+    struct ReentrantOverlay {
+        base: Visual,
+        renderer: RefCell<Option<Rc<CompositingRenderer>>>,
+        root: RefCell<Option<WeakRef<Visual>>>,
+        pass_through: RefCell<Option<WeakRef<Visual>>>,
+    }
+
+    ferro_class!(ReentrantOverlay: Visual);
+    ferro_impl_classes!(ReentrantOverlay: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for ReentrantOverlay {
+        fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
+            if let (Some(renderer), Some(root), Some(pass_through)) = (
+                this.renderer.borrow().clone(),
+                this.root.borrow().as_ref().and_then(WeakRef::upgrade),
+                this.pass_through.borrow().as_ref().and_then(WeakRef::upgrade),
+            ) {
+                let this_visual: Ref<Visual> = this.to_ref().upcast();
+                if let Some(hit) =
+                    renderer.hit_test_first(point, &root, Some(&|v: &Visual| !v.to_ref().ptr_eq(&this_visual)))
+                {
+                    return Some(!hit.ptr_eq(&pass_through));
+                }
+            }
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let mut borders = Vec::new();
+    for i in 0..40 {
+        let border = TestBorder::layer((i % 10) as f64 * 50.0, (i / 10) as f64 * 50.0, 40.0, 40.0);
+        s.canvas.add(&border);
+        borders.push(border);
+    }
+
+    let overlay: Ref<ReentrantOverlay> = instantiate(ReentrantOverlay {
+        base: Visual::construct(),
+        renderer: RefCell::new(Some(s.renderer.clone())),
+        root: RefCell::new(Some(s.root.to_ref().upcast::<Visual>().downgrade())),
+        pass_through: RefCell::new(Some(borders[0].to_ref().upcast::<Visual>().downgrade())),
+    });
+    overlay.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    s.canvas.add(&overlay);
+    s.run_jobs();
+
+    // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
+    let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
+    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+
+    // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
+    // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(10.0, 10.0), &s.root, None),
+        Some(borders[0].to_ref().upcast::<Visual>())
+    );
+
+    // Over a non-pass-through child: the overlay intercepts the hit.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(overlay.to_ref().upcast::<Visual>())
+    );
+
+    // A subsequent child-list synchronization (`children().clear()`) must also succeed.
+    s.canvas.remove(&overlay);
+    s.run_jobs();
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(borders[1].to_ref().upcast::<Visual>())
+    );
+}
+
+#[test]
+fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
+    #[repr(C)]
+    struct CountingCustomHitTestVisual {
+        base: Visual,
+        calls: Cell<usize>,
+    }
+
+    ferro_class!(CountingCustomHitTestVisual: Visual);
+    ferro_impl_classes!(CountingCustomHitTestVisual: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for CountingCustomHitTestVisual {
+        fn has_custom_hit_test(_this: &Self) -> bool {
+            true
+        }
+
+        fn custom_hit_test(this: &Self, _point: Point) -> Option<bool> {
+            this.calls.set(this.calls.get() + 1);
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let visual: Ref<CountingCustomHitTestVisual> =
+        instantiate(CountingCustomHitTestVisual { base: Visual::construct(), calls: Cell::new(0) });
+    visual.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+    s.canvas.add(&visual);
+    s.run_jobs();
+
+    // Composition update must detect custom hit testing via `has_custom_hit_test()` without
+    // executing `custom_hit_test(Point::default())` during the render pass.
+    assert_eq!(visual.calls.get(), 0, "custom_hit_test must not run during the composition render pass");
+    assert!(visual.has_composition_visual());
+    let comp = own_visual(&visual);
+    assert!(comp.disable_sub_tree_bounds_hit_test_optimization());
+
+    // Actual hit testing still invokes `custom_hit_test`, including outside the visual's bounds.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(500.0, 500.0), &s.root, None),
+        Some(visual.to_ref().upcast::<Visual>())
+    );
+    assert!(visual.calls.get() > 0);
 }

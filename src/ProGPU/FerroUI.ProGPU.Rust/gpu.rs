@@ -242,7 +242,7 @@ pub(crate) struct Gpu {
     device: Rc<ProGpuDevice>,
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     textures: RefCell<Vec<Rc<GpuTexture>>>,
     bitmap_textures: RefCell<HashMap<u64, (i32, Rc<GpuTexture>)>>,
@@ -256,7 +256,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -379,7 +379,7 @@ impl Gpu {
             .as_ref()
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer
             .get_or_init(|| self.engine(TargetFormat::Bgra8))

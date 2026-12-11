@@ -79,7 +79,11 @@ pub(crate) fn uniform_block_layout(layout: &[(String, ShaderUniformType)]) -> (V
 
 impl LayerEffects {
     pub(crate) fn new(device: Rc<ProGpuDevice>) -> Self {
-        let fx = NativeLayerEffects::new(device.device(), device.queue());
+        let fx = NativeLayerEffects::new_shared(
+            device.device(),
+            device.queue(),
+            device.shared_pipelines(),
+        );
         Self {
             fx: RefCell::new(fx),
             programs: RefCell::new(HashMap::new()),

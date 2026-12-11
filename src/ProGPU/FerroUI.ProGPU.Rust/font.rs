@@ -690,10 +690,16 @@ pub(crate) struct FontCatalog {
     loaded: Mutex<HashMap<u32, Arc<FontFace>>>,
 }
 
+static SYSTEM_CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
+
 impl FontCatalog {
+    /// Returns the system font catalog immediately if discovery has already completed.
+    pub fn try_system_if_ready() -> Option<&'static FontCatalog> {
+        SYSTEM_CATALOG.get().and_then(Option::as_ref)
+    }
+
     pub fn system() -> Option<&'static FontCatalog> {
-        static CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
-        CATALOG
+        SYSTEM_CATALOG
             .get_or_init(|| {
                 let mut catalog = NativeSystemFontCatalog::new();
                 let _ = catalog.discover_system_fonts();

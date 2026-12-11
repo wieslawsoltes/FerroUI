@@ -84,7 +84,7 @@ changes a script that the job runs itself:
 | `src/FerroUI.Designer*/**`, `src/Pretext/**`, `src/ProTranslate/**`, `src/Dock/**`, `src/FerroUI.Controls.Charts/**`, `src/FerroUI.Rendering3D/**` | API gate, Linux (plus their own workflows) |
 | `src/FerroUI.View/**` | API gate, Linux, Windows (the HelloWorld samples) |
 | `samples/WinUIGallery/**` | Linux (plus `winui-gallery.yml`) |
-| `components/**` | Linux (the FerroBoard component) |
+| `components/**` | Linux (the FerroBoard step); the crates of the components are packages of the workspace, so the jobs that build them or a package that depends on them (the catalog) run too. The workspace run of the Linux job leaves them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard has its own step, Ribbon `ferroribbon.yml` |
 | `scripts/x11/**` | X11 |
 | `scripts/browser/**`, `scripts/build-browser.sh` | browser (plus `browser.yml`) |
 | `scripts/windows/**`, `scripts/winui/**`, `scripts/winui-theme/**`, `scripts/text-quality.py` | Windows |

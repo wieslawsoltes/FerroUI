@@ -495,7 +495,9 @@ fn apply_global(applied: usize) {
     }
 }
 
-fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+#[cold]
+#[inline(never)]
+fn init_registry_and_apply_globals() {
     let initialized = REGISTRY.with(|r| r.borrow().is_some());
     if !initialized {
         REGISTRY.with(|r| *r.borrow_mut() = Some(Registry::default()));
@@ -512,6 +514,14 @@ fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
             break;
         }
         apply_global(applied);
+    }
+}
+
+fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+    let needs_init = REGISTRY.with(|r| r.borrow().is_none())
+        || GLOBAL_APPLIED.get() != GLOBAL_LEN.load(std::sync::atomic::Ordering::Acquire);
+    if needs_init {
+        init_registry_and_apply_globals();
     }
     REGISTRY.with(|r| f(r.borrow_mut().as_mut().expect("registry is initialized")))
 }
@@ -822,9 +832,14 @@ impl ValueTypes {
     /// and when its markup metadata becomes known ([`MarkupType::value_types`](crate::metadata::MarkupType::value_types)).
     /// A type nothing uses is not registered, and the code of its registrations is not linked.
     #[inline]
+    #[cfg(not(ferroui_no_reflection))]
     pub fn register_used<T: ?Sized + ValueTypeRegistration>() {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
+
+    #[cfg(ferroui_no_reflection)]
+    #[inline(always)]
+    pub fn register_used<T: ?Sized + ValueTypeRegistration>() {}
 
     /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.

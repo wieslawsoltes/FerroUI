@@ -86,9 +86,10 @@ impl ISkiaGpuRenderSession for GlGpuSession {
                     context.flush_and_submit_surface(&mut surface, None);
                 });
             }
+        } else {
+            self.gr_context.flush();
         }
         self.backend_render_target.borrow_mut().take();
-        self.gr_context.flush();
         self.gl_session.dispose();
     }
 }

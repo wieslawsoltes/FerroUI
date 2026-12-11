@@ -1,8 +1,16 @@
 [package]
 name = "ferroboard-core"
+description = "The engine of the FerroBoard on-screen keyboard for FerroUI: layouts, composers, suggestions, glide typing and settings, without controls"
 version.workspace = true
-edition.workspace = true
-license.workspace = true
+edition = "2024"
+rust-version.workspace = true
+# FerroBoard keeps the licence of the code it derives from (docs/release-components.md, section 3.3).
+license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "keyboard", "on-screen-keyboard", "xaml"]
 [lib]
 path = "lib.rs"
 [dependencies]
@@ -27,3 +35,7 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Globalization", "Win32_F
 pkg-config = "=0.3.34"
 [dev-dependencies]
 sha2 = "0.10"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

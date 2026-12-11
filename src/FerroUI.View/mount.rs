@@ -330,10 +330,29 @@ impl Host {
                 for _ in 0..removed {
                     children.remove_at(start);
                 }
-                for (offset, item) in inserted.iter().enumerate() {
-                    match item {
-                        Placed::Control(control) => children.insert(start + offset, control.clone()),
-                        Placed::Value(_) => panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)"),
+                if inserted.len() >= 2 {
+                    let batch: Vec<Ref<Control>> = inserted
+                        .iter()
+                        .map(|item| match item {
+                            Placed::Control(control) => control.clone(),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        })
+                        .collect();
+                    if start == children.count() {
+                        children.add_range(batch);
+                    } else {
+                        children.insert_range(start, batch);
+                    }
+                } else {
+                    for (offset, item) in inserted.iter().enumerate() {
+                        match item {
+                            Placed::Control(control) => children.insert(start + offset, control.clone()),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        }
                     }
                 }
             }

@@ -173,6 +173,14 @@ pub use i_text_shaper_impl::ITextShaperImpl;
 #[cfg(all(unix, not(target_os = "emscripten")))]
 pub mod native_library;
 
+// --- notifications of the operating system (#1276) ---
+
+pub mod notifications;
+
+// --- the jump list of the application (#1276) ---
+
+pub mod jump_list;
+
 // --- storage contracts ---
 
 pub mod storage;

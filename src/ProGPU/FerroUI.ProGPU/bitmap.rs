@@ -278,12 +278,149 @@ fn format_name(format: u32) -> &'static str {
     }
 }
 
+const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+
+fn is_ico_or_cur(file: &[u8]) -> bool {
+    if file.len() < 22 {
+        return false;
+    }
+    let reserved = u16::from_le_bytes([file[0], file[1]]);
+    let resource_type = u16::from_le_bytes([file[2], file[3]]);
+    let count = u16::from_le_bytes([file[4], file[5]]);
+    reserved == 0 && (resource_type == 1 || resource_type == 2) && count > 0
+}
+
+fn decode_ico_dib(dib: &[u8], entry_w: u32, entry_h: u32, decode_bmp: impl Fn(&[u8]) -> io::Result<ProGpuBitmap>) -> io::Result<ProGpuBitmap> {
+    if dib.len() < 40 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "ICO DIB header is too short"));
+    }
+    let header_size = u32::from_le_bytes([dib[0], dib[1], dib[2], dib[3]]) as usize;
+    if header_size < 40 || header_size > dib.len() {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "ICO DIB header size is invalid"));
+    }
+    let dib_w = i32::from_le_bytes([dib[4], dib[5], dib[6], dib[7]]);
+    let dib_h = i32::from_le_bytes([dib[8], dib[9], dib[10], dib[11]]);
+    let bpp = u16::from_le_bytes([dib[14], dib[15]]);
+    let clr_used = u32::from_le_bytes([dib[32], dib[33], dib[34], dib[35]]);
+    let width = if dib_w > 0 { dib_w as u32 } else { entry_w };
+    let abs_dib_h = dib_h.unsigned_abs();
+    let actual_h = if abs_dib_h == entry_h.saturating_mul(2) {
+        entry_h
+    } else if abs_dib_h >= 2 {
+        abs_dib_h / 2
+    } else {
+        entry_h
+    };
+    if width == 0 || actual_h == 0 || width > 4096 || actual_h > 4096 || bpp == 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "ICO DIB dimensions are invalid"));
+    }
+    let palette_entries: usize = if bpp <= 8 {
+        if clr_used > 0 { clr_used as usize } else { 1usize << bpp }
+    } else {
+        clr_used as usize
+    };
+    let palette_bytes = palette_entries.saturating_mul(4);
+    let xor_row_bytes = (((width as usize).saturating_mul(bpp as usize) + 31) / 32) * 4;
+    let xor_bytes = xor_row_bytes.saturating_mul(actual_h as usize);
+    let pixel_offset = header_size.saturating_add(palette_bytes);
+    let xor_end = pixel_offset.saturating_add(xor_bytes);
+    if xor_end > dib.len() {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "ICO DIB pixel data is truncated"));
+    }
+
+    // Wrap the DIB (with height halved from XOR+AND to XOR-only) in a standard 14-byte BMP file header.
+    let bmp_len = 14usize.saturating_add(xor_end);
+    let mut bmp = Vec::with_capacity(bmp_len);
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&(bmp_len as u32).to_le_bytes());
+    bmp.extend_from_slice(&0u32.to_le_bytes());
+    bmp.extend_from_slice(&((14 + pixel_offset) as u32).to_le_bytes());
+    bmp.extend_from_slice(&dib[..xor_end]);
+    let signed_h = if dib_h < 0 { -(actual_h as i32) } else { actual_h as i32 };
+    bmp[14 + 8..14 + 12].copy_from_slice(&signed_h.to_le_bytes());
+    bmp[14 + 20..14 + 24].copy_from_slice(&0u32.to_le_bytes());
+
+    let bitmap = decode_bmp(&bmp)?;
+
+    // Apply the trailing 1bpp AND transparency mask when bpp < 32 or all 32bpp alpha bytes are zero.
+    let and_row_bytes = (((width as usize) + 31) / 32) * 4;
+    let and_bytes = and_row_bytes.saturating_mul(actual_h as usize);
+    if xor_end.saturating_add(and_bytes) <= dib.len() {
+        let and_mask = &dib[xor_end..xor_end + and_bytes];
+        let mut pixels = bitmap.pixels.data();
+        let has_alpha = bpp == 32 && pixels.chunks_exact(4).any(|px| px[3] != 0);
+        if !has_alpha {
+            let bottom_up = dib_h >= 0;
+            let w = width as usize;
+            let h = actual_h as usize;
+            for y in 0..h {
+                let mask_y = if bottom_up { h - 1 - y } else { y };
+                let mask_row = &and_mask[mask_y * and_row_bytes..];
+                let dst_row = &mut pixels[y * bitmap.row_bytes..y * bitmap.row_bytes + w * 4];
+                for x in 0..w {
+                    let transparent = (mask_row[x / 8] & (0x80 >> (x % 8))) != 0;
+                    if transparent {
+                        dst_row[x * 4] = 0;
+                        dst_row[x * 4 + 1] = 0;
+                        dst_row[x * 4 + 2] = 0;
+                        dst_row[x * 4 + 3] = 0;
+                    } else if dst_row[x * 4 + 3] == 0 {
+                        dst_row[x * 4 + 3] = 255;
+                    }
+                }
+            }
+        }
+    }
+    Ok(bitmap)
+}
+
 impl ProGpuBitmap {
+    fn decode_ico(file: &[u8]) -> io::Result<Self> {
+        let count = u16::from_le_bytes([file[4], file[5]]) as usize;
+        let dir_end = 6usize.saturating_add(count.saturating_mul(16));
+        if dir_end > file.len() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "the ICO directory is truncated"));
+        }
+        let mut entries = Vec::with_capacity(count);
+        for i in 0..count {
+            let off = 6 + i * 16;
+            let w = if file[off] == 0 { 256u32 } else { u32::from(file[off]) };
+            let h = if file[off + 1] == 0 { 256u32 } else { u32::from(file[off + 1]) };
+            let bpp = u16::from_le_bytes([file[off + 6], file[off + 7]]);
+            let size = u32::from_le_bytes([file[off + 8], file[off + 9], file[off + 10], file[off + 11]]) as usize;
+            let data_off = u32::from_le_bytes([file[off + 12], file[off + 13], file[off + 14], file[off + 15]]) as usize;
+            if size > 0 && data_off.checked_add(size).is_some_and(|end| end <= file.len()) {
+                entries.push((w.saturating_mul(h), bpp, size, w, h, data_off));
+            }
+        }
+        entries.sort_by(|a, b| (b.0, b.1, b.2).cmp(&(a.0, a.1, a.2)));
+        let mut last_err = None;
+        for &(_, _, size, w, h, data_off) in &entries {
+            let slice = &file[data_off..data_off + size];
+            let decoded = if slice.starts_with(PNG_SIGNATURE) {
+                Self::decode_raster(slice)
+            } else {
+                decode_ico_dib(slice, w, h, Self::decode_raster)
+            };
+            match decoded {
+                Ok(bitmap) => return Ok(bitmap),
+                Err(err) => last_err = Some(err),
+            }
+        }
+        Err(last_err.unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the ICO contains no decodable image")))
+    }
+
     /// The bitmap of an image file: `RGBA8888` pixels that are not premultiplied, at 96 dpi.
-    /// The image module of ProGPU recognises the format by its signature and decodes it: PNG,
-    /// JPEG, GIF (the first frame) and BMP. Another format is `Unsupported`, a damaged file is
-    /// `InvalidData`.
+    /// Recognises PNG, JPEG, GIF (the first frame), BMP, and ICO containers. Another format is
+    /// `Unsupported`, a damaged file is `InvalidData`.
     pub fn decode(file: &[u8]) -> io::Result<Self> {
+        if is_ico_or_cur(file) {
+            return Self::decode_ico(file);
+        }
+        Self::decode_raster(file)
+    }
+
+    fn decode_raster(file: &[u8]) -> io::Result<Self> {
         use progpu_native_sys::image::*;
         let (mut format, mut width, mut height, mut size, mut error) = (0u32, 0u32, 0u32, 0usize, 0u32);
         // SAFETY: `file` is a live slice and every out pointer is a live local.

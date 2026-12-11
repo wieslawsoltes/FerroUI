@@ -1,9 +1,16 @@
 [package]
 name = "ferroribbon"
+description = "A ribbon for FerroUI: adaptive layout, command controls, Quick Access, menus, backstage, search, customization and persistence, from Rust and XAML"
 version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
+edition = "2024"
+rust-version = "1.93"
+# MIT, with the Apache-2.0 portions named in NOTICE.md (LICENSE-APACHE-2.0.md).
 license = "MIT AND Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "ribbon", "xaml", "controls"]
 build = "build.rs"
 links = "ferroribbon_xaml"
 
@@ -11,8 +18,8 @@ links = "ferroribbon_xaml"
 path = "lib.rs"
 
 [dependencies]
-uuid.workspace = true
-ferroribbon-core = { path = "../FerroRibbon.Core" }
+uuid = { workspace = true, features = ["v4"] }
+ferroribbon-core.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-controls-icons.workspace = true
@@ -39,7 +46,7 @@ web-sys = { version = "=0.3.106", features = [
 ] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "emscripten"))'.dependencies]
-ferroribbon-platform = { path = "../FerroRibbon.Platform" }
+ferroribbon-platform.workspace = true
 
 # The scroll panel reads the AppKit wheel axes of wheel events (`PointerWheelEventArgs::platform_delta`):
 # the macOS backend sends them only to applications that turn the feature on.
@@ -59,8 +66,8 @@ ferroui-fonts-inter.workspace = true
 serde_json.workspace = true
 futures-util.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
 
 [features]
 # Icons that are SVG documents (`.svg` URIs): parsed with usvg and drawn as geometry. Off by
@@ -74,3 +81,7 @@ source-button-semantics-reproducer = []
 # In the browser, the Emscripten ICU port with a subset of its data instead of the browser's Intl
 # (ferroribbon-platform, `FERRORIBBON_BROWSER_ICU_LOCALES`).
 browser-icu = ["ferroribbon-platform/browser-icu"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

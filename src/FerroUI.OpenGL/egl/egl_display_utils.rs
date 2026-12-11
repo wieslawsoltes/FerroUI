@@ -59,6 +59,19 @@ impl EglDisplayUtils {
         probe: Option<&EglConfigProbeCallback>,
     ) -> Option<isize> {
         let mut num_configs = 0;
+        if probe.is_none() {
+            // Fast path: when no probe callback is supplied we only need the first matching
+            // config, avoiding a second eglChooseConfig round-trip and full config Vec allocation.
+            let mut single = [0isize; 1];
+            if egl.choose_configs(display, attribs, Some(&mut single), 1, &mut num_configs)
+                && num_configs > 0
+                && single[0] != 0
+            {
+                return Some(single[0]);
+            }
+            num_configs = 0;
+        }
+
         if !egl.choose_configs(display, attribs, None, 0, &mut num_configs) || num_configs == 0 {
             return None;
         }
@@ -72,10 +85,7 @@ impl EglDisplayUtils {
             configs.resize(num_configs as usize, 0);
         }
 
-        match probe {
-            None => Some(configs[0]),
-            Some(probe) => probe(egl, display, &configs),
-        }
+        probe.unwrap()(egl, display, &configs)
     }
 
     pub fn initialize_and_get_config(

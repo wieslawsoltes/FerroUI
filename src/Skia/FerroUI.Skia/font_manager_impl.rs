@@ -7,19 +7,51 @@ use ferroui_base::platform::IFontManagerImpl;
 use ferroui_base::utilities::{current_ui_locale, Locale};
 use skia_safe::font_style::{Weight, Width};
 use skia_safe::{Data, FontMgr};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::io::Read;
 use std::rc::Rc;
 
-/// The Skia font manager: system fonts through Skia's default font manager.
+/// Known fast-path OS default font family + file checked before initializing `SkFontMgr` so apps
+/// using only bundled stream fonts avoid touching the platform font registry at startup.
+#[cfg(target_vendor = "apple")]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
+    ("Helvetica", "/System/Library/Fonts/Helvetica.ttc"),
+    (".AppleSystemUIFont", "/System/Library/Fonts/SFNS.ttf"),
+];
+#[cfg(target_os = "windows")]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 2] = [
+    ("Segoe UI", "C:\\Windows\\Fonts\\segoeui.ttf"),
+    ("Arial", "C:\\Windows\\Fonts\\arial.ttf"),
+];
+#[cfg(target_os = "android")]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 1] = [("Roboto", "/system/fonts/Roboto-Regular.ttf")];
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 3] = [
+    ("DejaVu Sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    ("Liberation Sans", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+    ("Noto Sans", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"),
+];
+#[cfg(not(any(target_vendor = "apple", target_os = "windows", unix)))]
+const FAST_DEFAULT_FAMILIES: [(&str, &str); 0] = [];
+
+/// The Skia font manager: system fonts through Skia's default font manager, initialized lazily.
 pub struct FontManagerImpl {
-    sk_font_manager: RefCell<FontMgr>,
+    sk_font_manager: RefCell<Option<FontMgr>>,
+    default_family: OnceCell<String>,
 }
 
 impl FontManagerImpl {
-    /// Creates a font manager over the system's fonts.
+    /// Creates a font manager over the system's fonts without eagerly probing the platform
+    /// font registry until a font is actually requested.
     pub fn new() -> Self {
-        Self { sk_font_manager: RefCell::new(FontMgr::new()) }
+        Self { sk_font_manager: RefCell::new(None), default_family: OnceCell::new() }
+    }
+
+    fn font_mgr(&self) -> std::cell::Ref<'_, FontMgr> {
+        if self.sk_font_manager.borrow().is_none() {
+            *self.sk_font_manager.borrow_mut() = Some(FontMgr::new());
+        }
+        std::cell::Ref::map(self.sk_font_manager.borrow(), |mgr| mgr.as_ref().unwrap())
     }
 
     fn try_match_character_typeface(
@@ -61,7 +93,7 @@ impl FontManagerImpl {
         // The BCP-47 tag of the locale; empty for the invariant culture, the unknown locale.
         let culture_name = if *culture == Locale::UNKNOWN { String::new() } else { culture.to_string() };
 
-        self.sk_font_manager.borrow().match_family_style_character(
+        self.font_mgr().match_family_style_character(
             family_name.unwrap_or(""),
             sk_font_style,
             &[culture_name.as_str()],
@@ -78,19 +110,29 @@ impl Default for FontManagerImpl {
 
 impl IFontManagerImpl for FontManagerImpl {
     fn get_default_font_family_name(&self) -> String {
-        self.sk_font_manager
-            .borrow()
-            .legacy_make_typeface(None, skia_safe::FontStyle::normal())
-            .map(|typeface| typeface.family_name())
-            .unwrap_or_default()
+        self.default_family
+            .get_or_init(|| {
+                if self.sk_font_manager.borrow().is_none() {
+                    if let Some((family, _)) =
+                        FAST_DEFAULT_FAMILIES.iter().find(|(_, path)| std::path::Path::new(path).is_file())
+                    {
+                        return (*family).to_string();
+                    }
+                }
+                self.font_mgr()
+                    .legacy_make_typeface(None, skia_safe::FontStyle::normal())
+                    .map(|typeface| typeface.family_name())
+                    .unwrap_or_default()
+            })
+            .clone()
     }
 
     fn get_installed_font_family_names(&self, check_for_updates: bool) -> Vec<String> {
         if check_for_updates {
-            *self.sk_font_manager.borrow_mut() = FontMgr::new();
+            *self.sk_font_manager.borrow_mut() = Some(FontMgr::new());
         }
 
-        self.sk_font_manager.borrow().family_names().collect()
+        self.font_mgr().family_names().collect()
     }
 
     fn try_match_character(
@@ -131,7 +173,7 @@ impl IFontManagerImpl for FontManagerImpl {
         let font_style =
             skia_safe::FontStyle::new(Weight::from(weight.0), Width::from(stretch as i32), font_style_to_slant(style));
 
-        let sk_typeface = self.sk_font_manager.borrow().match_family_style(family_name, font_style)?;
+        let sk_typeface = self.font_mgr().match_family_style(family_name, font_style)?;
 
         let mut font_simulations = FontSimulations::None;
 
@@ -154,13 +196,13 @@ impl IFontManagerImpl for FontManagerImpl {
         let mut bytes = Vec::new();
         stream.read_to_end(&mut bytes).ok()?;
 
-        let sk_typeface = self.sk_font_manager.borrow().new_from_data(Data::new_copy(&bytes), None)?;
+        let sk_typeface = self.font_mgr().new_from_data(Data::new_copy(&bytes), None)?;
 
         Some(SkiaTypeface::new(sk_typeface, font_simulations))
     }
 
     fn try_get_family_typefaces(&self, family_name: &str) -> Option<Vec<Typeface>> {
-        let mut set = self.sk_font_manager.borrow().match_family(family_name);
+        let mut set = self.font_mgr().match_family(family_name);
 
         let count = set.count();
         if count == 0 {

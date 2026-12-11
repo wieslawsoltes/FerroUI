@@ -22,6 +22,7 @@ mod glyph_run;
 mod gpu;
 mod groups;
 mod layer;
+mod metal_libraries;
 pub(crate) mod native_abi;
 mod notes;
 mod outline_log;
@@ -52,6 +53,7 @@ pub use geometry::{
 };
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};

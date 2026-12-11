@@ -1,15 +1,23 @@
 [package]
 name = "ferroboard-controls"
+description = "FerroBoard, an on-screen keyboard for FerroUI: the OnScreenKeyboard and ScreenKeyboardHost controls with their themes"
 version.workspace = true
-edition.workspace = true
-license.workspace = true
+edition = "2024"
+rust-version.workspace = true
+# FerroBoard keeps the licence of the code it derives from (docs/release-components.md, section 3.3).
+license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "keyboard", "on-screen-keyboard", "xaml"]
 build = "build.rs"
 links = "ferroboard_controls_xaml"
 [lib]
 path = "lib.rs"
 [dependencies]
-ferroboard-core-ferro = { path = "../FerroBoard.Core.Ferro" }
-ferroboard-core = { path = "../FerroBoard.Core" }
+ferroboard-core-ferro.workspace = true
+ferroboard-core.workspace = true
 ferroui-system.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
@@ -27,3 +35,7 @@ ferroui-android.workspace = true
 
 [package.metadata.ferroboard.android]
 java_sources = "java"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

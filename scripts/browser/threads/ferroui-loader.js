@@ -519,7 +519,37 @@ function withSiteAssets(createRuntime, assets) {
 // of resolving.
 //
 // `script` is the address of the script of the module without threads, relative to the page.
+// Starts WebGPU adapter + device acquisition as early as possible (in parallel with WASM download
+// and compilation) so `ProGpuWebGpuBridge.ensureInitialized()` finds the device ready immediately.
+function startEarlyWebGpu() {
+    if (globalThis.__ferrouiEarlyWebGpuDevice || typeof globalThis.navigator?.gpu?.requestAdapter !== "function") {
+        return;
+    }
+    globalThis.__ferrouiEarlyWebGpuDevice = (async () => {
+        try {
+            let adapter = await globalThis.navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+            if (!adapter) {
+                adapter = await globalThis.navigator.gpu.requestAdapter({ forceFallbackAdapter: true });
+            }
+            if (!adapter) { return null; }
+            const maxDim = adapter.limits?.maxTextureDimension2D;
+            if (typeof maxDim === "number" && maxDim > 8192) {
+                try {
+                    return await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
+                } catch {
+                    return await adapter.requestDevice();
+                }
+            }
+            return await adapter.requestDevice();
+        } catch {
+            return null;
+        }
+    })();
+    globalThis.__ferrouiEarlyWebGpuDevice.catch(() => { });
+}
+
 export async function loadModule({ script, element } = {}) {
+    startEarlyWebGpu();
     const assets = fetchSiteAssets();
     // Not left unhandled while the module downloads: `createRuntime` rejects with the error.
     assets?.catch(() => { });

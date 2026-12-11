@@ -1,9 +1,15 @@
 [package]
 name = "ferroribbon-platform"
+description = "The text services of the FerroUI Ribbon: collation and number formatting from ICU, Windows or the browser's Intl"
 version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
+edition = "2024"
+rust-version = "1.93"
 license = "MIT"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "ribbon", "xaml", "controls"]
 [lib]
 path = "lib.rs"
 [features]
@@ -15,9 +21,14 @@ ferroui-base.workspace = true
 [target.'cfg(target_os = "emscripten")'.dependencies]
 wasm-bindgen = "=0.2.129"
 [build-dependencies]
-cc = "1.9"
+# As the framework pins it: one `cc` for the build scripts of the workspace.
+cc.workspace = true
 pkg-config = "0.3.34"
 [dev-dependencies]
 serde_json.workspace = true
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

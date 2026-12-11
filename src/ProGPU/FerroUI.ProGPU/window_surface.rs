@@ -262,7 +262,12 @@ impl WindowState {
 
         let format = if configuration.format == WGPUTextureFormat_BGRA8Unorm { TargetFormat::Bgra8 } else { TargetFormat::Rgba8 };
         if swap_chain.engine.as_ref().is_none_or(|(engine_format, _)| *engine_format != configuration.format) {
-            let Some(engine) = self.gpu.engine(format) else { return false };
+            let engine = if format == TargetFormat::Bgra8 {
+                self.gpu.bgra_layer().cloned()
+            } else {
+                self.gpu.engine(format)
+            };
+            let Some(engine) = engine else { return false };
             swap_chain.engine = Some((configuration.format, engine));
         }
 

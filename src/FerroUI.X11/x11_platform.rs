@@ -408,6 +408,11 @@ impl FerroX11Platform {
         }
 
         let compositor = Compositor::new(graphics, false);
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
         let _ = self.compositor.set(compositor.clone());
         locator.bind_to_self(compositor);
 

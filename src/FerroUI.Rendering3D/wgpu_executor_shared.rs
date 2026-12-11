@@ -351,6 +351,7 @@ pub struct Scene3DWgpuExecutor {
     resolve_pipeline_layout: wgpu::PipelineLayout,
     /// The one sampler of the brush textures: linear, the edges clamped, no mipmaps.
     sampler: wgpu::Sampler,
+    pipeline_cache: Option<wgpu::PipelineCache>,
     pipelines: HashMap<DrawPipelineKey, wgpu::RenderPipeline>,
     resolve_pipeline: Option<wgpu::RenderPipeline>,
     /// Whether 4x MSAA is drawn: the formats support it, and no pipeline failed with it.
@@ -460,14 +461,22 @@ impl Scene3DWgpuExecutor {
     /// The executor of `device`: the shader module and the layouts, made once. The pipelines,
     /// meshes and targets are made on first demand.
     pub fn new(device: &wgpu::Device) -> Result<Scene3DWgpuExecutor, Scene3DWgpuError> {
-        let (executor, error) = scoped(device, || Self::create(device));
+        Self::new_with_pipeline_cache(device, None)
+    }
+
+    /// The executor of `device` using an optional caller-owned `wgpu::PipelineCache`.
+    pub fn new_with_pipeline_cache(
+        device: &wgpu::Device,
+        pipeline_cache: Option<wgpu::PipelineCache>,
+    ) -> Result<Scene3DWgpuExecutor, Scene3DWgpuError> {
+        let (executor, error) = scoped(device, || Self::create(device, pipeline_cache));
         match error {
             Some(error) => Err(Scene3DWgpuError { reason: error.to_string() }),
             None => Ok(executor),
         }
     }
 
-    fn create(device: &wgpu::Device) -> Scene3DWgpuExecutor {
+    fn create(device: &wgpu::Device, pipeline_cache: Option<wgpu::PipelineCache>) -> Scene3DWgpuExecutor {
         let label = Some("FerroUI 3D scene");
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label,
@@ -568,6 +577,7 @@ impl Scene3DWgpuExecutor {
             textured_pipeline_layout,
             resolve_pipeline_layout,
             sampler,
+            pipeline_cache,
             pipelines: HashMap::new(),
             resolve_pipeline: None,
             multisample,
@@ -1157,7 +1167,7 @@ impl Scene3DWgpuExecutor {
                     compilation_options: wgpu::PipelineCompilationOptions::default(),
                 }),
                 multiview_mask: None,
-                cache: None,
+                cache: self.pipeline_cache.as_ref(),
             })
         });
         if let Some(error) = error {
@@ -1198,7 +1208,7 @@ impl Scene3DWgpuExecutor {
                     compilation_options: wgpu::PipelineCompilationOptions::default(),
                 }),
                 multiview_mask: None,
-                cache: None,
+                cache: self.pipeline_cache.as_ref(),
             })
         });
         if let Some(error) = error {
