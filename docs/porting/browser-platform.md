@@ -556,6 +556,12 @@ The opt-in threaded build (`setup.sh --threads`, `build-browser.sh <application>
 
 Rules that keep the boundary sound (section 5): imports by `raw_module = "./ferroui.js"` with `js_namespace`/`js_name`, typed getters on `extern` types, flat exports `<Class>_<Method>` listed in `ferroExports.ts` (every name on both sides), no `js-sys`/`web-sys`/closures, synchronous answers. Before building for a new target or feature set run `cargo tree -e features` on `ferroui-skia`: an unpublished Skia feature combination silently starts a source build.
 
+### Debug a browser build
+
+An ordinary `--debug` build uses Cargo’s development profile and preserves function names for WebAssembly stack traces. The link omits DWARF from the served module to reduce the size of each development update. [Emscripten debugging levels](https://emscripten.org/docs/porting/Debugging.html#fast-edit-compile-with-minimal-debug-information)
+
+Use `scripts/build-browser.sh <application> --debug-symbols` to build in Cargo's development profile and retain DWARF in the app's WebAssembly file. The selected binary or example gets full debug information. Its dependencies use the existing development build. Serve the site and attach VS Code with Microsoft's WebAssembly DWARF Debugging extension installed. The same option is available as `build.debugSymbols` in a managed FerroUI browser profile. [Run and Debug Browser App](../designer/vscode/runtime.md#debug-rust-code-in-a-browser-app) · [Emscripten debug symbols](https://emscripten.org/docs/porting/Debugging.html)
+
 ### Remaining stages
 
 | Stage | Upstream files | What is known |
@@ -1421,7 +1427,7 @@ The gate counts instead of timing, because the time of a switch in headless Chro
 |---|---|
 | `scripts/browser/gl-work.mjs` | An init script that counts the WebGL calls of the thread of the page: programs linked, draw calls, textures and their pixels, those of one channel (the masks), framebuffer binds and clears. |
 | `scripts/browser/navigation-cost.mjs <folder or address>` | Walks Buttons, CheckBox and Home of the catalog three times and prints what each switch cost, first visit and shown again; `--gate` fails over the budget of a page (`BUDGET`), `--json` is what `scripts/perf/gate.py --only browser` reads. |
-| `scripts/browser/tests/navigation_cost.test.mjs [folder or address]` | The regression test: every switch within the budget of its page, the frames drawn with WebGL on the thread of the page, a page shown again links no program. |
+| `scripts/browser/tests/navigation_cost.test.mjs [folder or address]` | The regression test: every switch within the budget of its page, the frames drawn with WebGL on the thread of the page, a page shown again links no program (on WebGPU: no switch links a pipeline again; those linked for the first time are printed). |
 
 The test runs in the browser job of every pull request (`ci.yml`), for both modules in `browser.yml`, and in `pages.yml` before the site is published: a site over its budget is not deployed. A module built with threads is measured with its frames drawn on the thread of the page (`RenderThread=false`), since the probe does not see the context of a worker. After a deployment the published site is checked with the same test and its address (`...?Threads=false`).
 
