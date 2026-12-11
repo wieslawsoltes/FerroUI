@@ -17,6 +17,7 @@ mod cursor;
 mod data_format;
 mod data_format_kind;
 mod data_format_of_t;
+mod data_package_operation;
 mod data_transfer;
 mod data_transfer_extensions;
 mod data_transfer_item;
@@ -83,14 +84,17 @@ mod pen_device;
 mod physical_key;
 mod physical_key_extensions;
 mod pinch_event_args;
+mod platform_wheel_delta;
 mod pointer;
 mod pointer_delta_event_args;
 mod pointer_event_args;
 mod pointer_over_pre_processor;
 mod pointer_point;
 mod pointer_wheel_event_args;
+mod pointer_wheel_gesture;
 mod pull_gesture_event_args;
 mod scroll_gesture_event_args;
+mod scroll_physics;
 mod swipe_direction;
 mod swipe_gesture_event_args;
 mod sync_to_async_data_transfer;
@@ -108,6 +112,7 @@ pub use context_requested_event_args::ContextRequestedEventArgs;
 pub use data_format::DataFormat;
 pub use data_format_kind::DataFormatKind;
 pub use data_format_of_t::DataFormatOf;
+pub use data_package_operation::DataPackageOperation;
 pub use data_transfer::DataTransfer;
 pub use data_transfer_extensions::{DataTransferExtensions, DataTransferItems};
 pub use data_transfer_item::DataTransferItem;
@@ -171,6 +176,7 @@ pub use mouse_device::MouseDevice;
 pub use navigation_method::NavigationMethod;
 pub use physical_key::{ParsePhysicalKeyError, PhysicalKey};
 pub use pinch_event_args::{PinchEndedEventArgs, PinchEventArgs};
+pub use platform_wheel_delta::PlatformWheelDelta;
 pub use pointer::{CaptureSource, Pointer};
 pub use pointer_delta_event_args::PointerDeltaEventArgs;
 pub use pointer_event_args::{
@@ -180,9 +186,14 @@ pub use pointer_event_args::{
 pub use pointer_over_pre_processor::PointerOverPreProcessor;
 pub use pointer_point::{PointerPoint, PointerPointProperties, PointerUpdateKind};
 pub use pointer_wheel_event_args::PointerWheelEventArgs;
+pub use pointer_wheel_gesture::{PointerWheelGesture, PointerWheelPhase};
 pub use pull_gesture_event_args::{PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs};
 pub use scroll_gesture_event_args::{
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+};
+pub use scroll_physics::{
+    rubber_band_distance, rubber_band_pull, AndroidScrollPhysics, AppleScrollPhysics, OverscrollEffect,
+    OverscrollMotion, PlatformScrolling, ScrollPhysics, ScrollPhysicsKind, StandardScrollPhysics,
 };
 pub use swipe_direction::SwipeDirection;
 pub use swipe_gesture_event_args::{SwipeGestureEndedEventArgs, SwipeGestureEventArgs};
@@ -201,3 +212,5 @@ pub use input_scope_name_value::InputScopeNameValue;
 
 #[cfg(test)]
 mod input_scope_tests;
+#[cfg(test)]
+mod pointer_capture_tests;

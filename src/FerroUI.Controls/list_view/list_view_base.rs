@@ -4,6 +4,9 @@
 //! Microsoft Corporation, see NOTICE.md), on FerroUI's `SelectingItemsControl`
 //! (docs/porting/winui-calculator-gaps.md, section 6.2, LV-1).
 
+use super::list_view::PC_MULTISELECT;
+use super::{GroupStyle, GroupedItemsView, ListViewBaseItem};
+use ferroui_base::collections::FerroList;
 use crate::generators::RecycleKey;
 use crate::primitives::{
     SelectingItemsControl, SelectingItemsControlImpl, SelectingItemsControlImplExt, TemplateAppliedEventArgs,
@@ -230,6 +233,9 @@ pub struct ListViewBase {
     item_click: HandlerList<ItemClickHandler>,
     container_content_changing: HandlerList<ContainerContentChangingHandler>,
     choosing_item_container: HandlerList<ChoosingItemContainerHandler>,
+    group_style: FerroList<Ref<GroupStyle>>,
+    /// The list as a view of a semantic zoom (`list_view_base_semantic_zoom.rs`), once one takes it.
+    pub(super) semantic_zoom: RefCell<Option<Box<super::list_view_base_semantic_zoom::SemanticZoomViewState>>>,
 }
 
 ferro_class!(ListViewBase: SelectingItemsControl);
@@ -238,6 +244,7 @@ ferroui_base::ferro_class_info!(ListViewBase {
     markup: {
         namespace: "FerroUI.Controls",
         attributes: [TemplatePart("ScrollViewer", type(Ref<ScrollViewer>))],
+        properties: [GroupStyle: FerroList<Ref<GroupStyle>> { get: ListViewBase::group_style }],
     },
 });
 ferro_impl_classes!(ListViewBase: StyledElementImpl, VisualImpl, LayoutableImpl, InteractiveImpl);
@@ -294,7 +301,8 @@ ferroui_base::ferro_properties! { impl ListViewBase {
     );
 
     ferro_property!(
-        /// Defines the `IsMultiSelectCheckBoxEnabled` property (the check boxes of `Multiple`).
+        /// Defines the `IsMultiSelectCheckBoxEnabled` property: whether the items show check boxes
+        /// with [`ListViewSelectionMode::Multiple`] (the `:multiselect` pseudo-class of the items).
         pub fn is_multi_select_check_box_enabled_property() -> StyledProperty<bool> {
             FerroProperty::register::<ListViewBase, _>("IsMultiSelectCheckBoxEnabled", true)
         }
@@ -374,6 +382,9 @@ impl FerroObjectImpl for ListViewBase {
                 // WinUI clears the selection when the mode becomes None.
                 this.selection().clear();
             }
+            this.update_check_boxes();
+        } else if change.property() == Self::is_multi_select_check_box_enabled_property().as_property() {
+            this.update_check_boxes();
         }
     }
 }
@@ -431,6 +442,10 @@ impl ItemsControlImpl for ListViewBase {
         index: i32,
     ) {
         Self::parent_container_for_item_prepared_override(this, container, item, index);
+        let shows = this.shows_check_boxes();
+        if (shows || container.classes().contains(PC_MULTISELECT)) && container.cast::<ListViewBaseItem>().is_some() {
+            container.pseudo_classes().set(PC_MULTISELECT, shows);
+        }
         this.raise_container_content_changing(container, item.clone(), index, false);
     }
 
@@ -461,6 +476,11 @@ impl SelectingItemsControlImpl for ListViewBase {
             }
             _ => false,
         };
+        if invoked && this.zoomed_out_item_invoked(container, key.is_some()) {
+            // The zoomed-out view of a semantic zoom: the item is the target of the jump.
+            args.set_handled(true);
+            return true;
+        }
         if invoked && this.is_item_click_enabled() && key.is_none_or(|key| key.key == Key::Return) {
             this.raise_item_click(index, container);
         }
@@ -491,11 +511,39 @@ impl ListViewBase {
             item_click: HandlerList::new(),
             container_content_changing: HandlerList::new(),
             choosing_item_container: HandlerList::new(),
+            group_style: FerroList::new(),
+            semantic_zoom: RefCell::new(None),
         }
+    }
+
+    /// The styles of the group headers (WinUI's `GroupStyle`): the first one applies.
+    pub fn group_style(&self) -> FerroList<Ref<GroupStyle>> {
+        self.group_style.clone()
+    }
+
+    /// Whether the items come from a grouped source (WinUI's `IsGrouping`).
+    pub fn is_grouping(&self) -> bool {
+        self.items_source().is_some_and(|source| source.downcast_ref::<GroupedItemsView>().is_some())
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Whether the items show the check boxes of `Multiple` (WinUI's `MultiSelectEnabled` state of
+    /// the items).
+    fn shows_check_boxes(&self) -> bool {
+        self.selection_mode() == ListViewSelectionMode::Multiple && self.is_multi_select_check_box_enabled()
+    }
+
+    /// Sets the `:multiselect` pseudo-class of the realized items.
+    fn update_check_boxes(&self) {
+        let shows = self.shows_check_boxes();
+        for container in self.get_realized_containers() {
+            if container.cast::<ListViewBaseItem>().is_some() {
+                container.pseudo_classes().set(PC_MULTISELECT, shows);
+            }
+        }
     }
 
     fn apply_selection_mode(&self, mode: ListViewSelectionMode) {

@@ -24,7 +24,8 @@ The catalog page is passive XAML with a minimal native class constructor. Its
 settings are passed through the public keyboard/host constructors; gestures,
 focus tracking, layout, rendering and target synchronization stay in the library.
 
-Removal seams outside this directory: root Cargo.toml exclude entry;
+Removal seams outside this directory: the root Cargo.toml members, `[workspace.dependencies]`
+entries and the facade feature `board`;
 ControlCatalog Cargo.toml, page/module/class tables, page-list entry, type registration
 and page integration test; one CI step and its ICU system dependency; README/NOTICE
 and this port's documentation entry. There are no keyboard hooks in other ports.
