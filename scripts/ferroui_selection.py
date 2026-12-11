@@ -31,10 +31,39 @@ OPTIONAL_GROUPS = {
     "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
 }
 
-# The Cargo feature of `ferroui-capi` of each optional group.
-GROUP_FEATURES = {
-    "values": "values",
-}
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
+# that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
+# area of its own is an optional dependency behind its features), the Cargo features of
+# `ferroui-capi` it needs (`features`: none for an area that is always compiled; a library for a
+# manifest that selects the area is built with them, and so is its pay-for-use row), and its
+# pay-for-use budget, the
+# bytes the stripped library of a manifest may grow by when the manifest adds the area
+# (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
+# is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
+AREAS = [
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    # The hand-written parts of #2081: opt-in groups (`OPTIONAL_GROUPS`), each behind its feature.
+    {"name": "values", "prefixes": list(OPTIONAL_GROUPS["values"]), "crate": None, "features": ["values"],
+     "budget_bytes": None, "budget_rule": "not measured yet: reported, not held"},
+]
+
+
+def area_features(area):
+    """The Cargo features of `ferroui-capi` an area needs (`features`; `feature` in a model from
+    before the list), sorted."""
+    features = area.get("features")
+    if features is None:
+        features = [area["feature"]] if area.get("feature") else []
+    return sorted(set(features))
 
 
 def group_of(function):
@@ -91,11 +120,12 @@ class AppSelection:
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(known)})")
         self.groups = sorted(set(groups))
-        # The Cargo features of `ferroui-capi` the optional groups of the manifest need.
-        self.features = sorted(GROUP_FEATURES[group] for group in self.groups if group in GROUP_FEATURES)
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         self.exports = sorted(self.functions + self.entries)
+        # The Cargo features of the areas the selection names: the library is built with them.
+        self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
+                                for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
         self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,

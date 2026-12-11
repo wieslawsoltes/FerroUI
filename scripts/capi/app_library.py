@@ -42,6 +42,7 @@ from ferroui_selection import AppSelection  # noqa: E402
 
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
 ENTRIES = os.path.join(ROOT, "src", "FerroUI.CApi", "api_types.rs")
+FEATURES = ["--no-default-features", "--features", "desktop"]
 
 
 def theme_units(entries):
@@ -95,15 +96,19 @@ def write(path, text):
         file.write(text)
 
 
-def features(selection):
-    """The Cargo features of the library of a selection: the platform, and the features of the
-    optional groups of calls it names (`ferroui_selection.GROUP_FEATURES`)."""
-    return ["--no-default-features", "--features", ",".join(["desktop", *selection.features])]
+def features_of(selection):
+    """The Cargo flags of the library of a selection: the by-use mode with the features of the
+    areas it names (`areas[].features` of the model), and of no other area."""
+    flags = list(FEATURES)
+    extra = getattr(selection, "features", [])
+    if extra:
+        flags[-1] = ",".join([flags[-1], *extra])
+    return flags
 
 
-def cargo_command(profile, options, selection):
+def cargo_command(profile, options, selection=None):
     command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi",
-               "--lib", "--crate-type", "staticlib", *features(selection)]
+               "--lib", "--crate-type", "staticlib", *(features_of(selection) if selection else FEATURES)]
     for value in options.cargo_config:
         command += ["--config", value]
     return command + ["--", "--print", "native-static-libs"]
@@ -182,7 +187,7 @@ def main():
         "events": None if selection.events is None else sorted(selection.events),
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
-        "cargo_features": features(selection),
+        "cargo_features": features_of(selection),
         "environment": {"FERROUI_CAPI_SELECTION": str(selection.fingerprint)},
         "commands": {
             "static library": " ".join(cargo_command(options.profile, options, selection)),

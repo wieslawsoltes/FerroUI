@@ -1,0 +1,191 @@
+//! The cases of the hand-written parts of #2081 that `registered.rs` lists among the data paths,
+//! each against the calls it replaces (the `rust` column of its line is those calls):
+//!
+//! - tagged values (#2110, docs/c-abi.md, section 26): 100 writes and 100 reads in one batch
+//!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch
+//!   against a frame, and a handler with the values of an event against one with scalars.
+//!
+//! Each case makes the objects it needs on the UI thread of the benchmark and releases them.
+
+#![allow(dead_code, unused_imports)]
+
+use crate::harness::{measure, measure_n, Measured, ITERATIONS};
+use ferroui_capi::*;
+use std::ffi::c_char;
+use std::hint::black_box;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+fn id(lookup: unsafe extern "C" fn(*const c_char, i64) -> i64, name: &str) -> i64 {
+    // SAFETY: a pointer and the length of a Rust string.
+    let id = unsafe { lookup(name.as_ptr().cast(), name.len() as i64) };
+    assert!(id > 0, "{name}");
+    id
+}
+
+fn size(i: u32) -> f64 {
+    if i & 1 == 0 {
+        12.0
+    } else {
+        13.0
+    }
+}
+
+#[cfg(feature = "values")]
+fn number(value: f64) -> FerroValue {
+    FerroValue { kind: FERRO_VALUE_F64, reserved: 0, data: FerroValueData { number: value } }
+}
+
+/// 100 text blocks and the records of their `FontSize`.
+#[cfg(feature = "values")]
+fn blocks() -> (Vec<FerroHandle>, Vec<FerroValueRecord>, i64) {
+    let text_block = id(ferro_type_id, "TextBlock");
+    let font_size = id(ferro_property_id, "FontSize");
+    let blocks: Vec<FerroHandle> = (0..100).map(|_| ferro_create(text_block)).collect();
+    let records = blocks
+        .iter()
+        .map(|&object| FerroValueRecord { object, property: font_size, value: number(12.0), status: 0, reserved: 0 })
+        .collect();
+    (blocks, records, font_size)
+}
+
+fn release(handles: Vec<FerroHandle>) {
+    for handle in handles {
+        assert_eq!(ferro_release(handle), FERRO_OK);
+    }
+}
+
+/// 100 writes of `FontSize`: one call each, against one batch.
+#[cfg(feature = "values")]
+pub fn batch_writes() -> Measured {
+    let (blocks, mut records, font_size) = blocks();
+    let calls = measure_n(ITERATIONS / 100, |i| {
+        for &block in &blocks {
+            ferro_set_f64(block, font_size, size(i));
+        }
+    });
+    let batch = measure_n(ITERATIONS / 100, |i| {
+        for record in records.iter_mut() {
+            record.value.data.number = size(i);
+        }
+        // SAFETY: a slice of records.
+        let failed = unsafe { ferro_set_values(records.as_mut_ptr(), records.len() as i64) };
+        debug_assert_eq!(failed, 0);
+    });
+    release(blocks);
+    Measured::Line { rust: Some(calls), abi: batch }
+}
+
+/// 100 reads of `FontSize`: one call each, against one batch.
+#[cfg(feature = "values")]
+pub fn batch_reads() -> Measured {
+    let (blocks, mut records, font_size) = blocks();
+    let calls = measure_n(ITERATIONS / 100, |_| {
+        for &block in &blocks {
+            let mut value = 0.0;
+            // SAFETY: a pointer to a local.
+            unsafe { ferro_get_f64(block, font_size, &mut value) };
+            black_box(value);
+        }
+    });
+    let batch = measure_n(ITERATIONS / 100, |_| {
+        for record in records.iter_mut() {
+            record.value.kind = FERRO_VALUE_F64;
+        }
+        // SAFETY: a slice of records.
+        let failed = unsafe { ferro_get_values(records.as_mut_ptr(), records.len() as i64) };
+        debug_assert_eq!(failed, 0);
+        black_box(&records);
+    });
+    release(blocks);
+    Measured::Line { rust: Some(calls), abi: batch }
+}
+
+/// One write of `FontSize`: the scalar call against the tagged one.
+#[cfg(feature = "values")]
+pub fn one_value() -> Measured {
+    let (blocks, _, font_size) = blocks();
+    let block = blocks[0];
+    let call = measure(|i| {
+        ferro_set_f64(block, font_size, size(i));
+    });
+    let tagged = measure(|i| {
+        let value = number(size(i));
+        // SAFETY: a pointer to a local.
+        unsafe { ferro_set_value(block, font_size, &value) };
+    });
+    release(blocks);
+    Measured::Line { rust: Some(call), abi: tagged }
+}
+
+/// 100 texts that all change: a frame of the 100 text blocks against one batch of their texts.
+#[cfg(feature = "values")]
+pub fn batch_texts() -> Measured {
+    let text_block = id(ferro_type_id, "TextBlock");
+    let panel = id(ferro_type_id, "StackPanel");
+    let text = id(ferro_property_id, "Text");
+    let root = ferro_create(id(ferro_type_id, "Border"));
+    let labels: [Vec<String>; 2] =
+        [(0..100).map(|n| format!("Item {n}")).collect(), (0..100).map(|n| format!("Row {n}")).collect()];
+    let frame = measure_n(ITERATIONS / 100, |i| {
+        ferro_frame_begin();
+        ferro_frame_open(panel, 0);
+        for (n, label) in labels[(i & 1) as usize].iter().enumerate() {
+            ferro_frame_open(text_block, n as i64 + 1);
+            // SAFETY: a pointer and the length of a Rust string.
+            unsafe { ferro_frame_str(text, label.as_ptr().cast(), label.len() as i64) };
+            ferro_frame_close();
+        }
+        ferro_frame_close();
+        ferro_frame_commit(root);
+    });
+    assert_eq!(ferro_frame_clear(root), FERRO_OK);
+    let blocks: Vec<FerroHandle> = (0..100).map(|_| ferro_create(text_block)).collect();
+    let mut records: Vec<FerroValueRecord> = blocks
+        .iter()
+        .map(|&object| FerroValueRecord { object, property: text, value: number(0.0), status: 0, reserved: 0 })
+        .collect();
+    let batch = measure_n(ITERATIONS / 100, |i| {
+        for (record, label) in records.iter_mut().zip(&labels[(i & 1) as usize]) {
+            let text = FerroStr { data: label.as_ptr().cast(), length: label.len() as i64 };
+            record.value = FerroValue { kind: FERRO_VALUE_TEXT, reserved: 0, data: FerroValueData { text } };
+        }
+        // SAFETY: a slice of records with borrowed text.
+        let failed = unsafe { ferro_set_values(records.as_mut_ptr(), records.len() as i64) };
+        debug_assert_eq!(failed, 0);
+    });
+    release(blocks);
+    release(vec![root]);
+    Measured::Line { rust: Some(frame), abi: batch }
+}
+
+static CLICKS: AtomicU64 = AtomicU64::new(0);
+
+unsafe extern "C" fn on_click(token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
+    CLICKS.fetch_add(token as u64, Ordering::Relaxed);
+    0
+}
+
+#[cfg(feature = "values")]
+unsafe extern "C" fn on_click_values(token: i64, _sender: FerroHandle, _args: *const FerroValue, count: i64) -> i64 {
+    CLICKS.fetch_add((token + count) as u64, Ordering::Relaxed);
+    0
+}
+
+/// A raise of `Click`: a handler with scalars against one with the values of the event.
+#[cfg(feature = "values")]
+pub fn event_values() -> Measured {
+    let click = id(ferro_event_id, "Click");
+    let button = ferro_create(id(ferro_type_id, "Button"));
+    let scalars = ferro_subscribe(button, click, Some(on_click), 1);
+    let with_scalars = measure(|_| {
+        ferro_raise(button, click);
+    });
+    assert_eq!(ferro_unsubscribe(scalars), FERRO_OK);
+    let values = ferro_subscribe_values(button, click, 0, Some(on_click_values), 1);
+    let with_values = measure(|_| {
+        ferro_raise(button, click);
+    });
+    assert_eq!(ferro_unsubscribe(values), FERRO_OK);
+    release(vec![button]);
+    Measured::Line { rust: Some(with_scalars), abi: with_values }
+}
