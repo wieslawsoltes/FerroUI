@@ -58,6 +58,8 @@ pub struct Typeface {
     style: FontStyle,
     stretch: FontStretch,
     simulations: FontSimulations,
+    /// The simulations DirectWrite applies inside the face: reported, not applied again.
+    platform_simulations: FontSimulations,
     data: Option<Arc<[u8]>>,
 }
 impl Typeface {
@@ -73,8 +75,26 @@ impl Typeface {
             style,
             stretch,
             simulations: FontSimulations::None,
+            platform_simulations: FontSimulations::None,
             data: None,
         }
+    }
+}
+impl Typeface {
+    /// A face the system matched to a request (upstream 80659c4c3e): it reports the
+    /// simulations DirectWrite applies inside it, which DirectWrite draws itself, with the
+    /// attributes of the request, as before.
+    fn matched(font: Arc<NativeFont>, weight: FontWeight, style: FontStyle, stretch: FontStretch) -> Self {
+        let simulations = FontSimulations::from_bits_truncate(unsafe { ffi::d2_font_simulations(font.raw()) } as _);
+        let mut face = Self::new(font, weight, style, stretch);
+        // Reported, not applied again: the face is drawn as DirectWrite simulates it.
+        face.platform_simulations = simulations;
+        face
+    }
+
+    /// The simulations applied when the face is drawn.
+    pub fn applied_simulations(&self) -> FontSimulations {
+        self.simulations
     }
 }
 /// One axis of a variable face, as DirectWrite reports it.
@@ -154,6 +174,8 @@ impl IPlatformTypefaceSimulator for Typeface {
             style,
             stretch,
             simulations: font_simulations,
+            // The face is the same: DirectWrite still simulates what it did inside it.
+            platform_simulations: self.platform_simulations,
             data: self.data.clone(),
         });
         Some(typeface)
@@ -174,7 +196,7 @@ impl IPlatformTypeface for Typeface {
         self.stretch
     }
     fn font_simulations(&self) -> FontSimulations {
-        self.simulations
+        self.simulations | self.platform_simulations
     }
     fn variation_settings(&self) -> FontVariationSettings {
         let axes = self.axes();
@@ -258,6 +280,7 @@ impl IPlatformTypeface for Typeface {
             style: self.style,
             stretch: self.stretch,
             simulations: self.simulations,
+            platform_simulations: self.platform_simulations,
             data: self.data.clone(),
         }))
     }
@@ -454,7 +477,7 @@ impl IFontManagerImpl for FontManager {
         let font = Self::system(name, weight, style, stretch)?;
         // The native lookup rejects absent families. Do not compare the returned
         // English display name with a valid localized name accepted by DirectWrite.
-        Some(Rc::new(Typeface::new(font, weight, style, stretch)))
+        Some(Rc::new(Typeface::matched(font, weight, style, stretch)))
     }
     fn try_match_character(
         &self,
@@ -479,12 +502,7 @@ impl IFontManagerImpl for FontManager {
             if p.is_null() {
                 return None;
             }
-            Some(Rc::new(Typeface::new(
-                NativeFont::from_raw(p),
-                weight,
-                style,
-                stretch,
-            )))
+            Some(Rc::new(Typeface::matched(NativeFont::from_raw(p), weight, style, stretch)))
         }
     }
     fn try_create_glyph_typeface_from_stream(

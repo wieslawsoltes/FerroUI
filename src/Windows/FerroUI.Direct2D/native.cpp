@@ -660,6 +660,11 @@ API Ptr d2_font_variations(Ptr p,const uint32_t* tags,const double* values,size_
     }
     return result.release();
 } CATCH_PTR
+// The simulations DirectWrite applies inside the face (DWRITE_FONT_SIMULATIONS: bold 1, oblique 2),
+// which it draws itself (upstream 80659c4c3e).
+API int d2_font_simulations(Ptr p) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);
+    return (int)static_cast<Font*>(p)->face->GetSimulations();
+} catch(...) { return 0; }
 // The axes of a variable face: per axis its tag (big-endian, as OpenType writes it), the value of
 // this face, the range, the default and whether the font hides it. Writes at most `capacity` axes
 // and returns how many the face has: 0 for a face without variations, which DirectWrite also gives

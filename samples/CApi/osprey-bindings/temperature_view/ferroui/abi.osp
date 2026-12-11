@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = 1120270576890321574
+fn apiFingerprint() = -1654063739583171462
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = 8322736627371480699
+fn selectionFingerprint() = 197343219979888993
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -22,225 +22,230 @@ fn abiVersion() = 1
 // `buttonTypeId()`, `contentPropertyId()`, `clickEventId()`.
 
 fn animatableTypeId() = 7
-fn contentControlTypeId() = 66
-fn controlTypeId() = 72
-fn inputElementTypeId() = 164
-fn interactiveTypeId() = 168
-fn layoutableTypeId() = 189
-fn panelTypeId() = 261
-fn stackPanelTypeId() = 387
-fn styledElementTypeId() = 395
-fn templatedControlTypeId() = 419
-fn textBlockTypeId() = 430
-fn textBoxTypeId() = 432
-fn topLevelTypeId() = 463
-fn visualTypeId() = 491
-fn windowTypeId() = 498
-fn windowBaseTypeId() = 500
+fn contentControlTypeId() = 74
+fn controlTypeId() = 81
+fn inputElementTypeId() = 176
+fn interactiveTypeId() = 180
+fn layoutableTypeId() = 202
+fn panelTypeId() = 276
+fn stackPanelTypeId() = 408
+fn styledElementTypeId() = 417
+fn templatedControlTypeId() = 453
+fn textBlockTypeId() = 464
+fn textBoxTypeId() = 466
+fn topLevelTypeId() = 497
+fn visualTypeId() = 526
+fn windowTypeId() = 533
+fn windowBaseTypeId() = 535
 fn acceptsReturnPropertyId() = 2
 fn acceptsTabPropertyId() = 3
-fn actualThemeVariantPropertyId() = 9
-fn actualTransparencyLevelPropertyId() = 10
-fn allowFocusOnInteractionPropertyId() = 20
-fn areHorizontalSnapPointsRegularPropertyId() = 30
-fn areVerticalSnapPointsRegularPropertyId() = 32
-fn backdropEffectPropertyId() = 64
-fn backdropEffectBoundsSourcePropertyId() = 65
-fn backdropEffectCachePropertyId() = 66
-fn backgroundPropertyId() = 67
-fn backgroundSizingPropertyId() = 68
-fn borderBrushPropertyId() = 84
-fn borderThicknessPropertyId() = 85
-fn boundsPropertyId() = 90
-fn cacheModePropertyId() = 97
-fn canCopyPropertyId() = 99
-fn canCutPropertyId() = 100
-fn canMaximizePropertyId() = 107
-fn canMinimizePropertyId() = 108
-fn canPastePropertyId() = 109
-fn canRedoPropertyId() = 110
-fn canResizePropertyId() = 112
-fn canUndoPropertyId() = 113
-fn caretBlinkIntervalPropertyId() = 124
-fn caretBrushPropertyId() = 125
-fn caretIndexPropertyId() = 126
-fn clearSelectionOnLostFocusPropertyId() = 136
-fn clientSizePropertyId() = 138
-fn clipPropertyId() = 139
-fn clipToBoundsPropertyId() = 141
-fn clockPropertyId() = 144
-fn closingBehaviorPropertyId() = 151
-fn contentPropertyId() = 170
-fn contentTemplatePropertyId() = 173
-fn contextFlyoutPropertyId() = 175
-fn contextMenuPropertyId() = 176
-fn cornerRadiusPropertyId() = 177
-fn cursorPropertyId() = 181
-fn dataContextPropertyId() = 187
-fn desiredSizePropertyId() = 213
-fn effectPropertyId() = 255
-fn extendClientAreaTitleBarHeightHintPropertyId() = 267
-fn extendClientAreaToDecorationsHintPropertyId() = 268
-fn focusAdornerPropertyId() = 291
-fn focusablePropertyId() = 292
-fn fontFamilyPropertyId() = 293
-fn fontFeaturesPropertyId() = 294
-fn fontSizePropertyId() = 295
-fn fontStretchPropertyId() = 296
-fn fontStylePropertyId() = 297
-fn fontVariationsPropertyId() = 298
-fn fontWeightPropertyId() = 299
-fn foregroundPropertyId() = 305
-fn frameSizePropertyId() = 308
-fn hasMirrorTransformPropertyId() = 329
-fn heightPropertyId() = 340
-fn horizontalAlignmentPropertyId() = 343
-fn horizontalContentAlignmentPropertyId() = 344
-fn iconPropertyId() = 350
-fn inlinesPropertyId() = 373
-fn innerLeftContentPropertyId() = 374
-fn innerRightContentPropertyId() = 375
-fn isActivePropertyId() = 381
-fn isEffectivelyEnabledPropertyId() = 400
-fn isEnabledPropertyId() = 401
-fn isExtendedIntoWindowDecorationsPropertyId() = 403
-fn isFocusedPropertyId() = 405
-fn isHitTestVisiblePropertyId() = 409
-fn isInactiveSelectionHighlightEnabledPropertyId() = 413
-fn isKeyboardFocusWithinPropertyId() = 418
-fn isPointerOverPropertyId() = 433
-fn isReadOnlyPropertyId() = 436
-fn isTabStopPropertyId() = 447
-fn isUndoEnabledPropertyId() = 457
-fn isVisiblePropertyId() = 459
-fn letterSpacingPropertyId() = 507
-fn marginPropertyId() = 517
-fn maxHeightPropertyId() = 526
-fn maxLengthPropertyId() = 528
-fn maxLinesPropertyId() = 529
-fn maxWidthPropertyId() = 534
-fn minHeightPropertyId() = 545
-fn minLinesPropertyId() = 546
-fn minWidthPropertyId() = 547
-fn namePropertyId() = 562
-fn newLinePropertyId() = 579
-fn offScreenMarginPropertyId() = 593
-fn opacityPropertyId() = 599
-fn opacityMaskPropertyId() = 600
-fn orientationPropertyId() = 602
-fn ownerPropertyId() = 608
-fn paddingPropertyId() = 609
-fn parentPropertyId() = 630
-fn passwordCharPropertyId() = 632
-fn placeholderForegroundPropertyId() = 637
-fn placeholderTextPropertyId() = 640
-fn renderTransformPropertyId() = 704
-fn renderTransformOriginPropertyId() = 705
-fn requestedThemeVariantPropertyId() = 708
-fn revealPasswordPropertyId() = 716
-fn selectionBrushPropertyId() = 769
-fn selectionEndPropertyId() = 770
-fn selectionForegroundBrushPropertyId() = 772
-fn selectionStartPropertyId() = 776
-fn shadowPropertyId() = 780
-fn showActivatedPropertyId() = 785
-fn showInTaskbarPropertyId() = 789
-fn sizeToContentPropertyId() = 797
-fn spacingPropertyId() = 806
-fn systemBackdropPropertyId() = 833
-fn tabIndexPropertyId() = 834
-fn tagPropertyId() = 840
-fn templatePropertyId() = 844
-fn templatedControlIsTemplateFocusTargetPropertyId() = 846
-fn templatedParentPropertyId() = 847
-fn textPropertyId() = 848
-fn textBlockBaselineOffsetPropertyId() = 850
-fn textBlockLayoutRoundingPlacementPropertyId() = 851
-fn textBlockLineHeightPropertyId() = 852
-fn textBlockLineSpacingPropertyId() = 853
-fn textBlockMaxLinesPropertyId() = 854
-fn textBlockTextAlignmentPropertyId() = 855
-fn textBlockTextLineBoundsPropertyId() = 856
-fn textBlockTextTrimmingPropertyId() = 857
-fn textBlockTextWrappingPropertyId() = 858
-fn textBoxLineHeightPropertyId() = 859
-fn textBoxTextAlignmentPropertyId() = 860
-fn textBoxTextWrappingPropertyId() = 861
-fn textDecorationsPropertyId() = 863
-fn textParagraphStylesPropertyId() = 888
-fn textStyleOverridesPropertyId() = 896
-fn themePropertyId() = 899
-fn titlePropertyId() = 913
-fn topLevelAutoSafeAreaPaddingPropertyId() = 935
-fn topLevelSystemBarColorPropertyId() = 936
-fn topmostPropertyId() = 939
-fn transitionsPropertyId() = 942
-fn translationPropertyId() = 943
-fn transparencyBackgroundFallbackPropertyId() = 944
-fn transparencyLevelHintPropertyId() = 945
-fn undoLimitPropertyId() = 992
-fn useFloatingPlaceholderPropertyId() = 996
-fn useLayoutRoundingPropertyId() = 997
-fn verticalAlignmentPropertyId() = 1005
-fn verticalContentAlignmentPropertyId() = 1006
-fn visualFlowDirectionPropertyId() = 1016
-fn visualParentPropertyId() = 1017
-fn widthPropertyId() = 1023
-fn windowDecorationMarginPropertyId() = 1026
-fn windowDecorationsPropertyId() = 1028
-fn windowDecorationsThemePropertyId() = 1029
-fn windowStartupLocationPropertyId() = 1032
-fn windowStatePropertyId() = 1033
-fn zIndexPropertyId() = 1045
+fn actualThemeVariantPropertyId() = 10
+fn actualTransparencyLevelPropertyId() = 11
+fn allowFocusOnInteractionPropertyId() = 24
+fn areHorizontalSnapPointsRegularPropertyId() = 36
+fn areVerticalSnapPointsRegularPropertyId() = 38
+fn backdropEffectPropertyId() = 73
+fn backdropEffectBoundsSourcePropertyId() = 74
+fn backdropEffectCachePropertyId() = 75
+fn backgroundPropertyId() = 76
+fn backgroundSizingPropertyId() = 77
+fn borderBrushPropertyId() = 93
+fn borderThicknessPropertyId() = 94
+fn boundsPropertyId() = 99
+fn cacheModePropertyId() = 106
+fn canCopyPropertyId() = 110
+fn canCutPropertyId() = 111
+fn canMaximizePropertyId() = 119
+fn canMinimizePropertyId() = 120
+fn canPastePropertyId() = 121
+fn canRedoPropertyId() = 122
+fn canResizePropertyId() = 125
+fn canUndoPropertyId() = 128
+fn caretBlinkIntervalPropertyId() = 141
+fn caretBrushPropertyId() = 142
+fn caretIndexPropertyId() = 143
+fn clearSelectionOnLostFocusPropertyId() = 155
+fn clientSizePropertyId() = 157
+fn clipPropertyId() = 158
+fn clipToBoundsPropertyId() = 160
+fn clockPropertyId() = 163
+fn closingBehaviorPropertyId() = 172
+fn contentPropertyId() = 195
+fn contentTemplatePropertyId() = 199
+fn contentTemplateSelectorPropertyId() = 200
+fn contextFlyoutPropertyId() = 202
+fn contextMenuPropertyId() = 203
+fn cornerRadiusPropertyId() = 204
+fn cursorPropertyId() = 208
+fn dataContextPropertyId() = 214
+fn desiredSizePropertyId() = 242
+fn effectPropertyId() = 286
+fn extendClientAreaTitleBarHeightHintPropertyId() = 299
+fn extendClientAreaToDecorationsHintPropertyId() = 300
+fn focusAdornerPropertyId() = 323
+fn focusablePropertyId() = 324
+fn fontFamilyPropertyId() = 325
+fn fontFeaturesPropertyId() = 326
+fn fontSizePropertyId() = 327
+fn fontStretchPropertyId() = 328
+fn fontStylePropertyId() = 329
+fn fontVariationsPropertyId() = 330
+fn fontWeightPropertyId() = 331
+fn foregroundPropertyId() = 337
+fn frameSizePropertyId() = 340
+fn hasMirrorTransformPropertyId() = 366
+fn heightPropertyId() = 379
+fn horizontalAlignmentPropertyId() = 383
+fn horizontalContentAlignmentPropertyId() = 386
+fn iconPropertyId() = 396
+fn inlinesPropertyId() = 420
+fn innerLeftContentPropertyId() = 421
+fn innerRightContentPropertyId() = 422
+fn isActivePropertyId() = 428
+fn isEffectivelyEnabledPropertyId() = 449
+fn isEnabledPropertyId() = 450
+fn isExtendedIntoWindowDecorationsPropertyId() = 453
+fn isFocusedPropertyId() = 455
+fn isHitTestVisiblePropertyId() = 460
+fn isInactiveSelectionHighlightEnabledPropertyId() = 464
+fn isKeyboardFocusWithinPropertyId() = 469
+fn isPointerOverPropertyId() = 485
+fn isReadOnlyPropertyId() = 489
+fn isSpellCheckEnabledPropertyId() = 496
+fn isTabStopPropertyId() = 503
+fn isTextTrimmedPropertyId() = 508
+fn isUndoEnabledPropertyId() = 513
+fn isVisiblePropertyId() = 515
+fn letterSpacingPropertyId() = 573
+fn marginPropertyId() = 589
+fn maxHeightPropertyId() = 598
+fn maxLengthPropertyId() = 600
+fn maxLinesPropertyId() = 601
+fn maxWidthPropertyId() = 606
+fn minHeightPropertyId() = 618
+fn minLinesPropertyId() = 619
+fn minWidthPropertyId() = 620
+fn namePropertyId() = 636
+fn newLinePropertyId() = 653
+fn offScreenMarginPropertyId() = 667
+fn opacityPropertyId() = 673
+fn opacityMaskPropertyId() = 674
+fn orientationPropertyId() = 676
+fn ownerPropertyId() = 682
+fn paddingPropertyId() = 683
+fn parentPropertyId() = 704
+fn passwordCharPropertyId() = 706
+fn placeholderForegroundPropertyId() = 711
+fn placeholderTextPropertyId() = 714
+fn renderTransformPropertyId() = 783
+fn renderTransformOriginPropertyId() = 784
+fn requestedThemeVariantPropertyId() = 787
+fn revealPasswordPropertyId() = 795
+fn selectionBrushPropertyId() = 854
+fn selectionEndPropertyId() = 855
+fn selectionForegroundBrushPropertyId() = 857
+fn selectionStartPropertyId() = 861
+fn shadowPropertyId() = 865
+fn showActivatedPropertyId() = 870
+fn showInTaskbarPropertyId() = 875
+fn sizeToContentPropertyId() = 884
+fn spacingPropertyId() = 897
+fn systemBackdropPropertyId() = 926
+fn tabIndexPropertyId() = 928
+fn tagPropertyId() = 943
+fn templatePropertyId() = 947
+fn templatedControlIsTemplateFocusTargetPropertyId() = 949
+fn templatedParentPropertyId() = 950
+fn textPropertyId() = 951
+fn textBlockBaselineOffsetPropertyId() = 953
+fn textBlockLayoutRoundingPlacementPropertyId() = 954
+fn textBlockLineHeightPropertyId() = 955
+fn textBlockLineSpacingPropertyId() = 956
+fn textBlockMaxLinesPropertyId() = 957
+fn textBlockTextAlignmentPropertyId() = 958
+fn textBlockTextLineBoundsPropertyId() = 959
+fn textBlockTextTrimmingPropertyId() = 960
+fn textBlockTextWrappingPropertyId() = 961
+fn textBoxLineHeightPropertyId() = 962
+fn textBoxTextAlignmentPropertyId() = 963
+fn textBoxTextWrappingPropertyId() = 964
+fn textDecorationsPropertyId() = 966
+fn textParagraphStylesPropertyId() = 991
+fn textStyleOverridesPropertyId() = 999
+fn themePropertyId() = 1002
+fn titlePropertyId() = 1016
+fn topLevelAutoSafeAreaPaddingPropertyId() = 1039
+fn topLevelSystemBarColorPropertyId() = 1040
+fn topmostPropertyId() = 1043
+fn transitionsPropertyId() = 1046
+fn translationPropertyId() = 1047
+fn transparencyBackgroundFallbackPropertyId() = 1048
+fn transparencyLevelHintPropertyId() = 1049
+fn undoLimitPropertyId() = 1096
+fn useFloatingPlaceholderPropertyId() = 1100
+fn useLayoutRoundingPropertyId() = 1101
+fn useWinUiMeasureRoundingPropertyId() = 1105
+fn verticalAlignmentPropertyId() = 1112
+fn verticalContentAlignmentPropertyId() = 1115
+fn visualFlowDirectionPropertyId() = 1129
+fn visualParentPropertyId() = 1130
+fn widthPropertyId() = 1136
+fn windowDecorationMarginPropertyId() = 1139
+fn windowDecorationsPropertyId() = 1141
+fn windowDecorationsThemePropertyId() = 1142
+fn windowStartupLocationPropertyId() = 1145
+fn windowStatePropertyId() = 1146
+fn zIndexPropertyId() = 1159
 fn backRequestedEventId() = 3
-fn contextCanceledEventId() = 9
-fn contextRequestedEventId() = 11
-fn copyingToClipboardEventId() = 12
-fn cuttingToClipboardEventId() = 13
-fn doubleTappedEventId() = 14
-fn gettingFocusEventId() = 24
-fn gotFocusEventId() = 25
-fn holdingEventId() = 26
-fn horizontalSnapPointsChangedEventId() = 27
-fn keyDownEventId() = 31
-fn keyUpEventId() = 32
-fn loadedEventId() = 33
-fn losingFocusEventId() = 34
-fn lostFocusEventId() = 35
-fn pastingFromClipboardEventId() = 44
-fn pinchEventId() = 45
-fn pinchEndedEventId() = 46
-fn pointerCaptureChangingEventId() = 47
-fn pointerCaptureLostEventId() = 48
-fn pointerEnteredEventId() = 49
-fn pointerExitedEventId() = 51
-fn pointerMovedEventId() = 53
-fn pointerPressedEventId() = 54
-fn pointerReleasedEventId() = 55
-fn pointerTouchPadGestureMagnifyEventId() = 56
-fn pointerTouchPadGestureRotateEventId() = 57
-fn pointerTouchPadGestureSwipeEventId() = 58
-fn pointerWheelChangedEventId() = 59
-fn pullGestureEventId() = 60
-fn pullGestureEndedEventId() = 61
-fn requestBringIntoViewEventId() = 66
-fn rightTappedEventId() = 67
-fn scrollGestureEventId() = 69
-fn scrollGestureEndedEventId() = 70
-fn scrollGestureInertiaStartingEventId() = 71
-fn sizeChangedEventId() = 75
-fn swipeGestureEventId() = 78
-fn swipeGestureEndedEventId() = 79
-fn tappedEventId() = 80
-fn templateAppliedEventId() = 81
-fn textChangedEventId() = 82
-fn textChangingEventId() = 83
-fn textInputEventId() = 87
-fn textInputMethodClientRequestedEventId() = 88
-fn unloadedEventId() = 92
-fn verticalSnapPointsChangedEventId() = 94
-fn windowClosedEventId() = 95
-fn windowOpenedEventId() = 96
+fn contextCanceledEventId() = 11
+fn contextRequestedEventId() = 13
+fn copyingToClipboardEventId() = 14
+fn cuttingToClipboardEventId() = 15
+fn doubleTappedEventId() = 16
+fn gettingFocusEventId() = 26
+fn gotFocusEventId() = 27
+fn holdingEventId() = 28
+fn horizontalSnapPointsChangedEventId() = 29
+fn isTextTrimmedChangedEventId() = 34
+fn keyDownEventId() = 35
+fn keyUpEventId() = 36
+fn loadedEventId() = 37
+fn losingFocusEventId() = 38
+fn lostFocusEventId() = 39
+fn pastingFromClipboardEventId() = 48
+fn pinchEventId() = 49
+fn pinchEndedEventId() = 50
+fn pointerCaptureChangingEventId() = 51
+fn pointerCaptureLostEventId() = 52
+fn pointerEnteredEventId() = 53
+fn pointerExitedEventId() = 55
+fn pointerMovedEventId() = 57
+fn pointerPressedEventId() = 58
+fn pointerReleasedEventId() = 59
+fn pointerTouchPadGestureMagnifyEventId() = 60
+fn pointerTouchPadGestureRotateEventId() = 61
+fn pointerTouchPadGestureSwipeEventId() = 62
+fn pointerWheelChangedEventId() = 63
+fn pullGestureEventId() = 64
+fn pullGestureEndedEventId() = 65
+fn requestBringIntoViewEventId() = 71
+fn rightTappedEventId() = 72
+fn scrollGestureEventId() = 74
+fn scrollGestureEndedEventId() = 75
+fn scrollGestureInertiaStartingEventId() = 76
+fn sizeChangedEventId() = 80
+fn swipeGestureEventId() = 84
+fn swipeGestureEndedEventId() = 85
+fn tappedEventId() = 86
+fn templateAppliedEventId() = 87
+fn textChangedEventId() = 88
+fn textChangingEventId() = 89
+fn textInputEventId() = 93
+fn textInputMethodClientRequestedEventId() = 94
+fn unloadedEventId() = 99
+fn verticalSnapPointsChangedEventId() = 101
+fn windowClosedEventId() = 102
+fn windowOpenedEventId() = 103
 
 // ---- the C ABI -------------------------------------------------------------------------------
 
@@ -250,7 +255,8 @@ extern fn ferro_abi_version() -> int32
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`).
 // While it is open the library holds it (its handle can be released), and the main loop of
 // [`ferro_app_run`] runs until the last window shown this way closes. [`FERRO_INVALID_STATE`]
-// before `ferro_app_run` has started. UI thread only.
+// before `ferro_app_run` has started (or the host-driven mode was set up,
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only.
 extern fn ferro_show(window: int) -> int32
 // Closes the window `window`, as its close button does. UI thread only.
 extern fn ferro_close(window: int) -> int32
@@ -271,6 +277,63 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
+// thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
+// [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
+// returns. The host then drives the thread from its loop ([`ferro_app_pump`]), creates
+// content, and shows it in views placed in its windows ([`ferro_view_create`]) or in windows
+// of the framework ([`ferro_show`](crate::ferro_show)). The UI thread is the thread of the
+// host's loop: the main thread on macOS, iOS and Android; the thread of the windows on Windows
+// and Linux. On macOS the platform does not install its application delegate, its menu or its
+// process name: those belong to the host. `flags` is `0` or [`FERRO_HOSTED_GLIB`]. Once per
+// process, and not after `ferro_app_run` ([`FERRO_INVALID_STATE`]). A build without a platform
+// (without the feature `desktop`) runs the managed loop of the framework: posted work, timers
+// and frames work, views do not. UI thread only.
+extern fn ferro_app_init_hosted(flags: int) -> int32
+// Runs one step of the loop of the UI thread: the work that is ready (posted work, due timers,
+// layout and rendering, events of the platform). When the platform's events come through a
+// loop of the framework's own ([`FERRO_LOOP_PUMPED`]), waits at most `timeout_ms` milliseconds
+// for one when nothing is ready (`0`: no wait); under a loop of the system nothing is waited
+// for. Not from inside a callback of a pump ([`FERRO_INVALID_STATE`]). UI thread only.
+extern fn ferro_app_pump(timeoutMs: int) -> int32
+// The milliseconds until the UI thread needs [`ferro_app_pump`]: `0` when work is ready, the
+// time until the next timer, or [`FERRO_WAKE_NONE`] when nothing is scheduled (the wake
+// callback tells when that changes). A negative status on a failure. UI thread only.
+extern fn ferro_app_next_wake() -> int
+// A file descriptor that becomes readable when the platform has events, for a host that waits
+// with `poll` or registers descriptors with its loop (Linux without [`FERRO_HOSTED_GLIB`]: the
+// connection to the X server and the wake-up pipe); [`FERRO_NOT_SUPPORTED`] where there is
+// none. UI thread only.
+extern fn ferro_app_wait_handle() -> int
+// Who runs the loop of the platform: [`FERRO_LOOP_SYSTEM`] when the host's loop of the system
+// delivers its events (a pump is optional), [`FERRO_LOOP_PUMPED`] when they come only through
+// [`ferro_app_pump`]. A negative status on a failure. UI thread only.
+extern fn ferro_app_loop_kind() -> int
+// Creates a view for content of the framework inside a window of the host, and returns its
+// handle with one reference counted: a root that holds one control (its property `Content`).
+// `kind` says what `parent` is: - [`FERRO_VIEW_DETACHED`](crate::FERRO_VIEW_DETACHED),
+// `parent` `NULL`: a view not placed yet; the host places its native view
+// ([`ferro_view_native_handle`]) itself, as a platform view of Flutter on macOS does. -
+// [`FERRO_VIEW_NSVIEW`](crate::FERRO_VIEW_NSVIEW): an `NSView *` on macOS; the view is added
+// as its subview. - [`FERRO_VIEW_HWND`](crate::FERRO_VIEW_HWND): an `HWND` on Windows; the
+// view is a child window of it. - [`FERRO_VIEW_X11`](crate::FERRO_VIEW_X11): an X11 `Window`
+// (an XID, cast to a pointer) on Linux; the view is embedded in it (XEmbed). -
+// [`FERRO_VIEW_ANDROID`](crate::FERRO_VIEW_ANDROID): the native handle of a `FerroView` the
+// host created (its `getNativeHandle()`, cast to a pointer) on Android. Input reaches the view
+// from the system, as it does any native view; the host sizes it ([`ferro_view_set_bounds`]).
+// `0` on a failure: [`FERRO_NOT_SUPPORTED`] for a kind of another platform or a build without
+// one, [`FERRO_INVALID_STATE`] before [`ferro_app_init_hosted`]. UI thread only.
+extern fn ferro_view_create(parent: Ptr, kind: int) -> int
+// Places the view in its parent: `x`, `y`, `width` and `height` in the units and the
+// coordinate space of the parent (points from the bottom-left corner of an `NSView` that is
+// not flipped, pixels of the client area of an `HWND` or an X11 window). The content is laid
+// out for the new size. On Android the parent lays the view out, and this does nothing. UI
+// thread only.
+extern fn ferro_view_set_bounds(view: int, x: float, y: float, width: float, height: float) -> int32
+// Closes the view: takes it out of its parent, stops its rendering and releases what the
+// library held for it. The handle stays valid until it is released
+// ([`ferro_release`](crate::ferro_release)). UI thread only.
+extern fn ferro_view_close(view: int) -> int32
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Any thread.
@@ -560,6 +623,17 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any
 // thread.
 extern fn ferro_event_id(name: string, length: int) -> int
+// Loads `text` as XAML and returns the handle of the object of its root element, with one
+// reference counted. `length` is the length of the text in bytes; a negative length means a
+// NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
+// (the message of the loader, with its line and position, is the last error),
+// [`FERRO_NOT_SUPPORTED`] in a library without the feature `markup`. UI thread only.
+extern fn ferro_markup_load(text: string, length: int) -> int
+// The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`,
+// an object [`ferro_markup_load`] made, with one reference counted. `length` as for
+// [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
+// [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
+extern fn ferro_markup_find(root: int, name: string, length: int) -> int
 // [`ferro_signal_table`] for a language that cannot read memory (it calls `ferro_signal_set_*`
 // and `ferro_signal_get_*`): creates the table, or keeps the one that exists, and returns a
 // status. UI thread only.
@@ -644,8 +718,9 @@ extern fn ferro_timer_stop(timer: int) -> int32
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a
 // panel or of the `Items` of an items control; as the one `Content` of a content control (a
 // window) or of a content presenter, or the `Child` of a decorator or a popup, which must not
-// hold one yet ([`FERRO_INVALID_STATE`]). The parent holds its own reference: the handle of
-// the child can be released afterwards. UI thread only.
+// hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
+// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can
+// be released afterwards. UI thread only.
 extern fn ferro_add_child(parent: int, child: int) -> int32
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
@@ -705,7 +780,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 
