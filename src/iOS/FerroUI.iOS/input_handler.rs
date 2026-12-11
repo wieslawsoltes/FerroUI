@@ -393,6 +393,7 @@ const LONGEST_FRAME_MS: f64 = 100.0;
 /// the 50-pixel wheel step of a scroll viewer), inertia stops.
 const REST_VELOCITY: f64 = 0.01;
 
+
 /// The wheel delta of active scrolling at a velocity (points per second).
 /// A much more sensitive scaling than the one of inertia, to match AppKit:
 /// macOS uses small deltas, so the divisor is large.
@@ -484,9 +485,10 @@ mod uikit {
         IInputDevice, IntermediatePoints, KeyboardDevice, MouseDevice, PenDevice, TouchDevice,
     };
     use ferroui_controls::platform::ITopLevelImpl;
+    use crate::display_link_timer::DisplayLinkTimer;
     use objc2::rc::{Retained, Weak};
-    use objc2::{sel, MainThreadOnly, Message};
-    use objc2_foundation::{NSProcessInfo, NSRunLoop, NSRunLoopCommonModes, NSSet};
+    use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly, Message};
+    use objc2_foundation::{NSObject, NSObjectProtocol, NSProcessInfo, NSRunLoop, NSRunLoopCommonModes, NSSet};
     use objc2_quartz_core::CADisplayLink;
     use objc2_ui_kit::{
         UIEvent, UIEventButtonMask, UIPanGestureRecognizer, UIPress, UIPressesEvent, UITouch,
@@ -499,6 +501,48 @@ mod uikit {
         /// The identifier of the next touch, across the views of the
         /// application.
         static NEXT_TOUCH_POINT_ID: Cell<i64> = const { Cell::new(1) };
+
+        /// The display link that keeps touches at the display rate, and the views that hold it.
+        static TOUCH_DISPLAY_LINK: RefCell<TouchDisplayLink> = const {
+            RefCell::new(TouchDisplayLink { link: None, touching_views: 0 })
+        };
+    }
+
+    struct TouchDisplayLink {
+        link: Option<Retained<CADisplayLink>>,
+        touching_views: u32,
+    }
+
+    define_class!(
+        /// The target of the display link of touches, which only has to tick.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[name = "FerroTouchDisplayLinkTarget"]
+        struct TouchDisplayLinkTarget;
+
+        impl TouchDisplayLinkTarget {
+            #[unsafe(method(onTouchFrame:))]
+            fn on_touch_frame(&self, _link: &CADisplayLink) {}
+        }
+
+        unsafe impl NSObjectProtocol for TouchDisplayLinkTarget {}
+    );
+
+    /// A display link of the main thread at the display rate, with a target that does nothing:
+    /// UIKit then delivers touches at that rate.
+    fn touch_display_link(mtm: MainThreadMarker) -> Retained<CADisplayLink> {
+        // SAFETY: `init` of NSObject on an object that was just allocated.
+        let target: Retained<TouchDisplayLinkTarget> = unsafe { msg_send![TouchDisplayLinkTarget::alloc(mtm), init] };
+        // SAFETY: the target responds to the selector (`onTouchFrame:` above takes the link, the
+        // one argument a display link passes) and is retained by the link until it is
+        // invalidated. The link is created, added and invalidated on the main thread; the mode
+        // is a constant of Foundation.
+        unsafe {
+            let link = CADisplayLink::displayLinkWithTarget_selector(&target, sel!(onTouchFrame:));
+            DisplayLinkTimer::set_preferred_frame_rate_range(&link);
+            link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes);
+            link
+        }
     }
 
     const _: () = {
@@ -556,9 +600,14 @@ mod uikit {
         touch_device: Rc<TouchDevice>,
         mouse_device: Rc<MouseDevice>,
         pen_device: Rc<PenDevice>,
-        /// The identifiers of the touches that are down, by the address of
+        /// The touches that are down and their identifiers, by the address of
         /// the touch object, which UIKit keeps for the life of a touch.
-        known_touches: RefCell<HashMap<usize, i64>>,
+        known_touches: RefCell<HashMap<usize, (Retained<UITouch>, i64)>>,
+        /// Counts the calls of `reset_touches`, so that a loop over touches stops
+        /// once a handler removed the view.
+        reset_count: Cell<u64>,
+        /// This view holds the display link that keeps touches at the display rate.
+        holds_touch_display_link: Cell<bool>,
         momentum: Cell<MomentumScrolling>,
         momentum_display_link: RefCell<Option<Retained<CADisplayLink>>>,
     }
@@ -572,6 +621,8 @@ mod uikit {
                 mouse_device: MouseDevice::new(),
                 pen_device: PenDevice::new(true),
                 known_touches: RefCell::new(HashMap::new()),
+                reset_count: Cell::new(0),
+                holds_touch_display_link: Cell::new(false),
                 momentum: Cell::new(MomentumScrolling::default()),
                 momentum_display_link: RefCell::new(None),
             }
@@ -590,7 +641,13 @@ mod uikit {
                 return;
             };
 
+            let reset_count = self.reset_count.get();
             for t in touches.iter() {
+                // Stop once a handler removed the view: the remaining touches were cancelled.
+                if reset_count != self.reset_count.get() {
+                    break;
+                }
+
                 let Some(kind) = device_kind(t.r#type().0) else {
                     // Ignore indirect input, like the trackpad of a remote
                     // controller, which is handled with gestures.
@@ -598,19 +655,21 @@ mod uikit {
                 };
 
                 let key = Retained::as_ptr(&t) as usize;
-                let id = *self.known_touches.borrow_mut().entry(key).or_insert_with(|| {
-                    NEXT_TOUCH_POINT_ID.with(|next| {
-                        let id = next.get();
-                        next.set(id + 1);
-                        id
+                let id = self
+                    .known_touches
+                    .borrow_mut()
+                    .entry(key)
+                    .or_insert_with(|| {
+                        let id = NEXT_TOUCH_POINT_ID.with(|next| {
+                            let id = next.get();
+                            next.set(id + 1);
+                            id
+                        });
+                        (t.clone(), id)
                     })
-                });
+                    .1;
 
-                let device: Rc<dyn IInputDevice> = match kind {
-                    TouchDeviceKind::Pen => self.pen_device.clone(),
-                    TouchDeviceKind::Mouse => self.mouse_device.clone(),
-                    TouchDeviceKind::Touch => self.touch_device.clone(),
-                };
+                let device = self.device(kind);
 
                 let modifiers = convert_modifier_keys(evt.map(|evt| evt.modifierFlags().0));
                 let is_right_click = evt.is_some_and(|evt| evt.buttonMask().contains(UIEventButtonMask::Secondary));
@@ -654,15 +713,102 @@ mod uikit {
                     ev.set_intermediate_points(Some(intermediate_points));
                 }
 
+                // Forgotten first: the handlers may remove the view.
+                if is_final_phase(phase) {
+                    self.known_touches.borrow_mut().remove(&key);
+                }
+
                 let args: Rc<dyn IRawInputEventArgs> = Rc::new(ev);
                 if let Some(input) = self.tl.input() {
                     input(args);
                 }
+            }
 
-                if is_final_phase(phase) {
-                    self.known_touches.borrow_mut().remove(&key);
+            self.update_touch_display_link(&view);
+        }
+
+        fn device(&self, kind: TouchDeviceKind) -> Rc<dyn IInputDevice> {
+            match kind {
+                TouchDeviceKind::Pen => self.pen_device.clone(),
+                TouchDeviceKind::Mouse => self.mouse_device.clone(),
+                TouchDeviceKind::Touch => self.touch_device.clone(),
+            }
+        }
+
+        /// Cancels the touches in progress, for when the view leaves its window or is disposed:
+        /// UIKit does not report the end of those touches then.
+        pub(crate) fn reset_touches(&self) {
+            self.reset_count.set(self.reset_count.get() + 1);
+            // Taken out, as the handlers may remove the view again.
+            let touches: Vec<_> = self.known_touches.borrow_mut().drain().map(|(_, touch)| touch).collect();
+            let view = self.view.load();
+            if let Some(view) = &view {
+                for (touch, id) in touches {
+                    let kind = device_kind(touch.r#type().0).unwrap_or(TouchDeviceKind::Touch);
+                    let event_type = match kind {
+                        TouchDeviceKind::Touch => RawPointerEventType::TouchCancel,
+                        _ => RawPointerEventType::LeaveWindow,
+                    };
+                    let mut point = RawPointerPoint::new();
+                    point.position = to_point(touch.locationInView(Some(view)));
+                    let ev = RawTouchEventArgs::with_point(
+                        self.device(kind),
+                        0,
+                        view.input_root(),
+                        event_type,
+                        point,
+                        RawInputModifiers::NONE,
+                        id,
+                    );
+                    self.invoke_input(Rc::new(ev));
                 }
             }
+            self.release_touch_display_link();
+        }
+
+        /// UIKit delivers touches at the display link rate of the main thread, which stays at
+        /// 60 Hz on ProMotion displays unless a display link of the main thread asks for more.
+        /// One link for the process is kept while any view that can go faster has touches down.
+        fn update_touch_display_link(&self, view: &FerroView) {
+            let holds = !self.known_touches.borrow().is_empty()
+                && (self.holds_touch_display_link.get() || {
+                    let screen = view.window().and_then(|window| window.windowScene()).map(|scene| scene.screen());
+                    DisplayLinkTimer::can_exceed_60_hz(view.mtm(), screen.as_deref())
+                });
+            self.set_holds_touch_display_link(holds, Some(view.mtm()));
+        }
+
+        fn release_touch_display_link(&self) {
+            match self.view.load() {
+                Some(view) => self.update_touch_display_link(&view),
+                None => self.set_holds_touch_display_link(false, None),
+            }
+        }
+
+        /// Takes or gives back this view's share of the display link of touches; a link is
+        /// only created with a marker of the main thread.
+        fn set_holds_touch_display_link(&self, holds: bool, mtm: Option<MainThreadMarker>) {
+            if holds == self.holds_touch_display_link.get() {
+                return;
+            }
+            self.holds_touch_display_link.set(holds);
+            TOUCH_DISPLAY_LINK.with(|shared| {
+                let mut shared = shared.borrow_mut();
+                if holds {
+                    shared.touching_views += 1;
+                    if shared.link.is_none() {
+                        shared.link = mtm.map(touch_display_link);
+                    }
+                } else {
+                    shared.touching_views -= 1;
+                    if shared.touching_views == 0 {
+                        if let Some(link) = shared.link.take() {
+                            // Invalidating removes the link from all run loops.
+                            link.invalidate();
+                        }
+                    }
+                }
+            });
         }
 
         /// Handles the presses of a `pressesBegan:withEvent:` and of the
@@ -795,6 +941,7 @@ mod uikit {
             // invalidated there; the mode is a constant of Foundation.
             let link = unsafe {
                 let link = CADisplayLink::displayLinkWithTarget_selector(view, sel!(ferroUpdateInertiaScrolling:));
+                DisplayLinkTimer::set_preferred_frame_rate_range(&link);
                 link.addToRunLoop_forMode(&NSRunLoop::mainRunLoop(), NSRunLoopCommonModes);
                 link
             };
