@@ -12,6 +12,6 @@
 -(void) beginWithTitle:(nullable NSString*)title message:(nullable NSString*)message;
 -(BOOL) addButton:(nonnull NSString*)text flags:(int)flags;
 // Begins the sheet; NO when the view has no window or no alert was begun.
--(BOOL) showWithEvents:(nonnull IFrnAlertEvents*)events;
+-(BOOL) showWithEvents:(const ComPtr<IFrnAlertEvents>&)events;
 -(void) dismiss;
 @end
