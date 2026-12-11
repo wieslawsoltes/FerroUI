@@ -73,8 +73,10 @@ mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
 // Lists, items sources, templates, selection and commands (#2071).
+#[cfg(feature = "collections")]
 mod collections;
 // The log sink, failure locations, DevTools and performance counters (#2079).
+#[cfg(feature = "diagnostics")]
 mod diagnostics;
 mod error;
 mod event_data;
@@ -85,17 +87,25 @@ mod handles;
 mod ids;
 mod markup;
 // Asynchronous operations: one completion pattern for every asynchronous call (#2073).
+#[cfg(feature = "operations")]
 mod operation;
+#[cfg(feature = "services")]
 mod services;
 mod signals;
 mod strings;
 // Screens, windows and system settings (#2076).
+#[cfg(feature = "system")]
 mod system;
 // Themes, resources and styles at run time (#2075).
+#[cfg(feature = "theming")]
 mod theming;
 mod thread;
 mod timer;
+// The window of an element, for the areas that act on one.
+#[cfg(any(feature = "services", feature = "system", feature = "diagnostics"))]
+mod top_level;
 // Data in several formats: the clipboard, drag and drop (#2072).
+#[cfg(feature = "services")]
 mod transfer;
 mod tree;
 mod types;
@@ -106,6 +116,7 @@ pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
 };
+#[cfg(feature = "collections")]
 pub use collections::{
     ferro_command_attach, ferro_command_changed, ferro_command_new, ferro_command_release, ferro_items_set_list,
     ferro_items_set_template, ferro_list_count, ferro_list_insert, ferro_list_insert_key, ferro_list_insert_text,
@@ -114,6 +125,7 @@ pub use collections::{
     ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
     FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
 };
+#[cfg(feature = "diagnostics")]
 pub use diagnostics::{
     ferro_devtools_attach, ferro_diagnostics_layout, ferro_diagnostics_overlays, ferro_diagnostics_set_overlays,
     ferro_last_error_location, ferro_log_set_sink, FerroLogFn, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,
@@ -133,6 +145,7 @@ pub use frame::{
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
+#[cfg(feature = "operations")]
 pub use operation::{
     ferro_operation_add_bytes, ferro_operation_add_str, ferro_operation_bytes, ferro_operation_cancel,
     ferro_operation_complete, ferro_operation_count, ferro_operation_cstr, ferro_operation_error, ferro_operation_new,
@@ -148,12 +161,14 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+#[cfg(feature = "services")]
 pub use services::{
     ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
     ferro_pick_save_file,
 };
+#[cfg(feature = "system")]
 pub use system::{
     ferro_screen_count, ferro_screen_of, ferro_screen_primary, ferro_screen_rect, ferro_screen_scaling,
     ferro_screens_on_changed, ferro_system_on_changed, ferro_system_setting, ferro_window_activate,
@@ -163,6 +178,7 @@ pub use system::{
     FERRO_SETTING_HIGH_CONTRAST, FERRO_SETTING_REDUCED_MOTION, FERRO_SETTING_TRANSPARENCY, FERRO_WINDOW_ACTIVATED,
     FERRO_WINDOW_DEACTIVATED, FERRO_WINDOW_MOVED, FERRO_WINDOW_RESIZED, FERRO_WINDOW_SAFE_AREA, FERRO_WINDOW_SCALING,
 };
+#[cfg(feature = "theming")]
 pub use theming::{
     ferro_pseudo_class_set, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle,
     ferro_resource_remove, ferro_resource_set_color, ferro_resource_set_f64, ferro_resource_set_handle,
@@ -172,6 +188,7 @@ pub use theming::{
 };
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
+#[cfg(feature = "services")]
 pub use transfer::{
     ferro_clipboard_clear, ferro_clipboard_get_bytes, ferro_clipboard_get_files, ferro_clipboard_get_formats,
     ferro_clipboard_get_text, ferro_clipboard_set, ferro_clipboard_set_text, ferro_data_add_bytes, ferro_data_add_file,

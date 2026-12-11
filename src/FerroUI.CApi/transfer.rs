@@ -21,6 +21,7 @@
 
 use crate::error::{status, status_or_value, Error, Result};
 use crate::operation::{self, Item, Outcome};
+use crate::top_level::top_level_of;
 use crate::{handles, thread};
 use crate::{
     FerroHandle, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
@@ -33,8 +34,6 @@ use ferroui_base::input::{
 };
 use ferroui_base::platform::storage::IStorageItem;
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::Visual;
-use ferroui_controls::TopLevel;
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -462,16 +461,6 @@ pub extern "C" fn ferro_data_release(data: i64) -> FerroStatus {
 }
 
 // ---- the clipboard -----------------------------------------------------------------------------
-
-/// The top level (the window) `element` is in.
-pub(crate) fn top_level_of(element: FerroHandle) -> Result<ferroui_base::Ref<TopLevel>> {
-    let object = handles::get(element)?;
-    let visual = object
-        .cast::<Visual>()
-        .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a visual", object.get_type().name())))?;
-    TopLevel::get_top_level(Some(&*visual))
-        .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the element is not in a window: show it first"))
-}
 
 /// The clipboard of the window of `element`; `None` where the platform has none.
 fn clipboard_of(element: FerroHandle) -> Result<Option<Rc<dyn IClipboard>>> {

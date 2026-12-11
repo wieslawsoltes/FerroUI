@@ -11,7 +11,7 @@
 use crate::error::{guard, status, status_or_value, Error, Result};
 use crate::operation::{self, Item, Outcome};
 use crate::thread;
-use crate::transfer::top_level_of;
+use crate::top_level::top_level_of;
 use crate::{
     FerroHandle, FerroPostFn, FerroStatus, FERRO_ACCESS_DENIED, FERRO_CANCELED, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
     FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED,

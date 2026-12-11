@@ -85,6 +85,7 @@ fn record(code: FerroStatus, message: &str) {
 
 /// Where the last failure of the calling thread was detected, NUL-terminated (empty without the
 /// feature `error-locations`).
+#[cfg(feature = "diagnostics")]
 pub(crate) fn last_location() -> *const c_char {
     static EMPTY: &[u8] = b"\0";
     #[cfg(feature = "error-locations")]
