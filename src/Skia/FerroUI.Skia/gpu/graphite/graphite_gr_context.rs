@@ -33,7 +33,7 @@ pub(crate) fn uploaded_image_sweep_due(flush: u64, last_upload_flush: u64) -> bo
 /// second.
 pub(crate) const DEFERRED_CLEANUP_INTERVAL: u64 = 120;
 /// How long a resource has to be unused before the periodic cleanup frees it.
-const DEFERRED_CLEANUP_AGE_MS: i64 = 15_000;
+const DEFERRED_CLEANUP_AGE_MS: i64 = 3_000;
 
 /// The submit info of a flush: a frame boundary with the frame's id (`fMarkBoundary`,
 /// `fFrameID`), so that Graphite knows where a frame ends. skia-safe has no setter, so the
@@ -70,6 +70,17 @@ fn perform_deferred_cleanup(context: &mut graphite::Context, recorder: &mut grap
     unsafe {
         let context = *(context as *mut graphite::Context).cast::<*mut skia_bindings::skgpu_graphite_Context>();
         (*context).performDeferredCleanup(age(), no_limit());
+        let recorder = *(recorder as *mut graphite::Recorder).cast::<*mut skia_bindings::skgpu_graphite_Recorder>();
+        (*recorder).performDeferredCleanup(age(), no_limit());
+    }
+}
+
+/// Runs `performDeferredCleanup` on a standalone `graphite::Recorder` (e.g. a pipelined band worker).
+pub(super) fn perform_recorder_cleanup(recorder: &mut graphite::Recorder, age_ms: i64) {
+    let age = || unsafe { std::mem::transmute::<i64, skia_bindings::std_chrono_milliseconds>(age_ms) };
+    let no_limit = || skia_bindings::__BindgenOpaqueArray([0u64; 2]);
+    // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Recorder` pointer.
+    unsafe {
         let recorder = *(recorder as *mut graphite::Recorder).cast::<*mut skia_bindings::skgpu_graphite_Recorder>();
         (*recorder).performDeferredCleanup(age(), no_limit());
     }
@@ -370,6 +381,7 @@ impl GraphiteGrContext {
         if state.bands.take_unsubmitted() == 0 {
             return;
         }
+        let _pool = super::AutoReleasePool::new();
         let _ = state.context.lock().submit(None);
     }
 

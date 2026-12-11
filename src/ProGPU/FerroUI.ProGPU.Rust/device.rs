@@ -854,6 +854,8 @@ pub struct ProGpuEngine {
     rendered_frames: Cell<u32>,
     #[cfg(not(target_os = "emscripten"))]
     prewarm_started: Cell<bool>,
+    #[cfg(not(target_os = "emscripten"))]
+    saved_pipeline_keys: Cell<u64>,
 }
 
 const REGISTRATION_OUTLINES: usize = 4096;
@@ -920,13 +922,14 @@ impl ProGpuEngine {
             rendered_frames: Cell::new(0),
             #[cfg(not(target_os = "emscripten"))]
             prewarm_started: Cell::new(false),
+            #[cfg(not(target_os = "emscripten"))]
+            saved_pipeline_keys: Cell::new(0),
         };
-        instance.maybe_prewarm_from_env();
         Ok(instance)
     }
 
     /// Loads any persisted `PGPR` pipeline record and starts background worker-thread prewarming
-    /// (full parity with C++ `FerroUI.ProGPU`).
+    /// after Frame 1 has been presented so startup never contends with shader compilation.
     #[cfg(not(target_os = "emscripten"))]
     fn maybe_prewarm_from_env(&self) {
         let Some(path) = self.pipeline_record_path.as_ref() else {
@@ -954,20 +957,29 @@ impl ProGpuEngine {
         !self.device.is_software_adapter
     }
 
-    /// Starts background worker-thread prewarming after the first presented frame on cold
-    /// launches (0 ms startup impact) and persists the observed `PGPR` record and driver
+    /// Starts background worker-thread prewarming after the first presented frame
+    /// (0 ms startup impact) and persists the observed `PGPR` record and driver
     /// `wgpu::PipelineCache` asynchronously so warm launches benefit even on signal exit.
     #[cfg(not(target_os = "emscripten"))]
     fn note_frame_rendered(&self) {
         let frame = self.rendered_frames.get().saturating_add(1);
         self.rendered_frames.set(frame);
         if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
-            self.prewarm_started.set(true);
-            let _ = self.prewarm();
+            self.maybe_prewarm_from_env();
+            if !self.prewarm_started.get() {
+                self.prewarm_started.set(true);
+                let _ = self.prewarm();
+            }
         }
         if frame != 2 && frame != 16 && frame % 32 != 0 {
             return;
         }
+        let counters = self.engine.borrow().read_frame_counters();
+        let used = counters.render_pipelines_total.saturating_add(counters.compute_pipelines_total);
+        if used == 0 || (frame > 16 && used <= self.saved_pipeline_keys.get()) {
+            return;
+        }
+        self.saved_pipeline_keys.set(used);
         if let Some(path) = self.pipeline_record_path.clone() {
             let record = self.write_pipeline_record();
             if !record.is_empty() {
