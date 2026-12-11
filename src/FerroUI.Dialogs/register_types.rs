@@ -116,6 +116,6 @@ fn register_value_types() {
     ValueTypes::register_reference::<ManagedFileChooserViewModel>();
     ValueTypes::register_cast::<Rc<FileSizeStringConverter>, Rc<dyn IValueConverter>>(|c| c.clone());
     ValueTypes::register_display::<ManagedFileChooserFilterViewModel>();
-    ValueTypes::register_nullable::<ManagedFileChooserItemType>();
+    ValueTypes::register_nullable_enum::<ManagedFileChooserItemType>();
     ValueTypes::register_nullable::<SelectedItemsList>();
 }
