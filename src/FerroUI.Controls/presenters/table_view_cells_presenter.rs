@@ -1,6 +1,7 @@
 use super::table_view_layout_helper::TableViewLayoutHelper;
-use crate::{ControlImpl, Panel, PanelImpl, TableViewCell, TableViewRow};
-use ferroui_base::input::InputElementImpl;
+use crate::{ControlImpl, Panel, PanelImpl, TableView, TableViewCell, TableViewRow};
+use ferroui_base::input::{InputElement, InputElementImpl};
+use ferroui_base::reactive::IDisposable;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
 use ferroui_base::{
@@ -8,6 +9,7 @@ use ferroui_base::{
     StyledElementImpl, VisualImpl, WeakRef,
 };
 use std::cell::RefCell;
+use std::rc::Rc;
 
 /// Lays out the cells of a [`TableViewRow`] according to the column
 /// definitions of the parent table view.
@@ -20,6 +22,9 @@ pub struct TableViewCellsPresenter {
     base: Panel,
     /// The row the presenter belongs to: an ancestor, held weakly.
     row: RefCell<Option<WeakRef<TableViewRow>>>,
+    /// The scroll viewer whose offset moves the frozen cells, while the table has frozen
+    /// columns, with the subscription.
+    scroll_subscription: RefCell<Option<(WeakRef<InputElement>, Rc<dyn IDisposable>)>>,
 }
 
 ferro_class!(TableViewCellsPresenter: Panel);
@@ -65,6 +70,17 @@ impl LayoutableImpl for TableViewCellsPresenter {
             );
         }
 
+        // Frozen columns (WinUI's `FrozenEdge`) stay at the edges of the visible part of the row:
+        // the presenter follows the horizontal offset while the table has one.
+        if TableViewLayoutHelper::has_frozen(&columns) {
+            let table_view = columns.snapshot().first().and_then(|column| column.table_view());
+            if let Some((table_view, viewport)) = table_view.and_then(|t| t.frozen_viewport().map(|v| (t, v))) {
+                this.watch_scroll(&table_view);
+                return TableViewLayoutHelper::arrange_row_frozen(&columns, &this.children(), final_size, 0.0, viewport);
+            }
+        } else {
+            this.unwatch_scroll();
+        }
         TableViewLayoutHelper::arrange_row(&columns, &this.children(), final_size, 0.0)
     }
 }
@@ -72,11 +88,39 @@ impl LayoutableImpl for TableViewCellsPresenter {
 impl TableViewCellsPresenter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Panel::construct(), row: RefCell::new(None) }
+        Self { base: Panel::construct(), row: RefCell::new(None), scroll_subscription: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    fn watch_scroll(&self, table_view: &TableView) {
+        let Some(scroll) = table_view.scroll() else { return };
+        let watched = self
+            .scroll_subscription
+            .borrow()
+            .as_ref()
+            .is_some_and(|(element, _)| element.upgrade().is_some_and(|element| element == scroll));
+        if watched {
+            return;
+        }
+        self.unwatch_scroll();
+        let weak = self.to_ref().downgrade();
+        let subscription = scroll.property_changed(move |e| {
+            if matches!(e.property().name(), "Offset" | "Viewport") {
+                if let Some(this) = weak.upgrade() {
+                    this.invalidate_arrange();
+                }
+            }
+        });
+        *self.scroll_subscription.borrow_mut() = Some((scroll.downgrade(), subscription));
+    }
+
+    fn unwatch_scroll(&self) {
+        if let Some((_, subscription)) = self.scroll_subscription.take() {
+            subscription.dispose();
+        }
     }
 
     pub(crate) fn row(&self) -> Option<Ref<TableViewRow>> {

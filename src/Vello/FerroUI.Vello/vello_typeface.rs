@@ -1,7 +1,8 @@
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::{
-    FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationSettings, FontWeight, IFontMemory,
-    IPlatformTypeface,
+    FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
+    FontVariationInstance, FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface,
+    IPlatformTypefaceSimulator,
 };
 use ferroui_base::utilities::ReadOnlyMemory;
 use kurbo::{Affine, BezPath, Diagonal2, Join, Shape};
@@ -403,6 +404,36 @@ impl VelloTypeface {
         }))
     }
 
+    /// A typeface of the same font data at the same position with other simulations and the
+    /// attributes it reports: the bytes of the font are shared, not copied. The bounds of the
+    /// glyphs are measured again, as the simulations change the outlines.
+    fn simulated(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Rc<Self> {
+        let face = &self.face;
+        Rc::new(Self {
+            face: Arc::new(VelloFontFace {
+                data: face.data.clone(),
+                normalized_coords: face.normalized_coords.clone(),
+                normalized_coord_bits: face.normalized_coord_bits.clone(),
+                units_per_em: face.units_per_em,
+                has_head_table: face.has_head_table,
+                font_simulations,
+                glyph_bounds: Mutex::new(HashMap::new()),
+            }),
+            variations: self.variations.clone(),
+            family_name: self.family_name.clone(),
+            font_simulations,
+            weight,
+            style,
+            stretch,
+        })
+    }
+
     /// The font as the renderers and the glyph runs use it.
     pub fn face(&self) -> &Arc<VelloFontFace> {
         &self.face
@@ -449,6 +480,28 @@ impl IFontMemory for VelloTypeface {
     }
 }
 
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<VelloTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// The simulations of a typeface are applied to its outlines when they are drawn
+/// (`VelloFontFace::glyph_path`), so every variant can be made.
+impl IPlatformTypefaceSimulator for VelloTypeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> = self.simulated(font_simulations, style, weight, stretch);
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for VelloTypeface {
     fn family_name(&self) -> String {
         self.family_name.clone()
@@ -476,6 +529,45 @@ impl IPlatformTypeface for VelloTypeface {
         }
 
         FontVariationSettings::new(self.variations.iter().copied())
+    }
+
+    /// The axes and the named instances of the font, read with `skrifa` (`fvar` and the `name`
+    /// table).
+    fn variation_design(&self) -> FontVariationDesign {
+        let font = self.face.font_ref();
+        let string = |id: StringId| -> Option<String> {
+            font.localized_strings(id).english_or_first().map(|name| name.chars().collect())
+        };
+        let axes: Vec<_> = font.axes().iter().collect();
+        FontVariationDesign {
+            axes: axes
+                .iter()
+                .map(|axis| FontVariationAxis {
+                    tag: OpenTypeTag::new(u32::from_be_bytes(axis.tag().to_be_bytes())),
+                    name: string(axis.name_id()),
+                    min_value: axis.min_value() as f64,
+                    default_value: axis.default_value() as f64,
+                    max_value: axis.max_value() as f64,
+                    is_hidden: axis.is_hidden(),
+                })
+                .collect(),
+            named_instances: font
+                .named_instances()
+                .iter()
+                .map(|instance| FontVariationInstance {
+                    name: string(instance.subfamily_name_id()),
+                    postscript_name: instance.postscript_name_id().and_then(|id| string(id)),
+                    coordinates: FontVariationSettings::new(axes.iter().zip(instance.user_coords()).map(
+                        |(axis, value)| {
+                            FontVariation::new(
+                                OpenTypeTag::new(u32::from_be_bytes(axis.tag().to_be_bytes())),
+                                value as f64,
+                            )
+                        },
+                    )),
+                })
+                .collect(),
+        }
     }
 
     /// The typeface of the same font data at the position: the axes of `settings` take their
@@ -512,5 +604,64 @@ impl IPlatformTypeface for VelloTypeface {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod font_data_tests {
+    use super::*;
+    use crate::FontManagerImpl;
+    use ferroui_base::platform::IFontManagerImpl;
+
+    /// Hands its buffer over instead of copying it, as a decoded web font is passed in.
+    struct MovingReader(Vec<u8>);
+
+    impl Read for MovingReader {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            panic!("the stream path reads a font with read_to_end");
+        }
+
+        fn read_to_end(&mut self, buffer: &mut Vec<u8>) -> std::io::Result<usize> {
+            assert!(buffer.is_empty());
+            std::mem::swap(buffer, &mut self.0);
+            Ok(buffer.len())
+        }
+    }
+
+    #[test]
+    fn the_stream_path_keeps_the_decoded_buffer_itself() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let address = bytes.as_ptr();
+        let mut reader = MovingReader(bytes);
+        let typeface = FontManagerImpl::new()
+            .try_create_glyph_typeface_from_stream(&mut reader, FontSimulations::None)
+            .expect("a typeface");
+        assert_eq!(reader.0.capacity(), 0);
+        let typeface = typeface.as_any().downcast_ref::<VelloTypeface>().expect("a Vello typeface");
+        assert_eq!(typeface.face.data.data.data().as_ptr(), address, "no copy was made");
+    }
+
+    #[test]
+    fn a_simulated_variant_shares_the_font_data() {
+        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let source = VelloTypeface::from_bytes(bytes, FontSimulations::Bold).expect("a typeface");
+        let simulations = FontSimulations::Oblique;
+        let variant = typeface_simulator_of(&*source)
+            .expect("a simulator")
+            .try_create_simulated_typeface(simulations, FontStyle::Oblique, FontWeight::Bold, FontStretch::Normal)
+            .expect("a variant");
+        let variant = VelloTypeface::try_get(&*variant).expect("a Vello typeface");
+        assert_eq!(variant.face.data.data.data().as_ptr(), source.face.data.data.data().as_ptr());
+        assert_eq!(variant.face.data.data.id(), source.face.data.data.id(), "the same blob");
+        assert_eq!(variant.font_simulations(), simulations, "the bold of the source is left out");
+        assert_eq!(variant.face.font_simulations(), simulations);
+        assert_eq!(
+            (variant.style(), variant.weight(), variant.stretch()),
+            (FontStyle::Oblique, FontWeight::Bold, FontStretch::Normal)
+        );
+        assert_eq!(variant.family_name(), source.family_name());
+        let upright = source.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
+        let slanted = variant.face.glyph_path(36, 16.0).expect("an outline").bounding_box();
+        assert_ne!(upright, slanted, "the variant draws with its own simulations");
     }
 }

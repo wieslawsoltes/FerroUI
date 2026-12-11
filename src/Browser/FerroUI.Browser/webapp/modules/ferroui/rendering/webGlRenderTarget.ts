@@ -30,7 +30,10 @@ export class WebGlRenderTarget extends WebRenderTarget {
     private static _gl: EmscriptenGL | null = null;
     private static readonly frameContexts = new Map<number, FrameGlContext>();
 
-    constructor(public canvas: HTMLCanvasElement | OffscreenCanvas, mode: BrowserRenderingMode) {
+    // `failIfMajorPerformanceCaveat` is not in the original, which always refuses such a context
+    // (`BrowserPlatformOptions::fail_if_major_performance_caveat`).
+    constructor(public canvas: HTMLCanvasElement | OffscreenCanvas, mode: BrowserRenderingMode,
+        failIfMajorPerformanceCaveat = true) {
         // Skia only understands WebGL context wrapped in Emscripten.
         if (WebGlRenderTarget._gl == null) { WebGlRenderTarget._gl = getGL(); }
         if (!WebGlRenderTarget._gl) {
@@ -45,8 +48,9 @@ export class WebGlRenderTarget extends WebRenderTarget {
                 antialias: false,
                 premultipliedAlpha: true,
                 preserveDrawingBuffer: false,
-                // only supported on older browsers, which is perfect as we want to fallback to 2d there.
-                failIfMajorPerformanceCaveat: true,
+                // A context with a major performance caveat (a software WebGL) is refused unless the
+                // application allows it; the next rendering mode is tried then.
+                failIfMajorPerformanceCaveat,
                 // attrs used by Emscripten:
                 majorVersion: mode === BrowserRenderingMode.WebGL1 ? 1 : 2,
                 minorVersion: 0,
