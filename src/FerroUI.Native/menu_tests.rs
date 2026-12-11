@@ -776,7 +776,7 @@ fn an_application_menu_found_by_a_later_reset_is_exported_with_the_standard_item
     assert_eq!(holder_items.len(), 1);
     assert_eq!(
         factory.titles_of(holder_items[0].sub_menu.get()),
-        ["About FerroUI", "-", "Services", "-", "Hide Application", "Hide Others", "Show All", "-", "Quit"]
+        ["About FerroUI", "-", "Services", "-", "Hide FerroUI", "Hide Others", "Show All", "-", "Quit FerroUI"]
     );
 }
 
