@@ -317,3 +317,61 @@ test("SwiftShader software adapter is detected as a fallback adapter", async () 
     assert.equal(await bridge.ensureInitialized(), true);
     assert.equal(bridge.isFallbackAdapter(), true);
 });
+
+test("a device the loader asked for early is classified by its adapter, as one the bridge asks for", async () => {
+    for (const [info, forcedFallback, software] of [
+        [{ vendor: "google", architecture: "swiftshader", description: "SwiftShader Device (Subzero)" }, false, true],
+        [{ vendor: "google", architecture: "swiftshader", isFallbackAdapter: true }, false, true],
+        [{ vendor: "apple", architecture: "metal-3" }, true, true],
+        [{ vendor: "apple", architecture: "metal-3" }, false, false],
+        [undefined, false, false]
+    ]) {
+        const fake = createFakeGpu({ maxDim: 8192 });
+        let adaptersRequested = 0;
+        installNavigatorGpu({
+            getPreferredCanvasFormat: () => "bgra8unorm",
+            requestAdapter: async () => { adaptersRequested++; return null; }
+        });
+        globalThis.__ferrouiEarlyWebGpuDevice = Promise.resolve({ device: fake.device, info, forcedFallback });
+
+        const bridge = new ProGpuWebGpuBridge();
+        assert.equal(await bridge.ensureInitialized(), true);
+        assert.equal(adaptersRequested, 0, "the device the loader asked for is used");
+        assert.equal(globalThis.__ferrouiEarlyWebGpuDevice, undefined);
+        assert.equal(bridge.isFallbackAdapter(), software, `${JSON.stringify(info)}, forced ${forcedFallback}`);
+    }
+});
+
+function buildCreateRenderPipelineCmd(handle) {
+    // A pipeline with no vertex buffers, depth-stencil or fragment stage: the header, then the
+    // handle, "FULL", layout, vertex module, an empty entry point, the buffer count, the four words of
+    // the primitive, no depth-stencil, the three words of multisampling and no fragment stage.
+    const words = [handle, 0x4C4C5546, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1, 0xFFFFFFFF, 0, 0];
+    const cmdLen = 8 + 4 * words.length;
+    const buf = new ArrayBuffer(cmdLen);
+    const view = new DataView(buf);
+    view.setUint16(0, 18, true); // CreateRenderPipeline
+    view.setUint16(2, 0, true);
+    view.setUint32(4, cmdLen, true);
+    words.forEach((word, i) => view.setUint32(8 + 4 * i, word, true));
+    return new Uint8Array(buf);
+}
+
+test("the pipelines of the packets of the idle prewarm are counted apart from those of the frames", async () => {
+    const fake = createFakeGpu({ maxDim: 16384 });
+    const created = [];
+    fake.device.createRenderPipeline = desc => { created.push(["sync", desc]); return {}; };
+    fake.device.createRenderPipelineAsync = desc => { created.push(["async", desc]); return Promise.resolve({}); };
+    installNavigatorGpu(fake.gpu);
+
+    const bridge = new ProGpuWebGpuBridge();
+    assert.equal(await bridge.ensureInitialized(), true);
+    const prewarm = buildPacket(1, [buildCreateRenderPipelineCmd(30), buildCreateRenderPipelineCmd(31)]);
+    const frame = buildPacket(0, [buildCreateRenderPipelineCmd(32)]);
+    assert.equal(bridge.submitPacket(1, 0, prewarm.byteLength, prewarm), true);
+    assert.equal(bridge.submitPacket(1, 0, frame.byteLength, frame), true);
+    assert.deepEqual(created.map(([kind]) => kind), ["async", "async", "sync"]);
+    assert.equal(created[2][1].primitive.topology, "triangle-list");
+    assert.equal(bridge.pipelinesCreated, 3);
+    assert.equal(bridge.pipelinesPrewarmed, 2);
+});
