@@ -5,7 +5,6 @@
 
 use std::rc::Rc;
 
-use ferroui_base::controls::NameScope;
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::BoxedValue;
 use ferroui_markup_xaml::register_xaml_condition;
