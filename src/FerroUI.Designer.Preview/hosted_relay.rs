@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::{
-    Arc, Condvar, Mutex,
+    Arc, Condvar, Mutex, MutexGuard,
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
@@ -217,8 +217,26 @@ impl Relay {
         })
     }
 
-    pub(crate) fn port(&self) -> u16 {
-        self.server.as_ref().unwrap().local_addr().port()
+    pub(crate) fn port(&self) -> Result<u16, String> {
+        self.server
+            .as_ref()
+            .map(|server| server.local_addr().port())
+            .ok_or_else(|| "The hosted preview listener is already closed".into())
+    }
+
+    fn lock_events(&self) -> MutexGuard<'_, Events> {
+        lock_events(&self.events.0)
+    }
+
+    fn wait_events(
+        &self,
+        condition: impl FnMut(&mut Events) -> bool,
+    ) -> MutexGuard<'_, Events> {
+        self.events
+            .1
+            .wait_timeout_while(self.lock_events(), FRAME_TIMEOUT, condition)
+            .unwrap_or_else(|error| error.into_inner())
+            .0
     }
 
     fn accept(
@@ -261,7 +279,7 @@ impl Relay {
                 }).is_ok());
                 return;
             }
-            let mut state = result.0.lock().unwrap();
+            let mut state = lock_events(&result.0);
             if let Some(catalog) = message.downcast_ref::<DesignAnimationCatalogMessage>() {
                 if state.requested == Some(catalog.revision) {
                     state.animation_supported = true;
@@ -351,7 +369,7 @@ impl Relay {
         }));
         connection.on_exception(exception_handler(move |_, _| {
             if authenticated.load(Ordering::Acquire) {
-                events.0.lock().unwrap().disconnected = true;
+                lock_events(&events.0).disconnected = true;
                 events.1.notify_all();
             }
         }));
@@ -423,7 +441,7 @@ impl Relay {
             return Err("Choose a valid preview document and Cargo assembly".into());
         }
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if state.disconnected {
                 return Err("The app-hosted preview disconnected".into());
             }
@@ -478,15 +496,11 @@ impl Relay {
             None => (Arc::new(update), None),
         };
         send(&connection, message)?;
-        let (mut state, _) = self
-            .events
-            .1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT, |state| {
-                !state.disconnected
-                    && !matches!(state.outcome, Some(Err(_)))
-                    && (state.outcome.is_none() || state.latest.is_none())
-            })
-            .unwrap();
+        let mut state = self.wait_events(|state| {
+            !state.disconnected
+                && !matches!(state.outcome, Some(Err(_)))
+                && (state.outcome.is_none() || state.latest.is_none())
+        });
         if let Some(Err(error)) = &state.outcome {
             return Err(error.clone());
         }
@@ -551,7 +565,7 @@ impl Relay {
             if let Err(error) = self.restore_animation(&connection, revision, presentation) {
                 // Later polling must not promote the candidate's unposed frame
                 // after this render reported a failed animation sample.
-                self.events.0.lock().unwrap().outcome = Some(Err(error.clone()));
+                self.lock_events().outcome = Some(Err(error.clone()));
                 return Err(error);
             }
         }
@@ -581,7 +595,7 @@ impl Relay {
 
     pub(crate) fn frame(&mut self) -> Result<Option<Frame>, String> {
         let (frame, fixture, fixtures, animations) = {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if state.disconnected {
                 return Err("The app-hosted preview disconnected".into());
             }
@@ -669,7 +683,7 @@ impl Relay {
 
     fn input_connection(&self, revision: i64, sequence: i64) -> Result<&Connection, String> {
         let connection = self.connection.as_ref().ok_or("The hosted application is starting")?;
-        let state = self.events.0.lock().unwrap();
+        let state = self.lock_events();
         if self.sent != Some((revision, sequence))
             || state.requested != Some(revision)
             || state.disconnected
@@ -679,6 +693,10 @@ impl Relay {
         }
         Ok(connection)
     }
+}
+
+fn lock_events(events: &Mutex<Events>) -> MutexGuard<'_, Events> {
+    events.lock().unwrap_or_else(|error| error.into_inner())
 }
 
 fn send(connection: &Connection, message: Message) -> Result<(), String> {
