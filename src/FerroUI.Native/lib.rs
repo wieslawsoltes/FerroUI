@@ -83,6 +83,8 @@ mod mac_os_platform_dialog;
 // Printing through the print panel of AppKit (#1888), with the feature `printing`.
 #[cfg(all(target_os = "macos", feature = "printing"))]
 mod mac_os_print_provider;
+#[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
+mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
@@ -108,6 +110,8 @@ mod app_notification_manager;
 mod badge_notification_manager;
 #[cfg(target_os = "macos")]
 mod jump_list;
+#[cfg(target_os = "macos")]
+mod spell_checker;
 #[cfg(target_os = "macos")]
 mod storage_item;
 
@@ -157,6 +161,7 @@ pub use self::{
     platform_behavior_inhibition::PlatformBehaviorInhibition,
     popup_impl::PopupImpl,
     screen_impl::{NativeScreen, ScreenImpl},
+    spell_checker::MacOSSpellChecker,
     top_level_impl::{MacOSTopLevelHandle, TopLevelFramebufferSurface, TopLevelImpl},
     tray_icon_impl::TrayIconImpl,
     window_impl::WindowImpl,
