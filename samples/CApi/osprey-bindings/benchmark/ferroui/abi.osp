@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = 4202609419379379804
+fn apiFingerprint() = 1237539878884597047
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -6497427019426877158
+fn selectionFingerprint() = 2827198610245697022
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -104,38 +104,38 @@ fn opacityMaskPropertyId() = 670
 fn orientationPropertyId() = 672
 fn paddingPropertyId() = 679
 fn parentPropertyId() = 700
-fn renderTransformPropertyId() = 779
-fn renderTransformOriginPropertyId() = 780
-fn requestedThemeVariantPropertyId() = 783
-fn shadowPropertyId() = 861
-fn spacingPropertyId() = 893
-fn tabIndexPropertyId() = 924
-fn tagPropertyId() = 939
-fn templatePropertyId() = 943
-fn templatedControlIsTemplateFocusTargetPropertyId() = 945
-fn templatedParentPropertyId() = 946
-fn textPropertyId() = 947
-fn textBlockBaselineOffsetPropertyId() = 949
-fn textBlockLayoutRoundingPlacementPropertyId() = 950
-fn textBlockLineHeightPropertyId() = 951
-fn textBlockLineSpacingPropertyId() = 952
-fn textBlockMaxLinesPropertyId() = 953
-fn textBlockTextAlignmentPropertyId() = 954
-fn textBlockTextLineBoundsPropertyId() = 955
-fn textBlockTextTrimmingPropertyId() = 956
-fn textBlockTextWrappingPropertyId() = 957
-fn textDecorationsPropertyId() = 962
-fn themePropertyId() = 997
-fn transitionsPropertyId() = 1041
-fn translationPropertyId() = 1042
-fn useLayoutRoundingPropertyId() = 1096
-fn useWinUiMeasureRoundingPropertyId() = 1100
-fn verticalAlignmentPropertyId() = 1107
-fn verticalContentAlignmentPropertyId() = 1110
-fn visualFlowDirectionPropertyId() = 1124
-fn visualParentPropertyId() = 1125
-fn widthPropertyId() = 1131
-fn zIndexPropertyId() = 1154
+fn renderTransformPropertyId() = 780
+fn renderTransformOriginPropertyId() = 781
+fn requestedThemeVariantPropertyId() = 784
+fn shadowPropertyId() = 862
+fn spacingPropertyId() = 894
+fn tabIndexPropertyId() = 925
+fn tagPropertyId() = 940
+fn templatePropertyId() = 944
+fn templatedControlIsTemplateFocusTargetPropertyId() = 946
+fn templatedParentPropertyId() = 947
+fn textPropertyId() = 948
+fn textBlockBaselineOffsetPropertyId() = 950
+fn textBlockLayoutRoundingPlacementPropertyId() = 951
+fn textBlockLineHeightPropertyId() = 952
+fn textBlockLineSpacingPropertyId() = 953
+fn textBlockMaxLinesPropertyId() = 954
+fn textBlockTextAlignmentPropertyId() = 955
+fn textBlockTextLineBoundsPropertyId() = 956
+fn textBlockTextTrimmingPropertyId() = 957
+fn textBlockTextWrappingPropertyId() = 958
+fn textDecorationsPropertyId() = 963
+fn themePropertyId() = 999
+fn transitionsPropertyId() = 1044
+fn translationPropertyId() = 1045
+fn useLayoutRoundingPropertyId() = 1099
+fn useWinUiMeasureRoundingPropertyId() = 1103
+fn verticalAlignmentPropertyId() = 1110
+fn verticalContentAlignmentPropertyId() = 1113
+fn visualFlowDirectionPropertyId() = 1127
+fn visualParentPropertyId() = 1128
+fn widthPropertyId() = 1134
+fn zIndexPropertyId() = 1157
 fn clickEventId() = 6
 fn contextCanceledEventId() = 11
 fn contextRequestedEventId() = 13

@@ -144,6 +144,16 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm and the
+        // IFrnTextMenu of the top-level).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
+        // The NSMenus of MenuFlyout and ContextMenu of the `platform-menu` feature
+        // (FrnPlatformMenu.mm and the IFrnPlatformMenu of the top-level).
+        if env::var_os("CARGO_FEATURE_PLATFORM_MENU").is_some() {
+            b.define("FRN_PLATFORM_MENU", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");

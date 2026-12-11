@@ -289,7 +289,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = 4202609419379379804
+let ferroApiFingerprintOfBindings: Int64 = 1237539878884597047
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 func ferroRegisterTypes() {
@@ -2130,8 +2130,8 @@ public struct Animatable: AnimatableProtocol, Hashable {
 extension AnimatableProtocol {
     /// Transitions. Defines the `Transitions` property.
     public var transitions: String {
-        get { ferroGetStringValue(handle, 1041) }
-        nonmutating set { ferroSetStringValue(handle, 1041, newValue) }
+        get { ferroGetStringValue(handle, 1044) }
+        nonmutating set { ferroSetStringValue(handle, 1044, newValue) }
     }
 }
 
@@ -2174,15 +2174,15 @@ extension StyledElementProtocol {
     /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
     /// requested for an element and its descendants.
     public var requestedThemeVariant: String {
-        get { ferroGetStringValue(handle, 783) }
-        nonmutating set { ferroSetStringValue(handle, 783, newValue) }
+        get { ferroGetStringValue(handle, 784) }
+        nonmutating set { ferroSetStringValue(handle, 784, newValue) }
     }
     /// TemplatedParent. Defines the `TemplatedParent` property.
-    public var templatedParent: FerroObject { ferroGetObjectValue(handle, 946) }
+    public var templatedParent: FerroObject { ferroGetObjectValue(handle, 947) }
     /// Theme. Defines the `Theme` property.
     public var theme: FerroObject {
-        get { ferroGetObjectValue(handle, 997) }
-        nonmutating set { ferroSetObjectValue(handle, 997, newValue.handle) }
+        get { ferroGetObjectValue(handle, 999) }
+        nonmutating set { ferroSetObjectValue(handle, 999, newValue.handle) }
     }
 }
 
@@ -2198,8 +2198,8 @@ public struct Visual: VisualProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Visual.typeId) }
     /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-    public static func getFlowDirection(_ target: some FerroObjectProtocol) -> FlowDirection { FlowDirection(rawValue: ferroGetI64Value(target.handle, 1124)) }
-    public static func setFlowDirection(_ target: some FerroObjectProtocol, _ newValue: FlowDirection) { ferroSetI64Value(target.handle, 1124, newValue.rawValue) }
+    public static func getFlowDirection(_ target: some FerroObjectProtocol) -> FlowDirection { FlowDirection(rawValue: ferroGetI64Value(target.handle, 1127)) }
+    public static func setFlowDirection(_ target: some FerroObjectProtocol, _ newValue: FlowDirection) { ferroSetI64Value(target.handle, 1127, newValue.rawValue) }
 }
 
 extension VisualProtocol {
@@ -2244,20 +2244,20 @@ extension VisualProtocol {
     }
     /// RenderTransform. Defines the `RenderTransform` property.
     public var renderTransform: String {
-        get { ferroGetStringValue(handle, 779) }
-        nonmutating set { ferroSetStringValue(handle, 779, newValue) }
-    }
-    /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    public var renderTransformOrigin: String {
         get { ferroGetStringValue(handle, 780) }
         nonmutating set { ferroSetStringValue(handle, 780, newValue) }
     }
+    /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
+    public var renderTransformOrigin: String {
+        get { ferroGetStringValue(handle, 781) }
+        nonmutating set { ferroSetStringValue(handle, 781, newValue) }
+    }
     /// VisualParent. Defines the `VisualParent` property.
-    public var visualParent: FerroObject { ferroGetObjectValue(handle, 1125) }
+    public var visualParent: FerroObject { ferroGetObjectValue(handle, 1128) }
     /// ZIndex. Defines the `ZIndex` property.
     public var zIndex: Int64 {
-        get { ferroGetI64Value(handle, 1154) }
-        nonmutating set { ferroSetI64Value(handle, 1154, newValue) }
+        get { ferroGetI64Value(handle, 1157) }
+        nonmutating set { ferroSetI64Value(handle, 1157, newValue) }
     }
 }
 
@@ -2311,25 +2311,25 @@ extension LayoutableProtocol {
     }
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
     public var useLayoutRounding: Bool {
-        get { ferroGetBoolValue(handle, 1096) }
-        nonmutating set { ferroSetBoolValue(handle, 1096, newValue) }
+        get { ferroGetBoolValue(handle, 1099) }
+        nonmutating set { ferroSetBoolValue(handle, 1099, newValue) }
     }
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
     public var useWinUiMeasureRounding: Bool {
-        get { ferroGetBoolValue(handle, 1100) }
-        nonmutating set { ferroSetBoolValue(handle, 1100, newValue) }
+        get { ferroGetBoolValue(handle, 1103) }
+        nonmutating set { ferroSetBoolValue(handle, 1103, newValue) }
     }
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
     public var verticalAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1107)) }
-        nonmutating set { ferroSetI64Value(handle, 1107, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
+        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
     }
     /// Width. Defines the `Width` property.
     public var width: Double {
-        get { ferroGetF64Value(handle, 1131) }
-        nonmutating set { ferroSetF64Value(handle, 1131, newValue) }
+        get { ferroGetF64Value(handle, 1134) }
+        nonmutating set { ferroSetF64Value(handle, 1134, newValue) }
     }
 }
 
@@ -2392,8 +2392,8 @@ extension InputElementProtocol {
     }
     /// TabIndex. Defines the `TabIndex` property.
     public var tabIndex: Int64 {
-        get { ferroGetI64Value(handle, 924) }
-        nonmutating set { ferroSetI64Value(handle, 924, newValue) }
+        get { ferroGetI64Value(handle, 925) }
+        nonmutating set { ferroSetI64Value(handle, 925, newValue) }
     }
     /// ContextCanceled: the sender is valid for the call. Provides event data for the
     /// `ContextCanceled` event.
@@ -2602,12 +2602,12 @@ extension ControlProtocol {
     }
     /// Tag. Defines the `Tag` property.
     public var tag: String {
-        get { ferroGetStringValue(handle, 939) }
-        nonmutating set { ferroSetStringValue(handle, 939, newValue) }
+        get { ferroGetStringValue(handle, 940) }
+        nonmutating set { ferroSetStringValue(handle, 940, newValue) }
     }
     public var tagObject: FerroObject {
-        get { ferroGetObjectValue(handle, 939) }
-        nonmutating set { ferroSetObjectValue(handle, 939, newValue.handle) }
+        get { ferroGetObjectValue(handle, 940) }
+        nonmutating set { ferroSetObjectValue(handle, 940, newValue.handle) }
     }
     /// Loaded: the sender is valid for the call. Defines the `Loaded` event.
     @discardableResult
@@ -2641,34 +2641,34 @@ public struct TextBlock: TextBlockProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextBlock.typeId) }
     /// TextBlock.BaselineOffset (attached). Defines the `BaselineOffset` attached property.
-    public static func getBaselineOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 949) }
-    public static func setBaselineOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 949, newValue) }
+    public static func getBaselineOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 950) }
+    public static func setBaselineOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 950, newValue) }
     /// TextBlock.LayoutRoundingPlacement (attached). Defines the `LayoutRoundingPlacement` attached
     /// property: where a text block puts the height layout rounding adds to it (a FerroUI
     /// addition). Inherited, so that a theme sets it once on the top-level.
-    public static func getLayoutRoundingPlacement(_ target: some FerroObjectProtocol) -> TextLayoutRoundingPlacement { TextLayoutRoundingPlacement(rawValue: ferroGetI64Value(target.handle, 950)) }
-    public static func setLayoutRoundingPlacement(_ target: some FerroObjectProtocol, _ newValue: TextLayoutRoundingPlacement) { ferroSetI64Value(target.handle, 950, newValue.rawValue) }
+    public static func getLayoutRoundingPlacement(_ target: some FerroObjectProtocol) -> TextLayoutRoundingPlacement { TextLayoutRoundingPlacement(rawValue: ferroGetI64Value(target.handle, 951)) }
+    public static func setLayoutRoundingPlacement(_ target: some FerroObjectProtocol, _ newValue: TextLayoutRoundingPlacement) { ferroSetI64Value(target.handle, 951, newValue.rawValue) }
     /// TextBlock.LineHeight (attached). Defines the `LineHeight` property.
-    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 951) }
-    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 951, newValue) }
+    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 952) }
+    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 952, newValue) }
     /// TextBlock.LineSpacing (attached). Defines the `LineSpacing` property.
-    public static func getLineSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 952) }
-    public static func setLineSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 952, newValue) }
+    public static func getLineSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 953) }
+    public static func setLineSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 953, newValue) }
     /// TextBlock.MaxLines (attached). Defines the `MaxLines` property.
-    public static func getMaxLines(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 953) }
-    public static func setMaxLines(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 953, newValue) }
+    public static func getMaxLines(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 954) }
+    public static func setMaxLines(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 954, newValue) }
     /// TextBlock.TextAlignment (attached). Defines the `TextAlignment` property.
-    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 954)) }
-    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 954, newValue.rawValue) }
+    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 955)) }
+    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 955, newValue.rawValue) }
     /// TextBlock.TextLineBounds (attached). Defines the `TextLineBounds` attached property: how the
     /// box of each line is bounded above and below (a FerroUI addition after WinUI's
     /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
     /// text properties, so that a content presenter sets it for the text of its content.
-    public static func getTextLineBounds(_ target: some FerroObjectProtocol) -> TextLineBounds { TextLineBounds(rawValue: ferroGetI64Value(target.handle, 955)) }
-    public static func setTextLineBounds(_ target: some FerroObjectProtocol, _ newValue: TextLineBounds) { ferroSetI64Value(target.handle, 955, newValue.rawValue) }
+    public static func getTextLineBounds(_ target: some FerroObjectProtocol) -> TextLineBounds { TextLineBounds(rawValue: ferroGetI64Value(target.handle, 956)) }
+    public static func setTextLineBounds(_ target: some FerroObjectProtocol, _ newValue: TextLineBounds) { ferroSetI64Value(target.handle, 956, newValue.rawValue) }
     /// TextBlock.TextWrapping (attached). Defines the `TextWrapping` property.
-    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 957)) }
-    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 957, newValue.rawValue) }
+    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 958)) }
+    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 958, newValue.rawValue) }
 }
 
 extension TextBlockProtocol {
@@ -2732,13 +2732,13 @@ extension TextBlockProtocol {
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextDecorations. Defines the `TextDecorations` property.
     public var textDecorations: String {
-        get { ferroGetStringValue(handle, 962) }
-        nonmutating set { ferroSetStringValue(handle, 962, newValue) }
+        get { ferroGetStringValue(handle, 963) }
+        nonmutating set { ferroSetStringValue(handle, 963, newValue) }
     }
     /// IsTextTrimmedChanged: the sender is valid for the call. Defines the `IsTextTrimmedChanged`
     /// routed event, raised on the text block when [`is_text_trimmed`](Self::is_text_trimmed)
@@ -2779,18 +2779,18 @@ extension BrushProtocol {
     }
     /// RelativeTransform.
     public var relativeTransform: String {
-        get { ferroGetStringValue(handle, 777) }
-        nonmutating set { ferroSetStringValue(handle, 777, newValue) }
+        get { ferroGetStringValue(handle, 778) }
+        nonmutating set { ferroSetStringValue(handle, 778, newValue) }
     }
     /// Transform.
     public var transform: String {
-        get { ferroGetStringValue(handle, 1039) }
-        nonmutating set { ferroSetStringValue(handle, 1039, newValue) }
+        get { ferroGetStringValue(handle, 1042) }
+        nonmutating set { ferroSetStringValue(handle, 1042, newValue) }
     }
     /// TransformOrigin.
     public var transformOrigin: String {
-        get { ferroGetStringValue(handle, 1040) }
-        nonmutating set { ferroSetStringValue(handle, 1040, newValue) }
+        get { ferroGetStringValue(handle, 1043) }
+        nonmutating set { ferroSetStringValue(handle, 1043, newValue) }
     }
 }
 
@@ -2853,24 +2853,24 @@ extension AcrylicBrushProtocol {
     }
     /// TintColor. `TintColor` (default `#CCFFFFFF`).
     public var tintColor: String {
-        get { ferroGetStringValue(handle, 1007) }
-        nonmutating set { ferroSetStringValue(handle, 1007, newValue) }
+        get { ferroGetStringValue(handle, 1009) }
+        nonmutating set { ferroSetStringValue(handle, 1009, newValue) }
     }
     /// TintLuminosityOpacity. `TintLuminosityOpacity` (default none), coerced to 0..1.
     public var tintLuminosityOpacity: Double {
-        get { ferroGetF64Value(handle, 1008) }
-        nonmutating set { ferroSetF64Value(handle, 1008, newValue) }
+        get { ferroGetF64Value(handle, 1010) }
+        nonmutating set { ferroSetF64Value(handle, 1010, newValue) }
     }
     /// TintOpacity. `TintOpacity` (default 1), coerced to 0..1.
     public var tintOpacity: Double {
-        get { ferroGetF64Value(handle, 1009) }
-        nonmutating set { ferroSetF64Value(handle, 1009, newValue) }
+        get { ferroGetF64Value(handle, 1011) }
+        nonmutating set { ferroSetF64Value(handle, 1011, newValue) }
     }
     /// TintTransitionDuration. `TintTransitionDuration` (default 500 ms): how long a change of the
     /// tint or of the fallback colour animates.
     public var tintTransitionDuration: String {
-        get { ferroGetStringValue(handle, 1010) }
-        nonmutating set { ferroSetStringValue(handle, 1010, newValue) }
+        get { ferroGetStringValue(handle, 1012) }
+        nonmutating set { ferroSetStringValue(handle, 1012, newValue) }
     }
 }
 
@@ -2997,8 +2997,8 @@ public struct TemplatedControl: TemplatedControlProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(TemplatedControl.typeId) }
     /// TemplatedControl.IsTemplateFocusTarget (attached). Defines the `IsTemplateFocusTarget`
     /// attached property.
-    public static func getIsTemplateFocusTarget(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 945) }
-    public static func setIsTemplateFocusTarget(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 945, newValue) }
+    public static func getIsTemplateFocusTarget(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 946) }
+    public static func setIsTemplateFocusTarget(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 946, newValue) }
 }
 
 extension TemplatedControlProtocol {
@@ -3127,8 +3127,8 @@ public struct SelectingItemsControl: SelectingItemsControlProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(SelectingItemsControl.typeId) }
     /// SelectingItemsControl.IsSelected (attached). Defines the `IsSelected` attached property on a
     /// container [`Control`].
-    public static func getIsSelected(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 846) }
-    public static func setIsSelected(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 846, newValue) }
+    public static func getIsSelected(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 847) }
+    public static func setIsSelected(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 847, newValue) }
 }
 
 extension SelectingItemsControlProtocol {
@@ -3144,46 +3144,46 @@ extension SelectingItemsControlProtocol {
     }
     /// SelectedIndex. Defines the `SelectedIndex` property.
     public var selectedIndex: Int64 {
-        get { ferroGetI64Value(handle, 837) }
-        nonmutating set { ferroSetI64Value(handle, 837, newValue) }
+        get { ferroGetI64Value(handle, 838) }
+        nonmutating set { ferroSetI64Value(handle, 838, newValue) }
     }
     /// SelectedItem. Defines the `SelectedItem` property.
     public var selectedItem: String {
-        get { ferroGetStringValue(handle, 838) }
-        nonmutating set { ferroSetStringValue(handle, 838, newValue) }
-    }
-    public var selectedItemObject: FerroObject {
-        get { ferroGetObjectValue(handle, 838) }
-        nonmutating set { ferroSetObjectValue(handle, 838, newValue.handle) }
-    }
-    /// SelectedItems. Defines the `SelectedItems` property.
-    public var selectedItems: String {
         get { ferroGetStringValue(handle, 839) }
         nonmutating set { ferroSetStringValue(handle, 839, newValue) }
     }
+    public var selectedItemObject: FerroObject {
+        get { ferroGetObjectValue(handle, 839) }
+        nonmutating set { ferroSetObjectValue(handle, 839, newValue.handle) }
+    }
+    /// SelectedItems. Defines the `SelectedItems` property.
+    public var selectedItems: String {
+        get { ferroGetStringValue(handle, 840) }
+        nonmutating set { ferroSetStringValue(handle, 840, newValue) }
+    }
     /// SelectedValue. Defines the `SelectedValue` property.
     public var selectedValue: String {
-        get { ferroGetStringValue(handle, 844) }
-        nonmutating set { ferroSetStringValue(handle, 844, newValue) }
-    }
-    public var selectedValueObject: FerroObject {
-        get { ferroGetObjectValue(handle, 844) }
-        nonmutating set { ferroSetObjectValue(handle, 844, newValue.handle) }
-    }
-    /// SelectedValueBinding. Defines the `SelectedValueBinding` property.
-    public var selectedValueBinding: String {
         get { ferroGetStringValue(handle, 845) }
         nonmutating set { ferroSetStringValue(handle, 845, newValue) }
     }
+    public var selectedValueObject: FerroObject {
+        get { ferroGetObjectValue(handle, 845) }
+        nonmutating set { ferroSetObjectValue(handle, 845, newValue.handle) }
+    }
+    /// SelectedValueBinding. Defines the `SelectedValueBinding` property.
+    public var selectedValueBinding: String {
+        get { ferroGetStringValue(handle, 846) }
+        nonmutating set { ferroSetStringValue(handle, 846, newValue) }
+    }
     /// SelectionMode. Defines the `SelectionMode` property.
     public var selectionMode: String {
-        get { ferroGetStringValue(handle, 856) }
-        nonmutating set { ferroSetStringValue(handle, 856, newValue) }
+        get { ferroGetStringValue(handle, 857) }
+        nonmutating set { ferroSetStringValue(handle, 857, newValue) }
     }
     /// WrapSelection. Defines the `WrapSelection` property.
     public var wrapSelection: Bool {
-        get { ferroGetBoolValue(handle, 1144) }
-        nonmutating set { ferroSetBoolValue(handle, 1144, newValue) }
+        get { ferroGetBoolValue(handle, 1147) }
+        nonmutating set { ferroSetBoolValue(handle, 1147, newValue) }
     }
     /// IsSelectedChanged: the sender is valid for the call. Event that should be raised by
     /// containers when their selection state changes to notify the parent [`SelectingItemsControl`]
@@ -3233,8 +3233,8 @@ extension AnimationProtocol {
     }
     /// SpeedRatio. Defines the `SpeedRatio` property: the speed multiple.
     public var speedRatio: Double {
-        get { ferroGetF64Value(handle, 894) }
-        nonmutating set { ferroSetF64Value(handle, 894, newValue) }
+        get { ferroGetF64Value(handle, 895) }
+        nonmutating set { ferroSetF64Value(handle, 895, newValue) }
     }
 }
 
@@ -3250,12 +3250,12 @@ public struct AnimatorKeyFrame: AnimatorKeyFrameProtocol, Hashable {
 extension AnimatorKeyFrameProtocol {
     /// Value. Defines the `Value` property.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
     public var valueObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1103) }
-        nonmutating set { ferroSetObjectValue(handle, 1103, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1106) }
+        nonmutating set { ferroSetObjectValue(handle, 1106, newValue.handle) }
     }
 }
 
@@ -3283,8 +3283,8 @@ extension AnnotatedScrollBarProtocol {
     /// SmallChange. Defines the `SmallChange` property: the scroll of a button (default 0: an
     /// eighth of the viewport, set on the first click).
     public var smallChange: Double {
-        get { ferroGetF64Value(handle, 881) }
-        nonmutating set { ferroSetF64Value(handle, 881, newValue) }
+        get { ferroGetF64Value(handle, 882) }
+        nonmutating set { ferroSetF64Value(handle, 882, newValue) }
     }
 }
 
@@ -3331,8 +3331,8 @@ extension ApplicationProtocol {
     /// RequestedThemeVariant. Defines the `RequestedThemeVariant` property: the UI theme variant
     /// that is requested for the application.
     public var requestedThemeVariant: String {
-        get { ferroGetStringValue(handle, 783) }
-        nonmutating set { ferroSetStringValue(handle, 783, newValue) }
+        get { ferroGetStringValue(handle, 784) }
+        nonmutating set { ferroSetStringValue(handle, 784, newValue) }
     }
 }
 
@@ -3353,38 +3353,38 @@ extension ShapeProtocol {
     }
     /// Stretch. Defines the `Stretch` property.
     public var stretch: Stretch {
-        get { Stretch(rawValue: ferroGetI64Value(handle, 905)) }
-        nonmutating set { ferroSetI64Value(handle, 905, newValue.rawValue) }
+        get { Stretch(rawValue: ferroGetI64Value(handle, 906)) }
+        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
     }
     /// Stroke. Defines the `Stroke` property.
     public var stroke: String {
-        get { ferroGetStringValue(handle, 907) }
-        nonmutating set { ferroSetStringValue(handle, 907, newValue) }
+        get { ferroGetStringValue(handle, 908) }
+        nonmutating set { ferroSetStringValue(handle, 908, newValue) }
     }
     /// StrokeDashOffset. Defines the `StrokeDashOffset` property.
     public var strokeDashOffset: Double {
-        get { ferroGetF64Value(handle, 909) }
-        nonmutating set { ferroSetF64Value(handle, 909, newValue) }
+        get { ferroGetF64Value(handle, 910) }
+        nonmutating set { ferroSetF64Value(handle, 910, newValue) }
     }
     /// StrokeJoin. Defines the `StrokeJoin` property.
     public var strokeJoin: PenLineJoin {
-        get { PenLineJoin(rawValue: ferroGetI64Value(handle, 910)) }
-        nonmutating set { ferroSetI64Value(handle, 910, newValue.rawValue) }
+        get { PenLineJoin(rawValue: ferroGetI64Value(handle, 911)) }
+        nonmutating set { ferroSetI64Value(handle, 911, newValue.rawValue) }
     }
     /// StrokeLineCap. Defines the `StrokeLineCap` property.
     public var strokeLineCap: PenLineCap {
-        get { PenLineCap(rawValue: ferroGetI64Value(handle, 911)) }
-        nonmutating set { ferroSetI64Value(handle, 911, newValue.rawValue) }
+        get { PenLineCap(rawValue: ferroGetI64Value(handle, 912)) }
+        nonmutating set { ferroSetI64Value(handle, 912, newValue.rawValue) }
     }
     /// StrokeMiterLimit. Defines the `StrokeMiterLimit` property.
     public var strokeMiterLimit: Double {
-        get { ferroGetF64Value(handle, 912) }
-        nonmutating set { ferroSetF64Value(handle, 912, newValue) }
+        get { ferroGetF64Value(handle, 913) }
+        nonmutating set { ferroSetF64Value(handle, 913, newValue) }
     }
     /// StrokeThickness. Defines the `StrokeThickness` property.
     public var strokeThickness: Double {
-        get { ferroGetF64Value(handle, 915) }
-        nonmutating set { ferroSetF64Value(handle, 915, newValue) }
+        get { ferroGetF64Value(handle, 916) }
+        nonmutating set { ferroSetF64Value(handle, 916, newValue) }
     }
 }
 
@@ -3401,13 +3401,13 @@ public struct Arc: ArcProtocol, Hashable {
 extension ArcProtocol {
     /// StartAngle. Defines the `StartAngle` property.
     public var startAngle: Double {
-        get { ferroGetF64Value(handle, 898) }
-        nonmutating set { ferroSetF64Value(handle, 898, newValue) }
+        get { ferroGetF64Value(handle, 899) }
+        nonmutating set { ferroSetF64Value(handle, 899, newValue) }
     }
     /// SweepAngle. Defines the `SweepAngle` property.
     public var sweepAngle: Double {
-        get { ferroGetF64Value(handle, 919) }
-        nonmutating set { ferroSetF64Value(handle, 919, newValue) }
+        get { ferroGetF64Value(handle, 920) }
+        nonmutating set { ferroSetF64Value(handle, 920, newValue) }
     }
 }
 
@@ -3446,23 +3446,23 @@ extension ArcSegmentProtocol {
     }
     /// Point.
     public var point: String {
-        get { ferroGetStringValue(handle, 722) }
-        nonmutating set { ferroSetStringValue(handle, 722, newValue) }
+        get { ferroGetStringValue(handle, 723) }
+        nonmutating set { ferroSetStringValue(handle, 723, newValue) }
     }
     /// RotationAngle.
     public var rotationAngle: Double {
-        get { ferroGetF64Value(handle, 798) }
-        nonmutating set { ferroSetF64Value(handle, 798, newValue) }
+        get { ferroGetF64Value(handle, 799) }
+        nonmutating set { ferroSetF64Value(handle, 799, newValue) }
     }
     /// Size.
     public var size: String {
-        get { ferroGetStringValue(handle, 879) }
-        nonmutating set { ferroSetStringValue(handle, 879, newValue) }
+        get { ferroGetStringValue(handle, 880) }
+        nonmutating set { ferroSetStringValue(handle, 880, newValue) }
     }
     /// SweepDirection.
     public var sweepDirection: SweepDirection {
-        get { SweepDirection(rawValue: ferroGetI64Value(handle, 920)) }
-        nonmutating set { ferroSetI64Value(handle, 920, newValue.rawValue) }
+        get { SweepDirection(rawValue: ferroGetI64Value(handle, 921)) }
+        nonmutating set { ferroSetI64Value(handle, 921, newValue.rawValue) }
     }
 }
 
@@ -3564,25 +3564,25 @@ extension AutoCompleteBoxProtocol {
         nonmutating set { ferroSetStringValue(handle, 710, newValue) }
     }
     /// SearchText. Identifies the `SearchText` property.
-    public var searchText: String { ferroGetStringValue(handle, 826) }
+    public var searchText: String { ferroGetStringValue(handle, 827) }
     /// SelectedItem. Identifies the `SelectedItem` property.
     public var selectedItem: String {
-        get { ferroGetStringValue(handle, 838) }
-        nonmutating set { ferroSetStringValue(handle, 838, newValue) }
+        get { ferroGetStringValue(handle, 839) }
+        nonmutating set { ferroSetStringValue(handle, 839, newValue) }
     }
     public var selectedItemObject: FerroObject {
-        get { ferroGetObjectValue(handle, 838) }
-        nonmutating set { ferroSetObjectValue(handle, 838, newValue.handle) }
+        get { ferroGetObjectValue(handle, 839) }
+        nonmutating set { ferroSetObjectValue(handle, 839, newValue.handle) }
     }
     /// Text. Identifies the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// ValueMemberBinding.
     public var valueMemberBinding: String {
-        get { ferroGetStringValue(handle, 1104) }
-        nonmutating set { ferroSetStringValue(handle, 1104, newValue) }
+        get { ferroGetStringValue(handle, 1107) }
+        nonmutating set { ferroSetStringValue(handle, 1107, newValue) }
     }
     /// QuerySubmitted: the sender is valid for the call. Defines the `QuerySubmitted` event: a
     /// FerroUI addition after WinUI's `AutoSuggestBox.QuerySubmitted`, raised when Enter submits
@@ -3710,25 +3710,25 @@ extension AutoSuggestBoxProtocol {
     /// QueryIcon. Defines the `QueryIcon` property: the icon of the query button; no button without
     /// one (the default).
     public var queryIcon: FerroObject {
-        get { ferroGetObjectValue(handle, 753) }
-        nonmutating set { ferroSetObjectValue(handle, 753, newValue.handle) }
+        get { ferroGetObjectValue(handle, 754) }
+        nonmutating set { ferroSetObjectValue(handle, 754, newValue.handle) }
     }
     /// Text. Defines the `Text` property: the text of the box.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextMemberPath. Defines the `TextMemberPath` property: the path of the text of a chosen
     /// suggestion; the text of the item itself when it is empty (the default).
     public var textMemberPath: String {
-        get { ferroGetStringValue(handle, 985) }
-        nonmutating set { ferroSetStringValue(handle, 985, newValue) }
+        get { ferroGetStringValue(handle, 986) }
+        nonmutating set { ferroSetStringValue(handle, 986, newValue) }
     }
     /// UpdateTextOnSelect. Defines the `UpdateTextOnSelect` property: whether choosing a suggestion
     /// puts its text in the box. `true` by default.
     public var updateTextOnSelect: Bool {
-        get { ferroGetBoolValue(handle, 1094) }
-        nonmutating set { ferroSetBoolValue(handle, 1094, newValue) }
+        get { ferroGetBoolValue(handle, 1097) }
+        nonmutating set { ferroSetBoolValue(handle, 1097, newValue) }
     }
 }
 
@@ -3793,18 +3793,18 @@ public struct BezierSegment: BezierSegmentProtocol, Hashable {
 extension BezierSegmentProtocol {
     /// Point1.
     public var point1: String {
-        get { ferroGetStringValue(handle, 723) }
-        nonmutating set { ferroSetStringValue(handle, 723, newValue) }
-    }
-    /// Point2.
-    public var point2: String {
         get { ferroGetStringValue(handle, 724) }
         nonmutating set { ferroSetStringValue(handle, 724, newValue) }
     }
-    /// Point3.
-    public var point3: String {
+    /// Point2.
+    public var point2: String {
         get { ferroGetStringValue(handle, 725) }
         nonmutating set { ferroSetStringValue(handle, 725, newValue) }
+    }
+    /// Point3.
+    public var point3: String {
+        get { ferroGetStringValue(handle, 726) }
+        nonmutating set { ferroSetStringValue(handle, 726, newValue) }
     }
 }
 
@@ -3823,12 +3823,12 @@ public struct BindingEvaluator: BindingEvaluatorProtocol, Hashable {
 extension BindingEvaluatorProtocol {
     /// Value. Defines the `Value` property.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
     public var valueObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1103) }
-        nonmutating set { ferroSetObjectValue(handle, 1103, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1106) }
+        nonmutating set { ferroSetObjectValue(handle, 1106, newValue.handle) }
     }
 }
 
@@ -3859,13 +3859,13 @@ extension BitmapCacheProtocol {
     }
     /// RenderAtScale. Defines the `RenderAtScale` property.
     public var renderAtScale: Double {
-        get { ferroGetF64Value(handle, 778) }
-        nonmutating set { ferroSetF64Value(handle, 778, newValue) }
+        get { ferroGetF64Value(handle, 779) }
+        nonmutating set { ferroSetF64Value(handle, 779, newValue) }
     }
     /// SnapsToDevicePixels. Defines the `SnapsToDevicePixels` property.
     public var snapsToDevicePixels: Bool {
-        get { ferroGetBoolValue(handle, 885) }
-        nonmutating set { ferroSetBoolValue(handle, 885, newValue) }
+        get { ferroGetBoolValue(handle, 886) }
+        nonmutating set { ferroSetBoolValue(handle, 886, newValue) }
     }
 }
 
@@ -3879,35 +3879,35 @@ public struct TextElement: TextElementProtocol, Hashable {
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     /// TextElement.FontFamily (attached). Defines the `FontFamily` property.
-    public static func getFontFamily(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 963) }
-    public static func setFontFamily(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 963, newValue) }
+    public static func getFontFamily(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 964) }
+    public static func setFontFamily(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 964, newValue) }
     /// TextElement.FontFeatures (attached). Defines the `FontFeatures` property.
-    public static func getFontFeatures(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 964) }
-    public static func setFontFeatures(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 964, newValue) }
+    public static func getFontFeatures(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 965) }
+    public static func setFontFeatures(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 965, newValue) }
     /// TextElement.FontSize (attached). Defines the `FontSize` property.
-    public static func getFontSize(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 965) }
-    public static func setFontSize(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 965, newValue) }
+    public static func getFontSize(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 966) }
+    public static func setFontSize(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 966, newValue) }
     /// TextElement.FontStretch (attached). Defines the `FontStretch` property.
-    public static func getFontStretch(_ target: some FerroObjectProtocol) -> FontStretch { FontStretch(rawValue: ferroGetI64Value(target.handle, 966)) }
-    public static func setFontStretch(_ target: some FerroObjectProtocol, _ newValue: FontStretch) { ferroSetI64Value(target.handle, 966, newValue.rawValue) }
+    public static func getFontStretch(_ target: some FerroObjectProtocol) -> FontStretch { FontStretch(rawValue: ferroGetI64Value(target.handle, 967)) }
+    public static func setFontStretch(_ target: some FerroObjectProtocol, _ newValue: FontStretch) { ferroSetI64Value(target.handle, 967, newValue.rawValue) }
     /// TextElement.FontStyle (attached). Defines the `FontStyle` property.
-    public static func getFontStyle(_ target: some FerroObjectProtocol) -> FontStyle { FontStyle(rawValue: ferroGetI64Value(target.handle, 967)) }
-    public static func setFontStyle(_ target: some FerroObjectProtocol, _ newValue: FontStyle) { ferroSetI64Value(target.handle, 967, newValue.rawValue) }
+    public static func getFontStyle(_ target: some FerroObjectProtocol) -> FontStyle { FontStyle(rawValue: ferroGetI64Value(target.handle, 968)) }
+    public static func setFontStyle(_ target: some FerroObjectProtocol, _ newValue: FontStyle) { ferroSetI64Value(target.handle, 968, newValue.rawValue) }
     /// TextElement.FontWeight (attached). Defines the `FontWeight` property.
-    public static func getFontWeight(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 968) }
-    public static func setFontWeight(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 968, newValue) }
+    public static func getFontWeight(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 969) }
+    public static func setFontWeight(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 969, newValue) }
     /// TextElement.Foreground (attached). Defines the `Foreground` property.
-    public static func getForeground(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 969) }
-    public static func setForeground(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 969, newValue) }
+    public static func getForeground(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 970) }
+    public static func setForeground(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 970, newValue) }
     /// TextElement.Language (attached). The inherited text language, a locale. Markup accepts a
     /// BCP-47 language tag (an IETF tag, as for a culture), and an empty tag (the invariant
     /// culture, the unknown locale `und`) resolves to the preferred application language when text
     /// is shaped. A locale is always a valid XML language tag.
-    public static func getLanguage(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 970) }
-    public static func setLanguage(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 970, newValue) }
+    public static func getLanguage(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 971) }
+    public static func setLanguage(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 971, newValue) }
     /// TextElement.LetterSpacing (attached). Defines the `LetterSpacing` property.
-    public static func getLetterSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 971) }
-    public static func setLetterSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 971, newValue) }
+    public static func getLetterSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 972) }
+    public static func setLetterSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 972, newValue) }
 }
 
 extension TextElementProtocol {
@@ -3951,8 +3951,8 @@ extension BlockProtocol {
     }
     /// TextAlignment.
     public var textAlignment: TextAlignment {
-        get { TextAlignment(rawValue: ferroGetI64Value(handle, 948)) }
-        nonmutating set { ferroSetI64Value(handle, 948, newValue.rawValue) }
+        get { TextAlignment(rawValue: ferroGetI64Value(handle, 949)) }
+        nonmutating set { ferroSetI64Value(handle, 949, newValue.rawValue) }
     }
 }
 
@@ -3978,8 +3978,8 @@ public struct BlurEffect: BlurEffectProtocol, Hashable {
 extension BlurEffectProtocol {
     /// Radius.
     public var radius: Double {
-        get { ferroGetF64Value(handle, 754) }
-        nonmutating set { ferroSetF64Value(handle, 754, newValue) }
+        get { ferroGetF64Value(handle, 755) }
+        nonmutating set { ferroSetF64Value(handle, 755, newValue) }
     }
 }
 
@@ -4187,8 +4187,8 @@ extension ContentControlProtocol {
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -4326,8 +4326,8 @@ public struct Spinner: SpinnerProtocol, Hashable {
 extension SpinnerProtocol {
     /// ValidSpinDirection. Defines the `ValidSpinDirection` property.
     public var validSpinDirection: String {
-        get { ferroGetStringValue(handle, 1101) }
-        nonmutating set { ferroSetStringValue(handle, 1101, newValue) }
+        get { ferroGetStringValue(handle, 1104) }
+        nonmutating set { ferroSetStringValue(handle, 1104, newValue) }
     }
     /// Spin: the sender is valid for the call. Defines the `Spin` routed event.
     @discardableResult
@@ -4359,8 +4359,8 @@ extension ButtonSpinnerProtocol {
     }
     /// ShowButtonSpinner. Defines the `ShowButtonSpinner` property.
     public var showButtonSpinner: Bool {
-        get { ferroGetBoolValue(handle, 867) }
-        nonmutating set { ferroSetBoolValue(handle, 867, newValue) }
+        get { ferroGetBoolValue(handle, 868) }
+        nonmutating set { ferroSetBoolValue(handle, 868, newValue) }
     }
 }
 
@@ -4466,18 +4466,18 @@ extension CalendarProtocol {
     }
     /// SelectedDate. Defines the `SelectedDate` property.
     public var selectedDate: String {
-        get { ferroGetStringValue(handle, 835) }
-        nonmutating set { ferroSetStringValue(handle, 835, newValue) }
+        get { ferroGetStringValue(handle, 836) }
+        nonmutating set { ferroSetStringValue(handle, 836, newValue) }
     }
     /// SelectionMode. Defines the `SelectionMode` property.
     public var selectionMode: CalendarSelectionMode {
-        get { CalendarSelectionMode(rawValue: ferroGetI64Value(handle, 856)) }
-        nonmutating set { ferroSetI64Value(handle, 856, newValue.rawValue) }
+        get { CalendarSelectionMode(rawValue: ferroGetI64Value(handle, 857)) }
+        nonmutating set { ferroSetI64Value(handle, 857, newValue.rawValue) }
     }
     /// WeekNumberRule. Defines the `WeekNumberRule` property.
     public var weekNumberRule: CalendarWeekRule {
-        get { CalendarWeekRule(rawValue: ferroGetI64Value(handle, 1130)) }
-        nonmutating set { ferroSetI64Value(handle, 1130, newValue.rawValue) }
+        get { CalendarWeekRule(rawValue: ferroGetI64Value(handle, 1133)) }
+        nonmutating set { ferroSetI64Value(handle, 1133, newValue.rawValue) }
     }
 }
 
@@ -4568,33 +4568,33 @@ extension CalendarDatePickerProtocol {
     }
     /// SelectedDate. Defines the `SelectedDate` property.
     public var selectedDate: String {
-        get { ferroGetStringValue(handle, 835) }
-        nonmutating set { ferroSetStringValue(handle, 835, newValue) }
+        get { ferroGetStringValue(handle, 836) }
+        nonmutating set { ferroSetStringValue(handle, 836, newValue) }
     }
     /// SelectedDateFormat. Defines the `SelectedDateFormat` property.
     public var selectedDateFormat: CalendarDatePickerFormat {
-        get { CalendarDatePickerFormat(rawValue: ferroGetI64Value(handle, 836)) }
-        nonmutating set { ferroSetI64Value(handle, 836, newValue.rawValue) }
+        get { CalendarDatePickerFormat(rawValue: ferroGetI64Value(handle, 837)) }
+        nonmutating set { ferroSetI64Value(handle, 837, newValue.rawValue) }
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
     public var useFloatingPlaceholder: Bool {
-        get { ferroGetBoolValue(handle, 1095) }
-        nonmutating set { ferroSetBoolValue(handle, 1095, newValue) }
+        get { ferroGetBoolValue(handle, 1098) }
+        nonmutating set { ferroSetBoolValue(handle, 1098, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
     /// WeekNumberRule. Defines the `WeekNumberRule` property.
     public var weekNumberRule: CalendarWeekRule {
-        get { CalendarWeekRule(rawValue: ferroGetI64Value(handle, 1130)) }
-        nonmutating set { ferroSetI64Value(handle, 1130, newValue.rawValue) }
+        get { CalendarWeekRule(rawValue: ferroGetI64Value(handle, 1133)) }
+        nonmutating set { ferroSetI64Value(handle, 1133, newValue.rawValue) }
     }
 }
 
@@ -4665,8 +4665,8 @@ extension CarouselProtocol {
     public var isSwiping: Bool { ferroGetBoolValue(handle, 498) }
     /// ViewportFraction. Defines the `ViewportFraction` property.
     public var viewportFraction: Double {
-        get { ferroGetF64Value(handle, 1120) }
-        nonmutating set { ferroSetF64Value(handle, 1120, newValue) }
+        get { ferroGetF64Value(handle, 1123) }
+        nonmutating set { ferroSetF64Value(handle, 1123, newValue) }
     }
 }
 
@@ -4710,8 +4710,8 @@ extension PageProtocol {
     }
     /// SafeAreaPadding. Defines the `SafeAreaPadding` property.
     public var safeAreaPadding: String {
-        get { ferroGetStringValue(handle, 802) }
-        nonmutating set { ferroSetStringValue(handle, 802, newValue) }
+        get { ferroGetStringValue(handle, 803) }
+        nonmutating set { ferroSetStringValue(handle, 803, newValue) }
     }
     /// PageNavigationSystemBackButtonPressed: the sender is valid for the call. Defines the routed
     /// event raised when the system back button is pressed.
@@ -4756,11 +4756,11 @@ public struct SelectingMultiPage: SelectingMultiPageProtocol, Hashable {
 extension SelectingMultiPageProtocol {
     /// SelectedIndex. Defines the `SelectedIndex` property.
     public var selectedIndex: Int64 {
-        get { ferroGetI64Value(handle, 837) }
-        nonmutating set { ferroSetI64Value(handle, 837, newValue) }
+        get { ferroGetI64Value(handle, 838) }
+        nonmutating set { ferroSetI64Value(handle, 838, newValue) }
     }
     /// SelectedPage. Defines the `SelectedPage` property.
-    public var selectedPage: FerroObject { ferroGetObjectValue(handle, 840) }
+    public var selectedPage: FerroObject { ferroGetObjectValue(handle, 841) }
     /// SelectionChanged: the sender is valid for the call. Defines the `SelectionChanged` routed
     /// event.
     @discardableResult
@@ -4928,8 +4928,8 @@ extension CollectionViewSourceProtocol {
     }
     /// Source. Defines the `Source` property.
     public var source: String {
-        get { ferroGetStringValue(handle, 889) }
-        nonmutating set { ferroSetStringValue(handle, 889, newValue) }
+        get { ferroGetStringValue(handle, 890) }
+        nonmutating set { ferroSetStringValue(handle, 890, newValue) }
     }
 }
 
@@ -4973,14 +4973,14 @@ extension TimelineProtocol {
     }
     /// RepeatBehavior. Defines the `RepeatBehavior` property. Default one iteration (`1x`).
     public var repeatBehavior: String {
-        get { ferroGetStringValue(handle, 782) }
-        nonmutating set { ferroSetStringValue(handle, 782, newValue) }
+        get { ferroGetStringValue(handle, 783) }
+        nonmutating set { ferroSetStringValue(handle, 783, newValue) }
     }
     /// SpeedRatio. Defines the `SpeedRatio` property: the rate of the time of the timeline relative
     /// to its parent (a ratio that is not positive is 1). Default 1.
     public var speedRatio: Double {
-        get { ferroGetF64Value(handle, 894) }
-        nonmutating set { ferroSetF64Value(handle, 894, newValue) }
+        get { ferroGetF64Value(handle, 895) }
+        nonmutating set { ferroSetF64Value(handle, 895, newValue) }
     }
 }
 
@@ -5023,8 +5023,8 @@ extension ColorAnimationProtocol {
     }
     /// To. Defines the `To` property: the end value. Default `None`.
     public var to: String {
-        get { ferroGetStringValue(handle, 1015) }
-        nonmutating set { ferroSetStringValue(handle, 1015, newValue) }
+        get { ferroGetStringValue(handle, 1017) }
+        nonmutating set { ferroSetStringValue(handle, 1017, newValue) }
     }
 }
 
@@ -5069,8 +5069,8 @@ extension ColorKeyFrameProtocol {
     }
     /// Value. Defines the `Value` property: the value of the key frame.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
 }
 
@@ -5114,8 +5114,8 @@ extension ColumnDefinitionProtocol {
     }
     /// Width. Defines the `Width` property.
     public var width: String {
-        get { ferroGetStringValue(handle, 1131) }
-        nonmutating set { ferroSetStringValue(handle, 1131, newValue) }
+        get { ferroGetStringValue(handle, 1134) }
+        nonmutating set { ferroSetStringValue(handle, 1134, newValue) }
     }
 }
 
@@ -5131,8 +5131,8 @@ public struct Geometry: GeometryProtocol, Hashable {
 extension GeometryProtocol {
     /// Transform.
     public var transform: FerroObject {
-        get { ferroGetObjectValue(handle, 1039) }
-        nonmutating set { ferroSetObjectValue(handle, 1039, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1042) }
+        nonmutating set { ferroSetObjectValue(handle, 1042, newValue.handle) }
     }
 }
 
@@ -5206,17 +5206,17 @@ extension ComboBoxProtocol {
         nonmutating set { ferroSetStringValue(handle, 710, newValue) }
     }
     /// SelectionBoxItem. Defines the `SelectionBoxItem` property.
-    public var selectionBoxItem: String { ferroGetStringValue(handle, 848) }
-    public var selectionBoxItemObject: FerroObject { ferroGetObjectValue(handle, 848) }
+    public var selectionBoxItem: String { ferroGetStringValue(handle, 849) }
+    public var selectionBoxItemObject: FerroObject { ferroGetObjectValue(handle, 849) }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -5342,13 +5342,13 @@ extension CommandBarProtocol {
     }
     /// PrimaryCommands. Defines the `PrimaryCommands` property.
     public var primaryCommands: String {
-        get { ferroGetStringValue(handle, 746) }
-        nonmutating set { ferroSetStringValue(handle, 746, newValue) }
+        get { ferroGetStringValue(handle, 747) }
+        nonmutating set { ferroSetStringValue(handle, 747, newValue) }
     }
     /// SecondaryCommands. Defines the `SecondaryCommands` property.
     public var secondaryCommands: String {
-        get { ferroGetStringValue(handle, 831) }
-        nonmutating set { ferroSetStringValue(handle, 831, newValue) }
+        get { ferroGetStringValue(handle, 832) }
+        nonmutating set { ferroSetStringValue(handle, 832, newValue) }
     }
     /// Closed: the sender is valid for the call. Defines the `Closed` routed event.
     @discardableResult
@@ -5438,7 +5438,7 @@ extension FlyoutBaseProtocol {
         nonmutating set { ferroSetBoolValue(handle, 475, newValue) }
     }
     /// Target. Defines the `Target` property.
-    public var target: FerroObject { ferroGetObjectValue(handle, 940) }
+    public var target: FerroObject { ferroGetObjectValue(handle, 941) }
 }
 
 /// The base class of flyouts that are shown in a [`Popup`]. This class is abstract: only its
@@ -5489,13 +5489,13 @@ extension PopupFlyoutBaseProtocol {
     }
     /// ShowMode. Defines the `ShowMode` property.
     public var showMode: FlyoutShowMode {
-        get { FlyoutShowMode(rawValue: ferroGetI64Value(handle, 872)) }
-        nonmutating set { ferroSetI64Value(handle, 872, newValue.rawValue) }
+        get { FlyoutShowMode(rawValue: ferroGetI64Value(handle, 873)) }
+        nonmutating set { ferroSetI64Value(handle, 873, newValue.rawValue) }
     }
     /// VerticalOffset. Defines the `VerticalOffset` property.
     public var verticalOffset: Double {
-        get { ferroGetF64Value(handle, 1111) }
-        nonmutating set { ferroSetF64Value(handle, 1111, newValue) }
+        get { ferroGetF64Value(handle, 1114) }
+        nonmutating set { ferroSetF64Value(handle, 1114, newValue) }
     }
 }
 
@@ -5635,8 +5635,8 @@ extension GradientBrushProtocol {
     }
     /// SpreadMethod.
     public var spreadMethod: GradientSpreadMethod {
-        get { GradientSpreadMethod(rawValue: ferroGetI64Value(handle, 896)) }
-        nonmutating set { ferroSetI64Value(handle, 896, newValue.rawValue) }
+        get { GradientSpreadMethod(rawValue: ferroGetI64Value(handle, 897)) }
+        nonmutating set { ferroSetI64Value(handle, 897, newValue.rawValue) }
     }
 }
 
@@ -5675,8 +5675,8 @@ public struct ConnectedAnimationProxy: ConnectedAnimationProxyProtocol, Hashable
 extension ConnectedAnimationProxyProtocol {
     /// Progress. Defines the `Progress` property.
     public var progress: Double {
-        get { ferroGetF64Value(handle, 748) }
-        nonmutating set { ferroSetF64Value(handle, 748, newValue) }
+        get { ferroGetF64Value(handle, 749) }
+        nonmutating set { ferroSetF64Value(handle, 749, newValue) }
     }
 }
 
@@ -5800,40 +5800,40 @@ extension ContentDialogProtocol {
     }
     /// PrimaryButtonCommandParameter. Defines the `PrimaryButtonCommandParameter` property.
     public var primaryButtonCommandParameter: String {
-        get { ferroGetStringValue(handle, 744) }
-        nonmutating set { ferroSetStringValue(handle, 744, newValue) }
-    }
-    public var primaryButtonCommandParameterObject: FerroObject {
-        get { ferroGetObjectValue(handle, 744) }
-        nonmutating set { ferroSetObjectValue(handle, 744, newValue.handle) }
-    }
-    /// PrimaryButtonText. Defines the `PrimaryButtonText` property.
-    public var primaryButtonText: String {
         get { ferroGetStringValue(handle, 745) }
         nonmutating set { ferroSetStringValue(handle, 745, newValue) }
     }
+    public var primaryButtonCommandParameterObject: FerroObject {
+        get { ferroGetObjectValue(handle, 745) }
+        nonmutating set { ferroSetObjectValue(handle, 745, newValue.handle) }
+    }
+    /// PrimaryButtonText. Defines the `PrimaryButtonText` property.
+    public var primaryButtonText: String {
+        get { ferroGetStringValue(handle, 746) }
+        nonmutating set { ferroSetStringValue(handle, 746, newValue) }
+    }
     /// SecondaryButtonCommandParameter. Defines the `SecondaryButtonCommandParameter` property.
     public var secondaryButtonCommandParameter: String {
-        get { ferroGetStringValue(handle, 829) }
-        nonmutating set { ferroSetStringValue(handle, 829, newValue) }
-    }
-    public var secondaryButtonCommandParameterObject: FerroObject {
-        get { ferroGetObjectValue(handle, 829) }
-        nonmutating set { ferroSetObjectValue(handle, 829, newValue.handle) }
-    }
-    /// SecondaryButtonText. Defines the `SecondaryButtonText` property.
-    public var secondaryButtonText: String {
         get { ferroGetStringValue(handle, 830) }
         nonmutating set { ferroSetStringValue(handle, 830, newValue) }
     }
+    public var secondaryButtonCommandParameterObject: FerroObject {
+        get { ferroGetObjectValue(handle, 830) }
+        nonmutating set { ferroSetObjectValue(handle, 830, newValue.handle) }
+    }
+    /// SecondaryButtonText. Defines the `SecondaryButtonText` property.
+    public var secondaryButtonText: String {
+        get { ferroGetStringValue(handle, 831) }
+        nonmutating set { ferroSetStringValue(handle, 831, newValue) }
+    }
     /// Title. Defines the `Title` property.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
     public var titleObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1011) }
-        nonmutating set { ferroSetObjectValue(handle, 1011, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1013) }
+        nonmutating set { ferroSetObjectValue(handle, 1013, newValue.handle) }
     }
 }
 
@@ -5878,17 +5878,17 @@ extension ContentPageProtocol {
     }
     /// TopCommandBar. Defines the `TopCommandBar` property.
     public var topCommandBar: String {
-        get { ferroGetStringValue(handle, 1032) }
-        nonmutating set { ferroSetStringValue(handle, 1032, newValue) }
+        get { ferroGetStringValue(handle, 1034) }
+        nonmutating set { ferroSetStringValue(handle, 1034, newValue) }
     }
     public var topCommandBarObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1032) }
-        nonmutating set { ferroSetObjectValue(handle, 1032, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1034) }
+        nonmutating set { ferroSetObjectValue(handle, 1034, newValue.handle) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -6010,23 +6010,23 @@ extension ContentPresenterProtocol {
     }
     /// RecognizesAccessKey. Defines the `RecognizesAccessKey` property.
     public var recognizesAccessKey: Bool {
-        get { ferroGetBoolValue(handle, 757) }
-        nonmutating set { ferroSetBoolValue(handle, 757, newValue) }
+        get { ferroGetBoolValue(handle, 758) }
+        nonmutating set { ferroSetBoolValue(handle, 758, newValue) }
     }
     /// TextAlignment. Defines the `TextAlignment` property.
     public var textAlignment: TextAlignment {
-        get { TextAlignment(rawValue: ferroGetI64Value(handle, 948)) }
-        nonmutating set { ferroSetI64Value(handle, 948, newValue.rawValue) }
+        get { TextAlignment(rawValue: ferroGetI64Value(handle, 949)) }
+        nonmutating set { ferroSetI64Value(handle, 949, newValue.rawValue) }
     }
     /// TextWrapping. Defines the `TextWrapping` property.
     public var textWrapping: TextWrapping {
-        get { TextWrapping(rawValue: ferroGetI64Value(handle, 996)) }
-        nonmutating set { ferroSetI64Value(handle, 996, newValue.rawValue) }
+        get { TextWrapping(rawValue: ferroGetI64Value(handle, 998)) }
+        nonmutating set { ferroSetI64Value(handle, 998, newValue.rawValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -6108,13 +6108,13 @@ extension ContextMenuProtocol {
     }
     /// VerticalOffset. Defines the `VerticalOffset` property.
     public var verticalOffset: Double {
-        get { ferroGetF64Value(handle, 1111) }
-        nonmutating set { ferroSetF64Value(handle, 1111, newValue) }
+        get { ferroGetF64Value(handle, 1114) }
+        nonmutating set { ferroSetF64Value(handle, 1114, newValue) }
     }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
     public var windowManagerAddShadowHint: Bool {
-        get { ferroGetBoolValue(handle, 1139) }
-        nonmutating set { ferroSetBoolValue(handle, 1139, newValue) }
+        get { ferroGetBoolValue(handle, 1142) }
+        nonmutating set { ferroSetBoolValue(handle, 1142, newValue) }
     }
 }
 
@@ -6141,13 +6141,13 @@ public struct CroppedBitmap: CroppedBitmapProtocol, Hashable {
 extension CroppedBitmapProtocol {
     /// Source. Defines the `Source` property.
     public var source: String {
-        get { ferroGetStringValue(handle, 889) }
-        nonmutating set { ferroSetStringValue(handle, 889, newValue) }
+        get { ferroGetStringValue(handle, 890) }
+        nonmutating set { ferroSetStringValue(handle, 890, newValue) }
     }
     /// SourceRect. Defines the `SourceRect` property.
     public var sourceRect: String {
-        get { ferroGetStringValue(handle, 892) }
-        nonmutating set { ferroSetStringValue(handle, 892, newValue) }
+        get { ferroGetStringValue(handle, 893) }
+        nonmutating set { ferroSetStringValue(handle, 893, newValue) }
     }
 }
 
@@ -6268,23 +6268,23 @@ extension DatePickerProtocol {
     }
     /// SelectedDate. Defines the `SelectedDate` property.
     public var selectedDate: String {
-        get { ferroGetStringValue(handle, 835) }
-        nonmutating set { ferroSetStringValue(handle, 835, newValue) }
+        get { ferroGetStringValue(handle, 836) }
+        nonmutating set { ferroSetStringValue(handle, 836, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
     /// YearFormat. Defines the `YearFormat` property.
     public var yearFormat: String {
-        get { ferroGetStringValue(handle, 1152) }
-        nonmutating set { ferroSetStringValue(handle, 1152, newValue) }
+        get { ferroGetStringValue(handle, 1155) }
+        nonmutating set { ferroSetStringValue(handle, 1155, newValue) }
     }
     /// YearVisible. Defines the `YearVisible` property.
     public var yearVisible: Bool {
-        get { ferroGetBoolValue(handle, 1153) }
-        nonmutating set { ferroSetBoolValue(handle, 1153, newValue) }
+        get { ferroGetBoolValue(handle, 1156) }
+        nonmutating set { ferroSetBoolValue(handle, 1156, newValue) }
     }
 }
 
@@ -6354,13 +6354,13 @@ extension DatePickerPresenterProtocol {
     }
     /// YearFormat. Defines the `YearFormat` property.
     public var yearFormat: String {
-        get { ferroGetStringValue(handle, 1152) }
-        nonmutating set { ferroSetStringValue(handle, 1152, newValue) }
+        get { ferroGetStringValue(handle, 1155) }
+        nonmutating set { ferroSetStringValue(handle, 1155, newValue) }
     }
     /// YearVisible. Defines the `YearVisible` property.
     public var yearVisible: Bool {
-        get { ferroGetBoolValue(handle, 1153) }
-        nonmutating set { ferroSetBoolValue(handle, 1153, newValue) }
+        get { ferroGetBoolValue(handle, 1156) }
+        nonmutating set { ferroSetBoolValue(handle, 1156, newValue) }
     }
 }
 
@@ -6392,8 +6392,8 @@ extension DateTimePickerPanelProtocol {
     }
     /// ShouldLoop. Defines the `ShouldLoop` property.
     public var shouldLoop: Bool {
-        get { ferroGetBoolValue(handle, 864) }
-        nonmutating set { ferroSetBoolValue(handle, 864, newValue) }
+        get { ferroGetBoolValue(handle, 865) }
+        nonmutating set { ferroSetBoolValue(handle, 865, newValue) }
     }
 }
 
@@ -6460,8 +6460,8 @@ extension DoubleKeyFrameProtocol {
     }
     /// Value. Defines the `Value` property: the value of the key frame.
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
 }
 
@@ -6495,12 +6495,12 @@ extension ObjectKeyFrameProtocol {
     }
     /// Value. Defines the `Value` property. Default `None` (null).
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
     public var valueObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1103) }
-        nonmutating set { ferroSetObjectValue(handle, 1103, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1106) }
+        nonmutating set { ferroSetObjectValue(handle, 1106, newValue.handle) }
     }
 }
 
@@ -6533,8 +6533,8 @@ extension PointKeyFrameProtocol {
     }
     /// Value. Defines the `Value` property: the value of the key frame.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
 }
 
@@ -6574,8 +6574,8 @@ extension DockPanelProtocol {
     }
     /// VerticalSpacing. Defines the `VerticalSpacing` property.
     public var verticalSpacing: Double {
-        get { ferroGetF64Value(handle, 1117) }
-        nonmutating set { ferroSetF64Value(handle, 1117, newValue) }
+        get { ferroGetF64Value(handle, 1120) }
+        nonmutating set { ferroSetF64Value(handle, 1120, newValue) }
     }
 }
 
@@ -6618,8 +6618,8 @@ extension DoubleAnimationProtocol {
     }
     /// To. Defines the `To` property: the end value. Default `None`.
     public var to: Double {
-        get { ferroGetF64Value(handle, 1015) }
-        nonmutating set { ferroSetF64Value(handle, 1015, newValue) }
+        get { ferroGetF64Value(handle, 1017) }
+        nonmutating set { ferroSetF64Value(handle, 1017, newValue) }
     }
 }
 
@@ -6783,8 +6783,8 @@ extension DrawerPageProtocol {
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
     /// Closed: the sender is valid for the call. Defines the `Closed` routed event.
     @discardableResult
@@ -6848,18 +6848,18 @@ extension TileBrushProtocol {
     }
     /// SourceRect.
     public var sourceRect: String {
-        get { ferroGetStringValue(handle, 892) }
-        nonmutating set { ferroSetStringValue(handle, 892, newValue) }
+        get { ferroGetStringValue(handle, 893) }
+        nonmutating set { ferroSetStringValue(handle, 893, newValue) }
     }
     /// Stretch.
     public var stretch: Stretch {
-        get { Stretch(rawValue: ferroGetI64Value(handle, 905)) }
-        nonmutating set { ferroSetI64Value(handle, 905, newValue.rawValue) }
+        get { Stretch(rawValue: ferroGetI64Value(handle, 906)) }
+        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
     }
     /// TileMode.
     public var tileMode: TileMode {
-        get { TileMode(rawValue: ferroGetI64Value(handle, 1005)) }
-        nonmutating set { ferroSetI64Value(handle, 1005, newValue.rawValue) }
+        get { TileMode(rawValue: ferroGetI64Value(handle, 1007)) }
+        nonmutating set { ferroSetI64Value(handle, 1007, newValue.rawValue) }
     }
 }
 
@@ -6919,8 +6919,8 @@ extension DrawingGroupProtocol {
     }
     /// Transform. Defines the `Transform` property.
     public var transform: FerroObject {
-        get { ferroGetObjectValue(handle, 1039) }
-        nonmutating set { ferroSetObjectValue(handle, 1039, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1042) }
+        nonmutating set { ferroSetObjectValue(handle, 1042, newValue.handle) }
     }
 }
 
@@ -6942,8 +6942,8 @@ extension DrawingImageProtocol {
     }
     /// Viewbox. Defines the `Viewbox` property.
     public var viewbox: String {
-        get { ferroGetStringValue(handle, 1118) }
-        nonmutating set { ferroSetStringValue(handle, 1118, newValue) }
+        get { ferroGetStringValue(handle, 1121) }
+        nonmutating set { ferroSetStringValue(handle, 1121, newValue) }
     }
 }
 
@@ -7003,8 +7003,8 @@ extension DropShadowDirectionEffectProtocol {
     }
     /// ShadowDepth.
     public var shadowDepth: Double {
-        get { ferroGetF64Value(handle, 862) }
-        nonmutating set { ferroSetF64Value(handle, 862, newValue) }
+        get { ferroGetF64Value(handle, 863) }
+        nonmutating set { ferroSetF64Value(handle, 863, newValue) }
     }
 }
 
@@ -7103,8 +7103,8 @@ extension ElasticEaseProtocol {
     }
     /// Springiness. Defines the `Springiness` property: the stiffness of the spring. Default 3.
     public var springiness: Double {
-        get { ferroGetF64Value(handle, 897) }
-        nonmutating set { ferroSetF64Value(handle, 897, newValue) }
+        get { ferroGetF64Value(handle, 898) }
+        nonmutating set { ferroSetF64Value(handle, 898, newValue) }
     }
 }
 
@@ -7136,18 +7136,18 @@ extension EllipseGeometryProtocol {
     }
     /// RadiusX.
     public var radiusX: Double {
-        get { ferroGetF64Value(handle, 755) }
-        nonmutating set { ferroSetF64Value(handle, 755, newValue) }
-    }
-    /// RadiusY.
-    public var radiusY: Double {
         get { ferroGetF64Value(handle, 756) }
         nonmutating set { ferroSetF64Value(handle, 756, newValue) }
     }
+    /// RadiusY.
+    public var radiusY: Double {
+        get { ferroGetF64Value(handle, 757) }
+        nonmutating set { ferroSetF64Value(handle, 757, newValue) }
+    }
     /// Rect.
     public var rect: String {
-        get { ferroGetStringValue(handle, 758) }
-        nonmutating set { ferroSetStringValue(handle, 758, newValue) }
+        get { ferroGetStringValue(handle, 759) }
+        nonmutating set { ferroSetStringValue(handle, 759, newValue) }
     }
 }
 
@@ -7160,12 +7160,18 @@ public struct TopLevel: TopLevelProtocol, Hashable {
     public static let typeId: Int64 = 496
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
+    /// TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+    /// property: whether the main view of the top-level gets bottom padding for the part of it the
+    /// input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
+    /// (#1810). Not in the original.
+    public static func getAutoInputPanePadding(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1036) }
+    public static func setAutoInputPanePadding(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1036, newValue) }
     /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached property.
-    public static func getAutoSafeAreaPadding(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1034) }
-    public static func setAutoSafeAreaPadding(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1034, newValue) }
+    public static func getAutoSafeAreaPadding(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1037) }
+    public static func setAutoSafeAreaPadding(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1037, newValue) }
     /// TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property.
-    public static func getSystemBarColor(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1035) }
-    public static func setSystemBarColor(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1035, newValue.handle) }
+    public static func getSystemBarColor(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1038) }
+    public static func setSystemBarColor(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1038, newValue.handle) }
 }
 
 extension TopLevelProtocol {
@@ -7177,13 +7183,13 @@ extension TopLevelProtocol {
     public var frameSize: String { ferroGetStringValue(handle, 336) }
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
     public var transparencyBackgroundFallback: String {
-        get { ferroGetStringValue(handle, 1043) }
-        nonmutating set { ferroSetStringValue(handle, 1043, newValue) }
+        get { ferroGetStringValue(handle, 1046) }
+        nonmutating set { ferroSetStringValue(handle, 1046, newValue) }
     }
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
     public var transparencyLevelHint: String {
-        get { ferroGetStringValue(handle, 1044) }
-        nonmutating set { ferroSetStringValue(handle, 1044, newValue) }
+        get { ferroGetStringValue(handle, 1047) }
+        nonmutating set { ferroSetStringValue(handle, 1047, newValue) }
     }
     /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
     @discardableResult
@@ -7341,18 +7347,18 @@ extension ExperimentalAcrylicMaterialProtocol {
     /// PlatformTransparencyCompensationLevel. Defines the `PlatformTransparencyCompensationLevel`
     /// property.
     public var platformTransparencyCompensationLevel: Double {
-        get { ferroGetF64Value(handle, 721) }
-        nonmutating set { ferroSetF64Value(handle, 721, newValue) }
+        get { ferroGetF64Value(handle, 722) }
+        nonmutating set { ferroSetF64Value(handle, 722, newValue) }
     }
     /// TintColor. Defines the `TintColor` property.
     public var tintColor: String {
-        get { ferroGetStringValue(handle, 1007) }
-        nonmutating set { ferroSetStringValue(handle, 1007, newValue) }
+        get { ferroGetStringValue(handle, 1009) }
+        nonmutating set { ferroSetStringValue(handle, 1009, newValue) }
     }
     /// TintOpacity. Defines the `TintOpacity` property.
     public var tintOpacity: Double {
-        get { ferroGetF64Value(handle, 1009) }
-        nonmutating set { ferroSetF64Value(handle, 1009, newValue) }
+        get { ferroGetF64Value(handle, 1011) }
+        nonmutating set { ferroSetF64Value(handle, 1011, newValue) }
     }
 }
 
@@ -7415,13 +7421,13 @@ extension FlexPanelProtocol {
     }
     /// RowSpacing. Defines the `RowSpacing` property.
     public var rowSpacing: Double {
-        get { ferroGetF64Value(handle, 800) }
-        nonmutating set { ferroSetF64Value(handle, 800, newValue) }
+        get { ferroGetF64Value(handle, 801) }
+        nonmutating set { ferroSetF64Value(handle, 801, newValue) }
     }
     /// Wrap. Defines the `Wrap` property.
     public var wrap: FlexWrap {
-        get { FlexWrap(rawValue: ferroGetI64Value(handle, 1142)) }
-        nonmutating set { ferroSetI64Value(handle, 1142, newValue.rawValue) }
+        get { FlexWrap(rawValue: ferroGetI64Value(handle, 1145)) }
+        nonmutating set { ferroSetI64Value(handle, 1145, newValue.rawValue) }
     }
 }
 
@@ -7625,8 +7631,8 @@ extension FrameProtocol {
     /// navigation; setting it navigates to a page of the type. An invalid value is logged and
     /// ignored (WinUI's setter fails with the error of `Navigate`).
     public var sourcePageType: String {
-        get { ferroGetStringValue(handle, 891) }
-        nonmutating set { ferroSetStringValue(handle, 891, newValue) }
+        get { ferroGetStringValue(handle, 892) }
+        nonmutating set { ferroSetStringValue(handle, 892, newValue) }
     }
 }
 
@@ -7817,15 +7823,15 @@ extension GridProtocol {
     }
     /// RowSpacing. Defines the `RowSpacing` property.
     public var rowSpacing: Double {
-        get { ferroGetF64Value(handle, 800) }
-        nonmutating set { ferroSetF64Value(handle, 800, newValue) }
+        get { ferroGetF64Value(handle, 801) }
+        nonmutating set { ferroSetF64Value(handle, 801, newValue) }
     }
     /// ShowGridLines. Defines the `ShowGridLines` property. This property is used mostly for the
     /// simplification of visual debugging. When it is set to true, grid lines are drawn to
     /// visualize the location of the grid lines.
     public var showGridLines: Bool {
-        get { ferroGetBoolValue(handle, 870) }
-        nonmutating set { ferroSetBoolValue(handle, 870, newValue) }
+        get { ferroGetBoolValue(handle, 871) }
+        nonmutating set { ferroSetBoolValue(handle, 871, newValue) }
     }
 }
 
@@ -7893,18 +7899,18 @@ extension GridSplitterProtocol {
     }
     /// ResizeBehavior. Defines the `ResizeBehavior` property.
     public var resizeBehavior: GridResizeBehavior {
-        get { GridResizeBehavior(rawValue: ferroGetI64Value(handle, 787)) }
-        nonmutating set { ferroSetI64Value(handle, 787, newValue.rawValue) }
+        get { GridResizeBehavior(rawValue: ferroGetI64Value(handle, 788)) }
+        nonmutating set { ferroSetI64Value(handle, 788, newValue.rawValue) }
     }
     /// ResizeDirection. Defines the `ResizeDirection` property.
     public var resizeDirection: GridResizeDirection {
-        get { GridResizeDirection(rawValue: ferroGetI64Value(handle, 788)) }
-        nonmutating set { ferroSetI64Value(handle, 788, newValue.rawValue) }
+        get { GridResizeDirection(rawValue: ferroGetI64Value(handle, 789)) }
+        nonmutating set { ferroSetI64Value(handle, 789, newValue.rawValue) }
     }
     /// ShowsPreview. Defines the `ShowsPreview` property.
     public var showsPreview: Bool {
-        get { ferroGetBoolValue(handle, 876) }
-        nonmutating set { ferroSetBoolValue(handle, 876, newValue) }
+        get { ferroGetBoolValue(handle, 877) }
+        nonmutating set { ferroSetBoolValue(handle, 877, newValue) }
     }
 }
 
@@ -7988,25 +7994,25 @@ extension ListViewBaseProtocol {
     }
     /// ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is not ported.
     public var reorderMode: ListViewReorderMode {
-        get { ListViewReorderMode(rawValue: ferroGetI64Value(handle, 781)) }
-        nonmutating set { ferroSetI64Value(handle, 781, newValue.rawValue) }
+        get { ListViewReorderMode(rawValue: ferroGetI64Value(handle, 782)) }
+        nonmutating set { ferroSetI64Value(handle, 782, newValue.rawValue) }
     }
     /// SelectionMode. Defines the `SelectionMode` property (WinUI's `ListViewSelectionMode`).
     public var selectionMode: ListViewSelectionMode {
-        get { ListViewSelectionMode(rawValue: ferroGetI64Value(handle, 856)) }
-        nonmutating set { ferroSetI64Value(handle, 856, newValue.rawValue) }
+        get { ListViewSelectionMode(rawValue: ferroGetI64Value(handle, 857)) }
+        nonmutating set { ferroSetI64Value(handle, 857, newValue.rawValue) }
     }
     /// ShowsScrollingPlaceholders. Defines the `ShowsScrollingPlaceholders` property. Accepted;
     /// FerroUI shows no placeholders.
     public var showsScrollingPlaceholders: Bool {
-        get { ferroGetBoolValue(handle, 877) }
-        nonmutating set { ferroSetBoolValue(handle, 877, newValue) }
+        get { ferroGetBoolValue(handle, 878) }
+        nonmutating set { ferroSetBoolValue(handle, 878, newValue) }
     }
     /// SingleSelectionFollowsFocus. Defines the `SingleSelectionFollowsFocus` property: with
     /// `Single`, moving the focus selects (WinUI's default `true`).
     public var singleSelectionFollowsFocus: Bool {
-        get { ferroGetBoolValue(handle, 878) }
-        nonmutating set { ferroSetBoolValue(handle, 878, newValue) }
+        get { ferroGetBoolValue(handle, 879) }
+        nonmutating set { ferroSetBoolValue(handle, 879, newValue) }
     }
 }
 
@@ -8201,18 +8207,18 @@ extension HyperlinkProtocol {
     }
     /// TabIndex.
     public var tabIndex: Int64 {
-        get { ferroGetI64Value(handle, 924) }
-        nonmutating set { ferroSetI64Value(handle, 924, newValue) }
+        get { ferroGetI64Value(handle, 925) }
+        nonmutating set { ferroSetI64Value(handle, 925, newValue) }
     }
     /// TargetName.
     public var targetName: String {
-        get { ferroGetStringValue(handle, 941) }
-        nonmutating set { ferroSetStringValue(handle, 941, newValue) }
+        get { ferroGetStringValue(handle, 942) }
+        nonmutating set { ferroSetStringValue(handle, 942, newValue) }
     }
     /// UnderlineStyle.
     public var underlineStyle: UnderlineStyle {
-        get { UnderlineStyle(rawValue: ferroGetI64Value(handle, 1090)) }
-        nonmutating set { ferroSetI64Value(handle, 1090, newValue.rawValue) }
+        get { UnderlineStyle(rawValue: ferroGetI64Value(handle, 1093)) }
+        nonmutating set { ferroSetI64Value(handle, 1093, newValue.rawValue) }
     }
 }
 
@@ -8268,18 +8274,18 @@ extension ImageProtocol {
     }
     /// Source. Defines the `Source` property.
     public var source: String {
-        get { ferroGetStringValue(handle, 889) }
-        nonmutating set { ferroSetStringValue(handle, 889, newValue) }
+        get { ferroGetStringValue(handle, 890) }
+        nonmutating set { ferroSetStringValue(handle, 890, newValue) }
     }
     /// Stretch. Defines the `Stretch` property.
     public var stretch: Stretch {
-        get { Stretch(rawValue: ferroGetI64Value(handle, 905)) }
-        nonmutating set { ferroSetI64Value(handle, 905, newValue.rawValue) }
+        get { Stretch(rawValue: ferroGetI64Value(handle, 906)) }
+        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
     }
     /// StretchDirection. Defines the `StretchDirection` property.
     public var stretchDirection: StretchDirection {
-        get { StretchDirection(rawValue: ferroGetI64Value(handle, 906)) }
-        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
+        get { StretchDirection(rawValue: ferroGetI64Value(handle, 907)) }
+        nonmutating set { ferroSetI64Value(handle, 907, newValue.rawValue) }
     }
     /// ImageFailed: the sender is valid for the call. Defines the `ImageFailed` event.
     @discardableResult
@@ -8330,8 +8336,8 @@ extension ImageDrawingProtocol {
     }
     /// Rect. Defines the `Rect` property.
     public var rect: String {
-        get { ferroGetStringValue(handle, 758) }
-        nonmutating set { ferroSetStringValue(handle, 758, newValue) }
+        get { ferroGetStringValue(handle, 759) }
+        nonmutating set { ferroSetStringValue(handle, 759, newValue) }
     }
 }
 
@@ -8374,12 +8380,12 @@ extension InfoBadgeProtocol {
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// Value. Defines the `Value` property: the number the badge shows when it is 0 or more; -1
     /// (the default) shows the icon or the dot. A value below -1 is coerced to -1.
     public var value: Int64 {
-        get { ferroGetI64Value(handle, 1103) }
-        nonmutating set { ferroSetI64Value(handle, 1103, newValue) }
+        get { ferroGetI64Value(handle, 1106) }
+        nonmutating set { ferroSetI64Value(handle, 1106, newValue) }
     }
 }
 
@@ -8488,16 +8494,16 @@ extension InfoBarProtocol {
     /// Severity. Defines the `Severity` property: the kind of the message, which selects its icon
     /// and colours. `Informational` by default.
     public var severity: InfoBarSeverity {
-        get { InfoBarSeverity(rawValue: ferroGetI64Value(handle, 860)) }
-        nonmutating set { ferroSetI64Value(handle, 860, newValue.rawValue) }
+        get { InfoBarSeverity(rawValue: ferroGetI64Value(handle, 861)) }
+        nonmutating set { ferroSetI64Value(handle, 861, newValue.rawValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// Title. Defines the `Title` property: the title of the message.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
 }
 
@@ -8551,8 +8557,8 @@ extension InfoBarPanelProtocol {
     }
     /// VerticalOrientationPadding. Defines the `VerticalOrientationPadding` property.
     public var verticalOrientationPadding: String {
-        get { ferroGetStringValue(handle, 1112) }
-        nonmutating set { ferroSetStringValue(handle, 1112, newValue) }
+        get { ferroGetStringValue(handle, 1115) }
+        nonmutating set { ferroSetStringValue(handle, 1115, newValue) }
     }
 }
 
@@ -9076,8 +9082,8 @@ extension LayoutTransformControlProtocol {
     }
     /// UseRenderTransform. Defines the `UseRenderTransform` property.
     public var useRenderTransform: Bool {
-        get { ferroGetBoolValue(handle, 1098) }
-        nonmutating set { ferroSetBoolValue(handle, 1098, newValue) }
+        get { ferroGetBoolValue(handle, 1101) }
+        nonmutating set { ferroSetBoolValue(handle, 1101, newValue) }
     }
 }
 
@@ -9109,8 +9115,8 @@ extension LineProtocol {
     }
     /// StartPoint. Defines the `StartPoint` property.
     public var startPoint: String {
-        get { ferroGetStringValue(handle, 899) }
-        nonmutating set { ferroSetStringValue(handle, 899, newValue) }
+        get { ferroGetStringValue(handle, 900) }
+        nonmutating set { ferroSetStringValue(handle, 900, newValue) }
     }
 }
 
@@ -9142,8 +9148,8 @@ extension LineGeometryProtocol {
     }
     /// StartPoint.
     public var startPoint: String {
-        get { ferroGetStringValue(handle, 899) }
-        nonmutating set { ferroSetStringValue(handle, 899, newValue) }
+        get { ferroGetStringValue(handle, 900) }
+        nonmutating set { ferroSetStringValue(handle, 900, newValue) }
     }
 }
 
@@ -9160,8 +9166,8 @@ public struct LineSegment: LineSegmentProtocol, Hashable {
 extension LineSegmentProtocol {
     /// Point.
     public var point: String {
-        get { ferroGetStringValue(handle, 722) }
-        nonmutating set { ferroSetStringValue(handle, 722, newValue) }
+        get { ferroGetStringValue(handle, 723) }
+        nonmutating set { ferroSetStringValue(handle, 723, newValue) }
     }
 }
 
@@ -9203,8 +9209,8 @@ extension LinearGradientBrushProtocol {
     }
     /// StartPoint.
     public var startPoint: String {
-        get { ferroGetStringValue(handle, 899) }
-        nonmutating set { ferroSetStringValue(handle, 899, newValue) }
+        get { ferroGetStringValue(handle, 900) }
+        nonmutating set { ferroSetStringValue(handle, 900, newValue) }
     }
 }
 
@@ -9230,7 +9236,7 @@ public struct ListBox: ListBoxProtocol, Hashable {
 
 extension ListBoxProtocol {
     /// Scroll. Defines the `Scroll` property.
-    public var scroll: FerroObject { ferroGetObjectValue(handle, 805) }
+    public var scroll: FerroObject { ferroGetObjectValue(handle, 806) }
 }
 
 /// An automation peer which represents a [`ListBox`].
@@ -9304,14 +9310,14 @@ public struct TextBox: TextBoxProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextBox.typeId) }
     /// TextBox.LineHeight (attached). Defines the `LineHeight` property.
-    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 958) }
-    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 958, newValue) }
+    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 959) }
+    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 959, newValue) }
     /// TextBox.TextAlignment (attached). Defines the `TextAlignment` property.
-    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 959)) }
-    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 959, newValue.rawValue) }
+    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 960)) }
+    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 960, newValue.rawValue) }
     /// TextBox.TextWrapping (attached). Defines the `TextWrapping` property.
-    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 960)) }
-    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 960, newValue.rawValue) }
+    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 961)) }
+    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 961, newValue.rawValue) }
 }
 
 extension TextBoxProtocol {
@@ -9433,60 +9439,60 @@ extension TextBoxProtocol {
     }
     /// RevealPassword. Defines the `RevealPassword` property.
     public var revealPassword: Bool {
-        get { ferroGetBoolValue(handle, 791) }
-        nonmutating set { ferroSetBoolValue(handle, 791, newValue) }
+        get { ferroGetBoolValue(handle, 792) }
+        nonmutating set { ferroSetBoolValue(handle, 792, newValue) }
     }
     /// SelectionBrush. Defines the `SelectionBrush` property.
     public var selectionBrush: String {
-        get { ferroGetStringValue(handle, 850) }
-        nonmutating set { ferroSetStringValue(handle, 850, newValue) }
+        get { ferroGetStringValue(handle, 851) }
+        nonmutating set { ferroSetStringValue(handle, 851, newValue) }
     }
     /// SelectionEnd. Defines the `SelectionEnd` property.
     public var selectionEnd: Int64 {
-        get { ferroGetI64Value(handle, 851) }
-        nonmutating set { ferroSetI64Value(handle, 851, newValue) }
+        get { ferroGetI64Value(handle, 852) }
+        nonmutating set { ferroSetI64Value(handle, 852, newValue) }
     }
     /// SelectionForegroundBrush. Defines the `SelectionForegroundBrush` property.
     public var selectionForegroundBrush: String {
-        get { ferroGetStringValue(handle, 853) }
-        nonmutating set { ferroSetStringValue(handle, 853, newValue) }
+        get { ferroGetStringValue(handle, 854) }
+        nonmutating set { ferroSetStringValue(handle, 854, newValue) }
     }
     /// SelectionStart. Defines the `SelectionStart` property.
     public var selectionStart: Int64 {
-        get { ferroGetI64Value(handle, 857) }
-        nonmutating set { ferroSetI64Value(handle, 857, newValue) }
+        get { ferroGetI64Value(handle, 858) }
+        nonmutating set { ferroSetI64Value(handle, 858, newValue) }
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextParagraphStyles. Defines immutable UTF-16 paragraph formatting. Templates bind this to
     /// TextPresenter, keeping rendering, IME and caret geometry shared.
     public var textParagraphStyles: String {
-        get { ferroGetStringValue(handle, 986) }
-        nonmutating set { ferroSetStringValue(handle, 986, newValue) }
+        get { ferroGetStringValue(handle, 988) }
+        nonmutating set { ferroSetStringValue(handle, 988, newValue) }
     }
     /// TextStyleOverrides. Defines the `TextStyleOverrides` property. Control templates bind this
     /// to the presenter's property, just like `Text` and `TextWrapping`.
     public var textStyleOverrides: String {
-        get { ferroGetStringValue(handle, 994) }
-        nonmutating set { ferroSetStringValue(handle, 994, newValue) }
+        get { ferroGetStringValue(handle, 996) }
+        nonmutating set { ferroSetStringValue(handle, 996, newValue) }
     }
     /// UndoLimit. Defines the `UndoLimit` property.
     public var undoLimit: Int64 {
-        get { ferroGetI64Value(handle, 1091) }
-        nonmutating set { ferroSetI64Value(handle, 1091, newValue) }
+        get { ferroGetI64Value(handle, 1094) }
+        nonmutating set { ferroSetI64Value(handle, 1094, newValue) }
     }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
     public var useFloatingPlaceholder: Bool {
-        get { ferroGetBoolValue(handle, 1095) }
-        nonmutating set { ferroSetBoolValue(handle, 1095, newValue) }
+        get { ferroGetBoolValue(handle, 1098) }
+        nonmutating set { ferroSetBoolValue(handle, 1098, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
     /// CopyingToClipboard: the sender is valid for the call. Defines the `CopyingToClipboard`
     /// event.
@@ -9555,13 +9561,13 @@ extension MaskedTextBoxProtocol {
     public var maskFull: Bool { ferroGetBoolValue(handle, 588) }
     /// ResetOnPrompt. Defines the `ResetOnPrompt` property.
     public var resetOnPrompt: Bool {
-        get { ferroGetBoolValue(handle, 785) }
-        nonmutating set { ferroSetBoolValue(handle, 785, newValue) }
+        get { ferroGetBoolValue(handle, 786) }
+        nonmutating set { ferroSetBoolValue(handle, 786, newValue) }
     }
     /// ResetOnSpace. Defines the `ResetOnSpace` property.
     public var resetOnSpace: Bool {
-        get { ferroGetBoolValue(handle, 786) }
-        nonmutating set { ferroSetBoolValue(handle, 786, newValue) }
+        get { ferroGetBoolValue(handle, 787) }
+        nonmutating set { ferroSetBoolValue(handle, 787, newValue) }
     }
 }
 
@@ -9696,13 +9702,13 @@ extension MenuItemProtocol {
     }
     /// StaysOpenOnClick. Defines the `StaysOpenOnClick` property.
     public var staysOpenOnClick: Bool {
-        get { ferroGetBoolValue(handle, 901) }
-        nonmutating set { ferroSetBoolValue(handle, 901, newValue) }
+        get { ferroGetBoolValue(handle, 902) }
+        nonmutating set { ferroSetBoolValue(handle, 902, newValue) }
     }
     /// ToggleType. Defines the `ToggleType` property.
     public var toggleType: MenuItemToggleType {
-        get { MenuItemToggleType(rawValue: ferroGetI64Value(handle, 1016)) }
-        nonmutating set { ferroSetI64Value(handle, 1016, newValue.rawValue) }
+        get { MenuItemToggleType(rawValue: ferroGetI64Value(handle, 1018)) }
+        nonmutating set { ferroSetI64Value(handle, 1018, newValue.rawValue) }
     }
     /// Click: the sender is valid for the call. Defines the `Click` event.
     @discardableResult
@@ -9905,13 +9911,13 @@ extension NativeMenuItemProtocol {
     }
     /// ToggleType. Defines the `ToggleType` property.
     public var toggleType: MenuItemToggleType {
-        get { MenuItemToggleType(rawValue: ferroGetI64Value(handle, 1016)) }
-        nonmutating set { ferroSetI64Value(handle, 1016, newValue.rawValue) }
+        get { MenuItemToggleType(rawValue: ferroGetI64Value(handle, 1018)) }
+        nonmutating set { ferroSetI64Value(handle, 1018, newValue.rawValue) }
     }
     /// ToolTip. Defines the `ToolTip` property.
     public var toolTip: String {
-        get { ferroGetStringValue(handle, 1017) }
-        nonmutating set { ferroSetStringValue(handle, 1017, newValue) }
+        get { ferroGetStringValue(handle, 1019) }
+        nonmutating set { ferroSetStringValue(handle, 1019, newValue) }
     }
 }
 
@@ -10194,24 +10200,24 @@ extension NavigationViewProtocol {
     /// SelectedItem. Defines the `SelectedItem` property: the selected menu item (the data item or
     /// the container).
     public var selectedItem: String {
-        get { ferroGetStringValue(handle, 838) }
-        nonmutating set { ferroSetStringValue(handle, 838, newValue) }
+        get { ferroGetStringValue(handle, 839) }
+        nonmutating set { ferroSetStringValue(handle, 839, newValue) }
     }
     public var selectedItemObject: FerroObject {
-        get { ferroGetObjectValue(handle, 838) }
-        nonmutating set { ferroSetObjectValue(handle, 838, newValue.handle) }
+        get { ferroGetObjectValue(handle, 839) }
+        nonmutating set { ferroSetObjectValue(handle, 839, newValue.handle) }
     }
     /// SelectionFollowsFocus. Defines the `SelectionFollowsFocus` property. `Disabled` by default.
     public var selectionFollowsFocus: NavigationViewSelectionFollowsFocus {
-        get { NavigationViewSelectionFollowsFocus(rawValue: ferroGetI64Value(handle, 852)) }
-        nonmutating set { ferroSetI64Value(handle, 852, newValue.rawValue) }
+        get { NavigationViewSelectionFollowsFocus(rawValue: ferroGetI64Value(handle, 853)) }
+        nonmutating set { ferroSetI64Value(handle, 853, newValue.rawValue) }
     }
     /// SettingsItem. Defines the `SettingsItem` property: the settings item (read-only).
-    public var settingsItem: String { ferroGetStringValue(handle, 859) }
-    public var settingsItemObject: FerroObject { ferroGetObjectValue(handle, 859) }
+    public var settingsItem: String { ferroGetStringValue(handle, 860) }
+    public var settingsItemObject: FerroObject { ferroGetObjectValue(handle, 860) }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
 }
 
 /// The automation peer of a [`NavigationView`]: the selection pattern over its realized containers,
@@ -10307,8 +10313,8 @@ extension NavigationViewItemProtocol {
     /// SelectsOnInvoked. Defines the `SelectsOnInvoked` property: whether invoking the item selects
     /// it. `true` by default.
     public var selectsOnInvoked: Bool {
-        get { ferroGetBoolValue(handle, 858) }
-        nonmutating set { ferroSetBoolValue(handle, 858, newValue) }
+        get { ferroGetBoolValue(handle, 859) }
+        nonmutating set { ferroSetBoolValue(handle, 859, newValue) }
     }
 }
 
@@ -10406,26 +10412,26 @@ extension NavigationViewTemplateSettingsProtocol {
     /// SingleSelectionFollowsFocus. Defines the `SingleSelectionFollowsFocus` property: whether the
     /// selection follows the focus.
     public var singleSelectionFollowsFocus: Bool {
-        get { ferroGetBoolValue(handle, 878) }
-        nonmutating set { ferroSetBoolValue(handle, 878, newValue) }
+        get { ferroGetBoolValue(handle, 879) }
+        nonmutating set { ferroSetBoolValue(handle, 879, newValue) }
     }
     /// SmallerPaneToggleButtonWidth. Defines the `SmallerPaneToggleButtonWidth` property: the
     /// compact pane length less 8, the width of the back button and of the icon column of the
     /// items.
     public var smallerPaneToggleButtonWidth: Double {
-        get { ferroGetF64Value(handle, 883) }
-        nonmutating set { ferroSetF64Value(handle, 883, newValue) }
+        get { ferroGetF64Value(handle, 884) }
+        nonmutating set { ferroSetF64Value(handle, 884, newValue) }
     }
     /// TopPadding. Defines the `TopPadding` property: the height above the pane and the content
     /// (the title bar of WinUI's window when the content extends into it; 0 in FerroUI).
     public var topPadding: Double {
-        get { ferroGetF64Value(handle, 1036) }
-        nonmutating set { ferroSetF64Value(handle, 1036, newValue) }
+        get { ferroGetF64Value(handle, 1039) }
+        nonmutating set { ferroSetF64Value(handle, 1039, newValue) }
     }
     /// TopPaneVisibility. Defines the `TopPaneVisibility` property: whether the top pane is shown.
     public var topPaneVisibility: Bool {
-        get { ferroGetBoolValue(handle, 1037) }
-        nonmutating set { ferroSetBoolValue(handle, 1037, newValue) }
+        get { ferroGetBoolValue(handle, 1040) }
+        nonmutating set { ferroSetBoolValue(handle, 1040, newValue) }
     }
 }
 
@@ -10555,35 +10561,35 @@ extension NumberBoxProtocol {
     /// SmallChange. Defines the `SmallChange` property: the step of the arrow keys, the spin
     /// buttons and the mouse wheel. 1 by default.
     public var smallChange: Double {
-        get { ferroGetF64Value(handle, 881) }
-        nonmutating set { ferroSetF64Value(handle, 881, newValue) }
+        get { ferroGetF64Value(handle, 882) }
+        nonmutating set { ferroSetF64Value(handle, 882, newValue) }
     }
     /// SpinButtonPlacementMode. Defines the `SpinButtonPlacementMode` property. `Hidden` by
     /// default.
     public var spinButtonPlacementMode: NumberBoxSpinButtonPlacementMode {
-        get { NumberBoxSpinButtonPlacementMode(rawValue: ferroGetI64Value(handle, 895)) }
-        nonmutating set { ferroSetI64Value(handle, 895, newValue.rawValue) }
+        get { NumberBoxSpinButtonPlacementMode(rawValue: ferroGetI64Value(handle, 896)) }
+        nonmutating set { ferroSetI64Value(handle, 896, newValue.rawValue) }
     }
     /// Text. Defines the `Text` property: the text of the value. Setting it commits it as input.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextAlignment. Defines the `TextAlignment` property: the alignment of the text. Left by
     /// default.
     public var textAlignment: TextAlignment {
-        get { TextAlignment(rawValue: ferroGetI64Value(handle, 948)) }
-        nonmutating set { ferroSetI64Value(handle, 948, newValue.rawValue) }
+        get { TextAlignment(rawValue: ferroGetI64Value(handle, 949)) }
+        nonmutating set { ferroSetI64Value(handle, 949, newValue.rawValue) }
     }
     /// ValidationMode. Defines the `ValidationMode` property. `InvalidInputOverwritten` by default.
     public var validationMode: NumberBoxValidationMode {
-        get { NumberBoxValidationMode(rawValue: ferroGetI64Value(handle, 1102)) }
-        nonmutating set { ferroSetI64Value(handle, 1102, newValue.rawValue) }
+        get { NumberBoxValidationMode(rawValue: ferroGetI64Value(handle, 1105)) }
+        nonmutating set { ferroSetI64Value(handle, 1105, newValue.rawValue) }
     }
     /// Value. Defines the `Value` property: the number, NaN when the box is empty (the default).
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
 }
 
@@ -10717,23 +10723,23 @@ extension NumericUpDownProtocol {
     }
     /// ShowButtonSpinner. Defines the `ShowButtonSpinner` property.
     public var showButtonSpinner: Bool {
-        get { ferroGetBoolValue(handle, 867) }
-        nonmutating set { ferroSetBoolValue(handle, 867, newValue) }
+        get { ferroGetBoolValue(handle, 868) }
+        nonmutating set { ferroSetBoolValue(handle, 868, newValue) }
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// Value. Defines the `Value` property.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
     /// ValueChanged: the sender is valid for the call. Defines the `ValueChanged` event.
     @discardableResult
@@ -10794,8 +10800,8 @@ public struct OverlayPopupHost: OverlayPopupHostProtocol, Hashable {
 extension OverlayPopupHostProtocol {
     /// Transform. Defines the `Transform` property.
     public var transform: FerroObject {
-        get { ferroGetObjectValue(handle, 1039) }
-        nonmutating set { ferroSetObjectValue(handle, 1039, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1042) }
+        nonmutating set { ferroSetObjectValue(handle, 1042, newValue.handle) }
     }
 }
 
@@ -10911,38 +10917,38 @@ extension PagerControlProtocol {
     /// PrefixText. Defines the `PrefixText` property: the text before the combo box or the number
     /// box ("Page" when the template is applied without one).
     public var prefixText: String {
-        get { ferroGetStringValue(handle, 737) }
-        nonmutating set { ferroSetStringValue(handle, 737, newValue) }
+        get { ferroGetStringValue(handle, 738) }
+        nonmutating set { ferroSetStringValue(handle, 738, newValue) }
     }
     /// PreviousButtonStyle. Defines the `PreviousButtonStyle` property: the control theme of the
     /// button to the previous page.
     public var previousButtonStyle: FerroObject {
-        get { ferroGetObjectValue(handle, 740) }
-        nonmutating set { ferroSetObjectValue(handle, 740, newValue.handle) }
+        get { ferroGetObjectValue(handle, 741) }
+        nonmutating set { ferroSetObjectValue(handle, 741, newValue.handle) }
     }
     /// PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property: when the button
     /// to the previous page is shown.
     public var previousButtonVisibility: PagerControlButtonVisibility {
-        get { PagerControlButtonVisibility(rawValue: ferroGetI64Value(handle, 742)) }
-        nonmutating set { ferroSetI64Value(handle, 742, newValue.rawValue) }
+        get { PagerControlButtonVisibility(rawValue: ferroGetI64Value(handle, 743)) }
+        nonmutating set { ferroSetI64Value(handle, 743, newValue.rawValue) }
     }
     /// SelectedPageIndex. Defines the `SelectedPageIndex` property: the index of the selected page,
     /// from 0.
     public var selectedPageIndex: Int64 {
-        get { ferroGetI64Value(handle, 841) }
-        nonmutating set { ferroSetI64Value(handle, 841, newValue) }
+        get { ferroGetI64Value(handle, 842) }
+        nonmutating set { ferroSetI64Value(handle, 842, newValue) }
     }
     /// SuffixText. Defines the `SuffixText` property: the text after the combo box or the number
     /// box, before the number of pages ("of" when the template is applied without one).
     public var suffixText: String {
-        get { ferroGetStringValue(handle, 918) }
-        nonmutating set { ferroSetStringValue(handle, 918, newValue) }
+        get { ferroGetStringValue(handle, 919) }
+        nonmutating set { ferroSetStringValue(handle, 919, newValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the page numbers and the number
     /// panel items the template binds to.
     public var templateSettings: FerroObject {
-        get { ferroGetObjectValue(handle, 944) }
-        nonmutating set { ferroSetObjectValue(handle, 944, newValue.handle) }
+        get { ferroGetObjectValue(handle, 945) }
+        nonmutating set { ferroSetObjectValue(handle, 945, newValue.handle) }
     }
 }
 
@@ -11042,18 +11048,18 @@ extension ParagraphProtocol {
     }
     /// RightIndent.
     public var rightIndent: Double {
-        get { ferroGetF64Value(handle, 796) }
-        nonmutating set { ferroSetF64Value(handle, 796, newValue) }
+        get { ferroGetF64Value(handle, 797) }
+        nonmutating set { ferroSetF64Value(handle, 797, newValue) }
     }
     /// TabStops.
     public var tabStops: String {
-        get { ferroGetStringValue(handle, 929) }
-        nonmutating set { ferroSetStringValue(handle, 929, newValue) }
+        get { ferroGetStringValue(handle, 930) }
+        nonmutating set { ferroSetStringValue(handle, 930, newValue) }
     }
     /// TextIndent.
     public var textIndent: Double {
-        get { ferroGetF64Value(handle, 973) }
-        nonmutating set { ferroSetF64Value(handle, 973, newValue) }
+        get { ferroGetF64Value(handle, 974) }
+        nonmutating set { ferroSetF64Value(handle, 974, newValue) }
     }
 }
 
@@ -11098,13 +11104,13 @@ extension PathFigureProtocol {
     }
     /// Segments.
     public var segments: String {
-        get { ferroGetStringValue(handle, 832) }
-        nonmutating set { ferroSetStringValue(handle, 832, newValue) }
+        get { ferroGetStringValue(handle, 833) }
+        nonmutating set { ferroSetStringValue(handle, 833, newValue) }
     }
     /// StartPoint.
     public var startPoint: String {
-        get { ferroGetStringValue(handle, 899) }
-        nonmutating set { ferroSetStringValue(handle, 899, newValue) }
+        get { ferroGetStringValue(handle, 900) }
+        nonmutating set { ferroSetStringValue(handle, 900, newValue) }
     }
 }
 
@@ -11212,8 +11218,8 @@ extension PenProtocol {
     }
     /// Thickness.
     public var thickness: Double {
-        get { ferroGetF64Value(handle, 998) }
-        nonmutating set { ferroSetF64Value(handle, 998, newValue) }
+        get { ferroGetF64Value(handle, 1000) }
+        nonmutating set { ferroSetF64Value(handle, 1000, newValue) }
     }
 }
 
@@ -11281,14 +11287,14 @@ extension PersonPictureProtocol {
     /// PreferSmallImage. Defines the `PreferSmallImage` property: whether the small picture of the
     /// contact is shown before the large one.
     public var preferSmallImage: Bool {
-        get { ferroGetBoolValue(handle, 736) }
-        nonmutating set { ferroSetBoolValue(handle, 736, newValue) }
+        get { ferroGetBoolValue(handle, 737) }
+        nonmutating set { ferroSetBoolValue(handle, 737, newValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the initials and the brush the
     /// template binds to.
     public var templateSettings: FerroObject {
-        get { ferroGetObjectValue(handle, 944) }
-        nonmutating set { ferroSetObjectValue(handle, 944, newValue.handle) }
+        get { ferroGetObjectValue(handle, 945) }
+        nonmutating set { ferroSetObjectValue(handle, 945, newValue.handle) }
     }
 }
 
@@ -11387,25 +11393,25 @@ extension PipsPagerProtocol {
     }
     /// PreviousButtonTheme. Defines the `PreviousButtonTheme` property.
     public var previousButtonTheme: FerroObject {
-        get { ferroGetObjectValue(handle, 741) }
-        nonmutating set { ferroSetObjectValue(handle, 741, newValue.handle) }
+        get { ferroGetObjectValue(handle, 742) }
+        nonmutating set { ferroSetObjectValue(handle, 742, newValue.handle) }
     }
     /// PreviousButtonVisibility. Defines the `PreviousButtonVisibility` property.
     public var previousButtonVisibility: PipsPagerButtonVisibility {
-        get { PipsPagerButtonVisibility(rawValue: ferroGetI64Value(handle, 742)) }
-        nonmutating set { ferroSetI64Value(handle, 742, newValue.rawValue) }
+        get { PipsPagerButtonVisibility(rawValue: ferroGetI64Value(handle, 743)) }
+        nonmutating set { ferroSetI64Value(handle, 743, newValue.rawValue) }
     }
     /// SelectedPageIndex. Defines the `SelectedPageIndex` property.
     public var selectedPageIndex: Int64 {
-        get { ferroGetI64Value(handle, 841) }
-        nonmutating set { ferroSetI64Value(handle, 841, newValue) }
+        get { ferroGetI64Value(handle, 842) }
+        nonmutating set { ferroSetI64Value(handle, 842, newValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property.
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// WrapMode. Defines the `WrapMode` property.
     public var wrapMode: PipsPagerWrapMode {
-        get { PipsPagerWrapMode(rawValue: ferroGetI64Value(handle, 1143)) }
-        nonmutating set { ferroSetI64Value(handle, 1143, newValue.rawValue) }
+        get { PipsPagerWrapMode(rawValue: ferroGetI64Value(handle, 1146)) }
+        nonmutating set { ferroSetI64Value(handle, 1146, newValue.rawValue) }
     }
     /// SelectedIndexChanged: the sender is valid for the call. Defines the `SelectedIndexChanged`
     /// event.
@@ -11490,21 +11496,21 @@ extension PivotProtocol {
     }
     /// RightHeader. Defines the `RightHeader` property: the content right of the headers.
     public var rightHeader: String {
-        get { ferroGetStringValue(handle, 794) }
-        nonmutating set { ferroSetStringValue(handle, 794, newValue) }
+        get { ferroGetStringValue(handle, 795) }
+        nonmutating set { ferroSetStringValue(handle, 795, newValue) }
     }
     public var rightHeaderObject: FerroObject {
-        get { ferroGetObjectValue(handle, 794) }
-        nonmutating set { ferroSetObjectValue(handle, 794, newValue.handle) }
+        get { ferroGetObjectValue(handle, 795) }
+        nonmutating set { ferroSetObjectValue(handle, 795, newValue.handle) }
     }
     /// Title. Defines the `Title` property: the content shown above the headers.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
     public var titleObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1011) }
-        nonmutating set { ferroSetObjectValue(handle, 1011, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1013) }
+        nonmutating set { ferroSetObjectValue(handle, 1013, newValue.handle) }
     }
 }
 
@@ -11660,8 +11666,8 @@ extension PointAnimationProtocol {
     }
     /// To. Defines the `To` property: the end value. Default `None`.
     public var to: String {
-        get { ferroGetStringValue(handle, 1015) }
-        nonmutating set { ferroSetStringValue(handle, 1015, newValue) }
+        get { ferroGetStringValue(handle, 1017) }
+        nonmutating set { ferroSetStringValue(handle, 1017, newValue) }
     }
 }
 
@@ -11701,8 +11707,8 @@ public struct PolyBezierSegment: PolyBezierSegmentProtocol, Hashable {
 extension PolyBezierSegmentProtocol {
     /// Points.
     public var points: String {
-        get { ferroGetStringValue(handle, 730) }
-        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
+        get { ferroGetStringValue(handle, 731) }
+        nonmutating set { ferroSetStringValue(handle, 731, newValue) }
     }
 }
 
@@ -11720,8 +11726,8 @@ public struct PolyLineSegment: PolyLineSegmentProtocol, Hashable {
 extension PolyLineSegmentProtocol {
     /// Points.
     public var points: String {
-        get { ferroGetStringValue(handle, 730) }
-        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
+        get { ferroGetStringValue(handle, 731) }
+        nonmutating set { ferroSetStringValue(handle, 731, newValue) }
     }
 }
 
@@ -11743,8 +11749,8 @@ extension PolygonProtocol {
     }
     /// Points. Defines the `Points` property.
     public var points: String {
-        get { ferroGetStringValue(handle, 730) }
-        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
+        get { ferroGetStringValue(handle, 731) }
+        nonmutating set { ferroSetStringValue(handle, 731, newValue) }
     }
 }
 
@@ -11766,8 +11772,8 @@ extension PolylineProtocol {
     }
     /// Points. Defines the `Points` property.
     public var points: String {
-        get { ferroGetStringValue(handle, 730) }
-        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
+        get { ferroGetStringValue(handle, 731) }
+        nonmutating set { ferroSetStringValue(handle, 731, newValue) }
     }
 }
 
@@ -11789,8 +11795,8 @@ extension PolylineGeometryProtocol {
     }
     /// Points.
     public var points: String {
-        get { ferroGetStringValue(handle, 730) }
-        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
+        get { ferroGetStringValue(handle, 731) }
+        nonmutating set { ferroSetStringValue(handle, 731, newValue) }
     }
 }
 
@@ -11804,8 +11810,8 @@ public struct Popup: PopupProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(Popup.typeId) }
     /// Popup.TakesFocusFromNativeControl (attached). Defines the `TakesFocusFromNativeControl`
     /// property.
-    public static func getTakesFocusFromNativeControl(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 731) }
-    public static func setTakesFocusFromNativeControl(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 731, newValue) }
+    public static func getTakesFocusFromNativeControl(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 732) }
+    public static func setTakesFocusFromNativeControl(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 732, newValue) }
 }
 
 extension PopupProtocol {
@@ -11885,23 +11891,23 @@ extension PopupProtocol {
     }
     /// ShouldUseOverlayLayer. Defines the `ShouldUseOverlayLayer` property.
     public var shouldUseOverlayLayer: Bool {
-        get { ferroGetBoolValue(handle, 865) }
-        nonmutating set { ferroSetBoolValue(handle, 865, newValue) }
+        get { ferroGetBoolValue(handle, 866) }
+        nonmutating set { ferroSetBoolValue(handle, 866, newValue) }
     }
     /// Topmost. Defines the `Topmost` property.
     public var topmost: Bool {
-        get { ferroGetBoolValue(handle, 1038) }
-        nonmutating set { ferroSetBoolValue(handle, 1038, newValue) }
+        get { ferroGetBoolValue(handle, 1041) }
+        nonmutating set { ferroSetBoolValue(handle, 1041, newValue) }
     }
     /// VerticalOffset. Defines the `VerticalOffset` property.
     public var verticalOffset: Double {
-        get { ferroGetF64Value(handle, 1111) }
-        nonmutating set { ferroSetF64Value(handle, 1111, newValue) }
+        get { ferroGetF64Value(handle, 1114) }
+        nonmutating set { ferroSetF64Value(handle, 1114, newValue) }
     }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
     public var windowManagerAddShadowHint: Bool {
-        get { ferroGetBoolValue(handle, 1139) }
-        nonmutating set { ferroSetBoolValue(handle, 1139, newValue) }
+        get { ferroGetBoolValue(handle, 1142) }
+        nonmutating set { ferroSetBoolValue(handle, 1142, newValue) }
     }
 }
 
@@ -11950,8 +11956,8 @@ extension WindowBaseProtocol {
     public var owner: FerroObject { ferroGetObjectValue(handle, 678) }
     /// Topmost. Defines the `Topmost` property.
     public var topmost: Bool {
-        get { ferroGetBoolValue(handle, 1038) }
-        nonmutating set { ferroSetBoolValue(handle, 1038, newValue) }
+        get { ferroGetBoolValue(handle, 1041) }
+        nonmutating set { ferroSetBoolValue(handle, 1041, newValue) }
     }
 }
 
@@ -11967,13 +11973,13 @@ public struct PopupRoot: PopupRootProtocol, Hashable {
 extension PopupRootProtocol {
     /// Transform. Defines the `Transform` property.
     public var transform: FerroObject {
-        get { ferroGetObjectValue(handle, 1039) }
-        nonmutating set { ferroSetObjectValue(handle, 1039, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1042) }
+        nonmutating set { ferroSetObjectValue(handle, 1042, newValue.handle) }
     }
     /// WindowManagerAddShadowHint. Defines the `WindowManagerAddShadowHint` property.
     public var windowManagerAddShadowHint: Bool {
-        get { ferroGetBoolValue(handle, 1139) }
-        nonmutating set { ferroSetBoolValue(handle, 1139, newValue) }
+        get { ferroGetBoolValue(handle, 1142) }
+        nonmutating set { ferroSetBoolValue(handle, 1142, newValue) }
     }
 }
 
@@ -12008,8 +12014,8 @@ public struct PowerEase: PowerEaseProtocol, Hashable {
 extension PowerEaseProtocol {
     /// Power. Defines the `Power` property (a negative power is 0). Default 2.
     public var power: Double {
-        get { ferroGetF64Value(handle, 733) }
-        nonmutating set { ferroSetF64Value(handle, 733, newValue) }
+        get { ferroGetF64Value(handle, 734) }
+        nonmutating set { ferroSetF64Value(handle, 734, newValue) }
     }
 }
 
@@ -12049,13 +12055,13 @@ extension RangeBaseProtocol {
     }
     /// SmallChange. Defines the `SmallChange` property.
     public var smallChange: Double {
-        get { ferroGetF64Value(handle, 881) }
-        nonmutating set { ferroSetF64Value(handle, 881, newValue) }
+        get { ferroGetF64Value(handle, 882) }
+        nonmutating set { ferroSetF64Value(handle, 882, newValue) }
     }
     /// Value. Defines the `Value` property.
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
     /// ValueChanged: the sender is valid for the call. Defines the `ValueChanged` event.
     @discardableResult
@@ -12089,23 +12095,23 @@ extension ProgressBarProtocol {
     public var percentage: Double { ferroGetF64Value(handle, 704) }
     /// ProgressTextFormat. Defines the `ProgressTextFormat` property.
     public var progressTextFormat: String {
-        get { ferroGetStringValue(handle, 749) }
-        nonmutating set { ferroSetStringValue(handle, 749, newValue) }
+        get { ferroGetStringValue(handle, 750) }
+        nonmutating set { ferroSetStringValue(handle, 750, newValue) }
     }
     /// ShowError. Defines the `ShowError` property.
     public var showError: Bool {
-        get { ferroGetBoolValue(handle, 869) }
-        nonmutating set { ferroSetBoolValue(handle, 869, newValue) }
+        get { ferroGetBoolValue(handle, 870) }
+        nonmutating set { ferroSetBoolValue(handle, 870, newValue) }
     }
     /// ShowPaused. Defines the `ShowPaused` property.
     public var showPaused: Bool {
-        get { ferroGetBoolValue(handle, 873) }
-        nonmutating set { ferroSetBoolValue(handle, 873, newValue) }
+        get { ferroGetBoolValue(handle, 874) }
+        nonmutating set { ferroSetBoolValue(handle, 874, newValue) }
     }
     /// ShowProgressText. Defines the `ShowProgressText` property.
     public var showProgressText: Bool {
-        get { ferroGetBoolValue(handle, 874) }
-        nonmutating set { ferroSetBoolValue(handle, 874, newValue) }
+        get { ferroGetBoolValue(handle, 875) }
+        nonmutating set { ferroSetBoolValue(handle, 875, newValue) }
     }
 }
 
@@ -12238,12 +12244,12 @@ extension ProgressRingProtocol {
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// Value. Defines the `Value` property: the progress between `Minimum` and `Maximum`. 0 by
     /// default.
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
 }
 
@@ -12291,8 +12297,8 @@ public struct PullGestureRecognizer: PullGestureRecognizerProtocol, Hashable {
 extension PullGestureRecognizerProtocol {
     /// PullDirection. Defines the `PullDirection` property.
     public var pullDirection: PullDirection {
-        get { PullDirection(rawValue: ferroGetI64Value(handle, 752)) }
-        nonmutating set { ferroSetI64Value(handle, 752, newValue.rawValue) }
+        get { PullDirection(rawValue: ferroGetI64Value(handle, 753)) }
+        nonmutating set { ferroSetI64Value(handle, 753, newValue.rawValue) }
     }
 }
 
@@ -12309,13 +12315,13 @@ public struct QuadraticBezierSegment: QuadraticBezierSegmentProtocol, Hashable {
 extension QuadraticBezierSegmentProtocol {
     /// Point1.
     public var point1: String {
-        get { ferroGetStringValue(handle, 723) }
-        nonmutating set { ferroSetStringValue(handle, 723, newValue) }
+        get { ferroGetStringValue(handle, 724) }
+        nonmutating set { ferroSetStringValue(handle, 724, newValue) }
     }
     /// Point2.
     public var point2: String {
-        get { ferroGetStringValue(handle, 724) }
-        nonmutating set { ferroSetStringValue(handle, 724, newValue) }
+        get { ferroGetStringValue(handle, 725) }
+        nonmutating set { ferroSetStringValue(handle, 725, newValue) }
     }
 }
 
@@ -12372,13 +12378,13 @@ extension RadialGradientBrushProtocol {
     }
     /// RadiusX.
     public var radiusX: String {
-        get { ferroGetStringValue(handle, 755) }
-        nonmutating set { ferroSetStringValue(handle, 755, newValue) }
+        get { ferroGetStringValue(handle, 756) }
+        nonmutating set { ferroSetStringValue(handle, 756, newValue) }
     }
     /// RadiusY.
     public var radiusY: String {
-        get { ferroGetStringValue(handle, 756) }
-        nonmutating set { ferroSetStringValue(handle, 756, newValue) }
+        get { ferroGetStringValue(handle, 757) }
+        nonmutating set { ferroSetStringValue(handle, 757, newValue) }
     }
 }
 
@@ -12493,8 +12499,8 @@ extension RadioButtonsPanelProtocol {
     /// RowSpacing. Defines the `RowSpacing` property: the space between the rows. 0 by default; the
     /// WinUI theme sets `RadioButtonsRowSpacing` (8).
     public var rowSpacing: Double {
-        get { ferroGetF64Value(handle, 800) }
-        nonmutating set { ferroSetF64Value(handle, 800, newValue) }
+        get { ferroGetF64Value(handle, 801) }
+        nonmutating set { ferroSetF64Value(handle, 801, newValue) }
     }
 }
 
@@ -12568,8 +12574,8 @@ extension RatingControlProtocol {
     /// Value. Defines the `Value` property: the rating, from 1 to `MaxRating`, or -1 while it is
     /// not set (the default).
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
 }
 
@@ -12625,18 +12631,18 @@ extension RatingItemFontInfoProtocol {
     }
     /// PointerOverGlyph.
     public var pointerOverGlyph: String {
-        get { ferroGetStringValue(handle, 726) }
-        nonmutating set { ferroSetStringValue(handle, 726, newValue) }
+        get { ferroGetStringValue(handle, 727) }
+        nonmutating set { ferroSetStringValue(handle, 727, newValue) }
     }
     /// PointerOverPlaceholderGlyph.
     public var pointerOverPlaceholderGlyph: String {
-        get { ferroGetStringValue(handle, 728) }
-        nonmutating set { ferroSetStringValue(handle, 728, newValue) }
+        get { ferroGetStringValue(handle, 729) }
+        nonmutating set { ferroSetStringValue(handle, 729, newValue) }
     }
     /// UnsetGlyph.
     public var unsetGlyph: String {
-        get { ferroGetStringValue(handle, 1092) }
-        nonmutating set { ferroSetStringValue(handle, 1092, newValue) }
+        get { ferroGetStringValue(handle, 1095) }
+        nonmutating set { ferroSetStringValue(handle, 1095, newValue) }
     }
 }
 
@@ -12669,18 +12675,18 @@ extension RatingItemImageInfoProtocol {
     }
     /// PointerOverImage.
     public var pointerOverImage: String {
-        get { ferroGetStringValue(handle, 727) }
-        nonmutating set { ferroSetStringValue(handle, 727, newValue) }
+        get { ferroGetStringValue(handle, 728) }
+        nonmutating set { ferroSetStringValue(handle, 728, newValue) }
     }
     /// PointerOverPlaceholderImage.
     public var pointerOverPlaceholderImage: String {
-        get { ferroGetStringValue(handle, 729) }
-        nonmutating set { ferroSetStringValue(handle, 729, newValue) }
+        get { ferroGetStringValue(handle, 730) }
+        nonmutating set { ferroSetStringValue(handle, 730, newValue) }
     }
     /// UnsetImage.
     public var unsetImage: String {
-        get { ferroGetStringValue(handle, 1093) }
-        nonmutating set { ferroSetStringValue(handle, 1093, newValue) }
+        get { ferroGetStringValue(handle, 1096) }
+        nonmutating set { ferroSetStringValue(handle, 1096, newValue) }
     }
 }
 
@@ -12697,13 +12703,13 @@ public struct Rectangle: RectangleProtocol, Hashable {
 extension RectangleProtocol {
     /// RadiusX. Defines the `RadiusX` property.
     public var radiusX: Double {
-        get { ferroGetF64Value(handle, 755) }
-        nonmutating set { ferroSetF64Value(handle, 755, newValue) }
+        get { ferroGetF64Value(handle, 756) }
+        nonmutating set { ferroSetF64Value(handle, 756, newValue) }
     }
     /// RadiusY. Defines the `RadiusY` property.
     public var radiusY: Double {
-        get { ferroGetF64Value(handle, 756) }
-        nonmutating set { ferroSetF64Value(handle, 756, newValue) }
+        get { ferroGetF64Value(handle, 757) }
+        nonmutating set { ferroSetF64Value(handle, 757, newValue) }
     }
 }
 
@@ -12720,18 +12726,18 @@ public struct RectangleGeometry: RectangleGeometryProtocol, Hashable {
 extension RectangleGeometryProtocol {
     /// RadiusX.
     public var radiusX: Double {
-        get { ferroGetF64Value(handle, 755) }
-        nonmutating set { ferroSetF64Value(handle, 755, newValue) }
-    }
-    /// RadiusY.
-    public var radiusY: Double {
         get { ferroGetF64Value(handle, 756) }
         nonmutating set { ferroSetF64Value(handle, 756, newValue) }
     }
+    /// RadiusY.
+    public var radiusY: Double {
+        get { ferroGetF64Value(handle, 757) }
+        nonmutating set { ferroSetF64Value(handle, 757, newValue) }
+    }
     /// Rect.
     public var rect: String {
-        get { ferroGetStringValue(handle, 758) }
-        nonmutating set { ferroSetStringValue(handle, 758, newValue) }
+        get { ferroGetStringValue(handle, 759) }
+        nonmutating set { ferroSetStringValue(handle, 759, newValue) }
     }
 }
 
@@ -12755,13 +12761,13 @@ extension RefreshContainerProtocol {
     }
     /// PullDirection. Defines the `PullDirection` property.
     public var pullDirection: PullDirection {
-        get { PullDirection(rawValue: ferroGetI64Value(handle, 752)) }
-        nonmutating set { ferroSetI64Value(handle, 752, newValue.rawValue) }
+        get { PullDirection(rawValue: ferroGetI64Value(handle, 753)) }
+        nonmutating set { ferroSetI64Value(handle, 753, newValue.rawValue) }
     }
     /// Visualizer. Defines the `Visualizer` property.
     public var visualizer: FerroObject {
-        get { ferroGetObjectValue(handle, 1128) }
-        nonmutating set { ferroSetObjectValue(handle, 1128, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1131) }
+        nonmutating set { ferroSetObjectValue(handle, 1131, newValue.handle) }
     }
     /// RefreshRequested: the sender is valid for the call. Defines the `RefreshRequested` event.
     @discardableResult
@@ -12795,13 +12801,13 @@ extension RefreshInfoProviderProtocol {
     }
     /// PullDirection.
     public var pullDirection: PullDirection {
-        get { PullDirection(rawValue: ferroGetI64Value(handle, 752)) }
-        nonmutating set { ferroSetI64Value(handle, 752, newValue.rawValue) }
+        get { PullDirection(rawValue: ferroGetI64Value(handle, 753)) }
+        nonmutating set { ferroSetI64Value(handle, 753, newValue.rawValue) }
     }
     /// RefreshVisualizerSize.
     public var refreshVisualizerSize: String {
-        get { ferroGetStringValue(handle, 759) }
-        nonmutating set { ferroSetStringValue(handle, 759, newValue) }
+        get { ferroGetStringValue(handle, 760) }
+        nonmutating set { ferroSetStringValue(handle, 760, newValue) }
     }
     /// RefreshCompleted: the sender is valid for the call. Defines the `RefreshCompleted` event.
     @discardableResult
@@ -12832,10 +12838,10 @@ extension RefreshVisualizerProtocol {
         nonmutating set { ferroSetI64Value(handle, 672, newValue.rawValue) }
     }
     /// RefreshVisualizerState. Defines the `RefreshVisualizerState` property.
-    public var refreshVisualizerState: RefreshVisualizerState { RefreshVisualizerState(rawValue: ferroGetI64Value(handle, 760)) }
+    public var refreshVisualizerState: RefreshVisualizerState { RefreshVisualizerState(rawValue: ferroGetI64Value(handle, 761)) }
     /// State. Defines the `State` property (WinUI's name of the state; the same value as
     /// `RefreshVisualizerState`).
-    public var state: RefreshVisualizerState { RefreshVisualizerState(rawValue: ferroGetI64Value(handle, 900)) }
+    public var state: RefreshVisualizerState { RefreshVisualizerState(rawValue: ferroGetI64Value(handle, 901)) }
     /// RefreshRequested: the sender is valid for the call. Defines the `RefreshRequested` event.
     @discardableResult
     public func onRefreshRequested(_ handler: @escaping (Self) -> Void) -> Subscription {
@@ -12859,61 +12865,61 @@ public struct RelativePanel: RelativePanelProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(RelativePanel.typeId) }
     /// RelativePanel.Above (attached). Defines the `Above` attached property.
-    public static func getAbove(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 761) }
-    public static func setAbove(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 761, newValue) }
+    public static func getAbove(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 762) }
+    public static func setAbove(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 762, newValue) }
     /// RelativePanel.AlignBottomWith (attached). Defines the `AlignBottomWith` attached property.
-    public static func getAlignBottomWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 762) }
-    public static func setAlignBottomWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 762, newValue) }
+    public static func getAlignBottomWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 763) }
+    public static func setAlignBottomWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 763, newValue) }
     /// RelativePanel.AlignBottomWithPanel (attached). Defines the `AlignBottomWithPanel` attached
     /// property.
-    public static func getAlignBottomWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 763) }
-    public static func setAlignBottomWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 763, newValue) }
+    public static func getAlignBottomWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 764) }
+    public static func setAlignBottomWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 764, newValue) }
     /// RelativePanel.AlignHorizontalCenterWith (attached). Defines the `AlignHorizontalCenterWith`
     /// attached property.
-    public static func getAlignHorizontalCenterWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 764) }
-    public static func setAlignHorizontalCenterWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 764, newValue) }
+    public static func getAlignHorizontalCenterWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 765) }
+    public static func setAlignHorizontalCenterWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 765, newValue) }
     /// RelativePanel.AlignHorizontalCenterWithPanel (attached). Defines the
     /// `AlignHorizontalCenterWithPanel` attached property.
-    public static func getAlignHorizontalCenterWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 765) }
-    public static func setAlignHorizontalCenterWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 765, newValue) }
+    public static func getAlignHorizontalCenterWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 766) }
+    public static func setAlignHorizontalCenterWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 766, newValue) }
     /// RelativePanel.AlignLeftWith (attached). Defines the `AlignLeftWith` attached property.
-    public static func getAlignLeftWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 766) }
-    public static func setAlignLeftWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 766, newValue) }
+    public static func getAlignLeftWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 767) }
+    public static func setAlignLeftWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 767, newValue) }
     /// RelativePanel.AlignLeftWithPanel (attached). Defines the `AlignLeftWithPanel` attached
     /// property.
-    public static func getAlignLeftWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 767) }
-    public static func setAlignLeftWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 767, newValue) }
+    public static func getAlignLeftWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 768) }
+    public static func setAlignLeftWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 768, newValue) }
     /// RelativePanel.AlignRightWith (attached). Defines the `AlignRightWith` attached property.
-    public static func getAlignRightWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 768) }
-    public static func setAlignRightWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 768, newValue) }
+    public static func getAlignRightWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 769) }
+    public static func setAlignRightWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 769, newValue) }
     /// RelativePanel.AlignRightWithPanel (attached). Defines the `AlignRightWithPanel` attached
     /// property.
-    public static func getAlignRightWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 769) }
-    public static func setAlignRightWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 769, newValue) }
+    public static func getAlignRightWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 770) }
+    public static func setAlignRightWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 770, newValue) }
     /// RelativePanel.AlignTopWith (attached). Defines the `AlignTopWith` attached property.
-    public static func getAlignTopWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 770) }
-    public static func setAlignTopWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 770, newValue) }
+    public static func getAlignTopWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 771) }
+    public static func setAlignTopWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 771, newValue) }
     /// RelativePanel.AlignTopWithPanel (attached). Defines the `AlignTopWithPanel` attached
     /// property.
-    public static func getAlignTopWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 771) }
-    public static func setAlignTopWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 771, newValue) }
+    public static func getAlignTopWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 772) }
+    public static func setAlignTopWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 772, newValue) }
     /// RelativePanel.AlignVerticalCenterWith (attached). Defines the `AlignVerticalCenterWith`
     /// attached property.
-    public static func getAlignVerticalCenterWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 772) }
-    public static func setAlignVerticalCenterWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 772, newValue) }
+    public static func getAlignVerticalCenterWith(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 773) }
+    public static func setAlignVerticalCenterWith(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 773, newValue) }
     /// RelativePanel.AlignVerticalCenterWithPanel (attached). Defines the
     /// `AlignVerticalCenterWithPanel` attached property.
-    public static func getAlignVerticalCenterWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 773) }
-    public static func setAlignVerticalCenterWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 773, newValue) }
+    public static func getAlignVerticalCenterWithPanel(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 774) }
+    public static func setAlignVerticalCenterWithPanel(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 774, newValue) }
     /// RelativePanel.Below (attached). Defines the `Below` attached property.
-    public static func getBelow(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 774) }
-    public static func setBelow(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 774, newValue) }
+    public static func getBelow(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 775) }
+    public static func setBelow(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 775, newValue) }
     /// RelativePanel.LeftOf (attached). Defines the `LeftOf` attached property.
-    public static func getLeftOf(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 775) }
-    public static func setLeftOf(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 775, newValue) }
+    public static func getLeftOf(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 776) }
+    public static func setLeftOf(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 776, newValue) }
     /// RelativePanel.RightOf (attached). Defines the `RightOf` attached property.
-    public static func getRightOf(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 776) }
-    public static func setRightOf(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 776, newValue) }
+    public static func getRightOf(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 777) }
+    public static func setRightOf(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 777, newValue) }
 }
 
 /// Shows the frames received from a connection of the remote protocol. (Internal upstream; public
@@ -12990,12 +12996,12 @@ public struct RevealBrush: RevealBrushProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     /// RevealBrush.IsContainer (attached). `IsContainer` (attached, internal in WinUI): the element
     /// holds a hover and a press light.
-    public static func getIsContainer(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 789) }
-    public static func setIsContainer(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 789, newValue) }
+    public static func getIsContainer(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 790) }
+    public static func setIsContainer(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 790, newValue) }
     /// RevealBrush.State (attached). `State` (attached): the Reveal state of an element, which
     /// drives its hover and press lights.
-    public static func getState(_ target: some FerroObjectProtocol) -> RevealBrushState { RevealBrushState(rawValue: ferroGetI64Value(target.handle, 790)) }
-    public static func setState(_ target: some FerroObjectProtocol, _ newValue: RevealBrushState) { ferroSetI64Value(target.handle, 790, newValue.rawValue) }
+    public static func getState(_ target: some FerroObjectProtocol) -> RevealBrushState { RevealBrushState(rawValue: ferroGetI64Value(target.handle, 791)) }
+    public static func setState(_ target: some FerroObjectProtocol, _ newValue: RevealBrushState) { ferroSetI64Value(target.handle, 791, newValue.rawValue) }
 }
 
 extension RevealBrushProtocol {
@@ -13012,8 +13018,8 @@ extension RevealBrushProtocol {
     /// TargetTheme. `TargetTheme` (default light): the theme the brush is drawn for; the border
     /// light of the light theme darkens.
     public var targetTheme: ApplicationTheme {
-        get { ApplicationTheme(rawValue: ferroGetI64Value(handle, 942)) }
-        nonmutating set { ferroSetI64Value(handle, 942, newValue.rawValue) }
+        get { ApplicationTheme(rawValue: ferroGetI64Value(handle, 943)) }
+        nonmutating set { ferroSetI64Value(handle, 943, newValue.rawValue) }
     }
 }
 
@@ -13115,8 +13121,8 @@ extension StackPanelProtocol {
     }
     /// Spacing. Defines the `Spacing` property.
     public var spacing: Double {
-        get { ferroGetF64Value(handle, 893) }
-        nonmutating set { ferroSetF64Value(handle, 893, newValue) }
+        get { ferroGetF64Value(handle, 894) }
+        nonmutating set { ferroSetF64Value(handle, 894, newValue) }
     }
     /// HorizontalSnapPointsChanged: the sender is valid for the call. Defines the
     /// `HorizontalSnapPointsChanged` event.
@@ -13146,8 +13152,8 @@ public struct ReversibleStackPanel: ReversibleStackPanelProtocol, Hashable {
 extension ReversibleStackPanelProtocol {
     /// ReverseOrder. Defines the `ReverseOrder` property.
     public var reverseOrder: Bool {
-        get { ferroGetBoolValue(handle, 792) }
-        nonmutating set { ferroSetBoolValue(handle, 792, newValue) }
+        get { ferroGetBoolValue(handle, 793) }
+        nonmutating set { ferroSetBoolValue(handle, 793, newValue) }
     }
 }
 
@@ -13299,70 +13305,70 @@ extension RichEditBoxProtocol {
     /// RichDocument. The shared document the editor edits (`RichDocument`, a FerroUI addition, D3).
     /// WinUI's `Document` is the text object model: [`RichEditBox::document`].
     public var richDocument: String {
-        get { ferroGetStringValue(handle, 793) }
-        nonmutating set { ferroSetStringValue(handle, 793, newValue) }
+        get { ferroGetStringValue(handle, 794) }
+        nonmutating set { ferroSetStringValue(handle, 794, newValue) }
     }
     /// SelectedText.
     public var selectedText: String {
-        get { ferroGetStringValue(handle, 842) }
-        nonmutating set { ferroSetStringValue(handle, 842, newValue) }
+        get { ferroGetStringValue(handle, 843) }
+        nonmutating set { ferroSetStringValue(handle, 843, newValue) }
     }
     /// SelectionEnd.
     public var selectionEnd: Int64 {
-        get { ferroGetI64Value(handle, 851) }
-        nonmutating set { ferroSetI64Value(handle, 851, newValue) }
+        get { ferroGetI64Value(handle, 852) }
+        nonmutating set { ferroSetI64Value(handle, 852, newValue) }
     }
     /// SelectionForegroundBrush.
     public var selectionForegroundBrush: String {
-        get { ferroGetStringValue(handle, 853) }
-        nonmutating set { ferroSetStringValue(handle, 853, newValue) }
-    }
-    /// SelectionHighlightColor.
-    public var selectionHighlightColor: String {
         get { ferroGetStringValue(handle, 854) }
         nonmutating set { ferroSetStringValue(handle, 854, newValue) }
     }
-    /// SelectionHighlightColorWhenNotFocused.
-    public var selectionHighlightColorWhenNotFocused: String {
+    /// SelectionHighlightColor.
+    public var selectionHighlightColor: String {
         get { ferroGetStringValue(handle, 855) }
         nonmutating set { ferroSetStringValue(handle, 855, newValue) }
     }
+    /// SelectionHighlightColorWhenNotFocused.
+    public var selectionHighlightColorWhenNotFocused: String {
+        get { ferroGetStringValue(handle, 856) }
+        nonmutating set { ferroSetStringValue(handle, 856, newValue) }
+    }
     /// SelectionStart.
     public var selectionStart: Int64 {
-        get { ferroGetI64Value(handle, 857) }
-        nonmutating set { ferroSetI64Value(handle, 857, newValue) }
+        get { ferroGetI64Value(handle, 858) }
+        nonmutating set { ferroSetI64Value(handle, 858, newValue) }
     }
     /// Text.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextAlignment.
     public var textAlignment: TextAlignment {
-        get { TextAlignment(rawValue: ferroGetI64Value(handle, 948)) }
-        nonmutating set { ferroSetI64Value(handle, 948, newValue.rawValue) }
+        get { TextAlignment(rawValue: ferroGetI64Value(handle, 949)) }
+        nonmutating set { ferroSetI64Value(handle, 949, newValue.rawValue) }
     }
     /// TextDecorations.
     public var textDecorations: String {
-        get { ferroGetStringValue(handle, 962) }
-        nonmutating set { ferroSetStringValue(handle, 962, newValue) }
+        get { ferroGetStringValue(handle, 963) }
+        nonmutating set { ferroSetStringValue(handle, 963, newValue) }
     }
     /// TextIndent.
     public var textIndent: Double {
-        get { ferroGetF64Value(handle, 973) }
-        nonmutating set { ferroSetF64Value(handle, 973, newValue) }
+        get { ferroGetF64Value(handle, 974) }
+        nonmutating set { ferroSetF64Value(handle, 974, newValue) }
     }
     /// TextWrapping.
     public var textWrapping: TextWrapping {
-        get { TextWrapping(rawValue: ferroGetI64Value(handle, 996)) }
-        nonmutating set { ferroSetI64Value(handle, 996, newValue.rawValue) }
+        get { TextWrapping(rawValue: ferroGetI64Value(handle, 998)) }
+        nonmutating set { ferroSetI64Value(handle, 998, newValue.rawValue) }
     }
     /// UnderlineState.
-    public var underlineState: Bool { ferroGetBoolValue(handle, 1089) }
+    public var underlineState: Bool { ferroGetBoolValue(handle, 1092) }
     /// UndoLimit.
     public var undoLimit: Int64 {
-        get { ferroGetI64Value(handle, 1091) }
-        nonmutating set { ferroSetI64Value(handle, 1091, newValue) }
+        get { ferroGetI64Value(handle, 1094) }
+        nonmutating set { ferroSetI64Value(handle, 1094, newValue) }
     }
     /// ContextMenuOpening: the sender is valid for the call. Raised synchronously before a pointer,
     /// holding, or keyboard context request opens a menu. `Handled` cancels that request.
@@ -13533,55 +13539,55 @@ extension RichTextBlockProtocol {
     /// has only `Blocks`), named `RichDocument` so that it never reads as the text object model
     /// `RichEditBox.Document` is (`docs/porting/winui-rich-text.md`, D3).
     public var richDocument: String {
-        get { ferroGetStringValue(handle, 793) }
-        nonmutating set { ferroSetStringValue(handle, 793, newValue) }
+        get { ferroGetStringValue(handle, 794) }
+        nonmutating set { ferroSetStringValue(handle, 794, newValue) }
     }
     /// SelectedText.
-    public var selectedText: String { ferroGetStringValue(handle, 842) }
+    public var selectedText: String { ferroGetStringValue(handle, 843) }
     /// SelectionEnd.
     public var selectionEnd: Int64 {
-        get { ferroGetI64Value(handle, 851) }
-        nonmutating set { ferroSetI64Value(handle, 851, newValue) }
+        get { ferroGetI64Value(handle, 852) }
+        nonmutating set { ferroSetI64Value(handle, 852, newValue) }
     }
     /// SelectionForegroundBrush.
     public var selectionForegroundBrush: String {
-        get { ferroGetStringValue(handle, 853) }
-        nonmutating set { ferroSetStringValue(handle, 853, newValue) }
-    }
-    /// SelectionHighlightColor.
-    public var selectionHighlightColor: String {
         get { ferroGetStringValue(handle, 854) }
         nonmutating set { ferroSetStringValue(handle, 854, newValue) }
     }
+    /// SelectionHighlightColor.
+    public var selectionHighlightColor: String {
+        get { ferroGetStringValue(handle, 855) }
+        nonmutating set { ferroSetStringValue(handle, 855, newValue) }
+    }
     /// SelectionStart.
     public var selectionStart: Int64 {
-        get { ferroGetI64Value(handle, 857) }
-        nonmutating set { ferroSetI64Value(handle, 857, newValue) }
+        get { ferroGetI64Value(handle, 858) }
+        nonmutating set { ferroSetI64Value(handle, 858, newValue) }
     }
     /// TextAlignment.
     public var textAlignment: TextAlignment {
-        get { TextAlignment(rawValue: ferroGetI64Value(handle, 948)) }
-        nonmutating set { ferroSetI64Value(handle, 948, newValue.rawValue) }
+        get { TextAlignment(rawValue: ferroGetI64Value(handle, 949)) }
+        nonmutating set { ferroSetI64Value(handle, 949, newValue.rawValue) }
     }
     /// TextDecorations.
     public var textDecorations: String {
-        get { ferroGetStringValue(handle, 962) }
-        nonmutating set { ferroSetStringValue(handle, 962, newValue) }
+        get { ferroGetStringValue(handle, 963) }
+        nonmutating set { ferroSetStringValue(handle, 963, newValue) }
     }
     /// TextIndent.
     public var textIndent: Double {
-        get { ferroGetF64Value(handle, 973) }
-        nonmutating set { ferroSetF64Value(handle, 973, newValue) }
+        get { ferroGetF64Value(handle, 974) }
+        nonmutating set { ferroSetF64Value(handle, 974, newValue) }
     }
     /// TextLineBounds.
     public var textLineBounds: TextLineBounds {
-        get { TextLineBounds(rawValue: ferroGetI64Value(handle, 984)) }
-        nonmutating set { ferroSetI64Value(handle, 984, newValue.rawValue) }
+        get { TextLineBounds(rawValue: ferroGetI64Value(handle, 985)) }
+        nonmutating set { ferroSetI64Value(handle, 985, newValue.rawValue) }
     }
     /// TextWrapping.
     public var textWrapping: TextWrapping {
-        get { TextWrapping(rawValue: ferroGetI64Value(handle, 996)) }
-        nonmutating set { ferroSetI64Value(handle, 996, newValue.rawValue) }
+        get { TextWrapping(rawValue: ferroGetI64Value(handle, 998)) }
+        nonmutating set { ferroSetI64Value(handle, 998, newValue.rawValue) }
     }
     /// ContextMenuOpening: the sender is valid for the call. Raised synchronously before this view
     /// opens a configured context menu or flyout. `Handled` cancels the associated request. Native
@@ -13771,8 +13777,8 @@ public struct Run: RunProtocol, Hashable {
 extension RunProtocol {
     /// Text. Dependency property backing `Text`.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
 }
 
@@ -13797,13 +13803,13 @@ public struct ScaleTransform: ScaleTransformProtocol, Hashable {
 extension ScaleTransformProtocol {
     /// ScaleX.
     public var scaleX: Double {
-        get { ferroGetF64Value(handle, 803) }
-        nonmutating set { ferroSetF64Value(handle, 803, newValue) }
+        get { ferroGetF64Value(handle, 804) }
+        nonmutating set { ferroSetF64Value(handle, 804, newValue) }
     }
     /// ScaleY.
     public var scaleY: Double {
-        get { ferroGetF64Value(handle, 804) }
-        nonmutating set { ferroSetF64Value(handle, 804, newValue) }
+        get { ferroGetF64Value(handle, 805) }
+        nonmutating set { ferroSetF64Value(handle, 805, newValue) }
     }
 }
 
@@ -13837,18 +13843,18 @@ extension ScrollBarProtocol {
     }
     /// ShowDelay. Defines the `ShowDelay` property.
     public var showDelay: String {
-        get { ferroGetStringValue(handle, 868) }
-        nonmutating set { ferroSetStringValue(handle, 868, newValue) }
+        get { ferroGetStringValue(handle, 869) }
+        nonmutating set { ferroSetStringValue(handle, 869, newValue) }
     }
     /// ViewportSize. Defines the `ViewportSize` property.
     public var viewportSize: Double {
-        get { ferroGetF64Value(handle, 1121) }
-        nonmutating set { ferroSetF64Value(handle, 1121, newValue) }
+        get { ferroGetF64Value(handle, 1124) }
+        nonmutating set { ferroSetF64Value(handle, 1124, newValue) }
     }
     /// Visibility. Defines the `Visibility` property.
     public var visibility: ScrollBarVisibility {
-        get { ScrollBarVisibility(rawValue: ferroGetI64Value(handle, 1122)) }
-        nonmutating set { ferroSetI64Value(handle, 1122, newValue.rawValue) }
+        get { ScrollBarVisibility(rawValue: ferroGetI64Value(handle, 1125)) }
+        nonmutating set { ferroSetI64Value(handle, 1125, newValue.rawValue) }
     }
 }
 
@@ -13871,24 +13877,24 @@ public struct ScrollContentPresenter: ScrollContentPresenterProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(ScrollContentPresenter.typeId) }
     /// ScrollContentPresenter.HorizontalSnapPointsAlignment (attached). Defines the
     /// `HorizontalSnapPointsAlignment` property.
-    public static func getHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 807)) }
-    public static func setHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 807, newValue.rawValue) }
+    public static func getHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 808)) }
+    public static func setHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 808, newValue.rawValue) }
     /// ScrollContentPresenter.HorizontalSnapPointsType (attached). Defines the
     /// `HorizontalSnapPointsType` property.
-    public static func getHorizontalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 808)) }
-    public static func setHorizontalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 808, newValue.rawValue) }
+    public static func getHorizontalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 809)) }
+    public static func setHorizontalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 809, newValue.rawValue) }
     /// ScrollContentPresenter.IsScrollChainingEnabled (attached). Defines the
     /// `IsScrollChainingEnabled` property.
-    public static func getIsScrollChainingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 809) }
-    public static func setIsScrollChainingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 809, newValue) }
+    public static func getIsScrollChainingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 810) }
+    public static func setIsScrollChainingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 810, newValue) }
     /// ScrollContentPresenter.VerticalSnapPointsAlignment (attached). Defines the
     /// `VerticalSnapPointsAlignment` property.
-    public static func getVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 810)) }
-    public static func setVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 810, newValue.rawValue) }
+    public static func getVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 811)) }
+    public static func setVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 811, newValue.rawValue) }
     /// ScrollContentPresenter.VerticalSnapPointsType (attached). Defines the
     /// `VerticalSnapPointsType` property.
-    public static func getVerticalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 811)) }
-    public static func setVerticalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 811, newValue.rawValue) }
+    public static func getVerticalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 812)) }
+    public static func setVerticalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 812, newValue.rawValue) }
 }
 
 extension ScrollContentPresenterProtocol {
@@ -13914,8 +13920,8 @@ extension ScrollContentPresenterProtocol {
     }
     /// Viewport. Defines the `Viewport` property.
     public var viewport: String {
-        get { ferroGetStringValue(handle, 1119) }
-        nonmutating set { ferroSetStringValue(handle, 1119, newValue) }
+        get { ferroGetStringValue(handle, 1122) }
+        nonmutating set { ferroSetStringValue(handle, 1122, newValue) }
     }
 }
 
@@ -13957,13 +13963,13 @@ extension ScrollGestureRecognizerProtocol {
     }
     /// ScrollStartDistance. Defines the `ScrollStartDistance` property.
     public var scrollStartDistance: Int64 {
-        get { ferroGetI64Value(handle, 812) }
-        nonmutating set { ferroSetI64Value(handle, 812, newValue) }
+        get { ferroGetI64Value(handle, 813) }
+        nonmutating set { ferroSetI64Value(handle, 813, newValue) }
     }
     /// Viewport. Defines the `Viewport` property.
     public var viewport: String {
-        get { ferroGetStringValue(handle, 1119) }
-        nonmutating set { ferroSetStringValue(handle, 1119, newValue) }
+        get { ferroGetStringValue(handle, 1122) }
+        nonmutating set { ferroSetStringValue(handle, 1122, newValue) }
     }
 }
 
@@ -14061,33 +14067,33 @@ extension ScrollPresenterProtocol {
     }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
     public var verticalAnchorRatio: Double {
-        get { ferroGetF64Value(handle, 1108) }
-        nonmutating set { ferroSetF64Value(handle, 1108, newValue) }
+        get { ferroGetF64Value(handle, 1111) }
+        nonmutating set { ferroSetF64Value(handle, 1111, newValue) }
     }
     /// VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default `Auto`).
     public var verticalScrollChainMode: ScrollingChainMode {
-        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1114)) }
-        nonmutating set { ferroSetI64Value(handle, 1114, newValue.rawValue) }
+        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1117)) }
+        nonmutating set { ferroSetI64Value(handle, 1117, newValue.rawValue) }
     }
     /// VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`).
     public var verticalScrollMode: ScrollingScrollMode {
-        get { ScrollingScrollMode(rawValue: ferroGetI64Value(handle, 1115)) }
-        nonmutating set { ferroSetI64Value(handle, 1115, newValue.rawValue) }
+        get { ScrollingScrollMode(rawValue: ferroGetI64Value(handle, 1118)) }
+        nonmutating set { ferroSetI64Value(handle, 1118, newValue.rawValue) }
     }
     /// VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default `Enabled`).
     public var verticalScrollRailMode: ScrollingRailMode {
-        get { ScrollingRailMode(rawValue: ferroGetI64Value(handle, 1116)) }
-        nonmutating set { ferroSetI64Value(handle, 1116, newValue.rawValue) }
+        get { ScrollingRailMode(rawValue: ferroGetI64Value(handle, 1119)) }
+        nonmutating set { ferroSetI64Value(handle, 1119, newValue.rawValue) }
     }
     /// ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`).
     public var zoomChainMode: ScrollingChainMode {
-        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1155)) }
-        nonmutating set { ferroSetI64Value(handle, 1155, newValue.rawValue) }
+        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1158)) }
+        nonmutating set { ferroSetI64Value(handle, 1158, newValue.rawValue) }
     }
     /// ZoomMode. Defines the `ZoomMode` property (default `Disabled`).
     public var zoomMode: ScrollingZoomMode {
-        get { ScrollingZoomMode(rawValue: ferroGetI64Value(handle, 1157)) }
-        nonmutating set { ferroSetI64Value(handle, 1157, newValue.rawValue) }
+        get { ScrollingZoomMode(rawValue: ferroGetI64Value(handle, 1160)) }
+        nonmutating set { ferroSetI64Value(handle, 1160, newValue.rawValue) }
     }
 }
 
@@ -14195,39 +14201,39 @@ extension ScrollViewProtocol {
     }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
     public var verticalAnchorRatio: Double {
-        get { ferroGetF64Value(handle, 1108) }
-        nonmutating set { ferroSetF64Value(handle, 1108, newValue) }
+        get { ferroGetF64Value(handle, 1111) }
+        nonmutating set { ferroSetF64Value(handle, 1111, newValue) }
     }
     /// VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility` property (default
     /// `Auto`).
     public var verticalScrollBarVisibility: ScrollingScrollBarVisibility {
-        get { ScrollingScrollBarVisibility(rawValue: ferroGetI64Value(handle, 1113)) }
-        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
+        get { ScrollingScrollBarVisibility(rawValue: ferroGetI64Value(handle, 1116)) }
+        nonmutating set { ferroSetI64Value(handle, 1116, newValue.rawValue) }
     }
     /// VerticalScrollChainMode. Defines the `VerticalScrollChainMode` property (default `Auto`).
     public var verticalScrollChainMode: ScrollingChainMode {
-        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1114)) }
-        nonmutating set { ferroSetI64Value(handle, 1114, newValue.rawValue) }
+        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1117)) }
+        nonmutating set { ferroSetI64Value(handle, 1117, newValue.rawValue) }
     }
     /// VerticalScrollMode. Defines the `VerticalScrollMode` property (default `Auto`).
     public var verticalScrollMode: ScrollingScrollMode {
-        get { ScrollingScrollMode(rawValue: ferroGetI64Value(handle, 1115)) }
-        nonmutating set { ferroSetI64Value(handle, 1115, newValue.rawValue) }
+        get { ScrollingScrollMode(rawValue: ferroGetI64Value(handle, 1118)) }
+        nonmutating set { ferroSetI64Value(handle, 1118, newValue.rawValue) }
     }
     /// VerticalScrollRailMode. Defines the `VerticalScrollRailMode` property (default `Enabled`).
     public var verticalScrollRailMode: ScrollingRailMode {
-        get { ScrollingRailMode(rawValue: ferroGetI64Value(handle, 1116)) }
-        nonmutating set { ferroSetI64Value(handle, 1116, newValue.rawValue) }
+        get { ScrollingRailMode(rawValue: ferroGetI64Value(handle, 1119)) }
+        nonmutating set { ferroSetI64Value(handle, 1119, newValue.rawValue) }
     }
     /// ZoomChainMode. Defines the `ZoomChainMode` property (default `Auto`).
     public var zoomChainMode: ScrollingChainMode {
-        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1155)) }
-        nonmutating set { ferroSetI64Value(handle, 1155, newValue.rawValue) }
+        get { ScrollingChainMode(rawValue: ferroGetI64Value(handle, 1158)) }
+        nonmutating set { ferroSetI64Value(handle, 1158, newValue.rawValue) }
     }
     /// ZoomMode. Defines the `ZoomMode` property (default `Disabled`).
     public var zoomMode: ScrollingZoomMode {
-        get { ScrollingZoomMode(rawValue: ferroGetI64Value(handle, 1157)) }
-        nonmutating set { ferroSetI64Value(handle, 1157, newValue.rawValue) }
+        get { ScrollingZoomMode(rawValue: ferroGetI64Value(handle, 1160)) }
+        nonmutating set { ferroSetI64Value(handle, 1160, newValue.rawValue) }
     }
 }
 
@@ -14240,58 +14246,58 @@ public struct ScrollViewer: ScrollViewerProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ScrollViewer.typeId) }
     /// ScrollViewer.AllowAutoHide (attached). Defines the `AllowAutoHide` property.
-    public static func getAllowAutoHide(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 813) }
-    public static func setAllowAutoHide(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 813, newValue) }
+    public static func getAllowAutoHide(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 814) }
+    public static func setAllowAutoHide(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 814, newValue) }
     /// ScrollViewer.BringIntoViewOnFocusChange (attached). Defines the `BringIntoViewOnFocusChange`
     /// property.
-    public static func getBringIntoViewOnFocusChange(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 814) }
-    public static func setBringIntoViewOnFocusChange(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 814, newValue) }
+    public static func getBringIntoViewOnFocusChange(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 815) }
+    public static func setBringIntoViewOnFocusChange(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 815, newValue) }
     /// ScrollViewer.HorizontalScrollBarVisibility (attached). Defines the
     /// `HorizontalScrollBarVisibility` property.
-    public static func getHorizontalScrollBarVisibility(_ target: some FerroObjectProtocol) -> ScrollBarVisibility { ScrollBarVisibility(rawValue: ferroGetI64Value(target.handle, 815)) }
-    public static func setHorizontalScrollBarVisibility(_ target: some FerroObjectProtocol, _ newValue: ScrollBarVisibility) { ferroSetI64Value(target.handle, 815, newValue.rawValue) }
+    public static func getHorizontalScrollBarVisibility(_ target: some FerroObjectProtocol) -> ScrollBarVisibility { ScrollBarVisibility(rawValue: ferroGetI64Value(target.handle, 816)) }
+    public static func setHorizontalScrollBarVisibility(_ target: some FerroObjectProtocol, _ newValue: ScrollBarVisibility) { ferroSetI64Value(target.handle, 816, newValue.rawValue) }
     /// ScrollViewer.HorizontalSnapPointsAlignment (attached). Defines the
     /// `HorizontalSnapPointsAlignment` property.
-    public static func getHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 816)) }
-    public static func setHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 816, newValue.rawValue) }
+    public static func getHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 817)) }
+    public static func setHorizontalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 817, newValue.rawValue) }
     /// ScrollViewer.HorizontalSnapPointsType (attached). Defines the `HorizontalSnapPointsType`
     /// property.
-    public static func getHorizontalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 817)) }
-    public static func setHorizontalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 817, newValue.rawValue) }
+    public static func getHorizontalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 818)) }
+    public static func setHorizontalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 818, newValue.rawValue) }
     /// ScrollViewer.IsDeferredScrollingEnabled (attached). Defines the `IsDeferredScrollingEnabled`
     /// property.
-    public static func getIsDeferredScrollingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 818) }
-    public static func setIsDeferredScrollingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 818, newValue) }
+    public static func getIsDeferredScrollingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 819) }
+    public static func setIsDeferredScrollingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 819, newValue) }
     /// ScrollViewer.IsScrollChainingEnabled (attached). Defines the `IsScrollChainingEnabled`
     /// property.
-    public static func getIsScrollChainingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 819) }
-    public static func setIsScrollChainingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 819, newValue) }
+    public static func getIsScrollChainingEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 820) }
+    public static func setIsScrollChainingEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 820, newValue) }
     /// ScrollViewer.IsScrollInertiaEnabled (attached). Defines the `IsScrollInertiaEnabled`
     /// property.
-    public static func getIsScrollInertiaEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 820) }
-    public static func setIsScrollInertiaEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 820, newValue) }
+    public static func getIsScrollInertiaEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 821) }
+    public static func setIsScrollInertiaEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 821, newValue) }
     /// ScrollViewer.OverscrollEffect (attached). Defines the `OverscrollEffect` attached property:
     /// what a scroll viewer shows when its content is pulled or flung past an edge by touch (not
     /// upstream, #1840). Inherited.
-    public static func getOverscrollEffect(_ target: some FerroObjectProtocol) -> OverscrollEffect { OverscrollEffect(rawValue: ferroGetI64Value(target.handle, 821)) }
-    public static func setOverscrollEffect(_ target: some FerroObjectProtocol, _ newValue: OverscrollEffect) { ferroSetI64Value(target.handle, 821, newValue.rawValue) }
+    public static func getOverscrollEffect(_ target: some FerroObjectProtocol) -> OverscrollEffect { OverscrollEffect(rawValue: ferroGetI64Value(target.handle, 822)) }
+    public static func setOverscrollEffect(_ target: some FerroObjectProtocol, _ newValue: OverscrollEffect) { ferroSetI64Value(target.handle, 822, newValue.rawValue) }
     /// ScrollViewer.ScrollPhysics (attached). Defines the `ScrollPhysics` attached property: the
     /// fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream,
     /// #1840). Inherited.
-    public static func getScrollPhysics(_ target: some FerroObjectProtocol) -> ScrollPhysicsKind { ScrollPhysicsKind(rawValue: ferroGetI64Value(target.handle, 822)) }
-    public static func setScrollPhysics(_ target: some FerroObjectProtocol, _ newValue: ScrollPhysicsKind) { ferroSetI64Value(target.handle, 822, newValue.rawValue) }
+    public static func getScrollPhysics(_ target: some FerroObjectProtocol) -> ScrollPhysicsKind { ScrollPhysicsKind(rawValue: ferroGetI64Value(target.handle, 823)) }
+    public static func setScrollPhysics(_ target: some FerroObjectProtocol, _ newValue: ScrollPhysicsKind) { ferroSetI64Value(target.handle, 823, newValue.rawValue) }
     /// ScrollViewer.VerticalScrollBarVisibility (attached). Defines the
     /// `VerticalScrollBarVisibility` property.
-    public static func getVerticalScrollBarVisibility(_ target: some FerroObjectProtocol) -> ScrollBarVisibility { ScrollBarVisibility(rawValue: ferroGetI64Value(target.handle, 823)) }
-    public static func setVerticalScrollBarVisibility(_ target: some FerroObjectProtocol, _ newValue: ScrollBarVisibility) { ferroSetI64Value(target.handle, 823, newValue.rawValue) }
+    public static func getVerticalScrollBarVisibility(_ target: some FerroObjectProtocol) -> ScrollBarVisibility { ScrollBarVisibility(rawValue: ferroGetI64Value(target.handle, 824)) }
+    public static func setVerticalScrollBarVisibility(_ target: some FerroObjectProtocol, _ newValue: ScrollBarVisibility) { ferroSetI64Value(target.handle, 824, newValue.rawValue) }
     /// ScrollViewer.VerticalSnapPointsAlignment (attached). Defines the
     /// `VerticalSnapPointsAlignment` property.
-    public static func getVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 824)) }
-    public static func setVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 824, newValue.rawValue) }
+    public static func getVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol) -> SnapPointsAlignment { SnapPointsAlignment(rawValue: ferroGetI64Value(target.handle, 825)) }
+    public static func setVerticalSnapPointsAlignment(_ target: some FerroObjectProtocol, _ newValue: SnapPointsAlignment) { ferroSetI64Value(target.handle, 825, newValue.rawValue) }
     /// ScrollViewer.VerticalSnapPointsType (attached). Defines the `VerticalSnapPointsType`
     /// property.
-    public static func getVerticalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 825)) }
-    public static func setVerticalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 825, newValue.rawValue) }
+    public static func getVerticalSnapPointsType(_ target: some FerroObjectProtocol) -> SnapPointsType { SnapPointsType(rawValue: ferroGetI64Value(target.handle, 826)) }
+    public static func setVerticalSnapPointsType(_ target: some FerroObjectProtocol, _ newValue: SnapPointsType) { ferroSetI64Value(target.handle, 826, newValue.rawValue) }
 }
 
 extension ScrollViewerProtocol {
@@ -14320,19 +14326,19 @@ extension ScrollViewerProtocol {
         nonmutating set { ferroSetStringValue(handle, 664, newValue) }
     }
     /// ScrollBarMaximum. Defines the `ScrollBarMaximum` property.
-    public var scrollBarMaximum: String { ferroGetStringValue(handle, 806) }
+    public var scrollBarMaximum: String { ferroGetStringValue(handle, 807) }
     /// SmallChange. Defines the `SmallChange` property.
-    public var smallChange: String { ferroGetStringValue(handle, 881) }
+    public var smallChange: String { ferroGetStringValue(handle, 882) }
     /// Viewport. Defines the `Viewport` property.
-    public var viewport: String { ferroGetStringValue(handle, 1119) }
+    public var viewport: String { ferroGetStringValue(handle, 1122) }
     /// ZoomFactor. Defines the `ZoomFactor` property (WinUI, not upstream): the zoom of the
     /// content, changed with [`change_view`](ScrollViewer::change_view) or by the user.
-    public var zoomFactor: Double { ferroGetF64Value(handle, 1156) }
+    public var zoomFactor: Double { ferroGetF64Value(handle, 1159) }
     /// ZoomMode. Defines the `ZoomMode` property (WinUI `ScrollViewer.ZoomMode`, not upstream):
     /// whether the user can zoom the content.
     public var zoomMode: ZoomMode {
-        get { ZoomMode(rawValue: ferroGetI64Value(handle, 1157)) }
-        nonmutating set { ferroSetI64Value(handle, 1157, newValue.rawValue) }
+        get { ZoomMode(rawValue: ferroGetI64Value(handle, 1160)) }
+        nonmutating set { ferroSetI64Value(handle, 1160, newValue.rawValue) }
     }
     /// ScrollChanged: the sender is valid for the call. Defines the `ScrollChanged` event.
     @discardableResult
@@ -14363,8 +14369,8 @@ public struct ScrollablePullGestureRecognizer: ScrollablePullGestureRecognizerPr
 extension ScrollablePullGestureRecognizerProtocol {
     /// PullDirection. Defines the `PullDirection` property.
     public var pullDirection: PullDirection {
-        get { PullDirection(rawValue: ferroGetI64Value(handle, 752)) }
-        nonmutating set { ferroSetI64Value(handle, 752, newValue.rawValue) }
+        get { PullDirection(rawValue: ferroGetI64Value(handle, 753)) }
+        nonmutating set { ferroSetI64Value(handle, 753, newValue.rawValue) }
     }
 }
 
@@ -14381,13 +14387,13 @@ public struct Sector: SectorProtocol, Hashable {
 extension SectorProtocol {
     /// StartAngle. Defines the `StartAngle` property.
     public var startAngle: Double {
-        get { ferroGetF64Value(handle, 898) }
-        nonmutating set { ferroSetF64Value(handle, 898, newValue) }
+        get { ferroGetF64Value(handle, 899) }
+        nonmutating set { ferroSetF64Value(handle, 899, newValue) }
     }
     /// SweepAngle. Defines the `SweepAngle` property.
     public var sweepAngle: Double {
-        get { ferroGetF64Value(handle, 919) }
-        nonmutating set { ferroSetF64Value(handle, 919, newValue) }
+        get { ferroGetF64Value(handle, 920) }
+        nonmutating set { ferroSetF64Value(handle, 920, newValue) }
     }
 }
 
@@ -14414,26 +14420,26 @@ extension SelectableTextBlockProtocol {
         nonmutating set { ferroSetBoolValue(handle, 503, newValue) }
     }
     /// SelectedText. Defines the `SelectedText` property.
-    public var selectedText: String { ferroGetStringValue(handle, 842) }
+    public var selectedText: String { ferroGetStringValue(handle, 843) }
     /// SelectionBrush. Defines the `SelectionBrush` property.
     public var selectionBrush: String {
-        get { ferroGetStringValue(handle, 850) }
-        nonmutating set { ferroSetStringValue(handle, 850, newValue) }
+        get { ferroGetStringValue(handle, 851) }
+        nonmutating set { ferroSetStringValue(handle, 851, newValue) }
     }
     /// SelectionEnd. Defines the `SelectionEnd` property.
     public var selectionEnd: Int64 {
-        get { ferroGetI64Value(handle, 851) }
-        nonmutating set { ferroSetI64Value(handle, 851, newValue) }
+        get { ferroGetI64Value(handle, 852) }
+        nonmutating set { ferroSetI64Value(handle, 852, newValue) }
     }
     /// SelectionForegroundBrush. Defines the `SelectionForegroundBrush` property.
     public var selectionForegroundBrush: String {
-        get { ferroGetStringValue(handle, 853) }
-        nonmutating set { ferroSetStringValue(handle, 853, newValue) }
+        get { ferroGetStringValue(handle, 854) }
+        nonmutating set { ferroSetStringValue(handle, 854, newValue) }
     }
     /// SelectionStart. Defines the `SelectionStart` property.
     public var selectionStart: Int64 {
-        get { ferroGetI64Value(handle, 857) }
-        nonmutating set { ferroSetI64Value(handle, 857, newValue) }
+        get { ferroGetI64Value(handle, 858) }
+        nonmutating set { ferroSetI64Value(handle, 858, newValue) }
     }
     /// CopyingToClipboard: the sender is valid for the call. Defines the `CopyingToClipboard`
     /// event.
@@ -14502,8 +14508,8 @@ extension SelectorBarItemProtocol {
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
 }
 
@@ -14545,13 +14551,13 @@ extension SemanticZoomProtocol {
     }
     /// ZoomedInView. The view of the content (WinUI's `ZoomedInView`).
     public var zoomedInView: FerroObject {
-        get { ferroGetObjectValue(handle, 1158) }
-        nonmutating set { ferroSetObjectValue(handle, 1158, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1161) }
+        nonmutating set { ferroSetObjectValue(handle, 1161, newValue.handle) }
     }
     /// ZoomedOutView. The view that navigates the content (WinUI's `ZoomedOutView`).
     public var zoomedOutView: FerroObject {
-        get { ferroGetObjectValue(handle, 1159) }
-        nonmutating set { ferroSetObjectValue(handle, 1159, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1162) }
+        nonmutating set { ferroSetObjectValue(handle, 1162, newValue.handle) }
     }
 }
 
@@ -14639,28 +14645,28 @@ extension SliderProtocol {
     }
     /// SnapsTo. Defines the `SnapsTo` property.
     public var snapsTo: SliderSnapsTo {
-        get { SliderSnapsTo(rawValue: ferroGetI64Value(handle, 884)) }
-        nonmutating set { ferroSetI64Value(handle, 884, newValue.rawValue) }
+        get { SliderSnapsTo(rawValue: ferroGetI64Value(handle, 885)) }
+        nonmutating set { ferroSetI64Value(handle, 885, newValue.rawValue) }
     }
     /// StepFrequency. Defines the `StepFrequency` property.
     public var stepFrequency: Double {
-        get { ferroGetF64Value(handle, 902) }
-        nonmutating set { ferroSetF64Value(handle, 902, newValue) }
+        get { ferroGetF64Value(handle, 903) }
+        nonmutating set { ferroSetF64Value(handle, 903, newValue) }
     }
     /// TickFrequency. Defines the `TickFrequency` property.
     public var tickFrequency: Double {
-        get { ferroGetF64Value(handle, 1002) }
-        nonmutating set { ferroSetF64Value(handle, 1002, newValue) }
+        get { ferroGetF64Value(handle, 1004) }
+        nonmutating set { ferroSetF64Value(handle, 1004, newValue) }
     }
     /// TickPlacement. Defines the `TickPlacement` property.
     public var tickPlacement: TickPlacement {
-        get { TickPlacement(rawValue: ferroGetI64Value(handle, 1003)) }
-        nonmutating set { ferroSetI64Value(handle, 1003, newValue.rawValue) }
+        get { TickPlacement(rawValue: ferroGetI64Value(handle, 1005)) }
+        nonmutating set { ferroSetI64Value(handle, 1005, newValue.rawValue) }
     }
     /// Ticks. Defines the `Ticks` property.
     public var ticks: String {
-        get { ferroGetStringValue(handle, 1004) }
-        nonmutating set { ferroSetStringValue(handle, 1004, newValue) }
+        get { ferroGetStringValue(handle, 1006) }
+        nonmutating set { ferroSetStringValue(handle, 1006, newValue) }
     }
 }
 
@@ -14846,11 +14852,11 @@ extension SplitViewProtocol {
         nonmutating set { ferroSetI64Value(handle, 692, newValue.rawValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property.
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property.
     public var useLightDismissOverlayMode: Bool {
-        get { ferroGetBoolValue(handle, 1097) }
-        nonmutating set { ferroSetBoolValue(handle, 1097, newValue) }
+        get { ferroGetBoolValue(handle, 1100) }
+        nonmutating set { ferroSetBoolValue(handle, 1100, newValue) }
     }
     /// PaneClosed: the sender is valid for the call. Defines the `PaneClosed` event.
     @discardableResult
@@ -15022,13 +15028,13 @@ public struct Storyboard: StoryboardProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(Storyboard.typeId) }
     /// Storyboard.TargetName (attached). Defines the attached `TargetName` property: the name of
     /// the object the animation (or the animations of a storyboard) animates.
-    public static func getTargetName(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 903) }
-    public static func setTargetName(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 903, newValue) }
+    public static func getTargetName(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 904) }
+    public static func setTargetName(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 904, newValue) }
     /// Storyboard.TargetProperty (attached). Defines the attached `TargetProperty` property: the
     /// path of the animated property (`Opacity`, `(Grid.Row)`,
     /// `(Visual.RenderTransform).(ScaleTransform.ScaleX)`).
-    public static func getTargetProperty(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 904) }
-    public static func setTargetProperty(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 904, newValue) }
+    public static func getTargetProperty(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 905) }
+    public static func setTargetProperty(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 905, newValue) }
 }
 
 /// Defines a style.
@@ -15095,13 +15101,13 @@ extension SwipeControlProtocol {
     }
     /// RightItems. Defines the `RightItems` property: the items revealed by swiping to the left.
     public var rightItems: FerroObject {
-        get { ferroGetObjectValue(handle, 797) }
-        nonmutating set { ferroSetObjectValue(handle, 797, newValue.handle) }
+        get { ferroGetObjectValue(handle, 798) }
+        nonmutating set { ferroSetObjectValue(handle, 798, newValue.handle) }
     }
     /// TopItems. Defines the `TopItems` property: the items revealed by swiping down.
     public var topItems: FerroObject {
-        get { ferroGetObjectValue(handle, 1033) }
-        nonmutating set { ferroSetObjectValue(handle, 1033, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1035) }
+        nonmutating set { ferroSetObjectValue(handle, 1035, newValue.handle) }
     }
 }
 
@@ -15139,8 +15145,8 @@ extension SwipeGestureRecognizerProtocol {
     }
     /// Threshold. Defines the `Threshold` property.
     public var threshold: Double {
-        get { ferroGetF64Value(handle, 999) }
-        nonmutating set { ferroSetF64Value(handle, 999, newValue) }
+        get { ferroGetF64Value(handle, 1001) }
+        nonmutating set { ferroSetF64Value(handle, 1001, newValue) }
     }
 }
 
@@ -15193,8 +15199,8 @@ extension SwipeItemProtocol {
     }
     /// Text. Defines the `Text` property: the label of the item. Default empty.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
 }
 
@@ -15243,8 +15249,8 @@ extension SymbolIconProtocol {
     /// Symbol. Defines the `Symbol` property: the symbol the icon shows. `Emoji` by default, as in
     /// WinUI (`CSymbolIcon::m_nSymbol`).
     public var symbol: Symbol {
-        get { Symbol(rawValue: ferroGetI64Value(handle, 921)) }
-        nonmutating set { ferroSetI64Value(handle, 921, newValue.rawValue) }
+        get { Symbol(rawValue: ferroGetI64Value(handle, 922)) }
+        nonmutating set { ferroSetI64Value(handle, 922, newValue.rawValue) }
     }
 }
 
@@ -15261,8 +15267,8 @@ public struct SymbolIconSource: SymbolIconSourceProtocol, Hashable {
 extension SymbolIconSourceProtocol {
     /// Symbol. Defines the `Symbol` property: `Emoji` by default, as `SymbolIcon`.
     public var symbol: Symbol {
-        get { Symbol(rawValue: ferroGetI64Value(handle, 921)) }
-        nonmutating set { ferroSetI64Value(handle, 921, newValue.rawValue) }
+        get { Symbol(rawValue: ferroGetI64Value(handle, 922)) }
+        nonmutating set { ferroSetI64Value(handle, 922, newValue.rawValue) }
     }
 }
 
@@ -15286,8 +15292,8 @@ extension SystemBackdropElementProtocol {
     }
     /// SystemBackdrop. Defines the `SystemBackdrop` property.
     public var systemBackdrop: FerroObject {
-        get { ferroGetObjectValue(handle, 922) }
-        nonmutating set { ferroSetObjectValue(handle, 922, newValue.handle) }
+        get { ferroGetObjectValue(handle, 923) }
+        nonmutating set { ferroSetObjectValue(handle, 923, newValue.handle) }
     }
 }
 
@@ -15316,17 +15322,17 @@ extension TabControlProtocol {
         nonmutating set { ferroSetI64Value(handle, 382, newValue.rawValue) }
     }
     /// SelectedContent. Defines the `SelectedContent` property.
-    public var selectedContent: String { ferroGetStringValue(handle, 833) }
-    public var selectedContentObject: FerroObject { ferroGetObjectValue(handle, 833) }
+    public var selectedContent: String { ferroGetStringValue(handle, 834) }
+    public var selectedContentObject: FerroObject { ferroGetObjectValue(handle, 834) }
     /// TabStripPlacement. Defines the `TabStripPlacement` property.
     public var tabStripPlacement: Dock {
-        get { Dock(rawValue: ferroGetI64Value(handle, 934)) }
-        nonmutating set { ferroSetI64Value(handle, 934, newValue.rawValue) }
+        get { Dock(rawValue: ferroGetI64Value(handle, 935)) }
+        nonmutating set { ferroSetI64Value(handle, 935, newValue.rawValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -15356,7 +15362,7 @@ extension TabItemProtocol {
         nonmutating set { ferroSetBoolValue(handle, 488, newValue) }
     }
     /// TabStripPlacement. Defines the `TabStripPlacement` property.
-    public var tabStripPlacement: Dock { Dock(rawValue: ferroGetI64Value(handle, 934)) }
+    public var tabStripPlacement: Dock { Dock(rawValue: ferroGetI64Value(handle, 935)) }
 }
 
 /// A row of tabs over the content of the selected one (WinUI's `TabView`): the tabs are a
@@ -15429,49 +15435,49 @@ extension TabViewProtocol {
     /// SelectedIndex. Defines the `SelectedIndex` property. It defaults to 0, so the first tab is
     /// selected when the list loads (WinUI: `MUX_DEFAULT_VALUE("0")`).
     public var selectedIndex: Int64 {
-        get { ferroGetI64Value(handle, 837) }
-        nonmutating set { ferroSetI64Value(handle, 837, newValue) }
+        get { ferroGetI64Value(handle, 838) }
+        nonmutating set { ferroSetI64Value(handle, 838, newValue) }
     }
     /// SelectedItem. Defines the `SelectedItem` property.
     public var selectedItem: String {
-        get { ferroGetStringValue(handle, 838) }
-        nonmutating set { ferroSetStringValue(handle, 838, newValue) }
+        get { ferroGetStringValue(handle, 839) }
+        nonmutating set { ferroSetStringValue(handle, 839, newValue) }
     }
     public var selectedItemObject: FerroObject {
-        get { ferroGetObjectValue(handle, 838) }
-        nonmutating set { ferroSetObjectValue(handle, 838, newValue.handle) }
+        get { ferroGetObjectValue(handle, 839) }
+        nonmutating set { ferroSetObjectValue(handle, 839, newValue.handle) }
     }
     /// TabItems. Defines the `TabItems` property: the items of the tabs, when `TabItemsSource` is
     /// not set.
-    public var tabItems: String { ferroGetStringValue(handle, 926) }
+    public var tabItems: String { ferroGetStringValue(handle, 927) }
     /// TabItemsSource. Defines the `TabItemsSource` property: the items the tabs show, in place of
     /// `TabItems`.
     public var tabItemsSource: String {
-        get { ferroGetStringValue(handle, 927) }
-        nonmutating set { ferroSetStringValue(handle, 927, newValue) }
+        get { ferroGetStringValue(handle, 928) }
+        nonmutating set { ferroSetStringValue(handle, 928, newValue) }
     }
     /// TabStripFooter. Defines the `TabStripFooter` property.
     public var tabStripFooter: String {
-        get { ferroGetStringValue(handle, 930) }
-        nonmutating set { ferroSetStringValue(handle, 930, newValue) }
+        get { ferroGetStringValue(handle, 931) }
+        nonmutating set { ferroSetStringValue(handle, 931, newValue) }
     }
     public var tabStripFooterObject: FerroObject {
-        get { ferroGetObjectValue(handle, 930) }
-        nonmutating set { ferroSetObjectValue(handle, 930, newValue.handle) }
+        get { ferroGetObjectValue(handle, 931) }
+        nonmutating set { ferroSetObjectValue(handle, 931, newValue.handle) }
     }
     /// TabStripHeader. Defines the `TabStripHeader` property.
     public var tabStripHeader: String {
-        get { ferroGetStringValue(handle, 932) }
-        nonmutating set { ferroSetStringValue(handle, 932, newValue) }
+        get { ferroGetStringValue(handle, 933) }
+        nonmutating set { ferroSetStringValue(handle, 933, newValue) }
     }
     public var tabStripHeaderObject: FerroObject {
-        get { ferroGetObjectValue(handle, 932) }
-        nonmutating set { ferroSetObjectValue(handle, 932, newValue.handle) }
+        get { ferroGetObjectValue(handle, 933) }
+        nonmutating set { ferroSetObjectValue(handle, 933, newValue.handle) }
     }
     /// TabWidthMode. Defines the `TabWidthMode` property.
     public var tabWidthMode: TabViewWidthMode {
-        get { TabViewWidthMode(rawValue: ferroGetI64Value(handle, 936)) }
-        nonmutating set { ferroSetI64Value(handle, 936, newValue.rawValue) }
+        get { TabViewWidthMode(rawValue: ferroGetI64Value(handle, 937)) }
+        nonmutating set { ferroSetI64Value(handle, 937, newValue.rawValue) }
     }
 }
 
@@ -15522,7 +15528,7 @@ extension TabViewItemProtocol {
         nonmutating set { ferroSetBoolValue(handle, 435, newValue) }
     }
     /// TabViewTemplateSettings. Defines the `TabViewTemplateSettings` property, read only.
-    public var tabViewTemplateSettings: FerroObject { ferroGetObjectValue(handle, 935) }
+    public var tabViewTemplateSettings: FerroObject { ferroGetObjectValue(handle, 936) }
 }
 
 /// The automation peer of a [`TabViewItem`]: a TabItem, named by its header when it has no name.
@@ -15554,8 +15560,8 @@ extension TabViewItemTemplateSettingsProtocol {
     }
     /// TabGeometry. Defines the `TabGeometry` property: the outline of the selected tab.
     public var tabGeometry: FerroObject {
-        get { ferroGetObjectValue(handle, 923) }
-        nonmutating set { ferroSetObjectValue(handle, 923, newValue.handle) }
+        get { ferroGetObjectValue(handle, 924) }
+        nonmutating set { ferroSetObjectValue(handle, 924, newValue.handle) }
     }
 }
 
@@ -15582,8 +15588,8 @@ public struct TabbedPage: TabbedPageProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TabbedPage.typeId) }
     /// TabbedPage.IsTabEnabled (attached). Defines the `IsTabEnabled` attached property.
-    public static func getIsTabEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 937) }
-    public static func setIsTabEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 937, newValue) }
+    public static func getIsTabEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 938) }
+    public static func setIsTabEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 938, newValue) }
 }
 
 extension TabbedPageProtocol {
@@ -15599,8 +15605,8 @@ extension TabbedPageProtocol {
     }
     /// TabPlacement. Defines the `TabPlacement` property.
     public var tabPlacement: TabPlacement {
-        get { TabPlacement(rawValue: ferroGetI64Value(handle, 928)) }
-        nonmutating set { ferroSetI64Value(handle, 928, newValue.rawValue) }
+        get { TabPlacement(rawValue: ferroGetI64Value(handle, 929)) }
+        nonmutating set { ferroSetI64Value(handle, 929, newValue.rawValue) }
     }
 }
 
@@ -15661,8 +15667,8 @@ extension TableViewProtocol {
     }
     /// RowBackground. Defines the `RowBackground` property (WinUI).
     public var rowBackground: String {
-        get { ferroGetStringValue(handle, 799) }
-        nonmutating set { ferroSetStringValue(handle, 799, newValue) }
+        get { ferroGetStringValue(handle, 800) }
+        nonmutating set { ferroSetStringValue(handle, 800, newValue) }
     }
     /// BeginningEdit: the sender is valid for the call. Defines the `BeginningEdit` event (WinUI):
     /// raised before a cell is edited; setting `Cancel` keeps it from being edited.
@@ -15697,12 +15703,12 @@ public struct TableViewBindingProbe: TableViewBindingProbeProtocol, Hashable {
 extension TableViewBindingProbeProtocol {
     /// Value. Defines the `Value` property, two-way by default.
     public var value: String {
-        get { ferroGetStringValue(handle, 1103) }
-        nonmutating set { ferroSetStringValue(handle, 1103, newValue) }
+        get { ferroGetStringValue(handle, 1106) }
+        nonmutating set { ferroSetStringValue(handle, 1106, newValue) }
     }
     public var valueObject: FerroObject {
-        get { ferroGetObjectValue(handle, 1103) }
-        nonmutating set { ferroSetObjectValue(handle, 1103, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1106) }
+        nonmutating set { ferroSetObjectValue(handle, 1106, newValue.handle) }
     }
 }
 
@@ -15821,26 +15827,26 @@ extension TableViewColumnProtocol {
     }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     public var sortCycle: TableViewSortCycle {
-        get { TableViewSortCycle(rawValue: ferroGetI64Value(handle, 886)) }
-        nonmutating set { ferroSetI64Value(handle, 886, newValue.rawValue) }
+        get { TableViewSortCycle(rawValue: ferroGetI64Value(handle, 887)) }
+        nonmutating set { ferroSetI64Value(handle, 887, newValue.rawValue) }
     }
     /// SortDirection. Defines the `SortDirection` property (WinUI).
     public var sortDirection: TableViewSortDirection {
-        get { TableViewSortDirection(rawValue: ferroGetI64Value(handle, 887)) }
-        nonmutating set { ferroSetI64Value(handle, 887, newValue.rawValue) }
+        get { TableViewSortDirection(rawValue: ferroGetI64Value(handle, 888)) }
+        nonmutating set { ferroSetI64Value(handle, 888, newValue.rawValue) }
     }
     /// SortMemberPath. Defines the `SortMemberPath` property (WinUI).
     public var sortMemberPath: String {
-        get { ferroGetStringValue(handle, 888) }
-        nonmutating set { ferroSetStringValue(handle, 888, newValue) }
+        get { ferroGetStringValue(handle, 889) }
+        nonmutating set { ferroSetStringValue(handle, 889, newValue) }
     }
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.
-    public var tableView: FerroObject { ferroGetObjectValue(handle, 938) }
+    public var tableView: FerroObject { ferroGetObjectValue(handle, 939) }
     /// Width. Defines the `Width` property.
     public var width: String {
-        get { ferroGetStringValue(handle, 1131) }
-        nonmutating set { ferroSetStringValue(handle, 1131, newValue) }
+        get { ferroGetStringValue(handle, 1134) }
+        nonmutating set { ferroSetStringValue(handle, 1134, newValue) }
     }
 }
 
@@ -16084,38 +16090,38 @@ extension TextDecorationProtocol {
     }
     /// Stroke. Defines the `Stroke` property.
     public var stroke: String {
-        get { ferroGetStringValue(handle, 907) }
-        nonmutating set { ferroSetStringValue(handle, 907, newValue) }
+        get { ferroGetStringValue(handle, 908) }
+        nonmutating set { ferroSetStringValue(handle, 908, newValue) }
     }
     /// StrokeDashOffset. Defines the `StrokeDashOffset` property.
     public var strokeDashOffset: Double {
-        get { ferroGetF64Value(handle, 909) }
-        nonmutating set { ferroSetF64Value(handle, 909, newValue) }
+        get { ferroGetF64Value(handle, 910) }
+        nonmutating set { ferroSetF64Value(handle, 910, newValue) }
     }
     /// StrokeLineCap. Defines the `StrokeLineCap` property.
     public var strokeLineCap: PenLineCap {
-        get { PenLineCap(rawValue: ferroGetI64Value(handle, 911)) }
-        nonmutating set { ferroSetI64Value(handle, 911, newValue.rawValue) }
+        get { PenLineCap(rawValue: ferroGetI64Value(handle, 912)) }
+        nonmutating set { ferroSetI64Value(handle, 912, newValue.rawValue) }
     }
     /// StrokeOffset. Defines the `StrokeOffset` property.
     public var strokeOffset: Double {
-        get { ferroGetF64Value(handle, 913) }
-        nonmutating set { ferroSetF64Value(handle, 913, newValue) }
+        get { ferroGetF64Value(handle, 914) }
+        nonmutating set { ferroSetF64Value(handle, 914, newValue) }
     }
     /// StrokeOffsetUnit. Defines the `StrokeOffsetUnit` property.
     public var strokeOffsetUnit: TextDecorationUnit {
-        get { TextDecorationUnit(rawValue: ferroGetI64Value(handle, 914)) }
-        nonmutating set { ferroSetI64Value(handle, 914, newValue.rawValue) }
+        get { TextDecorationUnit(rawValue: ferroGetI64Value(handle, 915)) }
+        nonmutating set { ferroSetI64Value(handle, 915, newValue.rawValue) }
     }
     /// StrokeThickness. Defines the `StrokeThickness` property.
     public var strokeThickness: Double {
-        get { ferroGetF64Value(handle, 915) }
-        nonmutating set { ferroSetF64Value(handle, 915, newValue) }
+        get { ferroGetF64Value(handle, 916) }
+        nonmutating set { ferroSetF64Value(handle, 916, newValue) }
     }
     /// StrokeThicknessUnit. Defines the `StrokeThicknessUnit` property.
     public var strokeThicknessUnit: TextDecorationUnit {
-        get { TextDecorationUnit(rawValue: ferroGetI64Value(handle, 916)) }
-        nonmutating set { ferroSetI64Value(handle, 916, newValue.rawValue) }
+        get { TextDecorationUnit(rawValue: ferroGetI64Value(handle, 917)) }
+        nonmutating set { ferroSetI64Value(handle, 917, newValue.rawValue) }
     }
 }
 
@@ -16156,17 +16162,17 @@ public struct TextPresenter: TextPresenterProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(TextPresenter.typeId) }
     /// TextPresenter.LetterSpacing (attached). Defines the `LetterSpacing` property.
-    public static func getLetterSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 987) }
-    public static func setLetterSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 987, newValue) }
+    public static func getLetterSpacing(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 989) }
+    public static func setLetterSpacing(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 989, newValue) }
     /// TextPresenter.LineHeight (attached). Defines the `LineHeight` property.
-    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 988) }
-    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 988, newValue) }
+    public static func getLineHeight(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 990) }
+    public static func setLineHeight(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 990, newValue) }
     /// TextPresenter.TextAlignment (attached). Defines the `TextAlignment` property.
-    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 989)) }
-    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 989, newValue.rawValue) }
+    public static func getTextAlignment(_ target: some FerroObjectProtocol) -> TextAlignment { TextAlignment(rawValue: ferroGetI64Value(target.handle, 991)) }
+    public static func setTextAlignment(_ target: some FerroObjectProtocol, _ newValue: TextAlignment) { ferroSetI64Value(target.handle, 991, newValue.rawValue) }
     /// TextPresenter.TextWrapping (attached). Defines the `TextWrapping` property.
-    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 990)) }
-    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 990, newValue.rawValue) }
+    public static func getTextWrapping(_ target: some FerroObjectProtocol) -> TextWrapping { TextWrapping(rawValue: ferroGetI64Value(target.handle, 992)) }
+    public static func setTextWrapping(_ target: some FerroObjectProtocol, _ newValue: TextWrapping) { ferroSetI64Value(target.handle, 992, newValue.rawValue) }
 }
 
 extension TextPresenterProtocol {
@@ -16192,58 +16198,58 @@ extension TextPresenterProtocol {
     }
     /// PreeditText. Defines the `PreeditText` property.
     public var preeditText: String {
-        get { ferroGetStringValue(handle, 734) }
-        nonmutating set { ferroSetStringValue(handle, 734, newValue) }
+        get { ferroGetStringValue(handle, 735) }
+        nonmutating set { ferroSetStringValue(handle, 735, newValue) }
     }
     /// PreeditTextCursorPosition. Defines the `PreeditTextCursorPosition` property.
     public var preeditTextCursorPosition: Int64 {
-        get { ferroGetI64Value(handle, 735) }
-        nonmutating set { ferroSetI64Value(handle, 735, newValue) }
+        get { ferroGetI64Value(handle, 736) }
+        nonmutating set { ferroSetI64Value(handle, 736, newValue) }
     }
     /// RevealPassword. Defines the `RevealPassword` property.
     public var revealPassword: Bool {
-        get { ferroGetBoolValue(handle, 791) }
-        nonmutating set { ferroSetBoolValue(handle, 791, newValue) }
+        get { ferroGetBoolValue(handle, 792) }
+        nonmutating set { ferroSetBoolValue(handle, 792, newValue) }
     }
     /// SelectionBrush. Defines the `SelectionBrush` property.
     public var selectionBrush: String {
-        get { ferroGetStringValue(handle, 850) }
-        nonmutating set { ferroSetStringValue(handle, 850, newValue) }
+        get { ferroGetStringValue(handle, 851) }
+        nonmutating set { ferroSetStringValue(handle, 851, newValue) }
     }
     /// SelectionEnd. Defines the `SelectionEnd` property.
     public var selectionEnd: Int64 {
-        get { ferroGetI64Value(handle, 851) }
-        nonmutating set { ferroSetI64Value(handle, 851, newValue) }
+        get { ferroGetI64Value(handle, 852) }
+        nonmutating set { ferroSetI64Value(handle, 852, newValue) }
     }
     /// SelectionForegroundBrush. Defines the `SelectionForegroundBrush` property.
     public var selectionForegroundBrush: String {
-        get { ferroGetStringValue(handle, 853) }
-        nonmutating set { ferroSetStringValue(handle, 853, newValue) }
+        get { ferroGetStringValue(handle, 854) }
+        nonmutating set { ferroSetStringValue(handle, 854, newValue) }
     }
     /// SelectionStart. Defines the `SelectionStart` property.
     public var selectionStart: Int64 {
-        get { ferroGetI64Value(handle, 857) }
-        nonmutating set { ferroSetI64Value(handle, 857, newValue) }
+        get { ferroGetI64Value(handle, 858) }
+        nonmutating set { ferroSetI64Value(handle, 858, newValue) }
     }
     /// ShowSelectionHighlight. Defines the `ShowSelectionHighlight` property.
     public var showSelectionHighlight: Bool {
-        get { ferroGetBoolValue(handle, 875) }
-        nonmutating set { ferroSetBoolValue(handle, 875, newValue) }
+        get { ferroGetBoolValue(handle, 876) }
+        nonmutating set { ferroSetBoolValue(handle, 876, newValue) }
     }
     /// Text. Defines the `Text` property.
     public var text: String {
-        get { ferroGetStringValue(handle, 947) }
-        nonmutating set { ferroSetStringValue(handle, 947, newValue) }
+        get { ferroGetStringValue(handle, 948) }
+        nonmutating set { ferroSetStringValue(handle, 948, newValue) }
     }
     /// TextParagraphStyles. Defines the `TextParagraphStyles` property.
     public var textParagraphStyles: String {
-        get { ferroGetStringValue(handle, 986) }
-        nonmutating set { ferroSetStringValue(handle, 986, newValue) }
+        get { ferroGetStringValue(handle, 988) }
+        nonmutating set { ferroSetStringValue(handle, 988, newValue) }
     }
     /// TextStyleOverrides. Defines the `TextStyleOverrides` property.
     public var textStyleOverrides: String {
-        get { ferroGetStringValue(handle, 994) }
-        nonmutating set { ferroSetStringValue(handle, 994, newValue) }
+        get { ferroGetStringValue(handle, 996) }
+        nonmutating set { ferroSetStringValue(handle, 996, newValue) }
     }
 }
 
@@ -16375,18 +16381,18 @@ extension TickBarProtocol {
     }
     /// ReservedSpace. Defines the `ReservedSpace` property.
     public var reservedSpace: String {
-        get { ferroGetStringValue(handle, 784) }
-        nonmutating set { ferroSetStringValue(handle, 784, newValue) }
+        get { ferroGetStringValue(handle, 785) }
+        nonmutating set { ferroSetStringValue(handle, 785, newValue) }
     }
     /// TickFrequency. Defines the `TickFrequency` property.
     public var tickFrequency: Double {
-        get { ferroGetF64Value(handle, 1002) }
-        nonmutating set { ferroSetF64Value(handle, 1002, newValue) }
+        get { ferroGetF64Value(handle, 1004) }
+        nonmutating set { ferroSetF64Value(handle, 1004, newValue) }
     }
     /// Ticks. Defines the `Ticks` property.
     public var ticks: String {
-        get { ferroGetStringValue(handle, 1004) }
-        nonmutating set { ferroSetStringValue(handle, 1004, newValue) }
+        get { ferroGetStringValue(handle, 1006) }
+        nonmutating set { ferroSetStringValue(handle, 1006, newValue) }
     }
 }
 
@@ -16413,23 +16419,23 @@ extension TimePickerProtocol {
     }
     /// SecondIncrement. Defines the `SecondIncrement` property.
     public var secondIncrement: Int64 {
-        get { ferroGetI64Value(handle, 827) }
-        nonmutating set { ferroSetI64Value(handle, 827, newValue) }
+        get { ferroGetI64Value(handle, 828) }
+        nonmutating set { ferroSetI64Value(handle, 828, newValue) }
     }
     /// SelectedTime. Defines the `SelectedTime` property.
     public var selectedTime: String {
-        get { ferroGetStringValue(handle, 843) }
-        nonmutating set { ferroSetStringValue(handle, 843, newValue) }
+        get { ferroGetStringValue(handle, 844) }
+        nonmutating set { ferroSetStringValue(handle, 844, newValue) }
     }
     /// UseSeconds. Defines the `UseSeconds` property.
     public var useSeconds: Bool {
-        get { ferroGetBoolValue(handle, 1099) }
-        nonmutating set { ferroSetBoolValue(handle, 1099, newValue) }
+        get { ferroGetBoolValue(handle, 1102) }
+        nonmutating set { ferroSetBoolValue(handle, 1102, newValue) }
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1110)) }
-        nonmutating set { ferroSetI64Value(handle, 1110, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1113)) }
+        nonmutating set { ferroSetI64Value(handle, 1113, newValue.rawValue) }
     }
 }
 
@@ -16466,18 +16472,18 @@ extension TimePickerPresenterProtocol {
     }
     /// SecondIncrement. Defines the `SecondIncrement` property.
     public var secondIncrement: Int64 {
-        get { ferroGetI64Value(handle, 827) }
-        nonmutating set { ferroSetI64Value(handle, 827, newValue) }
+        get { ferroGetI64Value(handle, 828) }
+        nonmutating set { ferroSetI64Value(handle, 828, newValue) }
     }
     /// Time. Defines the `Time` property.
     public var time: String {
-        get { ferroGetStringValue(handle, 1006) }
-        nonmutating set { ferroSetStringValue(handle, 1006, newValue) }
+        get { ferroGetStringValue(handle, 1008) }
+        nonmutating set { ferroSetStringValue(handle, 1008, newValue) }
     }
     /// UseSeconds. Defines the `UseSeconds` property.
     public var useSeconds: Bool {
-        get { ferroGetBoolValue(handle, 1099) }
-        nonmutating set { ferroSetBoolValue(handle, 1099, newValue) }
+        get { ferroGetBoolValue(handle, 1102) }
+        nonmutating set { ferroSetBoolValue(handle, 1102, newValue) }
     }
 }
 
@@ -16514,8 +16520,8 @@ public struct TitleBar: TitleBarProtocol, Hashable {
     /// of the content: `Some(true)` drags the window (and, on a control, its whole area),
     /// `Some(false)` takes the input, and `None` (the default) leaves it to the bar, which makes
     /// the enabled controls take the input.
-    public static func getIsDragRegion(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1012) }
-    public static func setIsDragRegion(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1012, newValue) }
+    public static func getIsDragRegion(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1014) }
+    public static func setIsDragRegion(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1014, newValue) }
 }
 
 extension TitleBarProtocol {
@@ -16562,22 +16568,22 @@ extension TitleBarProtocol {
     /// RightHeader. Defines the `RightHeader` property: an element at the right of the bar, before
     /// the caption buttons.
     public var rightHeader: FerroObject {
-        get { ferroGetObjectValue(handle, 794) }
-        nonmutating set { ferroSetObjectValue(handle, 794, newValue.handle) }
+        get { ferroGetObjectValue(handle, 795) }
+        nonmutating set { ferroSetObjectValue(handle, 795, newValue.handle) }
     }
     /// Subtitle. Defines the `Subtitle` property: the text beside the title.
     public var subtitle: String {
-        get { ferroGetStringValue(handle, 917) }
-        nonmutating set { ferroSetStringValue(handle, 917, newValue) }
+        get { ferroGetStringValue(handle, 918) }
+        nonmutating set { ferroSetStringValue(handle, 918, newValue) }
     }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
-    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 944) }
+    public var templateSettings: FerroObject { ferroGetObjectValue(handle, 945) }
     /// Title. Defines the `Title` property: the title the bar shows, which is also the title of its
     /// window.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
 }
 
@@ -16692,53 +16698,53 @@ public struct ToolTip: ToolTipProtocol, Hashable {
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(ToolTip.typeId) }
     /// ToolTip.BetweenShowDelay (attached). Defines the `ToolTip.BetweenShowDelay` property.
-    public static func getBetweenShowDelay(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1018) }
-    public static func setBetweenShowDelay(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1018, newValue) }
+    public static func getBetweenShowDelay(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1020) }
+    public static func setBetweenShowDelay(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1020, newValue) }
     /// ToolTip.CustomPopupPlacementCallback (attached). Defines the
     /// `ToolTip.CustomPopupPlacementCallback` property; see
     /// [`Popup::custom_popup_placement_callback_property`].
-    public static func getCustomPopupPlacementCallback(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1019) }
-    public static func setCustomPopupPlacementCallback(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1019, newValue) }
+    public static func getCustomPopupPlacementCallback(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1021) }
+    public static func setCustomPopupPlacementCallback(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1021, newValue) }
     /// ToolTip.HorizontalOffset (attached). Defines the `ToolTip.HorizontalOffset` property.
-    public static func getHorizontalOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 1020) }
-    public static func setHorizontalOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 1020, newValue) }
+    public static func getHorizontalOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 1022) }
+    public static func setHorizontalOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 1022, newValue) }
     /// ToolTip.IsOpen (attached). Defines the `ToolTip.IsOpen` attached property.
-    public static func getIsOpen(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1021) }
-    public static func setIsOpen(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1021, newValue) }
+    public static func getIsOpen(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1023) }
+    public static func setIsOpen(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1023, newValue) }
     /// ToolTip.KeyboardAcceleratorPlacementMode (attached). Defines the
     /// `ToolTip.KeyboardAcceleratorPlacementMode` property: with `Auto`, a control with a `HotKey`
     /// and no `ToolTip.Tip` shows its key gesture in its tooltip, as WinUI shows the keyboard
     /// accelerator of an element (`UIElement. KeyboardAcceleratorPlacementMode`). `Hidden` by
     /// default, so that tooltips do not change unless an application asks for it (DEVIATIONS.md,
     /// ToolTip).
-    public static func getKeyboardAcceleratorPlacementMode(_ target: some FerroObjectProtocol) -> KeyboardAcceleratorPlacementMode { KeyboardAcceleratorPlacementMode(rawValue: ferroGetI64Value(target.handle, 1022)) }
-    public static func setKeyboardAcceleratorPlacementMode(_ target: some FerroObjectProtocol, _ newValue: KeyboardAcceleratorPlacementMode) { ferroSetI64Value(target.handle, 1022, newValue.rawValue) }
+    public static func getKeyboardAcceleratorPlacementMode(_ target: some FerroObjectProtocol) -> KeyboardAcceleratorPlacementMode { KeyboardAcceleratorPlacementMode(rawValue: ferroGetI64Value(target.handle, 1024)) }
+    public static func setKeyboardAcceleratorPlacementMode(_ target: some FerroObjectProtocol, _ newValue: KeyboardAcceleratorPlacementMode) { ferroSetI64Value(target.handle, 1024, newValue.rawValue) }
     /// ToolTip.Placement (attached). Defines the `ToolTip.Placement` property.
-    public static func getPlacement(_ target: some FerroObjectProtocol) -> PlacementMode { PlacementMode(rawValue: ferroGetI64Value(target.handle, 1023)) }
-    public static func setPlacement(_ target: some FerroObjectProtocol, _ newValue: PlacementMode) { ferroSetI64Value(target.handle, 1023, newValue.rawValue) }
+    public static func getPlacement(_ target: some FerroObjectProtocol) -> PlacementMode { PlacementMode(rawValue: ferroGetI64Value(target.handle, 1025)) }
+    public static func setPlacement(_ target: some FerroObjectProtocol, _ newValue: PlacementMode) { ferroSetI64Value(target.handle, 1025, newValue.rawValue) }
     /// ToolTip.ServiceEnabled (attached). Defines the `ToolTip.ServiceEnabled` property.
-    public static func getServiceEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1024) }
-    public static func setServiceEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1024, newValue) }
+    public static func getServiceEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1026) }
+    public static func setServiceEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1026, newValue) }
     /// ToolTip.ShouldUseOverlayLayer (attached). Defines the `ToolTip.ShouldUseOverlayLayer`
     /// property; see [`Popup::should_use_overlay_layer`].
-    public static func getShouldUseOverlayLayer(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1025) }
-    public static func setShouldUseOverlayLayer(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1025, newValue) }
+    public static func getShouldUseOverlayLayer(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1027) }
+    public static func setShouldUseOverlayLayer(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1027, newValue) }
     /// ToolTip.ShowDelay (attached). Defines the `ToolTip.ShowDelay` property.
-    public static func getShowDelay(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1026) }
-    public static func setShowDelay(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1026, newValue) }
+    public static func getShowDelay(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1028) }
+    public static func setShowDelay(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1028, newValue) }
     /// ToolTip.ShowOnDisabled (attached). Defines the `ToolTip.ShowOnDisabled` property.
-    public static func getShowOnDisabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1027) }
-    public static func setShowOnDisabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1027, newValue) }
+    public static func getShowOnDisabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1029) }
+    public static func setShowOnDisabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1029, newValue) }
     /// ToolTip.Tip (attached). Defines the `ToolTip.Tip` attached property.
-    public static func getTip(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1028) }
-    public static func setTip(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1028, newValue) }
+    public static func getTip(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1030) }
+    public static func setTip(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1030, newValue) }
     /// ToolTip.ToolTip (attached). Stores the current [`ToolTip`] instance in the control (internal
     /// upstream).
-    public static func getToolTip(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1029) }
-    public static func setToolTip(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1029, newValue.handle) }
+    public static func getToolTip(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1031) }
+    public static func setToolTip(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1031, newValue.handle) }
     /// ToolTip.VerticalOffset (attached). Defines the `ToolTip.VerticalOffset` property.
-    public static func getVerticalOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 1030) }
-    public static func setVerticalOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 1030, newValue) }
+    public static func getVerticalOffset(_ target: some FerroObjectProtocol) -> Double { ferroGetF64Value(target.handle, 1032) }
+    public static func setVerticalOffset(_ target: some FerroObjectProtocol, _ newValue: Double) { ferroSetF64Value(target.handle, 1032, newValue) }
 }
 
 extension ToolTipProtocol {
@@ -16846,18 +16852,18 @@ extension TrackProtocol {
     }
     /// Thumb. Defines the `Thumb` property.
     public var thumb: FerroObject {
-        get { ferroGetObjectValue(handle, 1000) }
-        nonmutating set { ferroSetObjectValue(handle, 1000, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1002) }
+        nonmutating set { ferroSetObjectValue(handle, 1002, newValue.handle) }
     }
     /// Value. Defines the `Value` property.
     public var value: Double {
-        get { ferroGetF64Value(handle, 1103) }
-        nonmutating set { ferroSetF64Value(handle, 1103, newValue) }
+        get { ferroGetF64Value(handle, 1106) }
+        nonmutating set { ferroSetF64Value(handle, 1106, newValue) }
     }
     /// ViewportSize. Defines the `ViewportSize` property.
     public var viewportSize: Double {
-        get { ferroGetF64Value(handle, 1121) }
-        nonmutating set { ferroSetF64Value(handle, 1121, newValue) }
+        get { ferroGetF64Value(handle, 1124) }
+        nonmutating set { ferroSetF64Value(handle, 1124, newValue) }
     }
 }
 
@@ -16952,13 +16958,13 @@ public struct TranslateTransform: TranslateTransformProtocol, Hashable {
 extension TranslateTransformProtocol {
     /// X.
     public var x: Double {
-        get { ferroGetF64Value(handle, 1145) }
-        nonmutating set { ferroSetF64Value(handle, 1145, newValue) }
+        get { ferroGetF64Value(handle, 1148) }
+        nonmutating set { ferroSetF64Value(handle, 1148, newValue) }
     }
     /// Y.
     public var y: Double {
-        get { ferroGetF64Value(handle, 1151) }
-        nonmutating set { ferroSetF64Value(handle, 1151, newValue) }
+        get { ferroGetF64Value(handle, 1154) }
+        nonmutating set { ferroSetF64Value(handle, 1154, newValue) }
     }
 }
 
@@ -16994,8 +17000,8 @@ extension TrayIconProtocol {
     }
     /// ToolTipText. Defines the `ToolTipText` property.
     public var toolTipText: String {
-        get { ferroGetStringValue(handle, 1031) }
-        nonmutating set { ferroSetStringValue(handle, 1031, newValue) }
+        get { ferroGetStringValue(handle, 1033) }
+        nonmutating set { ferroSetStringValue(handle, 1033, newValue) }
     }
 }
 
@@ -17017,22 +17023,22 @@ extension TreeViewProtocol {
     }
     /// SelectedItem. Defines the `SelectedItem` property.
     public var selectedItem: String {
-        get { ferroGetStringValue(handle, 838) }
-        nonmutating set { ferroSetStringValue(handle, 838, newValue) }
-    }
-    public var selectedItemObject: FerroObject {
-        get { ferroGetObjectValue(handle, 838) }
-        nonmutating set { ferroSetObjectValue(handle, 838, newValue.handle) }
-    }
-    /// SelectedItems. Defines the `SelectedItems` property.
-    public var selectedItems: String {
         get { ferroGetStringValue(handle, 839) }
         nonmutating set { ferroSetStringValue(handle, 839, newValue) }
     }
+    public var selectedItemObject: FerroObject {
+        get { ferroGetObjectValue(handle, 839) }
+        nonmutating set { ferroSetObjectValue(handle, 839, newValue.handle) }
+    }
+    /// SelectedItems. Defines the `SelectedItems` property.
+    public var selectedItems: String {
+        get { ferroGetStringValue(handle, 840) }
+        nonmutating set { ferroSetStringValue(handle, 840, newValue) }
+    }
     /// SelectionMode. Defines the `SelectionMode` property.
     public var selectionMode: String {
-        get { ferroGetStringValue(handle, 856) }
-        nonmutating set { ferroSetStringValue(handle, 856, newValue) }
+        get { ferroGetStringValue(handle, 857) }
+        nonmutating set { ferroSetStringValue(handle, 857, newValue) }
     }
 }
 
@@ -17128,13 +17134,13 @@ extension UniformGridProtocol {
     }
     /// RowSpacing. Defines the `RowSpacing` property.
     public var rowSpacing: Double {
-        get { ferroGetF64Value(handle, 800) }
-        nonmutating set { ferroSetF64Value(handle, 800, newValue) }
+        get { ferroGetF64Value(handle, 801) }
+        nonmutating set { ferroSetF64Value(handle, 801, newValue) }
     }
     /// Rows. Defines the `Rows` property.
     public var rows: Int64 {
-        get { ferroGetI64Value(handle, 801) }
-        nonmutating set { ferroSetI64Value(handle, 801, newValue) }
+        get { ferroGetI64Value(handle, 802) }
+        nonmutating set { ferroSetI64Value(handle, 802, newValue) }
     }
 }
 
@@ -17189,12 +17195,12 @@ public struct VariableSizedWrapGrid: VariableSizedWrapGridProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(VariableSizedWrapGrid.typeId) }
     /// VariableSizedWrapGrid.ColumnSpan (attached). Defines the `ColumnSpan` attached property: the
     /// number of columns a child's tile spans (a value of zero or less is one; 1 by default).
-    public static func getColumnSpan(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1105) }
-    public static func setColumnSpan(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1105, newValue) }
+    public static func getColumnSpan(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1108) }
+    public static func setColumnSpan(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1108, newValue) }
     /// VariableSizedWrapGrid.RowSpan (attached). Defines the `RowSpan` attached property: the
     /// number of rows a child's tile spans (a value of zero or less is one; 1 by default).
-    public static func getRowSpan(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1106) }
-    public static func setRowSpan(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1106, newValue) }
+    public static func getRowSpan(_ target: some FerroObjectProtocol) -> Int64 { ferroGetI64Value(target.handle, 1109) }
+    public static func setRowSpan(_ target: some FerroObjectProtocol, _ newValue: Int64) { ferroSetI64Value(target.handle, 1109, newValue) }
 }
 
 extension VariableSizedWrapGridProtocol {
@@ -17231,8 +17237,8 @@ extension VariableSizedWrapGridProtocol {
     /// VerticalChildrenAlignment. Defines the `VerticalChildrenAlignment` property (`Top` by
     /// default).
     public var verticalChildrenAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1109)) }
-        nonmutating set { ferroSetI64Value(handle, 1109, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1112)) }
+        nonmutating set { ferroSetI64Value(handle, 1112, newValue.rawValue) }
     }
 }
 
@@ -17254,13 +17260,13 @@ extension ViewboxProtocol {
     }
     /// Stretch. Defines the `Stretch` property.
     public var stretch: Stretch {
-        get { Stretch(rawValue: ferroGetI64Value(handle, 905)) }
-        nonmutating set { ferroSetI64Value(handle, 905, newValue.rawValue) }
+        get { Stretch(rawValue: ferroGetI64Value(handle, 906)) }
+        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
     }
     /// StretchDirection. Defines the `StretchDirection` property.
     public var stretchDirection: StretchDirection {
-        get { StretchDirection(rawValue: ferroGetI64Value(handle, 906)) }
-        nonmutating set { ferroSetI64Value(handle, 906, newValue.rawValue) }
+        get { StretchDirection(rawValue: ferroGetI64Value(handle, 907)) }
+        nonmutating set { ferroSetI64Value(handle, 907, newValue.rawValue) }
     }
 }
 
@@ -17303,8 +17309,8 @@ public struct VisualBrush: VisualBrushProtocol, Hashable {
 extension VisualBrushProtocol {
     /// Visual.
     public var visual: FerroObject {
-        get { ferroGetObjectValue(handle, 1123) }
-        nonmutating set { ferroSetObjectValue(handle, 1123, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1126) }
+        nonmutating set { ferroSetObjectValue(handle, 1126, newValue.handle) }
     }
 }
 
@@ -17370,15 +17376,15 @@ public struct VisualStateManager: VisualStateManagerProtocol, Hashable {
     /// VisualStateManager.CustomVisualStateManager (attached). Defines the attached
     /// `CustomVisualStateManager` property: the manager that changes the states of the groups of
     /// the element it is set on.
-    public static func getCustomVisualStateManager(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1126) }
-    public static func setCustomVisualStateManager(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1126, newValue.handle) }
+    public static func getCustomVisualStateManager(_ target: some FerroObjectProtocol) -> FerroObject { ferroGetObjectValue(target.handle, 1129) }
+    public static func setCustomVisualStateManager(_ target: some FerroObjectProtocol, _ newValue: FerroObject) { ferroSetObjectValue(target.handle, 1129, newValue.handle) }
     /// VisualStateManager.VisualStateGroups (attached). Defines the attached `VisualStateGroups`
     /// property: the groups of visual states of an element.
     /// [`get_visual_state_groups`](VisualStateManager::get_visual_state_groups) creates the
     /// collection when the element has none, which is what markup's property element syntax
     /// (`<VisualStateManager.VisualStateGroups>`) adds the groups to.
-    public static func getVisualStateGroups(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1127) }
-    public static func setVisualStateGroups(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1127, newValue) }
+    public static func getVisualStateGroups(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1130) }
+    public static func setVisualStateGroups(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1130, newValue) }
 }
 
 /// How a [`VisualStateGroup`](super::VisualStateGroup) changes from one state to another when
@@ -17446,45 +17452,45 @@ extension WindowProtocol {
     public var offScreenMargin: String { ferroGetStringValue(handle, 663) }
     /// ShowActivated. Defines the `ShowActivated` property.
     public var showActivated: Bool {
-        get { ferroGetBoolValue(handle, 866) }
-        nonmutating set { ferroSetBoolValue(handle, 866, newValue) }
+        get { ferroGetBoolValue(handle, 867) }
+        nonmutating set { ferroSetBoolValue(handle, 867, newValue) }
     }
     /// ShowInTaskbar. Enables or disables the taskbar icon.
     public var showInTaskbar: Bool {
-        get { ferroGetBoolValue(handle, 871) }
-        nonmutating set { ferroSetBoolValue(handle, 871, newValue) }
+        get { ferroGetBoolValue(handle, 872) }
+        nonmutating set { ferroSetBoolValue(handle, 872, newValue) }
     }
     /// SizeToContent. Defines the `SizeToContent` property.
     public var sizeToContent: String {
-        get { ferroGetStringValue(handle, 880) }
-        nonmutating set { ferroSetStringValue(handle, 880, newValue) }
+        get { ferroGetStringValue(handle, 881) }
+        nonmutating set { ferroSetStringValue(handle, 881, newValue) }
     }
     /// Title. Defines the `Title` property.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    public var windowDecorationMargin: String { ferroGetStringValue(handle, 1134) }
+    public var windowDecorationMargin: String { ferroGetStringValue(handle, 1137) }
     /// WindowDecorations. Defines the `WindowDecorations` property.
     public var windowDecorations: WindowDecorations {
-        get { WindowDecorations(rawValue: ferroGetI64Value(handle, 1136)) }
-        nonmutating set { ferroSetI64Value(handle, 1136, newValue.rawValue) }
+        get { WindowDecorations(rawValue: ferroGetI64Value(handle, 1139)) }
+        nonmutating set { ferroSetI64Value(handle, 1139, newValue.rawValue) }
     }
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
     public var windowDecorationsTheme: FerroObject {
-        get { ferroGetObjectValue(handle, 1137) }
-        nonmutating set { ferroSetObjectValue(handle, 1137, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1140) }
+        nonmutating set { ferroSetObjectValue(handle, 1140, newValue.handle) }
     }
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
     public var windowStartupLocation: WindowStartupLocation {
-        get { WindowStartupLocation(rawValue: ferroGetI64Value(handle, 1140)) }
-        nonmutating set { ferroSetI64Value(handle, 1140, newValue.rawValue) }
+        get { WindowStartupLocation(rawValue: ferroGetI64Value(handle, 1143)) }
+        nonmutating set { ferroSetI64Value(handle, 1143, newValue.rawValue) }
     }
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
     public var windowState: WindowState {
-        get { WindowState(rawValue: ferroGetI64Value(handle, 1141)) }
-        nonmutating set { ferroSetI64Value(handle, 1141, newValue.rawValue) }
+        get { WindowState(rawValue: ferroGetI64Value(handle, 1144)) }
+        nonmutating set { ferroSetI64Value(handle, 1144, newValue.rawValue) }
     }
     /// WindowClosed: the sender is valid for the call. Routed event that can be used for global
     /// tracking of window destruction.
@@ -17524,8 +17530,8 @@ public struct WindowDrawnDecorations: WindowDrawnDecorationsProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(WindowDrawnDecorations.typeId) }
     /// WindowDrawnDecorations.TitleBarDecorations (attached). Defines the `TitleBarDecorations`
     /// attached property.
-    public static func getTitleBarDecorations(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1138) }
-    public static func setTitleBarDecorations(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1138, newValue) }
+    public static func getTitleBarDecorations(_ target: some FerroObjectProtocol) -> String { ferroGetStringValue(target.handle, 1141) }
+    public static func setTitleBarDecorations(_ target: some FerroObjectProtocol, _ newValue: String) { ferroSetStringValue(target.handle, 1141, newValue) }
 }
 
 extension WindowDrawnDecorationsProtocol {
@@ -17553,14 +17559,14 @@ extension WindowDrawnDecorationsProtocol {
     /// HasTitleBar. Defines the `HasTitleBar` property.
     public var hasTitleBar: Bool { ferroGetBoolValue(handle, 366) }
     /// ShadowThickness. Defines the `ShadowThickness` property.
-    public var shadowThickness: String { ferroGetStringValue(handle, 863) }
+    public var shadowThickness: String { ferroGetStringValue(handle, 864) }
     /// Title. Defines the `Title` property.
     public var title: String {
-        get { ferroGetStringValue(handle, 1011) }
-        nonmutating set { ferroSetStringValue(handle, 1011, newValue) }
+        get { ferroGetStringValue(handle, 1013) }
+        nonmutating set { ferroSetStringValue(handle, 1013, newValue) }
     }
     /// TitleBarHeight. Defines the `TitleBarHeight` property.
-    public var titleBarHeight: Double { ferroGetF64Value(handle, 1013) }
+    public var titleBarHeight: Double { ferroGetF64Value(handle, 1015) }
 }
 
 /// Holds the template content for [`WindowDrawnDecorations`](super::WindowDrawnDecorations).
@@ -17592,8 +17598,8 @@ extension WindowNotificationManagerProtocol {
     }
     /// Position. Defines the `Position` property.
     public var position: NotificationPosition {
-        get { NotificationPosition(rawValue: ferroGetI64Value(handle, 732)) }
-        nonmutating set { ferroSetI64Value(handle, 732, newValue.rawValue) }
+        get { NotificationPosition(rawValue: ferroGetI64Value(handle, 733)) }
+        nonmutating set { ferroSetI64Value(handle, 733, newValue.rawValue) }
     }
 }
 
@@ -17609,8 +17615,8 @@ public struct XamlAmbientLight: XamlAmbientLightProtocol, Hashable {
     public init() { self.handle = ferroCreateObject(XamlAmbientLight.typeId) }
     /// XamlAmbientLight.IsTarget (attached). `IsTarget` (attached): the ambient lights light the
     /// element or brush it is set on.
-    public static func getIsTarget(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1149) }
-    public static func setIsTarget(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1149, newValue) }
+    public static func getIsTarget(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 1152) }
+    public static func setIsTarget(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 1152, newValue) }
 }
 
 extension XamlAmbientLightProtocol {
