@@ -4,8 +4,9 @@
     python3 scripts/release/capi_conventions.py            # the header, the model, the core
     python3 scripts/release/capi_conventions.py --list     # every finding, baseline included
 
-Lints every declaration of the header the ABI is generated into (`src/FerroUI.CApi/include/ferroui.h`)
-and every function of the API model (`bindings/model/ferroui-api.json`, `abi.functions`, and the
+Lints every declaration of the header the ABI is generated into (`src/FerroUI.CApi/include/ferroui.h`),
+of the headers of the generated areas (`src/FerroUI.CApi.<Area>/include/*.h`, #2107), and every
+function of the API model (`bindings/model/ferroui-api.json`, `abi.functions`, and the
 functions of any other section that a generator marks `"generated": true`), hand-written and
 generated alike:
 
@@ -19,8 +20,9 @@ generated alike:
   negative status`, `on a failure`, `recorded`) or that it `never fails`;
 - `string-length`: a string or a block of bytes given to a function comes with its length (the
   next parameter, an `int64_t`);
-- `out-last`: out-parameters (a pointer the function writes through, a buffer and its capacity)
-  come after every other parameter;
+- `out-last`: out-parameters (a pointer the function writes through, a buffer of the caller of
+  any element type) come after every other parameter; the capacity or length of a buffer may
+  follow its pointer directly (`float *buffer, int64_t capacity`, #2097);
 - `callback-user-data`: a callback type carries the user data of its caller (its first parameter
   is a `void *` or an `int64_t` token or tag);
 - `naming`: functions are `ferro_<area>_<verb>` in lower case (two words or more after `ferro_`),
@@ -33,8 +35,8 @@ more (the list only shrinks) or has no reason.
 The hand-written core (`bindings/model/hand-written.json`) lists the functions, types and
 constants that are written by hand: a generator never emits, shadows or changes them, and
 generated code may call them. The check fails when
-- a name of the core is declared by a generated Rust file of the crate (a file whose first line
-  says `@generated`) or by a model entry marked `"generated": true`;
+- a name of the core is declared by a generated Rust file of the C ABI crates (`src/FerroUI.CApi*`,
+  a file whose first line says `@generated`) or by a model entry marked `"generated": true`;
 - a name of the core is not in the header, or is defined in a generated file only;
 - a function, type or constant of the header is in neither the core nor a generated file (a new
   hand-written function is added to the core in the pull request that adds it);
@@ -55,6 +57,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = Path("src/FerroUI.CApi/include/ferroui.h")
 CRATE = Path("src/FerroUI.CApi")
+# The capacity or length of a buffer of the caller, by the name of the parameter that follows the
+# pointer (`buffer, capacity`; `values, count`; `text, length`).
+BUFFER_SIZE = re.compile(r"capacity|length|count|size|len|units|elements|items", re.I)
 MODEL = Path("bindings/model/ferroui-api.json")
 CORE = Path("bindings/model/hand-written.json")
 BASELINE = Path("bindings/model/conventions-baseline.json")
@@ -338,7 +343,15 @@ def lint(declaration: Declaration, errors: frozenset[str] = frozenset()) -> list
     for index, parameter in enumerate(parameters):
         if parameter.kind in ("out", "buffer"):
             seen_out = True
-        elif seen_out and not (parameter.kind == "length" and index > 0 and parameters[index - 1].kind == "buffer"):
+            continue
+        # The capacity or length right after a buffer of the caller, of any element type.
+        sized = (
+            parameter.kind == "length"
+            and index > 0
+            and parameters[index - 1].kind in ("out", "buffer")
+            and BUFFER_SIZE.search(parameter.name) is not None
+        )
+        if seen_out and not sized:
             finding("out-last", f"`{parameter.name}` comes after an out-parameter")
             break
     return found
@@ -383,15 +396,30 @@ EXPORT = re.compile(
 CORE_SECTIONS = ("functions", "types", "constants")
 
 
-def rust_files(crate: Path) -> dict[Path, str]:
-    """The Rust files of the library of the crate (not its tests and benchmarks), by path, with
-    their text."""
+def capi_crates(root: Path) -> list[Path]:
+    """The crates of the C ABI: `src/FerroUI.CApi` and the crates of its areas
+    (`src/FerroUI.CApi.<Area>`)."""
+    return [path for path in sorted((root / "src").glob("FerroUI.CApi*")) if (path / "Cargo.toml").is_file()]
+
+
+def headers(root: Path) -> list[Path]:
+    """The C headers of the ABI: `ferroui.h` first, then those of the areas."""
+    found = [root / HEADER]
+    for crate in capi_crates(root):
+        found += [path for path in sorted((crate / "include").glob("*.h")) if path != root / HEADER]
+    return found
+
+
+def rust_files(root: Path) -> dict[Path, str]:
+    """The Rust files of the libraries of the C ABI crates (not their tests and benchmarks), by
+    path, with their text."""
     files: dict[Path, str] = {}
-    for path in sorted(crate.rglob("*.rs")):
-        relative = path.relative_to(crate)
-        if relative.parts[0] in ("tests", "benches", "examples", "target") or path.name == "build.rs":
-            continue
-        files[path] = path.read_text(encoding="utf-8")
+    for crate in capi_crates(root):
+        for path in sorted(crate.rglob("*.rs")):
+            relative = path.relative_to(crate)
+            if relative.parts[0] in ("tests", "benches", "examples", "target") or path.name == "build.rs":
+                continue
+            files[path] = path.read_text(encoding="utf-8")
     return files
 
 
@@ -444,11 +472,17 @@ def check_core(core: dict, header: list[Declaration], files: dict[Path, str], mo
         if kind in ("function", "constant"):
             problems.append(f"{name}: listed in {CORE} but defined in no hand-written file of the crate")
     for declaration in header:
-        if declaration.name not in names and declaration.name not in generated:
-            problems.append(
-                f"{declaration.name}: a {declaration.kind} of the header in neither {CORE} nor a generated file "
-                "(add a hand-written one to the core)"
-            )
+        if declaration.name in names or declaration.name in generated:
+            continue
+        # A generated area header declares what its generator writes there (the constants of the
+        # enumerations, the structures of its views); what a hand-written file defines is not
+        # generated, wherever it is declared.
+        if declaration.origin == "area header" and declaration.name not in hand_written:
+            continue
+        problems.append(
+            f"{declaration.name}: a {declaration.kind} of the header in neither {CORE} nor a generated file "
+            "(add a hand-written one to the core)"
+        )
     return problems
 
 
@@ -462,13 +496,24 @@ def header_version(text: str) -> int | None:
 
 def check(root: Path, list_all: bool = False) -> int:
     header_text = (root / HEADER).read_text(encoding="utf-8")
-    header, unread = read_header(header_text)
+    header: list[Declaration] = []
+    unread: list[str] = []
+    errors: frozenset[str] = frozenset()
+    for path in headers(root):
+        text = path.read_text(encoding="utf-8")
+        found, not_read = read_header(text)
+        if path != root / HEADER:
+            for declaration in found:
+                declaration.origin = "area header"
+        header += found
+        unread += [f"{path.relative_to(root)}: {statement}" for statement in not_read]
+        errors |= error_codes(text)
     model_json = json.loads((root / MODEL).read_text(encoding="utf-8"))
     model = read_model(model_json)
     core = json.loads((root / CORE).read_text(encoding="utf-8"))
     baseline = json.loads((root / BASELINE).read_text(encoding="utf-8")) if (root / BASELINE).is_file() else {}
 
-    findings = lint_all(header + model, error_codes(header_text))
+    findings = lint_all(header + model, errors)
     if list_all:
         for finding in findings:
             print(finding)
@@ -476,13 +521,14 @@ def check(root: Path, list_all: bool = False) -> int:
     new, baseline_problems = apply_baseline(findings, baseline)
     problems = [f"a statement of the header that is not read: {statement}" for statement in unread]
     problems += [str(finding) for finding in new] + baseline_problems
-    problems += check_core(core, header, rust_files(root / CRATE), model)
+    problems += check_core(core, header, rust_files(root), model)
     if model_json.get("abi_version") != header_version(header_text):
         problems.append(f"the ABI version of {MODEL} ({model_json.get('abi_version')}) is not FERRO_ABI_VERSION of {HEADER}")
     functions = sum(1 for declaration in header if declaration.kind == "function")
+    files = len(headers(root))
     names, _ = core_names(core)
     print(
-        f"C ABI conventions: {functions} functions in the header, {len(model)} in the model, {len(names)} names in the "
+        f"C ABI conventions: {functions} functions in {files} headers, {len(model)} in the model, {len(names)} names in the "
         f"hand-written core; {len(findings) - len(new)} findings kept by the baseline, {len(problems)} problems"
     )
     for problem in problems:

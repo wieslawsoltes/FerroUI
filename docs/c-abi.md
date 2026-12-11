@@ -1737,9 +1737,12 @@ python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
 
 ### 20.1 Compatibility
 
-`capi_abi_check.py` compares the header with main's. Every declaration of main's header (a
-function, a constant, a callback type, a structure with its fields in order) must be in the new
-one unchanged, apart from the names of parameters.
+`capi_abi_check.py` compares every header of the C ABI with main's: `ferroui.h` and the headers
+of the generated areas (`src/FerroUI.CApi*/include/*.h`) on either side, their declarations taken
+as one namespace. Every declaration of main's headers (a function, a constant, a callback type,
+a structure with its fields in order) must be in the new ones unchanged, apart from the names of
+parameters. A header that is new is all additions; a declaration that moves from one header to
+another is no change; the version is the one of `ferroui.h`.
 
 - A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
   (docs/release-components.md, section 1.4).
@@ -1749,7 +1752,8 @@ one unchanged, apart from the names of parameters.
 
 ### 20.2 Conventions
 
-`capi_conventions.py` lints every declaration of the header and every function of the API model
+`capi_conventions.py` lints every declaration of `ferroui.h`, of the headers of the generated
+areas (`src/FerroUI.CApi.<Area>/include/*.h`), and every function of the API model
 (`abi.functions`, and the entries a generator marks `"generated": true`). Hand-written and
 generated functions are held to the same rules:
 
@@ -1760,7 +1764,7 @@ generated functions are held to the same rules:
 | `ownership` | a returned handle is `reference counted` (the caller releases it) or `borrowed`; a returned pointer says who owns it and until when |
 | `status` | the function returns `FerroStatus`, or its comment says what a failure returns (a negative status, `0` or `NULL` on a failure, recorded, an error code) or that it never fails |
 | `string-length` | a string or a block of bytes is followed by its length, an `int64_t` |
-| `out-last` | out-parameters (a pointer written through; a buffer, its capacity, its length) come after every other parameter |
+| `out-last` | out-parameters (a pointer written through; a buffer of the caller of any element type, with its capacity or length right after its pointer: `float *buffer, int64_t capacity`) come after every other parameter |
 | `callback-user-data` | the first parameter of a callback type is a `void *` or an `int64_t` token or tag |
 | `naming` | `ferro_<area>_<verb>` in lower case, `Ferro<Name>` types, `Ferro<Name>Fn` callback types, `FERRO_<NAME>` constants |
 
@@ -1776,11 +1780,14 @@ any more fails the check, and so does an entry without a reason. A new function 
 generator (#2107) never emits, shadows or changes them, and generated code may call them. The
 check fails when:
 
-- a Rust file of the crate whose first line says `@generated` (as `api_types.rs` and
-  `api_ids.rs` do) declares a name of the core, or the model marks an entry of it generated;
+- a Rust file of the C ABI crates (`src/FerroUI.CApi*`) whose first line says `@generated` (as
+  `api_types.rs` and `api_ids.rs` do) declares a name of the core, or the model marks an entry of
+  it generated;
 - a name of the core is not in the header, or is defined in no hand-written file;
-- a declaration of the header is neither in the core nor generated. A pull request that adds a
-  hand-written function, type or constant adds its name to the core;
+- a declaration of a header is neither in the core nor generated. A pull request that adds a
+  hand-written function, type or constant adds its name to the core, also one of an area crate
+  that a generated area header declares (what a generated header alone declares, the constants
+  of its enumerations, is generated);
 - the ABI version of the model is not the header's.
 
 **For the other C ABI stacks.** The parts of #2081 add each new hand-written name to

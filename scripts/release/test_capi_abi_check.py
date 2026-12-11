@@ -113,5 +113,98 @@ class StrictTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
 
+AREA = """/* The generated C ABI of an area. */
+#ifndef FERROUI_SERIES_H
+#define FERROUI_SERIES_H
+#include "ferroui.h"
+typedef struct FerroSeries {
+    const void* data;
+    int64_t count;
+} FerroSeries;
+#define FERRO_SERIES_KIND_LINE 0
+#ifdef __cplusplus
+extern "C" {
+#endif
+// Reads the values. UI thread only.
+FerroStatus ferro_series_read(FerroHandle object, float* buffer, int64_t capacity);
+#ifdef __cplusplus
+}
+#endif
+#endif
+"""
+AREA_PATH = "src/FerroUI.CApi.Series/include/ferroui_series.h"
+
+
+class HeadersTests(unittest.TestCase):
+    """Every header of the C ABI, `ferroui.h` and those of the areas (#2107), against a commit."""
+
+    def check(self, old, new):
+        return check.compare_headers({check.HEADER: BASE, **old}, {check.HEADER: BASE, **new})
+
+    def test_a_new_area_header_is_all_additions(self):
+        additions, breaks, _, _ = self.check({}, {AREA_PATH: AREA})
+        self.assertEqual(breaks, [])
+        self.assertEqual(additions, ["FERRO_SERIES_KIND_LINE", "FerroSeries", "ferro_series_read"])
+
+    def test_a_change_or_a_removal_in_an_area_header_breaks(self):
+        changed = AREA.replace("int64_t capacity)", "int32_t capacity)")
+        self.assertEqual(self.check({AREA_PATH: AREA}, {AREA_PATH: changed})[1],
+                         ["changed function ferro_series_read: FerroStatus(FerroHandle,float*,int64_t) -> "
+                          "FerroStatus(FerroHandle,float*,int32_t)"])
+        removed = AREA.replace("#define FERRO_SERIES_KIND_LINE 0\n", "")
+        self.assertEqual(self.check({AREA_PATH: AREA}, {AREA_PATH: removed})[1], ["removed define FERRO_SERIES_KIND_LINE"])
+        field = AREA.replace("int64_t count;", "int64_t count;\n    int64_t token;")
+        self.assertEqual(len(self.check({AREA_PATH: AREA}, {AREA_PATH: field})[1]), 1, "a structure that grows")
+
+    def test_a_header_that_is_gone_breaks_with_all_its_declarations(self):
+        self.assertEqual(len(self.check({AREA_PATH: AREA}, {})[1]), 3)
+
+    def test_a_declaration_that_moves_between_headers_is_no_change(self):
+        other = "src/FerroUI.CApi.Plot/include/ferroui_plot.h"
+        self.assertEqual(self.check({AREA_PATH: AREA}, {other: AREA})[:2], ([], []))
+
+    def test_the_version_is_the_one_of_ferroui_h(self):
+        raised = BASE.replace("#define FERRO_ABI_VERSION 1", "#define FERRO_ABI_VERSION 2")
+        result = check.compare_headers({check.HEADER: BASE, AREA_PATH: AREA},
+                                       {check.HEADER: raised, AREA_PATH: AREA.replace("int64_t capacity)", "int32_t capacity)")})
+        self.assertEqual(result[2:], (1, 2))
+        self.assertIsNone(check.verdict(result[1], *result[2:]))
+
+    def test_the_headers_of_a_commit_and_of_the_working_tree(self):
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            def write(path, text):
+                full = os.path.join(root, path)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, "w", encoding="utf-8") as stream:
+                    stream.write(text)
+
+            def git(*args):
+                subprocess.run(["git", "-C", root, *args], check=True, capture_output=True)
+
+            write(check.HEADER, BASE)
+            write(AREA_PATH, AREA)
+            write("src/FerroUI.CApi.Series/notes.h.txt", "not a header")
+            git("init", "-q")
+            git("add", ".")
+            git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "base")
+            self.assertEqual(check.headers_at("HEAD", root), [AREA_PATH, check.HEADER])
+            write(AREA_PATH, AREA.replace("int64_t capacity)", "int32_t capacity)"))
+            write("src/FerroUI.CApi.Plot/include/ferroui_plot.h", AREA.replace("series", "plot").replace("SERIES", "PLOT")
+                  .replace("FerroSeries", "FerroPlot"))
+            old, new = check.check_git("HEAD", root)
+            self.assertEqual(sorted(old), [AREA_PATH, check.HEADER])
+            self.assertEqual(len(new), 3)
+            additions, breaks, _, _ = check.compare_headers(old, new)
+            self.assertEqual(additions, ["FERRO_PLOT_KIND_LINE", "FerroPlot", "ferro_plot_read"])
+            self.assertEqual(len(breaks), 1)
+            result = subprocess.run([sys.executable, check.__file__, "--git", "HEAD"], capture_output=True, text=True, cwd=root)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("changed function ferro_series_read", result.stdout)
+            self.assertIn("without raising FERRO_ABI_VERSION", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

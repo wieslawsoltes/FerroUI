@@ -2,7 +2,8 @@
 """The check of the C ABI's compatibility (docs/release-components.md, section 1.4; #1578).
 
     python3 scripts/release/capi_abi_check.py <old ferroui.h> <new ferroui.h>
-    python3 scripts/release/capi_abi_check.py --git <ref> [<new ferroui.h>]
+    python3 scripts/release/capi_abi_check.py --git <ref>                  # every C ABI header
+    python3 scripts/release/capi_abi_check.py --git <ref> <new ferroui.h>  # ferroui.h alone
 
 Compares two versions of the header the ABI is generated into (src/FerroUI.CApi/include/ferroui.h):
 the header of the last release (or of `main`) and the header of this tree. Every declaration of the
@@ -22,8 +23,13 @@ to be the old one plus one. The check is strict (#2109):
 The exit status is 1 when one of these fails, else 0, with the additions and the breaks listed. The
 conventions of the declarations and the hand-written core are checked by `capi_conventions.py`.
 
-`--git <ref>` takes the old header from that commit (`git show <ref>:<path>`); the new one is the
-file of the working tree unless it is given.
+`--git <ref>` compares every header of the C ABI: `ferroui.h` and the headers of the generated
+areas (`src/FerroUI.CApi*/include/*.h`) that exist at that commit (`git show <ref>:<path>`) or in
+the working tree. Their declarations are one namespace, as C's is: a declaration of an area
+header that is gone or changed is a break as one of `ferroui.h` is, a header that is new is all
+additions, and a declaration that moves from one header to another is no change. The version is
+the `FERRO_ABI_VERSION` of `ferroui.h`. With a new header given, `ferroui.h` alone is compared
+with it.
 
 The parser reads what cbindgen writes for this crate (cbindgen.toml): C declarations one statement
 each, comments, the include guard and the `extern "C"` block of C++. It compares the declarations as
@@ -32,6 +38,7 @@ and anything else that changes the text is.
 """
 
 import argparse
+import glob
 import os
 import re
 import subprocess
@@ -200,9 +207,69 @@ def compare(old_text, new_text):
     return additions, breaks, version(old), version(new)
 
 
-def git_show(ref, path):
-    root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
+# The headers of the generated areas, beside `HEADER` (#2107).
+AREA_HEADERS = re.compile(r"^src/FerroUI\.CApi[^/]*/include/[^/]+\.h$")
+
+
+def git_root(cwd=None):
+    return subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
+                          cwd=cwd).stdout.strip()
+
+
+def git_show(ref, path, root=None):
+    root = root or git_root()
     return subprocess.run(["git", "show", f"{ref}:{path}"], capture_output=True, text=True, check=True, cwd=root).stdout
+
+
+def headers_at(ref, root):
+    """The C ABI headers of a commit, by path."""
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref, "--", "src"], capture_output=True, text=True,
+                            check=True, cwd=root).stdout.split()
+    return sorted(path for path in listed if path == HEADER or AREA_HEADERS.match(path))
+
+
+def headers_in(root):
+    """The C ABI headers of the working tree, by path."""
+    found = []
+    for crate in sorted(glob.glob(os.path.join(root, "src", "FerroUI.CApi*"))):
+        for path in sorted(glob.glob(os.path.join(crate, "include", "*.h"))):
+            found.append(os.path.relpath(path, root).replace(os.sep, "/"))
+    return found
+
+
+def merged(texts):
+    """The declarations of several headers as one namespace: {name: (kind, signature)}."""
+    result = {}
+    for text in texts:
+        result.update(declarations(text))
+    return result
+
+
+def compare_headers(old, new):
+    """`compare` over every header: `old` and `new` are {path: text}, a header missing on a side
+    has no declarations there. (additions, breaks, old version, new version)."""
+    old_found, new_found = merged(old.values()), merged(new.values())
+    additions = sorted(name for name in new_found if name not in old_found and name != VERSION)
+    breaks = []
+    for name, (kind, signature) in sorted(old_found.items()):
+        if name == VERSION:
+            continue
+        if name not in new_found:
+            breaks.append(f"removed {kind} {name}")
+        elif new_found[name] != (kind, signature):
+            breaks.append(f"changed {kind} {name}: {signature} -> {new_found[name][1]}")
+    return additions, breaks, version(declarations(old.get(HEADER, ""))), version(declarations(new.get(HEADER, "")))
+
+
+def check_git(ref, root):
+    """Every header of the working tree at `root` against those of `ref`: (old {path: text},
+    new {path: text})."""
+    old = {path: git_show(ref, path, root) for path in headers_at(ref, root)}
+    new = {}
+    for path in headers_in(root):
+        with open(os.path.join(root, path), encoding="utf-8") as file:
+            new[path] = file.read()
+    return old, new
 
 
 def main():
@@ -210,12 +277,15 @@ def main():
     parser.add_argument("headers", nargs="*", help="<old header> <new header>, or <new header> with --git")
     parser.add_argument("--git", metavar="REF", help="take the old header from this commit")
     options = parser.parse_args()
+    if options.git and not options.headers:
+        old, new = check_git(options.git, git_root())
+        return report(compare_headers(old, new), {**{f"{options.git}:{path}": text for path, text in old.items()}, **new},
+                      f"{options.git} ({len(old)} headers)", f"the working tree ({len(new)} headers)")
     if options.git:
         if len(options.headers) > 1:
             parser.error("with --git, give at most the new header")
         old_text = git_show(options.git, HEADER)
-        root = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
-        new_path = options.headers[0] if options.headers else os.path.join(root, HEADER)
+        new_path = options.headers[0]
         old_name = f"{options.git}:{HEADER}"
     else:
         if len(options.headers) != 2:
@@ -224,15 +294,20 @@ def main():
         new_path = options.headers[1]
         old_name = options.headers[0]
     new_text = open(new_path, encoding="utf-8").read()
-    additions, breaks, old_version, new_version = compare(old_text, new_text)
-    print(f"ABI {old_version} ({old_name}) -> {new_version} ({new_path}): "
+    return report(compare(old_text, new_text), {old_name: old_text, new_path: new_text}, old_name, new_path)
+
+
+def report(result, texts, old_name, new_name):
+    """Prints a comparison and returns the exit status: see the documentation of the module."""
+    additions, breaks, old_version, new_version = result
+    print(f"ABI {old_version} ({old_name}) -> {new_version} ({new_name}): "
           f"{len(additions)} additions, {len(breaks)} breaks")
     for name in additions:
         print(f"  added {name}")
     for line in breaks:
         print(f"  {line}")
     failed = False
-    for name, text in ((old_name, old_text), (new_path, new_text)):
+    for name, text in texts.items():
         for statement in unread_statements(text):
             print(f"error: {name}: a statement that is not read as a declaration: {statement}", file=sys.stderr)
             failed = True
