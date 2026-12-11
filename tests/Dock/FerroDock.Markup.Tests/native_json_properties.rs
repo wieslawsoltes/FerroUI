@@ -103,7 +103,16 @@ pub(super) fn emit() {
     .into_iter()
     .map(str::to_owned)
     .collect();
-    let scan = scan_crate(&options);
+    let mut scan = scan_crate(&options);
+    // The module `reactiveui` of `ferrodock` is behind its feature `reactiveui`, which this crate
+    // turns on (Cargo.toml): the declarations of the module carry that cfg, and the binding refuses
+    // a conditional declaration without the selection of the target. The feature is selected here,
+    // so exactly that cfg is dropped; any other condition still reaches the binding and fails.
+    for declaration in &mut scan.model.types {
+        declaration
+            .cfg
+            .retain(|condition| condition.replace(' ', "") != "feature=\"reactiveui\"");
+    }
     let reactiveui = crate_root.join("reactiveui");
     let errors: Vec<_> = scan
         .diagnostics_of(Severity::Error)
