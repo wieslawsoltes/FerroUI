@@ -347,6 +347,6 @@ fn append_enum(
     } else {
         "*v as i64"
     };
-    writeln!(code, "m.enum_from_value=Some(|value|{from_value}.map(|v|::std::rc::Rc::new(v) as ::ferroui_base::BoxedValue));\nm.enum_to_value=Some(|value|value.downcast_ref::<{original}>().map(|v|{to_value}));\nm.parse=Some(|args|crate::enum_text::parse(<{name}Metadata as ::ferroui_base::metadata::MarkupTyped>::MARKUP,args));\nm\n}};\n&MARKUP\n}};\n}}").unwrap();
+    writeln!(code, "m.enum_values=Some(&::ferroui_base::metadata::MarkupEnumValues::Functions{{from_value:|value|{from_value}.map(|v|::std::rc::Rc::new(v) as ::ferroui_base::BoxedValue),to_value:|value|value.downcast_ref::<{original}>().map(|v|{to_value})}});\nm.parse=Some(|args|crate::enum_text::parse(<{name}Metadata as ::ferroui_base::metadata::MarkupTyped>::MARKUP,args));\nm\n}};\n&MARKUP\n}};\n}}").unwrap();
     model.types.push(type_);
 }

@@ -334,9 +334,9 @@ pub(crate) fn register() {
 /// What the untyped value conversions must know about the types of this part: the nullable forms
 /// of the enumerations and of the handles the properties hold.
 fn register_value_types() {
-    ValueTypes::register_nullable::<crate::FluidMoveScope>();
-    ValueTypes::register_nullable::<crate::LogActionLevel>();
-    ValueTypes::register_nullable::<crate::NetworkStatus>();
-    ValueTypes::register_nullable::<crate::SortDirection>();
+    ValueTypes::register_nullable_enum::<crate::FluidMoveScope>();
+    ValueTypes::register_nullable_enum::<crate::LogActionLevel>();
+    ValueTypes::register_nullable_enum::<crate::NetworkStatus>();
+    ValueTypes::register_nullable_enum::<crate::SortDirection>();
     ValueTypes::register_nullable::<crate::ScreensRef>();
 }
