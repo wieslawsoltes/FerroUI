@@ -1,4 +1,4 @@
-use super::{FRAME_TIMEOUT, Relay, send};
+use super::{Relay, send};
 use ferroui_inspect::{KeyboardFocus, KeyboardInput};
 use ferroui_remote_protocol::designer::DesignKeyboardRequest;
 use serde::Deserialize;
@@ -30,9 +30,8 @@ impl Relay {
         };
         self.next_keyboard += 1;
         let request = self.next_keyboard;
-        let (pending, changed) = &*self.events;
         {
-            let mut state = pending.lock().unwrap();
+            let mut state = self.lock_events();
             state.keyboard_request = Some(request);
             state.keyboard_result = None;
         }
@@ -45,14 +44,11 @@ impl Relay {
                 text,
             }),
         );
-        let mut state = pending.lock().unwrap();
-        if sent.is_ok() {
-            (state, _) = changed
-                .wait_timeout_while(state, FRAME_TIMEOUT, |state| {
-                    !state.disconnected && state.keyboard_result.is_none()
-                })
-                .unwrap();
-        }
+        let mut state = if sent.is_ok() {
+            self.wait_events(|state| !state.disconnected && state.keyboard_result.is_none())
+        } else {
+            self.lock_events()
+        };
         state.keyboard_request = None;
         sent?;
         let answer = state

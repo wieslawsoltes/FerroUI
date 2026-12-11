@@ -1,4 +1,4 @@
-use super::{hosted_animation, send, Relay, FRAME_TIMEOUT};
+use super::{hosted_animation, send, Relay};
 use ferroui_designer_animation::{KeyframeComponentEdit, KeyframeEdit};
 use ferroui_remote_protocol::designer::{DesignAnimationAuthoringRequest, DesignKeyframeComponent};
 use std::sync::Arc;
@@ -39,7 +39,7 @@ impl Relay {
             components: draft.components.map(|edits| edits.into_iter().map(component_request).collect()).transpose()?,
         });
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if !state.authorable.contains(&command.program) {
                 return Err(
                     "Choose an editable animation in the current application preview".into(),
@@ -66,13 +66,9 @@ impl Relay {
             state.keyframe_result = None;
         }
         send(&connection, command.clone())?;
-        let (mut state, _) = self
-            .events
-            .1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT, |state| {
-                !state.disconnected && state.keyframe_result.is_none()
-            })
-            .unwrap();
+        let mut state = self.wait_events(|state| {
+            !state.disconnected && state.keyframe_result.is_none()
+        });
         state.animation_request = None;
         let mut result = state
             .keyframe_result
