@@ -1,7 +1,7 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 335,
+  "lawCount": 340,
   "laws": [
   {
     "theorem": "FerroLean.BindingPriority.toI32_injective",
@@ -2487,16 +2487,16 @@
     "theorem": "FerroLean.ferroui_codebase_catalog_count",
     "subsystem": "Codebase/Catalog",
     "sourceFile": "formal/FerroLean/CodebaseCatalog.lean",
-    "sourceLines": "L1-L450",
-    "summary": "100.0% FerroUI codebase catalog enumerates all 182 crates/projects (10,813 live source files) across 10 domains.",
+    "sourceLines": "L1-L460",
+    "summary": "100.0% FerroUI codebase catalog enumerates all 184 crates/projects across 10 domains.",
     "axioms": ["propext"]
   },
   {
     "theorem": "FerroLean.ferroui_codebase_catalog_unique_paths",
     "subsystem": "Codebase/Catalog",
     "sourceFile": "formal/FerroLean/CodebaseCatalog.lean",
-    "sourceLines": "L1-L450",
-    "summary": "All 182 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof).",
+    "sourceLines": "L1-L460",
+    "summary": "All 184 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof).",
     "axioms": ["propext"]
   },
   {
@@ -2682,6 +2682,46 @@
     "sourceLines": "L250-L280",
     "summary": "AdaptiveBehavior rejects unset thresholds and forms a convex interval empty when min >= max.",
     "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Tooling.motion_loop_total_iterations_pos_and_saturating",
+    "subsystem": "Animation/Motion",
+    "sourceFile": "src/FerroUI.Motion/src/timer.rs",
+    "sourceLines": "L83-L95",
+    "summary": "LoopSpec::total_iterations is none iff infinite and stays in [1, u32::MAX] via saturating_add.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Tooling.motion_random_bounds_and_mantissa_safe",
+    "subsystem": "Animation/Motion",
+    "sourceFile": "src/FerroUI.Motion/src/random.rs",
+    "sourceLines": "L44-L72",
+    "summary": "RandomSpec normalizes swapped (min,max), caps decimals <= 6, and bounds 53-bit mantissa < 2^53.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Tooling.motion_stagger_grid_positive",
+    "subsystem": "Animation/Motion",
+    "sourceFile": "src/FerroUI.Motion/src/stagger.rs",
+    "sourceLines": "L95-L98",
+    "summary": "StaggerSpec::with_grid clamps cols and rows >= 1 preventing zero-division in grid projection.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse",
+    "subsystem": "Designer/MotionEditor",
+    "sourceFile": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
+    "sourceLines": "L29-L33",
+    "summary": "MotionTimelineCanvas rows partition y >= 24 into disjoint 26px bands with exact inverse hit mapping.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Tooling.motion_editor_clamp_playhead_bounded_and_idempotent",
+    "subsystem": "Designer/MotionEditor",
+    "sourceFile": "src/FerroUI.Motion.Editor/src/session.rs",
+    "sourceLines": "L100-L120",
+    "summary": "MotionEditorSession playhead clamp lands inside [min lo hi, max lo hi] and is idempotent.",
+    "axioms": ["Quot.sound", "propext"]
   }
   ]
 }

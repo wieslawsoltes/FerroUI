@@ -507,7 +507,7 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "182"),
+        ("codebase_unit_count", "184"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),

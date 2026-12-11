@@ -1,6 +1,6 @@
 # FerroLean Verified Laws Catalog
 
-> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **335** (0 `sorry`, 0 custom axioms).
+> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **340** (0 `sorry`, 0 custom axioms).
 
 | Subsystem | Theorem | Rust Anchor | Axioms | Summary |
 |---|---|---|---|---|
@@ -314,8 +314,8 @@
 | Platform/Native | `FerroLean.Platform.native_com_weak_never_resurrects_zero` | `native/FerroUI.Native/inc/comimpl.h:L218-L270` | `Quot.sound`, `propext` | Atomic CAS weak-to-strong COM refcount upgrade never resurrects a 0-refcount destroying object. |
 | Platform/View | `FerroLean.Platform.view_async_stale_generation_ignored` | `src/FerroUI.View/async_data.rs:L1-L90` | `Quot.sound`, `propext` | FerroUI.View use_future generation token prevents stale async completions from overwriting newer state. |
 | Platform/OspreyNative | `FerroLean.Platform.osprey_placement_respects_zoom_cap` | `src/FerroUI.OspreyNative/surface.rs:L1-L80` | `Classical.choice`, `Quot.sound`, `propext` | OspreyNative Placement::of caps effective scale at min(wholeFit, zoom) for positive zoom. |
-| Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_count` | `formal/FerroLean/CodebaseCatalog.lean:L1-L450` | `propext` | 100.0% FerroUI codebase catalog enumerates all 182 crates/projects (10,813 live source files) across 10 domains. |
-| Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_unique_paths` | `formal/FerroLean/CodebaseCatalog.lean:L1-L450` | `propext` | All 182 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof). |
+| Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_count` | `formal/FerroLean/CodebaseCatalog.lean:L1-L460` | `propext` | 100.0% FerroUI codebase catalog enumerates all 184 crates/projects across 10 domains. |
+| Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_unique_paths` | `formal/FerroLean/CodebaseCatalog.lean:L1-L460` | `propext` | All 184 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof). |
 | Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_all_valid` | `formal/FerroLean/CodebaseCatalog.lean:L1-L450` | `propext` | Every FerroUI crate has non-empty path, positive live file count, and kernel-audited primary law. |
 | Codebase/Catalog | `FerroLean.ferroui_codebase_catalog_covers_all_domains` | `formal/FerroLean/CodebaseCatalog.lean:L1-L450` | `none` (constructive) | Every one of FerroUI's 10 architectural domains is covered by the machine-checked codebase catalog. |
 | Tooling/ReloadProtocol | `FerroLean.Tooling.reload_fnv1a64_append` | `src/FerroUI.ReloadProtocol/lib.rs:L9-L13` | `propext` | FNV-1a 64-bit source fingerprinting is associative over chunk concatenation. |
@@ -339,3 +339,8 @@
 | Tooling/DesignerPreview | `FerroLean.Tooling.preview_patch_reverse_tiebreak_order` | `src/FerroUI.Designer.Preview/edit_selection.rs:L25-L68` | `Quot.sound`, `propext` | Reverse patch comparator (Reverse start, Reverse end) orders (a,b) before (a,a) to prevent splice corruption. |
 | Tooling/Inspect | `FerroLean.Tooling.inspect_wcag_luminance_and_contrast_bounds` | `src/FerroUI.Inspect/text_contrast.rs:L15-L75` | `Quot.sound`, `propext` | WCAG 2.1 luminance lies in [0, 1] and contrast ratio is symmetric, reflexive at 1, and bounded in [1, 21]. |
 | Controls/Responsive | `FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard` | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs:L250-L280` | `Classical.choice`, `Quot.sound`, `propext` | AdaptiveBehavior rejects unset thresholds and forms a convex interval empty when min >= max. |
+| Animation/Motion | `FerroLean.Tooling.motion_loop_total_iterations_pos_and_saturating` | `src/FerroUI.Motion/src/timer.rs:L83-L95` | `Classical.choice`, `Quot.sound`, `propext` | LoopSpec::total_iterations is none iff infinite and stays in [1, u32::MAX] via saturating_add. |
+| Animation/Motion | `FerroLean.Tooling.motion_random_bounds_and_mantissa_safe` | `src/FerroUI.Motion/src/random.rs:L44-L72` | `Classical.choice`, `Quot.sound`, `propext` | RandomSpec normalizes swapped (min,max), caps decimals <= 6, and bounds 53-bit mantissa < 2^53. |
+| Animation/Motion | `FerroLean.Tooling.motion_stagger_grid_positive` | `src/FerroUI.Motion/src/stagger.rs:L95-L98` | `Classical.choice`, `Quot.sound`, `propext` | StaggerSpec::with_grid clamps cols and rows >= 1 preventing zero-division in grid projection. |
+| Designer/MotionEditor | `FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse` | `src/FerroUI.Motion.Editor/src/timeline_canvas.rs:L29-L33` | `Quot.sound`, `propext` | MotionTimelineCanvas rows partition y >= 24 into disjoint 26px bands with exact inverse hit mapping. |
+| Designer/MotionEditor | `FerroLean.Tooling.motion_editor_clamp_playhead_bounded_and_idempotent` | `src/FerroUI.Motion.Editor/src/session.rs:L100-L120` | `Quot.sound`, `propext` | MotionEditorSession playhead clamp lands inside [min lo hi, max lo hi] and is idempotent. |

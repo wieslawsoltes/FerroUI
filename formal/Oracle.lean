@@ -291,6 +291,18 @@ private def handleLine (line : String) : String :=
   | ["adaptive_qual", hw, hh, w, mn, mx] =>
     if FerroLean.Tooling.adaptiveQualifies (hw == "1") (hh == "1") (w.toInt?.getD 0) (mn.toInt?.getD 0) (mx.toInt?.getD 0)
     then "1" else "0"
+  | ["motion_loop_iters", kind, extra] =>
+    let spec := match kind with
+      | "once" => FerroLean.Tooling.MotionLoopSpec.once
+      | "inf" => FerroLean.Tooling.MotionLoopSpec.infinite
+      | _ => FerroLean.Tooling.MotionLoopSpec.count (extra.toNat?.getD 0)
+    match FerroLean.Tooling.motionTotalIterations spec with
+    | some n => toString n
+    | none => "inf"
+  | ["motion_row_index", y] =>
+    match FerroLean.Tooling.motionRowIndexAt (y.toNat?.getD 0) with
+    | some i => toString i
+    | none => "ruler"
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

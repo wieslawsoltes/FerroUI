@@ -1649,13 +1649,13 @@ private def lawsChunk28 : List LawEntry := [
   { theoremName := "FerroLean.ferroui_codebase_catalog_count"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L450"
-    summary     := "100.0% FerroUI codebase catalog enumerates all 182 crates/projects (10,813 live source files) across 10 domains." },
+    sourceLines := "L1-L460"
+    summary     := "100.0% FerroUI codebase catalog enumerates all 184 crates/projects across 10 domains." },
   { theoremName := "FerroLean.ferroui_codebase_catalog_unique_paths"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L450"
-    summary     := "All 182 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof)." },
+    sourceLines := "L1-L460"
+    summary     := "All 184 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof)." },
   { theoremName := "FerroLean.ferroui_codebase_catalog_all_valid"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
@@ -1773,7 +1773,32 @@ private def lawsChunk29 : List LawEntry := [
     subsystem   := "Controls/Responsive"
     sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs"
     sourceLines := "L250-L280"
-    summary     := "AdaptiveBehavior rejects unset thresholds and forms a convex interval empty when min >= max." }
+    summary     := "AdaptiveBehavior rejects unset thresholds and forms a convex interval empty when min >= max." },
+  { theoremName := "FerroLean.Tooling.motion_loop_total_iterations_pos_and_saturating"
+    subsystem   := "Animation/Motion"
+    sourceFile  := "src/FerroUI.Motion/src/timer.rs"
+    sourceLines := "L83-L95"
+    summary     := "LoopSpec::total_iterations is none iff infinite and stays in [1, u32::MAX] via saturating_add." },
+  { theoremName := "FerroLean.Tooling.motion_random_bounds_and_mantissa_safe"
+    subsystem   := "Animation/Motion"
+    sourceFile  := "src/FerroUI.Motion/src/random.rs"
+    sourceLines := "L44-L72"
+    summary     := "RandomSpec normalizes swapped (min,max), caps decimals <= 6, and bounds 53-bit mantissa < 2^53." },
+  { theoremName := "FerroLean.Tooling.motion_stagger_grid_positive"
+    subsystem   := "Animation/Motion"
+    sourceFile  := "src/FerroUI.Motion/src/stagger.rs"
+    sourceLines := "L95-L98"
+    summary     := "StaggerSpec::with_grid clamps cols and rows >= 1 preventing zero-division in grid projection." },
+  { theoremName := "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse"
+    subsystem   := "Designer/MotionEditor"
+    sourceFile  := "src/FerroUI.Motion.Editor/src/timeline_canvas.rs"
+    sourceLines := "L29-L33"
+    summary     := "MotionTimelineCanvas rows partition y >= 24 into disjoint 26px bands with exact inverse hit mapping." },
+  { theoremName := "FerroLean.Tooling.motion_editor_clamp_playhead_bounded_and_idempotent"
+    subsystem   := "Designer/MotionEditor"
+    sourceFile  := "src/FerroUI.Motion.Editor/src/session.rs"
+    sourceLines := "L100-L120"
+    summary     := "MotionEditorSession playhead clamp lands inside [min lo hi, max lo hi] and is idempotent." }
 ]
 
 def allLaws : List LawEntry :=

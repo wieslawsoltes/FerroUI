@@ -676,6 +676,34 @@
       "file": "src/FerroUI.Inspect/text_contrast.rs",
       "pattern": "0\\.2126\\s*\\*.*?0\\.7152\\s*\\*.*?0\\.0722\\s*\\*",
       "dotall": true
+    },
+    {
+      "id": "motion.loop_saturating_add",
+      "file": "src/FerroUI.Motion/src/timer.rs",
+      "pattern": "Self::Count\\(extra\\)\\s*=>\\s*Some\\(extra\\.saturating_add\\((1)\\)\\)"
+    },
+    {
+      "id": "motion.random_decimals_cap",
+      "file": "src/FerroUI.Motion/src/random.rs",
+      "pattern": "self\\.decimals\\s*=\\s*decimals\\.min\\((6)\\);",
+      "expected": "6"
+    },
+    {
+      "id": "motion.stagger_grid_min1",
+      "file": "src/FerroUI.Motion/src/stagger.rs",
+      "pattern": "self\\.grid\\s*=\\s*Some\\(\\[cols\\.max\\(1\\),\\s*rows\\.max\\(1\\)\\]\\);"
+    },
+    {
+      "id": "motion_editor.ruler_height",
+      "file": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
+      "pattern": "pub const RULER_HEIGHT: f64 = (24\\.0);",
+      "expected": "24.0"
+    },
+    {
+      "id": "motion_editor.row_height",
+      "file": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
+      "pattern": "pub const ROW_HEIGHT: f64 = (26\\.0);",
+      "expected": "26.0"
     }
   ]
 }

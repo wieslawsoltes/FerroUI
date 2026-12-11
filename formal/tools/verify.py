@@ -89,7 +89,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "182"),
+    ("codebase_unit_count", "184"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -134,6 +134,11 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("wcag_contrast 0 10000", "10500 500"),
     ("adaptive_qual 0 0 500 100 800", "0"),
     ("adaptive_qual 1 0 500 100 800", "1"),
+    ("motion_loop_iters once 0", "1"),
+    ("motion_loop_iters count 4294967295", "4294967295"),
+    ("motion_loop_iters inf 0", "inf"),
+    ("motion_row_index 23", "ruler"),
+    ("motion_row_index 50", "1"),
 ]
 
 

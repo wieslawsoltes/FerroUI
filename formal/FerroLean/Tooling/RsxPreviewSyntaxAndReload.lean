@@ -439,4 +439,108 @@ theorem responsive_adaptive_interval_and_unset_guard (w w1 w2 minW maxW : Int) :
     simp only [Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte, decide_eq_true_eq] at h1 h2 ⊢
     omega
 
+-- ============================================================================
+-- 7. FerroUI.Motion & FerroUI.Motion.Editor (`timer.rs`, `random.rs`, `stagger.rs`, `timeline_canvas.rs`)
+-- ============================================================================
+
+inductive MotionLoopSpec
+  | once
+  | count (extra : Nat)
+  | infinite
+  deriving Repr, DecidableEq
+
+/-- Models `LoopSpec::total_iterations` with `u32::MAX` saturating addition (`timer.rs:88-94`). -/
+def motionTotalIterations : MotionLoopSpec → Option Nat
+  | .once => some 1
+  | .count extra => some (min 4294967295 (extra + 1))
+  | .infinite => none
+
+/-- Law 22: `LoopSpec::total_iterations` is `none` iff infinite, and always `≥ 1` (never wraps to `0` at `u32::MAX`). -/
+theorem motion_loop_total_iterations_pos_and_saturating (spec : MotionLoopSpec) :
+    (motionTotalIterations spec).isNone = (spec == .infinite) ∧
+    (∀ n, motionTotalIterations spec = some n → 1 ≤ n ∧ n ≤ 4294967295) := by
+  cases spec with
+  | once =>
+    refine ⟨rfl, ?_⟩
+    intro n hn; injection hn with h; omega
+  | count extra =>
+    refine ⟨rfl, ?_⟩
+    intro n hn; injection hn with h; omega
+  | infinite =>
+    refine ⟨rfl, ?_⟩
+    intro n hn; cases hn
+
+/-- Models `RandomSpec` normalized bounds, 53-bit mantissa shift, and `decimals.min(6)` (`random.rs:45, 67-71`). -/
+def motionRandomDecimals (d : Nat) : Nat := min d 6
+
+def motionRandomBounds (a b : Int) : Int × Int := (min a b, max a b)
+
+/-- Law 23: `RandomSpec` normalizes swapped `(min, max)` so `lo ≤ hi`, caps `decimals ≤ 6`,
+    and `bits >> 11` for any 64-bit word strictly lies below `2^53`. -/
+theorem motion_random_bounds_and_mantissa_safe (a b : Int) (d : Nat) (bits : UInt64) :
+    (motionRandomBounds a b).1 ≤ (motionRandomBounds a b).2 ∧
+    motionRandomDecimals d ≤ 6 ∧
+    (bits.toNat / 2048) < 9007199254740992 := by
+  unfold motionRandomBounds motionRandomDecimals
+  have hlt : bits.toNat < 18446744073709551616 := bits.toBitVec.isLt
+  omega
+
+/-- Models `StaggerSpec::with_grid` clamping dimensions to `≥ 1` (`stagger.rs:95-98`). -/
+def motionStaggerGrid (cols rows : Nat) : Nat × Nat := (max cols 1, max rows 1)
+
+/-- Law 24: `StaggerSpec::with_grid` always produces strictly positive `(cols, rows) ≥ (1, 1)`,
+    guaranteeing division-by-zero freedom in 2D grid index projection. -/
+theorem motion_stagger_grid_positive (cols rows : Nat) :
+    1 ≤ (motionStaggerGrid cols rows).1 ∧ 1 ≤ (motionStaggerGrid cols rows).2 := by
+  unfold motionStaggerGrid
+  omega
+
+/-- Models `MotionTimelineCanvas` row vertical layout (`RULER_HEIGHT = 24`, `ROW_HEIGHT = 26`). -/
+def motionRowTop (idx : Nat) : Nat := 24 + idx * 26
+def motionRowBottom (idx : Nat) : Nat := 24 + (idx + 1) * 26
+def motionRowIndexAt (y : Nat) : Option Nat :=
+  if y < 24 then none else some ((y - 24) / 26)
+
+/-- Law 25: `MotionTimelineCanvas` rows partition `y ≥ 24` into strictly disjoint 26px bands and
+    `motionRowIndexAt` is an exact left-inverse on every row interior point. -/
+theorem motion_editor_timeline_rows_disjoint_and_inverse (i off : Nat) (hOff : off < 26) :
+    motionRowBottom i = motionRowTop (i + 1) ∧
+    motionRowTop i < motionRowBottom i ∧
+    motionRowIndexAt (motionRowTop i + off) = some i := by
+  unfold motionRowTop motionRowBottom motionRowIndexAt
+  refine ⟨by omega, by omega, ?_⟩
+  have hge : ¬(24 + i * 26 + off < 24) := by omega
+  simp only [hge, ↓reduceIte]
+  congr 1
+  omega
+
+/-- Models `MotionEditorSession` clamped playhead range `[lo, hi]`. -/
+def motionClampPlayhead (t lo hi : Int) : Int :=
+  let lo' := min lo hi
+  let hi' := max lo hi
+  if t ≤ lo' then lo' else if hi' ≤ t then hi' else t
+
+/-- Law 26: Clamping the playhead to any `[lo, hi]` interval always lands inside `[min lo hi, max lo hi]`
+    and is strictly idempotent. -/
+theorem motion_editor_clamp_playhead_bounded_and_idempotent (t lo hi : Int) :
+    min lo hi ≤ motionClampPlayhead t lo hi ∧
+    motionClampPlayhead t lo hi ≤ max lo hi ∧
+    motionClampPlayhead (motionClampPlayhead t lo hi) lo hi = motionClampPlayhead t lo hi := by
+  unfold motionClampPlayhead
+  dsimp only
+  refine ⟨?_, ?_, ?_⟩
+  · split
+    · omega
+    · split <;> omega
+  · split
+    · omega
+    · split <;> omega
+  · by_cases h1 : t ≤ min lo hi
+    · simp [h1]
+    · by_cases h2 : max lo hi ≤ t
+      · simp [h1, h2]
+        intro hle
+        omega
+      · simp [h1, h2]
+
 end FerroLean.Tooling

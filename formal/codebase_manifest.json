@@ -363,7 +363,7 @@
     {
       "path": "src/FerroUI.Controls.WebView",
       "domain": "controlsAndThemes",
-      "fileCount": 19,
+      "fileCount": 21,
       "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -381,7 +381,7 @@
     {
       "path": "src/FerroUI.Designer",
       "domain": "designerAndDevTools",
-      "fileCount": 502,
+      "fileCount": 504,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
     },
     {
@@ -719,6 +719,18 @@
       "domain": "dataReactiveDi",
       "fileCount": 6,
       "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
+    },
+    {
+      "path": "src/FerroUI.Motion",
+      "domain": "coreFramework",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Tooling.motion_loop_total_iterations_pos_and_saturating"
+    },
+    {
+      "path": "src/FerroUI.Motion.Editor",
+      "domain": "designerAndDevTools",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse"
     },
     {
       "path": "src/FerroUI.Native",
@@ -1093,6 +1105,6 @@
       "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
     }
   ],
-  "totalUnits": 182,
-  "totalLiveFiles": 10813
+  "totalUnits": 184,
+  "totalLiveFiles": 10844
 }
