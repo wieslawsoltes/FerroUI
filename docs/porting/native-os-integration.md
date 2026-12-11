@@ -151,6 +151,25 @@ that sets `IsEnabled`. The initialisation states that `perform_feedback`, which 
 rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
 application without such controls links none of it. The long press a hold adds to an element
 without a feedback type of its own plays once `HapticFeedback` is in use.
+#### Haptics in the browser (#1838)
+
+The browser top level answers `IPlatformFeedback` with `BrowserPlatformFeedback`
+(`src/Browser/FerroUI.Browser/browser_platform_feedback.rs`, `webapp/modules/ferroui/feedback.ts`),
+made when a control plays a feedback; it keeps nothing.
+
+- **Moments.** Only the strong moments vibrate, each with one short pattern: `LongPress` (the
+  hold) 25 ms, `Confirm` 15 ms, `Reject` 20, 60 and 20 ms, `ThresholdReached` 12 ms, for a haptic
+  or automatic feedback type. Clicks, toggles, selection ticks, alignment and text handle moves
+  vibrate never: they repeat while a finger moves, and a vibration motor is too coarse for them.
+- **Support.** `navigator.vibrate`, feature-detected: Chromium on Android vibrates; Safari has no
+  `vibrate` and desktop Firefox removed it, so the feedback performs nothing and answers `false`.
+  The browser accepts a vibration only after the user has interacted with the page; where the
+  page tells (`navigator.userActivation.hasBeenActive`), nothing is asked before.
+- **Option.** `HapticFeedback.IsEnabled="False"` turns it off as on every platform.
+- **Feature.** `BrowserPlatformFeedback`, its helper and the feature arm of the top level are the
+  `haptics` feature of `ferroui-browser`, off by default: an application turns it on through
+  `ferroui/haptics`. Without it the controls play no haptic feedback in the browser.
+
 macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
 `MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
 request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through
