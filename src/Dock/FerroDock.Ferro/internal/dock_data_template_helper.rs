@@ -91,7 +91,7 @@ fn create_template(index: u8) -> Rc<dyn IDataTemplate> {
                 let control = GridSplitter::new();
                 let direction = binding(
                     "ResizeDirection",
-                    ValueType::of::<ferrodock_model::core::GridResizeDirection>(),
+                    ValueType::of::<ferrodock_model::core::DockGridResizeDirection>(),
                     Rc::new(|value| {
                         let model = model_projection::dockable(Some(value))
                             .and_then(|m| m.as_grid_dock_splitter())

@@ -349,7 +349,7 @@ impl Visual {
     #[inline]
     pub(super) fn apply_composition_transitions(&self, comp: &Rc<CompositionVisual>, after_writes: bool) {
         // A visual without facades, the usual one, is answered where it is asked.
-        if self.composition_extras.borrow().is_none() {
+        if self.composition_extras.get().is_none() {
             return;
         }
         self.apply_composition_transitions_of_facades(comp, after_writes);

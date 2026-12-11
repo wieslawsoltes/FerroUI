@@ -6,7 +6,7 @@ use crate::media::text_formatting::shaping_edit;
 use crate::media::text_formatting::text_line_impl::TextLineImpl;
 use crate::media::text_formatting::text_run_cache::CachedShapingResult;
 use crate::media::text_formatting::unicode::{
-    BidiAlgorithm, BidiData, Codepoint, GraphemeEnumerator, LineBreak, LineBreakClass, LineBreakEnumerator, Script,
+    BidiAlgorithm, BidiData, Codepoint, GraphemeEnumerator, LineBreak, LineBreakEnumerator, Script,
 };
 use crate::media::text_formatting::wrapping_text_line_break::WrappingTextLineBreak;
 use crate::media::text_formatting::{
@@ -51,11 +51,11 @@ impl TextFormatterImpl {
         let next_line_break = cached
             .text_end_of_line
             .as_ref()
-            .map(|text_end_of_line| Rc::new(TextLineBreak::new(Some(text_end_of_line.clone()), resolved_flow_direction, false)));
+            .map(|end_of_line| TextLineBreak::new_rc(Some(end_of_line.clone()), resolved_flow_direction, false));
 
         match paragraph_properties.text_wrapping() {
             TextWrapping::NoWrap => {
-                let mut line_runs = Self::add_ref_shaped_runs(&cached.shaped_runs);
+                let mut line_runs = cached.shaped_runs.to_vec();
                 super::text_tab_layout::resolve_tabs(&mut line_runs, &**paragraph_properties, paragraph_width);
 
                 let text_line = TextLineImpl::with_line_indent(
@@ -75,7 +75,7 @@ impl TextFormatterImpl {
                 text_line
             }
             TextWrapping::WrapWithOverflow | TextWrapping::Wrap => {
-                let mut runs = Self::add_ref_shaped_runs(&cached.shaped_runs);
+                let mut runs = cached.shaped_runs.to_vec();
 
                 Self::perform_text_wrapping(
                     &mut runs,
@@ -104,22 +104,6 @@ impl TextFormatterImpl {
         text_run_cache.adopt_line_glyph_runs(&TextLine::text_runs(text_line));
         text_line.finalize_line();
         text_run_cache.keep_line_glyph_runs(&TextLine::text_runs(text_line));
-    }
-
-    /// Produces a list of text runs for a line, adding an extra reference to each
-    /// [`ShapedTextRun`] so that the caller owns a disposable reference.
-    fn add_ref_shaped_runs(runs: &[Rc<dyn TextRun>]) -> Vec<Rc<dyn TextRun>> {
-        let mut result = Vec::with_capacity(runs.len());
-
-        for run in runs {
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                shaped.add_reference();
-            }
-
-            result.push(run.clone());
-        }
-
-        result
     }
 
     /// Split a sequence of runs into two segments at specified length.
@@ -210,10 +194,6 @@ impl TextFormatterImpl {
                     if let Some(split_second) = split.second {
                         second.push(split_second);
                     }
-
-                    // The split produced fresh ShapedTextRuns for each half, so the
-                    // caller's reference to the original is no longer needed — release it.
-                    shaped_text_characters.dispose();
 
                     // current_run is consumed by the split; the trailing loop adds the
                     // runs *after* it.
@@ -779,6 +759,7 @@ impl TextFormatterImpl {
     /// indent. A line is the first one when the properties say so and nothing precedes it or
     /// the line before ended the paragraph: a line after a wrap or a hard line break continues
     /// the paragraph. A negative first-line indent makes the first line hang past the edge.
+    #[inline(never)]
     pub(crate) fn get_line_indent(
         paragraph_properties: &dyn TextParagraphProperties,
         previous_line_break: Option<&Rc<TextLineBreak>>,
@@ -946,7 +927,7 @@ impl TextFormatterImpl {
                 ))
             }
             _ => current_line_break.and_then(|line_break| line_break.text_end_of_line()).map(|text_end_of_line| {
-                Rc::new(TextLineBreak::new(Some(text_end_of_line.clone()), resolved_flow_direction, false))
+                TextLineBreak::new_rc(Some(text_end_of_line.clone()), resolved_flow_direction, false)
             }),
         };
 
@@ -1045,8 +1026,13 @@ impl TextFormatterImpl {
 
             let mut current_run = &text_runs[index];
             let mut current_run_length = current_run.length();
+            let is_shaped = current_run.is::<ShapedTextRun>();
 
-            if current_run.is::<ShapedTextRun>() {
+            if is_shaped {
+                // Set when the line overflows or no opportunity is in reach of it: the line ends
+                // at the last opportunity, or at the fitting length.
+                let mut use_last_wrap_position = false;
+
                 // The run's break opportunities, from the table of the text it was split from
                 // (section 9.16).
                 let mut line_breaker = Self::run_line_breaks(&**current_run, measured_length - current_length);
@@ -1054,12 +1040,7 @@ impl TextFormatterImpl {
                 // Shaping splits runs at every script change, which in Japanese text happens
                 // between nearly every Han and kana character, so the end of a run followed by
                 // another one is an opportunity only if the characters on both sides allow it.
-                let mut end_is_opportunity = text_runs.get(index + 1).is_some_and(|next| {
-                    next.is::<ShapedTextRun>()
-                        && !next.text_span().is_empty()
-                        && Self::is_break_between(current_run.text_span(), next.text_span())
-                });
-
+                // That is asked only for a break at the end of the run, where it decides.
                 while let Some(mut line_break) = line_breaker.move_next() {
                     // Whitespace at the start of the run continues that of the previous runs.
                     let measure_position = if line_break.position_measure() == 0 {
@@ -1089,7 +1070,9 @@ impl TextFormatterImpl {
 
                             // Find next possible wrap position (overflow)
                             if index < run_count - 1 {
-                                if end_is_opportunity || line_break.position_wrap() as i32 != current_run_length {
+                                if line_break.position_wrap() as i32 != current_run_length
+                                    || Self::is_break_after(&**current_run, text_runs.get(index + 1))
+                                {
                                     // We already found the next possible wrap position.
                                     break_found = true;
 
@@ -1118,11 +1101,6 @@ impl TextFormatterImpl {
 
                                     line_breaker =
                                         Self::run_line_breaks(&**current_run, measured_length - current_length);
-                                    end_is_opportunity = text_runs.get(index + 1).is_some_and(|next| {
-                                        next.is::<ShapedTextRun>()
-                                            && !next.text_span().is_empty()
-                                            && Self::is_break_between(current_run.text_span(), next.text_span())
-                                    });
                                 }
                             } else {
                                 current_position = current_length + line_break.position_wrap() as i32;
@@ -1138,23 +1116,20 @@ impl TextFormatterImpl {
                         }
 
                         // We overflowed so we use the last available wrap position.
-                        current_position = if last_wrap_position == 0 { measured_length } else { last_wrap_position };
-
-                        break_found = true;
+                        use_last_wrap_position = true;
 
                         break;
                     }
 
-                    if end_is_opportunity
-                        || line_break.position_measure() != line_break.position_wrap()
+                    if line_break.position_measure() != line_break.position_wrap()
                         || line_break.position_wrap() as i32 != current_run_length
+                        || Self::is_break_after(&**current_run, text_runs.get(index + 1))
                     {
                         last_wrap_position = current_length + line_break.position_wrap() as i32;
                     }
                 }
 
-                if !break_found && line_breaker.limit_reached() {
-                    // No opportunity in reach of the line: the last one, or the fitting length.
+                if use_last_wrap_position || (!break_found && line_breaker.limit_reached()) {
                     current_position = if last_wrap_position == 0 { measured_length } else { last_wrap_position };
 
                     break_found = true;
@@ -1162,7 +1137,7 @@ impl TextFormatterImpl {
             }
 
             if !break_found {
-                if current_run.is::<ShapedTextRun>() {
+                if is_shaped {
                     let trailing_whitespace_start = Self::find_trailing_whitespace_start(current_run.text_span());
 
                     // A run of only whitespace leaves the start of the previous runs in place.
@@ -1188,28 +1163,44 @@ impl TextFormatterImpl {
         measured_length
     }
 
-    /// Whether the line break rules allow a break between the end of `before` and the start of
-    /// `after`. The rules look at a few characters on each side, so a short window of both is
-    /// enough, and the break tables of the runs stay valid for everything inside them.
-    fn is_break_between(before: &[u16], after: &[u16]) -> bool {
-        const WINDOW: usize = 16;
-        let is_low_surrogate = |unit: u16| (0xDC00..=0xDFFF).contains(&unit);
+    /// Whether the end of `run` is a break opportunity: `next`, the run after it, is a shaped run
+    /// with text and the line break rules allow a break between the two. The rules look at a few
+    /// characters on each side (and across the spaces before a break), so a short window of both
+    /// is enough, and the break tables of the runs stay valid for everything inside them. The
+    /// text layout asks it for the end of a wrapped line too.
+    #[inline(never)]
+    pub(crate) fn is_break_after(run: &dyn TextRun, next: Option<&Rc<dyn TextRun>>) -> bool {
+        const WINDOW: usize = 32;
+        // Both texts are read through the trait: one call each, where reading the text of the
+        // shaped run through its type copies the bounds checks of its memory here.
+        let Some(next) = next.filter(|next| next.is::<ShapedTextRun>()) else { return false };
+        let (before, after) = (run.text_span(), next.text_span());
+        if after.is_empty() {
+            return false;
+        }
+        let is_low_surrogate = |unit: &u16| (0xDC00..=0xDFFF).contains(unit);
 
+        // The window keeps a surrogate pair whole on both sides. The bounds are read with `get`,
+        // so that no lookup or copy below has a panic path of its own.
         let mut start = before.len().saturating_sub(WINDOW);
-        if start > 0 && is_low_surrogate(before[start]) {
+        if start > 0 && before.get(start).is_some_and(is_low_surrogate) {
             start -= 1;
         }
         let mut end = after.len().min(WINDOW);
-        if end < after.len() && is_low_surrogate(after[end]) {
+        if after.get(end).is_some_and(is_low_surrogate) {
             end += 1;
         }
+        let (Some(before), Some(after)) = (before.get(start..), after.get(..end)) else { return false };
 
-        let boundary = before.len() - start;
+        let boundary = before.len();
         let mut window = [0u16; 2 * WINDOW + 2];
-        window[..boundary].copy_from_slice(&before[start..]);
-        window[boundary..boundary + end].copy_from_slice(&after[..end]);
+        let Some((head, tail)) = window.split_at_mut_checked(boundary) else { return false };
+        let Some(tail) = tail.get_mut(..after.len()) else { return false };
+        head.copy_from_slice(before);
+        tail.copy_from_slice(after);
+        let Some(text) = window.get(..boundary + after.len()) else { return false };
 
-        let mut enumerator = LineBreakEnumerator::new(&window[..boundary + end]);
+        let mut enumerator = LineBreakEnumerator::new(text);
         while let Some(line_break) = enumerator.move_next() {
             match line_break.position_wrap().cmp(&boundary) {
                 std::cmp::Ordering::Less => {}
@@ -1221,17 +1212,10 @@ impl TextFormatterImpl {
     }
 
     /// The index of the first of the spaces that end `text`, or its length when it does not end
-    /// in a space, so that whitespace continued from a previous run hangs on the line.
+    /// in a space, so that whitespace continued from a previous run hangs on the line. U+0020 is
+    /// the only character of the line break class `SP` (UAX #14), one UTF-16 unit.
     fn find_trailing_whitespace_start(text: &[u16]) -> usize {
-        let mut position = text.len();
-        while position > 0 {
-            let (codepoint, count) = Codepoint::read_at(text, position - 1);
-            if codepoint.line_break_class() != LineBreakClass::Space {
-                break;
-            }
-            position -= count;
-        }
-        position
+        text.iter().rposition(|unit| *unit != u16::from(b' ')).map_or(0, |last| last + 1)
     }
 
     /// The break opportunities of a shaped run's text.
@@ -1285,12 +1269,7 @@ impl TextFormatterImpl {
                         return None;
                     }
 
-                    let replacement: Rc<dyn TextRun> =
-                        Rc::new(ShapedTextRun::new(new_buffer, shaped_text_run.run_properties().clone()));
-
-                    shaped_text_run.dispose();
-
-                    Some(replacement)
+                    Some(Rc::new(ShapedTextRun::new(new_buffer, shaped_text_run.run_properties().clone())) as Rc<dyn TextRun>)
                 });
 
                 if let Some(replacement) = replacement {
@@ -1315,6 +1294,10 @@ impl TextFormatterImpl {
 }
 
 impl TextFormatter for TextFormatterImpl {
+    fn is_default_formatter(&self) -> bool {
+        true
+    }
+
     fn format_line(
         &self,
         text_source: &dyn ITextSource,
@@ -1404,7 +1387,7 @@ impl TextFormatter for TextFormatterImpl {
 
         let next_line_break = text_end_of_line
             .as_ref()
-            .map(|text_end_of_line| Rc::new(TextLineBreak::new(Some(text_end_of_line.clone()), resolved_flow_direction, false)));
+            .map(|end_of_line| TextLineBreak::new_rc(Some(end_of_line.clone()), resolved_flow_direction, false));
 
         // Store shaped runs in cache for reuse. The cache takes its own references;
         // the formatter keeps the fresh-from-shape references for the current line.
