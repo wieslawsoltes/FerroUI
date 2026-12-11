@@ -123,7 +123,9 @@ impl GpuTexture {
 
 impl Drop for GpuTexture {
     fn drop(&mut self) {
-        self.device.release_texture(self.texture, self.view);
+        // SAFETY: the texture and its view were made on `device` for this value, which owns them
+        // and is dropped here.
+        unsafe { self.device.release_texture(self.texture, self.view) };
     }
 }
 

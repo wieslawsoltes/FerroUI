@@ -926,8 +926,8 @@ python3 scripts/capi/app_library.py app/ferroui.json --out app/ferroui-library -
 ```
 
 The manifest names the classes (`classes`) and, optionally, the groups of calls the application
-uses (`abi`: any of `frames`, `signals`, `controls`; all three when it is left out; the core calls
-are always there). The generator writes:
+uses (`abi`: any of `frames`, `signals`, `controls`, `images`, `animations`; all of them when it is
+left out; the core calls are always there). The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1154,7 +1154,455 @@ their sizing and input; the Flutter sample on each; the pump of the X11 loop and
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
 
-## 20. Headless capture
+## 20. Images and memory shared with the language
+
+Pixels cross the ABI without a copy: a language writes the rows of a bitmap in the memory the
+renderer draws from, or reads them from there, through one pattern that every part of the ABI that
+shares memory uses (#2069). The headless API of #2042 hands out its frame buffers the same way.
+
+### 20.1 The shared-buffer pattern: lock, use, release
+
+```c
+typedef struct {
+    uint32_t layout;      // FERRO_BUFFER_LAYOUT (1); a later layout only adds fields at the end
+    int32_t format;       // FERRO_PIXEL_BGRA8888, _RGBA8888, _RGB565, _GRAY8 (0: another format)
+    int32_t alpha;        // FERRO_ALPHA_PREMUL, _UNPREMUL, _OPAQUE
+    int32_t width;        // in pixels
+    int32_t height;       // in pixels
+    int32_t stride;       // the bytes from the start of one row to the start of the next
+    uint8_t *data;        // the first byte of the first row
+    int64_t length;       // stride * height
+    uint64_t generation;  // raised by every release of a lock that wrote, from 1
+} FerroBuffer;            // 48 bytes, 8-byte aligned; data at offset 24
+
+int64_t ferro_buffer_lock(FerroHandle object, int32_t access, FerroBuffer *buffer);
+FerroStatus ferro_buffer_release(int64_t lock);
+int64_t ferro_buffer_field(int64_t lock, int32_t field);
+int64_t ferro_buffer_generation(FerroHandle object);
+FerroStatus ferro_buffer_read(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
+                              int32_t stride, uint8_t *pixels, int64_t capacity);
+FerroStatus ferro_buffer_write(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
+                               int32_t stride, const uint8_t *pixels, int64_t length);
+```
+
+1. **Lock.** `ferro_buffer_lock(object, access, &buffer)` maps the memory of an object for
+   `FERRO_BUFFER_READ`, `FERRO_BUFFER_WRITE` or `FERRO_BUFFER_READ_WRITE` and returns a positive lock
+   token. The memory is described in `buffer`; a language that cannot read a structure passes `NULL`
+   and asks `ferro_buffer_field(lock, FERRO_BUFFER_FIELD_DATA)` (`_STRIDE`, `_WIDTH`, `_HEIGHT`,
+   `_FORMAT`, `_ALPHA`, `_LENGTH`, `_GENERATION`) for each field; the address comes back as an
+   integer.
+2. **Use.** Between the lock and its release the memory is the language's: it reads and writes the
+   rows in place (`data + y * stride + x * bytes per pixel`), with loads and stores, from any thread,
+   with no call per row or pixel. The first `width` pixels of a row are the image; the bytes after
+   them up to the stride are padding.
+3. **Release.** `ferro_buffer_release(lock)` unmaps the memory: the pointer is no longer valid, and
+   the token is gone (`FERRO_NOT_FOUND`, never a dangling lock: a token carries a generation, as a
+   handle does). After a lock that could write, the release raises the generation of the content and
+   invalidates what shows it, so the next frame draws the new pixels. A lock for reading changes
+   nothing.
+
+The rules:
+
+- **One lock per object at a time** (`FERRO_INVALID_STATE` for a second one). The lock holds a
+  counted reference to its object: the memory stays valid until the release even when the language
+  releases the handle of the object in between.
+- **Threads.** The lock and the release are UI-thread calls, as every call on an object is. The
+  memory between them is plain memory: another thread (a decoder, a synthesizer, a simulation)
+  writes it, and the release is posted to the UI thread with `ferro_post` once the writes are done.
+- **The generation** is the version number of the content: `ferro_buffer_generation(object)` reads it
+  without a lock, and the lock reports the generation of what it maps. A reader that keeps the
+  generation of what it read knows whether anything changed, with no event.
+- **No copy on the fast path.** A writeable bitmap in the format the renderer keeps
+  (`ferro_bitmap_native_format()`) is written where the renderer reads it; the renderer uploads the
+  new pixels to its GPU texture when it next draws the bitmap. A bitmap of another supported format is
+  converted once, at the release.
+- **One copy for a language without pointers.** `ferro_buffer_write(object, x, y, width, height,
+  stride, pixels, length)` copies the caller's rows into a rectangle of the memory and releases it as
+  a lock that wrote does; `ferro_buffer_read` copies a rectangle out into `capacity` bytes. Both are a
+  lock, a copy and a release in one call, in the pixel format of the memory. The bytes of the caller
+  come with their count, as every block of bytes of the ABI: `stride * (height - 1)` plus one row
+  are needed (the last row is not padded), and fewer are `FERRO_BUFFER_TOO_SMALL` before anything is
+  copied; a copy that is refused writes nothing and leaves the generation as it was.
+- **Errors** are statuses, as everywhere: `FERRO_NOT_SUPPORTED` for an object without memory (a
+  button) or a write to a bitmap that is not writeable, `FERRO_INVALID_ARGUMENT` for an access, a
+  field or a rectangle that is not one, `FERRO_BUFFER_TOO_SMALL` for a stride shorter than a row.
+
+**For a later part of the ABI that shares memory** (the frames of a headless window, #2042): the
+object is any object with a handle; the crate implements `BufferProvider` for it (`buffers.rs`: `lock`
+gives an `ILockedFramebuffer` of the framework, `unlocked(written)` raises the generation and
+invalidates, `generation` reads it) and registers a function that answers for the objects of its kind
+with `register_provider` the first time it makes one. The structure, the calls, the token and the rules
+above stay the same, so a binding wraps the pattern once (a `BufferLock` with its release in a
+destructor, a `with` block, a `defer`).
+
+### 20.2 Bitmaps
+
+| Function | What it does |
+| --- | --- |
+| `ferro_bitmap_create(width, height, format, alpha)` | a writeable bitmap, transparent (1 to 16384 pixels each way) |
+| `ferro_bitmap_from_pixels(width, height, format, alpha, stride, pixels, length)` | a bitmap with a copy of the caller's rows; it can be locked for reading |
+| `ferro_bitmap_decode(data, length, flags)` | a bitmap decoded from PNG, JPEG, WebP (what the renderer decodes); `FERRO_BITMAP_WRITEABLE` makes it writeable; `FERRO_INVALID_VALUE` for bytes that do not decode |
+| `ferro_bitmap_pixel_width(bitmap)`, `ferro_bitmap_pixel_height(bitmap)` | its size in pixels |
+| `ferro_bitmap_native_format()` | the pixel format the renderer keeps without a conversion |
+
+A bitmap is an object: its handle counts references and is released with `ferro_release`, and it goes
+into properties with `ferro_set_handle`. It converts to the image interfaces of the framework, so it is
+shown by an `Image` and by an `ImageBrush`:
+
+```c
+FerroHandle bitmap = ferro_bitmap_create(64, 64, (int32_t)ferro_bitmap_native_format(), FERRO_ALPHA_PREMUL);
+ferro_set_handle(image, ferro_property_id("Source", -1), bitmap);
+
+FerroBuffer buffer;
+int64_t lock = ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, &buffer);
+for (int y = 0; y < buffer.height; y++) {
+    uint8_t *row = buffer.data + (size_t)y * (size_t)buffer.stride;
+    memset(row, 0xFF, (size_t)buffer.width * 4);    /* opaque white */
+}
+ferro_buffer_release(lock);                          /* the image shows the new pixels */
+```
+
+Bitmaps belong to the renderer of the platform: without one (a library without the desktop platform,
+or before the application is set up) they are `FERRO_NOT_SUPPORTED`, never a crash. The first bitmap
+registers the conversions and the buffer provider; a program that makes none links and registers
+nothing of it.
+
+### 20.3 Drawing an image in a render callback
+
+```c
+FerroStatus ferro_draw_image(int64_t context, FerroHandle image,
+                             double source_x, double source_y, double source_width, double source_height,
+                             double x, double y, double width, double height, int32_t interpolation);
+```
+
+draws a part of an image (a part whose width or height is not positive is all of it) into a
+rectangle, with `FERRO_INTERPOLATION_DEFAULT` (the render options of the element), `_NONE` (the
+nearest pixel: pixel art, a zoomed view), `_LOW`, `_MEDIUM` or `_HIGH`. `image` is a bitmap or an
+object of an image class of the framework (`CroppedBitmap`, `DrawingImage`). The image is recorded
+into the retained scene and drawn by the GPU renderer as an `Image` draws it; there is no CPU path.
+An instance whose render callback drew a bitmap is invalidated when a write to the bitmap is
+released, as an `Image` that shows it is.
+
+### 20.4 Tests and the sample
+
+`src/FerroUI.CApi/tests/images_tests.rs` runs the calls with a renderer of the test that keeps
+bitmaps in memory: the layout of `FerroBuffer`, a lock that writes in place and its generation, a
+second lock refused, a lock that outlives the handle, the copies in and out of a rectangle, bitmaps
+from pixels and from encoded bytes (read-only unless writeable), a bitmap shown by an `Image`
+and an `ImageBrush` and the invalidation of what shows it, `ferro_draw_image` recorded from a render
+callback, the checks of arguments and of the thread. `test_images` of `samples/CApi/abi_test.c` checks
+the layout from C and the rules without a renderer. `samples/CApi/pixels.c` (`make -C samples/CApi
+run-pixels`) paints a bitmap from a timer through the pattern and shows it in an `Image` and in a
+control written in C that zooms it with `FERRO_INTERPOLATION_NONE`; the workflow `capi.yml` runs it on
+macOS.
+
+## 21. Text and geometry for custom drawing
+
+A control written in another language (section 15) draws more than rectangles and default text: a
+knob, a fader, a piano roll or a waveform needs text it measures and places, gradients, strokes with
+caps and dashes, paths it builds and hit tests, and shadows (#2074). Everything here is drawn by the
+renderer of the platform into the retained scene of the element, on the GPU, as the built-in
+controls draw.
+
+### 21.1 Text layouts
+
+A text layout is an object with a handle (retain and release as any object). It keeps its text and
+its settings and lays the text out with the text layout of the framework, the one a `TextBlock`
+uses, the first time it is asked after a change.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_text_layout_create(text, length, family, family_length, size, weight, style)` | a layout of UTF-8 text in a font family (`NULL`: the default), a size, a weight (`400` normal, `700` bold) and a style (`FERRO_FONT_NORMAL`, `_ITALIC`, `_OBLIQUE`) |
+| `ferro_text_layout_set_max_size(layout, width, height)` | the box the text is laid out in (`0`: none) |
+| `ferro_text_layout_set_wrapping(layout, wrapping)` | `FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW` |
+| `ferro_text_layout_set_trimming(layout, trimming)` | `FERRO_TEXT_TRIM_NONE`, `_CHARACTER`, `_WORD` (an ellipsis) |
+| `ferro_text_layout_set_alignment(layout, alignment)` | `FERRO_TEXT_ALIGN_LEFT`, `_CENTER`, `_RIGHT`, `_JUSTIFY` |
+| `ferro_text_layout_set_lines(layout, line_height, max_lines)` | a fixed line height and a line limit (`0`: none) |
+| `ferro_text_layout_set_brush(layout, brush)` | the brush it is drawn with (a brush ID) |
+| `ferro_text_layout_metrics(layout, &metrics)` | width, height, width with trailing white space, baseline, extent, line count, truncated |
+| `ferro_text_layout_width(layout)`, `_height(layout)` | the same for a language that cannot pass a pointer (NaN on a failure) |
+| `ferro_text_layout_line(layout, index, &line)` | a line: its text (start and length) and its box and baseline |
+| `ferro_text_layout_hit_test(layout, x, y, &flags)` | the text position of the caret nearest a point; `FERRO_HIT_INSIDE`, `FERRO_HIT_TRAILING` |
+| `ferro_text_layout_caret_rect(layout, offset, &rect)` | the box of the caret before a text position |
+| `ferro_text_layout_range_rects(layout, start, length, rects, capacity)` | the boxes of a range of text (a selection): their number, the first `capacity` written |
+| `ferro_text_measure(text, length, size, &width, &height)` | one line in the default typeface, without a layout object |
+| `ferro_draw_text_layout(context, layout, x, y)` | draws it in a render callback |
+
+**Text positions are byte offsets into the UTF-8 text**, the way C indexes a string: the library
+converts them to the positions of the framework (UTF-16) and back. An offset inside a character is
+`FERRO_INVALID_ARGUMENT`; a negative offset is the end of the text. Text needs the fonts of a
+platform: without them (a library without the desktop platform) a layout is `FERRO_NOT_SUPPORTED`.
+
+### 21.2 Brushes and strokes
+
+Brushes and strokes are IDs of the drawing calls, as `ferro_draw_brush` and `ferro_draw_pen` give
+(section 15.2): the same parameters are the same ID, so a control makes them once, and an ID is
+valid on the UI thread for the life of the process.
+
+```c
+typedef struct { double offset; int64_t argb; } FerroGradientStop;
+
+int64_t ferro_draw_linear_gradient(double x1, double y1, double x2, double y2,
+                                   const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_radial_gradient(double center_x, double center_y, double radius_x, double radius_y,
+                                   double origin_x, double origin_y,
+                                   const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_conic_gradient(double center_x, double center_y, double angle,
+                                  const FerroGradientStop *stops, int32_t count, int32_t spread);
+int64_t ferro_draw_brush_object(FerroHandle brush);
+int64_t ferro_draw_stroke(int64_t brush, double thickness, int32_t cap, int32_t join, double miter_limit,
+                          const double *dashes, int32_t dash_count, double dash_offset);
+```
+
+- Gradients take two stops or more, in the coordinates of the drawing, with `FERRO_SPREAD_PAD`,
+  `_REFLECT` or `_REPEAT` beyond their ends.
+- `ferro_draw_brush_object` makes any brush object a brush ID: an `ImageBrush` that shows a
+  bitmap (section 20), a gradient brush made with `ferro_create`. The ID keeps the object.
+- A stroke has a brush ID (a solid colour or a gradient), a thickness, caps (`FERRO_CAP_FLAT`,
+  `_ROUND`, `_SQUARE`), joins (`FERRO_JOIN_BEVEL`, `_MITER`, `_ROUND`) with a miter limit, and
+  dashes: lengths of dash and gap in multiples of the thickness, from an offset. It is a pen ID for
+  every call that takes one.
+
+### 21.3 Paths and geometries
+
+A geometry is an object of the framework (`StreamGeometry`, `RectangleGeometry`, `EllipseGeometry`,
+`CombinedGeometry`), so its handle also goes into properties (`Path.Data`, `Clip`).
+
+| Function | What it does |
+| --- | --- |
+| `ferro_path_begin(fill_rule)` | starts a path (`FERRO_FILL_EVEN_ODD`, `_NONZERO`): a path token |
+| `ferro_path_figure(path, x, y, filled)` | starts a figure |
+| `ferro_path_line_to`, `_quadratic_to`, `_cubic_to`, `_arc_to` | the segments of the figure |
+| `ferro_path_end_figure(path, closed)` | ends the figure |
+| `ferro_path_finish(path)` | the geometry of the path; the token is gone |
+| `ferro_geometry_rectangle`, `_ellipse`, `_parse` | a rounded rectangle, an ellipse, path markup |
+| `ferro_geometry_combine(first, second, mode)` | `FERRO_COMBINE_UNION`, `_INTERSECT`, `_XOR`, `_EXCLUDE` |
+| `ferro_geometry_bounds(geometry, &rect)`, `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the fill, of the stroke |
+| `ferro_geometry_contains(geometry, x, y)`, `ferro_geometry_stroke_contains(geometry, pen, x, y)` | `1` or `0`: hit testing of the fill and of the stroke |
+| `ferro_draw_geometry(context, geometry, brush, pen)` | fills and strokes it in a render callback |
+| `ferro_draw_push_geometry_clip(context, geometry)` | clips what is drawn next, until `ferro_draw_pop` |
+
+A path token is checked as a lock token is (section 20.1): a finished path is `FERRO_NOT_FOUND`.
+The commands are kept by the library until the finish, which builds the geometry with the renderer
+of the platform (`FERRO_NOT_SUPPORTED` without one).
+
+### 21.4 Shadows and effects
+
+| Function | What it does |
+| --- | --- |
+| `ferro_draw_shadow(context, x, y, width, height, radius, brush, argb, offset_x, offset_y, blur, spread, inset)` | the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the shadow alone) |
+| `ferro_draw_push_blur(context, radius, x, y, width, height)` | blurs what is drawn next in the rectangle |
+| `ferro_draw_push_drop_shadow(context, offset_x, offset_y, blur, argb, x, y, width, height)` | gives what is drawn next a drop shadow |
+
+The effects are those of the renderer, run on the GPU; `ferro_draw_pop` ends them.
+
+### 21.5 Tests and the sample
+
+`src/FerroUI.CApi/tests/text_geometry_tests.rs` runs the calls with the text harness of the
+framework (synthetic fonts with fixed advances, a render interface whose geometries are their
+bounds): metrics, wrapping into lines, the settings, byte offsets around a two-byte character, hit
+testing with its flags, the boxes of a range, measuring, gradients and strokes as IDs, brush objects,
+paths with every segment, shapes, combination, bounds and hit testing of fills and strokes, a
+geometry in a property, and a render callback that draws text, geometry, a gradient, a shadow and
+effects. `test_text_and_geometry` of `samples/CApi/abi_test.c` checks the structures and the IDs from
+C. `samples/CApi/knob.h` with `knob.c` (`make -C samples/CApi run-knob`) is a knob drawn with all of
+it; the workflow `capi.yml` runs it on macOS.
+
+## 22. Complete input events
+
+A handler receives scalars (section 5); what an event carries is read from inside the handler, as
+`ferro_event_x` reads a position (#2070). The same calls work in the input callbacks of a class
+written in another language (`ferro_class_on_pointer`, `_on_key`, `_on_input`), whose events are the
+events being handled while the callbacks run.
+
+### 22.1 The fields of the event being handled
+
+`double ferro_event_value(int32_t field)` reads one field as a number (integers are exact); NaN on a
+failure, recorded: `FERRO_INVALID_STATE` outside a handler, `FERRO_NOT_SUPPORTED` for a field the
+event does not have.
+
+| Field | Events | What it is |
+| --- | --- | --- |
+| `FERRO_EVENT_MODIFIERS` | keys, pointers, focus | `FERRO_MODIFIER_ALT`, `_CONTROL`, `_SHIFT`, `_META` |
+| `FERRO_EVENT_KEY`, `_PHYSICAL_KEY` | keys | the value of `Key` (the key of the layout) and of `PhysicalKey` (where it is on the keyboard) |
+| `FERRO_EVENT_KEY_DEVICE` | keys | `FERRO_KEY_DEVICE_KEYBOARD`, `_GAMEPAD` (its buttons arrive as keys), `_REMOTE` |
+| `FERRO_EVENT_REPEAT` | key-down | `1` for a key held down, `0` for its first press |
+| `FERRO_EVENT_POINTER_ID`, `_POINTER_TYPE`, `_PRIMARY` | pointers | the ID (each touch contact has its own), `FERRO_POINTER_MOUSE`, `_TOUCH`, `_PEN`, the primary contact |
+| `FERRO_EVENT_PRESSURE`, `_TWIST`, `_TILT_X`, `_TILT_Y` | pointers | the pen or touch state |
+| `FERRO_EVENT_CONTACT_WIDTH`, `_CONTACT_HEIGHT` | pointers | the contact of a touch |
+| `FERRO_EVENT_BUTTONS` | pointers | `FERRO_BUTTON_LEFT`, `_RIGHT`, `_MIDDLE`, `_BARREL`, `_ERASER` |
+| `FERRO_EVENT_CLICK_COUNT`, `_TIMESTAMP` | presses, pointers | `2` for a double click; milliseconds |
+| `FERRO_EVENT_WHEEL_X`, `_WHEEL_Y` | wheel | the deltas in lines |
+| `FERRO_EVENT_WHEEL_PIXELS_X`, `_WHEEL_PIXELS_Y` | wheel | the deltas in pixels from a device that reports them (a trackpad on macOS) |
+| `FERRO_EVENT_SCALE`, `_ANGLE`, `_ANGLE_DELTA` | `Pinch` | the scale and the rotation of a pinch |
+| `FERRO_EVENT_DELTA_X`, `_DELTA_Y` | `ScrollGesture`, touchpad gestures | a pan, a swipe, a magnify or a rotation of a touchpad |
+| `FERRO_EVENT_HANDLED`, `_ROUTE` | every routed event | the handled flag; `FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE` |
+| `FERRO_EVENT_NAVIGATION_METHOD` | focus | `0` unspecified, `1` tab, `2` directional (XY), `3` a pointer |
+| `FERRO_EVENT_CARET` | composition | the caret of an input method's composition, a byte offset |
+| `FERRO_EVENT_FROM_INPUT_METHOD` | `TextInput` | `1` for a committed composition |
+
+`ferro_event_text()` is the text of the event: of text input (`TextInput`, a committed composition), of
+the composition of an input method, or the character of a key; NUL-terminated and owned by the library
+until the next call on the thread.
+
+**Repeats.** The platforms report a held key as key-down events without a key-up between them. The
+library tells a repeat from the first press by the keys it saw go down: a class handler of the key
+events of every input element runs on the element an event is raised on, before its handlers. It is
+installed by the first subscription to a key event or the first class with a key or input callback, so
+a program that takes no keys has none.
+
+### 22.2 Routes, the handled flag, the original element and capture
+
+| Function | What it does |
+| --- | --- |
+| `ferro_subscribe_routes(object, event, routes, handled_too, function, token)` | a handler on the routes of a routed event: a tunnel handler on an ancestor sees the event before the element it is raised on; `handled_too` also calls it for events marked handled |
+| `ferro_event_set_handled(handled)` | marks the event handled, or not |
+| `ferro_event_source()` | the element the event was raised on first (one reference counted), which a handler on an ancestor tells apart from the sender |
+| `ferro_event_capture(object)` | captures the pointer of a pointer event to an element (`0` releases it): its moves and release go there until the capture ends, also outside the element |
+| `ferro_focus_move(from, direction)` | moves the focus of the window of `from`: `FERRO_NAVIGATE_NEXT`, `_PREVIOUS`, `_FIRST`, `_LAST` (the tab order) or `_LEFT`, `_RIGHT`, `_UP`, `_DOWN` (XY navigation, as the arrow keys, a gamepad's pad or a remote move it) |
+
+### 22.3 Input of a class
+
+`ferro_class_on_input(class, callback)` sets `FerroStatus callback(void *data, FerroHandle object, int32_t
+kind)` for the input of an instance beyond presses, moves and keys: `FERRO_INPUT_WHEEL`, `_TEXT`,
+`_GOT_FOCUS`, `_LOST_FOCUS`, `_CAPTURE_LOST`, `_POINTER_ENTERED`, `_POINTER_EXITED`, `_TAPPED`,
+`_DOUBLE_TAPPED`, `_RIGHT_TAPPED`, `_HOLDING` and `_COMPOSITION`. The callback reads the fields above;
+`1` marks the event handled.
+
+**Input methods.** `ferro_class_set_text_input(class, true)` makes the instances of a class take text
+from an input method while they have the focus (`Focusable`): the composition (a candidate window for
+Chinese, Japanese or Korean, dead keys, dictation) goes to the callback as `FERRO_INPUT_COMPOSITION`
+with its text and caret, empty when it ends, and the committed text as `FERRO_INPUT_TEXT`.
+`ferro_text_input_set_caret(object, x, y, width, height)` places the caret, where the input method
+shows its window.
+
+**Not reported.** The platforms do not report the phase of a wheel or a trackpad scroll (began,
+changed, momentum) to the framework yet, so the ABI has no field for it.
+
+### 22.4 Tests and the sample
+
+`src/FerroUI.CApi/tests/input_tests.rs`: the fields of key events with repeats, of pointer presses and
+the wheel, pointer capture from a handler, a tunnel handler that handles an event, a handler that
+asks for handled events with the original element, the wheel, text and composition input of a class through the
+client of the input method, and the checks outside a handler. `test_input` of
+`samples/CApi/abi_test.c` checks the routes, the handled flag and the original element from C. The knob of
+`samples/CApi/knob.h` captures the pointer for its drag and takes the wheel (finer with Shift) and the
+arrow keys.
+
+## 23. Accessibility of classes written in another language
+
+A knob, a fader or a piano roll drawn by a class written in another language (section 15) is read
+and operated by the screen readers of every platform as a built-in control is: the instances of the
+class get an automation peer whose answers come from one callback of the class (#2077).
+
+```c
+typedef FerroStatus (*FerroAutomationFn)(void *data, FerroHandle object, int32_t query, double argument);
+
+FerroStatus ferro_class_set_automation(int64_t class_id, int32_t control_type, int64_t patterns,
+                                       FerroAutomationFn callback);
+FerroStatus ferro_automation_result(double value);
+FerroStatus ferro_automation_result_text(const char *text, int64_t length);
+FerroStatus ferro_automation_result_rect(double x, double y, double width, double height);
+const char *ferro_automation_text(void);
+FerroStatus ferro_automation_changed(FerroHandle object, int32_t query);
+FerroStatus ferro_automation_announce(FerroHandle object, const char *text, int64_t length, int32_t politeness);
+```
+
+- **The class.** `ferro_class_set_automation` gives it a control type (`FERRO_CONTROL_SLIDER`,
+  `_BUTTON`, `_CHECK_BOX`, `_LIST_ITEM`, `_CUSTOM` ..., or any member of `AutomationControlType` by its
+  position) and the patterns it supports: `FERRO_PATTERN_INVOKE`, `_VALUE`, `_RANGE_VALUE`, `_TOGGLE`,
+  `_EXPAND_COLLAPSE`, `_SELECTION_ITEM`, combined. The peer is a `ControlAutomationPeer` of the
+  framework, so the automation ID, the labelled-by element, enabled, focus and the tree are those of
+  every control, and `AutomationProperties` set on an instance (its `Name`, `HelpText`) win over the
+  callback.
+- **Queries.** The screen reader asks; the callback answers with `ferro_automation_result*` before it
+  returns: `FERRO_AUTOMATION_NAME`, `_HELP_TEXT`, `_VALUE` (text), `_RANGE_VALUE`, `_RANGE_MINIMUM`,
+  `_RANGE_MAXIMUM`, `_RANGE_SMALL_CHANGE`, `_RANGE_LARGE_CHANGE`, `_TOGGLE_STATE` (`0` off, `1` on, `2`
+  indeterminate), `_EXPAND_STATE` (`0` collapsed, `1` expanded, `2` a leaf, `3` partially),
+  `_IS_SELECTED`, `_IS_READ_ONLY` (numbers), and `_BOUNDS` (`ferro_automation_result_rect`, in the
+  coordinates of the instance: the key of a piano drawn in one control). A query without an answer
+  gets the default (the bounds of the instance, `0`).
+- **Actions.** The screen reader acts; the callback does it and returns `0`, or a negative status that
+  the screen reader is told: `FERRO_AUTOMATION_INVOKE`, `_SET_VALUE` (the text is
+  `ferro_automation_text()`), `_SET_RANGE_VALUE` (the value is `argument`), `_TOGGLE`, `_EXPAND`,
+  `_COLLAPSE`, `_SELECT`, `_ADD_TO_SELECTION`, `_REMOVE_FROM_SELECTION`. A disabled instance is not
+  acted on.
+- **Changes.** `ferro_automation_changed(object, query)` tells the screen readers that an answer
+  changed (the value of a knob turned with the mouse): the peer raises the change with the new answer.
+  Nothing is raised before a screen reader asked for the peer.
+- **Live regions.** `ferro_automation_announce(object, text, length, politeness)` makes any element a
+  live region that says the text: `FERRO_LIVE_POLITE` when the reader is done with what it reads,
+  `FERRO_LIVE_ASSERTIVE` at once; `FERRO_LIVE_OFF` ends it. Its automation name becomes the text.
+
+The callback follows the rules of section 15.3: a plain C function with the data of the instance,
+synchronous on the UI thread, reentrant, a status for a failure. The tests are
+`src/FerroUI.CApi/tests/automation_tests.rs` (a fader's name, control type, class name, bounds, range
+value read and set, a refused value, invoke, a pattern it does not have, `AutomationProperties` over
+the callback, changes, a live region, a class without automation) and `test_accessibility` of
+`samples/CApi/abi_test.c`. The knob of `samples/CApi/knob.h` is a slider with a range value for the
+screen readers, named by `AutomationProperties.Name` in `knob.c`.
+
+## 24. Animations
+
+Animations of the framework, the ones of styles and markup, started and controlled from another
+language (#2078).
+
+### 24.1 Key-frame animations and runs
+
+| Function | What it does |
+| --- | --- |
+| `ferro_animation_create(duration)` | an animation of `duration` seconds (an object with a handle) |
+| `ferro_animation_key_frame(animation, cue, property, value)` | at `cue` (`0` the start, `1` the end of an iteration) the property is the number, converted as `ferro_set_f64` converts |
+| `ferro_animation_key_frame_str(animation, cue, property, text, length)` | a value written as text, as `ferro_set_str` converts it (a colour, a thickness) |
+| `ferro_animation_set_easing(animation, easing, length)` | an easing of the framework by name (`LinearEasing`, `CubicEaseOut`, `BounceEaseOut`, `SpringEasing` ...) or the control points of a spline (`0.25,0.1,0.25,1`) |
+| `ferro_animation_set_timing(animation, delay, iterations, direction, fill, speed)` | a delay, the iterations (`0`: until stopped), `FERRO_DIRECTION_NORMAL`, `_REVERSE`, `_ALTERNATE`, `_ALTERNATE_REVERSE`, `FERRO_ANIMATION_FILL_NONE`, `_FORWARD`, `_BACKWARD`, `_BOTH`, and the speed |
+| `ferro_animation_start(animation, target, on_complete, token)` | starts it on an element: a run ID; `on_complete(token, run)` is called when it ends by itself |
+| `ferro_animation_pause(run)`, `_resume(run)` | the time of the run stands still, and goes on |
+| `ferro_animation_seek(run, position)` | moves the run to a time; its values apply at once, also while paused |
+| `ferro_animation_stop(run)` | removes the run: the element has its own values again, no completion |
+
+The animation keeps its key frames by property ID and becomes an animation of the framework for the
+class of the element it starts on, so the IDs are checked against that class (a registered property of
+a class written in another language animates as a built-in one). A run has a clock of its own, on the
+clock of the platform's frames, which is what pauses, resumes and seeks it alone. A run ID carries a
+generation as a lock does (section 20.1): a run that completed or was stopped is `FERRO_NOT_FOUND`.
+
+### 24.2 Transitions
+
+`ferro_transition_add(object, property, duration, delay, easing, length)` makes the changes of a
+property of an element animate instead of jump, whoever sets the value (the language, a style, a
+binding): numbers, integers, booleans, colours, brushes, thicknesses, corner radii, points, sizes,
+vectors and shadows have transitions; another type is `FERRO_NOT_SUPPORTED`. `ferro_transition_clear`
+removes the transitions of an element.
+
+### 24.3 Composition animations
+
+`ferro_composition_animate(object, property, length, keys, values, count, duration, iterations, easing,
+easing_length)` animates a scalar property of the composition visual of an element (`Opacity`,
+`Offset.X`, `Scale.Y`, `RotationAngleInDegrees`, `CenterPoint.X` ...) through key frames, `iterations`
+times (`0`: forever). The compositor runs it on the render thread, with no work of the UI thread per
+frame: a level meter, a spinner. `ferro_composition_stop(object, property, length)` stops it. An element
+has a composition visual once it is in a shown window (`FERRO_INVALID_STATE` before).
+
+### 24.4 The manual clock
+
+`ferro_animation_clock_manual(true)` makes the runs started from then on follow a clock the language
+advances with `ferro_animation_clock_advance(seconds)`, instead of the frames of the platform: a test
+steps an animation to exact times, and a host that renders frames at times of its own (the headless
+API of #2042) drives it. `ferro_animation_clock_attach(object, true)` makes it the clock of an element
+and its descendants, so their transitions and the animations of their styles follow it too. Runs keep
+the clock they started with.
+
+### 24.5 Tests and the sample
+
+`src/FerroUI.CApi/tests/animations_tests.rs`: a run on the manual clock at its half, paused, resumed,
+sought, completed with its callback and its fill; a run with key frames written as text and a spline
+easing, stopped, which gives the element its values back and does not complete; the checks of the
+calls, transitions and composition. `test_animations` of `samples/CApi/abi_test.c` runs an animation on
+the manual clock from C. The first knob of `samples/CApi/knob.c` sweeps by itself with an alternating,
+eased animation of its registered `Value`.
+
+## 25. Headless capture
 
 A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
 committed golden. With the environment variable `FERROUI_HEADLESS=1`, `ferro_app_run` sets the

@@ -134,6 +134,81 @@ internal static class Program
         border.Release();
     }
 
+    // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+    // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+    private static void TestImages()
+    {
+        const int NotSupported = -12;
+        try
+        {
+            var bitmap = Bitmap.Create(8, 8);
+            using (var locked = bitmap.Lock())
+            {
+                Check(locked.Buffer.Width == 8 && locked.Buffer.Stride >= 32, "the memory of a lock");
+                locked.Row(0)[0] = 7;
+            }
+            Check(bitmap.Generation == 2, "a release after a write raises the generation");
+            Span<byte> pixel = stackalloc byte[4];
+            bitmap.ReadPixels(0, 0, 1, 1, pixel, 4);
+            Check(pixel[0] == 7, "read back");
+            bitmap.Release();
+        }
+        catch (FerroException error)
+        {
+            Check(error.Status == NotSupported, "a bitmap needs a renderer");
+        }
+        var button = Button.Create();
+        var thrown = false;
+        try
+        {
+            using var locked = new BufferLock(button);
+        }
+        catch (FerroException error)
+        {
+            thrown = error.Status == NotSupported;
+        }
+        Check(thrown, "a button has no memory to lock");
+        button.Release();
+    }
+
+    // The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+    private static void TestEventData()
+    {
+        var button = Button.Create();
+        var handled = -1.0;
+        var fromSource = false;
+        button.OnClick(sender =>
+        {
+            handled = Event.Value(Event.Handled);
+            var source = Event.Source();
+            fromSource = source.Handle == sender.Handle;
+            source.Release();
+            Event.SetHandled();
+        });
+        Ferro.Raise(button, Ferro.EventId("Click"));
+        Check(handled == 0 && fromSource, "the data of the event from a handler");
+        Check(double.IsNaN(Event.Value(Event.Key)), "no event outside a handler");
+        button.Release();
+    }
+
+    // An animation on the manual clock (docs/c-abi.md, section 24).
+    private static void TestAnimations()
+    {
+        KeyFrameAnimation.ClockManual(true);
+        var text = TextBlock.Create();
+        var opacity = Ferro.PropertyId("Opacity");
+        var fade = KeyFrameAnimation.Create(1.0).KeyFrame(0, opacity, 0).KeyFrame(1, opacity, 1).Easing("LinearEasing");
+        var run = fade.Start(text);
+        KeyFrameAnimation.ClockAdvance(0);
+        KeyFrameAnimation.ClockAdvance(0.5);
+        Check(Math.Abs(text.Opacity() - 0.5) < 1e-6, "an animation on the manual clock");
+        run.Stop();
+        Check(text.Opacity() == 1.0, "a stopped run gives the value back");
+        KeyFrameAnimation.ClockManual(false);
+        fade.Release();
+        text.Release();
+    }
+
     private static int Main()
     {
         Ferro.Init();
@@ -144,6 +219,9 @@ internal static class Program
         TestWrappers();
         TestEvents();
         TestErrors();
+        TestImages();
+        TestEventData();
+        TestAnimations();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

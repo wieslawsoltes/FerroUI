@@ -1,7 +1,10 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14) and a control written in C (section 15). No
+ * shared through memory (section 14), a control written in C (section 15), the shared-buffer
+ * pattern of images (section 20), text and geometry for custom drawing (section 21), the data
+ * of input events (section 22), the accessibility of classes written in C (section 23) and
+ * animations on the manual clock (section 24). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -12,6 +15,7 @@
 #include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -458,6 +462,201 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
+/* Images and the shared-buffer pattern (docs/c-abi.md, section 20): the layout of FerroBuffer, the
+ * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
+ * a bitmap is FERRO_NOT_SUPPORTED, never a crash). */
+static void *lock_on_other_thread(void *argument) {
+    FerroHandle object = *(FerroHandle *)argument;
+    CHECK(ferro_buffer_lock(object, FERRO_BUFFER_READ, NULL) == FERRO_WRONG_THREAD);
+    CHECK(ferro_buffer_release(1) == FERRO_WRONG_THREAD);
+    return NULL;
+}
+
+static void test_images(void) {
+    CHECK(sizeof(FerroBuffer) == 48);
+    CHECK(offsetof(FerroBuffer, data) == 24);
+    CHECK(offsetof(FerroBuffer, length) == 32);
+    CHECK(offsetof(FerroBuffer, generation) == 40);
+    FerroHandle bitmap = ferro_bitmap_create(16, 16, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL);
+    if (bitmap == 0) {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+        CHECK(ferro_bitmap_native_format() == FERRO_NOT_SUPPORTED);
+    } else {
+        /* A library with a renderer: the whole pattern. */
+        FerroBuffer buffer;
+        int64_t lock = ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, &buffer);
+        CHECK(lock > 0);
+        CHECK(buffer.layout == FERRO_BUFFER_LAYOUT && buffer.width == 16 && buffer.height == 16);
+        CHECK(buffer.stride >= 64 && buffer.length == (int64_t)buffer.stride * 16);
+        memset(buffer.data, 0x80, (size_t)buffer.length);
+        CHECK_STATUS(FERRO_OK, ferro_buffer_release(lock));
+        CHECK(ferro_buffer_generation(bitmap) == 2);
+        CHECK_STATUS(FERRO_OK, ferro_release(bitmap));
+    }
+    CHECK(ferro_bitmap_create(0, 16, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL) == 0);
+    CHECK(ferro_last_error_code() == FERRO_INVALID_ARGUMENT);
+    FerroHandle button = create("Button");
+    CHECK(ferro_buffer_lock(button, FERRO_BUFFER_READ, NULL) == FERRO_NOT_SUPPORTED);
+    CHECK(ferro_buffer_lock(button, 0, NULL) == FERRO_INVALID_ARGUMENT);
+    CHECK(ferro_buffer_release(0) == FERRO_NOT_FOUND);
+    CHECK(ferro_bitmap_pixel_width(button) == FERRO_TYPE_MISMATCH);
+    pthread_t thread;
+    CHECK(pthread_create(&thread, NULL, lock_on_other_thread, &button) == 0);
+    pthread_join(thread, NULL);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+}
+
+/* Text and geometry for custom drawing (docs/c-abi.md, section 21): gradients and strokes are IDs of
+ * the drawing calls, made without a renderer; paths are built without one and become geometries with
+ * one; text needs the fonts of a platform (FERRO_NOT_SUPPORTED here, never a crash). */
+static void test_text_and_geometry(void) {
+    CHECK(sizeof(FerroRect) == 32 && sizeof(FerroTextMetrics) == 48 && sizeof(FerroTextLine) == 56);
+    CHECK(sizeof(FerroGradientStop) == 16);
+    FerroGradientStop stops[] = {{0.0, 0xFF000000}, {1.0, 0xFFFFFFFF}};
+    int64_t linear = ferro_draw_linear_gradient(0, 0, 100, 0, stops, 2, FERRO_SPREAD_PAD);
+    CHECK(linear > 0);
+    CHECK(ferro_draw_linear_gradient(0, 0, 100, 0, stops, 2, FERRO_SPREAD_PAD) == linear);
+    CHECK(ferro_draw_radial_gradient(50, 50, 40, 40, 50, 50, stops, 2, FERRO_SPREAD_PAD) > 0);
+    CHECK(ferro_draw_conic_gradient(50, 50, 0, stops, 2, FERRO_SPREAD_REPEAT) > 0);
+    CHECK(ferro_draw_linear_gradient(0, 0, 1, 0, stops, 1, FERRO_SPREAD_PAD) == FERRO_INVALID_ARGUMENT);
+    double dashes[] = {2, 1};
+    int64_t stroke = ferro_draw_stroke(linear, 2, FERRO_CAP_ROUND, FERRO_JOIN_BEVEL, 10, dashes, 2, 0);
+    CHECK(stroke > 0);
+    CHECK(ferro_draw_stroke(linear, 2, FERRO_CAP_ROUND, FERRO_JOIN_BEVEL, 10, dashes, 2, 0) == stroke);
+    int64_t path = ferro_path_begin(FERRO_FILL_EVEN_ODD);
+    CHECK(path > 0);
+    CHECK_STATUS(FERRO_OK, ferro_path_figure(path, 0, 0, true));
+    CHECK_STATUS(FERRO_OK, ferro_path_line_to(path, 10, 0));
+    CHECK_STATUS(FERRO_OK, ferro_path_arc_to(path, 0, 10, 10, 10, 0, false, true));
+    CHECK_STATUS(FERRO_OK, ferro_path_end_figure(path, true));
+    FerroHandle geometry = ferro_path_finish(path);
+    if (geometry != 0) {
+        FerroRect bounds;
+        CHECK_STATUS(FERRO_OK, ferro_geometry_bounds(geometry, &bounds));
+        CHECK(ferro_geometry_contains(geometry, 2, 2) == 1);
+        CHECK_STATUS(FERRO_OK, ferro_release(geometry));
+    } else {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+    }
+    CHECK(ferro_path_line_to(path, 1, 1) == FERRO_NOT_FOUND);
+    FerroHandle layout = ferro_text_layout_create("Hello", -1, NULL, 0, 12, 400, FERRO_FONT_NORMAL);
+    if (layout != 0) {
+        FerroTextMetrics metrics;
+        CHECK_STATUS(FERRO_OK, ferro_text_layout_metrics(layout, &metrics));
+        CHECK(metrics.line_count == 1 && metrics.width > 0);
+        CHECK_STATUS(FERRO_OK, ferro_release(layout));
+    } else {
+        CHECK(ferro_last_error_code() == FERRO_NOT_SUPPORTED);
+    }
+}
+
+/* The data of input events (docs/c-abi.md, section 22): routes, the handled flag and the original
+ * element from a handler, and the checks outside one. */
+static int64_t routed_seen;
+
+static int64_t on_routed_click(int64_t token, FerroHandle sender, int64_t arg) {
+    (void)arg;
+    FerroHandle source = ferro_event_source();
+    if (token == 1) {
+        /* The first handler marks the click handled; the second sees it because it asked to. */
+        CHECK_STATUS(FERRO_OK, ferro_event_set_handled(true));
+    } else {
+        CHECK(ferro_event_value(FERRO_EVENT_HANDLED) == 1);
+        CHECK(ferro_event_value(FERRO_EVENT_ROUTE) == FERRO_ROUTE_BUBBLE ||
+              ferro_event_value(FERRO_EVENT_ROUTE) == FERRO_ROUTE_DIRECT);
+    }
+    CHECK(source == sender);
+    if (source != 0) ferro_release(source);
+    routed_seen += token;
+    return 0;
+}
+
+static void test_input(void) {
+    CHECK(isnan(ferro_event_value(FERRO_EVENT_KEY)));
+    CHECK(ferro_last_error_code() == FERRO_INVALID_STATE);
+    CHECK(ferro_event_text() == NULL);
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_event_set_handled(true));
+    FerroHandle button = create("Button");
+    int64_t click = ferro_event_id("Click", -1);
+    int64_t first = ferro_subscribe(button, click, on_routed_click, 1);
+    int64_t second = ferro_subscribe_routes(button, click, FERRO_ROUTE_DIRECT | FERRO_ROUTE_BUBBLE, true, on_routed_click, 2);
+    int64_t skipped = ferro_subscribe(button, click, on_routed_click, 100);
+    CHECK(first > 0 && second > 0 && skipped > 0);
+    routed_seen = 0;
+    CHECK_STATUS(FERRO_OK, ferro_raise(button, click));
+    CHECK(routed_seen == 3);
+    CHECK(ferro_subscribe_routes(button, click, 0, false, on_routed_click, 0) == FERRO_INVALID_ARGUMENT);
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_focus_move(button, 99));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+}
+
+/* Accessibility of a class written in C (docs/c-abi.md, section 23): the checks of the calls; the
+ * peer and its patterns are tested in Rust, where the screen reader's side can be reached. */
+static FerroStatus automation_answers(void *data, FerroHandle object, int32_t query, double argument) {
+    (void)data;
+    (void)object;
+    (void)argument;
+    return query == FERRO_AUTOMATION_NAME ? ferro_automation_result_text("Dial", -1) : 0;
+}
+
+static void test_accessibility(void) {
+    int64_t dial = ferro_class_register("CDialA11y", -1, FERRO_BASE_CONTROL);
+    CHECK(dial > 0);
+    CHECK_STATUS(FERRO_OK, ferro_class_set_automation(dial, FERRO_CONTROL_SLIDER, FERRO_PATTERN_RANGE_VALUE,
+                                                      automation_answers));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_class_set_automation(dial, 1000, 0, automation_answers));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_automation_result(1));
+    FerroHandle object = ferro_create(dial);
+    CHECK(object != 0);
+    CHECK_STATUS(FERRO_OK, ferro_automation_changed(object, FERRO_AUTOMATION_RANGE_VALUE));
+    CHECK_STATUS(FERRO_OK, ferro_automation_announce(object, "50 percent", -1, FERRO_LIVE_POLITE));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_automation_announce(object, "x", -1, 7));
+    CHECK_STATUS(FERRO_OK, ferro_release(object));
+}
+
+/* Animations on the manual clock (docs/c-abi.md, section 24): a run that the test advances, pauses,
+ * seeks and that completes. */
+static int64_t animation_done;
+
+static int64_t on_animation_done(int64_t token, int64_t run) {
+    (void)run;
+    animation_done += token;
+    return 0;
+}
+
+static void test_animations(void) {
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_manual(true));
+    FerroHandle text = create("TextBlock");
+    int64_t opacity = prop("Opacity");
+    FerroHandle fade = ferro_animation_create(1.0);
+    CHECK(fade != 0);
+    CHECK_STATUS(FERRO_OK, ferro_animation_key_frame(fade, 0, opacity, 0));
+    CHECK_STATUS(FERRO_OK, ferro_animation_key_frame(fade, 1, opacity, 1));
+    CHECK_STATUS(FERRO_OK, ferro_animation_set_easing(fade, "LinearEasing", -1));
+    CHECK_STATUS(FERRO_OK, ferro_animation_set_timing(fade, 0, 1, FERRO_DIRECTION_NORMAL, FERRO_ANIMATION_FILL_FORWARD, 1));
+    animation_done = 0;
+    int64_t run = ferro_animation_start(fade, text, on_animation_done, 5);
+    CHECK(run > 0);
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.25));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.25) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_pause(run));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.5));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.25) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_resume(run));
+    CHECK_STATUS(FERRO_OK, ferro_animation_seek(run, 0.9));
+    CHECK(fabs(ferro_get_f64_or(text, opacity, -1) - 0.9) < 1e-6);
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_advance(0.5));
+    CHECK(animation_done == 5);
+    CHECK(ferro_animation_stop(run) == FERRO_NOT_FOUND);
+    CHECK_STATUS(FERRO_OK, ferro_transition_add(text, opacity, 0.2, 0, "CubicEaseOut", -1));
+    CHECK_STATUS(FERRO_OK, ferro_transition_clear(text));
+    CHECK_STATUS(FERRO_OK, ferro_animation_clock_manual(false));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_animation_clock_advance(1));
+    CHECK_STATUS(FERRO_OK, ferro_release(fade));
+    CHECK_STATUS(FERRO_OK, ferro_release(text));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -479,6 +678,11 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_images();
+    test_text_and_geometry();
+    test_input();
+    test_accessibility();
+    test_animations();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

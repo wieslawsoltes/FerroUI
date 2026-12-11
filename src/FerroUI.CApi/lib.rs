@@ -44,23 +44,37 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+// Animations: key frames, runs, transitions, composition, the manual clock (#2078).
+mod animations;
 mod app;
+// Automation peers of classes written in another language (#2077).
+mod automation;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
 mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
+// The shared-buffer pattern: memory of pixels locked, used in place and released (#2069).
+mod buffers;
 mod error;
 mod event_data;
 mod events;
 mod foreign;
 mod frame;
+// Paths, geometries, gradients, strokes and effects for custom drawing (#2074).
+mod geometry;
 mod handles;
 mod ids;
+// Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
+mod images;
+// The data of input events, pointer capture, the handled flag and routes, focus moves (#2070).
+mod input;
 mod markup;
 mod signals;
 mod strings;
+// Text layouts for custom drawing: measure, lines, hit testing (#2074).
+mod text;
 mod thread;
 mod timer;
 mod tree;
@@ -72,10 +86,16 @@ pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
 };
+pub use animations::*;
+pub use automation::*;
+pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
-pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
+pub use events::{
+    ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_subscribe_routes, ferro_unsubscribe,
+};
 pub use foreign::*;
+pub use geometry::*;
 pub use frame::{
     ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit,
     ferro_frame_commit_bytes, ferro_frame_dispatch, ferro_frame_dispatcher, ferro_frame_event_f64,
@@ -83,6 +103,8 @@ pub use frame::{
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
+pub use images::*;
+pub use input::*;
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 pub use signals::{
@@ -93,6 +115,7 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+pub use text::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 pub use tree::{ferro_add_child, ferro_remove_child};

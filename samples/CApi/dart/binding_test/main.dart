@@ -122,6 +122,71 @@ void testErrors() {
   border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+void testImages() {
+  const notSupported = -12;
+  try {
+    final bitmap = Bitmap.create(8, 8);
+    final lock = bitmap.lock();
+    check(lock.width == 8 && lock.stride >= 32, 'the memory of a lock');
+    lock.memory[0] = 7;
+    lock.release();
+    check(bitmap.generation == 2, 'a release after a write raises the generation');
+    check(bitmap.readPixels(0, 0, 1, 1, 4)[0] == 7, 'read back');
+    bitmap.release();
+  } on FerroError catch (error) {
+    check(error.status == notSupported, 'a bitmap needs a renderer');
+  }
+  final button = Button();
+  var thrown = false;
+  try {
+    BufferLock(button);
+  } on FerroError catch (error) {
+    thrown = error.status == notSupported;
+  }
+  check(thrown, 'a button has no memory to lock');
+  button.release();
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+void testEventData() {
+  final button = Button();
+  var handled = -1.0;
+  var fromSource = false;
+  button.onClick((sender) {
+    handled = Event.value(Event.handled);
+    final source = Event.source();
+    fromSource = source.handle == sender.handle;
+    source.release();
+    Event.setHandled();
+  });
+  raiseEvent(button, eventId('Click'));
+  check(handled == 0 && fromSource, 'the data of the event from a handler');
+  check(Event.value(Event.key).isNaN, 'no event outside a handler');
+  button.release();
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 24).
+void testAnimations() {
+  animationClockManual(true);
+  final text = TextBlock();
+  final opacity = propertyId('Opacity');
+  final fade = KeyFrameAnimation(1.0)
+    ..keyFrame(0, opacity, 0)
+    ..keyFrame(1, opacity, 1)
+    ..setEasing('LinearEasing');
+  final run = fade.start(text);
+  animationClockAdvance(0);
+  animationClockAdvance(0.5);
+  check((text.opacity - 0.5).abs() < 1e-6, 'an animation on the manual clock');
+  run.stop();
+  check(text.opacity == 1.0, 'a stopped run gives the value back');
+  animationClockManual(false);
+  fade.release();
+  text.release();
+}
+
 void main() {
   init();
   checkLibrary();
@@ -131,5 +196,8 @@ void main() {
   testWrappers();
   testEvents();
   testErrors();
+  testImages();
+  testEventData();
+  testAnimations();
   print('ok: $checks checks');
 }

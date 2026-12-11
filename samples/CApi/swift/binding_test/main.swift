@@ -124,6 +124,68 @@ func testErrors() throws {
     try border.release()
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+func testImages() throws {
+    let notSupported: Int64 = -12
+    do {
+        let bitmap = try Bitmap.create(width: 8, height: 8)
+        let lock = try bitmap.lock()
+        check(lock.width == 8 && lock.stride >= 32, "the memory of a lock")
+        lock.memory[0] = 7
+        try lock.release()
+        check(try bitmap.generation == 2, "a release after a write raises the generation")
+        check(try bitmap.readPixels(x: 0, y: 0, width: 1, height: 1, stride: 4)[0] == 7, "read back")
+        try bitmap.release()
+    } catch let error as FerroError {
+        check(error.status == notSupported, "a bitmap needs a renderer")
+    }
+    let button = Button()
+    do {
+        _ = try BufferLock(button)
+        check(false, "a button has no memory to lock")
+    } catch let error as FerroError {
+        check(error.status == notSupported, "with its status")
+    }
+    try button.release()
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+func testEventData() throws {
+    let button = Button()
+    var handled = -1.0
+    var fromSource = false
+    button.onClick { sender in
+        handled = Event.value(Event.handled)
+        let source = Event.source()
+        fromSource = source.handle == sender.handle
+        try? source.release()
+        try? Event.setHandled()
+    }
+    try raiseEvent(button, eventId("Click"))
+    check(handled == 0 && fromSource, "the data of the event from a handler")
+    check(Event.value(Event.key).isNaN, "no event outside a handler")
+    try button.release()
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 24).
+func testAnimations() throws {
+    try KeyFrameAnimation.clockManual(true)
+    let text = TextBlock()
+    let opacity = propertyId("Opacity")
+    let fade = try KeyFrameAnimation.create(duration: 1)
+    try fade.keyFrame(0, opacity, 0).keyFrame(1, opacity, 1).easing("LinearEasing")
+    let run = try fade.start(text)
+    try KeyFrameAnimation.clockAdvance(0)
+    try KeyFrameAnimation.clockAdvance(0.5)
+    check(abs(text.opacity - 0.5) < 1e-6, "an animation on the manual clock")
+    try run.stop()
+    check(text.opacity == 1.0, "a stopped run gives the value back")
+    try KeyFrameAnimation.clockManual(false)
+    try fade.release()
+    try text.release()
+}
+
 func testMarkup() throws {
     let root = try loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
@@ -144,6 +206,9 @@ do {
     try testWrappers()
     try testEvents()
     try testErrors()
+    try testImages()
+    try testEventData()
+    try testAnimations()
     if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
         try testMarkup()
     }

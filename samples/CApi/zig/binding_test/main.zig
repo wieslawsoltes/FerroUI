@@ -101,6 +101,71 @@ fn testErrors() !void {
     try border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+fn testImages() !void {
+    const not_supported: i32 = -12;
+    if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
+        var lock = try bitmap.lock(ui.buffer_write);
+        check(lock.buffer.width == 8 and lock.buffer.stride >= 32, "the memory of a lock");
+        lock.memory()[0] = 7;
+        try lock.release();
+        check(try bitmap.generation() == 2, "a release after a write raises the generation");
+        var pixel: [4]u8 = undefined;
+        try bitmap.readPixels(0, 0, 1, 1, &pixel, 4);
+        check(pixel[0] == 7, "read back");
+        try bitmap.release();
+    } else |_| {
+        check(ui.lastErrorCode() == not_supported, "a bitmap needs a renderer");
+    }
+    const button = try ui.Button.create();
+    check(if (ui.BufferLock.init(button, ui.buffer_read)) |_| false else |_| true, "a button has no memory to lock");
+    check(ui.lastErrorCode() == not_supported, "with its status");
+    try button.release();
+}
+
+var event_handled: f64 = -1;
+
+fn readsTheEvent(_: ?*anyopaque, sender: ui.Handle, _: i64) callconv(.c) i64 {
+    event_handled = ui.eventValue(ui.event_handled);
+    const source = ui.eventSource();
+    if (source.handle != sender) event_handled = -2;
+    source.release() catch {};
+    ui.eventSetHandled(true) catch {};
+    return 0;
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+fn testEventData() !void {
+    const button = try ui.Button.create();
+    _ = try button.on(ui.events.click, readsTheEvent, null);
+    try ui.raiseEvent(button, ui.events.click);
+    check(event_handled == 0, "the data of the event from a handler");
+    check(std.math.isNan(ui.eventValue(ui.event_key)), "no event outside a handler");
+    try button.release();
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 24).
+fn testAnimations() !void {
+    try ui.animationClockManual(true);
+    const text = try ui.TextBlock.create();
+    const opacity = ui.propertyId("Opacity");
+    const fade = try ui.KeyFrameAnimation.create(1);
+    try fade.keyFrame(0, opacity, 0);
+    try fade.keyFrame(1, opacity, 1);
+    try fade.easing("LinearEasing");
+    const run = try fade.start(text);
+    try ui.animationClockAdvance(0);
+    try ui.animationClockAdvance(0.5);
+    const midway = ui.c.ferro_get_f64_or(text.handle, opacity, -1);
+    check(@abs(midway - 0.5) < 1e-6, "an animation on the manual clock");
+    try run.stop();
+    check(ui.c.ferro_get_f64_or(text.handle, opacity, -1) == 1.0, "a stopped run gives the value back");
+    try ui.animationClockManual(false);
+    try fade.release();
+    try text.release();
+}
+
 fn testMarkup() !void {
     const root = try ui.loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
@@ -122,6 +187,9 @@ pub fn main() !void {
     try testWrappers();
     try testEvents();
     try testErrors();
+    try testImages();
+    try testEventData();
+    try testAnimations();
     if (std.c.getenv("FERROUI_MARKUP")) |markup| {
         if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
     }

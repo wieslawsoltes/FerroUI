@@ -11,8 +11,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bindings", "python", "full"))
 
 from ferroui import (  # noqa: E402
-    Border, Button, Control, FerroError, FerroObject, Grid, HorizontalAlignment, StackPanel, TextBlock,
-    check_library, event_id, init, load_markup, raise_event,
+    PIXEL_BGRA8888, KeyFrameAnimation, Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
+    HorizontalAlignment, StackPanel, TextBlock, animation_clock_advance, animation_clock_manual, check_library,
+    event_id, init, load_markup, property_id, raise_event,
 )
 
 checks = 0
@@ -141,6 +142,65 @@ def test_errors():
     border.release()
 
 
+def test_images():
+    # Bitmaps belong to the renderer of an application: without one (these tests) they are an error
+    # with its status, never a crash; with one, the whole shared-buffer pattern.
+    not_supported = -12
+    try:
+        bitmap = Bitmap.create(8, 8, PIXEL_BGRA8888)
+    except FerroError as error:
+        check(error.status == not_supported, "a bitmap needs a renderer")
+    else:
+        with bitmap.lock() as lock:
+            check(lock.width == 8 and lock.stride >= 32, "the memory of a lock")
+            lock.memory[0:4] = b"\x01\x02\x03\x04"
+        check(bitmap.generation == 2, "a release after a write raises the generation")
+        check(bitmap.read_pixels(0, 0, 1, 1, 4) == b"\x01\x02\x03\x04", "read back")
+        bitmap.release()
+    button = Button()
+    try:
+        BufferLock(button)
+        check(False, "a button has no memory to lock")
+    except FerroError as error:
+        check(error.status == not_supported, "with its status")
+    button.release()
+
+
+def test_event_data():
+    button = Button()
+    seen = []
+
+    def handler(sender):
+        source = Event.source()
+        seen.append((Event.value(Event.HANDLED), source == sender))
+        if source is not None:
+            source.release()
+        Event.set_handled()
+
+    button.on_click(handler)
+    raise_event(button, event_id("Click"))
+    check(seen == [(0.0, True)], "the data of the event from a handler")
+    value = Event.value(Event.KEY)
+    check(value != value, "no event outside a handler")
+    button.release()
+
+
+def test_animations():
+    animation_clock_manual(True)
+    text = TextBlock()
+    opacity = property_id("Opacity")
+    fade = KeyFrameAnimation.create(1.0).key_frame(0, opacity, 0).key_frame(1, opacity, 1).easing("LinearEasing")
+    run = fade.start(text)
+    animation_clock_advance(0)
+    animation_clock_advance(0.5)
+    check(abs(text.opacity - 0.5) < 1e-6, "an animation on the manual clock")
+    run.stop()
+    check(text.opacity == 1.0, "a stopped run gives the value back")
+    animation_clock_manual(False)
+    fade.release()
+    text.release()
+
+
 def test_markup():
     root = load_markup(
         '<StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
@@ -166,6 +226,9 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_images()
+    test_event_data()
+    test_animations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")

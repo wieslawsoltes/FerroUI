@@ -1,4 +1,4 @@
-/* The headless capture of the C ABI (docs/c-abi.md, section 20): with FERROUI_HEADLESS=1, ferro_app_run runs on
+/* The headless capture of the C ABI (docs/c-abi.md, section 25): with FERROUI_HEADLESS=1, ferro_app_run runs on
  * the headless platform (Skia on the CPU, the embedded Inter family) and ferro_window_capture_png writes the
  * window's frame as a PNG. No window and no display:
  *

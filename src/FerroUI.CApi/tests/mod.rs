@@ -3,15 +3,21 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+mod animations_tests;
+mod automation_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;
 mod header_tests;
 mod hosted_tests;
+mod images_tests;
+mod input_tests;
+mod memory_renderer;
 mod markup_tests;
 mod osprey_tests;
 mod signals_tests;
 mod support;
+mod text_geometry_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

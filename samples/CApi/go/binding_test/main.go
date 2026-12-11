@@ -144,6 +144,68 @@ func testErrors() {
 	check(strings.Contains(failure.Message, "Text"), "with the message of the library")
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+func testImages() {
+	var failure *ferroui.Error
+	bitmap, err := ferroui.NewBitmap(8, 8, ferroui.PixelBGRA8888, ferroui.AlphaPremul)
+	if err != nil {
+		check(errors.As(err, &failure) && failure.Status == -12, "a bitmap needs a renderer")
+	} else {
+		lock := must(ferroui.LockBuffer(bitmap, ferroui.BufferWrite))
+		check(lock.Width == 8 && lock.Stride >= 32, "the memory of a lock")
+		lock.Memory[0] = 7
+		ok(lock.Release())
+		check(must(bitmap.Generation()) == 2, "a release after a write raises the generation")
+		pixel := make([]byte, 4)
+		ok(bitmap.ReadPixels(0, 0, 1, 1, pixel, 4))
+		check(pixel[0] == 7, "read back")
+		ok(bitmap.Release())
+	}
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	_, err = ferroui.LockBuffer(button, ferroui.BufferRead)
+	check(errors.As(err, &failure) && failure.Status == -12, "a button has no memory to lock")
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+func testEventData() {
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	handled, fromSource := -1.0, false
+	must(button.OnClick(func(sender ferroui.Button) {
+		handled = ferroui.EventValue(ferroui.EventHandled)
+		source := ferroui.EventSource()
+		fromSource = source.Handle() == sender.Handle()
+		ok(source.Release())
+		ok(ferroui.EventSetHandled(true))
+	}))
+	ok(ferroui.Raise(button, ferroui.EventID("Click")))
+	check(handled == 0 && fromSource, "the data of the event from a handler")
+	value := ferroui.EventValue(ferroui.EventKey)
+	check(value != value, "no event outside a handler")
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 24).
+func testAnimations() {
+	ok(ferroui.AnimationClockManual(true))
+	text := must(ferroui.NewTextBlock())
+	defer text.Release()
+	opacity := ferroui.PropertyID("Opacity")
+	fade := must(ferroui.NewKeyFrameAnimation(1))
+	defer fade.Release()
+	ok(fade.KeyFrame(0, opacity, 0))
+	ok(fade.KeyFrame(1, opacity, 1))
+	ok(fade.SetEasing("LinearEasing"))
+	run := must(fade.Start(text))
+	ok(ferroui.AnimationClockAdvance(0))
+	ok(ferroui.AnimationClockAdvance(0.5))
+	check(text.Opacity() > 0.49 && text.Opacity() < 0.51, "an animation on the manual clock")
+	ok(run.Stop())
+	check(text.Opacity() == 1, "a stopped run gives the value back")
+	ok(ferroui.AnimationClockManual(false))
+}
+
 func main() {
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
@@ -153,5 +215,8 @@ func main() {
 	testWrappers()
 	testEvents()
 	testErrors()
+	testImages()
+	testEventData()
+	testAnimations()
 	fmt.Printf("ok: %d checks\n", checks)
 }

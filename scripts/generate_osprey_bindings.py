@@ -64,7 +64,7 @@ import json
 import os
 import sys
 
-from ferroui_selection import AppSelection, selected_names
+from ferroui_selection import GROUPS, AppSelection, selected_names
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -129,6 +129,9 @@ EXTERN_TYPES = {
     "callback:FerroNotifyFn": "fn(Ptr, int, int) -> int32",
     "callback:FerroPointerFn": "fn(Ptr, int, int32, float, float, int) -> int32",
     "callback:FerroKeyFn": "fn(Ptr, int, int32, int, int) -> int32",
+    # A `FerroBuffer *` (docs/c-abi.md, section 20): Osprey passes a null pointer and reads the
+    # fields of a lock with `ferro_buffer_field`.
+    "buffer": "Ptr",
 }
 
 # Functions whose `const char *` result can be NULL: Osprey strings cannot, so the binding
@@ -292,6 +295,9 @@ class Selection:
                     self.classes.add(name)
                     name = bases.get(name)
         self.named = set(manifest.get("classes", [])) if manifest else set(bases)
+        # The groups of calls beyond the core (`ferroui_selection.GROUPS`): a backend leaves out the
+        # wrappers of a group the selection does not have, whose calls its library does not export.
+        self.groups = set(GROUPS) if manifest is None else set(manifest.get("abi", GROUPS))
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint
