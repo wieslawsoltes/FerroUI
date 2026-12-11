@@ -411,7 +411,9 @@ impl DrawingContext {
         let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
         t.m12 == 0.
             && t.m21 == 0.
-            && text.for_device_transform(t.m11 * x, t.m12 * y, t.m21 * x, t.m22 * y).baseline_pixel_alignment
+            && text
+                .for_device_transform((t.m11 * x) as f32, (t.m12 * y) as f32, (t.m21 * x) as f32, (t.m22 * y) as f32)
+                .baseline_pixel_alignment
                 != BaselinePixelAlignment::Unaligned
     }
 

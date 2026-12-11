@@ -2174,12 +2174,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // The resolved options are the key of the run's blob cache.
         let canvas = self.canvas.get();
         let m = canvas.local_to_device();
-        let effective_text_options = effective_text_options.for_device_transform(
-            f64::from(m.rc(0, 0)),
-            f64::from(m.rc(1, 0)),
-            f64::from(m.rc(0, 1)),
-            f64::from(m.rc(1, 1)),
-        );
+        let effective_text_options =
+            effective_text_options.for_device_transform(m.rc(0, 0), m.rc(1, 0), m.rc(0, 1), m.rc(1, 1));
 
         glyph_run_impl.draw(
             canvas,

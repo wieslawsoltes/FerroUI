@@ -81,7 +81,7 @@ impl TextOptions {
     }
 
     /// The options text is drawn with under a transform to device pixels whose linear part is
-    /// `m11 m12 / m21 m22` (a FerroUI addition, #2217). Hinting fits the outlines of the glyphs to
+    /// `m11 m12 / m21 m22` (single precision, as the renderers keep it; a FerroUI addition, #2217). Hinting fits the outlines of the glyphs to
     /// the pixels of the size they are drawn at, and baseline alignment moves a line onto a row of
     /// pixels. Under a transform that scales by less than one on an axis, or that rotates or skews,
     /// that fit is lost: a zoomed-out line of 10 to 13 px drawn at 3 to 6 device pixels has its
@@ -90,10 +90,10 @@ impl TextOptions {
     /// scale of one and more, fractional display scales (125 %, 150 %) included. The backends
     /// resolve the options with this before they draw a glyph run.
     #[inline]
-    pub fn for_device_transform(mut self, m11: f64, m12: f64, m21: f64, m22: f64) -> TextOptions {
+    pub fn for_device_transform(mut self, m11: f32, m12: f32, m21: f32, m22: f32) -> TextOptions {
         // A skew or rotation below this is rounding, as is a scale this close below one.
-        const SKEW_TOLERANCE: f64 = 0.001;
-        const SCALE_TOLERANCE: f64 = 0.01;
+        const SKEW_TOLERANCE: f32 = 0.001;
+        const SCALE_TOLERANCE: f32 = 0.01;
         if m12.abs() > SKEW_TOLERANCE
             || m21.abs() > SKEW_TOLERANCE
             || m11.abs() < 1.0 - SCALE_TOLERANCE
@@ -131,7 +131,7 @@ mod tests {
     }
 
     /// The options of a run drawn with nothing specified under `m11 m12 / m21 m22`.
-    fn unspecified_under(m11: f64, m12: f64, m21: f64, m22: f64) -> (TextHintingMode, BaselinePixelAlignment) {
+    fn unspecified_under(m11: f32, m12: f32, m21: f32, m22: f32) -> (TextHintingMode, BaselinePixelAlignment) {
         let options = TextOptions::default().for_device_transform(m11, m12, m21, m22);
         assert_eq!(
             options.text_rendering_mode,
@@ -165,7 +165,7 @@ mod tests {
         assert_eq!(unspecified_under(0.5, 0.0, 0.0, 0.5), UNHINTED, "0.5x");
         assert_eq!(unspecified_under(0.3, 0.0, 0.0, 0.3), UNHINTED, "a zoomed-out canvas");
         assert_eq!(unspecified_under(1.5, 0.0, 0.0, 0.75), UNHINTED, "one axis below one");
-        let (sin, cos) = 30f64.to_radians().sin_cos();
+        let (sin, cos) = 30f32.to_radians().sin_cos();
         assert_eq!(unspecified_under(cos, sin, -sin, cos), UNHINTED, "rotated by 30 degrees");
         assert_eq!(unspecified_under(0.0, 1.0, -1.0, 0.0), UNHINTED, "rotated by 90 degrees");
         assert_eq!(unspecified_under(1.0, 0.0, 0.2, 1.0), UNHINTED, "skewed");
