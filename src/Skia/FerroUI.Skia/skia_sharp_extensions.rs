@@ -35,6 +35,31 @@ pub fn to_sk_sampling_options_scaled(
     }
 }
 
+/// The area scale (device pixels per pixel of the image) below which an image drawn with the
+/// default interpolation is sampled from its mipmaps: an image drawn at less than half its size on
+/// both axes (#2218). Above it each device pixel covers at most two pixels of the image along an
+/// axis, which bilinear filtering reads; below it bilinear filtering skips pixels, and the image
+/// aliases and shimmers while it is zoomed. The mipmaps of an image cost a GPU copy of it with its
+/// levels (the image's texture and four thirds of it again), made the first time it is drawn so
+/// small: images drawn at half their size or more, all the others, pay nothing.
+pub const DEFAULT_MIPMAP_AREA_SCALE: f64 = 0.25;
+
+/// Sampling options for drawing an image in an interpolation mode, `area_scale` device pixels per
+/// pixel of the image: those of [`to_sk_sampling_options_scaled`], and for the default mode
+/// (unspecified) bilinear with mipmaps when the image is drawn below
+/// [`DEFAULT_MIPMAP_AREA_SCALE`]. A FerroUI addition: the reference samples the default mode
+/// without mipmaps at any size; `MediumQuality` asks for them at any reduction.
+pub fn to_sk_sampling_options_for_draw(
+    interpolation_mode: BitmapInterpolationMode,
+    is_upscaling: bool,
+    area_scale: f64,
+) -> sk::SamplingOptions {
+    if interpolation_mode == BitmapInterpolationMode::Unspecified && area_scale < DEFAULT_MIPMAP_AREA_SCALE {
+        return sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::Linear);
+    }
+    to_sk_sampling_options_scaled(interpolation_mode, is_upscaling)
+}
+
 pub fn to_sk_blend_mode(blending_mode: BitmapBlendingMode) -> sk::BlendMode {
     match blending_mode {
         BitmapBlendingMode::Unspecified => sk::BlendMode::SrcOver,
@@ -359,4 +384,40 @@ pub fn tight_bounds(path: &sk::Path) -> sk::Rect {
     }
 
     path.compute_tight_bounds()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mipmapped(mode: BitmapInterpolationMode, area_scale: f64) -> bool {
+        to_sk_sampling_options_for_draw(mode, area_scale > 1.0, area_scale).mipmap != sk::MipmapMode::None
+    }
+
+    #[test]
+    fn the_default_mode_takes_mipmaps_below_half_the_size_only() {
+        use BitmapInterpolationMode::*;
+        // Enlarged, at its size, reduced to three quarters and to half: bilinear without mipmaps.
+        for area_scale in [4.0, 1.0, 0.75 * 0.75, 0.5 * 0.5] {
+            assert!(!mipmapped(Unspecified, area_scale), "{area_scale}");
+        }
+        // A zoomed-out canvas: a third and a tenth of the size.
+        for area_scale in [0.33 * 0.33, 0.1 * 0.1] {
+            assert!(mipmapped(Unspecified, area_scale), "{area_scale}");
+            assert_eq!(
+                to_sk_sampling_options_for_draw(Unspecified, false, area_scale),
+                sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::Linear)
+            );
+        }
+        // The other modes keep their mapping at any size.
+        for area_scale in [4.0, 1.0, 0.1 * 0.1] {
+            assert!(!mipmapped(None, area_scale));
+            assert!(!mipmapped(LowQuality, area_scale));
+            assert!(mipmapped(MediumQuality, area_scale));
+            assert_eq!(
+                to_sk_sampling_options_for_draw(HighQuality, area_scale > 1.0, area_scale),
+                to_sk_sampling_options_scaled(HighQuality, area_scale > 1.0)
+            );
+        }
+    }
 }

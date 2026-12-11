@@ -587,6 +587,19 @@ impl GraphiteGrContext {
     pub fn upload_count(&self) -> u64 {
         self.uploads.get()
     }
+
+    /// The number of uploaded images the context keeps a texture with mipmaps for: each is a
+    /// GPU copy of the image with its levels, besides the image's own texture.
+    #[cfg(test)]
+    pub(crate) fn mipmapped_image_count(&self) -> usize {
+        self.state.borrow().as_ref().map_or(0, |state| {
+            state
+                .uploaded_images
+                .values()
+                .filter(|uploaded| matches!(uploaded.mipmapped_texture, Some(Some(_))))
+                .count()
+        })
+    }
 }
 
 impl ISkiaGrContext for GraphiteGrContext {

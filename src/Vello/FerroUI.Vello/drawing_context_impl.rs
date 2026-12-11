@@ -1313,12 +1313,17 @@ impl IDrawingContextImpl for DrawingContextImpl {
             * Affine::translate((-source_rect.x, -source_rect.y));
 
         let is_upscaling = dest_rect.width > source_rect.width || dest_rect.height > source_rect.height;
-        let (quality, mipmaps) =
-            crate::vello_extensions::to_sampling(self.render_options.bitmap_interpolation_mode, is_upscaling);
+        let (transform, anti_alias) = (self.device_transform(), self.anti_alias());
+        // The default mode takes mipmaps below half the size in device pixels, as in the Skia
+        // backend (#2218): the area scale of the image's transform to the device.
+        let (quality, mipmaps) = crate::vello_extensions::to_sampling_for_draw(
+            self.render_options.bitmap_interpolation_mode,
+            is_upscaling,
+            (transform * image_transform).determinant().abs(),
+        );
 
         let alpha = ((255.0 * opacity * self.current_opacity) as u8) as f32 / 255.0;
         let blend_mode = to_blend_mode(self.render_options.bitmap_blending_mode);
-        let (transform, anti_alias) = (self.device_transform(), self.anti_alias());
 
         // An image that is drawn reduced in a mode with mipmaps is sampled
         // from the two levels of its mipmap that are nearest to the size

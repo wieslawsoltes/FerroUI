@@ -1519,7 +1519,7 @@ mod acrylic {
 
 mod render_options {
     use super::*;
-    use crate::vello_extensions::{to_blend_mode, to_sampling};
+    use crate::vello_extensions::{to_blend_mode, to_sampling, to_sampling_for_draw};
     use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
     use ferroui_base::media::immutable::ImmutablePen;
     use ferroui_base::platform::{AlphaFormat, SharedBitmapImpl};
@@ -1565,6 +1565,29 @@ mod render_options {
         assert_eq!((ImageQuality::Medium, true), to_sampling(HighQuality, false));
     }
 
+    #[test]
+    fn the_default_mode_takes_mipmaps_below_half_the_size_as_in_the_skia_backend() {
+        use BitmapInterpolationMode::*;
+
+        // Enlarged, at its size, at three quarters and at half of it: bilinear without mipmaps.
+        for area_scale in [4.0, 1.0, 0.75 * 0.75, 0.5 * 0.5] {
+            assert_eq!((ImageQuality::Medium, false), to_sampling_for_draw(Unspecified, area_scale > 1.0, area_scale));
+        }
+        // A zoomed-out canvas: with mipmaps.
+        for area_scale in [0.33 * 0.33, 0.1 * 0.1] {
+            assert_eq!((ImageQuality::Medium, true), to_sampling_for_draw(Unspecified, false, area_scale));
+        }
+        // The other modes keep their mapping at any size.
+        for area_scale in [4.0, 1.0, 0.1 * 0.1] {
+            for mode in [None, LowQuality, MediumQuality, HighQuality] {
+                assert_eq!(
+                    to_sampling(mode, area_scale > 1.0),
+                    to_sampling_for_draw(mode, area_scale > 1.0, area_scale)
+                );
+            }
+        }
+    }
+
     /// The red channel of the pixels of a row of a checkerboard of 64 by
     /// 64 pixels drawn 16 by 16 pixels large.
     fn reduced_checker(options: RenderOptions) -> Vec<u8> {
@@ -1588,6 +1611,10 @@ mod render_options {
             let row = reduced_checker(with_interpolation(mode));
             assert!(row.iter().all(|value| (*value as i32 - 127).abs() <= 2), "{mode:?}: {row:?}");
         }
+
+        // The default mode at a quarter of the size is averaged too (#2218).
+        let row = reduced_checker(with_interpolation(BitmapInterpolationMode::Unspecified));
+        assert!(row.iter().all(|value| (*value as i32 - 127).abs() <= 2), "Unspecified: {row:?}");
 
         // The nearest pixel is one of the two colors.
         let row = reduced_checker(with_interpolation(BitmapInterpolationMode::None));
