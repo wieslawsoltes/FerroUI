@@ -10,14 +10,13 @@ use crate::skia_platform::SkiaPlatform;
 use crate::skia_region_impl::SkiaRegionImpl;
 use crate::skia_sharp_extensions::{
     matrix44_to_matrix, to_sk_blend_mode, to_sk_color, to_sk_matrix, to_sk_matrix44, to_sk_point, to_sk_rect,
-    to_sk_sampling_options_for_draw, to_sk_sampling_options_scaled, to_sk_shader_tile_mode, to_sk_stroke_cap,
-    to_sk_stroke_join,
+    to_sk_sampling_options_scaled, to_sk_shader_tile_mode, to_sk_stroke_cap, to_sk_stroke_join,
 };
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::text_rendering_settings::TextRenderingSettings;
 use crate::picture_render_target::PictureRenderTarget;
 use ferroui_base::media::effects::IEffect;
-use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_base::media::imaging::BitmapBlendingMode;
 use ferroui_base::media::{
     AcrylicBackgroundSource, BaselinePixelAlignment, BoxShadow, BoxShadows, Color, Colors, EdgeMode, IBrush,
     IExperimentalAcrylicMaterial, IGradientBrush, IPen, ISceneBrushContent, ITileBrush, MediaExtensions, RenderOptions,
@@ -1898,20 +1897,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let d = to_sk_rect(dest_rect);
         let is_upscaling = d.width() > s.width() || d.height() > s.height();
 
-        // The default mode takes mipmaps when the image is drawn below half its size in device
-        // pixels (#2218): the rectangles' scale times the area scale of the transform to the device.
-        let interpolation_mode = self.render_options.bitmap_interpolation_mode;
-        let sampling_options = if interpolation_mode == BitmapInterpolationMode::Unspecified && !is_upscaling {
-            // The DPI scale of the context (`post_transform`) is a scale.
-            let t = self.transform();
-            let dpi = self.post_transform.map_or(1.0, |post| post.m11 * post.m22);
-            let area_scale = ((t.m11 * t.m22 - t.m12 * t.m21) * dpi * f64::from(d.width() * d.height())
-                / f64::from(s.width() * s.height()))
-            .abs();
-            to_sk_sampling_options_for_draw(interpolation_mode, is_upscaling, area_scale)
-        } else {
-            to_sk_sampling_options_scaled(interpolation_mode, is_upscaling)
-        };
+        let sampling_options =
+            to_sk_sampling_options_scaled(self.render_options.bitmap_interpolation_mode, is_upscaling);
 
         let wanted = ImagePaintState {
             color: sk::Color::from_argb((255.0 * opacity * self.current_opacity) as u8, 255, 255, 255),

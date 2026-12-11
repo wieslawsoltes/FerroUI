@@ -94,6 +94,9 @@ pub fn to_join(join: PenLineJoin) -> kurbo::Join {
 /// of the Skia backend: the nearest pixel, bilinear, bilinear with mipmaps
 /// for medium quality, and for high quality the bicubic filter of Mitchell
 /// when the image is enlarged and bilinear with mipmaps when it is not.
+/// The default mode samples without mipmaps at any size, as in the Skia
+/// backend (#2218): the levels are built on the processor here; a view that
+/// draws images well below their size asks for `MediumQuality`.
 pub fn to_sampling(interpolation_mode: BitmapInterpolationMode, is_upscaling: bool) -> (ImageQuality, bool) {
     match interpolation_mode {
         BitmapInterpolationMode::None => (ImageQuality::Low, false),
@@ -107,25 +110,6 @@ pub fn to_sampling(interpolation_mode: BitmapInterpolationMode, is_upscaling: bo
             }
         }
     }
-}
-
-/// The area scale (device pixels per pixel of the image) below which an image drawn with the
-/// default interpolation is averaged with its mipmap: an image drawn at less than half its size,
-/// the threshold of the Skia backend (#2218).
-pub const DEFAULT_MIPMAP_AREA_SCALE: f64 = 0.25;
-
-/// How an image drawn `area_scale` device pixels per pixel of it is sampled: as [`to_sampling`],
-/// and in the default mode (unspecified) with mipmaps below [`DEFAULT_MIPMAP_AREA_SCALE`], as the
-/// Skia backend samples it (`to_sk_sampling_options_for_draw`).
-pub fn to_sampling_for_draw(
-    interpolation_mode: BitmapInterpolationMode,
-    is_upscaling: bool,
-    area_scale: f64,
-) -> (ImageQuality, bool) {
-    if interpolation_mode == BitmapInterpolationMode::Unspecified && area_scale < DEFAULT_MIPMAP_AREA_SCALE {
-        return (ImageQuality::Medium, true);
-    }
-    to_sampling(interpolation_mode, is_upscaling)
 }
 
 /// Converts a bitmap blending mode. Every mode of the contract has a

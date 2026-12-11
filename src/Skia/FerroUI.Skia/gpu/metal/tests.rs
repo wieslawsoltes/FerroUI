@@ -571,66 +571,6 @@ fn graphite_draws_raster_bitmaps() {
     target.dispose();
 }
 
-/// What the default interpolation costs on the GPU (#2218): a bitmap drawn with it is sampled from
-/// mipmaps only when it is drawn below half its size in device pixels, through its rectangles or
-/// the transform (a zoomed-out canvas). Each mipmapped bitmap is a GPU copy of the bitmap with its
-/// levels besides its texture, made once; the bitmaps drawn at half their size and more get none.
-#[test]
-fn graphite_mipmaps_default_bitmaps_drawn_below_half_their_size_only() {
-    let Some(device) = TestMetalDevice::try_new() else {
-        eprintln!("skipped: no Metal device available");
-        return;
-    };
-    let target = GraphiteTarget::new(&device);
-    let bitmaps: Vec<_> = (0..6)
-        .map(|_| {
-            let bitmap = WriteableBitmapImpl::new(
-                PixelSize::new(64, 64),
-                Vector::new(96.0, 96.0),
-                PixelFormat::BGRA8888,
-                AlphaFormat::Premul,
-            );
-            fill_writeable_bitmap(&bitmap, [0, 128, 255, 255]);
-            bitmap
-        })
-        .collect();
-    let source = Rect::new(0.0, 0.0, 64.0, 64.0);
-    let draw = |bitmap: &WriteableBitmapImpl, mode: BitmapInterpolationMode, scale: f64, dest: Rect| {
-        let mut context = target.layer.create_drawing_context();
-        context.push_render_options(RenderOptions { bitmap_interpolation_mode: mode, ..RenderOptions::default() });
-        context.set_transform(ferroui_base::Matrix::create_scale(scale, scale));
-        context.draw_bitmap(bitmap, 1.0, source, dest);
-        context.pop_render_options();
-        context.dispose();
-    };
-    let unspecified = BitmapInterpolationMode::Unspecified;
-
-    // At its size, at three quarters and at half of it: no mipmaps.
-    draw(&bitmaps[0], unspecified, 1.0, source);
-    draw(&bitmaps[1], unspecified, 0.75, source);
-    draw(&bitmaps[2], unspecified, 0.5, source);
-    assert_eq!(3, target.gr_context.uploaded_image_count());
-    assert_eq!(0, target.gr_context.mipmapped_image_count());
-
-    // A zoomed-out canvas (a quarter of the size through the transform) and a rectangle a quarter
-    // of the size: each bitmap gets its mipmaps, once.
-    draw(&bitmaps[3], unspecified, 0.25, source);
-    draw(&bitmaps[3], unspecified, 0.25, source);
-    draw(&bitmaps[4], unspecified, 1.0, Rect::new(0.0, 0.0, 16.0, 16.0));
-    assert_eq!(2, target.gr_context.mipmapped_image_count());
-
-    // The other modes keep their mapping: low quality never, medium quality at any reduction.
-    draw(&bitmaps[5], BitmapInterpolationMode::LowQuality, 0.25, source);
-    assert_eq!(2, target.gr_context.mipmapped_image_count());
-    draw(&bitmaps[5], BitmapInterpolationMode::MediumQuality, 0.75, source);
-    assert_eq!(3, target.gr_context.mipmapped_image_count());
-
-    for bitmap in &bitmaps {
-        IBitmapImpl::dispose(&**bitmap);
-    }
-    target.dispose();
-}
-
 #[test]
 fn graphite_drops_a_released_texture_within_the_sweep_interval_when_nothing_is_uploaded() {
     let Some(device) = TestMetalDevice::try_new() else {
