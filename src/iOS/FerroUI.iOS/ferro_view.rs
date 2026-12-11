@@ -143,6 +143,17 @@ define_class!(
             crate::ios_text_menu::perform(objc2::sel!(delete:));
         }
 
+        /// Look Up and Share of the text menu on iOS 13 to 15 (`UIMenuItem`, #1807).
+        #[unsafe(method(ferroLookUp:))]
+        fn text_menu_look_up(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroLookUp:));
+        }
+
+        #[unsafe(method(ferroShare:))]
+        fn text_menu_share(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(ferroShare:));
+        }
+
         #[unsafe(method(canResignFirstResponder))]
         fn can_resign_first_responder(&self) -> bool {
             true
