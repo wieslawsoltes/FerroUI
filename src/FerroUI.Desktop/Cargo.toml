@@ -58,6 +58,10 @@ text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 # (`ferroui-native/autofill`). Opt-in on the desktop, so an application without sign-in or address
 # forms links none of it; without it the text boxes take part in no autofill.
 autofill = ["ferroui-native/autofill"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true
