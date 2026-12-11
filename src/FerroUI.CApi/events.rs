@@ -187,8 +187,9 @@ pub extern "C" fn ferro_subscribe_dispatch(object: FerroHandle, event: i64, tag:
 
 /// [`ferro_subscribe`] with a `void *` in place of the token: `function` is called with
 /// `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone,
-/// removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails,
-/// `release` is called before this returns. UI thread only.
+/// removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID
+/// for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called
+/// before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_subscribe_data(
     object: FerroHandle,

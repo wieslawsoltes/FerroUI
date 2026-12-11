@@ -698,7 +698,8 @@ class SelectionTests(unittest.TestCase):
             named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
             for name in names:
                 self.assertIn(name, named.exports)
-            self.assertEqual(named.features, [ferroui_selection.GROUP_FEATURES[group]])
+            area = next(area for area in ferroui_selection.AREAS if area["name"] == group)
+            self.assertEqual(named.features, ferroui_selection.area_features(area))
         # A manifest without `abi` keeps the fingerprint it had before the optional groups.
         self.assertEqual(plain.fingerprint, ferroui_selection.AppSelection(
             self.model, {"classes": ["Button"], "abi": sorted(ferroui_selection.GROUPS)}).fingerprint)

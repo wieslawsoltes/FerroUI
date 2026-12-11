@@ -14,7 +14,7 @@ use ferroui_base::collections::FerroList;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, AttachedProperty, FerroObject, FerroObjectImpl,
-    FerroProperty, FerroPropertyChangedEventArgs, Ref,
+    FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, Visual,
 };
 
 /// The groups of visual states of an element (WinUI's `IVector<VisualStateGroup>`).
@@ -144,6 +144,13 @@ impl VisualStateManager {
 
     pub fn new() -> Ref<Self> {
         instantiate(Self::construct())
+    }
+
+    /// Supplies a virtual window size for adaptive triggers inside a preview's visual subtree.
+    /// Set it before attaching the subtree. Further updates reevaluate its attached groups.
+    /// Separate presentation roots, such as top-level windows and popups, use their own sizes.
+    pub fn set_preview_trigger_viewport(scope: &Visual, size: Size) {
+        super::state_triggers::set_preview_viewport(scope, size);
     }
 
     /// The groups of visual states of `element`; an empty collection is created and set when the

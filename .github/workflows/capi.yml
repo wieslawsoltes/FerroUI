@@ -2,7 +2,9 @@ name: C ABI
 
 # The universal C ABI (docs/c-abi.md, #636): the crate ferroui-capi, its generated header, the C
 # tests of the ABI and the C hello world. A pull request runs it when it changes the crate, the
-# sample, the workflow or the dependencies; main runs it on a push of those and every night.
+# header, the API model, the bindings or their generators, the sample or the workflow; main runs
+# it on a push of those and every night. The job `C ABI quality guard` is required: a pull request
+# of the ABI does not land while it fails (docs/c-abi.md, section 20).
 
 on:
   # Called by stack-top.yml for the top part of a stack (docs/ci.md).
@@ -17,12 +19,20 @@ on:
       - 'bindings/**'
       - 'docs/c-abi.md'
       - 'scripts/release/capi_*.py'
+      - 'scripts/release/test_capi_*.py'
+      - 'scripts/generate_api_model.py'
+      - 'scripts/generate_*_bindings.py'
+      - 'scripts/ferroui_selection.py'
+      - 'scripts/capi/**'
+      - 'Cargo.lock'
       - '.github/workflows/capi.yml'
   push:
     branches: [main]
     paths:
       - 'src/FerroUI.CApi/**'
       - 'samples/CApi/**'
+      - 'bindings/**'
+      - 'scripts/release/capi_*.py'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/capi.yml'
@@ -66,6 +76,52 @@ jobs:
       - id: gate
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/pr-gate
+
+  # The quality guard of the ABI (#2109, docs/c-abi.md, section 20), without a build: the header
+  # against main's (a removal or a change raises FERRO_ABI_VERSION by one, additions keep it), the
+  # conventions of the header and the API model, the hand-written core against generated output,
+  # and the tests of both checks. Required: a stack of the ABI lands only when it passes.
+  quality:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: C ABI quality guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The C surface against main
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          python3 scripts/release/capi_abi_check.py --git FETCH_HEAD
+      - name: The conventions and the hand-written core
+        run: python3 scripts/release/capi_conventions.py
+      - name: Tests of the checks
+        run: python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
+
+  # The size and dependency gate of the ABI (#2119, docs/c-abi.md, section 17.2), the part that
+  # needs no build: no global roots in generated code, every area crate optional, and the crates of
+  # `cargo tree` for each feature set against scripts/capi/allowed-dependencies.json. The sizes
+  # are measured on macOS by perf.yml (input `capi`). Required, as the quality guard.
+  size:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: C ABI size and dependency gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: No global roots, areas optional
+        run: |
+          python3 scripts/capi/size_gate.py roots
+          python3 scripts/capi/size_gate.py optional
+      - name: The dependencies against the allowed crates
+        run: python3 scripts/capi/size_gate.py deps
+      - name: Tests of the size gate
+        run: python3 -m unittest discover -s scripts/capi -p 'test_*.py'
 
   # The ABI without the desktop platform (no renderer): the Rust tests of the crate, the check that
   # the header is the one of the sources, the C tests of the ABI and the benchmark, on Linux. The
