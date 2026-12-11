@@ -59,9 +59,11 @@ try {
 
 async function stageAssets(cwd) {
     const assets = ['.vscodeignore', 'README.md', 'CHANGELOG.md', 'LICENSE', 'media/icon.png',
-        'language-configuration.json', 'syntaxes/ferroui-xaml.tmLanguage.json', 'schemas/design-handoff.schema.json'];
-    const media = await readdir(join(extension, 'media'), { withFileTypes: true });
-    assets.push(...media.filter(file => file.isFile() && file.name.endsWith('.css')).map(file => join('media', file.name)));
+        'language-configuration.json', 'syntaxes/ferroui-xaml.tmLanguage.json'];
+    for (const [folder, suffix] of [['media', '.css'], ['media/walkthrough', '.md'], ['schemas', '.json'], ['snippets', '.json']]) {
+        const entries = await readdir(join(extension, folder), { withFileTypes: true });
+        assets.push(...entries.filter(file => file.isFile() && file.name.endsWith(suffix)).map(file => join(folder, file.name)));
+    }
     for (const asset of assets) {
         const target = join(cwd, asset);
         await mkdir(dirname(target), { recursive: true });
