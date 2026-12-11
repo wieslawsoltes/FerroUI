@@ -35,6 +35,7 @@ use ferroui_base::media::{
     TextLineBounds, TextTrimming, TextWrapping,
 };
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate, MarkupType};
+use ferroui_base::platform::BackGestureEventArgs;
 use ferroui_base::styling::*;
 use ferroui_base::utilities::{CancelEventArgs, EventArgs};
 use ferroui_base::{ferro_class_info, BoxedValue, FerroObject, IFerroDependencyResolver, PixelPoint, Rect, Ref, Size};
@@ -839,6 +840,9 @@ ferro_class_info!(TopLevel {
             },
         ],
         fields: [
+            BackGestureStartedEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_started_event(),
+            BackGestureProgressedEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_progressed_event(),
+            BackGestureCancelledEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_cancelled_event(),
             BackRequestedEvent: RoutedEvent<RoutedEventArgs> => || *TopLevel::back_requested_event(),
         ],
         events: [
@@ -1396,6 +1400,13 @@ ferro_class_info!(ScrollablePullGestureRecognizer {
 /// Carries the metadata of `RoutedEvent<TEventArgs>` for the arguments of this crate.
 pub(crate) struct RoutedEventOf<TEventArgs>(std::marker::PhantomData<TEventArgs>);
 
+ferro_markup_type!(class RoutedEventOf<BackGestureEventArgs> as "RoutedEvent`1" {
+    namespace: "FerroUI.Interactivity",
+    handles: [RoutedEvent<BackGestureEventArgs>, Option<RoutedEvent<BackGestureEventArgs>>],
+    base: RoutedEvent,
+    generic: "RoutedEvent`1" [BackGestureEventArgs],
+});
+
 ferro_markup_type!(class RoutedEventOf<CancelRoutedEventArgs> as "RoutedEvent`1" {
     namespace: "FerroUI.Interactivity",
     handles: [RoutedEvent<CancelRoutedEventArgs>, Option<RoutedEvent<CancelRoutedEventArgs>>],
@@ -1630,6 +1641,7 @@ ferro_markup_type!(class TransitionCompletedEventArgs {
 /// Registers the casts of the typed routed events declared in this file to the
 /// untyped routed event, with the untyped value conversions of the current thread.
 pub(super) fn register_value_types() {
+    ValueTypes::register_cast::<RoutedEvent<BackGestureEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<CancelRoutedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<ImageFailedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
     ValueTypes::register_cast::<RoutedEvent<PageSelectionChangedEventArgs>, RoutedEvent>(|event| event.as_routed_event());
@@ -1651,6 +1663,7 @@ pub(super) fn register_value_types() {
 /// from its runtime type and needs no registration.)
 pub(super) const TYPES: &[&MarkupType] = &[
     <Design as MarkupTyped>::MARKUP,
+    <RoutedEventOf<BackGestureEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<CancelRoutedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<ImageFailedEventArgs> as MarkupTyped>::MARKUP,
     <RoutedEventOf<PageSelectionChangedEventArgs> as MarkupTyped>::MARKUP,

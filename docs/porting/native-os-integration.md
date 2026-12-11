@@ -89,6 +89,54 @@ of Android 15 and 16 (edge-to-edge enforced at target 35, the opt-out removed at
 Tests: `android_insets_manager.rs` (the gesture zones in both modes, edge to edge or not, the
 navigation mode, the bars that follow the night mode).
 
+#### The back gesture core (#1824)
+
+The contract is the existing system navigation of a top level, `ISystemNavigationManagerImpl`
+(an optional feature of the platform implementation, so a top level without one runs none of
+this). Beside `back_requested`, a platform with an interactive back gesture reports
+`back_gesture_started`, `back_gesture_progressed` and `back_gesture_cancelled` with
+`BackGestureEventArgs` (progress 0 to 1, the touch position in device-independent pixels of the
+top level, the edge: `Left`, `Right` or `None`); `back_requested` is the completion. The top level
+tells the platform whether it follows the gesture (`set_is_back_gesture_enabled`, from the inherited
+attached property `SystemNavigationManager.IsBackGestureEnabled`), and the platform names its own
+transition (`back_gesture_transition`: `Slide` for iOS, `ScaleAndSlide` for Android). The methods
+of the gesture have defaults, so the existing platforms compile unchanged.
+
+The top level raises the routed events `BackGestureStarted`, `BackGestureProgressed` and
+`BackGestureCancelled` and then `BackRequested`. A system back the application leaves unhandled
+goes to the navigation controls of the top level, which register themselves when they are
+attached (nothing runs for a top level without them). A back from input on the desktop (Alt+Left,
+BrowserBack, the back mouse button) raises `BackRequested` only and navigates nothing, as in WinUI,
+where the application wires it to `Frame.GoBack`; the top level carries the origin of a request
+(system navigation, keyboard, pointer) internally, since WinUI's arguments have only `Handled`.
+
+- The target is the deepest `Frame` that can go back; a `NavigationView` with `IsBackEnabled`
+  and a `BackRequested` handler around it (or alone) takes the back as a click of its back
+  button. The request is then handled, so the platform does not close the app.
+- While a gesture runs, the frame holds the page of its newest back entry below the current page
+  (created by the page factory or taken from the cache, as `GoBack` would) and moves both with the
+  composition facades `Translation`, `Scale` and `CenterPoint`, which the compositor draws on the
+  GPU: `Slide` moves the page with the finger and the previous page in from 30 % behind,
+  `ScaleAndSlide` shrinks the page to 90 % and moves it by a twentieth of the width less 8 dp.
+- Completion goes back with the page shown below (no second page is created, the page's own
+  navigation transition is not played), and the leaving page slides out on top of it; a
+  cancellation, a cancelled `Navigating` or a handled `BackRequested` springs back. The release
+  animates with the facades' transitions (250 ms) and the frame then resets the transforms and lets
+  go of the extra page; without a compositor it ends at once.
+- Cost. Back navigation is in use from the first navigation control attached to a top level
+  (`Frame`, `NavigationView`), the first handler of a back gesture event of a top level, or
+  `AppBuilder::with_back_navigation()`, which the Android and iOS platforms call because their
+  system back reaches the application only through it. Its first use states the functions the top
+  level calls (the default action of a system back, the connection of the gesture, the change of
+  `IsBackGestureEnabled`), connects the top levels made before it, and makes the state of a top
+  level on demand; the top level names nothing else of it. An application without navigation
+  controls links none of it, and its system back raises `BackRequested` alone, as before. A back
+  from input (the back keys, the back mouse button) raises `BackRequested` as before in either case.
+
+Left for the platform issues: Android registers its `OnBackAnimationCallback` (#1825; it also
+needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
+recognizer (#1827).
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.

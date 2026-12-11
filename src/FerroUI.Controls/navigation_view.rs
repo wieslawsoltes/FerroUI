@@ -1072,9 +1072,7 @@ impl TemplatedControlImpl for NavigationView {
             let weak = this.to_ref().downgrade();
             let token = back.click(move |_, _| {
                 if let Some(owner) = weak.upgrade().filter(|owner| owner.is_back_enabled()) {
-                    for (_, handler) in owner.back_requested.snapshot().iter() {
-                        handler(&NavigationViewBackRequestedEventArgs);
-                    }
+                    owner.raise_back_requested();
                 }
             });
             parts.buttons.push((back.downgrade(), token));
@@ -2428,6 +2426,7 @@ impl NavigationView {
 impl VisualImpl for NavigationView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
+        crate::back_navigation::BackNavigation::register(this, &NavigationViewBackNavigation);
         let weak = this.to_ref().downgrade();
         *this.indicator_layout.borrow_mut() = Some(this.layout_updated(move || {
             if let Some(owner) = weak.upgrade() {
@@ -2443,7 +2442,37 @@ impl VisualImpl for NavigationView {
     }
 }
 
+/// The back of a navigation view for its top level (back_navigation.rs, #1824): with
+/// `IsBackEnabled` the system back is a click of its back button, also for the frame inside it.
+struct NavigationViewBackNavigation;
+
+impl crate::back_navigation::BackNavigationHandler for NavigationViewBackNavigation {
+    fn is_container(&self) -> bool {
+        true
+    }
+
+    fn can_go_back(&self, element: &Control) -> bool {
+        element
+            .downcast_ref::<NavigationView>()
+            .is_some_and(|view| view.is_back_enabled() && !view.back_requested.is_empty())
+    }
+
+    fn go_back(&self, element: &Control) -> bool {
+        element.downcast_ref::<NavigationView>().is_some_and(|view| view.raise_back_requested())
+    }
+}
+
 impl NavigationView {
+    /// Raises `BackRequested` (`OnBackButtonClicked`); whether it has a handler.
+    fn raise_back_requested(&self) -> bool {
+        let handlers = self.back_requested.snapshot();
+        let any = !self.back_requested.is_empty();
+        for (_, handler) in handlers.iter() {
+            handler(&NavigationViewBackRequestedEventArgs);
+        }
+        any
+    }
+
     fn update_selection_indicator(&self) {
         let selected = self.container_from_menu_item(&self.selected_item());
         let entry = self.entries().into_iter().find(|entry| Some(&entry.container) == selected.as_ref());

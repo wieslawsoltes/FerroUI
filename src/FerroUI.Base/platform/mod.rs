@@ -75,7 +75,9 @@ pub use platform_graphics_external_memory::{
 };
 pub use retained_framebuffer::RetainedFramebuffer;
 pub use surface_orientation::SurfaceOrientation;
-pub use system_navigation_manager_impl::ISystemNavigationManagerImpl;
+pub use system_navigation_manager_impl::{
+    BackGestureEdge, BackGestureEventArgs, BackGestureHandler, BackGestureTransition, ISystemNavigationManagerImpl,
+};
 
 // --- geometry contracts ---
 
