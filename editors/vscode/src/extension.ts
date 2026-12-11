@@ -17,6 +17,7 @@ import { DiagnosticsView } from './diagnosticsView';
 import { watchEditorHistoryFocus } from './editorHistory';
 import { EventHandlers } from './eventHandlers';
 import type { HandlerRequest } from './eventHandlerProtocol';
+import { showExtensionHealth } from './health';
 import { HotReload } from './hotReload';
 import { HostedDesign } from './hostedDesign';
 import { IosSimulatorSessions } from './iosSimulatorSessions';
@@ -142,6 +143,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('ferroui.restartLanguageServer', () => server.start(true)),
         vscode.commands.registerCommand('ferroui.showLanguageOutput', () => languageOutput.show(true)),
         vscode.commands.registerCommand('ferroui.showDesignerOutput', () => previewOutput.show(true)),
+        vscode.commands.registerCommand('ferroui.showHealth', () => showExtensionHealth(context, server, previewOutput)),
         vscode.commands.registerCommand('ferroui.importAsset', async () => {
             try {
                 const uri = designer.activeDesign?.document.uri ?? vscode.window.activeTextEditor?.document.uri;
