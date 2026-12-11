@@ -64,9 +64,8 @@ fn get_str(object: FerroHandle, name: &str) -> String {
     let mut buffer = vec![0u8; 256];
     let mut length = 0i64;
     // SAFETY: the buffer and its capacity, and a pointer to an `int64_t`.
-    let status = unsafe {
-        ferro_get_str(object, property(name), buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length)
-    };
+    let status =
+        unsafe { ferro_get_str(object, property(name), buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length) };
     assert_eq!(status, FERRO_OK, "{name}: {}", last_error());
     String::from_utf8(buffer[..length as usize].to_vec()).unwrap()
 }
@@ -115,7 +114,10 @@ fn png(object: FerroHandle) -> Vec<u8> {
     assert_eq!(status, FERRO_BUFFER_TOO_SMALL, "the length of the PNG: {}", last_error());
     let mut bytes = vec![0u8; length as usize];
     // SAFETY: the buffer has `length` bytes.
-    ok(unsafe { ferro_headless_png_encode(object, bytes.as_mut_ptr(), length, &mut length) }, "ferro_headless_png_encode");
+    ok(
+        unsafe { ferro_headless_png_encode(object, bytes.as_mut_ptr(), length, &mut length) },
+        "ferro_headless_png_encode",
+    );
     bytes
 }
 
@@ -167,7 +169,10 @@ fn a_frame_is_shared_read_only_and_numbered() {
     // Read only.
     let mut ignored = std::mem::MaybeUninit::<FerroBuffer>::uninit();
     // SAFETY: a pointer to a `FerroBuffer`.
-    assert_eq!(unsafe { ferro_buffer_lock(window, FERRO_BUFFER_WRITE, ignored.as_mut_ptr()) }, FERRO_NOT_SUPPORTED as i64);
+    assert_eq!(
+        unsafe { ferro_buffer_lock(window, FERRO_BUFFER_WRITE, ignored.as_mut_ptr()) },
+        FERRO_NOT_SUPPORTED as i64
+    );
 
     // Nothing changed: the frame is the same; a change renders a new one.
     assert_eq!(ferro_headless_render(window) as u64, number);
@@ -262,8 +267,28 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     // Shift+Tab moves the focus back to the button; a gamepad key arrives with its device.
     let tab = i64::from(Key::Tab.value());
     let physical_tab = i64::from(PhysicalKey::Tab.value());
-    ok(ferro_headless_key(window, FERRO_HEADLESS_PRESS, tab, physical_tab, FERRO_MODIFIER_SHIFT, FERRO_KEY_DEVICE_KEYBOARD), "Shift+Tab");
-    ok(ferro_headless_key(window, FERRO_HEADLESS_RELEASE, tab, physical_tab, FERRO_MODIFIER_SHIFT, FERRO_KEY_DEVICE_KEYBOARD), "release");
+    ok(
+        ferro_headless_key(
+            window,
+            FERRO_HEADLESS_PRESS,
+            tab,
+            physical_tab,
+            FERRO_MODIFIER_SHIFT,
+            FERRO_KEY_DEVICE_KEYBOARD,
+        ),
+        "Shift+Tab",
+    );
+    ok(
+        ferro_headless_key(
+            window,
+            FERRO_HEADLESS_RELEASE,
+            tab,
+            physical_tab,
+            FERRO_MODIFIER_SHIFT,
+            FERRO_KEY_DEVICE_KEYBOARD,
+        ),
+        "release",
+    );
     // SAFETY: a pointer to a `FerroHandle`.
     ok(unsafe { ferro_headless_focused(window, &mut focused) }, "ferro_headless_focused");
     assert_eq!(focused, button, "Shift+Tab focuses the button");
@@ -274,7 +299,10 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     assert_eq!(ferro_headless_key(window, FERRO_HEADLESS_PRESS, down, 0, 0, 9), FERRO_INVALID_ARGUMENT);
     ok(ferro_headless_wheel(window, 20.0, 48.0, 0.0, -1.0, 0), "the wheel");
     assert_eq!(ferro_headless_pointer(window, 9, 0.0, 0.0, 0, 0), FERRO_INVALID_ARGUMENT);
-    assert_eq!(ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 0.0, 0.0, FERRO_BUTTON_LEFT, 1 << 8), FERRO_INVALID_ARGUMENT);
+    assert_eq!(
+        ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 0.0, 0.0, FERRO_BUTTON_LEFT, 1 << 8),
+        FERRO_INVALID_ARGUMENT
+    );
     ok(ferro_close(window), "close");
 }
 

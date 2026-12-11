@@ -73,13 +73,16 @@ impl DefaultRenderTimerImpl for HeadlessRenderTimerImpl {
         // On the manual clock (not from upstream, #2042) the timer ticks only when forced, at the
         // time of the clock.
         let manual = crate::headless_clock::manual_time().is_some();
-        let force_tick: ForceTick = Arc::new(move || {
-            forced(crate::headless_clock::manual_time().unwrap_or_else(|| st.elapsed()))
-        });
+        let force_tick: ForceTick =
+            Arc::new(move || forced(crate::headless_clock::manual_time().unwrap_or_else(|| st.elapsed())));
         *lock(&self.force_tick) = Some(force_tick);
         if manual {
             let id = NEXT_INSTANCE_ID.fetch_add(1, Ordering::Relaxed);
-            return Arc::new(TimerInstance { id, dispatcher: Dispatcher::ui_thread(), force_tick: self.force_tick.clone() });
+            return Arc::new(TimerInstance {
+                id,
+                dispatcher: Dispatcher::ui_thread(),
+                force_tick: self.force_tick.clone(),
+            });
         }
 
         let dispatcher_timer = DispatcherTimer::with_priority(DispatcherPriority::UI_THREAD_RENDER);

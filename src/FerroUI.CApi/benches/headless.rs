@@ -75,7 +75,11 @@ fn main() {
     });
     let text = id(ferro_property_id, "Text");
     let render = measure(20, |i| {
-        set_str(block, text, if i % 2 == 0 { "The headless frames, changed" } else { "The headless frames of the benchmark" });
+        set_str(
+            block,
+            text,
+            if i % 2 == 0 { "The headless frames, changed" } else { "The headless frames of the benchmark" },
+        );
         assert!(ferro_headless_render(first) >= 1);
         // SAFETY: a pointer to a `FerroBuffer`.
         let token = unsafe { ferro_buffer_lock(first, FERRO_BUFFER_READ, buffer.as_mut_ptr()) };
@@ -84,8 +88,10 @@ fn main() {
     set_str(block, text, "The headless frames of the benchmark");
     assert!(ferro_headless_render(first) >= 1);
     // SAFETY (all three): no diff, or a pointer to a `FerroHandle`.
-    let equal = measure(50, |_| assert_eq!(unsafe { ferro_headless_compare(first, second, 0, std::ptr::null_mut()) }, 0));
-    let different = measure(50, |_| assert!(unsafe { ferro_headless_compare(first, other, 0, std::ptr::null_mut()) } > 0));
+    let equal =
+        measure(50, |_| assert_eq!(unsafe { ferro_headless_compare(first, second, 0, std::ptr::null_mut()) }, 0));
+    let different =
+        measure(50, |_| assert!(unsafe { ferro_headless_compare(first, other, 0, std::ptr::null_mut()) } > 0));
     let with_diff = measure(20, |_| {
         let mut diff: FerroHandle = 0;
         assert!(unsafe { ferro_headless_compare(first, other, 0, &mut diff) } > 0);

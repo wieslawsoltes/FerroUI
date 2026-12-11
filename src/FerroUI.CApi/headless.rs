@@ -304,7 +304,11 @@ pub unsafe extern "C" fn ferro_headless_accessibility(
 /// # Safety
 /// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
 #[no_mangle]
-pub unsafe extern "C" fn ferro_headless_png_write(object: FerroHandle, path: *const c_char, length: i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_headless_png_write(
+    object: FerroHandle,
+    path: *const c_char,
+    length: i64,
+) -> FerroStatus {
     status(|| {
         // SAFETY: the caller passes a string as `ferro_set_str` documents.
         let path = unsafe { crate::strings::borrowed(path, length) }?;
@@ -462,33 +466,33 @@ mod imp {
     use super::{
         FERRO_HEADLESS_CANCEL, FERRO_HEADLESS_MOVE, FERRO_HEADLESS_PRESS, FERRO_HEADLESS_RELEASE, FERRO_THEME_DARK,
     };
+    use crate::buffers::{BufferProvider, FERRO_BUFFER_WRITE};
     use crate::error::{Error, Result};
     use crate::handles;
     use crate::{FerroHandle, FERRO_INVALID_ARGUMENT};
     use ferroui_base::input::{Key, KeyDeviceType, MouseButton, PhysicalKey, RawInputModifiers};
+    use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions, RenderTargetBitmap};
+    use ferroui_base::media::{BaselinePixelAlignment, Color, FontManagerOptions, TextHintingMode, TextRenderingMode};
+    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
+    use ferroui_base::platform::{
+        DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
+    };
+    use ferroui_base::styling::ThemeVariant;
     use ferroui_base::threading::Dispatcher;
+    use ferroui_base::FerroLocator;
+    use ferroui_base::{FerroObject, PixelSize, Visual};
     use ferroui_base::{Point, Ref, Vector};
     use ferroui_controls::automation::peers::ControlAutomationPeer;
+    use ferroui_controls::{AppBuilder, Application};
     use ferroui_controls::{TopLevel, Window};
-    use crate::buffers::{BufferProvider, FERRO_BUFFER_WRITE};
-    use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions, RenderTargetBitmap};
-    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
-    use ferroui_base::{FerroObject, PixelSize, Visual};
+    use ferroui_fonts_inter::AppBuilderExtension;
+    use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
     use ferroui_headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
+    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::Rc;
     use std::time::Duration;
-    use ferroui_base::media::{
-        BaselinePixelAlignment, Color, FontManagerOptions, TextHintingMode, TextRenderingMode,
-    };
-    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant};
-    use ferroui_base::styling::ThemeVariant;
-    use ferroui_base::FerroLocator;
-    use ferroui_controls::{AppBuilder, Application};
-    use ferroui_fonts_inter::AppBuilderExtension;
-    use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-    use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
 
     /// The builder of a deterministic headless application (docs/c-abi.md, section 25.2): Skia on
     /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
@@ -553,9 +557,15 @@ mod imp {
 
     /// The modifiers of the input calls (`FERRO_MODIFIER_*`, combined).
     fn modifiers(value: i64) -> Result<RawInputModifiers> {
-        let all = crate::FERRO_MODIFIER_ALT | crate::FERRO_MODIFIER_CONTROL | crate::FERRO_MODIFIER_SHIFT | crate::FERRO_MODIFIER_META;
+        let all = crate::FERRO_MODIFIER_ALT
+            | crate::FERRO_MODIFIER_CONTROL
+            | crate::FERRO_MODIFIER_SHIFT
+            | crate::FERRO_MODIFIER_META;
         if value & !all != 0 {
-            return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{value:#x} is not a combination of FERRO_MODIFIER_*")));
+            return Err(Error::new(
+                FERRO_INVALID_ARGUMENT,
+                format!("{value:#x} is not a combination of FERRO_MODIFIER_*"),
+            ));
         }
         Ok(RawInputModifiers::from_bits_truncate(value as i32))
     }
@@ -701,10 +711,9 @@ mod imp {
             .ok()
             .and_then(Key::from_value)
             .ok_or_else(|| Error::new(FERRO_INVALID_ARGUMENT, format!("{key} is not a value of Key")))?;
-        let physical_key = i32::try_from(physical_key)
-            .ok()
-            .and_then(PhysicalKey::from_value)
-            .ok_or_else(|| Error::new(FERRO_INVALID_ARGUMENT, format!("{physical_key} is not a value of PhysicalKey")))?;
+        let physical_key = i32::try_from(physical_key).ok().and_then(PhysicalKey::from_value).ok_or_else(|| {
+            Error::new(FERRO_INVALID_ARGUMENT, format!("{physical_key} is not a value of PhysicalKey"))
+        })?;
         let device = match device {
             crate::FERRO_KEY_DEVICE_KEYBOARD => KeyDeviceType::Keyboard,
             crate::FERRO_KEY_DEVICE_GAMEPAD => KeyDeviceType::Gamepad,
@@ -837,7 +846,8 @@ mod imp {
         if path.is_empty() {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, "the path is empty"));
         }
-        let bitmap = Bitmap::from_file(path).map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))?;
+        let bitmap =
+            Bitmap::from_file(path).map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))?;
         crate::images::insert_fixed(bitmap)
     }
 
@@ -859,7 +869,8 @@ mod imp {
                 format!("the element is {width}x{height} pixels: 1 to 16384 each way are captured"),
             ));
         }
-        let target = RenderTargetBitmap::with_dpi(PixelSize::new(width as i32, height as i32), Vector::new(96.0, 96.0) * scale);
+        let target =
+            RenderTargetBitmap::with_dpi(PixelSize::new(width as i32, height as i32), Vector::new(96.0, 96.0) * scale);
         target.render(&visual);
         crate::images::insert_fixed(Bitmap::from_ref((*target).platform_impl()))
     }
@@ -892,7 +903,12 @@ mod imp {
     /// The rows of the memory of a lock.
     fn rows(memory: &dyn ILockedFramebuffer) -> (*const u8, usize, usize, usize) {
         let size = memory.size();
-        (memory.address().cast_const(), memory.row_bytes() as usize, size.width.max(0) as usize, size.height.max(0) as usize)
+        (
+            memory.address().cast_const(),
+            memory.row_bytes() as usize,
+            size.width.max(0) as usize,
+            size.height.max(0) as usize,
+        )
     }
 
     /// Compares two memories in place: the count of differing pixels, and the image of the
@@ -954,7 +970,12 @@ mod imp {
         Ok((count, out))
     }
 
-    pub(super) fn compare(actual: FerroHandle, expected: FerroHandle, tolerance: u8, image: bool) -> Result<(i64, FerroHandle)> {
+    pub(super) fn compare(
+        actual: FerroHandle,
+        expected: FerroHandle,
+        tolerance: u8,
+        image: bool,
+    ) -> Result<(i64, FerroHandle)> {
         crate::thread::check()?;
         let actual = handles::get(actual)?;
         let expected = handles::get(expected)?;
@@ -989,7 +1010,8 @@ mod imp {
         crate::app::begin_headless()?;
         // Before the platform starts its render timer: frames render when the test asks.
         FerroHeadlessPlatform::use_manual_time();
-        let builder = deterministic_builder(&AppBuilder::configure::<Application>(), theme, accent).setup_without_starting();
+        let builder =
+            deterministic_builder(&AppBuilder::configure::<Application>(), theme, accent).setup_without_starting();
         let Some(application) = builder.instance() else {
             crate::app::abort_hosted();
             return Err(Error::new(crate::FERRO_ERROR, "the application was not set up"));
@@ -1199,6 +1221,7 @@ mod imp {
 }
 
 /// The checks of the calls that need the headless mode.
+#[cfg_attr(not(all(feature = "headless", not(target_os = "android"))), allow(dead_code))]
 pub(crate) fn check_headless() -> Result<()> {
     thread::check()?;
     if !crate::app::is_headless() {
