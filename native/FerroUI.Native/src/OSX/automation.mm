@@ -6,9 +6,10 @@
 #include "FrnView.h"
 #include "WindowInterfaces.h"
 
-// The text ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
-// FRN_TEXT_EDITOR): without it the element has the accessibility of main's text fields.
-#if FRN_TEXT_EDITOR
+// The caret of a text control (the length of its text, its selected span and the text of a span)
+// is in every application, so that VoiceOver follows caret moves (#430). The rest of the text
+// ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
+// FRN_TEXT_EDITOR) is opt-in.
 static NSRange ToNSRange(FrnTextSpan span)
 {
     if (span.Start < 0 || span.End < span.Start || span.End >= NSNotFound)
@@ -37,6 +38,7 @@ static NSString* TextFromUtf8(IFrnString* value)
     return [[NSString alloc] initWithBytes:bytes length:(NSUInteger)length encoding:NSUTF8StringEncoding];
 }
 
+#if FRN_TEXT_EDITOR
 static NSColor* TextColor(FrnColor color)
 {
     return [NSColor colorWithSRGBRed:color.Red / 255.0
@@ -331,13 +333,15 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 - (NSString *)accessibilityHelp
 {
     // The help text, then the full description (AutomationProperties.FullDescription): the peer
-    // composes them, as NSAccessibility has one help text.
-    return GetNSStringAndRelease(_peer->GetHelpText());
+    // composes them, as NSAccessibility has one help text. No help text, which the peer reports
+    // as an empty one, stays nil, as for AppKit's own views.
+    return GetNonEmptyNSStringAndRelease(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue
 {
-    return GetNSStringAndRelease(_peer->GetPlaceholderText());
+    // No placeholder stays nil, as for AppKit's own text fields (see accessibilityHelp).
+    return GetNonEmptyNSStringAndRelease(_peer->GetPlaceholderText());
 }
 
 - (id)accessibilityValue
@@ -400,7 +404,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     }
 }
 
-#if FRN_TEXT_EDITOR
+// The caret part, in every application (#430).
 - (NSInteger)accessibilityNumberOfCharacters
 {
     return ToNSRange(_peer->TextProvider_GetDocumentSpan()).length;
@@ -408,10 +412,20 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSRange)accessibilitySelectedTextRange
 {
-    ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
-    return spans.getRaw() ? ToNSRange(spans->GetPrimary()) : NSMakeRange(NSNotFound, 0);
+    return ToNSRange(_peer->TextProvider_GetSelectionSpan());
 }
 
+- (NSString *)accessibilitySelectedText
+{
+    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
+}
+
+- (NSString *)accessibilityStringForRange:(NSRange)range
+{
+    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
+}
+
+#if FRN_TEXT_EDITOR
 - (NSArray<NSValue *> *)accessibilitySelectedTextRanges
 {
     ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
@@ -441,19 +455,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         _peer->TextProvider_Select(ToTextSpan(range));
 }
 
-- (NSString *)accessibilitySelectedText
-{
-    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
-}
-
 - (NSRange)accessibilityVisibleCharacterRange
 {
     return ToNSRange(_peer->TextProvider_GetVisibleSpan());
-}
-
-- (NSString *)accessibilityStringForRange:(NSRange)range
-{
-    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
 }
 
 - (NSAttributedString *)accessibilityAttributedStringForRange:(NSRange)range
@@ -751,16 +755,19 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector
 {
+    // The caret part (#430): a text control whose ranges report their offsets.
+    if (selector == @selector(accessibilityNumberOfCharacters) ||
+        selector == @selector(accessibilitySelectedText) ||
+        selector == @selector(accessibilitySelectedTextRange) ||
+        selector == @selector(accessibilityStringForRange:))
+        return ToNSRange(_peer->TextProvider_GetDocumentSpan()).location != NSNotFound;
+
 #if FRN_TEXT_EDITOR
     if (selector == @selector(setAccessibilitySelectedTextRange:))
         return _peer->IsEnabled() && _peer->TextProvider_HasRanges() && _peer->TextProvider_CanSelect();
 
-    if (selector == @selector(accessibilityNumberOfCharacters) ||
-        selector == @selector(accessibilitySelectedText) ||
-        selector == @selector(accessibilitySelectedTextRange) ||
-        selector == @selector(accessibilitySelectedTextRanges) ||
+    if (selector == @selector(accessibilitySelectedTextRanges) ||
         selector == @selector(accessibilityVisibleCharacterRange) ||
-        selector == @selector(accessibilityStringForRange:) ||
         selector == @selector(accessibilityFrameForRange:) ||
         selector == @selector(accessibilityRangeForIndex:) ||
         selector == @selector(accessibilityRangeForPosition:))
@@ -891,11 +898,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case SelectionProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedChildrenChangedNotification);
             break;
-#if FRN_TEXT_EDITOR
         case TextProvider_Selection:
             NSAccessibilityPostNotification(self, NSAccessibilitySelectedTextChangedNotification);
             break;
-#endif
         case ToggleProvider_ToggleState:
             NSAccessibilityPostNotification(self, NSAccessibilityValueChangedNotification);
             break;
@@ -915,9 +920,12 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 {
     NSAccessibilityPostNotification(self, @"AXLiveRegionChanged" /* kAXLiveRegionChangedNotification */);
 
-    // Announce the new string
+    // Announce the new string. A cleared live region posts the change above but announces
+    // nothing: an announcement of an empty string has nothing to read, and a nil one would raise
+    // in the user info below. A FerroUI change.
     ComPtr<IFrnString> name(_peer->GetName(), true);
-    if (name != nullptr)
+    NSString* announcement = GetNSStringWithoutRelease(name);
+    if (announcement.length != 0)
     {
         NSAccessibilityPriorityLevel priority = NSAccessibilityPriorityLow;
         switch (_peer->GetLiveSetting())
@@ -933,7 +941,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         }
 
         NSDictionary <NSString *, id> *userInfo = @{
-            NSAccessibilityAnnouncementKey: GetNSStringWithoutRelease(name),
+            NSAccessibilityAnnouncementKey: announcement,
             NSAccessibilityPriorityKey: @(priority)
         };
 
