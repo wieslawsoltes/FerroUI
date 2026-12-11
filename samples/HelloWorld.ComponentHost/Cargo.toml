@@ -25,6 +25,15 @@ path = "program.rs"
 
 # Only what the application uses: the framework, the compiled markup and its runtime library,
 # ferroui-view for the component, the WinUI theme and the desktop entry point.
+[features]
+default = ["skia"]
+skia = ["ferroui-desktop/skia"]
+# Vello instead of Skia, which is then not linked: `--no-default-features --features vello-gpu`
+# (or `vello`, its CPU mode, and `vello-hybrid`), the features of `ferroui-desktop`.
+vello = ["ferroui-desktop/vello"]
+vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]
+vello-gpu = ["vello", "ferroui-desktop/vello-gpu"]
+
 [dependencies]
 # The compiled markup of the crate calls the typed functions of the declared members.
 ferroui-base = { workspace = true, features = ["markup-functions"] }
@@ -33,7 +42,7 @@ ferroui-markup = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 ferroui-themes-winui = { workspace = true }
 ferroui-view = { workspace = true }
-ferroui-desktop = { workspace = true }
+ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
 sample-support = { path = "../SampleSupport" }
 
 [build-dependencies]

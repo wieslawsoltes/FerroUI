@@ -1,10 +1,15 @@
 //! Original model assembly identity and UI-only metadata composition.
-use ferroui_base::metadata::MarkupAssembly;
-/// The original model assembly identity; engine/model code remains UI independent.
+use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
+/// The original model assembly identity; engine/model code remains UI independent. Its
+/// namespaces are in the default XML namespace (#1280).
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroDock.Model.ReactiveUI",
     crate_name: "ferrodock_model_reactiveui_ferro",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.ReactiveUI" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.ReactiveUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.ReactiveUI.Core" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };

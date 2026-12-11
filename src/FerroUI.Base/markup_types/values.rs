@@ -703,6 +703,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::rendering::composition::system_backdrops::MicaKind as MarkupTyped>::MARKUP,
     <crate::rendering::composition::system_backdrops::DesktopAcrylicKind as MarkupTyped>::MARKUP,
     <crate::media::AcrylicBrushBackgroundSource as MarkupTyped>::MARKUP,
+    <crate::input::ScrollPhysicsKind as MarkupTyped>::MARKUP,
+    <crate::input::OverscrollEffect as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -723,7 +725,7 @@ pub(super) fn register_value_types() {
 }
 
 /// Registers every type of this file that registers when it is first used: what the
-/// tables of types (`type-tables`) register at start-up.
+/// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Point>();
     ValueTypes::register_used::<Vector>();
@@ -761,6 +763,8 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::MicaKind>();
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     ValueTypes::register_used::<crate::media::AcrylicBrushBackgroundSource>();
+    ValueTypes::register_used::<crate::input::ScrollPhysicsKind>();
+    ValueTypes::register_used::<crate::input::OverscrollEffect>();
     ValueTypes::register_used::<Thickness>();
     ValueTypes::register_used::<Rect>();
     ValueTypes::register_used::<KeyGesture>();
@@ -965,33 +969,45 @@ impl crate::data::core::ValueTypeRegistration for Cursor {
     }
 }
 
+impl crate::data::core::ValueTypeRegistration for crate::input::ScrollPhysicsKind {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::input::ScrollPhysicsKind>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::input::OverscrollEffect {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::input::OverscrollEffect>();
+    }
+}
+
 impl crate::data::core::ValueTypeRegistration for TextLineBounds {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLineBounds>();
+        ValueTypes::register_nullable_enum::<TextLineBounds>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::SystemBackdropTheme {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::MicaKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::MicaKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::MicaKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::DesktopAcrylicKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::media::AcrylicBrushBackgroundSource {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::AcrylicBrushBackgroundSource>();
+        ValueTypes::register_nullable_enum::<crate::media::AcrylicBrushBackgroundSource>();
     }
 }
 
@@ -1068,6 +1084,6 @@ impl crate::data::core::ValueTypeRegistration for RepeatBehavior {
 
 impl crate::data::core::ValueTypeRegistration for FillBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillBehavior>();
+        ValueTypes::register_nullable_enum::<FillBehavior>();
     }
 }

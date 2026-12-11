@@ -252,7 +252,8 @@ impl IServerTreeVisitor for UpdateContext {
         // render has its bounds in the region already; its items only forget their changes.
         if node.take_draw_items_dirty() {
             if let Some(items) = node.content.draw_items() {
-                let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get();
+                let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
+                    && !self.are_dirty_regions_disabled();
                 items.drain_dirty_rects(&mut |rect| {
                     if add {
                         self.add_to_dirty_region(Some(rect));

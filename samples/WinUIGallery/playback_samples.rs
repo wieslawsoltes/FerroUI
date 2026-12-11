@@ -42,7 +42,7 @@ ferroui_base::ferro_thread_local! {
 pub fn install(providers: MediaProviders) {
     PROVIDERS.with(|slot| *slot.borrow_mut() = Some(providers));
 }
-#[cfg(feature = "desktop")]
+#[cfg(feature = "desktop-platform")]
 pub fn install_desktop() {
     install(MediaProviders {
         video: Rc::new(crate::desktop_media::video),

@@ -1,0 +1,16 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="HelpCard"
+             x:Class="ControlCatalog.Pages.HelpCardPage">
+  <!-- Not from upstream: the card of the contextual help library (ferroui-controls-context-help,
+       docs/context-help.md). The page includes no styles: the catalog adds them for its theme. -->
+  <StackPanel Orientation="Vertical" Spacing="8" MaxWidth="800">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">A HelpCard shows the help of one topic of a help catalog: its summary, sections, keyboard shortcuts and related topics, with history navigation and the explicit Show tool and Guide me actions. The card only raises events; the page keeps the help session.</TextBlock>
+    <StackPanel Orientation="Horizontal" Spacing="12" Margin="2">
+      <CheckBox x:Name="ShowTargetOption" IsChecked="True">Show tool</CheckBox>
+      <CheckBox x:Name="StartGuideOption" IsChecked="True">Guide me</CheckBox>
+    </StackPanel>
+    <HelpCard x:Name="Card" Width="380" Height="460" HorizontalAlignment="Left" Margin="2" />
+    <TextBlock x:Name="EventLog" Margin="2" TextWrapping="Wrap" Text="Events of the card appear here." />
+  </StackPanel>
+</ContentPage>
