@@ -1,0 +1,30 @@
+[package]
+name = "ferroui-pdfium-sys"
+description = "Bindings of FerroUI to PDFium's C API and its read-only FerroUI getters, linked to a static PDFium built by FerroUI's CI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+build = "build.rs"
+# One crate links PDFium. Dependents read `DEP_PDFIUM_LINKED` and `DEP_PDFIUM_ROOT`.
+links = "pdfium"
+autotests = false
+autobenches = false
+autoexamples = false
+# The digests of the archives the build script may download.
+include = ["Cargo.toml", "build.rs", "lib.rs", "tests.rs", "pdfium-archives.txt", "LICENSE", "NOTICE.md", "NOTICE-PROJECT.md"]
+
+[lib]
+path = "lib.rs"
+
+# No dependencies: hand-written declarations of the C API, and a build script that uses only the
+# standard library (and `curl` and `tar` when it downloads an archive).
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"
