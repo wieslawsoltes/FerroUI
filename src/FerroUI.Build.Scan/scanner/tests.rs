@@ -29,6 +29,26 @@ fn fixture() -> Scan {
     scan_crate(&ScanOptions::new("fixture", fixture_directory().join("lib.rs")))
 }
 
+#[test]
+fn authored_symbol_scan_keeps_the_published_options_and_model() {
+    let root = fixture_directory();
+    let options = ScanOptions {
+        crate_name: "fixture".into(),
+        root: root.join("lib.rs"),
+        assembly_name: None,
+        extern_crates: Vec::new(),
+        dependencies: Vec::new(),
+        source_references: false,
+    };
+    let manifest = root.join("Cargo.toml");
+    let regular = scan_crate(&options);
+    let authored = scan_crate_with_authored_symbols(&options);
+
+    assert_eq!(regular.model.to_json(), authored.model.to_json());
+    assert!(regular.authored_symbols(&manifest).definitions.is_empty());
+    assert!(!authored.authored_symbols(&manifest).definitions.is_empty());
+}
+
 fn ty(text: &str) -> RustType {
     RustType::resolved(text)
 }
