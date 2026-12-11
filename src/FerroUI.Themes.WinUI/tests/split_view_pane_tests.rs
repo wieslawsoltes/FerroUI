@@ -6,7 +6,6 @@
 
 use super::support::*;
 use ferroui_base::animation::SignedDuration;
-use ferroui_base::media::IBrush;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::{

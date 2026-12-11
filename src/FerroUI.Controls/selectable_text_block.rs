@@ -383,7 +383,7 @@ impl TextBlockImpl for SelectableTextBlock {
                         Some(selection_foreground_brush.clone()),
                         None,
                         BaselineAlignment::Baseline,
-                        None,
+                        default_properties.culture_info().cloned(),
                         font_features,
                     ))
                 };

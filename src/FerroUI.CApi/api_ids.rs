@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -66386036985356431;
+pub(crate) const API_FINGERPRINT: i64 = 4202609419379379804;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1159] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -915,6 +915,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
+    "HapticFeedback.IsEnabled",
     "HasBorder",
     "HasMirrorTransform",
     "HasOverflowContent",
@@ -1046,6 +1047,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "IsSettingsVisible",
     "IsSnapToTickEnabled",
     "IsSourceGrouped",
+    "IsSpellCheckEnabled",
     "IsSticky",
     "IsStroked",
     "IsSubMenuOpen",
@@ -1055,7 +1057,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "IsTabStop",
     "IsTextCompletionEnabled",
     "IsTextPredictionEnabled",
-    "IsTextScaleFactorEnabled",
     "IsTextSearchEnabled",
     "IsTextSelectionEnabled",
     "IsTextTrimmed",
@@ -1375,6 +1376,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
@@ -1522,7 +1525,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "TextElement.FontStyle",
     "TextElement.FontWeight",
     "TextElement.Foreground",
-    "TextElement.IsTextScaleFactorEnabled",
     "TextElement.Language",
     "TextElement.LetterSpacing",
     "TextFilter",

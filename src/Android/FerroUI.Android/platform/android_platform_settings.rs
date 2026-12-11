@@ -1,6 +1,7 @@
 //! The settings of the platform: the theme, the accent colours and the
 //! contrast of the system, the sizes and times of taps, the language, the
-//! size and weight of text and whether animations play.
+//! size and weight of text, whether animations play, and the physics and
+//! the edge effect of touch scrolling.
 //!
 //! The reference reads the values from the application context; here the
 //! context is behind [`ISettingsContext`], which the Java layer answers
@@ -8,7 +9,7 @@
 //! function of values.
 
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
+use ferroui_base::input::{OverscrollEffect, PlatformScrolling, PointerType, ScrollPhysicsKind};
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings,
@@ -54,6 +55,9 @@ pub(crate) struct InputConfig {
     pub slops: Option<(i32, i32)>,
     /// The density of the display metrics of the context.
     pub density: f32,
+    /// `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity` of the view
+    /// configuration of the context, in pixels per second; `None` without one.
+    pub fling_velocities: Option<(i32, i32)>,
 }
 
 /// What the settings read of the configuration for the size and the weight of text, and of the
@@ -94,6 +98,9 @@ impl TextSettings {
 /// size) start the cache again rather than grow it.
 const TEXT_SIZE_CACHE_LIMIT: usize = 256;
 
+/// `Build.VERSION_CODES.S`: the stretch replaces the glow at the edges of scrolling views.
+const API_STRETCH_OVERSCROLL: i32 = 31;
+
 /// The application context, as far as the settings read it.
 pub(crate) trait ISettingsContext {
     fn color_inputs(&self) -> ColorInputs;
@@ -110,6 +117,8 @@ pub(crate) trait ISettingsContext {
     /// (`Intent.ACTION_CONFIGURATION_CHANGED`), which calls
     /// [`AndroidPlatformSettings::on_receive`].
     fn register_configuration_changed_receiver(&self);
+    /// `Build.VERSION.SDK_INT`.
+    fn api_level(&self) -> i32;
 }
 
 ferroui_base::ferro_thread_local! {
@@ -129,6 +138,10 @@ pub struct AndroidPlatformSettings {
     /// The sizes text is drawn with on the non-linear curve of the font scale, by the bits of the
     /// font size; emptied when the font scale changes.
     text_sizes: RefCell<HashMap<u64, f64>>,
+    /// The fling velocities of the view configuration, in device-independent pixels per second.
+    fling_velocity_range: Cell<Option<(f64, f64)>>,
+    /// `Build.VERSION.SDK_INT`; 0 without a context.
+    api_level: i32,
 }
 
 impl AndroidPlatformSettings {
@@ -136,6 +149,7 @@ impl AndroidPlatformSettings {
     /// application context, which has the default values.
     pub(crate) fn new(context: Option<Box<dyn ISettingsContext>>) -> Rc<AndroidPlatformSettings> {
         let base = DefaultPlatformSettings::new();
+        let api_level = context.as_ref().map_or(0, |context| context.api_level());
         let this = AndroidPlatformSettings {
             color_values: Cell::new(base.get_color_values()),
             base,
@@ -147,6 +161,8 @@ impl AndroidPlatformSettings {
             latest_language: RefCell::new(None),
             text_settings: Cell::new(TextSettings::default()),
             text_sizes: RefCell::new(HashMap::new()),
+            fling_velocity_range: Cell::new(None),
+            api_level,
         };
 
         if let Some(context) = &this.context {
@@ -245,6 +261,12 @@ impl AndroidPlatformSettings {
             let size = f64::from((scaled_touch_slop * 2) as f32 / scaling);
             self.tap_size.set(Size::new(size, size));
         }
+        if let Some((minimum, maximum)) = config.fling_velocities {
+            let to_dips = |pixels: i32| f64::from(pixels) / f64::from(scaling);
+            let range = (to_dips(minimum), to_dips(maximum));
+            let valid = scaling > 0.0 && range.0 >= 0.0 && range.1 > 0.0 && range.1 >= range.0;
+            self.fling_velocity_range.set(valid.then_some(range));
+        }
     }
 
     fn query_preferred_application_language(context: Option<&dyn ISettingsContext>) -> Option<String> {
@@ -286,6 +308,22 @@ impl AndroidPlatformSettings {
             if contrast_changed || text_or_motion_changed {
                 self.base.on_accessibility_settings_changed();
             }
+        }
+    }
+
+    /// The scrolling of the device (#1841), which the backend registers with the service locator
+    /// for `ScrollViewer`'s `Platform` ([`PlatformScrolling`]): the fling of `OverScroller`, the
+    /// stretch from API 31 (Android 12) and the glow before, and the scaled fling velocities of the
+    /// view configuration divided by the density. Without a context (no system to match) the
+    /// standard physics and no edge effect.
+    pub(crate) fn scrolling(&self) -> PlatformScrolling {
+        if self.context.is_none() {
+            return PlatformScrolling::STANDARD;
+        }
+        PlatformScrolling {
+            physics: ScrollPhysicsKind::Android,
+            overscroll_effect: overscroll_effect_of(Some(self.api_level)),
+            fling_velocity_range: self.fling_velocity_range.get(),
         }
     }
 }
@@ -397,6 +435,16 @@ impl IPlatformAccessibilitySettings for AndroidPlatformSettings {
     }
 }
 
+/// The edge effect of the scrolling views of the system on the API level `api_level`; `None` is
+/// a process without a context, which shows none.
+pub(crate) fn overscroll_effect_of(api_level: Option<i32>) -> OverscrollEffect {
+    match api_level {
+        Some(level) if level >= API_STRETCH_OVERSCROLL => OverscrollEffect::Stretch,
+        Some(_) => OverscrollEffect::Glow,
+        None => OverscrollEffect::None,
+    }
+}
+
 /// The application context of the system.
 #[cfg(target_os = "android")]
 pub(crate) struct ApplicationSettingsContext {
@@ -481,6 +529,10 @@ impl ISettingsContext for ApplicationSettingsContext {
         )
     }
 
+    fn api_level(&self) -> i32 {
+        crate::interop::natives::sdk_int()
+    }
+
     fn register_configuration_changed_receiver(&self) {
         use crate::interop::java::{call_static_void, JavaClass, JavaValue};
 
@@ -514,14 +566,17 @@ pub(crate) fn color_inputs_from_values(values: &[i32]) -> ColorInputs {
 /// Reads what `PlatformHelper.getInputConfigValues` answers: the long press
 /// timeout, the multi press timeout or a negative number, whether the
 /// context has a view configuration, its scaled double tap slop and scaled
-/// touch slop, and the density of the display metrics.
+/// touch slop, the density of the display metrics, and the scaled minimum
+/// and maximum fling velocities.
 pub(crate) fn input_config_from_values(values: &[f32]) -> InputConfig {
     let at = |index: usize| values.get(index).copied().unwrap_or(0.0);
+    let has_config = at(2) != 0.0;
     InputConfig {
         long_press_timeout: at(0) as i32,
         multi_press_timeout: (at(1) >= 0.0).then_some(at(1) as i32),
-        slops: (at(2) != 0.0).then_some((at(3) as i32, at(4) as i32)),
+        slops: has_config.then_some((at(3) as i32, at(4) as i32)),
         density: if values.len() > 5 { at(5) } else { 1.0 },
+        fling_velocities: (has_config && values.len() > 7).then_some((at(6) as i32, at(7) as i32)),
     }
 }
 
@@ -600,6 +655,10 @@ mod tests {
             self.scaled.borrow_mut().push(size);
             test_curve(size, self.text.get().font_scale)
         }
+
+        fn api_level(&self) -> i32 {
+            34
+        }
     }
 
     fn fixture() -> Fixture {
@@ -613,6 +672,7 @@ mod tests {
             multi_press_timeout: Some(300),
             slops: Some((262, 21)),
             density: 2.625,
+            fling_velocities: Some((131, 21000)),
         }));
         let language = Rc::new(RefCell::new(Some("pl-PL".to_string())));
         let registered = Rc::new(Cell::new(0));
@@ -719,7 +779,13 @@ mod tests {
 
         // The language, and the density (a display change).
         *f.language.borrow_mut() = Some("de-DE".to_string());
-        f.input.set(InputConfig { long_press_timeout: 500, multi_press_timeout: None, slops: None, density: 1.0 });
+        f.input.set(InputConfig {
+            long_press_timeout: 500,
+            multi_press_timeout: None,
+            slops: None,
+            density: 1.0,
+            fling_velocities: None,
+        });
         AndroidPlatformSettings::on_receive();
         assert_eq!(language_changes.get(), 1);
         assert_eq!(f.settings.preferred_application_language(), "de-DE");
@@ -759,12 +825,78 @@ mod tests {
 
         assert_eq!(
             input_config_from_values(&[400.0, 300.0, 1.0, 262.0, 21.0, 2.625]),
-            InputConfig { long_press_timeout: 400, multi_press_timeout: Some(300), slops: Some((262, 21)), density: 2.625 }
+            InputConfig {
+                long_press_timeout: 400,
+                multi_press_timeout: Some(300),
+                slops: Some((262, 21)),
+                density: 2.625,
+                fling_velocities: None,
+            }
         );
         assert_eq!(
             input_config_from_values(&[400.0, -1.0, 0.0, 0.0, 0.0, 1.5]),
-            InputConfig { long_press_timeout: 400, multi_press_timeout: None, slops: None, density: 1.5 }
+            InputConfig {
+                long_press_timeout: 400,
+                multi_press_timeout: None,
+                slops: None,
+                density: 1.5,
+                fling_velocities: None,
+            }
         );
+        assert_eq!(
+            input_config_from_values(&[400.0, 300.0, 1.0, 262.0, 21.0, 2.625, 131.0, 21000.0]),
+            InputConfig {
+                long_press_timeout: 400,
+                multi_press_timeout: Some(300),
+                slops: Some((262, 21)),
+                density: 2.625,
+                fling_velocities: Some((131, 21000)),
+            }
+        );
+        // Without a view configuration there are no fling velocities.
+        assert_eq!(input_config_from_values(&[400.0, 300.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0]).fling_velocities, None);
+    }
+
+    #[test]
+    fn scrolling_has_the_physics_of_the_system_and_its_edge_effect() {
+        let f = fixture();
+        let scrolling = f.settings.scrolling();
+        assert_eq!(scrolling.physics, ScrollPhysicsKind::Android);
+        assert_eq!(scrolling.overscroll_effect, OverscrollEffect::Stretch);
+        assert_eq!(
+            (scrolling.physics, scrolling.overscroll_effect),
+            (PlatformScrolling::ANDROID.physics, PlatformScrolling::ANDROID.overscroll_effect),
+            "the row of the target table for Android 12 and later"
+        );
+
+        let settings = AndroidPlatformSettings::new(None);
+        assert_eq!(settings.scrolling(), PlatformScrolling::STANDARD);
+    }
+
+    #[test]
+    fn the_stretch_replaces_the_glow_on_api_31() {
+        assert_eq!(overscroll_effect_of(Some(26)), OverscrollEffect::Glow);
+        assert_eq!(overscroll_effect_of(Some(30)), OverscrollEffect::Glow);
+        assert_eq!(overscroll_effect_of(Some(31)), OverscrollEffect::Stretch);
+        assert_eq!(overscroll_effect_of(Some(36)), OverscrollEffect::Stretch);
+        assert_eq!(overscroll_effect_of(None), OverscrollEffect::None);
+    }
+
+    #[test]
+    fn the_fling_velocities_are_in_device_independent_pixels() {
+        let f = fixture();
+        // 50 and 8000 dp per second at a density of 2.625, as the view configuration scales them.
+        let (minimum, maximum) = f.settings.scrolling().fling_velocity_range.expect("a view configuration");
+        assert!((minimum - 131.0 / 2.625).abs() < 1e-9, "{minimum}");
+        assert!((maximum - 8000.0).abs() < 1e-9, "{maximum}");
+
+        // A range whose maximum is below its minimum is no range.
+        f.input.set(InputConfig { fling_velocities: Some((900, 100)), ..f.input.get() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(f.settings.scrolling().fling_velocity_range, None);
+        f.input.set(InputConfig { fling_velocities: Some((100, 16000)), density: 2.0, ..f.input.get() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(f.settings.scrolling().fling_velocity_range, Some((50.0, 8000.0)));
     }
 
     #[test]

@@ -161,15 +161,6 @@ pub(crate) fn apply(element: &FerroObject, font_size: f64, font_weight: FontWeig
     apply_stated(element, font_size, font_weight)
 }
 
-/// The font size text of `element` is drawn with ([`apply`] without the weight).
-#[inline]
-pub(crate) fn font_size(element: &FerroObject, font_size: f64) -> f64 {
-    if !EVER_ACTIVE.load(Ordering::Relaxed) {
-        return font_size;
-    }
-    apply_stated(element, font_size, FontWeight::Normal).0
-}
-
 /// [`apply_active`] through what enabling stated: the flag is raised only by the settings of a
 /// top level that enabling subscribed, so the table is set whenever this is reached.
 #[inline(never)]
