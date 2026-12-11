@@ -12,14 +12,10 @@
 
 use crate::error::{status, status_or_value, Error};
 use crate::thread;
-use crate::{FerroStatus, FerroWakeFn, FERRO_INVALID_STATE, FERRO_NULL_POINTER};
+use crate::{FerroClockFn, FerroStatus, FerroWakeFn, FERRO_INVALID_STATE, FERRO_NULL_POINTER};
 use ferroui_base::rendering::host_frames::{self, HostRenderTimer};
 use std::sync::Arc;
 use std::time::Duration;
-
-/// The clock of a host ([`ferro_app_set_clock`]): called with its token on any thread, it returns
-/// the time in microseconds, monotonic, from any origin.
-pub type FerroClockFn = Option<unsafe extern "C" fn(token: i64) -> i64>;
 
 /// Makes the host pace the frames: every render loop the platform makes from now on renders when
 /// the host calls [`ferro_app_frame`], and calls `request(token)` (on any thread; it only

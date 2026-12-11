@@ -258,18 +258,18 @@ typedef uint64_t FerroHandle;
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
 
-// The loader of a scheme ([`ferro_asset_scheme`]): called on the UI thread with its token, the URI
+// The loader of a scheme (`ferro_asset_scheme`): called on the UI thread with its token, the URI
 // (UTF-8 with its length, borrowed for the call) and a request ID. It adds the bytes of the asset
-// to the request ([`ferro_asset_add_bytes`], [`ferro_asset_add_borrowed`]) and returns `0`, or
-// returns [`FERRO_ASSET_PENDING`] and completes it later ([`ferro_asset_complete`]), or a
-// negative status ([`FERRO_NOT_FOUND`]: no such asset).
+// to the request (`ferro_asset_add_bytes`, `ferro_asset_add_borrowed`) and returns `0`, or
+// returns [`FERRO_ASSET_PENDING`] and completes it later (`ferro_asset_complete`), or a
+// negative status (`FERRO_NOT_FOUND`: no such asset).
 typedef FerroStatus (*FerroAssetFn)(int64_t token, const char *uri, int64_t length, int64_t request);
 
 // Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
 // removed: by [`ferro_unsubscribe`], or when the object goes away.
 typedef void (*FerroReleaseFn)(void *user_data);
 
-// The function [`ferro_asset_fetch`] calls when its request ends: on the UI thread, from the
+// The function `ferro_asset_fetch` calls when its request ends: on the UI thread, from the
 // dispatcher, with its token, the request and its status. The shape of the completion callbacks
 // of the ABI.
 typedef int64_t (*FerroAssetDoneFn)(int64_t token, int64_t request, FerroStatus status);
@@ -279,7 +279,7 @@ typedef int64_t (*FerroAssetDoneFn)(int64_t token, int64_t request, FerroStatus 
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
 
-// The clock of a host ([`ferro_app_set_clock`]): called with its token on any thread, it returns
+// The clock of a host (`ferro_app_set_clock`): called with its token on any thread, it returns
 // the time in microseconds, monotonic, from any origin.
 typedef int64_t (*FerroClockFn)(int64_t token);
 

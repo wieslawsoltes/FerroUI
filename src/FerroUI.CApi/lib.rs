@@ -85,6 +85,8 @@ mod events;
 mod foreign;
 mod frame;
 mod handles;
+// The callback types and constants of host integration (#2113), in every library.
+mod host_types;
 mod ids;
 // Handle lifetimes for languages with a garbage collector (#2112), behind the feature `lifetimes`.
 #[cfg(feature = "lifetimes")]
@@ -108,10 +110,11 @@ pub use api_table::FerroApi;
 #[cfg(feature = "assets")]
 pub use assets::{
     ferro_asset_add_borrowed, ferro_asset_add_bytes, ferro_asset_complete, ferro_asset_evict, ferro_asset_fetch,
-    ferro_asset_scheme, FerroAssetDoneFn, FerroAssetFn, FERRO_ASSET_PENDING,
+    ferro_asset_scheme,
 };
 #[cfg(feature = "host-frames")]
-pub use host_frames::{ferro_app_frame, ferro_app_frames_from_host, ferro_app_set_clock, ferro_app_wants_frame, FerroClockFn};
+pub use host_frames::{ferro_app_frame, ferro_app_frames_from_host, ferro_app_set_clock, ferro_app_wants_frame};
+pub use host_types::*;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
