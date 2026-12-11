@@ -123,15 +123,13 @@ impl VelloMetalGpu {
         let platform_queue: Option<Retained<ProtocolObject<dyn MTLCommandQueue>>> =
             unsafe { Retained::retain(metal.command_queue().cast()) };
         let event = mtl_device.newSharedEvent();
-        // Reuse the platform's Metal command queue directly when available so wgpu submissions
-        // are already ordered ahead of presentation without two extra command buffers and a
-        // cross-queue MTLSharedEvent barrier on every frame.
-        let mtl_queue: Retained<ProtocolObject<dyn MTLCommandQueue>> = match &platform_queue {
-            Some(queue) => queue.clone(),
-            None => mtl_device
-                .newCommandQueueWithMaxCommandBufferCount(COMMAND_BUFFERS)
-                .ok_or_else(|| unavailable("the Metal device of the platform made no command queue"))?,
-        };
+        // A queue of its own, also when the platform has one (see the module): how many command
+        // buffers the queue of the platform holds is not part of the contract, and Metal does
+        // not say it. On a queue that holds 64, a frame of the hybrid mode with two dozen layers
+        // inside each other waits forever for its 65th command buffer (#2030).
+        let mtl_queue: Retained<ProtocolObject<dyn MTLCommandQueue>> = mtl_device
+            .newCommandQueueWithMaxCommandBufferCount(COMMAND_BUFFERS)
+            .ok_or_else(|| unavailable("the Metal device of the platform made no command queue"))?;
         let own_queue = mtl_queue.clone();
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
@@ -226,11 +224,6 @@ impl VelloMetalGpu {
     /// waits until the device has scheduled what was committed instead
     /// ([`wait_until_scheduled`](Self::wait_until_scheduled)).
     pub fn order_platform_after_device(&self) {
-        if self.platform_queue.as_ref().is_some_and(|pq| {
-            std::ptr::eq(Retained::as_ptr(pq), Retained::as_ptr(&self.queue))
-        }) {
-            return;
-        }
         let (Some(event), Some(platform_queue)) = (&self.event, &self.platform_queue) else {
             self.wait_until_scheduled();
             return;
