@@ -223,9 +223,12 @@ define_class!(
 
         /// The tick of the display link of inertia scrolling.
         #[unsafe(method(ferroUpdateInertiaScrolling:))]
-        fn ferro_update_inertia_scrolling(&self, _link: &CADisplayLink) {
+        fn ferro_update_inertia_scrolling(&self, link: &CADisplayLink) {
             if let Some(state) = self.ivars().state.get() {
-                state.input.update_inertia_scrolling();
+                // The time of the frame the link is preparing (#1842).
+                let elapsed = std::time::Duration::try_from_secs_f64(link.targetTimestamp() - link.timestamp())
+                    .unwrap_or_default();
+                state.input.update_inertia_scrolling(elapsed);
             }
         }
 
@@ -239,6 +242,10 @@ define_class!(
                 }
                 let scaling = self.contentScaleFactor();
                 if self.ivars().latest_scaling.get() != scaling {
+                    objc2_quartz_core::CATransaction::begin();
+                    objc2_quartz_core::CATransaction::setDisableActions(true);
+                    self.layer().setContentsScale(scaling);
+                    objc2_quartz_core::CATransaction::commit();
                     let scaling_changed = top_level_impl.scaling_changed.borrow().clone();
                     if let Some(scaling_changed) = scaling_changed {
                         scaling_changed(scaling);
@@ -301,7 +308,7 @@ define_class!(
 
 /// The size in pixels of a view of a size in points at a scaling.
 pub(crate) fn layout_pixel_size(width: f64, height: f64, scaling: f64) -> PixelSize {
-    PixelSize::new((width * scaling) as i32, (height * scaling) as i32)
+    PixelSize::new((width * scaling).round() as i32, (height * scaling).round() as i32)
 }
 
 impl FerroView {
@@ -369,6 +376,8 @@ impl FerroView {
         // The main screen, as the reference: the view is in no window yet.
         let scale = UIScreen::mainScreen(mtm).scale();
         l.setContentsScale(scale);
+        // SAFETY: `kCAGravityTopLeft` is a Core Animation constant string.
+        l.setContentsGravity(unsafe { objc2_quartz_core::kCAGravityTopLeft });
         l.setOpaque(true);
         if let Some(eagl_layer) = SharedEaglLayer::new(l.clone()) {
             let no = NSNumber::new_bool(false);
@@ -618,6 +627,10 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
+    /// feature.
+    #[cfg(feature = "alerts")]
+    dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -647,6 +660,8 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            #[cfg(feature = "alerts")]
+            dialog: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -767,6 +782,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
             return Some(Rc::new(service));
+        }
+
+        // The alerts of the platform with the `alerts` feature only: this arm names them, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
+            return Some(Rc::new(dialog));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {

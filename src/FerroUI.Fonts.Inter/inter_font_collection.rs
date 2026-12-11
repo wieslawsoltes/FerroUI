@@ -69,6 +69,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "all-weights")]
     fn the_collection_holds_the_families_of_the_six_font_files() {
         let scope = start();
 

@@ -23,6 +23,7 @@ mod interaction_test;
 mod interaction_tests;
 mod invoke_command_action_base_tests;
 mod invoke_command_behavior_base_tests;
+mod property_helper_tests;
 mod styled_element_action_tests;
 mod styled_element_behavior_tests;
 mod trigger_of_t_tests;

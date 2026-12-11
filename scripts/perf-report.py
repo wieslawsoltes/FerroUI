@@ -26,6 +26,17 @@ for example to `$GITHUB_STEP_SUMMARY`.
     python3 scripts/perf-report.py --source ../baseline --size-only   # builds ../baseline
     python3 scripts/perf-report.py --baseline-target ../baseline/target
 
+Each launch also times its first frame drawn (`FERROUI_SLOW_FRAME_MS=0` makes the compositor
+report every frame), next to the line of the first window.
+
+With `--backend progpu` the applications are built with the feature `progpu` of
+`ferroui-desktop` and launched with `FERROUI_RENDERER=progpu` (the ProGPU backend in place of
+the backend of the build, on macOS); `--baseline-backend` chooses the backend of the baseline
+set. One build measures Skia against ProGPU:
+
+    python3 scripts/perf-report.py --backend progpu --no-build   # after a build with the feature
+    python3 scripts/perf-report.py --no-build --backend progpu --baseline-backend skia --baseline-target target
+
 Only the Python standard library, `cargo` and `strip` are used. The startup
 figures depend on the load of the machine and are only comparable between
 runs made on the same idle machine; the sizes are exact. Measuring startup
@@ -52,6 +63,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The cargo profile that is built and measured; `--profile` selects another one.
 PROFILE = "release"
 
+# The render backends a set of executables is launched with (`--backend`, `--baseline-backend`):
+# the backend of the build, or ProGPU (the program's feature `progpu`, `FERROUI_RENDERER=progpu`).
+BACKENDS = ("skia", "progpu")
+# The features a program needs for ProGPU, for the programs that can choose it at start. The
+# published crates (ferroui-desktop and the themes, whose examples are the small windows) cannot
+# depend on the ProGPU backend until it is published (wieslawsoltes/ProGPU#436), so a set measured
+# on ProGPU has the catalog alone.
+PROGPU_FEATURES = {"control-catalog-desktop": ["--features", "control-catalog-desktop/progpu"]}
+
+# The line the compositor prints for each frame with `FERROUI_SLOW_FRAME_MS=0`: the first one is
+# the first frame drawn.
+FIRST_FRAME = re.compile(r"slow frame of composition target \d+: frame")
+
+
+def backend_environment(backend):
+    """The variables a launch with `backend` runs with."""
+    return {} if backend == "skia" else {"FERROUI_RENDERER": backend}
+
 # name, cargo arguments, path under the profile directory, arguments, line that marks the first window
 APPLICATIONS = [
     ("hello_window", ["-p", "ferroui-desktop", "--example", "hello_window"], "examples/hello_window", [], r"Window opened"),
@@ -77,8 +106,16 @@ def target_directory():
     return os.environ.get("CARGO_TARGET_DIR") or os.path.join(ROOT, "target")
 
 
-def build(cargo_arguments):
-    command = ["cargo", "build", "--profile", PROFILE, "--locked"] + cargo_arguments
+def applications(backends):
+    """The applications measured: those that can choose ProGPU when a set is launched on it."""
+    if "progpu" not in (backends or {}).values():
+        return APPLICATIONS
+    return [application for application in APPLICATIONS if application[0] in PROGPU_FEATURES]
+
+
+def build(cargo_arguments, backend="skia", name=None):
+    features = PROGPU_FEATURES.get(name, []) if backend == "progpu" else []
+    command = ["cargo", "build", "--profile", PROFILE, "--locked"] + cargo_arguments + features
     print("$ " + " ".join(command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
 
@@ -98,16 +135,18 @@ def load_average():
     return round(os.getloadavg()[0], 2) if hasattr(os, "getloadavg") else None
 
 
-def time_to_marker(command, marker, exit_ms):
-    """Milliseconds from the start of the process to the first output line that matches `marker`.
+def time_to_marker(command, marker, exit_ms, backend="skia"):
+    """Milliseconds from the start of the process to the first output line that matches `marker`
+    and to its first frame drawn (`None` when it reported none), as a pair.
 
     The process is killed when it is still running well after it should have
     closed its window, and the launch then counts as failed.
     """
-    environment = dict(os.environ, FERROUI_SMOKE_EXIT_MS=str(exit_ms))
+    environment = dict(os.environ, FERROUI_SMOKE_EXIT_MS=str(exit_ms), FERROUI_SLOW_FRAME_MS="0", **backend_environment(backend))
     pattern = re.compile(marker)
     start = time.monotonic()
-    process = subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+    # The frames are reported on the standard error.
+    process = subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0)
     killed = threading.Event()
 
     def kill():
@@ -117,6 +156,7 @@ def time_to_marker(command, marker, exit_ms):
     watchdog = threading.Timer(exit_ms / 1000.0 + 60.0, kill)
     watchdog.start()
     elapsed = None
+    first_frame = None
     line = b""
     while True:
         byte = process.stdout.read(1)
@@ -124,12 +164,15 @@ def time_to_marker(command, marker, exit_ms):
             break
         line += byte
         if byte == b"\n":
-            if elapsed is None and pattern.search(line.decode(errors="replace")):
+            text = line.decode(errors="replace")
+            if elapsed is None and pattern.search(text):
                 elapsed = (time.monotonic() - start) * 1000.0
+            if first_frame is None and FIRST_FRAME.search(text):
+                first_frame = (time.monotonic() - start) * 1000.0
             line = b""
     process.wait()
     watchdog.cancel()
-    return None if killed.is_set() else elapsed
+    return (None, None) if killed.is_set() else (elapsed, first_frame)
 
 
 def settle(max_seconds, threshold):
@@ -143,12 +186,12 @@ def settle(max_seconds, threshold):
         time.sleep(5)
 
 
-def locate(target, directory, label):
+def locate(target, directory, label, measured=APPLICATIONS):
     """Stripped copies of the executables under the target directory `target`, in `directory`/`label`."""
     copies = os.path.join(directory, label)
     os.makedirs(copies, exist_ok=True)
     found = {}
-    for name, _, relative_path, arguments, marker in APPLICATIONS:
+    for name, _, relative_path, arguments, marker in measured:
         executable = os.path.join(target, PROFILE, relative_path)
         if not os.path.exists(executable):
             sys.exit(f"{executable} does not exist; build it first (or run without --no-build)")
@@ -157,26 +200,29 @@ def locate(target, directory, label):
     return found
 
 
-def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, baseline_target=None):
+def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, baseline_target=None, backends=None):
     """Sizes and start-up times of the applications, as {set: {application: numbers}}.
 
     The set "measured" is the build of the checkout; with `baseline_target`,
     the set "baseline" is the build already in that target directory, and
-    the launches of the two alternate.
+    the launches of the two alternate. `backends` gives the backend of each set
+    (default: the backend of the build for both).
     """
+    backends = backends or {}
+    measured = applications(backends)
     with tempfile.TemporaryDirectory(prefix="ferroui-perf-") as directory:
         # Everything is built before anything is launched, so that no launch
         # runs on a machine that is still busy with a build.
         if do_build:
             built = []
-            for _, cargo_arguments, _, _, _ in APPLICATIONS:
+            for name, cargo_arguments, _, _, _ in measured:
                 if cargo_arguments not in built:
-                    build(cargo_arguments)
+                    build(cargo_arguments, backends.get("measured", "skia"), name)
                     built.append(cargo_arguments)
         sets = {}
         if baseline_target:
-            sets["baseline"] = locate(baseline_target, directory, "baseline")
-        sets["measured"] = locate(target_directory(), directory, "measured")
+            sets["baseline"] = locate(baseline_target, directory, "baseline", measured)
+        sets["measured"] = locate(target_directory(), directory, "measured", measured)
         results = {
             label: {name: {"size_bytes": os.path.getsize(stripped)} for name, (stripped, _, _) in found.items()}
             for label, found in sets.items()
@@ -184,7 +230,7 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
         if size_only:
             return results
 
-        names = [name for name, _, _, _, _ in APPLICATIONS]
+        names = [name for name, _, _, _, _ in measured]
         labels = list(sets)
         settle(settle_seconds, settle_load)
         load_before = load_average()
@@ -195,7 +241,7 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
         for name in names:
             for label in labels:
                 stripped, command, marker = sets[label][name]
-                elapsed = time_to_marker(command, marker, exit_ms)
+                elapsed, _ = time_to_marker(command, marker, exit_ms, backends.get(label, "skia"))
                 first[label][name] = None if stripped in launched or elapsed is None else round(elapsed, 1)
                 launched.add(stripped)
                 time.sleep(0.2)
@@ -204,13 +250,16 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
         # the measured build of an application are launched one after the
         # other, in alternating order.
         times = {label: {name: [] for name in names} for label in labels}
+        frames = {label: {name: [] for name in names} for label in labels}
         for run in range(runs):
             for name in names:
                 for label in labels if run % 2 == 0 else reversed(labels):
                     _, command, marker = sets[label][name]
-                    elapsed = time_to_marker(command, marker, exit_ms)
+                    elapsed, first_frame = time_to_marker(command, marker, exit_ms, backends.get(label, "skia"))
                     if elapsed is not None:
                         times[label][name].append(elapsed)
+                    if first_frame is not None:
+                        frames[label][name].append(first_frame)
                     time.sleep(0.2)
         load_after = load_average()
         for label in labels:
@@ -229,6 +278,15 @@ def measure(runs, exit_ms, do_build, size_only, settle_seconds, settle_load, bas
                         "load_average": [load_before, load_after],
                     }
                 )
+                drawn = frames[label][name]
+                if drawn:
+                    results[label][name].update(
+                        {
+                            "first_frame_ms": round(statistics.median(drawn), 1),
+                            "first_frame_min_ms": round(min(drawn), 1),
+                            "first_frame_max_ms": round(max(drawn), 1),
+                        }
+                    )
     return results
 
 
@@ -238,18 +296,28 @@ def size_text(row):
 
 def startup_cells(row):
     if "startup_ms" not in row:
-        return ["-", "-", "-", "-"]
+        return ["-", "-", "-", "-", "-"]
     first = "-" if row["first_launch_ms"] is None else f"{row['first_launch_ms']:.0f} ms"
     load = " / ".join("-" if value is None else f"{value:.2f}" for value in row["load_average"])
+    frame = "-" if "first_frame_ms" not in row else f"{row['first_frame_ms']:.0f} ms"
     return [
         f"{row['startup_ms']:.0f} ms",
         f"{row['startup_min_ms']:.0f} to {row['startup_max_ms']:.0f} ms",
+        frame,
         first,
         load,
     ]
 
 
-HEADER = ["application", "stripped size", "startup (median)", "range", "first launch", "load average (before / after)"]
+HEADER = [
+    "application",
+    "stripped size",
+    "startup (median)",
+    "range",
+    "first frame (median)",
+    "first launch",
+    "load average (before / after)",
+]
 
 
 def print_table(results):
@@ -275,7 +343,7 @@ def comparison(results, baseline, size_tolerance, time_tolerance):
         reference = baseline.get(name)
         if reference is None:
             continue
-        for key, tolerance in (("size_bytes", size_tolerance), ("startup_ms", time_tolerance)):
+        for key, tolerance in (("size_bytes", size_tolerance), ("startup_ms", time_tolerance), ("first_frame_ms", time_tolerance)):
             if key not in reference or key not in row:
                 continue
             before, after = reference[key], row[key]
@@ -300,7 +368,7 @@ def print_comparison(rows):
 def markdown_comparison(rows, title):
     lines = [f"### {title}", "", "| application | quantity | before | after | change |", "|---|---|---:|---:|---:|"]
     for name, key, before, after, change, regressed in rows:
-        quantity = "stripped size" if key == "size_bytes" else "startup (median)"
+        quantity = {"size_bytes": "stripped size", "startup_ms": "startup (median)", "first_frame_ms": "first frame (median)"}[key]
         mark = " (regression)" if regressed else ""
         lines.append(
             f"| {name} | {quantity} | {quantity_text(key, before)} | {quantity_text(key, after)} | {change:+.1f} %{mark} |"
@@ -328,6 +396,18 @@ def main():
     parser.add_argument("--runs", type=int, default=7, help="warm launches per application (default 7)")
     parser.add_argument("--exit-ms", type=int, default=1500, help="how long each launch stays open (default 1500)")
     parser.add_argument("--no-build", action="store_true", help="measure the executables that are already built")
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default="skia",
+        help="the render backend of the measured set: progpu builds the catalog with its feature progpu and launches "
+        "it with FERROUI_RENDERER=progpu, the one program that can choose ProGPU (default skia, the backend of the build)",
+    )
+    parser.add_argument(
+        "--baseline-backend",
+        choices=BACKENDS,
+        help="the render backend of the --baseline-target set (default: that of --backend)",
+    )
     parser.add_argument("--source", metavar="DIR", help="build and measure this checkout (default: the one of the script)")
     parser.add_argument(
         "--profile",
@@ -367,6 +447,7 @@ def main():
         options.settle_seconds,
         options.settle_load,
         options.baseline_target,
+        {"measured": options.backend, "baseline": options.baseline_backend or options.backend},
     )
     results = measured["measured"]
     machine = describe_machine()

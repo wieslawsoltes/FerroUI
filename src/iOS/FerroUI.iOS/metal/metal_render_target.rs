@@ -43,7 +43,15 @@ impl MetalRenderTarget {
     }
 }
 
-impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {}
+impl IPlatformRenderSurfaceRenderTarget for MetalRenderTarget {
+    fn state(&self) -> ferroui_base::platform::PlatformRenderTargetState {
+        let (size, _) = self.pending_layout();
+        if size.width <= 0 || size.height <= 0 {
+            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
+        ferroui_base::platform::PlatformRenderTargetState::READY
+    }
+}
 
 impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
     /// # Panics
@@ -60,26 +68,30 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
         self.shared.frame_begun();
         let (size, scaling) = self.pending_layout();
         let on_main_thread = NSThread::isMainThread_class();
-        if on_main_thread {
+        let layout_changed = self.last_layout.get() != Some((size, scaling));
+        // Only drain prior render-thread work when a previous frame has already been rendered
+        // (avoids an unnecessary synchronous empty-command-buffer GPU wait on Frame 1).
+        if on_main_thread && self.last_layout.get().is_some() {
             if let Some(buffer) = metal_queue(&self.device).and_then(|queue| queue.commandBuffer()) {
                 buffer.commit();
                 buffer.waitUntilCompleted();
             }
         }
-        if self.last_layout.get() != Some((size, scaling)) {
-            self.last_layout.set(Some((size, scaling)));
-            let drawable_size = CGSize { width: f64::from(size.width), height: f64::from(size.height) };
-            if on_main_thread {
-                CATransaction::begin();
-                CATransaction::setDisableActions(true);
+        if layout_changed || on_main_thread {
+            CATransaction::begin();
+            CATransaction::setDisableActions(true);
+            if layout_changed {
+                self.last_layout.set(Some((size, scaling)));
+                let drawable_size = CGSize { width: f64::from(size.width), height: f64::from(size.height) };
                 self.layer.0.setDrawableSize(drawable_size);
-                CATransaction::commit();
-            } else {
-                self.layer.0.setDrawableSize(drawable_size);
+                if scaling > 0.0 {
+                    self.layer.0.setContentsScale(scaling);
+                }
             }
-        }
-        if on_main_thread {
-            self.layer.0.setPresentsWithTransaction(true);
+            if on_main_thread {
+                self.layer.0.setPresentsWithTransaction(true);
+            }
+            CATransaction::commit();
         }
 
         // A frame whose pixels are asked for is drawn to a texture that
