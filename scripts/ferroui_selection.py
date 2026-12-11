@@ -4,7 +4,10 @@ library (`scripts/capi/app_library.py`) and the generators of bindings, so that 
 bindings of one manifest agree on its fingerprint.
 
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
-(`abi`, a subset of `GROUPS`; all of them when it is left out). The core calls (handles, IDs,
+(`abi`, a subset of `GROUPS`; when it is left out, the groups whose area is a default area,
+`"default": true` in `AREAS` and in the model). A group whose area is not a default one is exported
+only to the manifests that name it, so that a call added to the ABI does not grow the library of an
+application that does not use it (#2081, #2119). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
 `properties` and `events` the application uses, which narrow its generated bindings. A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
@@ -16,13 +19,28 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
-    # Controls written in another language (section 15), with their drawing and layout calls, and the
-    # text, paths and geometries of custom drawing (section 22).
+    # Bitmaps and the shared-buffer pattern (section 21), and drawing a bitmap. Before `controls`,
+    # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
+    "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
+    # Text, gradients, strokes, paths, geometries and effects of custom drawing (section 22), the
+    # drawing calls named one by one: the other `ferro_draw_` calls belong to `controls`.
+    "drawing": ("ferro_text_layout_", "ferro_text_measure", "ferro_path_", "ferro_geometry_",
+                "ferro_draw_linear_gradient", "ferro_draw_radial_gradient", "ferro_draw_conic_gradient",
+                "ferro_draw_brush_object", "ferro_draw_stroke", "ferro_draw_text_layout", "ferro_draw_geometry",
+                "ferro_draw_push_geometry_clip", "ferro_draw_shadow", "ferro_draw_push_blur",
+                "ferro_draw_push_drop_shadow"),
+    # The data of the event being handled, routes, pointer capture, focus moves and text input of
+    # controls written in another language (section 23). Before `controls`, whose `ferro_class_`
+    # the input calls of a class would otherwise fall under.
+    "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
+              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
+              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+    # The accessibility of controls written in another language (section 24). Before `controls`, whose
+    # `ferro_class_` the automation call of a class would otherwise fall under.
+    "accessibility": ("ferro_automation_", "ferro_class_set_automation"),
+    # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
-                 "ferro_panel_", "ferro_template_part", "ferro_raise", "ferro_text_", "ferro_path_",
-                 "ferro_geometry_"),
-    # Bitmaps and the shared-buffer pattern (section 21).
-    "images": ("ferro_bitmap_", "ferro_buffer_"),
+                 "ferro_panel_", "ferro_template_part", "ferro_raise"),
 }
 
 
@@ -39,14 +57,29 @@ GROUPS = {
 # The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
 # was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
 # pull request says why.
+#
+# An area is a default area (`default`) when a manifest that leaves out `abi` has it: the areas of
+# before #2081. Every later area is named by the manifests that use it, and its calls are behind
+# the Cargo features of the area, so that a program that does not use it links none of them.
 AREAS = [
-    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [], "default": True,
      "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
-    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [], "default": True,
      "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
-    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
      "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
+     "default": False, "budget_bytes": None, "budget_rule": None},
+    {"name": "drawing", "prefixes": list(GROUPS["drawing"]), "crate": None, "features": ["drawing"],
+     "default": False, "budget_bytes": None, "budget_rule": None},
+    {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
+     "default": False, "budget_bytes": None, "budget_rule": None},
+    {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
+     "features": ["accessibility"], "default": False, "budget_bytes": None, "budget_rule": None},
 ]
+
+# The groups a manifest without `abi` has.
+DEFAULT_GROUPS = tuple(sorted(area["name"] for area in AREAS if area.get("default")))
 
 
 def area_features(area):
@@ -106,7 +139,7 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(GROUPS))
+        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")

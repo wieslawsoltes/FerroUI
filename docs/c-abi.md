@@ -1394,6 +1394,11 @@ Pixels cross the ABI without a copy: a language writes the rows of a bitmap in t
 renderer draws from, or reads them from there, through one pattern that every part of the ABI that
 shares memory uses (#2069). The headless API of #2042 hands out its frame buffers the same way.
 
+The calls of this section are the area `images` (section 17): the Cargo feature `images` of
+`ferroui-capi`, on by default, with `buffers` (the pattern alone, for a part that shares memory
+without bitmaps). A library built by use names the area (`--features desktop,images`), and a
+manifest names the group (`"abi": [..., "images"]`); a program that does neither links none of it.
+
 ### 21.1 The shared-buffer pattern: lock, use, release
 
 ```c
@@ -1538,6 +1543,11 @@ caps and dashes, paths it builds and hit tests, and shadows (#2074). Everything 
 renderer of the platform into the retained scene of the element, on the GPU, as the built-in
 controls draw.
 
+The calls of this section are the area `drawing` (section 17): the Cargo feature `drawing` of
+`ferroui-capi`, on by default; a library built by use names it, and a manifest names the group.
+Without it the solid brushes and pens of `ferro_draw_brush` and `ferro_draw_pen` are kept as before,
+so a control that draws only rectangles, ellipses, lines and text links none of this section.
+
 ### 22.1 Text layouts
 
 A text layout is an object with a handle (retain and release as any object). It keeps its text and
@@ -1649,6 +1659,11 @@ A handler receives scalars (section 5); what an event carries is read from insid
 written in another language (`ferro_class_on_pointer`, `_on_key`, `_on_input`), whose events are the
 events being handled while the callbacks run.
 
+The calls of this section are the area `input` (section 17): the Cargo feature `input` of
+`ferroui-capi`, on by default; a library built by use names it, and a manifest names the group.
+Without it a control written in another language gets its presses, releases, moves and keys as
+before, through `ferro_class_on_pointer` and `ferro_class_on_key`, and nothing of this section.
+
 ### 23.1 The fields of the event being handled
 
 `double ferro_event_value(int32_t field)` reads one field as a number (integers are exact); NaN on a
@@ -1728,6 +1743,10 @@ arrow keys.
 A knob, a fader or a piano roll drawn by a class written in another language (section 15) is read
 and operated by the screen readers of every platform as a built-in control is: the instances of the
 class get an automation peer whose answers come from one callback of the class (#2077).
+
+The calls of this section are the area `accessibility` (section 17): the Cargo feature
+`accessibility` of `ferroui-capi`, on by default; a library built by use names it, and a manifest
+names the group. Without it the instances of a class get the automation peer of their base class.
 
 ```c
 typedef FerroStatus (*FerroAutomationFn)(void *data, FerroHandle object, int32_t query, double argument);

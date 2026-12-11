@@ -19,12 +19,17 @@ use std::hint::black_box;
 /// The cases of the data paths, in the order they run.
 pub const DATA_PATHS: &[Case] = &[
     // Shared buffers (#2069).
+    #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "lock and release", measure: crate::buffers::lock_and_release },
+    #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "write 16 x 16 pixels (one copy)", measure: crate::buffers::write_pixels },
     // Text measurement for custom drawing (#2074).
+    #[cfg(feature = "drawing")]
     Case { group: Group::Text, name: "measure a line (ferro_text_measure)", measure: crate::text::measure_a_line },
+    #[cfg(feature = "drawing")]
     Case { group: Group::Text, name: "a layout, its size and its release", measure: crate::text::a_layout },
     // The data of input events (#2070).
+    #[cfg(feature = "input")]
     Case { group: Group::Input, name: "KeyDown, its key and modifiers read", measure: crate::input::key_down },
 ];
 
