@@ -3122,6 +3122,7 @@ dependencies = [
  "ferroui-markup-xaml-loader",
  "ferroui-themes-fluent",
  "ferroui-themes-simple",
+ "ferroui-xaml-interactions-custom",
  "url",
  "xamlx",
 ]
