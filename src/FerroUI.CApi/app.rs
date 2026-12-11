@@ -227,6 +227,7 @@ pub(crate) fn begin_hosted() -> Result<()> {
 
 /// Sets the headless mode up (`ferro_headless_init`): host-driven, on the headless platform.
 /// [`FERRO_INVALID_STATE`] as for [`begin_hosted`].
+#[cfg_attr(not(all(feature = "headless", not(target_os = "android"))), allow(dead_code))]
 pub(crate) fn begin_headless() -> Result<()> {
     begin_hosted()?;
     APP.with(|app| app.headless.set(true));
