@@ -9,13 +9,16 @@ files; the original C# is retained for reference and is not executed.
 `Assets/ControlImages/` contains 108 original PNG files, and `Assets/SampleMedia/`
 contains 22 original JPEG, GIF and SVG files for the Image, FlipView and
 ConnectedAnimation examples, all copied byte-for-byte from the same pinned Gallery
-repository. Keeping the original media does not imply support for SVG decoding or
-animated GIF playback. `assets-manifest.json` records each original
+repository. SVG files are drawn as vectors by `ferroui-svg`; keeping the original media does not
+imply support for animated GIF playback. `color_sections.rs` holds the section, brush and usage text of the Gallery's
+`WinUIGallery/Samples/Color/brushes.json` at the same pinned commit. `assets-manifest.json` records each original
 path, SHA-256 hash, size and native resource registration. The source URI spellings
 `CheckBox.png` and `AnnotatedScrollbar.png` are registered as aliases for the
 original `Checkbox.png` and `AnnotatedScrollBar.png` files, preserving Windows
 path resolution on case-sensitive hosts. `cat_data.rs` preserves the original
 97 cat names from `AutoSuggestBoxPage.xaml.cs`; its source hash is recorded inline.
+`icons_data.rs` preserves the 1574 icons of `Samples/Iconography/IconsData.json` (their
+codes, names, tags and the Segoe Fluent Icons only flag); its source hash is recorded inline.
 
 ## Microsoft WinUI Gallery
 

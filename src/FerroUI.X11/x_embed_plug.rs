@@ -41,7 +41,11 @@ impl XEmbedPlug {
         this
     }
 
-    fn root(&self) -> Ref<EmbeddableControlRoot> {
+    /// The root of the controls of the plug.
+    ///
+    /// # Panics
+    /// Once the plug is disposed.
+    pub fn root(&self) -> Ref<EmbeddableControlRoot> {
         self.root.borrow().clone().unwrap_or_else(|| panic!("Cannot access a disposed object: XEmbedPlug"))
     }
 
@@ -87,6 +91,18 @@ impl XEmbedPlug {
         events.event_dispatcher().dispatch_x11_events(&CancellationToken::none());
         self.mode().process_interactive_resize(&self.window, size);
         Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::UI_THREAD_RENDER));
+    }
+
+    /// Places the plug at `x`, `y` in the window it is embedded in, `size` in pixels, maps it,
+    /// and lays it out for that size: for an embedder that is a window of its own rather than an
+    /// XEmbed socket, which maps and sizes its plug itself (a host-driven application, #1490).
+    pub fn place(&self, x: i32, y: i32, size: PixelSize) {
+        let display = self.platform.display();
+        let handle = self.handle();
+        xlib::x_move_resize_window(display, handle, x, y, size.width.max(1) as u32, size.height.max(1) as u32);
+        xlib::x_map_window(display, handle);
+        xlib::x_flush(display);
+        self.process_interactive_resize(size);
     }
 
     pub fn dispose(&self) {

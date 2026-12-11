@@ -34,6 +34,10 @@
 //! - **Event data.** A handler receives scalars; what a routed event carries beyond them (the
 //!   position and button of a pointer event, the key of a key event) is read from inside the
 //!   handler ([`ferro_event_x`], [`ferro_event_button`], [`ferro_event_key`]).
+//! - **Host-driven mode** ([`ferro_app_init_hosted`]): a host that owns the loop of its thread
+//!   (Flutter, a native application) sets the framework up without a loop, pumps it from its own
+//!   loop ([`ferro_app_pump`], [`ferro_app_next_wake`], [`ferro_app_set_wake`]) and shows content
+//!   in views placed in its windows ([`ferro_view_create`]).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -41,6 +45,8 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod app;
+// The host-driven mode: the loop of a host, views in its windows (#1490).
+mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
 mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
@@ -52,6 +58,7 @@ mod foreign;
 mod frame;
 mod handles;
 mod ids;
+mod markup;
 mod signals;
 mod strings;
 mod thread;
@@ -61,6 +68,10 @@ mod types;
 mod values;
 
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+pub use hosted::{
+    ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
+    ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
+};
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
@@ -73,6 +84,7 @@ pub use frame::{
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
+pub use markup::{ferro_markup_find, ferro_markup_load};
 pub use signals::{
     ferro_signal_bind, ferro_signal_free, ferro_signal_get_bool, ferro_signal_get_cstr, ferro_signal_get_f64,
     ferro_signal_get_i64, ferro_signal_new, ferro_signal_set_bool, ferro_signal_set_f64, ferro_signal_set_handle,
@@ -142,11 +154,38 @@ pub const FERRO_PANIC: FerroStatus = -15;
 /// The start callback of [`ferro_app_run`] returned a value other than `0`.
 pub const FERRO_START_FAILED: FerroStatus = -16;
 
+/// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
+/// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
+/// through [`ferro_app_pump`] and [`ferro_app_wait_handle`]. Ignored elsewhere.
+pub const FERRO_HOSTED_GLIB: i64 = 1;
+/// [`ferro_app_next_wake`]: nothing is scheduled; the wake callback tells when that changes.
+pub const FERRO_WAKE_NONE: i64 = 9223372036854775807;
+/// [`ferro_app_loop_kind`]: the host's loop of the system (the run loop of the main thread, the
+/// message queue of the thread, the main looper, the main context of GLib) delivers the events of
+/// the platform; [`ferro_app_pump`] is optional.
+pub const FERRO_LOOP_SYSTEM: i64 = 0;
+/// [`ferro_app_loop_kind`]: the events of the platform come only through [`ferro_app_pump`].
+pub const FERRO_LOOP_PUMPED: i64 = 1;
+/// [`ferro_view_create`]: a view not placed in a parent yet (`parent` is `NULL`).
+pub const FERRO_VIEW_DETACHED: i64 = 0;
+/// [`ferro_view_create`]: `parent` is an `NSView *` (macOS).
+pub const FERRO_VIEW_NSVIEW: i64 = 1;
+/// [`ferro_view_create`]: `parent` is an `HWND` (Windows).
+pub const FERRO_VIEW_HWND: i64 = 2;
+/// [`ferro_view_create`]: `parent` is an X11 `Window` (Linux).
+pub const FERRO_VIEW_X11: i64 = 3;
+/// [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
+pub const FERRO_VIEW_ANDROID: i64 = 4;
+
 /// The start callback of [`ferro_app_run`]: called on the UI thread once the application is set
 /// up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other
 /// value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 pub type FerroStartFn = Option<unsafe extern "C" fn(token: i64) -> i64>;
 
+/// The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
+/// on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
+/// language can make it a message to its event loop (a listener of Dart).
+pub type FerroWakeFn = Option<unsafe extern "C" fn(token: i64)>;
 /// Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
 /// ignored (a function that returns `int64_t` is what every language can make).
 pub type FerroPostFn = Option<unsafe extern "C" fn(token: i64) -> i64>;

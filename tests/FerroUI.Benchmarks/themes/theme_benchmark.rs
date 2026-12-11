@@ -1,4 +1,4 @@
-//! Creating the Fluent and the Simple theme as the theme of an application,
+//! Creating the Fluent, the Simple and the WinUI theme as the theme of an application,
 //! and finding the control theme of a control class in a theme.
 
 use crate::harness::Registry;
@@ -9,6 +9,7 @@ use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestAppli
 use ferroui_controls::{Button, DatePicker, TextBox};
 use ferroui_themes_fluent::FluentTheme;
 use ferroui_themes_simple::SimpleTheme;
+use ferroui_themes_winui::WinUITheme;
 
 pub struct ThemeBenchmark {
     reusable_fluent_theme: Ref<FluentTheme>,
@@ -45,6 +46,14 @@ impl ThemeBenchmark {
         application.try_get_resource(&ResourceKey::from("ThemeAccentColor"), None).is_some()
     }
 
+    /// The WinUI theme, whose resources are packed tables of compiled rows (#855): the
+    /// construction #994 and #1519 measure. An addition, not of upstream.
+    pub fn init_winui_theme(&self) -> bool {
+        let application = Self::current();
+        application.styles().set(0, WinUITheme::new().as_style());
+        application.try_get_resource(&ResourceKey::from("ControlCornerRadius"), None).is_some()
+    }
+
     pub fn find_fluent_control_theme(&self, type_: &'static TypeInfo) -> Option<BoxedValue> {
         // The lookup of a collection of styles: upstream the lookup of the theme itself, which
         // looks at its density first, is reached through the contract of a resource node only.
@@ -68,6 +77,7 @@ pub fn register(registry: &mut Registry) {
     let mut class = registry.class("themes", "ThemeBenchmark");
     class.benchmark("init_fluent_theme", "", ThemeBenchmark::new, |b| b.init_fluent_theme());
     class.benchmark("init_simple_theme", "", ThemeBenchmark::new, |b| b.init_simple_theme());
+    class.benchmark("init_winui_theme", "", ThemeBenchmark::new, |b| b.init_winui_theme());
     for type_ in types {
         class.benchmark(
             "find_fluent_control_theme",

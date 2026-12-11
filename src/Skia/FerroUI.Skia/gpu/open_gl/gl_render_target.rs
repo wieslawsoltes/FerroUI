@@ -114,9 +114,10 @@ impl ISkiaGpuRenderSession for GlGpuSession {
                     context.flush_and_submit_surface(&mut surface, None);
                 });
             }
+        } else {
+            self.gr_context.flush();
         }
         self.backend_render_target.borrow_mut().take();
-        self.gr_context.flush();
         // The frame is complete once it is flushed.
         if let Some(partial) = self.partial_presentation.borrow().as_ref().filter(|partial| partial.succeeded.get()) {
             partial.inner.succeeded();
@@ -182,9 +183,8 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         let size = gl_session.size();
         let color_type = ColorType::RGBA8888;
         let scaling = gl_session.scaling();
-        if size.width <= 0 || size.height <= 0 || scaling < 0.0 {
-            gl_session.dispose();
-            panic!("Can't create drawing context for surface with {size} size and {scaling} scaling");
+        if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
         }
 
         self.gr_context.reset_context();

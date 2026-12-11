@@ -40,7 +40,8 @@ use super::emitter::theme_units::{UnitEmission, TABLE as THEME_UNITS_TABLE};
 use super::emitter::{emit_function, reflection_path_types, reflection_path_types_by_unit, root_value_handle_of, DocumentFunctions};
 use super::theme_unit_graph;
 use super::transform::{transform_group, DocumentSource, TransformOptions};
-use super::source::{allocate_names, function_name_of, rust_string_literal, same_document_uri};
+use super::source::rust_string_literal;
+use ferroui_build_scan::compiled_names::{CompiledGroupKind, same_document_uri, untyped_function_name};
 use crate::compiler_extensions::group_transformers::MergedEntryOrigins;
 use ferroui_build_scan::xaml_metadata::{DocumentModel, ThemeUnitsModel, XamlMetadata};
 
@@ -143,11 +144,7 @@ pub fn compile_documents_with(
     // Whether each document is public (`x:ClassModifier`), or why the directive is refused.
     let modifiers: Vec<Result<bool, String>> =
         documents.iter().map(|(_, xaml)| class_modifier_public(xaml).map(|public| public.unwrap_or(true))).collect();
-    // The names of the build functions (#849): the established ones where they are unique, the
-    // others disambiguated from the paths of the documents ([`allocate_names`]).
-    let requests: Vec<(String, &str)> = documents.iter().map(|(name, _)| (function_name_of(name), *name)).collect();
-    let borrowed: Vec<(&str, &str)> = requests.iter().map(|(function, name)| (function.as_str(), *name)).collect();
-    let function_names = allocate_names(&borrowed, functions_collide);
+    let function_names = CompiledGroupKind::Documents.function_names(documents.iter().map(|(name, _)| *name));
     let mut group: Vec<(usize, &str, &str, Option<String>)> = Vec::with_capacity(documents.len());
     for (index, ((name, xaml), function_name)) in documents.iter().zip(function_names).enumerate() {
         let public = match &modifiers[index] {
@@ -383,7 +380,15 @@ pub(super) fn file_of(assembly_name: &str, root_uri: &str, compiled: Vec<Compile
     source.push_str("    service_provider: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n");
     source.push_str("    uri: &str,\n");
     source.push_str(") -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
-    source.push_str("    let ::core::option::Option::Some((_, build)) = ::core::iter::Iterator::find(&mut DOCUMENTS.iter(), |(document, _)| rt::uri_equals(uri, ROOT_URI, document)) else {\n");
+    // A request may spell the URI of a document with characters a URI escapes escaped: those
+    // documents take the comparison that unescapes, which no other application links.
+    let compare = match exported.iter().any(|(name, ..)| {
+        uri_needs_unescaping(&format!("{root_uri}{name}"))
+    }) {
+        true => "uri_equals_escaped",
+        false => "uri_equals",
+    };
+    source.push_str(&format!("    let ::core::option::Option::Some((_, build)) = ::core::iter::Iterator::find(&mut DOCUMENTS.iter(), |(document, _)| rt::{compare}(uri, ROOT_URI, document)) else {{\n"));
     source.push_str("        return ::core::result::Result::Ok(::core::option::Option::None);\n");
     source.push_str("    };\n");
     source.push_str("    let provider = ::ferroui_markup_xaml::xaml_il::runtime::XamlIlRuntimeHelpers::create_root_service_provider_v3(\n");
@@ -515,30 +520,6 @@ fn json_string(text: &str) -> String {
     literal
 }
 
-/// Whether the items `a` and `b` of two documents would have the same name:
-/// the names are equal, or one is the build function of deferred content
-/// (`<function>_deferred_<n>`) or a part of a split function
-/// (`<function>_part_<n>`) of the other.
-fn collides(a: &str, b: &str) -> bool {
-    let is_deferred_of = |deferred: &str, function: &str| {
-        deferred
-            .strip_prefix(function)
-            .and_then(|rest| {
-                rest.strip_prefix("_deferred_").or_else(|| rest.strip_prefix("_part_")).or_else(|| rest.strip_prefix("_unit_"))
-            })
-            .is_some_and(|index| !index.is_empty() && index.chars().all(|c| c.is_ascii_digit()))
-    };
-    a == b || is_deferred_of(a, b) || is_deferred_of(b, a)
-}
-
-/// Whether the build functions `a` and `b` of two documents of a group would give two items one
-/// name ([`collides`]), with the untyped build functions of the loader table
-/// ([`untyped_function_name`]).
-fn functions_collide(a: &str, b: &str) -> bool {
-    let (untyped_a, untyped_b) = (untyped_function_name(a), untyped_function_name(b));
-    collides(a, b) || collides(&untyped_a, b) || collides(a, &untyped_b) || collides(&untyped_a, &untyped_b)
-}
-
 /// Why a public document is refused when the loader table cannot tell it from the public document
 /// `other` (#849): their URIs are equal without regard to case.
 fn ambiguous_uri(other: &str) -> String {
@@ -546,11 +527,6 @@ fn ambiguous_uri(other: &str) -> String {
         "the document is public and its URI is the URI of the public document `{other}` for the loader table, which \
          compares URIs without regard to case: rename one of them, or make one of them internal (`x:ClassModifier`)"
     )
-}
-
-/// The name of the untyped build function that wraps the build function `function_name`.
-fn untyped_function_name(function_name: &str) -> String {
-    format!("{function_name}_untyped")
 }
 
 /// The public constructor of a class that the loader table of its document
@@ -795,18 +771,7 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         }
     }
 
-    // The names of the functions of the documents (#849): the established ones where they are
-    // unique, the others disambiguated from the paths of the documents ([`allocate_names`]).
-    let requests: Vec<(String, &str)> = documents
-        .iter()
-        .enumerate()
-        .map(|(index, document)| match index {
-            0 => (function_name_of(&document.0).replacen("build_", "populate_", 1), document.0.as_str()),
-            _ => (function_name_of(&document.0), document.0.as_str()),
-        })
-        .collect();
-    let borrowed: Vec<(&str, &str)> = requests.iter().map(|(function, name)| (function.as_str(), *name)).collect();
-    let allocated = allocate_names(&borrowed, collides);
+    let allocated = CompiledGroupKind::Class.function_names(documents.iter().map(|(name, _, _)| name.as_str()));
 
     // The functions of the documents, by their build methods.
     let mut functions = DocumentFunctions::default();
@@ -917,7 +882,9 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         documents.len()
     ));
     source.push('\n');
-    source.push_str("#![allow(dead_code, unused_imports)]\n");
+    // Literal values of documents (such as 3.14 in a geometry) are not the constants clippy
+    // thinks they approximate.
+    source.push_str("#![allow(dead_code, unused_imports, clippy::approx_constant)]\n");
     source.push('\n');
     source.push_str("use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;\n");
     for (index, table) in tables.iter().enumerate() {
@@ -1036,6 +1003,8 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         crate_name: own_crate.to_string(),
         documents: exported,
         theme_units,
+        loadable_documents: constructor.iter().map(|_| 0).chain(loadable.iter().copied())
+            .filter_map(|index| documents[index].2.clone()).collect(),
     })
 }
 
@@ -1071,6 +1040,7 @@ pub struct ClassFile {
     documents: Vec<DocumentModel>,
     /// The unit graph of the theme of the class (#568), when its markup is partitioned into units.
     theme_units: Option<ThemeUnitsModel>,
+    loadable_documents: Vec<String>,
 }
 
 impl ClassFile {
@@ -1079,6 +1049,11 @@ impl ClassFile {
         self.theme_units.as_ref()
     }
 
+    /// Exact public URI entries of this class file's loader, including the class
+    /// only when it has a callable constructor. Reading this list never constructs it.
+    pub fn loadable_documents(&self) -> &[String] {
+        &self.loadable_documents
+    }
     /// The `.xamlmeta` of the file (docs/porting/xaml.md, 9.7.3): its compiled documents,
     /// for crates that include them. `dependencies` are the `.xamlmeta` files of the
     /// crates the documents include documents of, relative to the file the metadata is
@@ -1119,12 +1094,23 @@ fn loader_table(
     source.push_str(&format!(
         "    {parameter}: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n"
     ));
-    source.push_str("    uri: &str,\n");
+    // A table without entries (a class without a constructor the table can call, and no
+    // loadable document) compares no URI.
+    let uri = if constructor.is_some() || !loadable.is_empty() {
+        "uri"
+    } else {
+        "_uri"
+    };
+    source.push_str(&format!("    {uri}: &str,\n"));
     source.push_str(") -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
     // The class has an entry when it has a constructor the table can call.
     for index in constructor.iter().map(|_| 0).chain(loadable.iter().copied()) {
         let uri = documents[index].2.clone().unwrap_or_default();
-        source.push_str(&format!("    if rt::uri_equals(uri, {}, \"\") {{\n", rust_string_literal(&uri)));
+        let compare = match uri_needs_unescaping(&uri) {
+            true => "uri_equals_escaped",
+            false => "uri_equals",
+        };
+        source.push_str(&format!("    if rt::{compare}(uri, {}, \"\") {{\n", rust_string_literal(&uri)));
         let value = match (index, constructor) {
             (0, Some(Constructor::Parameterless(function))) => format!("::{class_path}::{function}()"),
             (0, Some(Constructor::ServiceProvider(function))) => {
@@ -1145,6 +1131,36 @@ fn loader_table(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not from upstream (#2046): the loader table of a class file names only the parameters it
+    /// uses, so that a class without an entry is no `unused_variables` warning of its crate.
+    #[test]
+    fn loader_table_without_entries_uses_no_parameter() {
+        let empty = loader_table(&[], &[], &[], "crate::Fixture", None);
+        assert!(empty.contains("    _service_provider: "), "{empty}");
+        assert!(empty.contains("    _uri: &str,\n"), "{empty}");
+        assert!(!empty.contains("#[allow("), "{empty}");
+
+        let constructor = Constructor::Parameterless("new".to_string());
+        let documents = [(
+            "Fixture.xaml".to_string(),
+            "Fixture".to_string(),
+            Some("ferres://app/Fixture.xaml".to_string()),
+        )];
+        let table = loader_table(
+            &documents,
+            &["build_fixture".to_string()],
+            &[],
+            "crate::Fixture",
+            Some(&constructor),
+        );
+        assert!(table.contains("    _service_provider: "), "{table}");
+        assert!(table.contains("    uri: &str,\n"), "{table}");
+        assert!(
+            table.contains("    if rt::uri_equals(uri, \"ferres://app/Fixture.xaml\", \"\") {\n"),
+            "{table}"
+        );
+    }
 
     /// Not from upstream: `x:ClassModifier` as `XamlCompilerTaskExecutor` reads it.
     #[test]
@@ -1228,4 +1244,11 @@ mod tests {
         let names: Vec<&str> = group.iter().map(|(name, _, _)| name.as_str()).collect();
         assert_eq!(names, ["Theme.xaml", "A&B.xaml", "Keyed.xaml"]);
     }
+}
+
+/// Whether the URI of a document may be requested escaped: it has a character that a URI escapes, or
+/// an escape (as `rt::uri_needs_unescaping`, which the emitter does not link). Such a document is
+/// compared with a request by `rt::uri_equals_escaped`, any other by `rt::uri_equals`.
+fn uri_needs_unescaping(uri: &str) -> bool {
+    uri.chars().any(|c| !c.is_ascii() || c.is_ascii_control() || " %\"<>`{}#?^|\\".contains(c))
 }
