@@ -542,6 +542,13 @@ pub(crate) struct JsStorageFile {
 }
 
 impl JsStorageFile {
+    /// The storage item of the script side, `None` once disposed (not in the original: the
+    /// browser share hands it to `navigator.share` as a file, #1848).
+    #[cfg(feature = "share")]
+    pub(crate) fn script_item(&self) -> Option<JsObject> {
+        self.base.file_handle()
+    }
+
     pub(crate) fn new(file_handle: JsObject) -> Rc<Self> {
         let this = Rc::new(Self { base: JsStorageItem::new(file_handle) });
         let weak: Weak<dyn IStorageItem> = Rc::downgrade(&this) as Weak<dyn IStorageItem>;
