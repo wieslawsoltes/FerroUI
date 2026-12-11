@@ -1,4 +1,4 @@
-//! Collections, items sources and commands (#2071, docs/c-abi.md, section 22): items controls fed
+//! Collections, items sources and commands (#2071, docs/c-abi.md, section 23): items controls fed
 //! from C without a control per item.
 //!
 //! **Lists.** A list ([`ferro_list_new`]) is the framework's observable list (`FerroList`) of

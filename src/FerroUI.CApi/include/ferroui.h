@@ -345,7 +345,7 @@ extern "C" {
 #endif // __cplusplus
 
 // The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
-// Any thread.
+// Never fails. Any thread.
 int32_t ferro_abi_version(void);
 
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
@@ -466,1474 +466,1474 @@ FerroStatus ferro_view_set_bounds(FerroHandle view,
 // UI thread only.
 FerroStatus ferro_view_close(FerroHandle view);
 
-// Registers `AccessText` (with its default constructor) and returns its type ID, 1.
+// Registers `AccessText` (with its default constructor) and returns its type ID, 1. Never fails. Any thread.
 int64_t ferro_type_access_text(void);
 
-// Registers `AcrylicBrush` (with its default constructor) and returns its type ID, 2.
+// Registers `AcrylicBrush` (with its default constructor) and returns its type ID, 2. Never fails. Any thread.
 int64_t ferro_type_acrylic_brush(void);
 
-// Registers `AdaptiveTrigger` (with its default constructor) and returns its type ID, 3.
+// Registers `AdaptiveTrigger` (with its default constructor) and returns its type ID, 3. Never fails. Any thread.
 int64_t ferro_type_adaptive_trigger(void);
 
-// Registers `AdornerLayer` (without a constructor) and returns its type ID, 4.
+// Registers `AdornerLayer` (without a constructor) and returns its type ID, 4. Never fails. Any thread.
 int64_t ferro_type_adorner_layer(void);
 
-// Registers `Animatable` (with its default constructor) and returns its type ID, 7.
+// Registers `Animatable` (with its default constructor) and returns its type ID, 7. Never fails. Any thread.
 int64_t ferro_type_animatable(void);
 
-// Registers `Animation` (with its default constructor) and returns its type ID, 8.
+// Registers `Animation` (with its default constructor) and returns its type ID, 8. Never fails. Any thread.
 int64_t ferro_type_animation(void);
 
-// Registers `AnimatorKeyFrame` (without a constructor) and returns its type ID, 9.
+// Registers `AnimatorKeyFrame` (without a constructor) and returns its type ID, 9. Never fails. Any thread.
 int64_t ferro_type_animator_key_frame(void);
 
-// Registers `AnnotatedScrollBar` (with its default constructor) and returns its type ID, 10.
+// Registers `AnnotatedScrollBar` (with its default constructor) and returns its type ID, 10. Never fails. Any thread.
 int64_t ferro_type_annotated_scroll_bar(void);
 
-// Registers `Application` (with its default constructor) and returns its type ID, 11.
+// Registers `Application` (with its default constructor) and returns its type ID, 11. Never fails. Any thread.
 int64_t ferro_type_application(void);
 
-// Registers `Arc` (with its default constructor) and returns its type ID, 12.
+// Registers `Arc` (with its default constructor) and returns its type ID, 12. Never fails. Any thread.
 int64_t ferro_type_arc(void);
 
-// Registers `ArcSegment` (with its default constructor) and returns its type ID, 13.
+// Registers `ArcSegment` (with its default constructor) and returns its type ID, 13. Never fails. Any thread.
 int64_t ferro_type_arc_segment(void);
 
-// Registers `AutoCompleteBox` (with its default constructor) and returns its type ID, 14.
+// Registers `AutoCompleteBox` (with its default constructor) and returns its type ID, 14. Never fails. Any thread.
 int64_t ferro_type_auto_complete_box(void);
 
-// Registers `AutoCompleteBoxAutomationPeer` (without a constructor) and returns its type ID, 15.
+// Registers `AutoCompleteBoxAutomationPeer` (without a constructor) and returns its type ID, 15. Never fails. Any thread.
 int64_t ferro_type_auto_complete_box_automation_peer(void);
 
-// Registers `AutoSuggestBox` (with its default constructor) and returns its type ID, 16.
+// Registers `AutoSuggestBox` (with its default constructor) and returns its type ID, 16. Never fails. Any thread.
 int64_t ferro_type_auto_suggest_box(void);
 
-// Registers `AutoSuggestBoxAutomationPeer` (without a constructor) and returns its type ID, 17.
+// Registers `AutoSuggestBoxAutomationPeer` (without a constructor) and returns its type ID, 17. Never fails. Any thread.
 int64_t ferro_type_auto_suggest_box_automation_peer(void);
 
-// Registers `AutomationPeer` (without a constructor) and returns its type ID, 18.
+// Registers `AutomationPeer` (without a constructor) and returns its type ID, 18. Never fails. Any thread.
 int64_t ferro_type_automation_peer(void);
 
-// Registers `BackEase` (with its default constructor) and returns its type ID, 19.
+// Registers `BackEase` (with its default constructor) and returns its type ID, 19. Never fails. Any thread.
 int64_t ferro_type_back_ease(void);
 
-// Registers `BezierSegment` (with its default constructor) and returns its type ID, 20.
+// Registers `BezierSegment` (with its default constructor) and returns its type ID, 20. Never fails. Any thread.
 int64_t ferro_type_bezier_segment(void);
 
-// Registers `BindingEvaluator` (with its default constructor) and returns its type ID, 21.
+// Registers `BindingEvaluator` (with its default constructor) and returns its type ID, 21. Never fails. Any thread.
 int64_t ferro_type_binding_evaluator(void);
 
-// Registers `BitmapCache` (with its default constructor) and returns its type ID, 22.
+// Registers `BitmapCache` (with its default constructor) and returns its type ID, 22. Never fails. Any thread.
 int64_t ferro_type_bitmap_cache(void);
 
-// Registers `Block` (without a constructor) and returns its type ID, 23.
+// Registers `Block` (without a constructor) and returns its type ID, 23. Never fails. Any thread.
 int64_t ferro_type_block(void);
 
-// Registers `BlurEffect` (with its default constructor) and returns its type ID, 24.
+// Registers `BlurEffect` (with its default constructor) and returns its type ID, 24. Never fails. Any thread.
 int64_t ferro_type_blur_effect(void);
 
-// Registers `Bold` (with its default constructor) and returns its type ID, 25.
+// Registers `Bold` (with its default constructor) and returns its type ID, 25. Never fails. Any thread.
 int64_t ferro_type_bold(void);
 
-// Registers `Border` (with its default constructor) and returns its type ID, 26.
+// Registers `Border` (with its default constructor) and returns its type ID, 26. Never fails. Any thread.
 int64_t ferro_type_border(void);
 
-// Registers `BounceEase` (with its default constructor) and returns its type ID, 27.
+// Registers `BounceEase` (with its default constructor) and returns its type ID, 27. Never fails. Any thread.
 int64_t ferro_type_bounce_ease(void);
 
-// Registers `BreadcrumbBar` (with its default constructor) and returns its type ID, 28.
+// Registers `BreadcrumbBar` (with its default constructor) and returns its type ID, 28. Never fails. Any thread.
 int64_t ferro_type_breadcrumb_bar(void);
 
-// Registers `BreadcrumbBarItem` (with its default constructor) and returns its type ID, 29.
+// Registers `BreadcrumbBarItem` (with its default constructor) and returns its type ID, 29. Never fails. Any thread.
 int64_t ferro_type_breadcrumb_bar_item(void);
 
-// Registers `BreadcrumbBarItemAutomationPeer` (without a constructor) and returns its type ID, 30.
+// Registers `BreadcrumbBarItemAutomationPeer` (without a constructor) and returns its type ID, 30. Never fails. Any thread.
 int64_t ferro_type_breadcrumb_bar_item_automation_peer(void);
 
-// Registers `BreadcrumbBarPanel` (with its default constructor) and returns its type ID, 31.
+// Registers `BreadcrumbBarPanel` (with its default constructor) and returns its type ID, 31. Never fails. Any thread.
 int64_t ferro_type_breadcrumb_bar_panel(void);
 
-// Registers `Brush` (without a constructor) and returns its type ID, 32.
+// Registers `Brush` (without a constructor) and returns its type ID, 32. Never fails. Any thread.
 int64_t ferro_type_brush(void);
 
-// Registers `Button` (with its default constructor) and returns its type ID, 33.
+// Registers `Button` (with its default constructor) and returns its type ID, 33. Never fails. Any thread.
 int64_t ferro_type_button(void);
 
-// Registers `ButtonAutomationPeer` (without a constructor) and returns its type ID, 34.
+// Registers `ButtonAutomationPeer` (without a constructor) and returns its type ID, 34. Never fails. Any thread.
 int64_t ferro_type_button_automation_peer(void);
 
-// Registers `ButtonSpinner` (with its default constructor) and returns its type ID, 35.
+// Registers `ButtonSpinner` (with its default constructor) and returns its type ID, 35. Never fails. Any thread.
 int64_t ferro_type_button_spinner(void);
 
-// Registers `CacheMode` (without a constructor) and returns its type ID, 36.
+// Registers `CacheMode` (without a constructor) and returns its type ID, 36. Never fails. Any thread.
 int64_t ferro_type_cache_mode(void);
 
-// Registers `Calendar` (with its default constructor) and returns its type ID, 37.
+// Registers `Calendar` (with its default constructor) and returns its type ID, 37. Never fails. Any thread.
 int64_t ferro_type_calendar(void);
 
-// Registers `CalendarAutomationPeer` (without a constructor) and returns its type ID, 38.
+// Registers `CalendarAutomationPeer` (without a constructor) and returns its type ID, 38. Never fails. Any thread.
 int64_t ferro_type_calendar_automation_peer(void);
 
-// Registers `CalendarButton` (with its default constructor) and returns its type ID, 39.
+// Registers `CalendarButton` (with its default constructor) and returns its type ID, 39. Never fails. Any thread.
 int64_t ferro_type_calendar_button(void);
 
-// Registers `CalendarDatePicker` (with its default constructor) and returns its type ID, 40.
+// Registers `CalendarDatePicker` (with its default constructor) and returns its type ID, 40. Never fails. Any thread.
 int64_t ferro_type_calendar_date_picker(void);
 
-// Registers `CalendarDatePickerAutomationPeer` (without a constructor) and returns its type ID, 41.
+// Registers `CalendarDatePickerAutomationPeer` (without a constructor) and returns its type ID, 41. Never fails. Any thread.
 int64_t ferro_type_calendar_date_picker_automation_peer(void);
 
-// Registers `CalendarDayButton` (with its default constructor) and returns its type ID, 42.
+// Registers `CalendarDayButton` (with its default constructor) and returns its type ID, 42. Never fails. Any thread.
 int64_t ferro_type_calendar_day_button(void);
 
-// Registers `CalendarDayButtonAutomationPeer` (without a constructor) and returns its type ID, 43.
+// Registers `CalendarDayButtonAutomationPeer` (without a constructor) and returns its type ID, 43. Never fails. Any thread.
 int64_t ferro_type_calendar_day_button_automation_peer(void);
 
-// Registers `CalendarItem` (with its default constructor) and returns its type ID, 44.
+// Registers `CalendarItem` (with its default constructor) and returns its type ID, 44. Never fails. Any thread.
 int64_t ferro_type_calendar_item(void);
 
-// Registers `Canvas` (with its default constructor) and returns its type ID, 45.
+// Registers `Canvas` (with its default constructor) and returns its type ID, 45. Never fails. Any thread.
 int64_t ferro_type_canvas(void);
 
-// Registers `Carousel` (with its default constructor) and returns its type ID, 46.
+// Registers `Carousel` (with its default constructor) and returns its type ID, 46. Never fails. Any thread.
 int64_t ferro_type_carousel(void);
 
-// Registers `CarouselPage` (with its default constructor) and returns its type ID, 47.
+// Registers `CarouselPage` (with its default constructor) and returns its type ID, 47. Never fails. Any thread.
 int64_t ferro_type_carousel_page(void);
 
-// Registers `CarouselPageAutomationPeer` (without a constructor) and returns its type ID, 48.
+// Registers `CarouselPageAutomationPeer` (without a constructor) and returns its type ID, 48. Never fails. Any thread.
 int64_t ferro_type_carousel_page_automation_peer(void);
 
-// Registers `CheckBox` (with its default constructor) and returns its type ID, 49.
+// Registers `CheckBox` (with its default constructor) and returns its type ID, 49. Never fails. Any thread.
 int64_t ferro_type_check_box(void);
 
-// Registers `CircleEase` (with its default constructor) and returns its type ID, 50.
+// Registers `CircleEase` (with its default constructor) and returns its type ID, 50. Never fails. Any thread.
 int64_t ferro_type_circle_ease(void);
 
-// Registers `CollectionViewSource` (with its default constructor) and returns its type ID, 54.
+// Registers `CollectionViewSource` (with its default constructor) and returns its type ID, 54. Never fails. Any thread.
 int64_t ferro_type_collection_view_source(void);
 
-// Registers `ColorAnimation` (with its default constructor) and returns its type ID, 55.
+// Registers `ColorAnimation` (with its default constructor) and returns its type ID, 55. Never fails. Any thread.
 int64_t ferro_type_color_animation(void);
 
-// Registers `ColorAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 56.
+// Registers `ColorAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 56. Never fails. Any thread.
 int64_t ferro_type_color_animation_using_key_frames(void);
 
-// Registers `ColorKeyFrame` (without a constructor) and returns its type ID, 57.
+// Registers `ColorKeyFrame` (without a constructor) and returns its type ID, 57. Never fails. Any thread.
 int64_t ferro_type_color_key_frame(void);
 
-// Registers `ColumnDefinition` (with its default constructor) and returns its type ID, 58.
+// Registers `ColumnDefinition` (with its default constructor) and returns its type ID, 58. Never fails. Any thread.
 int64_t ferro_type_column_definition(void);
 
-// Registers `CombinedGeometry` (with its default constructor) and returns its type ID, 59.
+// Registers `CombinedGeometry` (with its default constructor) and returns its type ID, 59. Never fails. Any thread.
 int64_t ferro_type_combined_geometry(void);
 
-// Registers `ComboBox` (with its default constructor) and returns its type ID, 60.
+// Registers `ComboBox` (with its default constructor) and returns its type ID, 60. Never fails. Any thread.
 int64_t ferro_type_combo_box(void);
 
-// Registers `ComboBoxAutomationPeer` (without a constructor) and returns its type ID, 61.
+// Registers `ComboBoxAutomationPeer` (without a constructor) and returns its type ID, 61. Never fails. Any thread.
 int64_t ferro_type_combo_box_automation_peer(void);
 
-// Registers `ComboBoxItem` (with its default constructor) and returns its type ID, 62.
+// Registers `ComboBoxItem` (with its default constructor) and returns its type ID, 62. Never fails. Any thread.
 int64_t ferro_type_combo_box_item(void);
 
-// Registers `CommandBar` (with its default constructor) and returns its type ID, 63.
+// Registers `CommandBar` (with its default constructor) and returns its type ID, 63. Never fails. Any thread.
 int64_t ferro_type_command_bar(void);
 
-// Registers `CommandBarButton` (with its default constructor) and returns its type ID, 64.
+// Registers `CommandBarButton` (with its default constructor) and returns its type ID, 64. Never fails. Any thread.
 int64_t ferro_type_command_bar_button(void);
 
-// Registers `CommandBarFlyout` (with its default constructor) and returns its type ID, 65.
+// Registers `CommandBarFlyout` (with its default constructor) and returns its type ID, 65. Never fails. Any thread.
 int64_t ferro_type_command_bar_flyout(void);
 
-// Registers `CommandBarFlyoutCommandBar` (with its default constructor) and returns its type ID, 66.
+// Registers `CommandBarFlyoutCommandBar` (with its default constructor) and returns its type ID, 66. Never fails. Any thread.
 int64_t ferro_type_command_bar_flyout_command_bar(void);
 
-// Registers `CommandBarSeparator` (with its default constructor) and returns its type ID, 67.
+// Registers `CommandBarSeparator` (with its default constructor) and returns its type ID, 67. Never fails. Any thread.
 int64_t ferro_type_command_bar_separator(void);
 
-// Registers `CommandBarToggleButton` (with its default constructor) and returns its type ID, 68.
+// Registers `CommandBarToggleButton` (with its default constructor) and returns its type ID, 68. Never fails. Any thread.
 int64_t ferro_type_command_bar_toggle_button(void);
 
-// Registers `ConicGradientBrush` (with its default constructor) and returns its type ID, 69.
+// Registers `ConicGradientBrush` (with its default constructor) and returns its type ID, 69. Never fails. Any thread.
 int64_t ferro_type_conic_gradient_brush(void);
 
-// Registers `ConnectedAnimationService` (without a constructor) and returns its type ID, 71.
+// Registers `ConnectedAnimationService` (without a constructor) and returns its type ID, 71. Never fails. Any thread.
 int64_t ferro_type_connected_animation_service(void);
 
-// Registers `Contact` (with its default constructor) and returns its type ID, 72.
+// Registers `Contact` (with its default constructor) and returns its type ID, 72. Never fails. Any thread.
 int64_t ferro_type_contact(void);
 
-// Registers `ContainerQuery` (with its default constructor) and returns its type ID, 73.
+// Registers `ContainerQuery` (with its default constructor) and returns its type ID, 73. Never fails. Any thread.
 int64_t ferro_type_container_query(void);
 
-// Registers `ContentControl` (with its default constructor) and returns its type ID, 74.
+// Registers `ContentControl` (with its default constructor) and returns its type ID, 74. Never fails. Any thread.
 int64_t ferro_type_content_control(void);
 
-// Registers `ContentControlAutomationPeer` (without a constructor) and returns its type ID, 75.
+// Registers `ContentControlAutomationPeer` (without a constructor) and returns its type ID, 75. Never fails. Any thread.
 int64_t ferro_type_content_control_automation_peer(void);
 
-// Registers `ContentDialog` (with its default constructor) and returns its type ID, 76.
+// Registers `ContentDialog` (with its default constructor) and returns its type ID, 76. Never fails. Any thread.
 int64_t ferro_type_content_dialog(void);
 
-// Registers `ContentPage` (with its default constructor) and returns its type ID, 77.
+// Registers `ContentPage` (with its default constructor) and returns its type ID, 77. Never fails. Any thread.
 int64_t ferro_type_content_page(void);
 
-// Registers `ContentPageAutomationPeer` (without a constructor) and returns its type ID, 78.
+// Registers `ContentPageAutomationPeer` (without a constructor) and returns its type ID, 78. Never fails. Any thread.
 int64_t ferro_type_content_page_automation_peer(void);
 
-// Registers `ContentPresenter` (with its default constructor) and returns its type ID, 79.
+// Registers `ContentPresenter` (with its default constructor) and returns its type ID, 79. Never fails. Any thread.
 int64_t ferro_type_content_presenter(void);
 
-// Registers `ContextMenu` (with its default constructor) and returns its type ID, 80.
+// Registers `ContextMenu` (with its default constructor) and returns its type ID, 80. Never fails. Any thread.
 int64_t ferro_type_context_menu(void);
 
-// Registers `Control` (with its default constructor) and returns its type ID, 81.
+// Registers `Control` (with its default constructor) and returns its type ID, 81. Never fails. Any thread.
 int64_t ferro_type_control(void);
 
-// Registers `ControlAutomationPeer` (without a constructor) and returns its type ID, 82.
+// Registers `ControlAutomationPeer` (without a constructor) and returns its type ID, 82. Never fails. Any thread.
 int64_t ferro_type_control_automation_peer(void);
 
-// Registers `ControlTheme` (with its default constructor) and returns its type ID, 83.
+// Registers `ControlTheme` (with its default constructor) and returns its type ID, 83. Never fails. Any thread.
 int64_t ferro_type_control_theme(void);
 
-// Registers `CroppedBitmap` (with its default constructor) and returns its type ID, 84.
+// Registers `CroppedBitmap` (with its default constructor) and returns its type ID, 84. Never fails. Any thread.
 int64_t ferro_type_cropped_bitmap(void);
 
-// Registers `CubicEase` (with its default constructor) and returns its type ID, 85.
+// Registers `CubicEase` (with its default constructor) and returns its type ID, 85. Never fails. Any thread.
 int64_t ferro_type_cubic_ease(void);
 
-// Registers `DashStyle` (with its default constructor) and returns its type ID, 86.
+// Registers `DashStyle` (with its default constructor) and returns its type ID, 86. Never fails. Any thread.
 int64_t ferro_type_dash_style(void);
 
-// Registers `DataTemplateSelector` (with its default constructor) and returns its type ID, 87.
+// Registers `DataTemplateSelector` (with its default constructor) and returns its type ID, 87. Never fails. Any thread.
 int64_t ferro_type_data_template_selector(void);
 
-// Registers `DataValidationErrors` (with its default constructor) and returns its type ID, 88.
+// Registers `DataValidationErrors` (with its default constructor) and returns its type ID, 88. Never fails. Any thread.
 int64_t ferro_type_data_validation_errors(void);
 
-// Registers `DatePicker` (with its default constructor) and returns its type ID, 89.
+// Registers `DatePicker` (with its default constructor) and returns its type ID, 89. Never fails. Any thread.
 int64_t ferro_type_date_picker(void);
 
-// Registers `DatePickerAutomationPeer` (without a constructor) and returns its type ID, 90.
+// Registers `DatePickerAutomationPeer` (without a constructor) and returns its type ID, 90. Never fails. Any thread.
 int64_t ferro_type_date_picker_automation_peer(void);
 
-// Registers `DatePickerPresenter` (with its default constructor) and returns its type ID, 91.
+// Registers `DatePickerPresenter` (with its default constructor) and returns its type ID, 91. Never fails. Any thread.
 int64_t ferro_type_date_picker_presenter(void);
 
-// Registers `DateTimePickerPanel` (with its default constructor) and returns its type ID, 92.
+// Registers `DateTimePickerPanel` (with its default constructor) and returns its type ID, 92. Never fails. Any thread.
 int64_t ferro_type_date_time_picker_panel(void);
 
-// Registers `Decorator` (with its default constructor) and returns its type ID, 94.
+// Registers `Decorator` (with its default constructor) and returns its type ID, 94. Never fails. Any thread.
 int64_t ferro_type_decorator(void);
 
-// Registers `DefinitionBase` (without a constructor) and returns its type ID, 95.
+// Registers `DefinitionBase` (without a constructor) and returns its type ID, 95. Never fails. Any thread.
 int64_t ferro_type_definition_base(void);
 
-// Registers `DesktopAcrylicBackdrop` (with its default constructor) and returns its type ID, 96.
+// Registers `DesktopAcrylicBackdrop` (with its default constructor) and returns its type ID, 96. Never fails. Any thread.
 int64_t ferro_type_desktop_acrylic_backdrop(void);
 
-// Registers `DiscreteColorKeyFrame` (with its default constructor) and returns its type ID, 97.
+// Registers `DiscreteColorKeyFrame` (with its default constructor) and returns its type ID, 97. Never fails. Any thread.
 int64_t ferro_type_discrete_color_key_frame(void);
 
-// Registers `DiscreteDoubleKeyFrame` (with its default constructor) and returns its type ID, 98.
+// Registers `DiscreteDoubleKeyFrame` (with its default constructor) and returns its type ID, 98. Never fails. Any thread.
 int64_t ferro_type_discrete_double_key_frame(void);
 
-// Registers `DiscreteObjectKeyFrame` (with its default constructor) and returns its type ID, 99.
+// Registers `DiscreteObjectKeyFrame` (with its default constructor) and returns its type ID, 99. Never fails. Any thread.
 int64_t ferro_type_discrete_object_key_frame(void);
 
-// Registers `DiscretePointKeyFrame` (with its default constructor) and returns its type ID, 100.
+// Registers `DiscretePointKeyFrame` (with its default constructor) and returns its type ID, 100. Never fails. Any thread.
 int64_t ferro_type_discrete_point_key_frame(void);
 
-// Registers `DockPanel` (with its default constructor) and returns its type ID, 101.
+// Registers `DockPanel` (with its default constructor) and returns its type ID, 101. Never fails. Any thread.
 int64_t ferro_type_dock_panel(void);
 
-// Registers `DoubleAnimation` (with its default constructor) and returns its type ID, 102.
+// Registers `DoubleAnimation` (with its default constructor) and returns its type ID, 102. Never fails. Any thread.
 int64_t ferro_type_double_animation(void);
 
-// Registers `DoubleAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 103.
+// Registers `DoubleAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 103. Never fails. Any thread.
 int64_t ferro_type_double_animation_using_key_frames(void);
 
-// Registers `DoubleKeyFrame` (without a constructor) and returns its type ID, 104.
+// Registers `DoubleKeyFrame` (without a constructor) and returns its type ID, 104. Never fails. Any thread.
 int64_t ferro_type_double_key_frame(void);
 
-// Registers `DrawerPage` (with its default constructor) and returns its type ID, 105.
+// Registers `DrawerPage` (with its default constructor) and returns its type ID, 105. Never fails. Any thread.
 int64_t ferro_type_drawer_page(void);
 
-// Registers `DrawerPageAutomationPeer` (without a constructor) and returns its type ID, 106.
+// Registers `DrawerPageAutomationPeer` (without a constructor) and returns its type ID, 106. Never fails. Any thread.
 int64_t ferro_type_drawer_page_automation_peer(void);
 
-// Registers `Drawing` (without a constructor) and returns its type ID, 107.
+// Registers `Drawing` (without a constructor) and returns its type ID, 107. Never fails. Any thread.
 int64_t ferro_type_drawing(void);
 
-// Registers `DrawingBrush` (with its default constructor) and returns its type ID, 108.
+// Registers `DrawingBrush` (with its default constructor) and returns its type ID, 108. Never fails. Any thread.
 int64_t ferro_type_drawing_brush(void);
 
-// Registers `DrawingGroup` (with its default constructor) and returns its type ID, 109.
+// Registers `DrawingGroup` (with its default constructor) and returns its type ID, 109. Never fails. Any thread.
 int64_t ferro_type_drawing_group(void);
 
-// Registers `DrawingImage` (with its default constructor) and returns its type ID, 110.
+// Registers `DrawingImage` (with its default constructor) and returns its type ID, 110. Never fails. Any thread.
 int64_t ferro_type_drawing_image(void);
 
-// Registers `DropDownButton` (with its default constructor) and returns its type ID, 111.
+// Registers `DropDownButton` (with its default constructor) and returns its type ID, 111. Never fails. Any thread.
 int64_t ferro_type_drop_down_button(void);
 
-// Registers `DropShadowDirectionEffect` (with its default constructor) and returns its type ID, 112.
+// Registers `DropShadowDirectionEffect` (with its default constructor) and returns its type ID, 112. Never fails. Any thread.
 int64_t ferro_type_drop_shadow_direction_effect(void);
 
-// Registers `DropShadowEffect` (with its default constructor) and returns its type ID, 113.
+// Registers `DropShadowEffect` (with its default constructor) and returns its type ID, 113. Never fails. Any thread.
 int64_t ferro_type_drop_shadow_effect(void);
 
-// Registers `DropShadowEffectBase` (without a constructor) and returns its type ID, 114.
+// Registers `DropShadowEffectBase` (without a constructor) and returns its type ID, 114. Never fails. Any thread.
 int64_t ferro_type_drop_shadow_effect_base(void);
 
-// Registers `EasingColorKeyFrame` (with its default constructor) and returns its type ID, 115.
+// Registers `EasingColorKeyFrame` (with its default constructor) and returns its type ID, 115. Never fails. Any thread.
 int64_t ferro_type_easing_color_key_frame(void);
 
-// Registers `EasingDoubleKeyFrame` (with its default constructor) and returns its type ID, 116.
+// Registers `EasingDoubleKeyFrame` (with its default constructor) and returns its type ID, 116. Never fails. Any thread.
 int64_t ferro_type_easing_double_key_frame(void);
 
-// Registers `EasingFunctionBase` (without a constructor) and returns its type ID, 117.
+// Registers `EasingFunctionBase` (without a constructor) and returns its type ID, 117. Never fails. Any thread.
 int64_t ferro_type_easing_function_base(void);
 
-// Registers `EasingPointKeyFrame` (with its default constructor) and returns its type ID, 118.
+// Registers `EasingPointKeyFrame` (with its default constructor) and returns its type ID, 118. Never fails. Any thread.
 int64_t ferro_type_easing_point_key_frame(void);
 
-// Registers `Effect` (without a constructor) and returns its type ID, 119.
+// Registers `Effect` (without a constructor) and returns its type ID, 119. Never fails. Any thread.
 int64_t ferro_type_effect(void);
 
-// Registers `ElasticEase` (with its default constructor) and returns its type ID, 120.
+// Registers `ElasticEase` (with its default constructor) and returns its type ID, 120. Never fails. Any thread.
 int64_t ferro_type_elastic_ease(void);
 
-// Registers `Ellipse` (with its default constructor) and returns its type ID, 121.
+// Registers `Ellipse` (with its default constructor) and returns its type ID, 121. Never fails. Any thread.
 int64_t ferro_type_ellipse(void);
 
-// Registers `EllipseGeometry` (with its default constructor) and returns its type ID, 122.
+// Registers `EllipseGeometry` (with its default constructor) and returns its type ID, 122. Never fails. Any thread.
 int64_t ferro_type_ellipse_geometry(void);
 
-// Registers `EmbeddableControlRoot` (with its default constructor) and returns its type ID, 123.
+// Registers `EmbeddableControlRoot` (with its default constructor) and returns its type ID, 123. Never fails. Any thread.
 int64_t ferro_type_embeddable_control_root(void);
 
-// Registers `EmbeddableControlRootAutomationPeer` (without a constructor) and returns its type ID, 124.
+// Registers `EmbeddableControlRootAutomationPeer` (without a constructor) and returns its type ID, 124. Never fails. Any thread.
 int64_t ferro_type_embeddable_control_root_automation_peer(void);
 
-// Registers `Expander` (with its default constructor) and returns its type ID, 125.
+// Registers `Expander` (with its default constructor) and returns its type ID, 125. Never fails. Any thread.
 int64_t ferro_type_expander(void);
 
-// Registers `ExpanderAutomationPeer` (without a constructor) and returns its type ID, 126.
+// Registers `ExpanderAutomationPeer` (without a constructor) and returns its type ID, 126. Never fails. Any thread.
 int64_t ferro_type_expander_automation_peer(void);
 
-// Registers `ExperimentalAcrylicBorder` (with its default constructor) and returns its type ID, 127.
+// Registers `ExperimentalAcrylicBorder` (with its default constructor) and returns its type ID, 127. Never fails. Any thread.
 int64_t ferro_type_experimental_acrylic_border(void);
 
-// Registers `ExperimentalAcrylicMaterial` (with its default constructor) and returns its type ID, 128.
+// Registers `ExperimentalAcrylicMaterial` (with its default constructor) and returns its type ID, 128. Never fails. Any thread.
 int64_t ferro_type_experimental_acrylic_material(void);
 
-// Registers `ExponentialEase` (with its default constructor) and returns its type ID, 129.
+// Registers `ExponentialEase` (with its default constructor) and returns its type ID, 129. Never fails. Any thread.
 int64_t ferro_type_exponential_ease(void);
 
-// Registers `FlexPanel` (with its default constructor) and returns its type ID, 130.
+// Registers `FlexPanel` (with its default constructor) and returns its type ID, 130. Never fails. Any thread.
 int64_t ferro_type_flex_panel(void);
 
-// Registers `Flyout` (with its default constructor) and returns its type ID, 131.
+// Registers `Flyout` (with its default constructor) and returns its type ID, 131. Never fails. Any thread.
 int64_t ferro_type_flyout(void);
 
-// Registers `FlyoutBase` (without a constructor) and returns its type ID, 132.
+// Registers `FlyoutBase` (without a constructor) and returns its type ID, 132. Never fails. Any thread.
 int64_t ferro_type_flyout_base(void);
 
-// Registers `FlyoutPresenter` (with its default constructor) and returns its type ID, 133.
+// Registers `FlyoutPresenter` (with its default constructor) and returns its type ID, 133. Never fails. Any thread.
 int64_t ferro_type_flyout_presenter(void);
 
-// Registers `FontIcon` (with its default constructor) and returns its type ID, 134.
+// Registers `FontIcon` (with its default constructor) and returns its type ID, 134. Never fails. Any thread.
 int64_t ferro_type_font_icon(void);
 
-// Registers `FontIconSource` (with its default constructor) and returns its type ID, 135.
+// Registers `FontIconSource` (with its default constructor) and returns its type ID, 135. Never fails. Any thread.
 int64_t ferro_type_font_icon_source(void);
 
-// Registers `Frame` (with its default constructor) and returns its type ID, 136.
+// Registers `Frame` (with its default constructor) and returns its type ID, 136. Never fails. Any thread.
 int64_t ferro_type_frame(void);
 
-// Registers `FramePage` (with its default constructor) and returns its type ID, 137.
+// Registers `FramePage` (with its default constructor) and returns its type ID, 137. Never fails. Any thread.
 int64_t ferro_type_frame_page(void);
 
-// Registers `Geometry` (without a constructor) and returns its type ID, 138.
+// Registers `Geometry` (without a constructor) and returns its type ID, 138. Never fails. Any thread.
 int64_t ferro_type_geometry(void);
 
-// Registers `GeometryDrawing` (with its default constructor) and returns its type ID, 139.
+// Registers `GeometryDrawing` (with its default constructor) and returns its type ID, 139. Never fails. Any thread.
 int64_t ferro_type_geometry_drawing(void);
 
-// Registers `GeometryGroup` (with its default constructor) and returns its type ID, 140.
+// Registers `GeometryGroup` (with its default constructor) and returns its type ID, 140. Never fails. Any thread.
 int64_t ferro_type_geometry_group(void);
 
-// Registers `GestureRecognizer` (without a constructor) and returns its type ID, 141.
+// Registers `GestureRecognizer` (without a constructor) and returns its type ID, 141. Never fails. Any thread.
 int64_t ferro_type_gesture_recognizer(void);
 
-// Registers `GlyphRunDrawing` (with its default constructor) and returns its type ID, 142.
+// Registers `GlyphRunDrawing` (with its default constructor) and returns its type ID, 142. Never fails. Any thread.
 int64_t ferro_type_glyph_run_drawing(void);
 
-// Registers `GradientBrush` (without a constructor) and returns its type ID, 143.
+// Registers `GradientBrush` (without a constructor) and returns its type ID, 143. Never fails. Any thread.
 int64_t ferro_type_gradient_brush(void);
 
-// Registers `GradientStop` (with its default constructor) and returns its type ID, 144.
+// Registers `GradientStop` (with its default constructor) and returns its type ID, 144. Never fails. Any thread.
 int64_t ferro_type_gradient_stop(void);
 
-// Registers `Grid` (with its default constructor) and returns its type ID, 145.
+// Registers `Grid` (with its default constructor) and returns its type ID, 145. Never fails. Any thread.
 int64_t ferro_type_grid(void);
 
-// Registers `GridSplitter` (with its default constructor) and returns its type ID, 147.
+// Registers `GridSplitter` (with its default constructor) and returns its type ID, 147. Never fails. Any thread.
 int64_t ferro_type_grid_splitter(void);
 
-// Registers `GridView` (with its default constructor) and returns its type ID, 148.
+// Registers `GridView` (with its default constructor) and returns its type ID, 148. Never fails. Any thread.
 int64_t ferro_type_grid_view(void);
 
-// Registers `GridViewHeaderItem` (with its default constructor) and returns its type ID, 150.
+// Registers `GridViewHeaderItem` (with its default constructor) and returns its type ID, 150. Never fails. Any thread.
 int64_t ferro_type_grid_view_header_item(void);
 
-// Registers `GridViewItem` (with its default constructor) and returns its type ID, 151.
+// Registers `GridViewItem` (with its default constructor) and returns its type ID, 151. Never fails. Any thread.
 int64_t ferro_type_grid_view_item(void);
 
-// Registers `GroupBox` (with its default constructor) and returns its type ID, 153.
+// Registers `GroupBox` (with its default constructor) and returns its type ID, 153. Never fails. Any thread.
 int64_t ferro_type_group_box(void);
 
-// Registers `GroupStyle` (with its default constructor) and returns its type ID, 154.
+// Registers `GroupStyle` (with its default constructor) and returns its type ID, 154. Never fails. Any thread.
 int64_t ferro_type_group_style(void);
 
-// Registers `HeaderedContentControl` (with its default constructor) and returns its type ID, 155.
+// Registers `HeaderedContentControl` (with its default constructor) and returns its type ID, 155. Never fails. Any thread.
 int64_t ferro_type_headered_content_control(void);
 
-// Registers `HeaderedItemsControl` (with its default constructor) and returns its type ID, 156.
+// Registers `HeaderedItemsControl` (with its default constructor) and returns its type ID, 156. Never fails. Any thread.
 int64_t ferro_type_headered_items_control(void);
 
-// Registers `HeaderedSelectingItemsControl` (with its default constructor) and returns its type ID, 157.
+// Registers `HeaderedSelectingItemsControl` (with its default constructor) and returns its type ID, 157. Never fails. Any thread.
 int64_t ferro_type_headered_selecting_items_control(void);
 
-// Registers `Hyperlink` (with its default constructor) and returns its type ID, 158.
+// Registers `Hyperlink` (with its default constructor) and returns its type ID, 158. Never fails. Any thread.
 int64_t ferro_type_hyperlink(void);
 
-// Registers `HyperlinkAutomationPeer` (without a constructor) and returns its type ID, 159.
+// Registers `HyperlinkAutomationPeer` (without a constructor) and returns its type ID, 159. Never fails. Any thread.
 int64_t ferro_type_hyperlink_automation_peer(void);
 
-// Registers `HyperlinkButton` (with its default constructor) and returns its type ID, 160.
+// Registers `HyperlinkButton` (with its default constructor) and returns its type ID, 160. Never fails. Any thread.
 int64_t ferro_type_hyperlink_button(void);
 
-// Registers `IconElement` (without a constructor) and returns its type ID, 161.
+// Registers `IconElement` (without a constructor) and returns its type ID, 161. Never fails. Any thread.
 int64_t ferro_type_icon_element(void);
 
-// Registers `IconSource` (without a constructor) and returns its type ID, 162.
+// Registers `IconSource` (without a constructor) and returns its type ID, 162. Never fails. Any thread.
 int64_t ferro_type_icon_source(void);
 
-// Registers `Image` (with its default constructor) and returns its type ID, 163.
+// Registers `Image` (with its default constructor) and returns its type ID, 163. Never fails. Any thread.
 int64_t ferro_type_image(void);
 
-// Registers `ImageAutomationPeer` (without a constructor) and returns its type ID, 164.
+// Registers `ImageAutomationPeer` (without a constructor) and returns its type ID, 164. Never fails. Any thread.
 int64_t ferro_type_image_automation_peer(void);
 
-// Registers `ImageBrush` (with its default constructor) and returns its type ID, 165.
+// Registers `ImageBrush` (with its default constructor) and returns its type ID, 165. Never fails. Any thread.
 int64_t ferro_type_image_brush(void);
 
-// Registers `ImageDrawing` (with its default constructor) and returns its type ID, 166.
+// Registers `ImageDrawing` (with its default constructor) and returns its type ID, 166. Never fails. Any thread.
 int64_t ferro_type_image_drawing(void);
 
-// Registers `ImmutableGeometry` (without a constructor) and returns its type ID, 167.
+// Registers `ImmutableGeometry` (without a constructor) and returns its type ID, 167. Never fails. Any thread.
 int64_t ferro_type_immutable_geometry(void);
 
-// Registers `InfoBadge` (with its default constructor) and returns its type ID, 168.
+// Registers `InfoBadge` (with its default constructor) and returns its type ID, 168. Never fails. Any thread.
 int64_t ferro_type_info_badge(void);
 
-// Registers `InfoBadgeTemplateSettings` (with its default constructor) and returns its type ID, 169.
+// Registers `InfoBadgeTemplateSettings` (with its default constructor) and returns its type ID, 169. Never fails. Any thread.
 int64_t ferro_type_info_badge_template_settings(void);
 
-// Registers `InfoBar` (with its default constructor) and returns its type ID, 170.
+// Registers `InfoBar` (with its default constructor) and returns its type ID, 170. Never fails. Any thread.
 int64_t ferro_type_info_bar(void);
 
-// Registers `InfoBarAutomationPeer` (without a constructor) and returns its type ID, 171.
+// Registers `InfoBarAutomationPeer` (without a constructor) and returns its type ID, 171. Never fails. Any thread.
 int64_t ferro_type_info_bar_automation_peer(void);
 
-// Registers `InfoBarPanel` (with its default constructor) and returns its type ID, 172.
+// Registers `InfoBarPanel` (with its default constructor) and returns its type ID, 172. Never fails. Any thread.
 int64_t ferro_type_info_bar_panel(void);
 
-// Registers `InfoBarTemplateSettings` (with its default constructor) and returns its type ID, 173.
+// Registers `InfoBarTemplateSettings` (with its default constructor) and returns its type ID, 173. Never fails. Any thread.
 int64_t ferro_type_info_bar_template_settings(void);
 
-// Registers `Inline` (without a constructor) and returns its type ID, 174.
+// Registers `Inline` (without a constructor) and returns its type ID, 174. Never fails. Any thread.
 int64_t ferro_type_inline(void);
 
-// Registers `InlineUIContainer` (with its default constructor) and returns its type ID, 175.
+// Registers `InlineUIContainer` (with its default constructor) and returns its type ID, 175. Never fails. Any thread.
 int64_t ferro_type_inline_ui_container(void);
 
-// Registers `InputElement` (with its default constructor) and returns its type ID, 176.
+// Registers `InputElement` (with its default constructor) and returns its type ID, 176. Never fails. Any thread.
 int64_t ferro_type_input_element(void);
 
-// Registers `InputPaneAwareDecorator` (with its default constructor) and returns its type ID, 177.
+// Registers `InputPaneAwareDecorator` (with its default constructor) and returns its type ID, 177. Never fails. Any thread.
 int64_t ferro_type_input_pane_aware_decorator(void);
 
-// Registers `InputScope` (with its default constructor) and returns its type ID, 178.
+// Registers `InputScope` (with its default constructor) and returns its type ID, 178. Never fails. Any thread.
 int64_t ferro_type_input_scope(void);
 
-// Registers `InputScopeName` (with its default constructor) and returns its type ID, 179.
+// Registers `InputScopeName` (with its default constructor) and returns its type ID, 179. Never fails. Any thread.
 int64_t ferro_type_input_scope_name(void);
 
-// Registers `Interactive` (with its default constructor) and returns its type ID, 180.
+// Registers `Interactive` (with its default constructor) and returns its type ID, 180. Never fails. Any thread.
 int64_t ferro_type_interactive(void);
 
-// Registers `InteractiveBurningFlameEffect` (without a constructor) and returns its type ID, 181.
+// Registers `InteractiveBurningFlameEffect` (without a constructor) and returns its type ID, 181. Never fails. Any thread.
 int64_t ferro_type_interactive_burning_flame_effect(void);
 
-// Registers `InteractivePointerSpotlightEffect` (without a constructor) and returns its type ID, 182.
+// Registers `InteractivePointerSpotlightEffect` (without a constructor) and returns its type ID, 182. Never fails. Any thread.
 int64_t ferro_type_interactive_pointer_spotlight_effect(void);
 
-// Registers `InteractiveReactiveGridEffect` (without a constructor) and returns its type ID, 183.
+// Registers `InteractiveReactiveGridEffect` (without a constructor) and returns its type ID, 183. Never fails. Any thread.
 int64_t ferro_type_interactive_reactive_grid_effect(void);
 
-// Registers `InteractiveWaterRippleEffect` (without a constructor) and returns its type ID, 184.
+// Registers `InteractiveWaterRippleEffect` (without a constructor) and returns its type ID, 184. Never fails. Any thread.
 int64_t ferro_type_interactive_water_ripple_effect(void);
 
-// Registers `InteropAutomationPeer` (without a constructor) and returns its type ID, 185.
+// Registers `InteropAutomationPeer` (without a constructor) and returns its type ID, 185. Never fails. Any thread.
 int64_t ferro_type_interop_automation_peer(void);
 
-// Registers `Italic` (with its default constructor) and returns its type ID, 186.
+// Registers `Italic` (with its default constructor) and returns its type ID, 186. Never fails. Any thread.
 int64_t ferro_type_italic(void);
 
-// Registers `ItemsControl` (with its default constructor) and returns its type ID, 187.
+// Registers `ItemsControl` (with its default constructor) and returns its type ID, 187. Never fails. Any thread.
 int64_t ferro_type_items_control(void);
 
-// Registers `ItemsControlAutomationPeer` (without a constructor) and returns its type ID, 188.
+// Registers `ItemsControlAutomationPeer` (without a constructor) and returns its type ID, 188. Never fails. Any thread.
 int64_t ferro_type_items_control_automation_peer(void);
 
-// Registers `ItemsPresenter` (with its default constructor) and returns its type ID, 189.
+// Registers `ItemsPresenter` (with its default constructor) and returns its type ID, 189. Never fails. Any thread.
 int64_t ferro_type_items_presenter(void);
 
-// Registers `ItemsStackPanel` (with its default constructor) and returns its type ID, 190.
+// Registers `ItemsStackPanel` (with its default constructor) and returns its type ID, 190. Never fails. Any thread.
 int64_t ferro_type_items_stack_panel(void);
 
-// Registers `ItemsWrapGrid` (with its default constructor) and returns its type ID, 191.
+// Registers `ItemsWrapGrid` (with its default constructor) and returns its type ID, 191. Never fails. Any thread.
 int64_t ferro_type_items_wrap_grid(void);
 
-// Registers `KeyBinding` (with its default constructor) and returns its type ID, 192.
+// Registers `KeyBinding` (with its default constructor) and returns its type ID, 192. Never fails. Any thread.
 int64_t ferro_type_key_binding(void);
 
-// Registers `KeyFrame` (with its default constructor) and returns its type ID, 193.
+// Registers `KeyFrame` (with its default constructor) and returns its type ID, 193. Never fails. Any thread.
 int64_t ferro_type_key_frame(void);
 
-// Registers `KeySpline` (with its default constructor) and returns its type ID, 194.
+// Registers `KeySpline` (with its default constructor) and returns its type ID, 194. Never fails. Any thread.
 int64_t ferro_type_key_spline(void);
 
-// Registers `KeyboardAccelerator` (with its default constructor) and returns its type ID, 195.
+// Registers `KeyboardAccelerator` (with its default constructor) and returns its type ID, 195. Never fails. Any thread.
 int64_t ferro_type_keyboard_accelerator(void);
 
-// Registers `Label` (with its default constructor) and returns its type ID, 196.
+// Registers `Label` (with its default constructor) and returns its type ID, 196. Never fails. Any thread.
 int64_t ferro_type_label(void);
 
-// Registers `LabelAutomationPeer` (without a constructor) and returns its type ID, 197.
+// Registers `LabelAutomationPeer` (without a constructor) and returns its type ID, 197. Never fails. Any thread.
 int64_t ferro_type_label_automation_peer(void);
 
-// Registers `LayoutTransformControl` (with its default constructor) and returns its type ID, 201.
+// Registers `LayoutTransformControl` (with its default constructor) and returns its type ID, 201. Never fails. Any thread.
 int64_t ferro_type_layout_transform_control(void);
 
-// Registers `Layoutable` (with its default constructor) and returns its type ID, 202.
+// Registers `Layoutable` (with its default constructor) and returns its type ID, 202. Never fails. Any thread.
 int64_t ferro_type_layoutable(void);
 
-// Registers `LightDismissOverlayLayer` (with its default constructor) and returns its type ID, 203.
+// Registers `LightDismissOverlayLayer` (with its default constructor) and returns its type ID, 203. Never fails. Any thread.
 int64_t ferro_type_light_dismiss_overlay_layer(void);
 
-// Registers `Line` (with its default constructor) and returns its type ID, 204.
+// Registers `Line` (with its default constructor) and returns its type ID, 204. Never fails. Any thread.
 int64_t ferro_type_line(void);
 
-// Registers `LineBreak` (with its default constructor) and returns its type ID, 205.
+// Registers `LineBreak` (with its default constructor) and returns its type ID, 205. Never fails. Any thread.
 int64_t ferro_type_line_break(void);
 
-// Registers `LineGeometry` (with its default constructor) and returns its type ID, 206.
+// Registers `LineGeometry` (with its default constructor) and returns its type ID, 206. Never fails. Any thread.
 int64_t ferro_type_line_geometry(void);
 
-// Registers `LineSegment` (with its default constructor) and returns its type ID, 207.
+// Registers `LineSegment` (with its default constructor) and returns its type ID, 207. Never fails. Any thread.
 int64_t ferro_type_line_segment(void);
 
-// Registers `LinearColorKeyFrame` (with its default constructor) and returns its type ID, 208.
+// Registers `LinearColorKeyFrame` (with its default constructor) and returns its type ID, 208. Never fails. Any thread.
 int64_t ferro_type_linear_color_key_frame(void);
 
-// Registers `LinearDoubleKeyFrame` (with its default constructor) and returns its type ID, 209.
+// Registers `LinearDoubleKeyFrame` (with its default constructor) and returns its type ID, 209. Never fails. Any thread.
 int64_t ferro_type_linear_double_key_frame(void);
 
-// Registers `LinearGradientBrush` (with its default constructor) and returns its type ID, 210.
+// Registers `LinearGradientBrush` (with its default constructor) and returns its type ID, 210. Never fails. Any thread.
 int64_t ferro_type_linear_gradient_brush(void);
 
-// Registers `LinearPointKeyFrame` (with its default constructor) and returns its type ID, 211.
+// Registers `LinearPointKeyFrame` (with its default constructor) and returns its type ID, 211. Never fails. Any thread.
 int64_t ferro_type_linear_point_key_frame(void);
 
-// Registers `ListBox` (with its default constructor) and returns its type ID, 212.
+// Registers `ListBox` (with its default constructor) and returns its type ID, 212. Never fails. Any thread.
 int64_t ferro_type_list_box(void);
 
-// Registers `ListBoxAutomationPeer` (without a constructor) and returns its type ID, 213.
+// Registers `ListBoxAutomationPeer` (without a constructor) and returns its type ID, 213. Never fails. Any thread.
 int64_t ferro_type_list_box_automation_peer(void);
 
-// Registers `ListBoxItem` (with its default constructor) and returns its type ID, 214.
+// Registers `ListBoxItem` (with its default constructor) and returns its type ID, 214. Never fails. Any thread.
 int64_t ferro_type_list_box_item(void);
 
-// Registers `ListItemAutomationPeer` (without a constructor) and returns its type ID, 215.
+// Registers `ListItemAutomationPeer` (without a constructor) and returns its type ID, 215. Never fails. Any thread.
 int64_t ferro_type_list_item_automation_peer(void);
 
-// Registers `ListView` (with its default constructor) and returns its type ID, 216.
+// Registers `ListView` (with its default constructor) and returns its type ID, 216. Never fails. Any thread.
 int64_t ferro_type_list_view(void);
 
-// Registers `ListViewBase` (without a constructor) and returns its type ID, 218.
+// Registers `ListViewBase` (without a constructor) and returns its type ID, 218. Never fails. Any thread.
 int64_t ferro_type_list_view_base(void);
 
-// Registers `ListViewBaseHeaderItem` (without a constructor) and returns its type ID, 220.
+// Registers `ListViewBaseHeaderItem` (without a constructor) and returns its type ID, 220. Never fails. Any thread.
 int64_t ferro_type_list_view_base_header_item(void);
 
-// Registers `ListViewBaseItem` (without a constructor) and returns its type ID, 221.
+// Registers `ListViewBaseItem` (without a constructor) and returns its type ID, 221. Never fails. Any thread.
 int64_t ferro_type_list_view_base_item(void);
 
-// Registers `ListViewHeaderItem` (with its default constructor) and returns its type ID, 223.
+// Registers `ListViewHeaderItem` (with its default constructor) and returns its type ID, 223. Never fails. Any thread.
 int64_t ferro_type_list_view_header_item(void);
 
-// Registers `ListViewItem` (with its default constructor) and returns its type ID, 224.
+// Registers `ListViewItem` (with its default constructor) and returns its type ID, 224. Never fails. Any thread.
 int64_t ferro_type_list_view_item(void);
 
-// Registers `MaskedTextBox` (with its default constructor) and returns its type ID, 226.
+// Registers `MaskedTextBox` (with its default constructor) and returns its type ID, 226. Never fails. Any thread.
 int64_t ferro_type_masked_text_box(void);
 
-// Registers `MatrixTransform` (with its default constructor) and returns its type ID, 227.
+// Registers `MatrixTransform` (with its default constructor) and returns its type ID, 227. Never fails. Any thread.
 int64_t ferro_type_matrix_transform(void);
 
-// Registers `Menu` (with its default constructor) and returns its type ID, 228.
+// Registers `Menu` (with its default constructor) and returns its type ID, 228. Never fails. Any thread.
 int64_t ferro_type_menu(void);
 
-// Registers `MenuBase` (without a constructor) and returns its type ID, 229.
+// Registers `MenuBase` (without a constructor) and returns its type ID, 229. Never fails. Any thread.
 int64_t ferro_type_menu_base(void);
 
-// Registers `MenuFlyout` (with its default constructor) and returns its type ID, 230.
+// Registers `MenuFlyout` (with its default constructor) and returns its type ID, 230. Never fails. Any thread.
 int64_t ferro_type_menu_flyout(void);
 
-// Registers `MenuFlyoutPresenter` (with its default constructor) and returns its type ID, 231.
+// Registers `MenuFlyoutPresenter` (with its default constructor) and returns its type ID, 231. Never fails. Any thread.
 int64_t ferro_type_menu_flyout_presenter(void);
 
-// Registers `MenuItem` (with its default constructor) and returns its type ID, 232.
+// Registers `MenuItem` (with its default constructor) and returns its type ID, 232. Never fails. Any thread.
 int64_t ferro_type_menu_item(void);
 
-// Registers `MenuItemAutomationPeer` (without a constructor) and returns its type ID, 233.
+// Registers `MenuItemAutomationPeer` (without a constructor) and returns its type ID, 233. Never fails. Any thread.
 int64_t ferro_type_menu_item_automation_peer(void);
 
-// Registers `MicaBackdrop` (with its default constructor) and returns its type ID, 234.
+// Registers `MicaBackdrop` (with its default constructor) and returns its type ID, 234. Never fails. Any thread.
 int64_t ferro_type_mica_backdrop(void);
 
-// Registers `MultiPage` (without a constructor) and returns its type ID, 237.
+// Registers `MultiPage` (without a constructor) and returns its type ID, 237. Never fails. Any thread.
 int64_t ferro_type_multi_page(void);
 
-// Registers `NativeControlHost` (with its default constructor) and returns its type ID, 238.
+// Registers `NativeControlHost` (with its default constructor) and returns its type ID, 238. Never fails. Any thread.
 int64_t ferro_type_native_control_host(void);
 
-// Registers `NativeControlHostPeer` (without a constructor) and returns its type ID, 239.
+// Registers `NativeControlHostPeer` (without a constructor) and returns its type ID, 239. Never fails. Any thread.
 int64_t ferro_type_native_control_host_peer(void);
 
-// Registers `NativeMenu` (with its default constructor) and returns its type ID, 240.
+// Registers `NativeMenu` (with its default constructor) and returns its type ID, 240. Never fails. Any thread.
 int64_t ferro_type_native_menu(void);
 
-// Registers `NativeMenuBar` (with its default constructor) and returns its type ID, 241.
+// Registers `NativeMenuBar` (with its default constructor) and returns its type ID, 241. Never fails. Any thread.
 int64_t ferro_type_native_menu_bar(void);
 
-// Registers `NativeMenuBarAutomationPeer` (without a constructor) and returns its type ID, 242.
+// Registers `NativeMenuBarAutomationPeer` (without a constructor) and returns its type ID, 242. Never fails. Any thread.
 int64_t ferro_type_native_menu_bar_automation_peer(void);
 
-// Registers `NativeMenuItem` (with its default constructor) and returns its type ID, 244.
+// Registers `NativeMenuItem` (with its default constructor) and returns its type ID, 244. Never fails. Any thread.
 int64_t ferro_type_native_menu_item(void);
 
-// Registers `NativeMenuItemBase` (without a constructor) and returns its type ID, 245.
+// Registers `NativeMenuItemBase` (without a constructor) and returns its type ID, 245. Never fails. Any thread.
 int64_t ferro_type_native_menu_item_base(void);
 
-// Registers `NativeMenuItemSeparator` (with its default constructor) and returns its type ID, 247.
+// Registers `NativeMenuItemSeparator` (with its default constructor) and returns its type ID, 247. Never fails. Any thread.
 int64_t ferro_type_native_menu_item_separator(void);
 
-// Registers `NavigationPage` (with its default constructor) and returns its type ID, 248.
+// Registers `NavigationPage` (with its default constructor) and returns its type ID, 248. Never fails. Any thread.
 int64_t ferro_type_navigation_page(void);
 
-// Registers `NavigationPageAutomationPeer` (without a constructor) and returns its type ID, 249.
+// Registers `NavigationPageAutomationPeer` (without a constructor) and returns its type ID, 249. Never fails. Any thread.
 int64_t ferro_type_navigation_page_automation_peer(void);
 
-// Registers `NavigationView` (with its default constructor) and returns its type ID, 250.
+// Registers `NavigationView` (with its default constructor) and returns its type ID, 250. Never fails. Any thread.
 int64_t ferro_type_navigation_view(void);
 
-// Registers `NavigationViewAutomationPeer` (without a constructor) and returns its type ID, 251.
+// Registers `NavigationViewAutomationPeer` (without a constructor) and returns its type ID, 251. Never fails. Any thread.
 int64_t ferro_type_navigation_view_automation_peer(void);
 
-// Registers `NavigationViewItem` (with its default constructor) and returns its type ID, 252.
+// Registers `NavigationViewItem` (with its default constructor) and returns its type ID, 252. Never fails. Any thread.
 int64_t ferro_type_navigation_view_item(void);
 
-// Registers `NavigationViewItemAutomationPeer` (without a constructor) and returns its type ID, 253.
+// Registers `NavigationViewItemAutomationPeer` (without a constructor) and returns its type ID, 253. Never fails. Any thread.
 int64_t ferro_type_navigation_view_item_automation_peer(void);
 
-// Registers `NavigationViewItemBase` (without a constructor) and returns its type ID, 254.
+// Registers `NavigationViewItemBase` (without a constructor) and returns its type ID, 254. Never fails. Any thread.
 int64_t ferro_type_navigation_view_item_base(void);
 
-// Registers `NavigationViewItemHeader` (with its default constructor) and returns its type ID, 255.
+// Registers `NavigationViewItemHeader` (with its default constructor) and returns its type ID, 255. Never fails. Any thread.
 int64_t ferro_type_navigation_view_item_header(void);
 
-// Registers `NavigationViewItemSeparator` (with its default constructor) and returns its type ID, 256.
+// Registers `NavigationViewItemSeparator` (with its default constructor) and returns its type ID, 256. Never fails. Any thread.
 int64_t ferro_type_navigation_view_item_separator(void);
 
-// Registers `NavigationViewTemplateSettings` (with its default constructor) and returns its type ID, 257.
+// Registers `NavigationViewTemplateSettings` (with its default constructor) and returns its type ID, 257. Never fails. Any thread.
 int64_t ferro_type_navigation_view_template_settings(void);
 
-// Registers `NoneAutomationPeer` (without a constructor) and returns its type ID, 258.
+// Registers `NoneAutomationPeer` (without a constructor) and returns its type ID, 258. Never fails. Any thread.
 int64_t ferro_type_none_automation_peer(void);
 
-// Registers `NotificationCard` (with its default constructor) and returns its type ID, 259.
+// Registers `NotificationCard` (with its default constructor) and returns its type ID, 259. Never fails. Any thread.
 int64_t ferro_type_notification_card(void);
 
-// Registers `NumberBox` (with its default constructor) and returns its type ID, 260.
+// Registers `NumberBox` (with its default constructor) and returns its type ID, 260. Never fails. Any thread.
 int64_t ferro_type_number_box(void);
 
-// Registers `NumberBoxAutomationPeer` (without a constructor) and returns its type ID, 261.
+// Registers `NumberBoxAutomationPeer` (without a constructor) and returns its type ID, 261. Never fails. Any thread.
 int64_t ferro_type_number_box_automation_peer(void);
 
-// Registers `NumericUpDown` (with its default constructor) and returns its type ID, 262.
+// Registers `NumericUpDown` (with its default constructor) and returns its type ID, 262. Never fails. Any thread.
 int64_t ferro_type_numeric_up_down(void);
 
-// Registers `NumericUpDownAutomationPeer` (without a constructor) and returns its type ID, 263.
+// Registers `NumericUpDownAutomationPeer` (without a constructor) and returns its type ID, 263. Never fails. Any thread.
 int64_t ferro_type_numeric_up_down_automation_peer(void);
 
-// Registers `ObjectAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 264.
+// Registers `ObjectAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 264. Never fails. Any thread.
 int64_t ferro_type_object_animation_using_key_frames(void);
 
-// Registers `ObjectKeyFrame` (without a constructor) and returns its type ID, 265.
+// Registers `ObjectKeyFrame` (without a constructor) and returns its type ID, 265. Never fails. Any thread.
 int64_t ferro_type_object_key_frame(void);
 
-// Registers `OffscreenTopLevel` (without a constructor) and returns its type ID, 266.
+// Registers `OffscreenTopLevel` (without a constructor) and returns its type ID, 266. Never fails. Any thread.
 int64_t ferro_type_offscreen_top_level(void);
 
-// Registers `OverlayLayer` (without a constructor) and returns its type ID, 267.
+// Registers `OverlayLayer` (without a constructor) and returns its type ID, 267. Never fails. Any thread.
 int64_t ferro_type_overlay_layer(void);
 
-// Registers `OverlayPopupHost` (without a constructor) and returns its type ID, 268.
+// Registers `OverlayPopupHost` (without a constructor) and returns its type ID, 268. Never fails. Any thread.
 int64_t ferro_type_overlay_popup_host(void);
 
-// Registers `Page` (without a constructor) and returns its type ID, 269.
+// Registers `Page` (without a constructor) and returns its type ID, 269. Never fails. Any thread.
 int64_t ferro_type_page(void);
 
-// Registers `PageNavigationHost` (with its default constructor) and returns its type ID, 270.
+// Registers `PageNavigationHost` (with its default constructor) and returns its type ID, 270. Never fails. Any thread.
 int64_t ferro_type_page_navigation_host(void);
 
-// Registers `PageStackEntry` (without a constructor) and returns its type ID, 271.
+// Registers `PageStackEntry` (without a constructor) and returns its type ID, 271. Never fails. Any thread.
 int64_t ferro_type_page_stack_entry(void);
 
-// Registers `PagerControl` (with its default constructor) and returns its type ID, 272.
+// Registers `PagerControl` (with its default constructor) and returns its type ID, 272. Never fails. Any thread.
 int64_t ferro_type_pager_control(void);
 
-// Registers `PagerControlAutomationPeer` (without a constructor) and returns its type ID, 273.
+// Registers `PagerControlAutomationPeer` (without a constructor) and returns its type ID, 273. Never fails. Any thread.
 int64_t ferro_type_pager_control_automation_peer(void);
 
-// Registers `PagerControlTemplateSettings` (with its default constructor) and returns its type ID, 274.
+// Registers `PagerControlTemplateSettings` (with its default constructor) and returns its type ID, 274. Never fails. Any thread.
 int64_t ferro_type_pager_control_template_settings(void);
 
-// Registers `Panel` (with its default constructor) and returns its type ID, 276.
+// Registers `Panel` (with its default constructor) and returns its type ID, 276. Never fails. Any thread.
 int64_t ferro_type_panel(void);
 
-// Registers `Paragraph` (with its default constructor) and returns its type ID, 277.
+// Registers `Paragraph` (with its default constructor) and returns its type ID, 277. Never fails. Any thread.
 int64_t ferro_type_paragraph(void);
 
-// Registers `Path` (with its default constructor) and returns its type ID, 278.
+// Registers `Path` (with its default constructor) and returns its type ID, 278. Never fails. Any thread.
 int64_t ferro_type_path(void);
 
-// Registers `PathFigure` (with its default constructor) and returns its type ID, 279.
+// Registers `PathFigure` (with its default constructor) and returns its type ID, 279. Never fails. Any thread.
 int64_t ferro_type_path_figure(void);
 
-// Registers `PathGeometry` (with its default constructor) and returns its type ID, 280.
+// Registers `PathGeometry` (with its default constructor) and returns its type ID, 280. Never fails. Any thread.
 int64_t ferro_type_path_geometry(void);
 
-// Registers `PathIcon` (with its default constructor) and returns its type ID, 281.
+// Registers `PathIcon` (with its default constructor) and returns its type ID, 281. Never fails. Any thread.
 int64_t ferro_type_path_icon(void);
 
-// Registers `PathIconSource` (with its default constructor) and returns its type ID, 282.
+// Registers `PathIconSource` (with its default constructor) and returns its type ID, 282. Never fails. Any thread.
 int64_t ferro_type_path_icon_source(void);
 
-// Registers `PathSegment` (without a constructor) and returns its type ID, 283.
+// Registers `PathSegment` (without a constructor) and returns its type ID, 283. Never fails. Any thread.
 int64_t ferro_type_path_segment(void);
 
-// Registers `Pen` (with its default constructor) and returns its type ID, 284.
+// Registers `Pen` (with its default constructor) and returns its type ID, 284. Never fails. Any thread.
 int64_t ferro_type_pen(void);
 
-// Registers `PersonPicture` (with its default constructor) and returns its type ID, 285.
+// Registers `PersonPicture` (with its default constructor) and returns its type ID, 285. Never fails. Any thread.
 int64_t ferro_type_person_picture(void);
 
-// Registers `PersonPictureAutomationPeer` (without a constructor) and returns its type ID, 286.
+// Registers `PersonPictureAutomationPeer` (without a constructor) and returns its type ID, 286. Never fails. Any thread.
 int64_t ferro_type_person_picture_automation_peer(void);
 
-// Registers `PersonPictureTemplateSettings` (with its default constructor) and returns its type ID, 287.
+// Registers `PersonPictureTemplateSettings` (with its default constructor) and returns its type ID, 287. Never fails. Any thread.
 int64_t ferro_type_person_picture_template_settings(void);
 
-// Registers `PickerPresenterBase` (without a constructor) and returns its type ID, 288.
+// Registers `PickerPresenterBase` (without a constructor) and returns its type ID, 288. Never fails. Any thread.
 int64_t ferro_type_picker_presenter_base(void);
 
-// Registers `PinchGestureRecognizer` (with its default constructor) and returns its type ID, 289.
+// Registers `PinchGestureRecognizer` (with its default constructor) and returns its type ID, 289. Never fails. Any thread.
 int64_t ferro_type_pinch_gesture_recognizer(void);
 
-// Registers `PipsPager` (with its default constructor) and returns its type ID, 290.
+// Registers `PipsPager` (with its default constructor) and returns its type ID, 290. Never fails. Any thread.
 int64_t ferro_type_pips_pager(void);
 
-// Registers `PipsPagerAutomationPeer` (without a constructor) and returns its type ID, 291.
+// Registers `PipsPagerAutomationPeer` (without a constructor) and returns its type ID, 291. Never fails. Any thread.
 int64_t ferro_type_pips_pager_automation_peer(void);
 
-// Registers `PipsPagerTemplateSettings` (without a constructor) and returns its type ID, 292.
+// Registers `PipsPagerTemplateSettings` (without a constructor) and returns its type ID, 292. Never fails. Any thread.
 int64_t ferro_type_pips_pager_template_settings(void);
 
-// Registers `Pivot` (with its default constructor) and returns its type ID, 293.
+// Registers `Pivot` (with its default constructor) and returns its type ID, 293. Never fails. Any thread.
 int64_t ferro_type_pivot(void);
 
-// Registers `PivotHeaderItem` (with its default constructor) and returns its type ID, 295.
+// Registers `PivotHeaderItem` (with its default constructor) and returns its type ID, 295. Never fails. Any thread.
 int64_t ferro_type_pivot_header_item(void);
 
-// Registers `PivotHeaderPanel` (with its default constructor) and returns its type ID, 296.
+// Registers `PivotHeaderPanel` (with its default constructor) and returns its type ID, 296. Never fails. Any thread.
 int64_t ferro_type_pivot_header_panel(void);
 
-// Registers `PivotItem` (with its default constructor) and returns its type ID, 297.
+// Registers `PivotItem` (with its default constructor) and returns its type ID, 297. Never fails. Any thread.
 int64_t ferro_type_pivot_item(void);
 
-// Registers `PivotPanel` (with its default constructor) and returns its type ID, 299.
+// Registers `PivotPanel` (with its default constructor) and returns its type ID, 299. Never fails. Any thread.
 int64_t ferro_type_pivot_panel(void);
 
-// Registers `PlatformGeometry` (without a constructor) and returns its type ID, 300.
+// Registers `PlatformGeometry` (without a constructor) and returns its type ID, 300. Never fails. Any thread.
 int64_t ferro_type_platform_geometry(void);
 
-// Registers `PointAnimation` (with its default constructor) and returns its type ID, 301.
+// Registers `PointAnimation` (with its default constructor) and returns its type ID, 301. Never fails. Any thread.
 int64_t ferro_type_point_animation(void);
 
-// Registers `PointAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 302.
+// Registers `PointAnimationUsingKeyFrames` (with its default constructor) and returns its type ID, 302. Never fails. Any thread.
 int64_t ferro_type_point_animation_using_key_frames(void);
 
-// Registers `PointKeyFrame` (without a constructor) and returns its type ID, 303.
+// Registers `PointKeyFrame` (without a constructor) and returns its type ID, 303. Never fails. Any thread.
 int64_t ferro_type_point_key_frame(void);
 
-// Registers `PolyBezierSegment` (with its default constructor) and returns its type ID, 304.
+// Registers `PolyBezierSegment` (with its default constructor) and returns its type ID, 304. Never fails. Any thread.
 int64_t ferro_type_poly_bezier_segment(void);
 
-// Registers `PolyLineSegment` (with its default constructor) and returns its type ID, 305.
+// Registers `PolyLineSegment` (with its default constructor) and returns its type ID, 305. Never fails. Any thread.
 int64_t ferro_type_poly_line_segment(void);
 
-// Registers `Polygon` (with its default constructor) and returns its type ID, 306.
+// Registers `Polygon` (with its default constructor) and returns its type ID, 306. Never fails. Any thread.
 int64_t ferro_type_polygon(void);
 
-// Registers `Polyline` (with its default constructor) and returns its type ID, 307.
+// Registers `Polyline` (with its default constructor) and returns its type ID, 307. Never fails. Any thread.
 int64_t ferro_type_polyline(void);
 
-// Registers `PolylineGeometry` (with its default constructor) and returns its type ID, 308.
+// Registers `PolylineGeometry` (with its default constructor) and returns its type ID, 308. Never fails. Any thread.
 int64_t ferro_type_polyline_geometry(void);
 
-// Registers `Popup` (with its default constructor) and returns its type ID, 309.
+// Registers `Popup` (with its default constructor) and returns its type ID, 309. Never fails. Any thread.
 int64_t ferro_type_popup(void);
 
-// Registers `PopupAutomationPeer` (without a constructor) and returns its type ID, 310.
+// Registers `PopupAutomationPeer` (without a constructor) and returns its type ID, 310. Never fails. Any thread.
 int64_t ferro_type_popup_automation_peer(void);
 
-// Registers `PopupFlyoutBase` (without a constructor) and returns its type ID, 311.
+// Registers `PopupFlyoutBase` (without a constructor) and returns its type ID, 311. Never fails. Any thread.
 int64_t ferro_type_popup_flyout_base(void);
 
-// Registers `PopupOverlayLayer` (with its default constructor) and returns its type ID, 313.
+// Registers `PopupOverlayLayer` (with its default constructor) and returns its type ID, 313. Never fails. Any thread.
 int64_t ferro_type_popup_overlay_layer(void);
 
-// Registers `PopupRoot` (without a constructor) and returns its type ID, 314.
+// Registers `PopupRoot` (without a constructor) and returns its type ID, 314. Never fails. Any thread.
 int64_t ferro_type_popup_root(void);
 
-// Registers `PopupRootAutomationPeer` (without a constructor) and returns its type ID, 315.
+// Registers `PopupRootAutomationPeer` (without a constructor) and returns its type ID, 315. Never fails. Any thread.
 int64_t ferro_type_popup_root_automation_peer(void);
 
-// Registers `PowerEase` (with its default constructor) and returns its type ID, 316.
+// Registers `PowerEase` (with its default constructor) and returns its type ID, 316. Never fails. Any thread.
 int64_t ferro_type_power_ease(void);
 
-// Registers `ProgressBar` (with its default constructor) and returns its type ID, 318.
+// Registers `ProgressBar` (with its default constructor) and returns its type ID, 318. Never fails. Any thread.
 int64_t ferro_type_progress_bar(void);
 
-// Registers `ProgressBarAutomationPeer` (without a constructor) and returns its type ID, 319.
+// Registers `ProgressBarAutomationPeer` (without a constructor) and returns its type ID, 319. Never fails. Any thread.
 int64_t ferro_type_progress_bar_automation_peer(void);
 
-// Registers `ProgressBarTemplateSettings` (with its default constructor) and returns its type ID, 320.
+// Registers `ProgressBarTemplateSettings` (with its default constructor) and returns its type ID, 320. Never fails. Any thread.
 int64_t ferro_type_progress_bar_template_settings(void);
 
-// Registers `ProgressRing` (with its default constructor) and returns its type ID, 321.
+// Registers `ProgressRing` (with its default constructor) and returns its type ID, 321. Never fails. Any thread.
 int64_t ferro_type_progress_ring(void);
 
-// Registers `ProgressRingAutomationPeer` (without a constructor) and returns its type ID, 322.
+// Registers `ProgressRingAutomationPeer` (without a constructor) and returns its type ID, 322. Never fails. Any thread.
 int64_t ferro_type_progress_ring_automation_peer(void);
 
-// Registers `ProgressRingTemplateSettings` (with its default constructor) and returns its type ID, 323.
+// Registers `ProgressRingTemplateSettings` (with its default constructor) and returns its type ID, 323. Never fails. Any thread.
 int64_t ferro_type_progress_ring_template_settings(void);
 
-// Registers `PullGestureRecognizer` (with its default constructor) and returns its type ID, 324.
+// Registers `PullGestureRecognizer` (with its default constructor) and returns its type ID, 324. Never fails. Any thread.
 int64_t ferro_type_pull_gesture_recognizer(void);
 
-// Registers `QuadraticBezierSegment` (with its default constructor) and returns its type ID, 325.
+// Registers `QuadraticBezierSegment` (with its default constructor) and returns its type ID, 325. Never fails. Any thread.
 int64_t ferro_type_quadratic_bezier_segment(void);
 
-// Registers `QuadraticEase` (with its default constructor) and returns its type ID, 326.
+// Registers `QuadraticEase` (with its default constructor) and returns its type ID, 326. Never fails. Any thread.
 int64_t ferro_type_quadratic_ease(void);
 
-// Registers `QuarticEase` (with its default constructor) and returns its type ID, 327.
+// Registers `QuarticEase` (with its default constructor) and returns its type ID, 327. Never fails. Any thread.
 int64_t ferro_type_quartic_ease(void);
 
-// Registers `QuinticEase` (with its default constructor) and returns its type ID, 328.
+// Registers `QuinticEase` (with its default constructor) and returns its type ID, 328. Never fails. Any thread.
 int64_t ferro_type_quintic_ease(void);
 
-// Registers `RadialGradientBrush` (with its default constructor) and returns its type ID, 329.
+// Registers `RadialGradientBrush` (with its default constructor) and returns its type ID, 329. Never fails. Any thread.
 int64_t ferro_type_radial_gradient_brush(void);
 
-// Registers `RadioButton` (with its default constructor) and returns its type ID, 330.
+// Registers `RadioButton` (with its default constructor) and returns its type ID, 330. Never fails. Any thread.
 int64_t ferro_type_radio_button(void);
 
-// Registers `RadioButtonAutomationPeer` (without a constructor) and returns its type ID, 331.
+// Registers `RadioButtonAutomationPeer` (without a constructor) and returns its type ID, 331. Never fails. Any thread.
 int64_t ferro_type_radio_button_automation_peer(void);
 
-// Registers `RadioButtons` (with its default constructor) and returns its type ID, 332.
+// Registers `RadioButtons` (with its default constructor) and returns its type ID, 332. Never fails. Any thread.
 int64_t ferro_type_radio_buttons(void);
 
-// Registers `RadioButtonsAutomationPeer` (without a constructor) and returns its type ID, 333.
+// Registers `RadioButtonsAutomationPeer` (without a constructor) and returns its type ID, 333. Never fails. Any thread.
 int64_t ferro_type_radio_buttons_automation_peer(void);
 
-// Registers `RadioButtonsPanel` (with its default constructor) and returns its type ID, 334.
+// Registers `RadioButtonsPanel` (with its default constructor) and returns its type ID, 334. Never fails. Any thread.
 int64_t ferro_type_radio_buttons_panel(void);
 
-// Registers `RangeBase` (without a constructor) and returns its type ID, 335.
+// Registers `RangeBase` (without a constructor) and returns its type ID, 335. Never fails. Any thread.
 int64_t ferro_type_range_base(void);
 
-// Registers `RangeBaseAutomationPeer` (without a constructor) and returns its type ID, 336.
+// Registers `RangeBaseAutomationPeer` (without a constructor) and returns its type ID, 336. Never fails. Any thread.
 int64_t ferro_type_range_base_automation_peer(void);
 
-// Registers `RatingControl` (with its default constructor) and returns its type ID, 337.
+// Registers `RatingControl` (with its default constructor) and returns its type ID, 337. Never fails. Any thread.
 int64_t ferro_type_rating_control(void);
 
-// Registers `RatingControlAutomationPeer` (without a constructor) and returns its type ID, 338.
+// Registers `RatingControlAutomationPeer` (without a constructor) and returns its type ID, 338. Never fails. Any thread.
 int64_t ferro_type_rating_control_automation_peer(void);
 
-// Registers `RatingItemFontInfo` (with its default constructor) and returns its type ID, 339.
+// Registers `RatingItemFontInfo` (with its default constructor) and returns its type ID, 339. Never fails. Any thread.
 int64_t ferro_type_rating_item_font_info(void);
 
-// Registers `RatingItemImageInfo` (with its default constructor) and returns its type ID, 340.
+// Registers `RatingItemImageInfo` (with its default constructor) and returns its type ID, 340. Never fails. Any thread.
 int64_t ferro_type_rating_item_image_info(void);
 
-// Registers `RatingItemInfo` (with its default constructor) and returns its type ID, 341.
+// Registers `RatingItemInfo` (with its default constructor) and returns its type ID, 341. Never fails. Any thread.
 int64_t ferro_type_rating_item_info(void);
 
-// Registers `Rectangle` (with its default constructor) and returns its type ID, 342.
+// Registers `Rectangle` (with its default constructor) and returns its type ID, 342. Never fails. Any thread.
 int64_t ferro_type_rectangle(void);
 
-// Registers `RectangleGeometry` (with its default constructor) and returns its type ID, 343.
+// Registers `RectangleGeometry` (with its default constructor) and returns its type ID, 343. Never fails. Any thread.
 int64_t ferro_type_rectangle_geometry(void);
 
-// Registers `RefreshContainer` (with its default constructor) and returns its type ID, 344.
+// Registers `RefreshContainer` (with its default constructor) and returns its type ID, 344. Never fails. Any thread.
 int64_t ferro_type_refresh_container(void);
 
-// Registers `RefreshVisualizer` (with its default constructor) and returns its type ID, 346.
+// Registers `RefreshVisualizer` (with its default constructor) and returns its type ID, 346. Never fails. Any thread.
 int64_t ferro_type_refresh_visualizer(void);
 
-// Registers `RelativePanel` (with its default constructor) and returns its type ID, 347.
+// Registers `RelativePanel` (with its default constructor) and returns its type ID, 347. Never fails. Any thread.
 int64_t ferro_type_relative_panel(void);
 
-// Registers `RepeatButton` (with its default constructor) and returns its type ID, 349.
+// Registers `RepeatButton` (with its default constructor) and returns its type ID, 349. Never fails. Any thread.
 int64_t ferro_type_repeat_button(void);
 
-// Registers `ResourceDictionary` (with its default constructor) and returns its type ID, 351.
+// Registers `ResourceDictionary` (with its default constructor) and returns its type ID, 351. Never fails. Any thread.
 int64_t ferro_type_resource_dictionary(void);
 
-// Registers `ResourceProvider` (without a constructor) and returns its type ID, 352.
+// Registers `ResourceProvider` (without a constructor) and returns its type ID, 352. Never fails. Any thread.
 int64_t ferro_type_resource_provider(void);
 
-// Registers `RevealBackgroundBrush` (with its default constructor) and returns its type ID, 353.
+// Registers `RevealBackgroundBrush` (with its default constructor) and returns its type ID, 353. Never fails. Any thread.
 int64_t ferro_type_reveal_background_brush(void);
 
-// Registers `RevealBorderBrush` (with its default constructor) and returns its type ID, 354.
+// Registers `RevealBorderBrush` (with its default constructor) and returns its type ID, 354. Never fails. Any thread.
 int64_t ferro_type_reveal_border_brush(void);
 
-// Registers `RevealBorderLight` (with its default constructor) and returns its type ID, 355.
+// Registers `RevealBorderLight` (with its default constructor) and returns its type ID, 355. Never fails. Any thread.
 int64_t ferro_type_reveal_border_light(void);
 
-// Registers `RevealBrush` (without a constructor) and returns its type ID, 356.
+// Registers `RevealBrush` (without a constructor) and returns its type ID, 356. Never fails. Any thread.
 int64_t ferro_type_reveal_brush(void);
 
-// Registers `RevealHoverLight` (with its default constructor) and returns its type ID, 357.
+// Registers `RevealHoverLight` (with its default constructor) and returns its type ID, 357. Never fails. Any thread.
 int64_t ferro_type_reveal_hover_light(void);
 
-// Registers `ReversibleStackPanel` (with its default constructor) and returns its type ID, 358.
+// Registers `ReversibleStackPanel` (with its default constructor) and returns its type ID, 358. Never fails. Any thread.
 int64_t ferro_type_reversible_stack_panel(void);
 
-// Registers `RichEditBox` (with its default constructor) and returns its type ID, 359.
+// Registers `RichEditBox` (with its default constructor) and returns its type ID, 359. Never fails. Any thread.
 int64_t ferro_type_rich_edit_box(void);
 
-// Registers `RichEditBoxAutomationPeer` (without a constructor) and returns its type ID, 360.
+// Registers `RichEditBoxAutomationPeer` (without a constructor) and returns its type ID, 360. Never fails. Any thread.
 int64_t ferro_type_rich_edit_box_automation_peer(void);
 
-// Registers `RichEditBoxTextPresenter` (with its default constructor) and returns its type ID, 361.
+// Registers `RichEditBoxTextPresenter` (with its default constructor) and returns its type ID, 361. Never fails. Any thread.
 int64_t ferro_type_rich_edit_box_text_presenter(void);
 
-// Registers `RichEditBoxTextPresenterAutomationPeer` (without a constructor) and returns its type ID, 362.
+// Registers `RichEditBoxTextPresenterAutomationPeer` (without a constructor) and returns its type ID, 362. Never fails. Any thread.
 int64_t ferro_type_rich_edit_box_text_presenter_automation_peer(void);
 
-// Registers `RichTextBlock` (with its default constructor) and returns its type ID, 363.
+// Registers `RichTextBlock` (with its default constructor) and returns its type ID, 363. Never fails. Any thread.
 int64_t ferro_type_rich_text_block(void);
 
-// Registers `RichTextBlockAutomationPeer` (without a constructor) and returns its type ID, 364.
+// Registers `RichTextBlockAutomationPeer` (without a constructor) and returns its type ID, 364. Never fails. Any thread.
 int64_t ferro_type_rich_text_block_automation_peer(void);
 
-// Registers `RichTextBlockOverflow` (with its default constructor) and returns its type ID, 365.
+// Registers `RichTextBlockOverflow` (with its default constructor) and returns its type ID, 365. Never fails. Any thread.
 int64_t ferro_type_rich_text_block_overflow(void);
 
-// Registers `Rotate3DTransform` (with its default constructor) and returns its type ID, 366.
+// Registers `Rotate3DTransform` (with its default constructor) and returns its type ID, 366. Never fails. Any thread.
 int64_t ferro_type_rotate3_d_transform(void);
 
-// Registers `RotateTransform` (with its default constructor) and returns its type ID, 367.
+// Registers `RotateTransform` (with its default constructor) and returns its type ID, 367. Never fails. Any thread.
 int64_t ferro_type_rotate_transform(void);
 
-// Registers `RowDefinition` (with its default constructor) and returns its type ID, 368.
+// Registers `RowDefinition` (with its default constructor) and returns its type ID, 368. Never fails. Any thread.
 int64_t ferro_type_row_definition(void);
 
-// Registers `Run` (with its default constructor) and returns its type ID, 369.
+// Registers `Run` (with its default constructor) and returns its type ID, 369. Never fails. Any thread.
 int64_t ferro_type_run(void);
 
-// Registers `ScaleTransform` (with its default constructor) and returns its type ID, 371.
+// Registers `ScaleTransform` (with its default constructor) and returns its type ID, 371. Never fails. Any thread.
 int64_t ferro_type_scale_transform(void);
 
-// Registers `ScrollBar` (with its default constructor) and returns its type ID, 372.
+// Registers `ScrollBar` (with its default constructor) and returns its type ID, 372. Never fails. Any thread.
 int64_t ferro_type_scroll_bar(void);
 
-// Registers `ScrollBarAutomationPeer` (without a constructor) and returns its type ID, 373.
+// Registers `ScrollBarAutomationPeer` (without a constructor) and returns its type ID, 373. Never fails. Any thread.
 int64_t ferro_type_scroll_bar_automation_peer(void);
 
-// Registers `ScrollContentPresenter` (with its default constructor) and returns its type ID, 374.
+// Registers `ScrollContentPresenter` (with its default constructor) and returns its type ID, 374. Never fails. Any thread.
 int64_t ferro_type_scroll_content_presenter(void);
 
-// Registers `ScrollGestureRecognizer` (with its default constructor) and returns its type ID, 375.
+// Registers `ScrollGestureRecognizer` (with its default constructor) and returns its type ID, 375. Never fails. Any thread.
 int64_t ferro_type_scroll_gesture_recognizer(void);
 
-// Registers `ScrollPresenter` (with its default constructor) and returns its type ID, 376.
+// Registers `ScrollPresenter` (with its default constructor) and returns its type ID, 376. Never fails. Any thread.
 int64_t ferro_type_scroll_presenter(void);
 
-// Registers `ScrollView` (with its default constructor) and returns its type ID, 377.
+// Registers `ScrollView` (with its default constructor) and returns its type ID, 377. Never fails. Any thread.
 int64_t ferro_type_scroll_view(void);
 
-// Registers `ScrollViewer` (with its default constructor) and returns its type ID, 378.
+// Registers `ScrollViewer` (with its default constructor) and returns its type ID, 378. Never fails. Any thread.
 int64_t ferro_type_scroll_viewer(void);
 
-// Registers `ScrollViewerAutomationPeer` (without a constructor) and returns its type ID, 379.
+// Registers `ScrollViewerAutomationPeer` (without a constructor) and returns its type ID, 379. Never fails. Any thread.
 int64_t ferro_type_scroll_viewer_automation_peer(void);
 
-// Registers `Sector` (with its default constructor) and returns its type ID, 381.
+// Registers `Sector` (with its default constructor) and returns its type ID, 381. Never fails. Any thread.
 int64_t ferro_type_sector(void);
 
-// Registers `SelectableTextBlock` (with its default constructor) and returns its type ID, 382.
+// Registers `SelectableTextBlock` (with its default constructor) and returns its type ID, 382. Never fails. Any thread.
 int64_t ferro_type_selectable_text_block(void);
 
-// Registers `SelectingItemsControl` (with its default constructor) and returns its type ID, 383.
+// Registers `SelectingItemsControl` (with its default constructor) and returns its type ID, 383. Never fails. Any thread.
 int64_t ferro_type_selecting_items_control(void);
 
-// Registers `SelectingItemsControlAutomationPeer` (without a constructor) and returns its type ID, 384.
+// Registers `SelectingItemsControlAutomationPeer` (without a constructor) and returns its type ID, 384. Never fails. Any thread.
 int64_t ferro_type_selecting_items_control_automation_peer(void);
 
-// Registers `SelectingMultiPage` (without a constructor) and returns its type ID, 385.
+// Registers `SelectingMultiPage` (without a constructor) and returns its type ID, 385. Never fails. Any thread.
 int64_t ferro_type_selecting_multi_page(void);
 
-// Registers `SelectionIndicator` (with its default constructor) and returns its type ID, 386.
+// Registers `SelectionIndicator` (with its default constructor) and returns its type ID, 386. Never fails. Any thread.
 int64_t ferro_type_selection_indicator(void);
 
-// Registers `SelectorBar` (with its default constructor) and returns its type ID, 387.
+// Registers `SelectorBar` (with its default constructor) and returns its type ID, 387. Never fails. Any thread.
 int64_t ferro_type_selector_bar(void);
 
-// Registers `SelectorBarItem` (with its default constructor) and returns its type ID, 388.
+// Registers `SelectorBarItem` (with its default constructor) and returns its type ID, 388. Never fails. Any thread.
 int64_t ferro_type_selector_bar_item(void);
 
-// Registers `SemanticZoom` (with its default constructor) and returns its type ID, 389.
+// Registers `SemanticZoom` (with its default constructor) and returns its type ID, 389. Never fails. Any thread.
 int64_t ferro_type_semantic_zoom(void);
 
-// Registers `SemanticZoomAutomationPeer` (without a constructor) and returns its type ID, 390.
+// Registers `SemanticZoomAutomationPeer` (without a constructor) and returns its type ID, 390. Never fails. Any thread.
 int64_t ferro_type_semantic_zoom_automation_peer(void);
 
-// Registers `Separator` (with its default constructor) and returns its type ID, 391.
+// Registers `Separator` (with its default constructor) and returns its type ID, 391. Never fails. Any thread.
 int64_t ferro_type_separator(void);
 
-// Registers `Shadow` (without a constructor) and returns its type ID, 392.
+// Registers `Shadow` (without a constructor) and returns its type ID, 392. Never fails. Any thread.
 int64_t ferro_type_shadow(void);
 
-// Registers `Shape` (without a constructor) and returns its type ID, 393.
+// Registers `Shape` (without a constructor) and returns its type ID, 393. Never fails. Any thread.
 int64_t ferro_type_shape(void);
 
-// Registers `SineEase` (with its default constructor) and returns its type ID, 394.
+// Registers `SineEase` (with its default constructor) and returns its type ID, 394. Never fails. Any thread.
 int64_t ferro_type_sine_ease(void);
 
-// Registers `SkewTransform` (with its default constructor) and returns its type ID, 395.
+// Registers `SkewTransform` (with its default constructor) and returns its type ID, 395. Never fails. Any thread.
 int64_t ferro_type_skew_transform(void);
 
-// Registers `Slider` (with its default constructor) and returns its type ID, 396.
+// Registers `Slider` (with its default constructor) and returns its type ID, 396. Never fails. Any thread.
 int64_t ferro_type_slider(void);
 
-// Registers `SliderAutomationPeer` (without a constructor) and returns its type ID, 397.
+// Registers `SliderAutomationPeer` (without a constructor) and returns its type ID, 397. Never fails. Any thread.
 int64_t ferro_type_slider_automation_peer(void);
 
-// Registers `SolidColorBrush` (with its default constructor) and returns its type ID, 398.
+// Registers `SolidColorBrush` (with its default constructor) and returns its type ID, 398. Never fails. Any thread.
 int64_t ferro_type_solid_color_brush(void);
 
-// Registers `Span` (with its default constructor) and returns its type ID, 399.
+// Registers `Span` (with its default constructor) and returns its type ID, 399. Never fails. Any thread.
 int64_t ferro_type_span(void);
 
-// Registers `Spinner` (without a constructor) and returns its type ID, 400.
+// Registers `Spinner` (without a constructor) and returns its type ID, 400. Never fails. Any thread.
 int64_t ferro_type_spinner(void);
 
-// Registers `SplineColorKeyFrame` (with its default constructor) and returns its type ID, 401.
+// Registers `SplineColorKeyFrame` (with its default constructor) and returns its type ID, 401. Never fails. Any thread.
 int64_t ferro_type_spline_color_key_frame(void);
 
-// Registers `SplineDoubleKeyFrame` (with its default constructor) and returns its type ID, 402.
+// Registers `SplineDoubleKeyFrame` (with its default constructor) and returns its type ID, 402. Never fails. Any thread.
 int64_t ferro_type_spline_double_key_frame(void);
 
-// Registers `SplinePointKeyFrame` (with its default constructor) and returns its type ID, 403.
+// Registers `SplinePointKeyFrame` (with its default constructor) and returns its type ID, 403. Never fails. Any thread.
 int64_t ferro_type_spline_point_key_frame(void);
 
-// Registers `SplitButton` (with its default constructor) and returns its type ID, 404.
+// Registers `SplitButton` (with its default constructor) and returns its type ID, 404. Never fails. Any thread.
 int64_t ferro_type_split_button(void);
 
-// Registers `SplitButtonAutomationPeer` (without a constructor) and returns its type ID, 405.
+// Registers `SplitButtonAutomationPeer` (without a constructor) and returns its type ID, 405. Never fails. Any thread.
 int64_t ferro_type_split_button_automation_peer(void);
 
-// Registers `SplitView` (with its default constructor) and returns its type ID, 406.
+// Registers `SplitView` (with its default constructor) and returns its type ID, 406. Never fails. Any thread.
 int64_t ferro_type_split_view(void);
 
-// Registers `SplitViewTemplateSettings` (without a constructor) and returns its type ID, 407.
+// Registers `SplitViewTemplateSettings` (without a constructor) and returns its type ID, 407. Never fails. Any thread.
 int64_t ferro_type_split_view_template_settings(void);
 
-// Registers `StackPanel` (with its default constructor) and returns its type ID, 408.
+// Registers `StackPanel` (with its default constructor) and returns its type ID, 408. Never fails. Any thread.
 int64_t ferro_type_stack_panel(void);
 
-// Registers `StandardUICommand` (with its default constructor) and returns its type ID, 409.
+// Registers `StandardUICommand` (with its default constructor) and returns its type ID, 409. Never fails. Any thread.
 int64_t ferro_type_standard_ui_command(void);
 
-// Registers `StateTrigger` (with its default constructor) and returns its type ID, 410.
+// Registers `StateTrigger` (with its default constructor) and returns its type ID, 410. Never fails. Any thread.
 int64_t ferro_type_state_trigger(void);
 
-// Registers `StateTriggerBase` (without a constructor) and returns its type ID, 411.
+// Registers `StateTriggerBase` (without a constructor) and returns its type ID, 411. Never fails. Any thread.
 int64_t ferro_type_state_trigger_base(void);
 
-// Registers `Storyboard` (with its default constructor) and returns its type ID, 412.
+// Registers `Storyboard` (with its default constructor) and returns its type ID, 412. Never fails. Any thread.
 int64_t ferro_type_storyboard(void);
 
-// Registers `StreamGeometry` (with its default constructor) and returns its type ID, 413.
+// Registers `StreamGeometry` (with its default constructor) and returns its type ID, 413. Never fails. Any thread.
 int64_t ferro_type_stream_geometry(void);
 
-// Registers `Style` (with its default constructor) and returns its type ID, 414.
+// Registers `Style` (with its default constructor) and returns its type ID, 414. Never fails. Any thread.
 int64_t ferro_type_style(void);
 
-// Registers `StyleBase` (without a constructor) and returns its type ID, 415.
+// Registers `StyleBase` (without a constructor) and returns its type ID, 415. Never fails. Any thread.
 int64_t ferro_type_style_base(void);
 
-// Registers `StyledElement` (with its default constructor) and returns its type ID, 417.
+// Registers `StyledElement` (with its default constructor) and returns its type ID, 417. Never fails. Any thread.
 int64_t ferro_type_styled_element(void);
 
-// Registers `Styles` (with its default constructor) and returns its type ID, 418.
+// Registers `Styles` (with its default constructor) and returns its type ID, 418. Never fails. Any thread.
 int64_t ferro_type_styles(void);
 
-// Registers `SwipeControl` (with its default constructor) and returns its type ID, 419.
+// Registers `SwipeControl` (with its default constructor) and returns its type ID, 419. Never fails. Any thread.
 int64_t ferro_type_swipe_control(void);
 
-// Registers `SwipeGestureRecognizer` (with its default constructor) and returns its type ID, 420.
+// Registers `SwipeGestureRecognizer` (with its default constructor) and returns its type ID, 420. Never fails. Any thread.
 int64_t ferro_type_swipe_gesture_recognizer(void);
 
-// Registers `SwipeItem` (with its default constructor) and returns its type ID, 421.
+// Registers `SwipeItem` (with its default constructor) and returns its type ID, 421. Never fails. Any thread.
 int64_t ferro_type_swipe_item(void);
 
-// Registers `SwipeItems` (with its default constructor) and returns its type ID, 422.
+// Registers `SwipeItems` (with its default constructor) and returns its type ID, 422. Never fails. Any thread.
 int64_t ferro_type_swipe_items(void);
 
-// Registers `SymbolIcon` (with its default constructor) and returns its type ID, 423.
+// Registers `SymbolIcon` (with its default constructor) and returns its type ID, 423. Never fails. Any thread.
 int64_t ferro_type_symbol_icon(void);
 
-// Registers `SymbolIconSource` (with its default constructor) and returns its type ID, 424.
+// Registers `SymbolIconSource` (with its default constructor) and returns its type ID, 424. Never fails. Any thread.
 int64_t ferro_type_symbol_icon_source(void);
 
-// Registers `SystemBackdrop` (without a constructor) and returns its type ID, 425.
+// Registers `SystemBackdrop` (without a constructor) and returns its type ID, 425. Never fails. Any thread.
 int64_t ferro_type_system_backdrop(void);
 
-// Registers `SystemBackdropElement` (with its default constructor) and returns its type ID, 426.
+// Registers `SystemBackdropElement` (with its default constructor) and returns its type ID, 426. Never fails. Any thread.
 int64_t ferro_type_system_backdrop_element(void);
 
-// Registers `TabControl` (with its default constructor) and returns its type ID, 428.
+// Registers `TabControl` (with its default constructor) and returns its type ID, 428. Never fails. Any thread.
 int64_t ferro_type_tab_control(void);
 
-// Registers `TabItem` (with its default constructor) and returns its type ID, 429.
+// Registers `TabItem` (with its default constructor) and returns its type ID, 429. Never fails. Any thread.
 int64_t ferro_type_tab_item(void);
 
-// Registers `TabStrip` (with its default constructor) and returns its type ID, 430.
+// Registers `TabStrip` (with its default constructor) and returns its type ID, 430. Never fails. Any thread.
 int64_t ferro_type_tab_strip(void);
 
-// Registers `TabStripItem` (with its default constructor) and returns its type ID, 431.
+// Registers `TabStripItem` (with its default constructor) and returns its type ID, 431. Never fails. Any thread.
 int64_t ferro_type_tab_strip_item(void);
 
-// Registers `TabView` (with its default constructor) and returns its type ID, 432.
+// Registers `TabView` (with its default constructor) and returns its type ID, 432. Never fails. Any thread.
 int64_t ferro_type_tab_view(void);
 
-// Registers `TabViewAutomationPeer` (without a constructor) and returns its type ID, 433.
+// Registers `TabViewAutomationPeer` (without a constructor) and returns its type ID, 433. Never fails. Any thread.
 int64_t ferro_type_tab_view_automation_peer(void);
 
-// Registers `TabViewItem` (with its default constructor) and returns its type ID, 434.
+// Registers `TabViewItem` (with its default constructor) and returns its type ID, 434. Never fails. Any thread.
 int64_t ferro_type_tab_view_item(void);
 
-// Registers `TabViewItemAutomationPeer` (without a constructor) and returns its type ID, 435.
+// Registers `TabViewItemAutomationPeer` (without a constructor) and returns its type ID, 435. Never fails. Any thread.
 int64_t ferro_type_tab_view_item_automation_peer(void);
 
-// Registers `TabViewItemTemplateSettings` (with its default constructor) and returns its type ID, 436.
+// Registers `TabViewItemTemplateSettings` (with its default constructor) and returns its type ID, 436. Never fails. Any thread.
 int64_t ferro_type_tab_view_item_template_settings(void);
 
-// Registers `TabViewListView` (with its default constructor) and returns its type ID, 437.
+// Registers `TabViewListView` (with its default constructor) and returns its type ID, 437. Never fails. Any thread.
 int64_t ferro_type_tab_view_list_view(void);
 
-// Registers `TabbedPage` (with its default constructor) and returns its type ID, 438.
+// Registers `TabbedPage` (with its default constructor) and returns its type ID, 438. Never fails. Any thread.
 int64_t ferro_type_tabbed_page(void);
 
-// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 439.
+// Registers `TabbedPageAutomationPeer` (without a constructor) and returns its type ID, 439. Never fails. Any thread.
 int64_t ferro_type_tabbed_page_automation_peer(void);
 
-// Registers `TableView` (with its default constructor) and returns its type ID, 440.
+// Registers `TableView` (with its default constructor) and returns its type ID, 440. Never fails. Any thread.
 int64_t ferro_type_table_view(void);
 
-// Registers `TableViewCell` (with its default constructor) and returns its type ID, 442.
+// Registers `TableViewCell` (with its default constructor) and returns its type ID, 442. Never fails. Any thread.
 int64_t ferro_type_table_view_cell(void);
 
-// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 443.
+// Registers `TableViewCellsPresenter` (with its default constructor) and returns its type ID, 443. Never fails. Any thread.
 int64_t ferro_type_table_view_cells_presenter(void);
 
-// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 444.
+// Registers `TableViewColumn` (with its default constructor) and returns its type ID, 444. Never fails. Any thread.
 int64_t ferro_type_table_view_column(void);
 
-// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 445.
+// Registers `TableViewColumnHeader` (with its default constructor) and returns its type ID, 445. Never fails. Any thread.
 int64_t ferro_type_table_view_column_header(void);
 
-// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 446.
+// Registers `TableViewColumnHeadersPresenter` (with its default constructor) and returns its type ID, 446. Never fails. Any thread.
 int64_t ferro_type_table_view_column_headers_presenter(void);
 
-// Registers `TableViewGroupHeader` (with its default constructor) and returns its type ID, 447.
+// Registers `TableViewGroupHeader` (with its default constructor) and returns its type ID, 447. Never fails. Any thread.
 int64_t ferro_type_table_view_group_header(void);
 
-// Registers `TableViewGroupInfo` (without a constructor) and returns its type ID, 448.
+// Registers `TableViewGroupInfo` (without a constructor) and returns its type ID, 448. Never fails. Any thread.
 int64_t ferro_type_table_view_group_info(void);
 
-// Registers `TableViewRow` (with its default constructor) and returns its type ID, 449.
+// Registers `TableViewRow` (with its default constructor) and returns its type ID, 449. Never fails. Any thread.
 int64_t ferro_type_table_view_row(void);
 
-// Registers `TableViewTemplateColumn` (with its default constructor) and returns its type ID, 450.
+// Registers `TableViewTemplateColumn` (with its default constructor) and returns its type ID, 450. Never fails. Any thread.
 int64_t ferro_type_table_view_template_column(void);
 
-// Registers `TableViewTextColumn` (with its default constructor) and returns its type ID, 451.
+// Registers `TableViewTextColumn` (with its default constructor) and returns its type ID, 451. Never fails. Any thread.
 int64_t ferro_type_table_view_text_column(void);
 
-// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 452.
+// Registers `TemplatedControl` (with its default constructor) and returns its type ID, 452. Never fails. Any thread.
 int64_t ferro_type_templated_control(void);
 
-// Registers `TextBlock` (with its default constructor) and returns its type ID, 463.
+// Registers `TextBlock` (with its default constructor) and returns its type ID, 463. Never fails. Any thread.
 int64_t ferro_type_text_block(void);
 
-// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 464.
+// Registers `TextBlockAutomationPeer` (without a constructor) and returns its type ID, 464. Never fails. Any thread.
 int64_t ferro_type_text_block_automation_peer(void);
 
-// Registers `TextBox` (with its default constructor) and returns its type ID, 465.
+// Registers `TextBox` (with its default constructor) and returns its type ID, 465. Never fails. Any thread.
 int64_t ferro_type_text_box(void);
 
-// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 466.
+// Registers `TextBoxAutomationPeer` (without a constructor) and returns its type ID, 466. Never fails. Any thread.
 int64_t ferro_type_text_box_automation_peer(void);
 
-// Registers `TextDecoration` (with its default constructor) and returns its type ID, 467.
+// Registers `TextDecoration` (with its default constructor) and returns its type ID, 467. Never fails. Any thread.
 int64_t ferro_type_text_decoration(void);
 
-// Registers `TextElement` (without a constructor) and returns its type ID, 468.
+// Registers `TextElement` (without a constructor) and returns its type ID, 468. Never fails. Any thread.
 int64_t ferro_type_text_element(void);
 
-// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 469.
+// Registers `TextHighlighter` (with its default constructor) and returns its type ID, 469. Never fails. Any thread.
 int64_t ferro_type_text_highlighter(void);
 
-// Registers `TextPresenter` (with its default constructor) and returns its type ID, 470.
+// Registers `TextPresenter` (with its default constructor) and returns its type ID, 470. Never fails. Any thread.
 int64_t ferro_type_text_presenter(void);
 
-// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 471.
+// Registers `TextSelectionHandle` (with its default constructor) and returns its type ID, 471. Never fails. Any thread.
 int64_t ferro_type_text_selection_handle(void);
 
-// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 472.
+// Registers `TextSelectionHandleCanvas` (with its default constructor) and returns its type ID, 472. Never fails. Any thread.
 int64_t ferro_type_text_selection_handle_canvas(void);
 
-// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 473.
+// Registers `TextSelectorLayer` (with its default constructor) and returns its type ID, 473. Never fails. Any thread.
 int64_t ferro_type_text_selector_layer(void);
 
-// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 474.
+// Registers `ThemeShadow` (with its default constructor) and returns its type ID, 474. Never fails. Any thread.
 int64_t ferro_type_theme_shadow(void);
 
-// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 475.
+// Registers `ThemeVariantScope` (with its default constructor) and returns its type ID, 475. Never fails. Any thread.
 int64_t ferro_type_theme_variant_scope(void);
 
-// Registers `Thumb` (with its default constructor) and returns its type ID, 478.
+// Registers `Thumb` (with its default constructor) and returns its type ID, 478. Never fails. Any thread.
 int64_t ferro_type_thumb(void);
 
-// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 479.
+// Registers `ThumbAutomationPeer` (without a constructor) and returns its type ID, 479. Never fails. Any thread.
 int64_t ferro_type_thumb_automation_peer(void);
 
-// Registers `TickBar` (with its default constructor) and returns its type ID, 480.
+// Registers `TickBar` (with its default constructor) and returns its type ID, 480. Never fails. Any thread.
 int64_t ferro_type_tick_bar(void);
 
-// Registers `TileBrush` (without a constructor) and returns its type ID, 481.
+// Registers `TileBrush` (without a constructor) and returns its type ID, 481. Never fails. Any thread.
 int64_t ferro_type_tile_brush(void);
 
-// Registers `TimePicker` (with its default constructor) and returns its type ID, 482.
+// Registers `TimePicker` (with its default constructor) and returns its type ID, 482. Never fails. Any thread.
 int64_t ferro_type_time_picker(void);
 
-// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 483.
+// Registers `TimePickerAutomationPeer` (without a constructor) and returns its type ID, 483. Never fails. Any thread.
 int64_t ferro_type_time_picker_automation_peer(void);
 
-// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 484.
+// Registers `TimePickerPresenter` (with its default constructor) and returns its type ID, 484. Never fails. Any thread.
 int64_t ferro_type_time_picker_presenter(void);
 
-// Registers `Timeline` (without a constructor) and returns its type ID, 485.
+// Registers `Timeline` (without a constructor) and returns its type ID, 485. Never fails. Any thread.
 int64_t ferro_type_timeline(void);
 
-// Registers `TitleBar` (with its default constructor) and returns its type ID, 486.
+// Registers `TitleBar` (with its default constructor) and returns its type ID, 486. Never fails. Any thread.
 int64_t ferro_type_title_bar(void);
 
-// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 487.
+// Registers `TitleBarAutomationPeer` (without a constructor) and returns its type ID, 487. Never fails. Any thread.
 int64_t ferro_type_title_bar_automation_peer(void);
 
-// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 488.
+// Registers `TitleBarTemplateSettings` (with its default constructor) and returns its type ID, 488. Never fails. Any thread.
 int64_t ferro_type_title_bar_template_settings(void);
 
-// Registers `ToggleButton` (with its default constructor) and returns its type ID, 489.
+// Registers `ToggleButton` (with its default constructor) and returns its type ID, 489. Never fails. Any thread.
 int64_t ferro_type_toggle_button(void);
 
-// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 490.
+// Registers `ToggleButtonAutomationPeer` (without a constructor) and returns its type ID, 490. Never fails. Any thread.
 int64_t ferro_type_toggle_button_automation_peer(void);
 
-// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 491.
+// Registers `ToggleSplitButton` (with its default constructor) and returns its type ID, 491. Never fails. Any thread.
 int64_t ferro_type_toggle_split_button(void);
 
-// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 492.
+// Registers `ToggleSplitButtonAutomationPeer` (without a constructor) and returns its type ID, 492. Never fails. Any thread.
 int64_t ferro_type_toggle_split_button_automation_peer(void);
 
-// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 493.
+// Registers `ToggleSwitch` (with its default constructor) and returns its type ID, 493. Never fails. Any thread.
 int64_t ferro_type_toggle_switch(void);
 
-// Registers `ToolTip` (with its default constructor) and returns its type ID, 494.
+// Registers `ToolTip` (with its default constructor) and returns its type ID, 494. Never fails. Any thread.
 int64_t ferro_type_tool_tip(void);
 
-// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 495.
+// Registers `ToolTipAutomationPeer` (without a constructor) and returns its type ID, 495. Never fails. Any thread.
 int64_t ferro_type_tool_tip_automation_peer(void);
 
-// Registers `TopLevel` (without a constructor) and returns its type ID, 496.
+// Registers `TopLevel` (without a constructor) and returns its type ID, 496. Never fails. Any thread.
 int64_t ferro_type_top_level(void);
 
-// Registers `Track` (with its default constructor) and returns its type ID, 499.
+// Registers `Track` (with its default constructor) and returns its type ID, 499. Never fails. Any thread.
 int64_t ferro_type_track(void);
 
-// Registers `Transform` (without a constructor) and returns its type ID, 501.
+// Registers `Transform` (without a constructor) and returns its type ID, 501. Never fails. Any thread.
 int64_t ferro_type_transform(void);
 
-// Registers `TransformGroup` (with its default constructor) and returns its type ID, 502.
+// Registers `TransformGroup` (with its default constructor) and returns its type ID, 502. Never fails. Any thread.
 int64_t ferro_type_transform_group(void);
 
-// Registers `TransitionBase` (without a constructor) and returns its type ID, 503.
+// Registers `TransitionBase` (without a constructor) and returns its type ID, 503. Never fails. Any thread.
 int64_t ferro_type_transition_base(void);
 
-// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 504.
+// Registers `TransitioningContentControl` (with its default constructor) and returns its type ID, 504. Never fails. Any thread.
 int64_t ferro_type_transitioning_content_control(void);
 
-// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 505.
+// Registers `TranslateTransform` (with its default constructor) and returns its type ID, 505. Never fails. Any thread.
 int64_t ferro_type_translate_transform(void);
 
-// Registers `TrayIcon` (with its default constructor) and returns its type ID, 506.
+// Registers `TrayIcon` (with its default constructor) and returns its type ID, 506. Never fails. Any thread.
 int64_t ferro_type_tray_icon(void);
 
-// Registers `TreeView` (with its default constructor) and returns its type ID, 507.
+// Registers `TreeView` (with its default constructor) and returns its type ID, 507. Never fails. Any thread.
 int64_t ferro_type_tree_view(void);
 
-// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 508.
+// Registers `TreeViewAutomationPeer` (without a constructor) and returns its type ID, 508. Never fails. Any thread.
 int64_t ferro_type_tree_view_automation_peer(void);
 
-// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 509.
+// Registers `TreeViewItem` (with its default constructor) and returns its type ID, 509. Never fails. Any thread.
 int64_t ferro_type_tree_view_item(void);
 
-// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 510.
+// Registers `TreeViewItemAutomationPeer` (without a constructor) and returns its type ID, 510. Never fails. Any thread.
 int64_t ferro_type_tree_view_item_automation_peer(void);
 
-// Registers `Underline` (with its default constructor) and returns its type ID, 511.
+// Registers `Underline` (with its default constructor) and returns its type ID, 511. Never fails. Any thread.
 int64_t ferro_type_underline(void);
 
-// Registers `UniformGrid` (with its default constructor) and returns its type ID, 512.
+// Registers `UniformGrid` (with its default constructor) and returns its type ID, 512. Never fails. Any thread.
 int64_t ferro_type_uniform_grid(void);
 
-// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 514.
+// Registers `UnrealizedElementAutomationPeer` (without a constructor) and returns its type ID, 514. Never fails. Any thread.
 int64_t ferro_type_unrealized_element_automation_peer(void);
 
-// Registers `UserControl` (with its default constructor) and returns its type ID, 516.
+// Registers `UserControl` (with its default constructor) and returns its type ID, 516. Never fails. Any thread.
 int64_t ferro_type_user_control(void);
 
-// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 517.
+// Registers `UserControlAutomationPeer` (without a constructor) and returns its type ID, 517. Never fails. Any thread.
 int64_t ferro_type_user_control_automation_peer(void);
 
-// Registers `VariableSizedWrapGrid` (with its default constructor) and returns its type ID, 518.
+// Registers `VariableSizedWrapGrid` (with its default constructor) and returns its type ID, 518. Never fails. Any thread.
 int64_t ferro_type_variable_sized_wrap_grid(void);
 
-// Registers `Viewbox` (with its default constructor) and returns its type ID, 519.
+// Registers `Viewbox` (with its default constructor) and returns its type ID, 519. Never fails. Any thread.
 int64_t ferro_type_viewbox(void);
 
-// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 521.
+// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 521. Never fails. Any thread.
 int64_t ferro_type_virtualizing_carousel_panel(void);
 
-// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 522.
+// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 522. Never fails. Any thread.
 int64_t ferro_type_virtualizing_panel(void);
 
-// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 523.
+// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 523. Never fails. Any thread.
 int64_t ferro_type_virtualizing_stack_panel(void);
 
-// Registers `Visual` (with its default constructor) and returns its type ID, 525.
+// Registers `Visual` (with its default constructor) and returns its type ID, 525. Never fails. Any thread.
 int64_t ferro_type_visual(void);
 
-// Registers `VisualBrush` (with its default constructor) and returns its type ID, 526.
+// Registers `VisualBrush` (with its default constructor) and returns its type ID, 526. Never fails. Any thread.
 int64_t ferro_type_visual_brush(void);
 
-// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 527.
+// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 527. Never fails. Any thread.
 int64_t ferro_type_visual_layer_manager(void);
 
-// Registers `VisualState` (with its default constructor) and returns its type ID, 528.
+// Registers `VisualState` (with its default constructor) and returns its type ID, 528. Never fails. Any thread.
 int64_t ferro_type_visual_state(void);
 
-// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 529.
+// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 529. Never fails. Any thread.
 int64_t ferro_type_visual_state_group(void);
 
-// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 530.
+// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 530. Never fails. Any thread.
 int64_t ferro_type_visual_state_manager(void);
 
-// Registers `VisualTransition` (with its default constructor) and returns its type ID, 531.
+// Registers `VisualTransition` (with its default constructor) and returns its type ID, 531. Never fails. Any thread.
 int64_t ferro_type_visual_transition(void);
 
-// Registers `Window` (with its default constructor) and returns its type ID, 532.
+// Registers `Window` (with its default constructor) and returns its type ID, 532. Never fails. Any thread.
 int64_t ferro_type_window(void);
 
-// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 533.
+// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 533. Never fails. Any thread.
 int64_t ferro_type_window_automation_peer(void);
 
-// Registers `WindowBase` (without a constructor) and returns its type ID, 534.
+// Registers `WindowBase` (without a constructor) and returns its type ID, 534. Never fails. Any thread.
 int64_t ferro_type_window_base(void);
 
-// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 535.
+// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 535. Never fails. Any thread.
 int64_t ferro_type_window_base_automation_peer(void);
 
-// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 536.
+// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 536. Never fails. Any thread.
 int64_t ferro_type_window_drawn_decorations(void);
 
-// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 537.
+// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 537. Never fails. Any thread.
 int64_t ferro_type_window_drawn_decorations_content(void);
 
-// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 538.
+// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 538. Never fails. Any thread.
 int64_t ferro_type_window_notification_manager(void);
 
-// Registers `WrapPanel` (with its default constructor) and returns its type ID, 539.
+// Registers `WrapPanel` (with its default constructor) and returns its type ID, 539. Never fails. Any thread.
 int64_t ferro_type_wrap_panel(void);
 
-// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 540.
+// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 540. Never fails. Any thread.
 int64_t ferro_type_xaml_ambient_light(void);
 
-// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 541.
+// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 541. Never fails. Any thread.
 int64_t ferro_type_xaml_composition_brush_base(void);
 
-// Registers `XamlLight` (without a constructor) and returns its type ID, 542.
+// Registers `XamlLight` (without a constructor) and returns its type ID, 542. Never fails. Any thread.
 int64_t ferro_type_xaml_light(void);
 
-// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
+// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543. Never fails. Any thread.
 int64_t ferro_type_xaml_ui_command(void);
 
 // Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns
@@ -2045,7 +2045,7 @@ FerroStatus ferro_command_release(int64_t command);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
-// stays valid until the next failure on the thread. Any thread.
+// stays valid until the next failure on the thread. Never fails. Any thread.
 const char *ferro_last_error(void);
 
 // The status code of the last call that failed on the calling thread ([`FERRO_OK`] when none has
@@ -2065,7 +2065,7 @@ void ferro_clear_error(void);
 double ferro_event_x(FerroHandle relative_to);
 
 // The vertical position of the pointer of the routed event being handled; see
-// [`ferro_event_x`]. UI thread only.
+// [`ferro_event_x`] (NaN on a failure, recorded). UI thread only.
 double ferro_event_y(FerroHandle relative_to);
 
 // The button a pointer event being handled is about: `1` left, `2` right, `3` middle, `4` and
@@ -2104,8 +2104,9 @@ int64_t ferro_subscribe_dispatch(FerroHandle object, int64_t event, int64_t tag)
 
 // [`ferro_subscribe`] with a `void *` in place of the token: `function` is called with
 // `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone,
-// removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails,
-// `release` is called before this returns. UI thread only.
+// removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID
+// for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called
+// before this returns. UI thread only.
 int64_t ferro_subscribe_data(FerroHandle object,
                              int64_t event,
                              FerroEventDataFn function,
@@ -2176,8 +2177,9 @@ FerroStatus ferro_class_set_data(int64_t class_id, void *data);
 // the function that releases it when the instance goes away (`NULL` for none). UI thread only.
 FerroStatus ferro_object_set_data(FerroHandle object, void *data, FerroReleaseDataFn release);
 
-// The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI
-// thread only.
+// The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`],
+// owned by the caller until the release function of the instance is called with it (`NULL` for
+// none or on a failure, recorded). UI thread only.
 void *ferro_object_data(FerroHandle object);
 
 // Registers a property of the foreign class `owner` (a type ID of [`ferro_class_register`]) and
@@ -2404,11 +2406,11 @@ int64_t ferro_frame_dispatch(int64_t tag, FerroHandle sender, int64_t arg);
 
 // The text of the value property of the event being dispatched, NUL-terminated and owned by the
 // library until the next event; empty for a binding without a value property or outside a
-// dispatch. UI thread only.
+// dispatch. Never fails. UI thread only.
 const char *ferro_frame_event_text(void);
 
-// The value property of the event being dispatched as a number (`0` when it is not one). UI
-// thread only.
+// The value property of the event being dispatched as a number (`0` when it is not one). Never
+// fails. UI thread only.
 double ferro_frame_event_f64(void);
 
 // The handle of the element with the integer key `key` in the retained tree of `root`, with one
@@ -2442,8 +2444,8 @@ int64_t ferro_type_of(FerroHandle object);
 
 // The fingerprint of the stable IDs of this library: the one of the API model it was built with
 // (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its
-// own at start; a different value means its ID constants are not the IDs of this library. Any
-// thread.
+// own at start; a different value means its ID constants are not the IDs of this library. Never
+// fails. Any thread.
 int64_t ferro_api_fingerprint(void);
 
 // The fingerprint of the selection of classes and calls the library was built for
@@ -2451,7 +2453,7 @@ int64_t ferro_api_fingerprint(void);
 // and call (the full and the by-use builds of the crate). A binding generated from the same
 // selection has the same value (`selectionFingerprint()` of the Osprey bindings,
 // `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a
-// library whose value is `0` or its own. Any thread.
+// library whose value is `0` or its own. Never fails. Any thread.
 int64_t ferro_selection_fingerprint(void);
 
 // The type ID of the class named `name` (`Button`, or `FerroUI.Controls.Button` where two
@@ -2468,7 +2470,8 @@ int64_t ferro_property_id(const char *name, int64_t length);
 // The event ID of the name `name` (`Click`): a routed event of the class of the object or of a
 // base class, or an event its metadata declares; `Button.Click` is the routed event a class owns,
 // for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the
-// name, checked when it is first used with a class. Any thread.
+// name, checked when it is first used with a class. A negative status for a name that is `NULL`
+// or not UTF-8. Any thread.
 int64_t ferro_event_id(const char *name,
                        int64_t length);
 
@@ -2602,7 +2605,7 @@ FerroStatus ferro_operation_complete(int64_t operation,
                                      int64_t length);
 
 // Opens the file picker of the platform over the window of `element`: an asynchronous operation
-// (docs/c-abi.md, section 20) whose result is one text item per chosen file, its local path (its
+// (docs/c-abi.md, section 21) whose result is one text item per chosen file, its local path (its
 // URI where it has none). `title` and `filter` are UTF-8 with lengths (negative for
 // NUL-terminated; `NULL` or empty for none). A filter is one line per file type, `Name|*.png;*.jpg`.
 // `multiple` lets the user choose several files. It ends with [`FERRO_CANCELED`] when the user
@@ -2781,7 +2784,7 @@ FerroStatus ferro_signal_unbind(int64_t binding);
 int64_t ferro_signals_apply(void);
 
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
-// whether it was set. Any thread.
+// whether it was set; `false` for a slot that is not in the table (recorded). Any thread.
 bool ferro_signal_take_changed(int64_t slot);
 
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now on,
@@ -2794,7 +2797,7 @@ bool ferro_signal_take_changed(int64_t slot);
 // On macOS the UI thread of a desktop application is the main thread of the process.
 FerroStatus ferro_init(void);
 
-// Whether the calling thread is the UI thread. Any thread.
+// Whether the calling thread is the UI thread. Never fails. Any thread.
 bool ferro_is_ui_thread(void);
 
 // Runs `function(token)` on the UI thread, after the work already queued there, at the normal
@@ -2804,7 +2807,8 @@ FerroStatus ferro_post(FerroPostFn function, int64_t token);
 
 // [`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on
 // the UI thread once. Work that is still queued when the application ends does not run, and its
-// user data is not released.
+// user data is not released. Any thread, the UI thread included (the work then runs later, not
+// inside the call).
 FerroStatus ferro_post_data(FerroPostDataFn function, void *user_data);
 
 // Runs the work queued on the UI thread (posted work, timers that are due, layout and the other
@@ -2897,7 +2901,7 @@ const char *ferro_data_file(int64_t data, int64_t index);
 FerroStatus ferro_data_release(int64_t data);
 
 // Reads the text on the clipboard of the window of `element`: an asynchronous operation
-// (docs/c-abi.md, section 20) whose result is one text item, or no item when the clipboard holds
+// (docs/c-abi.md, section 21) whose result is one text item, or no item when the clipboard holds
 // no text ([`ferro_operation_count`](crate::ferro_operation_count)). It ends with
 // [`FERRO_NOT_SUPPORTED`] where the platform has no clipboard and [`FERRO_ACCESS_DENIED`] where
 // the platform refuses the read. A negative status at once for an element that is not in a window

@@ -1027,7 +1027,7 @@ fn touch(bench: &Bench) -> Vec<String> {
         finger(RawPointerEventType::TouchBegin, point, 1000);
         finger(RawPointerEventType::TouchEnd, point, 50);
         assert_eq!(1, clicks.get(), "the tap clicks the button");
-        drop(token);
+        button.remove_handler(Button::click_event(), token);
 
         // A hold: the timer of the gesture fires, and the context menu opens.
         let panel: &Visual = control;
