@@ -299,22 +299,109 @@ impl GlyphRunImpl {
     /// units-per-em size of the font, where its points are the integer coordinates of the font on
     /// every platform, and scaled to the size of the run by the canvas, unhinted and antialiased.
     fn draw_outlines(&self, canvas: &skia_safe::Canvas, origin: skia_safe::Point, paint: &skia_safe::Paint) {
-        let units = self.font.typeface().units_per_em().filter(|units| *units > 0).unwrap_or(2048) as f32;
+        let typeface = self.font.typeface();
+        let units = typeface.units_per_em().filter(|units| *units > 0).unwrap_or(2048) as f32;
         let mut unit_font = self.font.clone();
         unit_font.set_size(units);
         unit_font.set_hinting(FontHinting::None);
         unit_font.set_subpixel(true);
         unit_font.set_linear_metrics(true);
+        // The outlines of the bytes of the font, unless the font is simulated (a synthetic bold or
+        // oblique, which only Skia's scaler applies).
+        #[cfg(feature = "outline-text")]
+        let font_outlines = (!self.font.is_embolden() && self.font.skew_x() == 0.0)
+            .then(|| font_outlines::FontOutlines::of(&typeface))
+            .flatten();
         let scale = self.font.size() / units;
         let mut paint = paint.clone();
         paint.set_anti_alias(true);
         for (glyph, position) in self.glyph_indices.iter().zip(&self.glyph_positions) {
-            let Some(path) = unit_font.get_path(*glyph) else { continue };
+            #[cfg(feature = "outline-text")]
+            let path = match &font_outlines {
+                Some(outlines) => outlines.path(*glyph),
+                None => unit_font.get_path(*glyph),
+            };
+            #[cfg(not(feature = "outline-text"))]
+            let path = unit_font.get_path(*glyph);
+            let Some(path) = path else { continue };
             canvas.save();
             canvas.translate(skia_safe::Vector::new(origin.x + position.x, origin.y + position.y));
             canvas.scale((scale, scale));
             canvas.draw_path(&path, &paint);
             canvas.restore();
+        }
+    }
+}
+
+/// The outlines of glyphs read from the bytes of their font with `skrifa` (feature `outline-text`,
+/// #2042): unhinted, in font units with the y axis down, so the same on every platform, where each
+/// font scaler of the system rounds its outlines its own way.
+#[cfg(feature = "outline-text")]
+mod font_outlines {
+    use skia_safe::{PathBuilder, Typeface};
+    use skrifa::instance::{LocationRef, Size};
+    use skrifa::outline::{DrawSettings, OutlinePen};
+    use skrifa::{FontRef, GlyphId, MetadataProvider};
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    /// The bytes of the fonts outlined so far, by the unique ID of their typeface: copied once.
+    fn fonts() -> &'static Mutex<HashMap<u32, Option<Arc<(Vec<u8>, u32)>>>> {
+        static FONTS: OnceLock<Mutex<HashMap<u32, Option<Arc<(Vec<u8>, u32)>>>>> = OnceLock::new();
+        FONTS.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+
+    /// The bytes of a font and the index of the face in them.
+    pub(super) struct FontOutlines(Arc<(Vec<u8>, u32)>);
+
+    impl FontOutlines {
+        /// The outlines of a typeface; `None` when its bytes cannot be read or parsed.
+        pub(super) fn of(typeface: &Typeface) -> Option<FontOutlines> {
+            let id = u32::from(typeface.unique_id());
+            let mut fonts = fonts().lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let bytes = fonts
+                .entry(id)
+                .or_insert_with(|| {
+                    let (bytes, index) = typeface.to_font_bytes()?;
+                    FontRef::from_index(&bytes, index).ok()?;
+                    Some(Arc::new((bytes, index)))
+                })
+                .clone()?;
+            Some(FontOutlines(bytes))
+        }
+
+        /// The outline of a glyph in font units, the y axis down; `None` for a glyph without one.
+        pub(super) fn path(&self, glyph: u16) -> Option<skia_safe::Path> {
+            let font = FontRef::from_index(&self.0 .0, self.0 .1).ok()?;
+            let outline = font.outline_glyphs().get(GlyphId::new(u32::from(glyph)))?;
+            let mut pen = Pen(PathBuilder::new());
+            outline.draw(DrawSettings::unhinted(Size::unscaled(), LocationRef::default()), &mut pen).ok()?;
+            Some(pen.0.detach())
+        }
+    }
+
+    /// Builds a Skia path of an outline, flipping the y axis of the font.
+    struct Pen(PathBuilder);
+
+    impl OutlinePen for Pen {
+        fn move_to(&mut self, x: f32, y: f32) {
+            self.0.move_to((x, -y));
+        }
+
+        fn line_to(&mut self, x: f32, y: f32) {
+            self.0.line_to((x, -y));
+        }
+
+        fn quad_to(&mut self, cx0: f32, cy0: f32, x: f32, y: f32) {
+            self.0.quad_to((cx0, -cy0), (x, -y));
+        }
+
+        fn curve_to(&mut self, cx0: f32, cy0: f32, cx1: f32, cy1: f32, x: f32, y: f32) {
+            self.0.cubic_to((cx0, -cy0), (cx1, -cy1), (x, -y));
+        }
+
+        fn close(&mut self) {
+            self.0.close();
         }
     }
 }
