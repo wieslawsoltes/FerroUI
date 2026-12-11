@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -218,16 +219,30 @@ def check(root):
         return conventions.check(root)
 
 
+def copy_core(root):
+    """The header, the model, the core list and the baseline of the checkout, and its core crate
+    (`src/FerroUI.CApi`), into `root`. The area crates of the checkout are not copied, so the names
+    of the core list that only they declare (the views of `src/FerroUI.CApi.Base/memory.rs`) are
+    left out of the copy of the list."""
+    for path in (conventions.HEADER, conventions.MODEL, conventions.CORE, conventions.BASELINE):
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / path, root / path)
+    shutil.copytree(ROOT / conventions.CRATE, root / conventions.CRATE, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("include", "tests", "benches"))
+    header = (ROOT / conventions.HEADER).read_text(encoding="utf-8")
+    core = json.loads((ROOT / conventions.CORE).read_text(encoding="utf-8"))
+    for section in conventions.CORE_SECTIONS:
+        core[section] = [entry for entry in core.get(section, [])
+                         if re.search(rf"\b{re.escape(entry if isinstance(entry, str) else entry['name'])}\b", header)]
+    (root / conventions.CORE).write_text(json.dumps(core, indent=2) + "\n", encoding="utf-8")
+
+
 class AreaTests(unittest.TestCase):
     """The headers and the generated files of the crates of the areas (#2107)."""
 
     def make(self, folder, area_header, area_rust):
         root = Path(folder)
-        for path in (conventions.HEADER, conventions.MODEL, conventions.CORE, conventions.BASELINE):
-            (root / path).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / path, root / path)
-        shutil.copytree(ROOT / conventions.CRATE, root / conventions.CRATE, dirs_exist_ok=True,
-                        ignore=shutil.ignore_patterns("include", "tests", "benches"))
+        copy_core(root)
         area = root / "src" / "FerroUI.CApi.Series"
         (area / "include").mkdir(parents=True)
         (area / "Cargo.toml").write_text('[package]\nname = "ferroui-capi-series"\n', encoding="utf-8")
@@ -297,11 +312,7 @@ class CheckoutTests(unittest.TestCase):
     def test_a_new_function_that_breaks_a_rule_fails_the_checkout(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for path in (conventions.HEADER, conventions.MODEL, conventions.CORE, conventions.BASELINE):
-                (root / path).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(ROOT / path, root / path)
-            shutil.copytree(ROOT / conventions.CRATE, root / conventions.CRATE, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns("include", "tests", "benches"))
+            copy_core(root)
             header = root / conventions.HEADER
             text = header.read_text(encoding="utf-8").replace(
                 '}  // extern "C"', '// Reads a text.\nFerroStatus ferro_value_read(char *buffer, int64_t flags);\n\n}  // extern "C"'
