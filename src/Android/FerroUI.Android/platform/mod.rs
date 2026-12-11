@@ -15,6 +15,7 @@ pub(crate) mod android_native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
+pub(crate) mod android_text_magnifier;
 pub(crate) mod android_text_menu;
 pub(crate) mod android_platform_settings;
 pub(crate) mod android_screens;

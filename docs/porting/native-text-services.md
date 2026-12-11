@@ -71,6 +71,25 @@ pub struct TextMenuRequest {
 `TextMenuCommands` is a set of Cut, Copy, Paste, Select All, Undo, Redo and Delete; the platform
 adds its own actions from `selected_text`. A platform action that replaces the selection
 (`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
+A text box keeps the selection the menu was shown for: a replacement that arrives after the menu
+closed (the result of another application's activity) replaces that range while it still holds
+the same text, also when the selection was cleared meanwhile, and changes nothing otherwise.
+
+On Android (#1808) the `PROCESS_TEXT` actions of an editable target are started for a result from
+the FerroUI activity (`EXTRA_PROCESS_TEXT_READONLY` false, a request code of the backend's activity
+result handling); the `EXTRA_PROCESS_TEXT` of the result comes back as `Replace` through the
+request's `invoked`. Read-only targets, and views whose context is not a FerroUI activity, keep the
+read-only start.
+
+The selection affordances beside the menu are a second optional feature, `ITextMagnifierImpl`
+(`show(position)`, `hide()`): the selection handle canvas shows it over the caret while a handle
+is dragged and hides it on release. A dragged handle that moves to another character performs
+`FeedbackAction::text_handle_move()` on the text box; a platform without such a feedback performs
+none. On Android (#1794) the magnifier is `android.widget.Magnifier` on the FerroUI surface view
+(API 28 and later; the feature is absent below), the feedback `TEXT_HANDLE_MOVE` (API 27 and later),
+and the long press that selects a word is felt as `LONG_PRESS` (`FeedbackAction::hold()`). The
+Material theme's handles are already the platform's teardrops in the primary color; the other
+themes keep their own handles on Android.
 
 `TextMenu` in ferroui-controls names no text control. Each text control class states, when it is
 initialised, how a control of it shows the platform's menu for a context request and, for a text

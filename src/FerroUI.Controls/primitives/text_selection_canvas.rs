@@ -10,6 +10,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken};
 use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
+use ferroui_base::platform::{IOptionalFeatureProvider, ITextMagnifierImpl};
 use ferroui_base::media::text_formatting::ShapedTextRun;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
@@ -58,6 +59,10 @@ pub struct TextSelectionHandleCanvas {
     save_selection_end: Cell<Option<i32>>,
     initial_handle_type: Cell<Option<SelectionHandleType>>,
     is_in_touch_mode: Cell<bool>,
+    /// The character the dragged handle is at: moving to another one is felt (#1794).
+    drag_position: Cell<i32>,
+    /// The magnifier of the platform while a handle is dragged (#1794).
+    magnifier: RefCell<Option<Rc<dyn ITextMagnifierImpl>>>,
 }
 
 ferro_class!(TextSelectionHandleCanvas: Canvas);
@@ -195,6 +200,8 @@ impl TextSelectionHandleCanvas {
             save_selection_end: Cell::new(None),
             initial_handle_type: Cell::new(None),
             is_in_touch_mode: Cell::new(false),
+            drag_position: Cell::new(-1),
+            magnifier: RefCell::new(None),
         }
     }
 
@@ -250,7 +257,48 @@ impl TextSelectionHandleCanvas {
         self.saved_selection_start.set(text_box.as_ref().map(|text_box| text_box.selection_start()));
         self.save_selection_end.set(text_box.as_ref().map(|text_box| text_box.selection_end()));
         self.initial_handle_type.set(Some(sender.selection_handle_type()));
+        if let Some(text_box) = &text_box {
+            let (start, end) = (text_box.selection_start(), text_box.selection_end());
+            self.drag_position.set(match sender.selection_handle_type() {
+                SelectionHandleType::Caret => text_box.caret_index(),
+                SelectionHandleType::Start => start.min(end),
+                SelectionHandleType::End => start.max(end),
+            });
+        }
+        *self.magnifier.borrow_mut() = self.platform_magnifier();
         self.close_flyout();
+    }
+
+    /// The magnifier of the platform of the canvas's top level, if it has one (#1794).
+    fn platform_magnifier(&self) -> Option<Rc<dyn ITextMagnifierImpl>> {
+        let top_level = crate::TopLevel::get_top_level(Some(self))?;
+        let platform = top_level.platform_impl()?;
+        let provider: &dyn IOptionalFeatureProvider = &*platform;
+        provider.try_get::<dyn ITextMagnifierImpl>()
+    }
+
+    /// A dragged handle is at the character `position` now: the platform's feedback when it is
+    /// another one, and its magnifier over the caret (#1794).
+    fn handle_moved(&self, position: i32) {
+        if self.drag_position.replace(position) != position {
+            if let Some(text_box) = self.text_box() {
+                let element: &InputElement = &text_box;
+                element.perform_feedback(FeedbackAction::text_handle_move());
+            }
+        }
+        let magnifier = self.magnifier.borrow().clone();
+        if let (Some(magnifier), Some(presenter)) = (magnifier, self.presenter()) {
+            if let Some(caret) = crate::TextMenu::to_top_level(&presenter, presenter.cursor_rectangle()) {
+                magnifier.show(caret.center());
+            }
+        }
+    }
+
+    fn hide_magnifier(&self) {
+        let magnifier = self.magnifier.borrow_mut().take();
+        if let Some(magnifier) = magnifier {
+            magnifier.hide();
+        }
     }
 
     fn close_flyout(&self) {
@@ -278,10 +326,12 @@ impl TextSelectionHandleCanvas {
 
             let caret_bound = presenter.cursor_rectangle();
             self.caret_handle.set_top_left(self.to_layer(caret_bound.bottom_left()));
+            self.handle_moved(caret_index);
         }
     }
 
     pub fn hide(&self) {
+        self.hide_magnifier();
         self.set_show_handles(false);
         self.is_in_touch_mode.set(false);
     }
@@ -301,6 +351,7 @@ impl TextSelectionHandleCanvas {
     }
 
     fn handle_drag_completed(&self) {
+        self.hide_magnifier();
         self.saved_selection_start.set(Some(-1));
         self.save_selection_end.set(Some(-1));
 
@@ -504,6 +555,7 @@ impl TextSelectionHandleCanvas {
         handle.set_top_left(self.to_layer(caret_bound.bottom_left()));
 
         self.move_handles_to_selection();
+        self.handle_moved(position);
     }
 
     fn to_layer(&self, point: Point) -> Point {

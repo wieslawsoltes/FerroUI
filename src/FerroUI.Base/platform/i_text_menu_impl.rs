@@ -3,7 +3,7 @@
 //! native-text-services.md, #1792). An optional feature of the platform implementation of a top
 //! level; a platform without it keeps the text menus of the framework.
 
-use crate::Rect;
+use crate::{Point, Rect};
 use std::rc::Rc;
 
 /// The commands of a text menu that the text control runs.
@@ -112,4 +112,15 @@ pub trait ITextMenuImpl {
     /// Closes the open menu; its `closed` runs.
     fn hide(&self);
     fn is_open(&self) -> bool;
+}
+
+/// The magnifier of the platform over the text while a selection or caret handle is dragged
+/// (`android.widget.Magnifier`, #1794). An optional feature of the platform implementation of a
+/// top level; without it no magnifier is shown.
+pub trait ITextMagnifierImpl {
+    /// Shows the magnifier centred on `position` (the text at the dragged handle, in
+    /// device-independent pixels of the top level), or moves the shown one there.
+    fn show(&self, position: Point);
+    /// Hides the magnifier (the drag ended).
+    fn hide(&self);
 }

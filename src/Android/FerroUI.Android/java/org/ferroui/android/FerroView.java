@@ -254,6 +254,71 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
         }
     }
 
+    private TextMagnifier magnifier;
+
+    /**
+     * Shows the system's magnifier over the text at a dragged selection or caret handle of the
+     * framework, or moves it there (#1794): the position in device-independent pixels of the
+     * view. From API 28; nothing below.
+     */
+    public void showMagnifier(float x, float y) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            return;
+        }
+        if (magnifier == null) {
+            magnifier = new TextMagnifier(this);
+        }
+        float density = getResources().getDisplayMetrics().density;
+        magnifier.show(x * density, y * density);
+    }
+
+    /** Hides the magnifier (the drag ended). */
+    public void hideMagnifier() {
+        if (magnifier != null) {
+            magnifier.dismiss();
+            magnifier = null;
+        }
+    }
+
+    /**
+     * {@code android.widget.Magnifier} on the surface view the framework renders to, whose
+     * content it copies (a magnifier of the frame layout would copy the window without it). Only
+     * loaded from API 28.
+     */
+    private static final class TextMagnifier {
+        private final View target;
+        private final android.widget.Magnifier magnifier;
+
+        TextMagnifier(FerroView view) {
+            View surface = view;
+            for (int i = 0; i < view.getChildCount(); i++) {
+                if (view.getChildAt(i) instanceof android.view.SurfaceView) {
+                    surface = view.getChildAt(i);
+                    break;
+                }
+            }
+            target = surface;
+            magnifier = create(surface);
+        }
+
+        @SuppressWarnings("deprecation")
+        private static android.widget.Magnifier create(View target) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                return new android.widget.Magnifier.Builder(target).build();
+            }
+            return new android.widget.Magnifier(target);
+        }
+
+        /** The position in pixels of the frame layout. */
+        void show(float x, float y) {
+            magnifier.show(x - target.getLeft(), y - target.getTop());
+        }
+
+        void dismiss() {
+            magnifier.dismiss();
+        }
+    }
+
     private native long nativeCreate(Context context);
 
     private static native void nativeDispose(long handle);

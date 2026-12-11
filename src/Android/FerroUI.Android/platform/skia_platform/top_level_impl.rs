@@ -29,7 +29,8 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
-use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
+use crate::platform::android_text_magnifier::{AndroidTextMagnifier, ViewMagnifier};
+use crate::platform::android_text_menu::{begin_process_text, AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -42,7 +43,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ITextMenuImpl,
+    ITextMagnifierImpl, ITextMenuImpl,
     ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -148,6 +149,8 @@ pub struct TopLevelImpl {
     feedback: Rc<AndroidPlatformFeedback>,
     /// The floating text toolbar of the system (#1793).
     text_menu: Rc<AndroidTextMenu>,
+    /// The magnifier of the system over dragged text handles, from API 28 (#1794).
+    text_magnifier: Option<Rc<AndroidTextMagnifier>>,
     clipboard: Rc<Clipboard>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
@@ -188,6 +191,12 @@ impl TopLevelImpl {
         &self.text_menu
     }
 
+    /// A text action of another application starts from the toolbar (#1808): the request code to
+    /// start it for a result with, or `0` to start it read-only.
+    pub(crate) fn begin_process_text(&self) -> i32 {
+        begin_process_text(&self.text_menu, &self.context)
+    }
+
     /// Creates the top-level of the Java view `ferro_view` in `context`,
     /// with its surface view.
     pub(crate) fn new(ferro_view: &JavaObject, context: &JavaObject, place_on_top: bool) -> Rc<TopLevelImpl> {
@@ -206,8 +215,11 @@ impl TopLevelImpl {
             AndroidInputMethod::new(host, sdk_int())
         };
 
-        let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let feedback =
+            Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone())), sdk_int()));
         let text_menu = Rc::new(AndroidTextMenu::new(Box::new(ViewTextMenu::new(ferro_view.clone()))));
+        let text_magnifier = AndroidTextMagnifier::is_supported(sdk_int())
+            .then(|| Rc::new(AndroidTextMagnifier::new(Box::new(ViewMagnifier::new(ferro_view.clone())))));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
@@ -251,6 +263,7 @@ impl TopLevelImpl {
                 native_control_host,
                 feedback,
                 text_menu,
+                text_magnifier,
                 clipboard,
                 storage_provider,
                 launcher,
@@ -615,6 +628,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
             let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
+        }
+
+        if feature_type == TypeId::of::<dyn ITextMagnifierImpl>() {
+            let text_magnifier: Rc<dyn ITextMagnifierImpl> = self.text_magnifier.clone()?;
+            return Some(Rc::new(text_magnifier));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
