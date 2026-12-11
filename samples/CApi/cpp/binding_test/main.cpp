@@ -141,7 +141,7 @@ static void test_errors() {
 }
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
 static void test_images() {
     try {
         auto bitmap = Bitmap::create(8, 8);
@@ -168,7 +168,7 @@ static void test_images() {
     CHECK(thrown);
 }
 
-// The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+// The data of the event being handled, from a handler (docs/c-abi.md, section 23).
 static void test_event_data() {
     auto button = Button::create();
     double handled = -1;

@@ -233,7 +233,7 @@ pub type FerroEventDataFn = Option<unsafe extern "C" fn(user_data: *mut c_void, 
 pub type FerroReleaseFn = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 
 /// The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
-/// Any thread.
+/// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_abi_version() -> i32 {
     FERRO_ABI_VERSION

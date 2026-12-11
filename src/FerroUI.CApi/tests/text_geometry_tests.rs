@@ -1,4 +1,4 @@
-//! Text and geometry for custom drawing (docs/c-abi.md, section 21; #2074): text layouts, their
+//! Text and geometry for custom drawing (docs/c-abi.md, section 22; #2074): text layouts, their
 //! metrics, lines and hit testing, gradients, strokes, paths and geometries, and drawing them.
 //!
 //! The tests run with the text harness of the framework: synthetic fonts whose glyphs are all half

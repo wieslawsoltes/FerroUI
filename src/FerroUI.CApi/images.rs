@@ -1,4 +1,4 @@
-//! Images and pixel buffers (docs/c-abi.md, section 20; #2069): bitmaps made from pixels, from
+//! Images and pixel buffers (docs/c-abi.md, section 21; #2069): bitmaps made from pixels, from
 //! encoded bytes or empty and writeable, shown by an `Image`, an image brush or a render callback,
 //! and written in place through the shared-buffer pattern of `buffers.rs`.
 //!

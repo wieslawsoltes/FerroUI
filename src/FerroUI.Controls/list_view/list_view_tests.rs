@@ -9,7 +9,7 @@ use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, ICo
 use crate::test_support::{boxed_str, string_of, test_scope, TestRoot};
 use crate::{Control, ItemsControl, ItemsSource, Panel, ScrollViewer, SelectionMode};
 use ferroui_base::data::TemplateBinding;
-use ferroui_base::{Ref, StaticType as _};
+use ferroui_base::Ref;
 use std::cell::RefCell;
 use std::rc::Rc;
 

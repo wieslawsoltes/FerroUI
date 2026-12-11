@@ -1,4 +1,4 @@
-//! Accessibility of classes written in another language (docs/c-abi.md, section 23; #2077): the
+//! Accessibility of classes written in another language (docs/c-abi.md, section 24; #2077): the
 //! automation peer of an instance answers from the callback of its class, performs its actions,
 //! raises changes, and announces as a live region.
 
