@@ -69,7 +69,7 @@ impl FramebufferRenderTarget {
 
 impl IRenderTarget for FramebufferRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true, ..Default::default() }
     }
 
     fn clips_regions_per_draw(&self) -> bool {
@@ -477,7 +477,7 @@ export function progpuJsPendingAsyncPipelineCount() {
 
     impl IRenderTarget for BrowserWebGpuRenderTarget {
         fn properties(&self) -> RenderTargetProperties {
-            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
+            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true, ..Default::default() }
         }
 
         fn clips_regions_per_draw(&self) -> bool {
@@ -689,7 +689,7 @@ mod metal {
 
     impl IRenderTarget for MetalRenderTarget {
         fn properties(&self) -> RenderTargetProperties {
-            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true }
+            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: true, ..Default::default() }
         }
 
         fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {

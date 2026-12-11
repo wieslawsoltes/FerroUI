@@ -84,6 +84,7 @@ impl IRenderTarget for FramebufferRenderTarget {
         RenderTargetProperties {
             retains_previous_frame_contents: true,
             is_suitable_for_direct_rendering: true,
+            ..Default::default()
         }
     }
 
@@ -246,6 +247,7 @@ mod metal {
             RenderTargetProperties {
                 retains_previous_frame_contents: false,
                 is_suitable_for_direct_rendering: true,
+                ..Default::default()
             }
         }
 

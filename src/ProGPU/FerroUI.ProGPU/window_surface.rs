@@ -464,7 +464,7 @@ impl WindowRenderTarget {
 impl IRenderTarget for WindowRenderTarget {
     fn properties(&self) -> RenderTargetProperties {
         // The compositor draws straight into the frame, without a layer of its own.
-        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true }
+        RenderTargetProperties { retains_previous_frame_contents: true, is_suitable_for_direct_rendering: true, ..Default::default() }
     }
 
     fn create_drawing_context(&self, scene_info: &RenderTargetSceneInfo) -> (Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties) {

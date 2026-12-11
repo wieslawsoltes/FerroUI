@@ -5177,7 +5177,7 @@ fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
     }
     impl IRenderTarget for AheadTarget {
         fn properties(&self) -> RenderTargetProperties {
-            RenderTargetProperties { retains_previous_frame_contents: false, is_suitable_for_direct_rendering: false }
+            RenderTargetProperties::default()
         }
         fn prepare_frame_ahead(&self, _scene_info: &RenderTargetSceneInfo) -> bool {
             true

@@ -212,6 +212,7 @@ impl IRenderTarget for MetalTarget {
         RenderTargetProperties {
             retains_previous_frame_contents: false,
             is_suitable_for_direct_rendering: true,
+            ..Default::default()
         }
     }
     fn clips_regions_per_draw(&self) -> bool {
