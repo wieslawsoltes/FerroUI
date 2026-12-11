@@ -90,6 +90,7 @@ pub struct DesignerWorkspace {
     preview_environment: RefCell<preview_environment::PreviewEnvironmentUi>,
     preview_stages: preview_stages::PreviewStagesUi,
     prototype: prototype::PrototypeUi,
+    motion_studio: motion_studio::MotionStudioUi,
 }
 
 impl DesignerWorkspace {
@@ -176,8 +177,10 @@ impl DesignerWorkspace {
             preview_environment: RefCell::new(Default::default()),
             preview_stages: preview_stages::PreviewStagesUi::default(),
             prototype: prototype::PrototypeUi::default(),
+            motion_studio: motion_studio::MotionStudioUi::default(),
         });
         this.connect();
+        this.connect_motion_studio();
         this.connect_inspectors();
         this.connect_inspector_drag();
         this.connect_components();
@@ -785,6 +788,7 @@ impl DesignerWorkspace {
         self.refresh_columns_command();
         self.refresh_rust_styles_command();
         self.refresh_item_template_command();
+        self.sync_motion_studio_from_document(false);
         self.refresh_command_binding();
         self.refresh_file_title();
         if changed || generation_changed {
@@ -1061,6 +1065,11 @@ impl DesignerWorkspace {
 mod source_tools;
 #[path = "workspace_timeline.rs"]
 mod timeline;
+#[path = "workspace_motion.rs"]
+mod motion_studio;
+#[cfg(test)]
+#[path = "workspace_motion_tests.rs"]
+mod motion_studio_tests;
 
 fn property_rank(name: &str) -> usize {
     const COMMON: &[&str] = &[
