@@ -7,8 +7,8 @@
 
 use ferroui_base::input::{Key, PhysicalKey};
 use ferroui_capi::*;
-use std::sync::atomic::{AtomicI64, Ordering};
 use std::ffi::c_char;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 fn text_arg(text: &str) -> (*const c_char, i64) {
     (text.as_ptr().cast(), text.len() as i64)
