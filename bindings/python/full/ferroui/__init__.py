@@ -332,7 +332,7 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -1502375989900186067
+_API_FINGERPRINT = -899287299476857910
 _SELECTION_FINGERPRINT = 0
 
 
@@ -1216,6 +1216,17 @@ class Orientation(_enum.IntEnum):
     VERTICAL = 1
 
 
+class OverscrollEffect(_enum.IntEnum):
+    """What a scroll viewer shows when its content is pulled or flung past an edge
+    (`ScrollViewer.OverscrollEffect`).
+    """
+    PLATFORM = 0
+    STRETCH = 1
+    GLOW = 2
+    RUBBER_BAND = 3
+    NONE = 4
+
+
 class PagerControlButtonVisibility(_enum.IntEnum):
     """When a navigation button of a [`PagerControl`] is shown (WinUI's
     `PagerControlButtonVisibility`, with its values).
@@ -1355,6 +1366,14 @@ class ScrollBarVisibility(_enum.IntEnum):
     AUTO = 1
     HIDDEN = 2
     VISIBLE = 3
+
+
+class ScrollPhysicsKind(_enum.IntEnum):
+    """The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`)."""
+    PLATFORM = 0
+    STANDARD = 1
+    ANDROID = 2
+    APPLE = 3
 
 
 class ScrollingChainMode(_enum.IntEnum):
@@ -18120,6 +18139,30 @@ class ScrollViewer(ContentControl):
     @staticmethod
     def set_is_scroll_inertia_enabled(target: "FerroObject", value: bool) -> None:
         _set_bool(target.handle, 819, value)
+
+    @staticmethod
+    def get_overscroll_effect(target: "FerroObject") -> "OverscrollEffect":
+        """ScrollViewer.OverscrollEffect (attached). Defines the `OverscrollEffect` attached
+        property: what a scroll viewer shows when its content is pulled or flung past an edge by
+        touch (not upstream, #1840). Inherited.
+        """
+        return _enum_value(OverscrollEffect, _get_i64(target.handle, 1158))
+
+    @staticmethod
+    def set_overscroll_effect(target: "FerroObject", value: "OverscrollEffect") -> None:
+        _set_i64(target.handle, 1158, value)
+
+    @staticmethod
+    def get_scroll_physics(target: "FerroObject") -> "ScrollPhysicsKind":
+        """ScrollViewer.ScrollPhysics (attached). Defines the `ScrollPhysics` attached property:
+        the fling and the overscroll physics of the touch scrolling of a scroll viewer (not
+        upstream, #1840). Inherited.
+        """
+        return _enum_value(ScrollPhysicsKind, _get_i64(target.handle, 1159))
+
+    @staticmethod
+    def set_scroll_physics(target: "FerroObject", value: "ScrollPhysicsKind") -> None:
+        _set_i64(target.handle, 1159, value)
 
     @staticmethod
     def get_vertical_scroll_bar_visibility(target: "FerroObject") -> "ScrollBarVisibility":

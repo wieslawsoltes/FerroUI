@@ -285,7 +285,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -1502375989900186067;
+const api_fingerprint: i64 = -899287299476857910;
 const selection_fingerprint: i64 = 0;
 
 fn registerTypes() void {
@@ -1212,6 +1212,17 @@ pub const Orientation = enum(i64) {
     _,
 };
 
+/// What a scroll viewer shows when its content is pulled or flung past an edge
+/// (`ScrollViewer.OverscrollEffect`).
+pub const OverscrollEffect = enum(i64) {
+    platform = 0,
+    stretch = 1,
+    glow = 2,
+    rubber_band = 3,
+    none = 4,
+    _,
+};
+
 /// When a navigation button of a [`PagerControl`] is shown (WinUI's `PagerControlButtonVisibility`,
 /// with its values).
 pub const PagerControlButtonVisibility = enum(i64) {
@@ -1360,6 +1371,15 @@ pub const ScrollBarVisibility = enum(i64) {
     auto = 1,
     hidden = 2,
     visible = 3,
+    _,
+};
+
+/// The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`).
+pub const ScrollPhysicsKind = enum(i64) {
+    platform = 0,
+    standard = 1,
+    android = 2,
+    apple = 3,
     _,
 };
 
@@ -4221,6 +4241,14 @@ pub const props = struct {
     pub const zoomed_in_view = Property(Object, .object, 1155, &.{"SemanticZoom"}, false, false);
     /// ZoomedOutView. The view that navigates the content (WinUI's `ZoomedOutView`).
     pub const zoomed_out_view = Property(Object, .object, 1156, &.{"SemanticZoom"}, false, false);
+    /// ScrollViewer.OverscrollEffect. Defines the `OverscrollEffect` attached property: what a
+    /// scroll viewer shows when its content is pulled or flung past an edge by touch (not upstream,
+    /// #1840). Inherited.
+    pub const scroll_viewer_overscroll_effect = Property(OverscrollEffect, .enumeration, 1158, &.{"ScrollViewer"}, true, false);
+    /// ScrollViewer.ScrollPhysics. Defines the `ScrollPhysics` attached property: the fling and the
+    /// overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840).
+    /// Inherited.
+    pub const scroll_viewer_scroll_physics = Property(ScrollPhysicsKind, .enumeration, 1159, &.{"ScrollViewer"}, true, false);
 };
 
 /// The events of the selection, by name.

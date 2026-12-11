@@ -1820,6 +1820,49 @@ impl ProGpuEngine {
         }
     }
 
+    /// Renders a borrowed scene stream zero-copy without retaining or hashing a copy inside the
+    /// native engine (`progpu_native_engine_render_scene_borrowed`).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_scene_borrowed(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        let mut frame = Self::frame(target_view, width, height, preserve, clear);
+        frame.scene_id = scene_id;
+        frame.generation = generation;
+        // SAFETY: the engine is alive; the stream and view are borrowed for the call.
+        unsafe {
+            let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_render_scene_borrowed(
+                engine,
+                &frame,
+                stream.as_ptr().cast(),
+                stream.len(),
+                &mut scene_metrics,
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
+                Ok(metrics)
+            } else {
+                Err(format!("the engine could not render the scene (status {status}): {}", self.last_error()))
+            }
+        }
+    }
+
     /// [`render_scene`](Self::render_scene) with the colour the target is cleared to.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn render_scene_cleared(

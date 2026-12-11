@@ -289,7 +289,7 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -1502375989900186067
+let ferroApiFingerprintOfBindings: Int64 = -899287299476857910
 let ferroSelectionFingerprintOfBindings: Int64 = 0
 
 func ferroRegisterTypes() {
@@ -1286,6 +1286,18 @@ public struct Orientation: RawRepresentable, Hashable, Sendable {
     public static let vertical = Orientation(rawValue: 1)
 }
 
+/// What a scroll viewer shows when its content is pulled or flung past an edge
+/// (`ScrollViewer.OverscrollEffect`).
+public struct OverscrollEffect: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let platform = OverscrollEffect(rawValue: 0)
+    public static let stretch = OverscrollEffect(rawValue: 1)
+    public static let glow = OverscrollEffect(rawValue: 2)
+    public static let rubberBand = OverscrollEffect(rawValue: 3)
+    public static let none = OverscrollEffect(rawValue: 4)
+}
+
 /// When a navigation button of a [`PagerControl`] is shown (WinUI's `PagerControlButtonVisibility`,
 /// with its values).
 public struct PagerControlButtonVisibility: RawRepresentable, Hashable, Sendable {
@@ -1451,6 +1463,16 @@ public struct ScrollBarVisibility: RawRepresentable, Hashable, Sendable {
     public static let auto = ScrollBarVisibility(rawValue: 1)
     public static let hidden = ScrollBarVisibility(rawValue: 2)
     public static let visible = ScrollBarVisibility(rawValue: 3)
+}
+
+/// The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`).
+public struct ScrollPhysicsKind: RawRepresentable, Hashable, Sendable {
+    public let rawValue: Int64
+    public init(rawValue: Int64) { self.rawValue = rawValue }
+    public static let platform = ScrollPhysicsKind(rawValue: 0)
+    public static let standard = ScrollPhysicsKind(rawValue: 1)
+    public static let android = ScrollPhysicsKind(rawValue: 2)
+    public static let apple = ScrollPhysicsKind(rawValue: 3)
 }
 
 /// Whether a scroll or zoom past the end chains to an outer scroller (WinUI's
@@ -14248,6 +14270,16 @@ public struct ScrollViewer: ScrollViewerProtocol, Hashable {
     /// property.
     public static func getIsScrollInertiaEnabled(_ target: some FerroObjectProtocol) -> Bool { ferroGetBoolValue(target.handle, 819) }
     public static func setIsScrollInertiaEnabled(_ target: some FerroObjectProtocol, _ newValue: Bool) { ferroSetBoolValue(target.handle, 819, newValue) }
+    /// ScrollViewer.OverscrollEffect (attached). Defines the `OverscrollEffect` attached property:
+    /// what a scroll viewer shows when its content is pulled or flung past an edge by touch (not
+    /// upstream, #1840). Inherited.
+    public static func getOverscrollEffect(_ target: some FerroObjectProtocol) -> OverscrollEffect { OverscrollEffect(rawValue: ferroGetI64Value(target.handle, 1158)) }
+    public static func setOverscrollEffect(_ target: some FerroObjectProtocol, _ newValue: OverscrollEffect) { ferroSetI64Value(target.handle, 1158, newValue.rawValue) }
+    /// ScrollViewer.ScrollPhysics (attached). Defines the `ScrollPhysics` attached property: the
+    /// fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream,
+    /// #1840). Inherited.
+    public static func getScrollPhysics(_ target: some FerroObjectProtocol) -> ScrollPhysicsKind { ScrollPhysicsKind(rawValue: ferroGetI64Value(target.handle, 1159)) }
+    public static func setScrollPhysics(_ target: some FerroObjectProtocol, _ newValue: ScrollPhysicsKind) { ferroSetI64Value(target.handle, 1159, newValue.rawValue) }
     /// ScrollViewer.VerticalScrollBarVisibility (attached). Defines the
     /// `VerticalScrollBarVisibility` property.
     public static func getVerticalScrollBarVisibility(_ target: some FerroObjectProtocol) -> ScrollBarVisibility { ScrollBarVisibility(rawValue: ferroGetI64Value(target.handle, 820)) }

@@ -383,23 +383,6 @@ pub mod enums {
         }
     }
 
-    /// The member of `ferroui_base::data::core::parsers::SourceMode` with the value `value`.
-    pub fn source_mode_from(value: i32) -> Outcome<::ferroui_base::data::core::parsers::SourceMode> {
-        match value {
-            0 => Ok(::ferroui_base::data::core::parsers::SourceMode::Data),
-            1 => Ok(::ferroui_base::data::core::parsers::SourceMode::Control),
-            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
-        }
-    }
-
-    /// The value of a member of `ferroui_base::data::core::parsers::SourceMode`.
-    pub fn source_mode_to(value: ::ferroui_base::data::core::parsers::SourceMode) -> i32 {
-        match value {
-            ::ferroui_base::data::core::parsers::SourceMode::Data => 0,
-            ::ferroui_base::data::core::parsers::SourceMode::Control => 1,
-        }
-    }
-
     /// The member of `ferroui_base::diagnostics::IValueFrameDiagnosticFrameType` with the value `value`.
     pub fn i_value_frame_diagnostic_frame_type_from(value: i32) -> Outcome<::ferroui_base::diagnostics::IValueFrameDiagnosticFrameType> {
         match value {
@@ -420,6 +403,81 @@ pub mod enums {
             ::ferroui_base::diagnostics::IValueFrameDiagnosticFrameType::Theme => 2,
             ::ferroui_base::diagnostics::IValueFrameDiagnosticFrameType::Style => 3,
             ::ferroui_base::diagnostics::IValueFrameDiagnosticFrameType::Template => 4,
+        }
+    }
+
+    /// The member of `ferroui_base::diagnostics::ValueContributorKind` with the value `value`.
+    pub fn value_contributor_kind_from(value: i32) -> Outcome<::ferroui_base::diagnostics::ValueContributorKind> {
+        match value {
+            0 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Direct),
+            1 => Ok(::ferroui_base::diagnostics::ValueContributorKind::CurrentValue),
+            2 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Animation),
+            3 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Local),
+            4 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Style),
+            5 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Theme),
+            6 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Template),
+            7 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Inherited),
+            8 => Ok(::ferroui_base::diagnostics::ValueContributorKind::Default),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::diagnostics::ValueContributorKind`.
+    pub fn value_contributor_kind_to(value: ::ferroui_base::diagnostics::ValueContributorKind) -> i32 {
+        match value {
+            ::ferroui_base::diagnostics::ValueContributorKind::Direct => 0,
+            ::ferroui_base::diagnostics::ValueContributorKind::CurrentValue => 1,
+            ::ferroui_base::diagnostics::ValueContributorKind::Animation => 2,
+            ::ferroui_base::diagnostics::ValueContributorKind::Local => 3,
+            ::ferroui_base::diagnostics::ValueContributorKind::Style => 4,
+            ::ferroui_base::diagnostics::ValueContributorKind::Theme => 5,
+            ::ferroui_base::diagnostics::ValueContributorKind::Template => 6,
+            ::ferroui_base::diagnostics::ValueContributorKind::Inherited => 7,
+            ::ferroui_base::diagnostics::ValueContributorKind::Default => 8,
+        }
+    }
+
+    /// The member of `ferroui_base::diagnostics::ValueContributorState` with the value `value`.
+    pub fn value_contributor_state_from(value: i32) -> Outcome<::ferroui_base::diagnostics::ValueContributorState> {
+        match value {
+            0 => Ok(::ferroui_base::diagnostics::ValueContributorState::Effective),
+            1 => Ok(::ferroui_base::diagnostics::ValueContributorState::Base),
+            2 => Ok(::ferroui_base::diagnostics::ValueContributorState::Overridden),
+            3 => Ok(::ferroui_base::diagnostics::ValueContributorState::Inactive),
+            4 => Ok(::ferroui_base::diagnostics::ValueContributorState::Unset),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::diagnostics::ValueContributorState`.
+    pub fn value_contributor_state_to(value: ::ferroui_base::diagnostics::ValueContributorState) -> i32 {
+        match value {
+            ::ferroui_base::diagnostics::ValueContributorState::Effective => 0,
+            ::ferroui_base::diagnostics::ValueContributorState::Base => 1,
+            ::ferroui_base::diagnostics::ValueContributorState::Overridden => 2,
+            ::ferroui_base::diagnostics::ValueContributorState::Inactive => 3,
+            ::ferroui_base::diagnostics::ValueContributorState::Unset => 4,
+        }
+    }
+
+    /// The member of `ferroui_base::diagnostics::ui_profile::Phase` with the value `value`.
+    pub fn phase_from(value: i32) -> Outcome<::ferroui_base::diagnostics::ui_profile::Phase> {
+        match value {
+            0 => Ok(::ferroui_base::diagnostics::ui_profile::Phase::Measure),
+            1 => Ok(::ferroui_base::diagnostics::ui_profile::Phase::Arrange),
+            2 => Ok(::ferroui_base::diagnostics::ui_profile::Phase::Render),
+            3 => Ok(::ferroui_base::diagnostics::ui_profile::Phase::Reconcile),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::diagnostics::ui_profile::Phase`.
+    pub fn phase_to(value: ::ferroui_base::diagnostics::ui_profile::Phase) -> i32 {
+        match value {
+            ::ferroui_base::diagnostics::ui_profile::Phase::Measure => 0,
+            ::ferroui_base::diagnostics::ui_profile::Phase::Arrange => 1,
+            ::ferroui_base::diagnostics::ui_profile::Phase::Render => 2,
+            ::ferroui_base::diagnostics::ui_profile::Phase::Reconcile => 3,
         }
     }
 
@@ -1105,6 +1163,29 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::input::OverscrollEffect` with the value `value`.
+    pub fn overscroll_effect_from(value: i32) -> Outcome<::ferroui_base::input::OverscrollEffect> {
+        match value {
+            0 => Ok(::ferroui_base::input::OverscrollEffect::Platform),
+            1 => Ok(::ferroui_base::input::OverscrollEffect::Stretch),
+            2 => Ok(::ferroui_base::input::OverscrollEffect::Glow),
+            3 => Ok(::ferroui_base::input::OverscrollEffect::RubberBand),
+            4 => Ok(::ferroui_base::input::OverscrollEffect::None),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::input::OverscrollEffect`.
+    pub fn overscroll_effect_to(value: ::ferroui_base::input::OverscrollEffect) -> i32 {
+        match value {
+            ::ferroui_base::input::OverscrollEffect::Platform => 0,
+            ::ferroui_base::input::OverscrollEffect::Stretch => 1,
+            ::ferroui_base::input::OverscrollEffect::Glow => 2,
+            ::ferroui_base::input::OverscrollEffect::RubberBand => 3,
+            ::ferroui_base::input::OverscrollEffect::None => 4,
+        }
+    }
+
     /// The member of `ferroui_base::input::PhysicalKey` with the value `value`.
     pub fn physical_key_from(value: i32) -> Outcome<::ferroui_base::input::PhysicalKey> {
         match value {
@@ -1502,6 +1583,35 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::input::PointerWheelPhase` with the value `value`.
+    pub fn pointer_wheel_phase_from(value: i32) -> Outcome<::ferroui_base::input::PointerWheelPhase> {
+        match value {
+            0 => Ok(::ferroui_base::input::PointerWheelPhase::None),
+            1 => Ok(::ferroui_base::input::PointerWheelPhase::Began),
+            2 => Ok(::ferroui_base::input::PointerWheelPhase::Changed),
+            3 => Ok(::ferroui_base::input::PointerWheelPhase::Ended),
+            4 => Ok(::ferroui_base::input::PointerWheelPhase::Cancelled),
+            5 => Ok(::ferroui_base::input::PointerWheelPhase::MomentumBegan),
+            6 => Ok(::ferroui_base::input::PointerWheelPhase::MomentumChanged),
+            7 => Ok(::ferroui_base::input::PointerWheelPhase::MomentumEnded),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::input::PointerWheelPhase`.
+    pub fn pointer_wheel_phase_to(value: ::ferroui_base::input::PointerWheelPhase) -> i32 {
+        match value {
+            ::ferroui_base::input::PointerWheelPhase::None => 0,
+            ::ferroui_base::input::PointerWheelPhase::Began => 1,
+            ::ferroui_base::input::PointerWheelPhase::Changed => 2,
+            ::ferroui_base::input::PointerWheelPhase::Ended => 3,
+            ::ferroui_base::input::PointerWheelPhase::Cancelled => 4,
+            ::ferroui_base::input::PointerWheelPhase::MomentumBegan => 5,
+            ::ferroui_base::input::PointerWheelPhase::MomentumChanged => 6,
+            ::ferroui_base::input::PointerWheelPhase::MomentumEnded => 7,
+        }
+    }
+
     /// The member of `ferroui_base::input::PullDirection` with the value `value`.
     pub fn pull_direction_from(value: i32) -> Outcome<::ferroui_base::input::PullDirection> {
         match value {
@@ -1520,6 +1630,27 @@ pub mod enums {
             ::ferroui_base::input::PullDirection::BottomToTop => 1,
             ::ferroui_base::input::PullDirection::LeftToRight => 2,
             ::ferroui_base::input::PullDirection::RightToLeft => 3,
+        }
+    }
+
+    /// The member of `ferroui_base::input::ScrollPhysicsKind` with the value `value`.
+    pub fn scroll_physics_kind_from(value: i32) -> Outcome<::ferroui_base::input::ScrollPhysicsKind> {
+        match value {
+            0 => Ok(::ferroui_base::input::ScrollPhysicsKind::Platform),
+            1 => Ok(::ferroui_base::input::ScrollPhysicsKind::Standard),
+            2 => Ok(::ferroui_base::input::ScrollPhysicsKind::Android),
+            3 => Ok(::ferroui_base::input::ScrollPhysicsKind::Apple),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::input::ScrollPhysicsKind`.
+    pub fn scroll_physics_kind_to(value: ::ferroui_base::input::ScrollPhysicsKind) -> i32 {
+        match value {
+            ::ferroui_base::input::ScrollPhysicsKind::Platform => 0,
+            ::ferroui_base::input::ScrollPhysicsKind::Standard => 1,
+            ::ferroui_base::input::ScrollPhysicsKind::Android => 2,
+            ::ferroui_base::input::ScrollPhysicsKind::Apple => 3,
         }
     }
 
@@ -4646,6 +4777,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::rendering::composition::CompositionFrameStatus` with the value `value`.
+    pub fn composition_frame_status_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::CompositionFrameStatus> {
+        match value {
+            2 => Ok(::ferroui_base::rendering::composition::CompositionFrameStatus::Rendered),
+            1 => Ok(::ferroui_base::rendering::composition::CompositionFrameStatus::NoSceneUpdate),
+            0 => Ok(::ferroui_base::rendering::composition::CompositionFrameStatus::Discarded),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::rendering::composition::CompositionFrameStatus`.
+    pub fn composition_frame_status_to(value: ::ferroui_base::rendering::composition::CompositionFrameStatus) -> i32 {
+        match value {
+            ::ferroui_base::rendering::composition::CompositionFrameStatus::Rendered => 2,
+            ::ferroui_base::rendering::composition::CompositionFrameStatus::NoSceneUpdate => 1,
+            ::ferroui_base::rendering::composition::CompositionFrameStatus::Discarded => 0,
+        }
+    }
+
     /// The member of `ferroui_base::rendering::composition::CompositionGetValueStatus` with the value `value`.
     pub fn composition_get_value_status_from(value: i32) -> Outcome<::ferroui_base::rendering::composition::CompositionGetValueStatus> {
         match value {
@@ -6359,6 +6509,64 @@ impl FerroBaseResourcesChangedEventArgs {
     }
 }
 
+/// `ferroui_base::input::AndroidScrollPhysics` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAndroidScrollPhysics {
+    pub friction: f64,
+}
+
+impl FerroBaseAndroidScrollPhysics {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::input::AndroidScrollPhysics> {
+        Ok(::ferroui_base::input::AndroidScrollPhysics { friction: self.friction })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::input::AndroidScrollPhysics) -> Self {
+        Self { friction: value.friction }
+    }
+}
+
+/// `ferroui_base::input::AppleScrollPhysics` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseAppleScrollPhysics {
+    pub deceleration_rate: f64,
+}
+
+impl FerroBaseAppleScrollPhysics {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::input::AppleScrollPhysics> {
+        Ok(::ferroui_base::input::AppleScrollPhysics { deceleration_rate: self.deceleration_rate })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::input::AppleScrollPhysics) -> Self {
+        Self { deceleration_rate: value.deceleration_rate }
+    }
+}
+
+/// `ferroui_base::input::OverscrollMotion` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseOverscrollMotion {
+    pub distance: f64,
+    pub velocity: f64,
+}
+
+impl FerroBaseOverscrollMotion {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::input::OverscrollMotion> {
+        Ok(::ferroui_base::input::OverscrollMotion { distance: self.distance, velocity: self.velocity })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::input::OverscrollMotion) -> Self {
+        Self { distance: value.distance, velocity: value.velocity }
+    }
+}
+
 /// `ferroui_base::input::PointerPointProperties` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -6388,6 +6596,27 @@ impl FerroBasePointerPointProperties {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_base::input::PointerPointProperties) -> Self {
         Self { contact_rect: crate::FerroBaseRect::from_rust(&value.contact_rect), is_left_button_pressed: value.is_left_button_pressed, is_middle_button_pressed: value.is_middle_button_pressed, is_right_button_pressed: value.is_right_button_pressed, is_x_button_1_pressed: value.is_x_button_1_pressed, is_x_button_2_pressed: value.is_x_button_2_pressed, is_barrel_button_pressed: value.is_barrel_button_pressed, is_eraser: value.is_eraser, is_inverted: value.is_inverted, twist: value.twist, pressure: value.pressure, x_tilt: value.x_tilt, y_tilt: value.y_tilt, pointer_update_kind: crate::enums::pointer_update_kind_to(value.pointer_update_kind) }
+    }
+}
+
+/// `ferroui_base::input::PointerWheelGesture` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBasePointerWheelGesture {
+    pub id: i32,
+    pub phase: i32,
+    pub velocity: crate::FerroBaseVector,
+}
+
+impl FerroBasePointerWheelGesture {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::input::PointerWheelGesture> {
+        Ok(::ferroui_base::input::PointerWheelGesture { id: self.id, phase: crate::enums::pointer_wheel_phase_from(self.phase)?, velocity: self.velocity.into_rust()? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::input::PointerWheelGesture) -> Self {
+        Self { id: value.id, phase: crate::enums::pointer_wheel_phase_to(value.phase), velocity: crate::FerroBaseVector::from_rust(&value.velocity) }
     }
 }
 
@@ -9290,6 +9519,30 @@ pub unsafe extern "C" fn ferro_base_masked_surrounding_text(text: *const c_char,
     })
 }
 
+/// Calls `ferroui_base::input::rubber_band_distance` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_rubber_band_distance(pull: f64, dimension: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::input::rubber_band_distance(pull, dimension);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::rubber_band_pull` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_base_rubber_band_pull(distance: f64, dimension: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_base::input::rubber_band_pull(distance, dimension);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::effects::shader_uniform_name` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_base_shader_uniform_name(parameter: *const c_char, parameter_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -9682,42 +9935,6 @@ pub extern "C" fn ferro_base_release_free_pages() -> FerroStatus {
     })
 }
 
-/// Calls `ferroui_base::utilities::character_reader::is_white_space` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_base_is_white_space(c: u32, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let result = ::ferroui_base::utilities::character_reader::is_white_space(shim::character(c)?);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::utilities::character_reader::is_letter` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_base_is_letter(c: u32, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let result = ::ferroui_base::utilities::character_reader::is_letter(shim::character(c)?);
-        out.set(result);
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_base::utilities::character_reader::is_digit` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_base_is_digit(c: u32, out: *mut bool) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let result = ::ferroui_base::utilities::character_reader::is_digit(shim::character(c)?);
-        out.set(result);
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::register_types` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_base_register_types() -> FerroStatus {
@@ -9911,6 +10128,16 @@ pub unsafe extern "C" fn ferro_animation_new(out: *mut FerroHandle) -> FerroStat
     })
 }
 
+/// Calls `ferroui_base::animation::Animation::set_fill_at_animation_priority` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_animation_set_fill_at_animation_priority(object: FerroHandle, retain: bool) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_base::animation::Animation>(object)?;
+        ::ferroui_base::animation::Animation::set_fill_at_animation_priority(&receiver, retain);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::animation::Animation::speed_ratio` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_animation_speed_ratio(object: FerroHandle, out: *mut f64) -> FerroStatus {
@@ -9929,6 +10156,18 @@ pub extern "C" fn ferro_animation_set_speed_ratio(object: FerroHandle, value: f6
     shim::run(|| {
         let receiver = shim::object::<::ferroui_base::animation::Animation>(object)?;
         ::ferroui_base::animation::Animation::set_speed_ratio(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::animation::Animation::uses_custom_animators` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animation_uses_custom_animators(object: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_base::animation::Animation>(object)?;
+        let result = ::ferroui_base::animation::Animation::uses_custom_animators(&receiver);
+        out.set(result);
         Ok(())
     })
 }
@@ -10270,6 +10509,18 @@ pub unsafe extern "C" fn ferro_resources_changed_event_args_is_newer_than(this: 
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::controls::ResourcesChangedEventArgs::is_newer_than(&receiver, sequence_number);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::diagnostics::DesignTextEnvironment::font_size` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_design_text_environment_font_size(target_: FerroHandle, size: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let target_ = shim::object::<::ferroui_base::FerroObject>(target_)?;
+        let result = ::ferroui_base::diagnostics::DesignTextEnvironment::font_size(&target_, size);
         out.set(result);
         Ok(())
     })
@@ -11800,6 +12051,42 @@ pub unsafe extern "C" fn ferro_pointer_update_kind_get_mouse_button(this: i32, o
     })
 }
 
+/// Calls `ferroui_base::input::PointerWheelPhase::is_contact` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pointer_wheel_phase_is_contact(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::pointer_wheel_phase_from(this)?;
+        let result = ::ferroui_base::input::PointerWheelPhase::is_contact(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerWheelPhase::is_momentum` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pointer_wheel_phase_is_momentum(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::pointer_wheel_phase_from(this)?;
+        let result = ::ferroui_base::input::PointerWheelPhase::is_momentum(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::PointerWheelPhase::is_end` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_pointer_wheel_phase_is_end(this: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::pointer_wheel_phase_from(this)?;
+        let result = ::ferroui_base::input::PointerWheelPhase::is_end(receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::ScrollGestureEventArgs::get_next_free_id` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_scroll_gesture_event_args_get_next_free_id(out: *mut i32) -> FerroStatus {
@@ -11807,6 +12094,131 @@ pub unsafe extern "C" fn ferro_scroll_gesture_event_args_get_next_free_id(out: *
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::input::ScrollGestureEventArgs::get_next_free_id();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::ScrollPhysicsKind::resolve` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scroll_physics_kind_resolve(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::scroll_physics_kind_from(this)?;
+        let result = ::ferroui_base::input::ScrollPhysicsKind::resolve(receiver);
+        out.set(crate::enums::scroll_physics_kind_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollEffect::resolve` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_effect_resolve(this: i32, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = crate::enums::overscroll_effect_from(this)?;
+        let result = ::ferroui_base::input::OverscrollEffect::resolve(receiver);
+        out.set(crate::enums::overscroll_effect_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollEffect::stretch_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_effect_stretch_scale(distance: f64, viewport: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::OverscrollEffect::stretch_scale(distance, viewport);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollEffect::glow_opacity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_effect_glow_opacity(distance: f64, viewport: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::OverscrollEffect::glow_opacity(distance, viewport);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollEffect::glow_scale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_effect_glow_scale(distance: f64, out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::OverscrollEffect::glow_scale(distance);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollMotion::at` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_motion_at(distance: f64, out: *mut crate::FerroBaseOverscrollMotion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::OverscrollMotion::at(distance);
+        out.set(crate::FerroBaseOverscrollMotion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::OverscrollMotion::is_at_rest` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_overscroll_motion_is_at_rest(this: *const crate::FerroBaseOverscrollMotion, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::input::OverscrollMotion::is_at_rest(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::AppleScrollPhysics::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_apple_scroll_physics_new(deceleration_rate: f64, out: *mut crate::FerroBaseAppleScrollPhysics) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::AppleScrollPhysics::new(deceleration_rate);
+        out.set(crate::FerroBaseAppleScrollPhysics::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::AndroidScrollPhysics::new` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_scroll_physics_new(friction: f64, out: *mut crate::FerroBaseAndroidScrollPhysics) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::AndroidScrollPhysics::new(friction);
+        out.set(crate::FerroBaseAndroidScrollPhysics::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::AndroidScrollPhysics::deceleration_rate` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_scroll_physics_deceleration_rate(out: *mut f64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::AndroidScrollPhysics::deceleration_rate();
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::AndroidScrollPhysics::fling_duration` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_scroll_physics_fling_duration(this: *const crate::FerroBaseAndroidScrollPhysics, velocity: f64, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::input::AndroidScrollPhysics::fling_duration(&receiver, velocity);
+        out.set(shim::microseconds(result));
         Ok(())
     })
 }
@@ -11924,6 +12336,28 @@ pub unsafe extern "C" fn ferro_layout_helper_get_layout_scale(control: FerroHand
         let control = shim::object::<::ferroui_base::layout::Layoutable>(control)?;
         let result = ::ferroui_base::layout::LayoutHelper::get_layout_scale(&control);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::layout::LayoutHelper::round_winui_size` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_helper_round_winui_size(size: crate::FerroBaseSize, scale: f64, out: *mut crate::FerroBaseSize) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::layout::LayoutHelper::round_winui_size(size.into_rust()?, scale);
+        out.set(crate::FerroBaseSize::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::layout::LayoutHelper::round_winui_point` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_helper_round_winui_point(origin: crate::FerroBasePoint, scale: f64, out: *mut crate::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::layout::LayoutHelper::round_winui_point(origin.into_rust()?, scale);
+        out.set(crate::FerroBasePoint::from_rust(&result));
         Ok(())
     })
 }
@@ -12947,6 +13381,19 @@ pub unsafe extern "C" fn ferro_custom_effect_registry_is_registered(name: *const
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_base::media::CustomEffectRegistry::is_registered(name);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::CustomEffectRegistry::invocation_name` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_custom_effect_registry_invocation_name(s: *const c_char, s_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let s = unsafe { shim::text(s, s_length) }?;
+        let result = ::ferroui_base::media::CustomEffectRegistry::invocation_name(s);
+        buffer.set_optional(result.as_deref(), present)?;
         Ok(())
     })
 }

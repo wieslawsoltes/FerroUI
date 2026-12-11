@@ -155,3 +155,6 @@
 154	method ferroui_android::FerroView::content
 155	method ferroui_android::FerroView::set_content
 156	method ferroui_android::FerroView::dispose
+157	struct ferroui_android::live_inspector::LiveAppInspector
+158	function ferroui_android::live_inspector::serve
+159	method ferroui_android::platform::AndroidInsetsManager::uses_gesture_navigation

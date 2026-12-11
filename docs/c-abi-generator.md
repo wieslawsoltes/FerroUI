@@ -180,6 +180,11 @@ its default features and on the crates it covers; nothing depends on an area cra
 `ferroui-capi-app`, the library of an application, which links each area behind its feature
 (`area-base`, `area-controls`).
 
+The API model lists them under `generated_areas`: each one's name, crate, feature of
+`ferroui-capi-app`, header, C structs, functions and the areas it uses. They are not the `areas`
+of the model, the groups of calls of the core an application selects (docs/c-abi.md, section
+17.1), whose features are features of `ferroui-capi` and which carry the pay-for-use budgets.
+
 **Selection per function.** A manifest (`ferroui.json`, docs/c-abi.md, section 17) lists the
 generated functions an application calls under `functions`, and
 `scripts/capi/collect_manifest.py` finds them in C and C++ code. `scripts/capi/app_library.py`

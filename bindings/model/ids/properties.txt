@@ -1155,3 +1155,6 @@
 1154	ZoomMode
 1155	ZoomedInView
 1156	ZoomedOutView
+1157	HapticFeedback.IsEnabled
+1158	ScrollViewer.OverscrollEffect
+1159	ScrollViewer.ScrollPhysics

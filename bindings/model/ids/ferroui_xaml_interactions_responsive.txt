@@ -89,3 +89,6 @@
 88	method ferroui_xaml_interactions_responsive::AspectRatioClassSetter::set_is_pseudo_class
 89	method ferroui_xaml_interactions_responsive::AspectRatioClassSetter::target_control
 90	method ferroui_xaml_interactions_responsive::AspectRatioClassSetter::set_target_control
+91	struct ferroui_xaml_interactions_responsive::ResponsiveClassEvaluation
+92	method ferroui_xaml_interactions_responsive::AdaptiveBehavior::inspect_setter
+93	method ferroui_xaml_interactions_responsive::AspectRatioBehavior::inspect_setter

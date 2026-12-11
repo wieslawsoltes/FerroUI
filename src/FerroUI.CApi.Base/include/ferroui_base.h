@@ -116,16 +116,36 @@
 #define FERRO_BASE_FORMAT_ERROR_INDEX_OUT_OF_RANGE 1
 #define FERRO_BASE_FORMAT_ERROR_INVALID_FORMAT_SPECIFIER 2
 
-/* The members of `ferroui_base::data::core::parsers::SourceMode`. */
-#define FERRO_BASE_SOURCE_MODE_DATA 0
-#define FERRO_BASE_SOURCE_MODE_CONTROL 1
-
 /* The members of `ferroui_base::diagnostics::IValueFrameDiagnosticFrameType`. */
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_UNKNOWN 0
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_LOCAL 1
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_THEME 2
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_STYLE 3
 #define FERRO_BASE_I_VALUE_FRAME_DIAGNOSTIC_FRAME_TYPE_TEMPLATE 4
+
+/* The members of `ferroui_base::diagnostics::ValueContributorKind`. */
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_DIRECT 0
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_CURRENT_VALUE 1
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_ANIMATION 2
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_LOCAL 3
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_STYLE 4
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_THEME 5
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_TEMPLATE 6
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_INHERITED 7
+#define FERRO_BASE_VALUE_CONTRIBUTOR_KIND_DEFAULT 8
+
+/* The members of `ferroui_base::diagnostics::ValueContributorState`. */
+#define FERRO_BASE_VALUE_CONTRIBUTOR_STATE_EFFECTIVE 0
+#define FERRO_BASE_VALUE_CONTRIBUTOR_STATE_BASE 1
+#define FERRO_BASE_VALUE_CONTRIBUTOR_STATE_OVERRIDDEN 2
+#define FERRO_BASE_VALUE_CONTRIBUTOR_STATE_INACTIVE 3
+#define FERRO_BASE_VALUE_CONTRIBUTOR_STATE_UNSET 4
+
+/* The members of `ferroui_base::diagnostics::ui_profile::Phase`. */
+#define FERRO_BASE_PHASE_MEASURE 0
+#define FERRO_BASE_PHASE_ARRANGE 1
+#define FERRO_BASE_PHASE_RENDER 2
+#define FERRO_BASE_PHASE_RECONCILE 3
 
 /* The members of `ferroui_base::input::CaptureSource`. */
 #define FERRO_BASE_CAPTURE_SOURCE_EXPLICIT 0
@@ -423,6 +443,13 @@
 #define FERRO_BASE_NAVIGATION_METHOD_DIRECTIONAL 2
 #define FERRO_BASE_NAVIGATION_METHOD_POINTER 3
 
+/* The members of `ferroui_base::input::OverscrollEffect`. */
+#define FERRO_BASE_OVERSCROLL_EFFECT_PLATFORM 0
+#define FERRO_BASE_OVERSCROLL_EFFECT_STRETCH 1
+#define FERRO_BASE_OVERSCROLL_EFFECT_GLOW 2
+#define FERRO_BASE_OVERSCROLL_EFFECT_RUBBER_BAND 3
+#define FERRO_BASE_OVERSCROLL_EFFECT_NONE 4
+
 /* The members of `ferroui_base::input::PhysicalKey`. */
 #define FERRO_BASE_PHYSICAL_KEY_NONE 0
 #define FERRO_BASE_PHYSICAL_KEY_BACKQUOTE 1
@@ -608,11 +635,27 @@
 #define FERRO_BASE_POINTER_UPDATE_KIND_X_BUTTON2_RELEASED 9
 #define FERRO_BASE_POINTER_UPDATE_KIND_OTHER 10
 
+/* The members of `ferroui_base::input::PointerWheelPhase`. */
+#define FERRO_BASE_POINTER_WHEEL_PHASE_NONE 0
+#define FERRO_BASE_POINTER_WHEEL_PHASE_BEGAN 1
+#define FERRO_BASE_POINTER_WHEEL_PHASE_CHANGED 2
+#define FERRO_BASE_POINTER_WHEEL_PHASE_ENDED 3
+#define FERRO_BASE_POINTER_WHEEL_PHASE_CANCELLED 4
+#define FERRO_BASE_POINTER_WHEEL_PHASE_MOMENTUM_BEGAN 5
+#define FERRO_BASE_POINTER_WHEEL_PHASE_MOMENTUM_CHANGED 6
+#define FERRO_BASE_POINTER_WHEEL_PHASE_MOMENTUM_ENDED 7
+
 /* The members of `ferroui_base::input::PullDirection`. */
 #define FERRO_BASE_PULL_DIRECTION_TOP_TO_BOTTOM 0
 #define FERRO_BASE_PULL_DIRECTION_BOTTOM_TO_TOP 1
 #define FERRO_BASE_PULL_DIRECTION_LEFT_TO_RIGHT 2
 #define FERRO_BASE_PULL_DIRECTION_RIGHT_TO_LEFT 3
+
+/* The members of `ferroui_base::input::ScrollPhysicsKind`. */
+#define FERRO_BASE_SCROLL_PHYSICS_KIND_PLATFORM 0
+#define FERRO_BASE_SCROLL_PHYSICS_KIND_STANDARD 1
+#define FERRO_BASE_SCROLL_PHYSICS_KIND_ANDROID 2
+#define FERRO_BASE_SCROLL_PHYSICS_KIND_APPLE 3
 
 /* The members of `ferroui_base::input::StandardCursorType`. */
 #define FERRO_BASE_STANDARD_CURSOR_TYPE_ARROW 0
@@ -1683,6 +1726,11 @@
 #define FERRO_BASE_COMPOSITION_EFFECT_FACTORY_LOAD_STATUS_PENDING 2
 #define FERRO_BASE_COMPOSITION_EFFECT_FACTORY_LOAD_STATUS_OTHER -1
 
+/* The members of `ferroui_base::rendering::composition::CompositionFrameStatus`. */
+#define FERRO_BASE_COMPOSITION_FRAME_STATUS_RENDERED 2
+#define FERRO_BASE_COMPOSITION_FRAME_STATUS_NO_SCENE_UPDATE 1
+#define FERRO_BASE_COMPOSITION_FRAME_STATUS_DISCARDED 0
+
 /* The members of `ferroui_base::rendering::composition::CompositionGetValueStatus`. */
 #define FERRO_BASE_COMPOSITION_GET_VALUE_STATUS_SUCCEEDED 0
 #define FERRO_BASE_COMPOSITION_GET_VALUE_STATUS_TYPE_MISMATCH 1
@@ -2213,6 +2261,22 @@ typedef struct FerroBaseResourcesChangedEventArgs {
     int32_t sequence_number;
 } FerroBaseResourcesChangedEventArgs;
 
+/* `ferroui_base::input::AndroidScrollPhysics` as a C struct. */
+typedef struct FerroBaseAndroidScrollPhysics {
+    double friction;
+} FerroBaseAndroidScrollPhysics;
+
+/* `ferroui_base::input::AppleScrollPhysics` as a C struct. */
+typedef struct FerroBaseAppleScrollPhysics {
+    double deceleration_rate;
+} FerroBaseAppleScrollPhysics;
+
+/* `ferroui_base::input::OverscrollMotion` as a C struct. */
+typedef struct FerroBaseOverscrollMotion {
+    double distance;
+    double velocity;
+} FerroBaseOverscrollMotion;
+
 /* `ferroui_base::input::PointerPointProperties` as a C struct. */
 typedef struct FerroBasePointerPointProperties {
     FerroBaseRect contact_rect;
@@ -2230,6 +2294,13 @@ typedef struct FerroBasePointerPointProperties {
     float y_tilt;
     int32_t pointer_update_kind;
 } FerroBasePointerPointProperties;
+
+/* `ferroui_base::input::PointerWheelGesture` as a C struct. */
+typedef struct FerroBasePointerWheelGesture {
+    int32_t id;
+    int32_t phase;
+    FerroBaseVector velocity;
+} FerroBasePointerWheelGesture;
 
 /* `ferroui_base::input::platform::ClipboardContentOptions` as a C struct. */
 typedef struct FerroBaseClipboardContentOptions {
@@ -3239,6 +3310,21 @@ FerroStatus ferro_base_to_web_clipboard_format(const char* identifier, int64_t i
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_masked_surrounding_text(const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length);
 
+// The rubber band of a pull past an edge: `(1 - 1 / (pull * 0.55 / dimension + 1)) * dimension`,
+// the distance shown for a pull, which approaches `dimension`. The rubber band of the scroll
+// views of iOS and macOS with the viewport as the dimension, and of the composition
+// `InteractionTracker` with its overpan limit.
+//
+// Calls `ferroui_base::input::rubber_band_distance`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_rubber_band_distance(double pull, double dimension, double* out);
+
+// The inverse of [`rubber_band_distance`].
+//
+// Calls `ferroui_base::input::rubber_band_pull`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_rubber_band_pull(double distance, double dimension, double* out);
+
 // The name of the uniform of the parameter `parameter`: the name with every
 // `-` written `_`.
 //
@@ -3487,35 +3573,6 @@ FerroStatus ferro_base_release_resting_buffers(void);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_release_free_pages(void);
 
-// White space as defined by the upstream runtime: the Unicode `White_Space`
-// property plus the information separators U+001C..U+001F.
-//
-// Calls `ferroui_base::utilities::character_reader::is_white_space`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_base_is_white_space(uint32_t c, bool* out);
-
-// Letter test (Unicode general categories Lu, Ll, Lt, Lm, Lo).
-// 
-// The standard library exposes the `Alphabetic` property rather than general
-// categories. Letter numbers (Nl) and the circled Latin letters (So) are
-// removed from it here; the remaining deviation is that combining marks
-// carrying the `Other_Alphabetic` property (mostly dependent vowel signs)
-// are reported as letters.
-//
-// Calls `ferroui_base::utilities::character_reader::is_letter`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_base_is_letter(uint32_t c, bool* out);
-
-// Decimal digit test (Unicode general category Nd).
-// 
-// Deviation: the standard library cannot tell Nd from No, so non-ASCII
-// "other number" characters (superscripts, fractions, circled numbers) are
-// reported as digits too.
-//
-// Calls `ferroui_base::utilities::character_reader::is_digit`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_base_is_digit(uint32_t c, bool* out);
-
 // Registers the namespaces and the types of this crate with the table of
 // known types ([`TypeInfo::find`]). Cheap and idempotent; nothing is
 // initialised until a type is used or looked into.
@@ -3616,6 +3673,13 @@ FerroStatus ferro_animatable_disable_transitions(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_new(FerroHandle* out);
 
+// Retain forward fill at animation priority. Cancelling playback or removing
+// the animation's style restores the underlying value and its binding.
+//
+// Calls `ferroui_base::animation::Animation::set_fill_at_animation_priority`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_animation_set_fill_at_animation_priority(FerroHandle object, bool retain);
+
 // The speed multiple for this animation.
 //
 // Calls `ferroui_base::animation::Animation::speed_ratio`. Returns FERRO_OK, or a negative status with the message in
@@ -3625,6 +3689,12 @@ FerroStatus ferro_animation_speed_ratio(FerroHandle object, double* out);
 // Calls `ferroui_base::animation::Animation::set_speed_ratio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_set_speed_ratio(FerroHandle object, double value);
+
+// Whether a setter in this animation uses an explicit or registered application animator.
+//
+// Calls `ferroui_base::animation::Animation::uses_custom_animators`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_animation_uses_custom_animators(FerroHandle object, bool* out);
 
 // Whether the value of this key frame applies before its cue.
 //
@@ -3806,6 +3876,10 @@ FerroStatus ferro_resources_changed_event_args_last_sequence_number(int32_t* out
 // Calls `ferroui_base::controls::ResourcesChangedEventArgs::is_newer_than`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_is_newer_than(const FerroBaseResourcesChangedEventArgs* this, int32_t sequence_number, bool* out);
+
+// Calls `ferroui_base::diagnostics::DesignTextEnvironment::font_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_design_text_environment_font_size(FerroHandle target_, double size, double* out);
 
 // The element the recognizer is attached to.
 //
@@ -4575,11 +4649,104 @@ FerroStatus ferro_pointer_get_next_free_id(int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_update_kind_get_mouse_button(int32_t this, int32_t* out);
 
+// Whether the fingers are on the trackpad: `Began` or `Changed`.
+//
+// Calls `ferroui_base::input::PointerWheelPhase::is_contact`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pointer_wheel_phase_is_contact(int32_t this, bool* out);
+
+// Whether the system scrolls on by its own momentum: `MomentumBegan` or `MomentumChanged`.
+//
+// Calls `ferroui_base::input::PointerWheelPhase::is_momentum`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pointer_wheel_phase_is_momentum(int32_t this, bool* out);
+
+// Whether the event ends the contact or the momentum.
+//
+// Calls `ferroui_base::input::PointerWheelPhase::is_end`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_pointer_wheel_phase_is_end(int32_t this, bool* out);
+
 // Returns a new gesture identifier.
 //
 // Calls `ferroui_base::input::ScrollGestureEventArgs::get_next_free_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scroll_gesture_event_args_get_next_free_id(int32_t* out);
+
+// The kind `Platform` stands for: the physics of the system ([`PlatformScrolling::current`]).
+// Any other kind is itself.
+//
+// Calls `ferroui_base::input::ScrollPhysicsKind::resolve`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scroll_physics_kind_resolve(int32_t this, int32_t* out);
+
+// The effect `Platform` stands for: the effect of the system
+// ([`PlatformScrolling::current`]), `None` for a reported `Platform`. Any other effect is
+// itself.
+//
+// Calls `ferroui_base::input::OverscrollEffect::resolve`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_effect_resolve(int32_t this, int32_t* out);
+
+// The scale of the content along the axis of an overscroll of `distance` past an edge of a
+// viewport `viewport` long, about that edge: 1 plus the stretch vector of Android's
+// `EdgeEffect.dampStretchVector` for the distance as a share of the viewport, which the
+// stretch shader of Android magnifies the content by at the edge. At most 1.032.
+//
+// Calls `ferroui_base::input::OverscrollEffect::stretch_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_effect_stretch_scale(double distance, double viewport, double* out);
+
+// The opacity of the glow of an overscroll of `distance` past an edge of a viewport
+// `viewport` long: `EdgeEffect.onPull` raises it by 0.8 times each pulled share of the
+// viewport, up to 0.15.
+//
+// Calls `ferroui_base::input::OverscrollEffect::glow_opacity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_effect_glow_opacity(double distance, double viewport, double* out);
+
+// The scale of the glow away from the edge for an overscroll of `distance`, from 0 to 1:
+// `EdgeEffect.onPull`, `max(0, 1 - 1 / sqrt(distance) - 0.3) / 0.7`.
+//
+// Calls `ferroui_base::input::OverscrollEffect::glow_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_effect_glow_scale(double distance, double* out);
+
+// An overscroll at `distance` that does not move.
+//
+// Calls `ferroui_base::input::OverscrollMotion::at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_motion_at(double distance, FerroBaseOverscrollMotion* out);
+
+// Whether the content is at the edge and does not move.
+//
+// Calls `ferroui_base::input::OverscrollMotion::is_at_rest`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_overscroll_motion_is_at_rest(const FerroBaseOverscrollMotion* this, bool* out);
+
+// The physics with the deceleration rate `deceleration_rate` per millisecond.
+//
+// Calls `ferroui_base::input::AppleScrollPhysics::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_apple_scroll_physics_new(double deceleration_rate, FerroBaseAppleScrollPhysics* out);
+
+// The physics with the friction `friction`.
+//
+// Calls `ferroui_base::input::AndroidScrollPhysics::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_scroll_physics_new(double friction, FerroBaseAndroidScrollPhysics* out);
+
+// `SplineOverScroller.DECELERATION_RATE`: `ln 0.78 / ln 0.9`.
+//
+// Calls `ferroui_base::input::AndroidScrollPhysics::deceleration_rate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_scroll_physics_deceleration_rate(double* out);
+
+// `getSplineFlingDuration`, in seconds.
+//
+// Calls `ferroui_base::input::AndroidScrollPhysics::fling_duration`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_scroll_physics_fling_duration(const FerroBaseAndroidScrollPhysics* this, double velocity, int64_t* out);
 
 // Calls `ferroui_base::interactivity::Interactive::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -4641,6 +4808,18 @@ FerroStatus ferro_layout_helper_invalidate_self_and_children_measure(FerroHandle
 // Calls `ferroui_base::layout::LayoutHelper::get_layout_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_get_layout_scale(FerroHandle control, double* out);
+
+// Rounds a layout size to physical pixels using WinUI layout precision.
+//
+// Calls `ferroui_base::layout::LayoutHelper::round_winui_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_layout_helper_round_winui_size(FerroBaseSize size, double scale, FerroBaseSize* out);
+
+// An arranged origin under WinUI rounding.
+//
+// Calls `ferroui_base::layout::LayoutHelper::round_winui_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_layout_helper_round_winui_point(FerroBasePoint origin, double scale, FerroBasePoint* out);
 
 // Rounds a size to an integer number of device pixels, rounding up.
 //
@@ -5187,6 +5366,13 @@ FerroStatus ferro_blur_effect_set_radius(FerroHandle object, double value);
 // Calls `ferroui_base::media::CustomEffectRegistry::is_registered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_custom_effect_registry_is_registered(const char* name, int64_t name_length, bool* out);
+
+// The name in a custom-effect invocation, without resolving it in this process.
+// A designer can forward an invocation to the application that owns its registry.
+//
+// Calls `ferroui_base::media::CustomEffectRegistry::invocation_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_custom_effect_registry_invocation_name(const char* s, int64_t s_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
 // The name of the type in SkSL.
 //
