@@ -485,8 +485,9 @@ impl XYFocus {
     }
 
     /// `search_root`, or the open modal surface that bounds gamepad and remote navigation from
-    /// `element` when the search root is not already inside it (#2037).
-    #[inline(never)]
+    /// `element` when the search root is not already inside it (#2037). Inlined: without a
+    /// provider (an application that opens no dialog or popup) the whole bound folds away.
+    #[inline]
     fn bound_by_modal_surface(element: &Element, search_root: Element) -> Element {
         let surface = MODAL_SURFACE_PROVIDER.with(Cell::get).and_then(|provider| provider(element));
         match surface {
