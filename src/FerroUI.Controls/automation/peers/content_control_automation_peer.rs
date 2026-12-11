@@ -1,9 +1,9 @@
 use super::{
-    AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer, ControlAutomationPeerImpl,
+    content_display_name, AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
+    ControlAutomationPeerImpl,
 };
 use crate::primitives::AccessText;
 use crate::{ContentControl, TextBlock};
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{ferro_class, FerroObjectImpl, Ref};
 
 /// An automation peer which represents a [`ContentControl`].
@@ -41,7 +41,7 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
             if !is_null_or_white_space(&child_name) {
                 child_name
             } else {
-                let name = owner.content().map(|content| ValueTypes::to_display_string(Some(&content)));
+                let name = owner.content().and_then(|content| content_display_name(&content));
                 // A presenter that recognizes access keys shows text content through an
                 // `AccessText`, which hides the marker (#1509).
                 if owner.presenter().is_some_and(|presenter| presenter.recognizes_access_key()) {

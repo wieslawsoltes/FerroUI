@@ -1,8 +1,8 @@
 use super::{
-    AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer, ControlAutomationPeerImpl,
+    content_display_name, AutomationControlType, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
+    ControlAutomationPeerImpl,
 };
 use crate::TabbedPage;
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{ferro_class, instantiate, FerroObjectImpl, Ref};
 
 /// An automation peer which represents a [`TabbedPage`].
@@ -26,7 +26,7 @@ impl AutomationPeerImpl for TabbedPageAutomationPeer {
         let mut result = Self::parent_get_name_core(this);
 
         if result.as_deref().is_none_or(str::is_empty) {
-            result = this.owner().header().map(|header| ValueTypes::to_display_string(Some(&header)));
+            result = this.owner().header().and_then(|header| content_display_name(&header));
         }
 
         let index = this.owner().selected_index();
@@ -37,7 +37,7 @@ impl AutomationPeerImpl for TabbedPageAutomationPeer {
                 .owner()
                 .selected_page()
                 .and_then(|selected_page| selected_page.header())
-                .map(|header| ValueTypes::to_display_string(Some(&header)));
+                .and_then(|header| content_display_name(&header));
             let position = format!("Tab {} of {}", index + 1, tab_count);
             let tab_name = match header.as_deref() {
                 None | Some("") => position,

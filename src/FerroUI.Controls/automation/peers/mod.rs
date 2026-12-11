@@ -16,6 +16,8 @@ mod combo_box_automation_peer_tests;
 #[cfg(test)]
 mod complex_control_automation_peer_tests;
 mod content_control_automation_peer;
+#[cfg(test)]
+mod content_display_name_tests;
 mod content_page_automation_peer;
 mod control_automation_peer;
 #[cfg(test)]
@@ -193,3 +195,18 @@ pub use unrealized_element_automation_peer::UnrealizedElementAutomationPeer;
 pub use user_control_automation_peer::UserControlAutomationPeer;
 pub use window_automation_peer::WindowAutomationPeer;
 pub use window_base_automation_peer::WindowBaseAutomationPeer;
+
+/// The accessible name a peer takes from untyped content (a content, a header
+/// or an item) when nothing else names it: the display string of text,
+/// numbers and view models, and no name for an element of the visual tree.
+/// The display string of a [`Visual`](ferroui_base::Visual) is its class name
+/// (`FerroUI.Controls.Grid`), which names nothing a reader can use: the peer's
+/// children (the text inside the element) name it instead, or it stays
+/// unnamed (#2214).
+pub(crate) fn content_display_name(content: &ferroui_base::BoxedValue) -> Option<String> {
+    use ferroui_base::data::core::ValueTypes;
+    match ValueTypes::as_object(&**content) {
+        Some(object) if object.is::<ferroui_base::Visual>() => None,
+        _ => Some(ValueTypes::to_display_string(Some(content))),
+    }
+}
