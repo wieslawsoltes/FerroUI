@@ -12,7 +12,7 @@ import "C"
 
 import "unsafe"
 
-// KeyFrameAnimation is a key-frame animation (docs/c-abi.md, section 24).
+// KeyFrameAnimation is a key-frame animation (docs/c-abi.md, section 25).
 type KeyFrameAnimation struct{ Object }
 
 // AnimationRun is a run of an animation on an element.

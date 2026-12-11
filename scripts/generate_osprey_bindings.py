@@ -129,7 +129,7 @@ EXTERN_TYPES = {
     "callback:FerroNotifyFn": "fn(Ptr, int, int) -> int32",
     "callback:FerroPointerFn": "fn(Ptr, int, int32, float, float, int) -> int32",
     "callback:FerroKeyFn": "fn(Ptr, int, int32, int, int) -> int32",
-    # A `FerroBuffer *` (docs/c-abi.md, section 20): Osprey passes a null pointer and reads the
+    # A `FerroBuffer *` (docs/c-abi.md, section 21): Osprey passes a null pointer and reads the
     # fields of a lock with `ferro_buffer_field`.
     "buffer": "Ptr",
 }

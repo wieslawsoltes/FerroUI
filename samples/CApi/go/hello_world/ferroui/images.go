@@ -24,7 +24,7 @@ const (
 	BufferReadWrite int32 = 3
 )
 
-// Bitmap is a bitmap (docs/c-abi.md, section 20): the Source of an Image or an ImageBrush. A
+// Bitmap is a bitmap (docs/c-abi.md, section 21): the Source of an Image or an ImageBrush. A
 // writeable one is written in place through LockBuffer.
 type Bitmap struct{ Object }
 
@@ -105,7 +105,7 @@ func (b Bitmap) ReadPixels(x, y, width, height int32, pixels []byte, stride int3
 		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
 }
 
-// BufferLock is the memory of an object locked (docs/c-abi.md, section 20): Memory is its bytes,
+// BufferLock is the memory of an object locked (docs/c-abi.md, section 21): Memory is its bytes,
 // the memory itself, rows Stride bytes apart, valid until Release, which raises the generation of
 // the content after a write and shows the new pixels.
 type BufferLock struct {

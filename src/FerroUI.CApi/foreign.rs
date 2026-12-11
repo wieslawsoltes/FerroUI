@@ -1136,8 +1136,9 @@ pub extern "C" fn ferro_object_set_data(
     })
 }
 
-/// The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI
-/// thread only.
+/// The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`],
+/// owned by the caller until the release function of the instance is called with it (`NULL` for
+/// none or on a failure, recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_object_data(object: FerroHandle) -> *mut c_void {
     let found = handles::get(object).and_then(|target| {

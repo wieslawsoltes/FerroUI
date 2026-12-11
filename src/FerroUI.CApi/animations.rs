@@ -1,4 +1,4 @@
-//! Animations (docs/c-abi.md, section 24; #2078): key-frame animations of the properties of an
+//! Animations (docs/c-abi.md, section 25; #2078): key-frame animations of the properties of an
 //! element, with easing, a duration, a delay, iterations, a direction and a fill, started, paused,
 //! resumed, sought and stopped from another language, with a completion callback; transitions on
 //! property changes; animations of the composition visual of an element, run by the compositor;
