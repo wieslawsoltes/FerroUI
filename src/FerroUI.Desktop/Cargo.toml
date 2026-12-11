@@ -56,6 +56,15 @@ alerts = ["ferroui-native/alerts"]
 # the pages (`ferroui-skia/printing`). Off by default: an application that does not print links none
 # of it.
 printing = ["ferroui-win32/printing", "ferroui-x11/printing", "ferroui-skia?/printing"]
+# `ferroui-printing` uses its managed provider; Windows, `ferroui-win32/printing`, for now: the Linux
+# and macOS crates join the list with their print providers), and the path data of the Skia
+# geometries for the vector output of the pages (`ferroui-skia/printing`). Off by default: an
+# application that does not print links none of it.
+printing = ["ferroui-win32/printing", "ferroui-skia?/printing"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true

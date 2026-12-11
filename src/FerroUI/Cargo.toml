@@ -77,6 +77,8 @@ media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media
 # PDF output, and what it needs of the render backend (the path data of the Skia geometries for the
 # vector output of the pages, `ferroui-skia/printing`).
 printing = ["dep:ferroui-printing", "ferroui-skia?/printing", "ferroui-desktop?/printing"]
+# The scroll gestures of a trackpad on macOS (`ferroui-desktop/trackpad-scroll`, #1842).
+trackpad-scroll = ["ferroui-desktop?/trackpad-scroll"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.
