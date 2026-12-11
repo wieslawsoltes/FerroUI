@@ -1830,7 +1830,7 @@ fn windowOpenedEventId() = 103
 // ---- the C ABI -------------------------------------------------------------------------------
 
 // The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
-// Any thread.
+// Never fails. Any thread.
 extern fn ferro_abi_version() -> int32
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`).
 // While it is open the library holds it (its handle can be released), and the main loop of
@@ -1940,7 +1940,7 @@ extern fn ferro_buffer_release(lock: int) -> int32
 extern fn ferro_buffer_generation(object: int) -> int
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
-// The text stays valid until the next failure on the thread. Any thread.
+// The text stays valid until the next failure on the thread. Never fails. Any thread.
 extern fn ferro_last_error() -> string
 // The status code of the last call that failed on the calling thread ([`FERRO_OK`] when none
 // has failed): the code of a function that returns a handle, which is `0` on a failure. Any
@@ -1957,7 +1957,7 @@ extern fn ferro_clear_error()
 // outside a handler, [`FERRO_NOT_SUPPORTED`] for an event without a position). UI thread only.
 extern fn ferro_event_x(relativeTo: int) -> float
 // The vertical position of the pointer of the routed event being handled; see
-// [`ferro_event_x`]. UI thread only.
+// [`ferro_event_x`] (NaN on a failure, recorded). UI thread only.
 extern fn ferro_event_y(relativeTo: int) -> float
 // The button a pointer event being handled is about: `1` left, `2` right, `3` middle, `4` and
 // `5` the first and second extra buttons (the values of `MouseButton`), for a press or a
@@ -2035,8 +2035,9 @@ extern fn ferro_class_on_pointer(classId: int, callback: fn(Ptr, int, int32, flo
 extern fn ferro_class_on_key(classId: int, callback: fn(Ptr, int, int32, int, int) -> int32) -> int32
 // Sets the data of the class, given to its create callback. UI thread only.
 extern fn ferro_class_set_data(classId: int, data: Ptr) -> int32
-// The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI
-// thread only.
+// The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`],
+// owned by the caller until the release function of the instance is called with it (`NULL` for
+// none or on a failure, recorded). UI thread only.
 extern fn ferro_object_data(object: int) -> Ptr
 // Registers a property of the foreign class `owner` (a type ID of [`ferro_class_register`])
 // and returns its property ID, or a negative status. `kind` is a kind of signal
@@ -2172,10 +2173,10 @@ extern fn ferro_frame_dispatcher(function: fn(int, int, int) -> int) -> int32
 extern fn ferro_frame_dispatch(tag: int, sender: int, arg: int) -> int
 // The text of the value property of the event being dispatched, NUL-terminated and owned by
 // the library until the next event; empty for a binding without a value property or outside a
-// dispatch. UI thread only.
+// dispatch. Never fails. UI thread only.
 extern fn ferro_frame_event_text() -> string
-// The value property of the event being dispatched as a number (`0` when it is not one). UI
-// thread only.
+// The value property of the event being dispatched as a number (`0` when it is not one). Never
+// fails. UI thread only.
 extern fn ferro_frame_event_f64() -> float
 // The handle of the element with the integer key `key` in the retained tree of `root`, with
 // one reference counted (release it), or `0` with [`FERRO_NOT_FOUND`]: for tests and for
@@ -2269,14 +2270,14 @@ extern fn ferro_type_of(object: int) -> int
 // The fingerprint of the stable IDs of this library: the one of the API model it was built
 // with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it
 // with its own at start; a different value means its ID constants are not the IDs of this
-// library. Any thread.
+// library. Never fails. Any thread.
 extern fn ferro_api_fingerprint() -> int
 // The fingerprint of the selection of classes and calls the library was built for
 // (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class
 // and call (the full and the by-use builds of the crate). A binding generated from the same
 // selection has the same value (`selectionFingerprint()` of the Osprey bindings,
 // `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a
-// library whose value is `0` or its own. Any thread.
+// library whose value is `0` or its own. Never fails. Any thread.
 extern fn ferro_selection_fingerprint() -> int
 // The type ID of the class named `name` (`Button`, or `FerroUI.Controls.Button` where two
 // namespaces have a class of the name): a positive ID, or [`FERRO_NOT_FOUND`]. `length` is the
@@ -2290,8 +2291,8 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // The event ID of the name `name` (`Click`): a routed event of the class of the object or of a
 // base class, or an event its metadata declares; `Button.Click` is the routed event a class
 // owns, for a handler on an ancestor of the objects that raise it. As for
-// [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any
-// thread.
+// [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A
+// negative status for a name that is `NULL` or not UTF-8. Any thread.
 extern fn ferro_event_id(name: string, length: int) -> int
 // A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
 // `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
@@ -2383,7 +2384,7 @@ extern fn ferro_signal_unbind(binding: int) -> int32
 // this after writing slots outside them (a timer of its own). UI thread only.
 extern fn ferro_signals_apply() -> int
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
-// whether it was set. Any thread.
+// whether it was set; `false` for a slot that is not in the table (recorded). Any thread.
 extern fn ferro_signal_take_changed(slot: int) -> int8
 // A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font
 // family `family` (`NULL` or empty for the default family) at `size`, with the weight `weight`
@@ -2426,7 +2427,7 @@ extern fn ferro_draw_text_layout(context: int, layout: int, x: float, y: float) 
 // the thread itself (tests, an application of its own) calls it first. On macOS the UI thread
 // of a desktop application is the main thread of the process.
 extern fn ferro_init() -> int32
-// Whether the calling thread is the UI thread. Any thread.
+// Whether the calling thread is the UI thread. Never fails. Any thread.
 extern fn ferro_is_ui_thread() -> int8
 // Runs `function(token)` on the UI thread, after the work already queued there, at the normal
 // priority of the dispatcher. Any thread, the UI thread included (the work then runs later,

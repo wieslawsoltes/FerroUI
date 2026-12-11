@@ -1,5 +1,5 @@
 /* A window with knobs, a control written in C and drawn with the calls for custom drawing
- * (knob.h, docs/c-abi.md, section 21): gradients, strokes, a path, a shadow and a text layout.
+ * (knob.h, docs/c-abi.md, section 22): gradients, strokes, a path, a shadow and a text layout.
  * Drag a knob up or down to change its value.
  *
  *   make -C samples/CApi run-knob

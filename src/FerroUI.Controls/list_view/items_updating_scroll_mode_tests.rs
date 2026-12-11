@@ -41,7 +41,7 @@ impl Scrolled {
         root.layout_manager().execute_layout_pass();
         let panel = list.items_panel_root().unwrap().cast::<ItemsStackPanel>().unwrap();
         let scroll = list
-            .get_template_children()
+            .get_template_descendants()
             .into_iter()
             .find_map(|child| child.cast::<ScrollViewer>())
             .unwrap();

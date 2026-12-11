@@ -2,7 +2,7 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), the shared-buffer
- * pattern of images (section 20) and text and geometry for custom drawing (section 21). No
+ * pattern of images (section 21) and text and geometry for custom drawing (section 22). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -460,7 +460,7 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
-/* Images and the shared-buffer pattern (docs/c-abi.md, section 20): the layout of FerroBuffer, the
+/* Images and the shared-buffer pattern (docs/c-abi.md, section 21): the layout of FerroBuffer, the
  * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
  * a bitmap is FERRO_NOT_SUPPORTED, never a crash). */
 static void *lock_on_other_thread(void *argument) {
@@ -504,7 +504,7 @@ static void test_images(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(button));
 }
 
-/* Text and geometry for custom drawing (docs/c-abi.md, section 21): gradients and strokes are IDs of
+/* Text and geometry for custom drawing (docs/c-abi.md, section 22): gradients and strokes are IDs of
  * the drawing calls, made without a renderer; paths are built without one and become geometries with
  * one; text needs the fonts of a platform (FERRO_NOT_SUPPORTED here, never a crash). */
 static void test_text_and_geometry(void) {

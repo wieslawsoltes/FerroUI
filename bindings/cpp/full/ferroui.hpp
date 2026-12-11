@@ -227,7 +227,7 @@ protected:
 inline constexpr std::int64_t api_fingerprint = 4202609419379379804;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
-/// The memory of an object locked for `access` (docs/c-abi.md, section 20): the rows are read and
+/// The memory of an object locked for `access` (docs/c-abi.md, section 21): the rows are read and
 /// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
 /// back, which raises the generation of the content after a write and shows the new pixels.
 class BufferLock {
@@ -259,7 +259,7 @@ private:
     FerroBuffer buffer_{};
 };
 
-/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
 /// writeable one is written in place through a `BufferLock`.
 class Bitmap final : public ObjectApi<Bitmap> {
 public:
