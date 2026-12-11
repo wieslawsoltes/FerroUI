@@ -130,6 +130,36 @@ impl IFontMemory for Typeface {
     }
     fn dispose(&self) {}
 }
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<Typeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// The simulations of a typeface are applied by the drawing of this backend, not by DirectWrite, so
+/// every variant can be made; it shares the native font and its data.
+impl IPlatformTypefaceSimulator for Typeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> = Rc::new(Self {
+            font: self.font.clone(),
+            weight,
+            style,
+            stretch,
+            simulations: font_simulations,
+            data: self.data.clone(),
+        });
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for Typeface {
     fn family_name(&self) -> String {
         self.font.name.clone()

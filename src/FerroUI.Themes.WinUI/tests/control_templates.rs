@@ -265,6 +265,8 @@ control_tests! {
     rich_edit_box => "RichEditBox";
     number_box => "NumberBox";
     auto_suggest_box => "AutoSuggestBox";
+    breadcrumb_bar => "BreadcrumbBar";
+    breadcrumb_bar_item => "BreadcrumbBarItem";
     radio_buttons => "RadioButtons";
     rating_control => "RatingControl";
     managed_file_chooser => "ManagedFileChooser";
@@ -273,6 +275,7 @@ control_tests! {
     table_view => "TableView";
     table_view_cell => "TableViewCell";
     table_view_column_header => "TableViewColumnHeader";
+    table_view_group_header => "TableViewGroupHeader";
     table_view_row => "TableViewRow";
     window_notification_manager => "WindowNotificationManager";
     // B5: navigation, pages, tabs and command bar
@@ -280,6 +283,7 @@ control_tests! {
     carousel_page => "CarouselPage";
     command_bar => "CommandBar";
     command_bar_button => "CommandBarButton";
+    command_bar_flyout_command_bar => "CommandBarFlyoutCommandBar";
     command_bar_separator => "CommandBarSeparator";
     command_bar_toggle_button => "CommandBarToggleButton";
     content_page => "ContentPage";
@@ -1503,4 +1507,164 @@ fn the_semantic_zoom_gets_its_parts_from_the_theme_and_changes_views() {
     window.update_layout();
     assert!(zoom.pseudo_classes().contains(":zoomed-out"));
     assert!(out_part.is_hit_test_visible() && !in_part.is_hit_test_visible());
+}
+/// WinUI's BreadcrumbBar (`Controls/BreadcrumbBar.xaml`; docs/porting/winui-controls.md, section
+/// 10.11) gets its panel from the theme, and its items the parts their code looks up: the ellipsis
+/// item shows its glyph, the last item shows its content without the button and the chevron, and a
+/// bar too narrow for its items shows the ellipsis, whose flyout lists the hidden items as drop-down
+/// items.
+#[test]
+fn the_breadcrumb_bar_gets_its_parts_and_states_from_the_theme() {
+    use ferroui_controls::primitives::{BreadcrumbBarPanel, Popup};
+    use ferroui_controls::{BreadcrumbBar, BreadcrumbBarItem, Button, ItemsSource, Panel, ScrollViewer, TextBlock};
+
+    let _app = start_themed_application();
+    let bar = BreadcrumbBar::new();
+    bar.set_items_source(Some(ItemsSource::from_strs(["Home", "Documents", "Design", "Northwind", "Images"])));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&bar)));
+    window.show();
+    window.update_layout();
+
+    let part = |control: &TemplatedControl, name: &str| {
+        control
+            .get_template_descendants()
+            .into_iter()
+            .find(|element| element.name().as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("the part {name} of {}", control.get_type().name()))
+    };
+    let panel = part(&bar, "PART_ItemsRepeater").cast::<BreadcrumbBarPanel>().expect("a breadcrumb bar panel");
+    let items: Vec<Ref<BreadcrumbBarItem>> =
+        panel.children().snapshot().iter().map(|child| child.cast::<BreadcrumbBarItem>().expect("an item")).collect();
+    assert_eq!(6, items.len());
+    assert!(!panel.ellipsis_is_rendered());
+    let ellipsis = &items[0];
+    assert!(part(ellipsis, "PART_EllipsisTextBlock").is_visible());
+    assert!(!part(ellipsis, "PART_ItemContentPresenter").is_visible());
+    assert!(part(ellipsis, "PART_ItemButton").cast::<Button>().is_some());
+    assert!(part(ellipsis, "PART_EllipsisFlyout").cast::<Popup>().is_some());
+    let first = &items[1];
+    assert!(part(first, "PART_ItemButton").is_visible());
+    assert!(part(first, "PART_ChevronTextBlock").is_visible());
+    let chevron = part(first, "PART_ChevronTextBlock").cast::<TextBlock>().expect("a text block");
+    // BreadcrumbBarChevronLeftToRight of the theme resources.
+    assert_eq!(Some("\u{E974}".to_string()), chevron.text());
+    let last = &items[5];
+    assert!(!part(last, "PART_ItemButton").is_visible());
+    assert!(!part(last, "PART_ChevronTextBlock").is_visible());
+    assert!(part(last, "PART_LastItemContentPresenter").is_visible());
+    assert!(last.focusable());
+
+    bar.set_width(200.0);
+    window.update_layout();
+    assert!(panel.ellipsis_is_rendered());
+    assert!(ellipsis.bounds().width > 0.0);
+    assert_eq!(0.0, first.bounds().width);
+    // The Enter key on the ellipsis item opens its flyout with the hidden items.
+    let mut args = ferroui_base::input::KeyEventArgs::new();
+    args.key = ferroui_base::input::Key::Enter;
+    args.set_routed_event(Some(ferroui_base::input::InputElement::key_down_event()));
+    ellipsis.raise_event(&args);
+    let flyout = part(ellipsis, "PART_EllipsisFlyout").cast::<Popup>().expect("a popup");
+    assert!(flyout.is_open());
+    // The popup, its border, its scroll viewer and the panel PART_EllipsisItemsRepeater.
+    let border = flyout.child().and_then(|child| child.cast::<Border>()).expect("the border of the flyout");
+    let scroll_viewer = border.child().and_then(|child| child.cast::<ScrollViewer>()).expect("a scroll viewer");
+    let drop_down = scroll_viewer
+        .content()
+        .as_ref()
+        .and_then(Control::from_boxed)
+        .and_then(|content| content.cast::<Panel>())
+        .expect("the panel of the flyout");
+    assert_eq!(Some("PART_EllipsisItemsRepeater".to_string()), drop_down.name());
+    let first_drop_down = drop_down.children().snapshot()[0].cast::<BreadcrumbBarItem>().expect("an item");
+    first_drop_down.apply_template();
+    assert!(part(&first_drop_down, "PART_EllipsisDropDownItemContentPresenter").is_visible());
+    assert!(!part(&first_drop_down, "PART_ItemButton").is_visible());
+    flyout.set_is_open(false);
+    window.close();
+}
+
+/// The presentation options of FerroUI's TableView (docs/porting/winui-controls.md, section
+/// 10.21) in the WinUI theme: the grid lines of the rows, the cells and the headers, which
+/// `GridLinesVisibility` leaves out; the sizes of the densities (`TableViewRowMinHeight*`,
+/// `TableViewCellPadding*`); and `PART_EmptyStatePresenter`, which shows `EmptyTemplate` while
+/// the table has no rows.
+#[test]
+fn the_table_view_presentation_options_come_from_the_theme() {
+    use ferroui_base::{BoxedValue, Thickness};
+    use ferroui_controls::presenters::ContentPresenter;
+    use ferroui_controls::templates::FuncDataTemplate;
+    use ferroui_controls::{
+        ItemsSource, TableView, TableViewCell, TableViewColumn, TableViewColumnHeader, TableViewDensity,
+        TableViewGridLinesVisibility, TableViewRow, TextBlock,
+    };
+
+    let _app = start_themed_application();
+    let table = TableView::new();
+    table.set_width(300.0);
+    table.set_height(200.0);
+    table.columns().add(TableViewColumn::new());
+    table.columns().add(TableViewColumn::new());
+    table.set_items_source(Some(ItemsSource::from_strs(["a", "b"])));
+    table.set_empty_template(Some(FuncDataTemplate::new(
+        |_| true,
+        |_, _| {
+            let text = TextBlock::new();
+            text.set_text(Some("No items"));
+            Some(text.upcast())
+        },
+        false,
+    )));
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(&table)));
+    window.show();
+    window.update_layout();
+
+    let descendants = |table: &TableView| table.get_visual_descendants().collect::<Vec<_>>();
+    let rows = || descendants(&table).into_iter().filter_map(|v| v.cast::<TableViewRow>()).collect::<Vec<_>>();
+    let first_cell = || descendants(&table).into_iter().find_map(|v| v.cast::<TableViewCell>()).expect("a cell");
+    let first_header =
+        || descendants(&table).into_iter().find_map(|v| v.cast::<TableViewColumnHeader>()).expect("a header");
+    let empty_state = || {
+        table
+            .get_template_descendants()
+            .into_iter()
+            .find(|element| element.name().as_deref() == Some("PART_EmptyStatePresenter"))
+            .and_then(|element| element.cast::<ContentPresenter>())
+            .expect("the part PART_EmptyStatePresenter")
+    };
+
+    // All, the default: a line under each row and at the trailing edge of each cell and header.
+    assert_eq!(2, rows().len());
+    assert_eq!(Thickness::new(0.0, 0.0, 0.0, 1.0), rows()[0].border_thickness());
+    assert_eq!(Thickness::new(0.0, 0.0, 1.0, 0.0), first_cell().border_thickness());
+    assert_eq!(Thickness::new(0.0, 0.0, 1.0, 0.0), first_header().border_thickness());
+    // Standard: TableViewRowMinHeight.
+    assert_eq!(40.0, rows()[0].min_height());
+    assert!(!empty_state().is_visible());
+
+    table.set_grid_lines_visibility(TableViewGridLinesVisibility::Horizontal);
+    window.update_layout();
+    assert_eq!(Thickness::new(0.0, 0.0, 0.0, 1.0), rows()[0].border_thickness());
+    assert_eq!(Thickness::uniform(0.0), first_cell().border_thickness());
+    assert_eq!(Thickness::uniform(0.0), first_header().border_thickness());
+
+    table.set_grid_lines_visibility(TableViewGridLinesVisibility::None);
+    window.update_layout();
+    assert_eq!(Thickness::uniform(0.0), rows()[0].border_thickness());
+
+    table.set_density(TableViewDensity::Compact);
+    window.update_layout();
+    // TableViewRowMinHeightCompact and TableViewCellPaddingCompact.
+    assert_eq!(30.0, rows()[0].min_height());
+    assert_eq!(30.0, first_cell().min_height());
+    assert_eq!(Thickness::new(8.0, 2.0, 8.0, 2.0), first_cell().padding());
+    assert_eq!(30.0, first_header().min_height());
+
+    table.set_items_source(Some(ItemsSource::from_items(std::iter::empty::<Option<BoxedValue>>())));
+    window.update_layout();
+    assert!(empty_state().is_visible());
+    assert!(empty_state().get_visual_descendants().any(|v| v.cast::<TextBlock>().is_some()));
+    window.close();
 }

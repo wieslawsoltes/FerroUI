@@ -79,7 +79,8 @@ jobs:
       - name: Check out the report script
         uses: actions/checkout@v4
         with:
-          submodules: true
+          # One script, no submodules: a submodule fetch of this sparse, partial checkout fails
+          # on the runner (HTTP 400, a duplicate Authorization header) since ProGPU is one.
           path: tools
           sparse-checkout: scripts/perf-report.py
           sparse-checkout-cone-mode: false

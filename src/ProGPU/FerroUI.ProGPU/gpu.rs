@@ -20,6 +20,8 @@ pub(crate) struct GpuTexture {
     view: WGPUTextureView,
     width: u32,
     height: u32,
+    #[cfg(target_os = "emscripten")]
+    format: WGPUTextureFormat,
     version: Cell<u64>,
 }
 
@@ -27,14 +29,54 @@ impl GpuTexture {
     pub(crate) fn new(device: &Rc<ProGpuDevice>, width: u32, height: u32) -> Rc<Self> {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target(width, height);
-        Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+        Rc::new(Self {
+            device: device.clone(),
+            texture,
+            view,
+            width,
+            height,
+            #[cfg(target_os = "emscripten")]
+            format: WGPUTextureFormat_RGBA8Unorm,
+            version: Cell::new(1),
+        })
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten"))]
     pub(crate) fn new_with_format(device: &Rc<ProGpuDevice>, width: u32, height: u32, format: WGPUTextureFormat) -> Rc<Self> {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target_with_format(width, height, format);
-        Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
+        Rc::new(Self {
+            device: device.clone(),
+            texture,
+            view,
+            width,
+            height,
+            #[cfg(target_os = "emscripten")]
+            format,
+            version: Cell::new(1),
+        })
+    }
+
+    /// Wraps an already-created external `WGPUTexture` and its default `WGPUTextureView` belonging
+    /// to `device` (such as an imported IOSurface, DXGI shared handle, DMA-BUF plane, or GLES
+    /// texture). Dropping releases the WebGPU wrapper handles.
+    pub(crate) fn from_external(
+        device: &Rc<ProGpuDevice>,
+        texture: WGPUTexture,
+        view: WGPUTextureView,
+        width: u32,
+        height: u32,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            device: device.clone(),
+            texture,
+            view,
+            width: width.max(1),
+            height: height.max(1),
+            #[cfg(target_os = "emscripten")]
+            format: WGPUTextureFormat_RGBA8Unorm,
+            version: Cell::new(1),
+        })
     }
 
     pub(crate) fn raw(&self) -> WGPUTexture {
@@ -81,7 +123,9 @@ impl GpuTexture {
 
 impl Drop for GpuTexture {
     fn drop(&mut self) {
-        self.device.release_texture(self.texture, self.view);
+        // SAFETY: the texture and its view were made on `device` for this value, which owns them
+        // and is dropped here.
+        unsafe { self.device.release_texture(self.texture, self.view) };
     }
 }
 
@@ -94,7 +138,7 @@ pub(crate) struct SampledTexture {
 }
 
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
     /// Already rendered into `texture`; copy to drawable, invoke `post_blit()` before waiting on
     /// the GPU, then invoke `on_present_done()` after `session.dispose()` finishes waiting.
@@ -123,8 +167,12 @@ pub(crate) struct Recording {
     /// blends that cannot be split independently across horizontal parallel render bands.
     pub(crate) has_effects: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
+    /// Direct layer-to-swapchain `copyTextureToTexture` blit requested by `ProGpuLayer::blit_replacing`
+    /// on browser WebGPU targets whose backing layer matches the swapchain format.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) browser_present_copy: Option<Rc<GpuTexture>>,
 }
 
 impl Recording {
@@ -204,7 +252,13 @@ impl Recording {
 }
 
 /// The most textures the pool of a device keeps that nothing draws with.
-const POOLED_TEXTURES: usize = 32;
+const POOLED_TEXTURES: usize = 96;
+
+/// Maximum aggregate pixel bytes kept in the pooled effect texture cache before evicting idle textures.
+#[cfg(target_os = "emscripten")]
+const POOLED_TEXTURE_MAX_BYTES: u64 = 64 * 1024 * 1024;
+#[cfg(not(target_os = "emscripten"))]
+const POOLED_TEXTURE_MAX_BYTES: u64 = 192 * 1024 * 1024;
 
 /// The most scene builders the pool of a device keeps.
 const POOLED_SCENES: usize = 16;
@@ -220,10 +274,10 @@ pub(crate) struct Gpu {
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    /// Shared `BGRA8Unorm` engine reused across window backing layers (`ProGpuPipelinedLayer`)
-    /// so resizing a window does not recreate Dawn/Metal pipelines or re-upload glyph outlines on
-    /// every resize tick.
-    #[cfg(target_os = "macos")]
+    /// Shared `BGRA8Unorm` engine reused across window targets and backing layers so resizing a
+    /// window or opening the first Metal/swapchain target reuses prewarmed pipelines and glyph
+    /// outlines.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android", target_os = "emscripten"))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// The textures of the effects, reused once nothing draws with them.
     textures: RefCell<Vec<Rc<GpuTexture>>>,
@@ -243,7 +297,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android", target_os = "emscripten"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -268,15 +322,21 @@ impl Gpu {
         bgra: bool,
         with_pixels: impl FnOnce(&mut dyn FnMut(&[u8])),
     ) -> Rc<GpuTexture> {
+        let mut reused: Option<Rc<GpuTexture>> = None;
         {
             let cache = self.bitmap_textures.borrow();
             if let Some((cached_ver, tex)) = cache.get(&bitmap_id) {
-                if *cached_ver == version && tex.width() == width && tex.height() == height {
-                    return tex.clone();
+                if tex.width() == width && tex.height() == height {
+                    if *cached_ver == version {
+                        return tex.clone();
+                    }
+                    if Rc::strong_count(tex) == 1 {
+                        reused = Some(tex.clone());
+                    }
                 }
             }
         }
-        let tex = GpuTexture::new(&self.device, width, height);
+        let tex = reused.unwrap_or_else(|| GpuTexture::new(&self.device, width, height));
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
@@ -302,6 +362,45 @@ impl Gpu {
         tex
     }
 
+    /// Converts an external single-plane media frame texture (BGRA8 or RGBA8) into a pooled
+    /// premultiplied `RGBA8Unorm` texture of exact size `(source.width(), source.height())` via a
+    /// single GPU pass (handling Rec.709→sRGB, bottom-up flip, and opaque alpha).
+    pub(crate) fn convert_frame_texture(
+        &self,
+        source: &GpuTexture,
+        rec709: bool,
+        bottom_up: bool,
+        opaque: bool,
+    ) -> Option<Rc<GpuTexture>> {
+        let effects = self.effects()?;
+        let output = self.texture_of_size(source.width(), source.height());
+        if !effects.frame_conversion(&output, source, source.width(), source.height(), rec709, bottom_up, opaque) {
+            return None;
+        }
+        output.changed();
+        Some(output)
+    }
+
+    /// Converts a two-plane NV12 media frame (`luma` `R8Unorm` + `chroma` `RG8Unorm`) into a
+    /// pooled opaque `RGBA8Unorm` texture via a single GPU pass (BT.709 full or limited range,
+    /// bottom-up flip, BT.1886 Rec.709→sRGB).
+    #[allow(dead_code)]
+    pub(crate) fn convert_nv12_texture(
+        &self,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        limited_range: bool,
+        bottom_up: bool,
+    ) -> Option<Rc<GpuTexture>> {
+        let effects = self.effects()?;
+        let output = self.texture_of_size(luma.width(), luma.height());
+        if !effects.nv12_conversion(&output, luma, chroma, luma.width(), luma.height(), limited_range, bottom_up) {
+            return None;
+        }
+        output.changed();
+        Some(output)
+    }
+
     /// The layer effects of the offscreen engine, made at the first use.
     pub(crate) fn effects(&self) -> Option<&Rc<LayerEffects>> {
         self.effects.get_or_init(|| self.offscreen().cloned().and_then(LayerEffects::new).map(Rc::new)).as_ref()
@@ -315,23 +414,73 @@ impl Gpu {
         self.texture_of_size(width, height)
     }
 
+    /// A texture of the pool matching `format` (`BGRA8` or `RGBA8`) rounded up to 32-px multiples.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn pooled_texture_with_format(&self, width: u32, height: u32, format: TargetFormat) -> Rc<GpuTexture> {
+        let (width, height) = (width.max(1).div_ceil(32) * 32, height.max(1).div_ceil(32) * 32);
+        self.texture_of_size_with_format(width, height, format)
+    }
+
     /// A texture of the pool of exactly `width` by `height` pixels that nothing draws with.
     pub(crate) fn texture_of_size(&self, width: u32, height: u32) -> Rc<GpuTexture> {
+        #[cfg(target_os = "emscripten")]
+        {
+            self.texture_of_size_with_format(width, height, TargetFormat::Rgba8)
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            let mut textures = self.textures.borrow_mut();
+            let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
+            if let Some(texture) = textures.iter().find(|texture| free(texture) && texture.width() == width && texture.height() == height) {
+                return texture.clone();
+            }
+            let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
+            let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+            let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
+            // Textures of other sizes nothing draws with make room, the oldest first.
+            while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
+                match textures.iter().position(free) {
+                    Some(index) => {
+                        let removed = textures.remove(index);
+                        total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
+                    }
+                    None => break,
+                }
+            }
+            let texture = GpuTexture::new(&self.device, width, height);
+            textures.push(texture.clone());
+            texture
+        }
+    }
+
+    /// A texture of the pool of exact `width` by `height` and `format` (`BGRA8` or `RGBA8`).
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn texture_of_size_with_format(&self, width: u32, height: u32, format: TargetFormat) -> Rc<GpuTexture> {
+        let wgpu_format = match format {
+            TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
+            TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+        };
         let mut textures = self.textures.borrow_mut();
         let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
-        if let Some(texture) = textures.iter().find(|texture| free(texture) && texture.width() == width && texture.height() == height) {
+        if let Some(texture) = textures
+            .iter()
+            .find(|texture| free(texture) && texture.format == wgpu_format && texture.width() == width && texture.height() == height)
+        {
             return texture.clone();
         }
-        // Textures of other sizes nothing draws with make room, the oldest first.
-        while textures.len() >= POOLED_TEXTURES {
+        let tex_bytes = |texture: &Rc<GpuTexture>| u64::from(texture.width()) * u64::from(texture.height()) * 4;
+        let new_bytes = u64::from(width.max(1)) * u64::from(height.max(1)) * 4;
+        let mut total_bytes: u64 = textures.iter().map(tex_bytes).sum();
+        while textures.len() >= POOLED_TEXTURES || total_bytes.saturating_add(new_bytes) > POOLED_TEXTURE_MAX_BYTES {
             match textures.iter().position(free) {
                 Some(index) => {
-                    textures.remove(index);
+                    let removed = textures.remove(index);
+                    total_bytes = total_bytes.saturating_sub(tex_bytes(&removed));
                 }
                 None => break,
             }
         }
-        let texture = GpuTexture::new(&self.device, width, height);
+        let texture = GpuTexture::new_with_format(&self.device, width, height, wgpu_format);
         textures.push(texture.clone());
         texture
     }
@@ -370,12 +519,26 @@ impl Gpu {
         self.offscreen.get_or_init(|| self.engine(TargetFormat::Rgba8)).as_ref()
     }
 
-    /// The shared `BGRA8Unorm` engine for window backing layers, created once per device so
-    /// recreating the backing layer on window resize reuses compiled pipelines and registered
-    /// glyph outlines.
-    #[cfg(target_os = "macos")]
+    /// True when the `RGBA8Unorm` offscreen engine has already been lazily created.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn has_offscreen(&self) -> bool {
+        self.offscreen.get().is_some_and(Option::is_some)
+    }
+
+    /// The shared `BGRA8Unorm` engine for window targets and backing layers, created once per
+    /// device so prewarmed pipelines and registered glyph outlines are reused across resizes.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android", target_os = "emscripten"))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
+    }
+
+    /// Shared engine for `format` (`offscreen()` for `RGBA8`, `bgra_layer()` for `BGRA8`).
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn engine_for_format(&self, format: TargetFormat) -> Option<&Rc<ProGpuEngine>> {
+        match format {
+            TargetFormat::Rgba8 => self.offscreen(),
+            TargetFormat::Bgra8 => self.bgra_layer(),
+        }
     }
 }
 

@@ -5,7 +5,6 @@ use super::custom_template_resources::lookup_with_theme;
 use super::custom_template_theme::TemplateTheme;
 use super::ribbon_element_factory::{native_payload, text};
 use super::{RibbonElementFactory, RibbonModelBindings};
-use crate::compat::DataTemplateSelectorExt;
 use ferroribbon_core::{RibbonString, model::*};
 use ferroui_base::{
     BoxedValue, FerroLocator, LocatorExtensions, Ref,
@@ -111,7 +110,7 @@ impl RibbonElementFactory {
             }
         }
         self.content_template_selector()
-            .and_then(|selector| selector.select_template(content))
+            .and_then(|selector| selector.select_template(content.as_ref()))
     }
     fn template_theme(&self) -> (TemplateTheme, ThemeVariant) {
         let actual = self

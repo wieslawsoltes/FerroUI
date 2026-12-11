@@ -23,6 +23,8 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     crate_name: "ferroui_controls_treedatagrid",
     xmlns_definitions: &[
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Converters" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Models.TreeDataGrid" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives" },
     ],
     xmlns_prefixes: &[],
@@ -86,6 +88,7 @@ pub(crate) fn register_classes() {
         crate::rust_paths::register_rust_paths();
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::markup_types::register();
+        ferroui_markup_xaml::diagnostics::XamlSourceInfo::register_shared_value::<crate::TreeDataGridTemplateColumn>();
         ValueTypes::register_global(register_value_types);
     });
 }

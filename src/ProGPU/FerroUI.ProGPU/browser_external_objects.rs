@@ -1,0 +1,459 @@
+//! Browser WebGPU shared media frame interop (`BROWSER_TRANSFERRED_FRAME`) for ProGPU on
+//! `wasm32-unknown-emscripten`.
+//!
+//! Copies a WebCodecs `VideoFrame` held in `SharedGlFrames` directly into a pooled WebGPU
+//! `RGBA8Unorm` `GpuTexture` via `GPUQueue.copyExternalImageToTexture` (PGPU bridge opcode 74) —
+//! zero CPU pixel arrays — lazily on the first `acquire_shared_bitmap` call, and exposes it as a
+//! [`ProGpuSharedFrameBitmap`].
+
+use crate::gpu::Gpu;
+use crate::notes;
+use crate::shared_frame::ProGpuSharedFrameBitmap;
+use ferroui_base::platform::{
+    IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
+    IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
+    KnownPlatformGraphicsExternalImageHandleTypes as HandleTypes, PlatformGraphicsExternalImageFormat,
+    PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
+};
+use ferroui_base::rendering::composition::frames::{
+    DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
+};
+use ferroui_base::rendering::composition::{
+    CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
+};
+use ferroui_base::PixelSize;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+const MAX_FRAME_SIDE: u32 = 8192;
+
+/// Composition GPU external-objects feature backed by ProGPU's browser JS-WebGPU bridge.
+pub struct ProGpuBrowserExternalObjectsFeature {
+    gpu: Rc<Gpu>,
+    generation: u64,
+}
+
+impl ProGpuBrowserExternalObjectsFeature {
+    /// Creates the browser WebGPU external-objects feature.
+    pub(crate) fn new(gpu: Rc<Gpu>, generation: u64) -> Self {
+        Self { gpu, generation }
+    }
+}
+
+/// WebCodecs `VideoFrame` lazily copied into a pooled WebGPU `GpuTexture` on ProGPU's browser bridge.
+pub struct ProGpuBrowserImportedImage {
+    gpu: Rc<Gpu>,
+    generation: u64,
+    frame_id: u32,
+    properties: PlatformGraphicsExternalImageProperties,
+    bitmap: RefCell<Option<Arc<SharedBitmapImpl>>>,
+}
+
+impl IPlatformRenderInterfaceImportedObject for ProGpuBrowserImportedImage {
+    fn dispose(&self) {
+        self.bitmap.borrow_mut().take();
+    }
+}
+
+impl IPlatformRenderInterfaceImportedImage for ProGpuBrowserImportedImage {
+    fn acquire_shared_bitmap(&self, frame: FrameLease) -> Result<Arc<SharedBitmapImpl>, FrameError> {
+        let m = frame.metadata();
+        m.validate(MAX_FRAME_SIDE)?;
+        if self.gpu.device().is_lost() || !frame.is_current() || m.device_generation != self.generation {
+            return Err(FrameError::StaleGeneration);
+        }
+        // A transferred browser `VideoFrame` has `device: None` until imported by the compositor
+        // (`WebGlFrameProducer::produce_transferred`); also accept explicit `Context(0)`.
+        if m.device.is_some() && m.device != Some(DeviceIdentity::Context(0)) {
+            return Err(FrameError::DeviceMismatch);
+        }
+        if m.width as i32 != self.properties.width
+            || m.height as i32 != self.properties.height
+            || m.top_left_origin != self.properties.top_left_origin
+        {
+            return Err(FrameError::InvalidDimensions);
+        }
+        if m.format != FrameFormat::Rgba8
+            || self.properties.format != PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm
+            || m.alpha == FrameAlpha::Straight
+        {
+            return Err(FrameError::UnsupportedFormat);
+        }
+        match m.color {
+            FrameColor::Srgb => {}
+            FrameColor::Rec709Full if m.alpha == FrameAlpha::Opaque => {}
+            _ => return Err(FrameError::UnsupportedColor),
+        }
+        if let Some(bitmap) = self.bitmap.borrow().as_ref() {
+            return Ok(bitmap.clone());
+        }
+        if self.frame_id == 0 {
+            return Err(FrameError::MissingImporter);
+        }
+        crate::shared_frame::release_retired();
+        let dst = self.gpu.texture_of_size(m.width, m.height);
+        // For sRGB frames, `copyExternalImageToTexture` handles bottom-up flipping natively via
+        // `flipY` and produces premultiplied sRGB RGBA8 in top-left order in a single GPU op.
+        // For Rec.709 frames, keep `flip_y = false` so `ProGpuSharedFrameBitmap`'s conversion
+        // shader performs both Rec.709->sRGB and bottom-up flip in one pass without double-flipping.
+        let flip_y = m.color == FrameColor::Srgb && !m.top_left_origin;
+        if !self.gpu.device().copy_external_video_frame(dst.raw(), self.frame_id, m.width, m.height, flip_y) {
+            notes::note_once(
+                "progpu-browser-media-import-failed",
+                "ProGPU browser WebGPU bridge could not copy a transferred VideoFrame",
+            );
+            return Err(FrameError::MissingImporter);
+        }
+        dst.changed();
+        frame.counters().gpu_import();
+        let bitmap: Arc<SharedBitmapImpl> = if m.color == FrameColor::Srgb {
+            let size = PixelSize::new(dst.width() as i32, dst.height() as i32);
+            Arc::new(ProGpuSharedFrameBitmap::new_converted(
+                dst,
+                size,
+                m.alpha == FrameAlpha::Opaque,
+            ))
+        } else {
+            Arc::new(ProGpuSharedFrameBitmap::new(dst, None, frame))
+        };
+        *self.bitmap.borrow_mut() = Some(bitmap.clone());
+        Ok(bitmap)
+    }
+
+    fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_semaphores(
+        &self,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+    ) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_timeline_semaphores(
+        &self,
+        _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _wait_for_value: u64,
+        _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
+        _signal_value: u64,
+    ) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
+        panic!("Specified method is not supported.");
+    }
+}
+
+impl IExternalObjectsRenderInterfaceContextFeature for ProGpuBrowserExternalObjectsFeature {
+    fn shared_context_id(&self) -> Option<u64> {
+        None
+    }
+
+    fn shared_context_generation(&self) -> u64 {
+        self.generation
+    }
+
+    fn supported_image_handle_types(&self) -> Vec<String> {
+        vec![HandleTypes::BROWSER_TRANSFERRED_FRAME.into()]
+    }
+
+    fn supported_semaphore_types(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn import_image(
+        &self,
+        handle: Rc<dyn IPlatformHandle>,
+        properties: PlatformGraphicsExternalImageProperties,
+    ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
+        if handle.handle_descriptor() != Some(HandleTypes::BROWSER_TRANSFERRED_FRAME) {
+            panic!("Importing this platform handle is not supported");
+        }
+        // Upload lazily on first `acquire_shared_bitmap` so multiple consumers sharing one
+        // `FrameLease` reuse the `ACQUIRED_FRAMES` entry without consuming the `VideoFrame` twice,
+        // and stale/cancelled frames never allocate GPU textures or touch JS.
+        let frame_id = u32::try_from(handle.handle()).unwrap_or(0);
+        Rc::new(ProGpuBrowserImportedImage {
+            gpu: self.gpu.clone(),
+            generation: self.generation,
+            frame_id,
+            properties,
+            bitmap: RefCell::new(None),
+        })
+    }
+
+    fn import_shared_image(
+        &self,
+        _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
+    ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn import_semaphore(&self, _handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
+        panic!("Specified method is not supported.");
+    }
+
+    fn get_synchronization_capabilities(
+        &self,
+        image_handle_type: &str,
+    ) -> CompositionGpuImportedImageSynchronizationCapabilities {
+        if image_handle_type == HandleTypes::BROWSER_TRANSFERRED_FRAME {
+            return CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC;
+        }
+        CompositionGpuImportedImageSynchronizationCapabilities::default()
+    }
+
+    fn device_luid(&self) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn device_uuid(&self) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+#[cfg(all(not(target_os = "emscripten"), test))]
+type TestCopyHook = Box<dyn FnMut(&crate::device::ProGpuDevice, progpu_native_sys::webgpu::WGPUTexture, u32, u32, u32, bool) -> bool>;
+
+#[cfg(all(not(target_os = "emscripten"), test))]
+ferroui_base::ferro_thread_local! {
+    static TEST_COPY_HOOK: RefCell<Option<TestCopyHook>> = RefCell::new(None);
+}
+
+#[cfg(all(not(target_os = "emscripten"), test))]
+pub(crate) fn invoke_test_copy_hook(
+    device: &crate::device::ProGpuDevice,
+    dst: progpu_native_sys::webgpu::WGPUTexture,
+    frame_id: u32,
+    width: u32,
+    height: u32,
+    flip_y: bool,
+) -> bool {
+    TEST_COPY_HOOK.with(|hook| {
+        hook.borrow_mut()
+            .as_mut()
+            .is_some_and(|callback| callback(device, dst, frame_id, width, height, flip_y))
+    })
+}
+
+#[cfg(all(not(target_os = "emscripten"), test))]
+mod tests {
+    use super::*;
+    use crate::device::ProGpuDevice;
+    use crate::layer::ProGpuLayer;
+    use ferroui_base::media::Colors;
+    use ferroui_base::platform::{IDrawingContextLayerImpl, PlatformHandle};
+    use ferroui_base::rendering::composition::frames::{
+        FrameBudget, FrameBudgetLimits, FrameIdentity, FrameMetadata, FramePlane, FrameRegion, FrameRotation,
+    };
+    use ferroui_base::{Rect, Vector};
+    use std::cell::Cell;
+    use std::time::Duration;
+
+    fn frame_metadata(
+        width: u32,
+        height: u32,
+        generation: u64,
+        device: Option<DeviceIdentity>,
+        color: FrameColor,
+        top_left_origin: bool,
+    ) -> FrameMetadata {
+        FrameMetadata {
+            identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
+            width,
+            height,
+            visible: FrameRegion { x: 0, y: 0, width, height },
+            format: FrameFormat::Rgba8,
+            color,
+            alpha: FrameAlpha::Opaque,
+            rotation: FrameRotation::None,
+            mirrored: false,
+            top_left_origin,
+            timestamp: Duration::ZERO,
+            device,
+            device_generation: generation,
+            planes: vec![FramePlane {
+                offset: 0,
+                stride: u64::from(width) * 4,
+                length: u64::from(width) * u64::from(height) * 4,
+            }],
+            retained_bytes: u64::from(width) * u64::from(height) * 4,
+        }
+    }
+
+    fn properties(width: u32, height: u32, top_left_origin: bool) -> PlatformGraphicsExternalImageProperties {
+        PlatformGraphicsExternalImageProperties {
+            width: width as i32,
+            height: height as i32,
+            format: PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm,
+            memory_size: u64::from(width) * u64::from(height) * 4,
+            memory_offset: 0,
+            top_left_origin,
+            vulkan_properties: None,
+            dma_buf_properties: None,
+        }
+    }
+
+    #[test]
+    fn browser_external_objects_validates_transferred_frames_lazily_and_reuses_pooled_textures() {
+        let Ok(device) = ProGpuDevice::new() else {
+            return;
+        };
+        let gpu = Gpu::new(device);
+        let generation = 7u64;
+        let feature = ProGpuBrowserExternalObjectsFeature::new(gpu.clone(), generation);
+        assert_eq!(feature.shared_context_id(), None);
+        assert_eq!(feature.shared_context_generation(), generation);
+        assert_eq!(feature.supported_image_handle_types(), vec![HandleTypes::BROWSER_TRANSFERRED_FRAME]);
+        assert_eq!(
+            feature.get_synchronization_capabilities(HandleTypes::BROWSER_TRANSFERRED_FRAME),
+            CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC
+        );
+
+        let calls = Rc::new(RefCell::new(Vec::<(u32, u32, u32, bool, usize)>::new()));
+        let fail_next = Rc::new(Cell::new(false));
+        TEST_COPY_HOOK.with(|slot| {
+            let calls = calls.clone();
+            let fail_next = fail_next.clone();
+            *slot.borrow_mut() = Some(Box::new(move |dev, dst, frame_id, width, height, flip_y| {
+                calls.borrow_mut().push((frame_id, width, height, flip_y, dst as usize));
+                if fail_next.replace(false) {
+                    return false;
+                }
+                // Write a solid top/bottom pattern (top=red, bottom=blue; flipped when flip_y).
+                let mut pixels = vec![0u8; (width * height * 4) as usize];
+                for y in 0..height {
+                    let top = if flip_y { y >= height / 2 } else { y < height / 2 };
+                    let rgba = if top { [240u8, 30, 20, 255] } else { [20u8, 40, 230, 255] };
+                    for x in 0..width {
+                        let i = ((y * width + x) * 4) as usize;
+                        pixels[i..i + 4].copy_from_slice(&rgba);
+                    }
+                }
+                dev.write_rgba8(dst, width, height, &pixels);
+                true
+            }));
+        });
+
+        let budget = FrameBudget::new(FrameBudgetLimits::default());
+
+        // 1. `import_image` must be lazy (no copy until `acquire_shared_bitmap`).
+        let handle: Rc<dyn IPlatformHandle> =
+            Rc::new(PlatformHandle::new(42, Some(HandleTypes::BROWSER_TRANSFERRED_FRAME)));
+        let imported = feature.import_image(handle, properties(8, 8, true));
+        assert!(calls.borrow().is_empty(), "import_image must not eagerly consume VideoFrame");
+
+        // 2. Rejects mismatched device, stale generation, origin mismatch, straight alpha, unsupported color.
+        let bad_device = frame_metadata(8, 8, generation, Some(DeviceIdentity::Context(99)), FrameColor::Srgb, true);
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(bad_device, ()).unwrap()).err(),
+            Some(FrameError::DeviceMismatch)
+        );
+        let stale = frame_metadata(8, 8, generation + 1, None, FrameColor::Srgb, true);
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(stale, ()).unwrap()).err(),
+            Some(FrameError::StaleGeneration)
+        );
+        let bad_origin = frame_metadata(8, 8, generation, None, FrameColor::Srgb, false);
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(bad_origin, ()).unwrap()).err(),
+            Some(FrameError::InvalidDimensions)
+        );
+        let mut straight = frame_metadata(8, 8, generation, None, FrameColor::Srgb, true);
+        straight.alpha = FrameAlpha::Straight;
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(straight, ()).unwrap()).err(),
+            Some(FrameError::UnsupportedFormat)
+        );
+        let bad_color = frame_metadata(8, 8, generation, None, FrameColor::Rec709Limited, true);
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(bad_color, ()).unwrap()).err(),
+            Some(FrameError::UnsupportedColor)
+        );
+        assert!(calls.borrow().is_empty(), "failed validation must not touch bridge copy");
+
+        // 3. Bridge failure returns `MissingImporter` cleanly without caching.
+        fail_next.set(true);
+        let meta = frame_metadata(8, 8, generation, None, FrameColor::Srgb, true);
+        assert_eq!(
+            imported.acquire_shared_bitmap(budget.lease(meta.clone(), ()).unwrap()).err(),
+            Some(FrameError::MissingImporter)
+        );
+        assert_eq!(calls.borrow().len(), 1);
+
+        // 4. `device: None` (what `WebGlFrameProducer::produce_transferred` emits) succeeds,
+        //    renders actual pixels, and caches on idempotent re-acquire.
+        let lease = budget.lease(meta, ()).unwrap();
+        let counters = lease.counters();
+        let bitmap = imported.acquire_shared_bitmap(lease.clone()).expect("device: None must succeed");
+        let bitmap_again = imported.acquire_shared_bitmap(lease).expect("idempotent re-acquire");
+        assert!(Arc::ptr_eq(&bitmap, &bitmap_again));
+        assert_eq!(calls.borrow().len(), 2);
+        assert_eq!(calls.borrow()[1].0, 42);
+        assert!(!calls.borrow()[1].3, "top_left_origin=true uses flip_y=false");
+        assert_eq!(counters.snapshot().gpu_imports, 1);
+        assert_eq!(counters.snapshot().preview.attempts, 0);
+
+        let layer = ProGpuLayer::new(Some(gpu.clone()), PixelSize::new(16, 16), Vector::new(96.0, 96.0));
+        let mut dc = layer.create_drawing_context();
+        dc.clear(Colors::WHITE);
+        dc.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 8.0, 8.0), Rect::new(0.0, 0.0, 16.0, 16.0));
+        dc.dispose();
+        let pixels = layer.texture().expect("layer rendered").read();
+        let top_px = &pixels[((2 * 16 + 4) * 4) as usize..][..4];
+        let bot_px = &pixels[((12 * 16 + 4) * 4) as usize..][..4];
+        assert_eq!(top_px, &[240, 30, 20, 255]);
+        assert_eq!(bot_px, &[20, 40, 230, 255]);
+
+        // 5. Releasing the bitmap returns the pooled texture for the next frame of the same size.
+        let first_tex = calls.borrow()[1].4;
+        imported.dispose();
+        bitmap.dispose();
+        drop(bitmap_again);
+        drop(bitmap);
+
+        let handle2: Rc<dyn IPlatformHandle> =
+            Rc::new(PlatformHandle::new(43, Some(HandleTypes::BROWSER_TRANSFERRED_FRAME)));
+        let imported2 = feature.import_image(handle2, properties(8, 8, false));
+        let meta2 = frame_metadata(8, 8, generation, Some(DeviceIdentity::Context(0)), FrameColor::Srgb, false);
+        let bitmap2 = imported2
+            .acquire_shared_bitmap(budget.lease(meta2, ()).unwrap())
+            .expect("Context(0) and bottom-up sRGB must succeed");
+        assert_eq!(calls.borrow().last().unwrap().0, 43);
+        assert!(calls.borrow().last().unwrap().3, "bottom-up sRGB uses hardware flip_y=true");
+        assert_eq!(calls.borrow().last().unwrap().4, first_tex, "pooled texture reused without churn");
+        imported2.dispose();
+        bitmap2.dispose();
+        drop(bitmap2);
+
+        // 6. Rec709Full + bottom-up passes flip_y=false so shader converts+flips once.
+        let handle3: Rc<dyn IPlatformHandle> =
+            Rc::new(PlatformHandle::new(44, Some(HandleTypes::BROWSER_TRANSFERRED_FRAME)));
+        let imported3 = feature.import_image(handle3, properties(8, 8, false));
+        let meta3 = frame_metadata(8, 8, generation, None, FrameColor::Rec709Full, false);
+        let bitmap3 = imported3
+            .acquire_shared_bitmap(budget.lease(meta3, ()).unwrap())
+            .expect("Rec709Full bottom-up must succeed");
+        assert!(!calls.borrow().last().unwrap().3, "Rec709Full defers flip to shader");
+        imported3.dispose();
+        bitmap3.dispose();
+        drop(bitmap3);
+
+        // 7. Device loss refuses further acquisitions with `StaleGeneration`.
+        gpu.device().mark_lost();
+        let handle4: Rc<dyn IPlatformHandle> =
+            Rc::new(PlatformHandle::new(45, Some(HandleTypes::BROWSER_TRANSFERRED_FRAME)));
+        let imported4 = feature.import_image(handle4, properties(8, 8, true));
+        let meta4 = frame_metadata(8, 8, generation, None, FrameColor::Srgb, true);
+        assert_eq!(
+            imported4.acquire_shared_bitmap(budget.lease(meta4, ()).unwrap()).err(),
+            Some(FrameError::StaleGeneration)
+        );
+
+        TEST_COPY_HOOK.with(|slot| *slot.borrow_mut() = None);
+    }
+}

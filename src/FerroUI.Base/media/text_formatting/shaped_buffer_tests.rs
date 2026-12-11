@@ -22,8 +22,6 @@ fn glyph_indices_length_matches_buffer_length() {
 
     assert_eq!(buffer.glyph_indices().len(), 5);
     assert_eq!(buffer.length(), 5);
-
-    buffer.dispose();
 }
 
 #[test]
@@ -41,8 +39,6 @@ fn indexer_set_syncs_glyph_indices() {
     assert_eq!(buffer.get(0).glyph_index, 42);
     assert_eq!(buffer.get(1).glyph_index, 99);
     assert_eq!(buffer.get(2).glyph_index, 7);
-
-    buffer.dispose();
 }
 
 #[test]
@@ -59,8 +55,6 @@ fn indexer_set_overwrite_updates_glyph_indices() {
 
     buffer.set(0, GlyphInfo::new(33, 0, 1.0));
     assert_eq!(buffer.glyph_indices()[0], 33);
-
-    buffer.dispose();
 }
 
 #[test]
@@ -131,24 +125,6 @@ fn split_at_zero_yields_empty_leading_with_empty_indices() {
     assert_eq!(split.second.unwrap().glyph_indices().len(), 3);
 }
 
-#[test]
-fn dispose_clears_glyph_indices_view() {
-    let _scope = TextTestScope::new();
-    let buffer = ShapedBuffer::new(utf16("AB"), 2, load_typeface(), 16.0, 0);
-
-    buffer.set(0, GlyphInfo::new(1, 0, 1.0));
-    buffer.set(1, GlyphInfo::new(2, 1, 1.0));
-
-    assert_eq!(buffer.glyph_indices().len(), 2);
-
-    buffer.dispose();
-
-    // After dispose the views are reset.
-    assert_eq!(buffer.glyph_indices().len(), 0);
-    assert_eq!(buffer.length(), 0);
-    assert_eq!(buffer.glyph_infos().len(), 0);
-}
-
 // ── shared storage ──
 
 const ASCII_TEXT: &str = "The quick brown fox";
@@ -176,19 +152,7 @@ fn with_advance_delta(glyph: GlyphInfo, delta: f64) -> GlyphInfo {
 }
 
 #[test]
-fn dispose_is_idempotent() {
-    let _scope = TextTestScope::new();
-    let buffer = shape_ascii(ASCII_TEXT);
-
-    let _ = buffer.total_glyph_advance(); // prime cluster cache.
-
-    buffer.dispose();
-    buffer.dispose();
-    buffer.dispose();
-}
-
-#[test]
-fn split_children_survive_parent_disposal() {
+fn split_children_survive_the_parent() {
     let _scope = TextTestScope::new();
     let parent = shape_ascii(ASCII_TEXT);
 
@@ -203,28 +167,25 @@ fn split_children_survive_parent_disposal() {
     let _ = first.total_glyph_advance();
     let _ = second.total_glyph_advance();
 
-    // Release the parent first; the shared storage must stay alive for the surviving children.
-    parent.dispose();
+    // Drop the parent first; the shared storage must stay alive for the surviving children.
+    let parent_length = parent.text().len();
+    drop(parent);
 
     assert_close(total_before, first.total_glyph_advance() + second.total_glyph_advance());
-    assert_eq!(first.text().len(), parent.text().len() / 2);
+    assert_eq!(first.text().len(), parent_length / 2);
     assert!(first.length() > 0);
     assert!(second.length() > 0);
-
-    first.dispose();
-    second.dispose();
 }
 
 #[test]
-fn split_parent_survives_children_disposal() {
+fn split_parent_survives_the_children() {
     let _scope = TextTestScope::new();
     let parent = shape_ascii(ASCII_TEXT);
 
     let total_before = parent.total_glyph_advance();
     let split = parent.split(parent.text().len() as i32 / 2);
 
-    split.first.unwrap().dispose();
-    split.second.unwrap().dispose();
+    drop(split);
 
     // The parent's own view must still be alive.
     assert_close(total_before, parent.total_glyph_advance());
@@ -232,7 +193,7 @@ fn split_parent_survives_children_disposal() {
 }
 
 #[test]
-fn with_bidi_level_alias_survives_original_disposal() {
+fn with_bidi_level_alias_survives_the_original() {
     let _scope = TextTestScope::new();
     let original = shape_ascii(ASCII_TEXT);
     let total_before = original.total_glyph_advance();
@@ -240,12 +201,13 @@ fn with_bidi_level_alias_survives_original_disposal() {
     assert_eq!(original.bidi_level(), 0);
 
     let alias = original.with_bidi_level(2);
+    let original_length = original.text().len();
 
-    original.dispose();
+    drop(original);
 
     assert_close(total_before, alias.total_glyph_advance());
     assert_eq!(alias.bidi_level(), 2);
-    assert_eq!(alias.text().len(), original.text().len());
+    assert_eq!(alias.text().len(), original_length);
 }
 
 #[test]

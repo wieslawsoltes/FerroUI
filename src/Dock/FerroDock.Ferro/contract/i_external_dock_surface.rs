@@ -29,6 +29,7 @@ impl PartialEq for dyn IExternalDockSurface {
 }
 ferroui_base::ferro_markup_type!(interface dyn IExternalDockSurface as "IExternalDockSurface" {
     namespace:"FerroDock.Ferro.Contract",this:std::rc::Rc<dyn IExternalDockSurface>,
+    handles:[std::rc::Rc<dyn IExternalDockSurface>,Option<std::rc::Rc<dyn IExternalDockSurface>>],
     properties:[
         DockControl:Option<Ref<DockControl>>{get:|this:&std::rc::Rc<dyn IExternalDockSurface>|this.dock_control(),set:|this:&std::rc::Rc<dyn IExternalDockSurface>,v|this.set_dock_control(v)},
         SurfaceControl:Ref<Control>{get:|this:&std::rc::Rc<dyn IExternalDockSurface>|this.surface_control()}

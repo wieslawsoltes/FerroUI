@@ -19,6 +19,7 @@
 
 mod i_metal_device;
 mod i_metal_external_objects_feature;
+pub mod shader_libraries;
 
 pub use i_metal_device::{
     try_get_metal_surface, IMetalDevice, IMetalPlatformSurface, IMetalPlatformSurfaceRenderTarget,
@@ -26,6 +27,9 @@ pub use i_metal_device::{
 };
 pub use i_metal_external_objects_feature::{
     IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent,
+};
+pub use shader_libraries::{
+    install_default_metal_libraries, install_metal_libraries, metal_library_counts, register_metal_libraries,
 };
 
 #[cfg(all(target_os = "macos", feature = "offscreen"))]

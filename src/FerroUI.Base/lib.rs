@@ -91,7 +91,10 @@ pub use ferro_property::{
     PropertyValue, StyledPropertyOptions, UnsetValueType,
 };
 #[doc(hidden)]
-pub use ferro_property::{__NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup, __ValueMarkupProbe};
+pub use ferro_property::{
+    __property_first_use, __NoPropertyValueType, __NoValueMarkup, __RegisterPropertyValueType, __RegisterValueMarkup,
+    __ValueMarkupProbe,
+};
 pub use ferro_property_changed_event_args::{FerroPropertyChangedEventArgs, OwnedFerroPropertyChangedEventArgs};
 pub use property_change_handler::PropertyChangeHandler;
 pub use ferro_property_metadata::{
@@ -122,7 +125,7 @@ pub use rounded_rect::RoundedRect;
 pub use size::Size;
 pub use styled_element::{StyledElement, StyledElementImpl, StyledElementImplExt, StyledElementVTable};
 pub use styled_property::{AttachedProperty, StyledProperty};
-pub use ferroui_system::{EnumValue, StyledValue};
+pub use ferroui_system::{EnumMembers, EnumValue, StyledValue};
 #[doc(no_inline)]
 pub use ferroui_system::{styled_enum, styled_value};
 #[doc(hidden)]

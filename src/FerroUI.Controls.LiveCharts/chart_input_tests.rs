@@ -784,7 +784,7 @@ fn tooltip_is_placed_by_the_hover_areas_of_the_found_points() {
         position: pointer,
         points: found.into_iter().cloned().collect(),
     };
-    let tooltip = crate::decorations::tooltip_layout(&hovered, &scene.legend, ChartKind::Cartesian)
+    let tooltip = crate::decorations::tooltip_layout(&hovered, &scene.legend, ChartKind::Cartesian, None)
         .size(ferroui_livecharts::PopUpPlacement::Top, size);
     chart.set_tooltip_position(TooltipPosition::Top);
     let top = chart.tooltip_location(&hovered, tooltip, size).origin;

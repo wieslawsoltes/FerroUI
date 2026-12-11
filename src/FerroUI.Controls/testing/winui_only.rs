@@ -6,10 +6,11 @@
 //! (`winui_only_tests`).
 
 use crate::{
-    AnnotatedScrollBar, AutoSuggestBox, ContentDialog, Frame, InfoBadge, InfoBar, NavigationView, NavigationViewItem,
-    NavigationViewItemHeader, GridView, GridViewHeaderItem, GridViewItem, ListView, ListViewHeaderItem, ListViewItem, NavigationViewItemSeparator, NumberBox,
-    PagerControl, PersonPicture, Pivot, PivotHeaderItem, PivotItem, ProgressRing, RadioButtons, RatingControl,
-    RichEditBox, ScrollView, SemanticZoom, SwipeControl, TabView, TabViewItem, TabViewListView, TitleBar,
+    AnnotatedScrollBar, AutoSuggestBox, BreadcrumbBar, BreadcrumbBarItem, ContentDialog, Frame, GridView,
+    GridViewHeaderItem, GridViewItem, InfoBadge, InfoBar, ListView, ListViewHeaderItem, ListViewItem, NavigationView,
+    NavigationViewItem, NavigationViewItemHeader, NavigationViewItemSeparator, NumberBox, PagerControl,
+    PersonPicture, Pivot, PivotHeaderItem, PivotItem, ProgressRing, RadioButtons, RatingControl, RichEditBox,
+    ScrollView, SemanticZoom, SwipeControl, TabView, TabViewItem, TabViewListView, TitleBar,
 };
 use ferroui_base::TypeInfo;
 
@@ -54,6 +55,8 @@ pub const WINUI_ONLY_CONTROLS: &[(&TypeInfo, &str)] = &[
     (ScrollView::TYPE, "WinUI's ScrollView: its template is converted from WinUI's ScrollView.xaml into the WinUI theme and its derived themes"),
     (AnnotatedScrollBar::TYPE, "WinUI's AnnotatedScrollBar: its template is converted from WinUI's AnnotatedScrollBar.xaml into the WinUI theme and its derived themes"),
     (SemanticZoom::TYPE, "WinUI's SemanticZoom: its template is ported from the SemanticZoom style of WinUI's generic.xaml into the WinUI theme and its derived themes"),
+    (BreadcrumbBar::TYPE, "WinUI's BreadcrumbBar: its template is converted from WinUI's BreadcrumbBar.xaml into the WinUI theme and its derived themes"),
+    (BreadcrumbBarItem::TYPE, "WinUI's BreadcrumbBarItem: its template is converted from WinUI's BreadcrumbBar.xaml into the WinUI theme and its derived themes"),
 ];
 
 /// Whether only the WinUI theme and the themes derived from it style `control`.

@@ -15,7 +15,7 @@ ferroui_base::ferro_markup_type!(interface dyn IStackDockMetadata as "IStackDock
     namespace:"FerroDock.Model.Controls",this:Rc<dyn IStackDock>,handles:[Rc<dyn IStackDock>,Option<Rc<dyn IStackDock>>],base:Rc<dyn IDock>,interfaces:[Rc<dyn IDock>],
     attributes:[RequiresDataTemplate],
     properties:[
-        Orientation:ferrodock_model::core::Orientation{get:|this:&Rc<dyn IStackDock>|this.orientation(),try_set:|this:&Rc<dyn IStackDock>,value:ferrodock_model::core::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
+        Orientation:ferroui_base::layout::Orientation{get:|this:&Rc<dyn IStackDock>|this.orientation(),try_set:|this:&Rc<dyn IStackDock>,value:ferroui_base::layout::Orientation|{this.set_orientation(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
         Spacing:f64{get:|this:&Rc<dyn IStackDock>|this.spacing(),try_set:|this:&Rc<dyn IStackDock>,value:f64|{this.set_spacing(value);Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
     ],
 });

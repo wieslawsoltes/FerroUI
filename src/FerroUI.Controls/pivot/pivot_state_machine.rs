@@ -176,7 +176,6 @@ impl PivotStateMachine {
         self.static_viewport_offset
     }
 
-    #[cfg(test)]
     pub(crate) fn current_index(&self) -> i32 {
         self.current_index
     }

@@ -1,6 +1,6 @@
 use crate::data::{BindingError, BindingNotification, BindingPriority, BindingValue, BindingValueType};
 use crate::ferro_property::{
-    copy_converted_property_value, take_boxed_value, unpack_binding_value, BoxedPayloadSlot,
+    copy_converted_property_value, own_box, take_boxed_value, unpack_binding_value, BoxedPayloadSlot,
     FerroPropertyInit, NotifyingCallback, PayloadSlot, PropertyRoutes,
 };
 use crate::ferro_property_metadata::MetadataTable;
@@ -49,7 +49,7 @@ impl<T: PropertyValue> StyledProperty<T> {
         validate: Option<Box<dyn Fn(&T) -> bool>>,
         notifying: Option<NotifyingCallback>,
         is_attached: bool,
-        members: &'static [(i64, &'static dyn Any)],
+        members: Option<&'static crate::EnumMembers>,
     ) -> Self {
         let default_value = metadata.default_value().clone();
         if let Some(validate) = &validate {
@@ -230,8 +230,9 @@ fn routes_already_set() -> ! {
 /// own, which then holds exactly the property's value type. Compiled once; the
 /// typed operations are the routes of the property.
 pub(crate) fn resolve_boxed_binding_value(property: &FerroProperty, value: &BoxedValue) -> BindingValue<BoxedValue> {
-    if value.value_type_id() == property.property_type() {
-        BindingValue::new(value.clone())
+    let any = value.as_any();
+    if any.type_id() == property.property_type() {
+        BindingValue::new(own_box(property, value, any))
     } else if let Some(value) = property.routes().route_unpack_binding_value(value.as_any()) {
         value
     } else {
@@ -278,7 +279,7 @@ impl<T: StyledValue> StyledProperty<T> {
         is_attached: bool,
     ) -> &'static Self {
         let property: &'static Self = Box::leak(Box::new(Self::new(
-            name, owner_type, host_type, metadata, inherits, validate, notifying, is_attached, T::MEMBERS,
+            name, owner_type, host_type, metadata, inherits, validate, notifying, is_attached, T::members(),
         )));
         property.install_routes();
         property
@@ -302,13 +303,7 @@ fn install_styled_routes(base: &'static FerroProperty, routes: &'static StyledRo
 }
 
 /// A stored value of a property whose value type is `T`, as a `T`.
-#[inline]
-fn stored_value<T: StyledValue>(value: &dyn Any) -> T {
-    match value.downcast_ref::<T::Storage>() {
-        Some(value) => T::from_storage(value.clone()),
-        None => panic!("a stored value of a property is not of its storage type"),
-    }
-}
+// (removed unused stored_value helper; `StyledCodec::with_values` borrows via `with_storage_trusted`)
 
 /// The operations of the routes of a styled property that depend on its value type: implemented
 /// by `StyledProperty<T>`, one table for each value type. Everything else the routes do is in
@@ -462,13 +457,20 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
         if !T::Storage::SHARED_STORAGE {
             return f(old, new);
         }
-        let new = stored_value::<T>(new);
-        match old {
-            Some(old) => {
-                let old = stored_value::<T>(old);
-                f(Some(&old), &new);
-            }
-            None => f(None, &new),
+        let new = new
+            .downcast_ref::<T::Storage>()
+            .expect("a stored value of a property is not of its storage type");
+        // SAFETY: `EffectiveValue<T::Storage>` only stores values created by `T::into_storage`.
+        unsafe {
+            T::with_storage_trusted(new, |new| match old {
+                Some(old) => {
+                    let old = old
+                        .downcast_ref::<T::Storage>()
+                        .expect("a stored value of a property is not of its storage type");
+                    T::with_storage_trusted(old, |old| f(Some(old), new));
+                }
+                None => f(None, new),
+            });
         }
     }
 
@@ -520,10 +522,6 @@ impl StyledRoutes {
 }
 
 impl PropertyRoutes for StyledRoutes {
-    fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {
-        self.codec().create_effective_value(o)
-    }
-
     fn route_clear_value(&'static self, o: &FerroObject) {
         o.values().clear_value(o, self.property());
     }
@@ -697,7 +695,7 @@ impl<T: StyledValue> AttachedProperty<T> {
     ) -> &'static Self {
         let property: &'static Self = Box::leak(Box::new(Self {
             base: StyledProperty::new(
-                name, owner_type, host_type, metadata, inherits, validate, notifying, true, T::MEMBERS,
+                name, owner_type, host_type, metadata, inherits, validate, notifying, true, T::members(),
             ),
         }));
         property.base.install_routes();

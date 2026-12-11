@@ -72,6 +72,7 @@ impl ITextInputPage for RecordingPage {
     fn set_input_options(&self, options: &BrowserTextInputOptions) {
         self.0.options.borrow_mut().push(options.clone());
     }
+    fn set_input_element_options(&self, _options: &BrowserTextInputOptions) {}
     fn selection_start(&self) -> i32 {
         let selection = self.0.selection.get();
         selection.start.min(selection.end)
