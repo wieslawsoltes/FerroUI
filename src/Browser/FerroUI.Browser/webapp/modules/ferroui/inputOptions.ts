@@ -60,7 +60,9 @@ export function applyMaskedInput(input: HTMLInputElement, masked: boolean): void
     set("spellcheck", "false");
     set("autocorrect", masked ? "off" : null);
     set("autocapitalize", masked ? "off" : "none");
-    set("autocomplete", masked ? "new-password" : null);
+    // Not in the original: while the element stands for a field of an autofill form (autofill.ts),
+    // the field's token stays.
+    set("autocomplete", input.getAttribute("data-ferroui-autofill") ?? (masked ? "new-password" : null));
     input.type = masked ? "password" : "text";
 }
 

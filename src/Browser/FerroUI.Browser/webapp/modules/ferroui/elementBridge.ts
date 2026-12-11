@@ -24,6 +24,7 @@ const LAYER_CLASS = "ferroui-element-bridge";
 const ACTION_SHOW_PICKER = 0;
 const ACTION_CLICK = 1;
 const ACTION_FOCUS = 2;
+// 3 arms the element and 4 only observes it (autofill.ts): neither runs anything here.
 
 const RUN_RAN = 0;
 const RUN_NO_ACTIVATION = 1;
