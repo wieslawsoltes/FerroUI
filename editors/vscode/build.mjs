@@ -17,6 +17,7 @@ const [host] = await Promise.all([
         target: 'node20',
         external: ['vscode', 'playwright-core'],
         metafile: true,
+        minify: forPackage,
         sourcemap: !forPackage,
     }),
     build({
@@ -29,6 +30,7 @@ const [host] = await Promise.all([
         bundle: true,
         platform: 'browser',
         target: 'chrome128',
+        minify: forPackage,
         sourcemap: !forPackage,
     }),
 ]);

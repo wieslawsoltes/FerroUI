@@ -58,8 +58,8 @@ try {
 }
 
 async function stageAssets(cwd) {
-    const assets = ['.vscodeignore', 'README.md', 'LICENSE', 'language-configuration.json',
-        'syntaxes/ferroui-xaml.tmLanguage.json', 'schemas/design-handoff.schema.json'];
+    const assets = ['.vscodeignore', 'README.md', 'CHANGELOG.md', 'LICENSE', 'media/icon.png',
+        'language-configuration.json', 'syntaxes/ferroui-xaml.tmLanguage.json', 'schemas/design-handoff.schema.json'];
     const media = await readdir(join(extension, 'media'), { withFileTypes: true });
     assets.push(...media.filter(file => file.isFile() && file.name.endsWith('.css')).map(file => join('media', file.name)));
     for (const asset of assets) {

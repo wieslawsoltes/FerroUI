@@ -68,7 +68,7 @@ apply the registered data context. [Preview entry point](app_preview.rs)
 Choose **App Preview Property Transitions** and open **ReviewBadge**. Add
 `Emphasis` with a `DoubleTransition` and set its duration. Click the badge to
 animate the font size using the pointer-over setter. The property is registered
-by the sample's own control. [App Preview transition walkthrough](../../docs/designer/vscode/motion.md#edit-property-transitions-in-app-preview)
+by the sample's own control. [VS Code user guide](../../docs/designer/vscode/README.md#motion-states-and-stages)
 
 Choose **Review shadow** in the animation picker, then select the pencil icon to
 edit the `BoxShadow` key at 2 seconds. For example, enter `12 18 30 3 #88244B90`
@@ -97,21 +97,21 @@ or editing template for the expander's inner column. The XAML view uses
 inline template for Review. The Rust view exposes each template's builder
 assignment. Select the **Review** editing template before editing a cell.
 The `template!` call in its shared factory records a source location in
-[template_rows.rs](app_preview/template_rows.rs). [Trace effective templates in VS Code](../../docs/designer/vscode/runtime.md#inspect-treedatagrid-display-and-editing-templates)
+[template_rows.rs](app_preview/template_rows.rs). [VS Code user guide](../../docs/designer/vscode/README.md#app-preview-hot-reload-and-live-app)
 
 To inspect the Rust grid in its own application window, run
 `cargo run -p todo-workbench --features app-preview,mcp -- --tree-templates-live --mcp`.
 For an externally launched debug build, set `FERROUI_EDITOR_SOURCE=1` before
 starting the process. Connect Live App to its inspector, pick **Accounts**, and
-open **Live App Templates**. [Inspect the running app](../../docs/designer/vscode/runtime.md#open-an-effective-template-in-the-running-app)
+open **Live App Templates**.
 
 Open [review_states.rs](app_preview/review_states.rs) in App Preview and choose
 **Interactive review**. Select **Review · Queued → Ready** in the animation
 picker. Scrub the live card's width and corner radius, or use the pencil to
 change the Rust route's duration and easing. Stop the playhead, then click
 **Queued** and **Ready** to run the compiled `state_trigger` declarations.
-**Reset** uses a Rust handler to clear the state. [App Preview state-route workflow](../../docs/designer/vscode/motion.md#scrub-a-rust-state-route-in-app-preview)
+**Reset** uses a Rust handler to clear the state.
 
-Use **Visual state actions** in App Preview to author groups, states, setters, and transitions in XAML or mapped Rust. The sample registers the custom XAML interactions library so directional transitions load in both preview and `--xaml-live` mode. [Visual state authoring](../../docs/designer/vscode/motion.md#author-visual-states-in-app-preview)
+Use **Visual state actions** in App Preview to author groups, states, setters, and transitions in XAML or mapped Rust. The sample registers the custom XAML interactions library so directional transitions load in both preview and `--xaml-live` mode.
 
-Open [HostedStateValues.xaml](HostedStateValues.xaml), choose the **Review metrics** preview fixture, and scrub **Delivery · Queued → Ready**. The transition uses a scoped resource, a dynamic resource, a named control, and the fixture’s data. Edit `QueuedCardWidth` while paused to see the current pose update. [Preview state bindings and resources](../../docs/designer/vscode/motion.md#preview-state-bindings-and-resources)
+Open [HostedStateValues.xaml](HostedStateValues.xaml), choose the **Review metrics** preview fixture, and scrub **Delivery · Queued → Ready**. The transition uses a scoped resource, a dynamic resource, a named control, and the fixture’s data. Edit `QueuedCardWidth` while paused to see the current pose update.

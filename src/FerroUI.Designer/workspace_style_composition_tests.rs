@@ -6,7 +6,7 @@ use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{ComboBox, Window};
 use ferroui_markup_xaml::FromXamlObject;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/StylePalette.xaml");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/StylePalette.xaml");
 
 #[test]
 fn studio_palette_edits_the_dark_declaration_and_retains_exact_undo() {
@@ -126,12 +126,12 @@ fn studio_edits_included_styles_and_palette_colors_from_the_consumer() {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
-    const VIEW: &str = include_str!("../../editors/vscode/test/fixtures/IncludedStylePalette.xaml");
+    const VIEW: &str = include_str!("../../docs/designer/samples/fixtures/IncludedStylePalette.xaml");
     const STYLE: &str =
-        include_str!("../../editors/vscode/test/fixtures/Styling/Shared Styles.xaml");
+        include_str!("../../docs/designer/samples/fixtures/Styling/Shared Styles.xaml");
     const PALETTE: &str =
-        include_str!("../../editors/vscode/test/fixtures/Styling/Shared Palette.xaml");
-    const DARK: &str = include_str!("../../editors/vscode/test/fixtures/Styling/Colors/Dark.xaml");
+        include_str!("../../docs/designer/samples/fixtures/Styling/Shared Palette.xaml");
+    const DARK: &str = include_str!("../../docs/designer/samples/fixtures/Styling/Colors/Dark.xaml");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let files =
         Files(std::env::temp_dir().join(format!("ferroui-style-sources-{}", std::process::id())));

@@ -323,6 +323,7 @@ impl LanguageService {
     }
 
     pub fn set_project_catalog(&mut self, root: std::path::PathBuf, catalog: std::sync::Arc<ferroui_designer_project::MarkupCatalog>) -> Result<()> {
+        let root = root.canonicalize().unwrap_or(root);
         self.require_package_root(&root)?;
         self.publish_project_catalog(root, catalog);
         Ok(())

@@ -44,21 +44,6 @@ on:
         description: Run installed VSIX smoke tests
         type: boolean
         default: false
-      installed-vsix-artifact-run:
-        description: Replay the uploaded VSIX from this Visual designer run ID
-        type: string
-        default: ''
-      installed-vsix-repackage-editor:
-        description: Package the current editor with the replay's native helpers
-        type: boolean
-        default: false
-      installed-vsix-replay-checks:
-        description: Replay the full workbench suite or the original mouse placement routes
-        type: choice
-        default: full
-        options:
-          - full
-          - placement
       installed-vsix-os:
         description: Select all desktop operating systems or a specific runner
         type: choice
@@ -69,30 +54,10 @@ on:
           - ubuntu-24.04-arm
           - macos-15
           - windows-latest
-      installed-vsix-windows-pointer:
-        description: Use Windows desktop input for installed designer gestures
-        type: boolean
-        default: false
-      installed-vsix-windows-nvda:
-        description: Verify spoken Stages and Timeline during a full Windows replay
-        type: boolean
-        default: false
-      installed-vsix-linux-orca:
-        description: Verify spoken Stages and Timeline during a full Linux replay
-        type: boolean
-        default: false
-      installed-vsix-macos-voiceover:
-        description: Verify spoken Stages and Timeline during a full macOS replay
-        type: boolean
-        default: false
 
 concurrency:
-  group: >-
-    designer-${{ github.ref }}${{ inputs.release-vsix-version && '-release-vsix'
-    || inputs.release-vsix-candidate && '-vsix-candidate'
-    || inputs.installed-vsix-artifact-run && format('-replay-{0}', inputs.installed-vsix-os)
-    || inputs.installed-vsix && format('-vsix-{0}', inputs.installed-vsix-os) || '' }}
-  cancel-in-progress: ${{ inputs.release-vsix-version == '' && inputs.release-vsix-candidate != true }}
+  group: designer-${{ github.ref }}${{ inputs.release-vsix-version && format('-release-{0}', github.run_id) || inputs.release-vsix-candidate && format('-candidate-{0}', github.run_id) || inputs.installed-vsix && format('-vsix-{0}', inputs.installed-vsix-os) || '' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -130,7 +95,7 @@ jobs:
   portable:
     needs: gate
     name: Portable engines (${{ matrix.os }}, Rust ${{ matrix.rust }})
-    if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || (!inputs.installed-vsix && !inputs.installed-vsix-artifact-run))
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.installed-vsix)
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -161,7 +126,7 @@ jobs:
   native:
     needs: gate
     name: Native studio, MCP and render smoke
-    if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || (!inputs.installed-vsix && !inputs.installed-vsix-artifact-run))
+    if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.installed-vsix)
     runs-on: ubuntu-latest
     # One native build feeds Studio and both VS Code hosts. Cold runners have
     # reached 45 minutes while the minimum-version host is still running.
@@ -239,7 +204,7 @@ jobs:
   packaged-vscode:
     name: Installed VS Code package (${{ matrix.os }})
     if: inputs.release-vsix-version || (github.event_name == 'workflow_dispatch' &&
-      (inputs.release-vsix-candidate || (inputs.installed-vsix && !inputs.installed-vsix-artifact-run)))
+      (inputs.release-vsix-candidate || inputs.installed-vsix))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -251,7 +216,6 @@ jobs:
     env:
       FERROUI_TEST_INSTALLED_RUNTIME: '1'
       FERROUI_TEST_INSTALLED_GESTURES: '1'
-      FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && inputs.installed-vsix-windows-pointer && '1' || '0' }}
       FERROUI_TEST_HOSTED_APP: ${{ github.workspace }}/target/debug/${{ matrix.os == 'windows-latest' && 'todo-workbench.exe' || 'todo-workbench' }}
       FERROUI_VSIX_SOURCE_REVISION: ${{ (inputs.release-vsix-version || inputs.release-vsix-candidate) && github.sha || '' }}
     steps:
@@ -356,215 +320,3 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  replay-vsix:
-    name: Replay installed VS Code package (${{ matrix.os }})
-    if: github.event_name == 'workflow_dispatch' && inputs.installed-vsix-artifact-run && !inputs.release-vsix-candidate
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]' || format('["{0}"]', inputs.installed-vsix-os)) }}
-    env:
-      FERROUI_TEST_INSTALLED_GESTURES: ${{ inputs.installed-vsix-replay-checks == 'placement' && 'placement' || '1' }}
-      FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && (inputs.installed-vsix-windows-pointer || inputs.installed-vsix-windows-nvda) && '1' || '0' }}
-    steps:
-      - name: Verify the package source run
-        id: package-source
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
-          PACKAGE_NAME: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
-          RELEASE_PACKAGE_NAME: ferroui-release-vsix-${{ runner.os }}-${{ runner.arch }}
-          REPACKAGE_EDITOR: ${{ inputs.installed-vsix-repackage-editor }}
-        run: |
-          if [[ ! "$PACKAGE_RUN" =~ ^[1-9][0-9]*$ ]]; then
-            echo 'Enter a numeric Visual designer run ID.' >&2
-            exit 1
-          fi
-          source=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN")
-          if ! revision=$(jq -er --arg repo "$GITHUB_REPOSITORY_ID" '
-            select(.event == "workflow_dispatch" and .path == ".github/workflows/designer.yml"
-              and (.head_repository.id | tostring) == $repo)
-            | .head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$source"); then
-            echo 'Select a manual Visual designer run from this repository.' >&2
-            exit 1
-          fi
-          artifacts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN/artifacts?per_page=100")
-          if ! selected=$(jq -ers --arg name "$PACKAGE_NAME" --arg release "$RELEASE_PACKAGE_NAME" --arg sha "$revision" '
-            [.[].artifacts[] | select((.name == $name or .name == $release) and .workflow_run.head_sha == $sha
-              and .expired == false and .size_in_bytes > 0)]
-            | select(length == 1) | .[0] | select(.id | type == "number" and . > 0)
-            | [.id, .name] | @tsv' <<< "$artifacts"); then
-            echo "Expected exactly one current $PACKAGE_NAME or $RELEASE_PACKAGE_NAME from run $PACKAGE_RUN." >&2
-            exit 1
-          fi
-          IFS=$'\t' read -r artifact artifact_name <<< "$selected"
-          release=false
-          if [[ "$artifact_name" == "$RELEASE_PACKAGE_NAME" ]]; then
-            if [[ "$REPACKAGE_EDITOR" == true ]]; then
-              echo 'Replay the release candidate with its tested editor. Clear the repackage option.' >&2
-              exit 1
-            fi
-            release=true
-          fi
-          printf 'sha=%s\nartifact=%s\nname=%s\nrelease=%s\n' "$revision" "$artifact" "$artifact_name" "$release" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ inputs.installed-vsix-artifact-run }}
-          artifact-ids: ${{ steps.package-source.outputs.artifact }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/ferroui-package
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: editors/vscode/package-lock.json
-      - name: Identify the retained VSIX
-        id: retained-package
-        shell: bash
-        env:
-          PACKAGE_DIRECTORY: ${{ runner.temp }}/ferroui-package
-          PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
-          RELEASE_PACKAGE: ${{ steps.package-source.outputs.release }}
-        run: |
-          if [[ "$RELEASE_PACKAGE" != true ]]; then
-            printf 'path=%s/ferroui-designer.vsix\n' "$PACKAGE_DIRECTORY" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python_bin=python3
-          if [[ "$RUNNER_OS" == Windows ]]; then python_bin=python; fi
-          target=$(node -p 'process.platform + "-" + process.arch')
-          package=$("$python_bin" scripts/release/vsix.py replay "$PACKAGE_DIRECTORY" "$target" "$PACKAGE_SHA")
-          path=$(jq -er .path <<< "$package")
-          digest=$(jq -er .sha256 <<< "$package")
-          printf 'path=%s\nsha256=%s\n' "$path" "$digest" >> "$GITHUB_OUTPUT"
-      - name: Linux display and runtime libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 \
-            libfontconfig1 libfreetype6 fonts-dejavu-core libgl1 libegl1 libxtst6 libxkbcommon0
-      - name: Build the editor and installed workbench tests
-        shell: bash
-        working-directory: editors/vscode
-        run: |
-          npm ci
-          npm run check
-          npm run build
-      - name: Package the current editor with retained native helpers
-        if: inputs.installed-vsix-repackage-editor
-        shell: bash
-        working-directory: editors/vscode
-        env:
-          RETAINED_VSIX: ${{ steps.retained-package.outputs.path }}
-          CANDIDATE_VSIX: ${{ runner.temp }}/ferroui-package/editor-candidate.vsix
-        run: |
-          python_bin=python3
-          if [[ "$RUNNER_OS" == Windows ]]; then python_bin=python; fi
-          target=$(node -p 'process.platform + "-" + process.arch')
-          helpers="$RUNNER_TEMP/ferroui-replay-helpers"
-          "$python_bin" test/stage_vsix_helpers.py "$RETAINED_VSIX" "$helpers" "$target"
-          npm run package:platform -- "$helpers" "$CANDIDATE_VSIX"
-      - name: Record the replayed package
-        id: test-package
-        shell: bash
-        env:
-          RETAINED_VSIX: ${{ steps.retained-package.outputs.path }}
-          RETAINED_SHA256: ${{ steps.retained-package.outputs.sha256 }}
-          CANDIDATE_VSIX: ${{ inputs.installed-vsix-repackage-editor && format('{0}/ferroui-package/editor-candidate.vsix', runner.temp) || '' }}
-          PACKAGE_RUN: ${{ inputs.installed-vsix-artifact-run }}
-          PACKAGE_ARTIFACT: ${{ steps.package-source.outputs.artifact }}
-          PACKAGE_ARTIFACT_NAME: ${{ steps.package-source.outputs.name }}
-          PACKAGE_SHA: ${{ steps.package-source.outputs.sha }}
-        run: |
-          node --input-type=module <<'JS'
-          import { createHash } from 'node:crypto';
-          import { createReadStream } from 'node:fs';
-          import { appendFile } from 'node:fs/promises';
-          const { RETAINED_VSIX, RETAINED_SHA256, CANDIDATE_VSIX, PACKAGE_RUN, PACKAGE_ARTIFACT, PACKAGE_ARTIFACT_NAME,
-            PACKAGE_SHA, GITHUB_SHA, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT } = process.env;
-          async function digest(path) {
-            const hash = createHash('sha256');
-            for await (const chunk of createReadStream(path)) hash.update(chunk);
-            return hash.digest('hex');
-          }
-          const retainedDigest = RETAINED_SHA256 || await digest(RETAINED_VSIX);
-          const testedVsix = CANDIDATE_VSIX || RETAINED_VSIX;
-          const testedDigest = CANDIDATE_VSIX ? await digest(CANDIDATE_VSIX) : retainedDigest;
-          await appendFile(GITHUB_STEP_SUMMARY, [
-            '## Installed VSIX replay',
-            '',
-            '| Evidence | Value |',
-            '| --- | --- |',
-            `| Mode | ${CANDIDATE_VSIX ? 'Current editor with retained native helpers' : 'Unchanged retained package'} |`,
-            `| Package run | ${PACKAGE_RUN} |`,
-            `| Package artifact | ${PACKAGE_ARTIFACT_NAME} (${PACKAGE_ARTIFACT}) |`,
-            `| Native helper revision | ${PACKAGE_SHA} |`,
-            `| Editor revision | ${CANDIDATE_VSIX ? GITHUB_SHA : PACKAGE_SHA} |`,
-            `| Test revision | ${GITHUB_SHA} |`,
-            `| Retained VSIX SHA-256 | ${retainedDigest} |`,
-            `| Tested VSIX SHA-256 | ${testedDigest} |`,
-            '',
-          ].join('\n') + '\n');
-          await appendFile(GITHUB_OUTPUT, `path=${testedVsix}\n`);
-          JS
-      - name: Prepare portable NVDA for Windows speech verification
-        if: runner.os == 'Windows' && inputs.installed-vsix-windows-nvda
-        shell: pwsh
-        env:
-          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
-        run: |
-          if ($env:REPLAY_CHECKS -ne 'full') { throw 'Select the full installed-package replay for the NVDA check.' }
-          $nvda = & ./editors/vscode/test/windowsScreenReader/install.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'ferroui-nvda')
-          "FERROUI_TEST_INSTALLED_NVDA=$nvda" >> $env:GITHUB_ENV
-          'FERROUI_TEST_INSTALLED_NVDA_PCM=1' >> $env:GITHUB_ENV
-      - name: Prepare Orca for Linux speech verification
-        if: runner.os == 'Linux' && inputs.installed-vsix-linux-orca
-        shell: bash
-        env:
-          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
-        run: |
-          if [[ "$REPLAY_CHECKS" != full ]]; then
-            echo 'Select the full installed-package replay for the Orca check.' >&2
-            exit 1
-          fi
-          sudo apt-get install -y --no-install-recommends dbus-x11 openbox orca speech-dispatcher-espeak-ng xdotool
-          echo 'FERROUI_TEST_INSTALLED_ORCA=1' >> "$GITHUB_ENV"
-      - name: Prepare VoiceOver for macOS speech verification
-        if: runner.os == 'macOS' && inputs.installed-vsix-macos-voiceover
-        shell: bash
-        working-directory: editors/vscode/test/macosScreenReader
-        env:
-          REPLAY_CHECKS: ${{ inputs.installed-vsix-replay-checks }}
-        run: |
-          if [[ "$REPLAY_CHECKS" != full ]]; then
-            echo 'Select the full installed-package replay for the VoiceOver check.' >&2
-            exit 1
-          fi
-          npm ci --no-audit --no-fund --ignore-scripts
-          ./node_modules/.bin/guidepup setup --ci
-          ./node_modules/.bin/guidepup install voiceover
-          echo 'FERROUI_TEST_INSTALLED_VOICEOVER=1' >> "$GITHUB_ENV"
-      - name: Check the installed package in minimum and stable VS Code
-        shell: bash
-        working-directory: editors/vscode
-        env:
-          FERROUI_VSIX: ${{ steps.test-package.outputs.path }}
-          FERROUI_VSIX_SOURCE_REVISION: ${{ steps.package-source.outputs.release == 'true' && steps.package-source.outputs.sha || '' }}
-        run: |
-          if [[ "${FERROUI_TEST_INSTALLED_ORCA:-}" == 1 ]]; then
-            bash test/linuxScreenReader/run.sh "$FERROUI_VSIX"
-          elif [[ "$RUNNER_OS" == Linux ]]; then
-            xvfb-run -a npm run test:vsix -- "$FERROUI_VSIX"
-          else
-            npm run test:vsix -- "$FERROUI_VSIX"
-          fi

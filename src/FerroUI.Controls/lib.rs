@@ -4,6 +4,9 @@
 pub mod animation;
 mod swipe_control;
 mod breadcrumb_bar;
+mod ui_command;
+mod command_bar_flyout;
+pub use command_bar_flyout::CommandBarFlyout;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
@@ -35,6 +38,7 @@ mod controls;
 mod decorator;
 mod definition_base;
 mod definition_list;
+mod dispatcher_timer_extensions;
 mod dock_panel;
 mod grid;
 mod grid_length;
@@ -84,6 +88,7 @@ pub use controls::Controls;
 pub use decorator::Decorator;
 pub use definition_base::{DefinitionBase, DefinitionBaseImpl, DefinitionBaseImplExt, DefinitionBaseVTable};
 pub use definition_list::DefinitionList;
+pub use dispatcher_timer_extensions::DispatcherTimerExtensions;
 pub use dock_panel::{Dock, DockPanel};
 pub use grid::Grid;
 pub use grid_length::{GridLength, GridUnitType};
@@ -96,6 +101,10 @@ pub use pixel_point_event_args::PixelPointEventArgs;
 pub use placement_mode::PlacementMode;
 pub use platform_inhibition_type::PlatformInhibitionType;
 pub use platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback, PlatformFeedbackExtensions};
+mod haptic_feedback;
+pub use haptic_feedback::{HapticFeedback, HapticFeedbackType};
+#[cfg(test)]
+mod haptic_feedback_tests;
 pub use relative_panel::RelativePanel;
 pub use request_bring_into_view_event_args::RequestBringIntoViewEventArgs;
 pub use row_definition::RowDefinition;
@@ -118,6 +127,8 @@ pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyL
 mod system_backdrop_element;
 pub use system_backdrop_element::SystemBackdropElement;
 pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
+mod variable_sized_wrap_grid;
+pub use variable_sized_wrap_grid::VariableSizedWrapGrid;
 
 mod button;
 mod button_spinner;
@@ -166,6 +177,10 @@ pub use i_command_source::{as_command_source, register_command_source};
 pub use button_spinner::{ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location};
 pub use check_box::CheckBox;
 pub use breadcrumb_bar::{BreadcrumbBar, BreadcrumbBarItem, BreadcrumbBarItemClickedEventArgs};
+pub use ui_command::{
+    CanExecuteRequestedEventArgs, ExecuteRequestedEventArgs, KeyboardAccelerator, StandardUICommand,
+    StandardUICommandKind, XamlUICommand,
+};
 pub use swipe_control::{
     ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem, SwipeItemInvokedEventArgs, SwipeItems,
     SwipeMode,
@@ -663,6 +678,8 @@ pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_box_spell_check_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;
@@ -708,6 +725,10 @@ pub use content_dialog::{
 };
 #[cfg(test)]
 mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
 mod selector_bar;
 pub use selector_bar::{SelectorBar, SelectorBarItem};
 #[cfg(test)]
@@ -936,13 +957,24 @@ pub use semantic_zoom::{
 
 // --- tableview ---
 mod table_view;
+mod table_view_binding_probe;
 mod table_view_cell;
 mod table_view_column;
 mod table_view_column_header;
+mod table_view_column_types;
+mod table_view_editing;
+mod table_view_grouping;
 mod table_view_row;
-pub use table_view::TableView;
+mod table_view_sorting;
+mod table_view_source;
+pub use table_view::{TableView, TableViewDensity, TableViewGridLinesVisibility};
+pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
+pub use table_view_editing::{TableViewBeginningEditEventArgs, TableViewCellEditEndingEventArgs, TableViewEditAction};
+pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
+pub use table_view_grouping::{TableViewGroupHeader, TableViewGroupHeaderToggleRequestedEventArgs, TableViewGroupInfo};
+pub use table_view_source::{TableViewFilterPredicate, TableViewIdentitySelector, TableViewKeySelector, TableViewSource};
 pub use table_view_cell::TableViewCell;
-pub use table_view_column::TableViewColumn;
+pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
 pub use table_view_row::TableViewRow;
 // WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).
@@ -955,7 +987,15 @@ pub use visual_state::{
 #[cfg(test)]
 mod table_view_column_header_tests;
 #[cfg(test)]
+mod table_view_sorting_tests;
+#[cfg(test)]
+mod table_view_editing_tests;
+#[cfg(test)]
+mod table_view_grouping_tests;
+#[cfg(test)]
 mod table_view_tests;
+#[cfg(test)]
+mod table_view_winui_tests;
 
 // --- textselection ---
 

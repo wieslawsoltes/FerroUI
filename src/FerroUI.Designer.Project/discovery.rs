@@ -62,6 +62,8 @@ impl Solution {
     /// An explicit build can select a nested Cargo package inside the indexed root.
     /// Cargo workspace members can also have their own project roots.
     pub fn owns_package_root(&self, root: &Path) -> bool {
+        let canonical = root.canonicalize();
+        let root = canonical.as_deref().unwrap_or(root);
         root.starts_with(&self.root) || self.projects.iter().any(|project| project.root == root)
     }
 

@@ -68,13 +68,15 @@ impl IMetalPlatformSurfaceRenderTarget for MetalRenderTarget {
         self.shared.frame_begun();
         let (size, scaling) = self.pending_layout();
         let on_main_thread = NSThread::isMainThread_class();
-        if on_main_thread {
+        let layout_changed = self.last_layout.get() != Some((size, scaling));
+        // Only drain prior render-thread work when a previous frame has already been rendered
+        // (avoids an unnecessary synchronous empty-command-buffer GPU wait on Frame 1).
+        if on_main_thread && self.last_layout.get().is_some() {
             if let Some(buffer) = metal_queue(&self.device).and_then(|queue| queue.commandBuffer()) {
                 buffer.commit();
                 buffer.waitUntilCompleted();
             }
         }
-        let layout_changed = self.last_layout.get() != Some((size, scaling));
         if layout_changed || on_main_thread {
             CATransaction::begin();
             CATransaction::setDisableActions(true);

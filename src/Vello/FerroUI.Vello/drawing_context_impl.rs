@@ -286,6 +286,9 @@ pub struct DrawingContextImpl {
     /// When the context was created, while the phases of a frame are timed
     /// ([`crate::perf`]).
     created: Option<std::time::Instant>,
+    /// Optional callback to recycle `sink` after `on_finished` completes so the
+    /// render target can reuse `Scene` / wide-tile buffers across frames.
+    sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
 }
 
 impl DrawingContextImpl {
@@ -344,10 +347,21 @@ impl DrawingContextImpl {
             sink_origin: kurbo::Vec2::ZERO,
             fragment: None,
             created: crate::perf::frame_start(),
+            sink_recycler: None,
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
         context
+    }
+
+    /// Registers a callback that receives the scene sink back after `on_finished` runs,
+    /// allowing the target to reset and reuse `Scene` / wide-tile buffers across frames.
+    pub(crate) fn with_sink_recycler(
+        mut self,
+        recycler: Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>,
+    ) -> Self {
+        self.sink_recycler = Some(recycler);
+        self
     }
 
     /// The scene, to draw into: what the target held is under whatever is
@@ -1415,11 +1429,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.draw_box_shadows(&rect, box_shadows, false);
 
-        let path = rounded_rect_path(rect);
+        let needs_path = pen.is_some() || (brush.is_some() && rect.is_rounded());
+        let path = needs_path.then(|| rounded_rect_path(rect));
 
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if let Some(path) = path.as_ref().filter(|_| rect.is_rounded()) {
+                self.fill_path(brush, rect.rect, path, Fill::NonZero);
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1432,7 +1447,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_box_shadows(&rect, box_shadows, true);
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            if let Some(path) = path.as_ref() {
+                self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), path);
+            }
         }
     }
 
@@ -1889,6 +1906,10 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(mut sink), Some(on_finished)) = (self.sink.take(), self.on_finished.take()) {
             on_finished(&mut *sink);
+            if let Some(recycler) = self.sink_recycler.take() {
+                sink.reset();
+                recycler(sink);
+            }
         }
 
         for disposable in std::mem::take(&mut self.disposables) {

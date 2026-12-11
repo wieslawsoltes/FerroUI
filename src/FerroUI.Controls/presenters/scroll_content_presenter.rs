@@ -8,10 +8,11 @@ use crate::{
     RequestBringIntoViewEventArgs, ScrollViewer, StackPanel,
 };
 use ferroui_base::data::BindingPriority;
-use ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer;
+use super::scroll_content_presenter_overscroll::Overscroll;
 use ferroui_base::input::{
-    IScrollable, InputElement, InputElementImpl, KeyModifiers, PointerWheelEventArgs, ScrollGestureEndedEventArgs,
-    ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    IScrollable, InputElement, InputElementImpl, KeyModifiers, OverscrollEffect, PointerWheelEventArgs,
+    PointerWheelGesture, ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    ScrollPhysics, StandardScrollPhysics,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation};
@@ -42,7 +43,7 @@ pub struct ScrollContentPresenter {
     // Not upstream (docs/porting/desktop-performance.md, section 9.107): what is not read in every
     // layout pass, in a box of its own. In the element it was 432 bytes, which kept the presenter
     // in a block of 1,536.
-    state: Box<ScrollPresenterState>,
+    pub(super) state: Box<ScrollPresenterState>,
     viewport: Cell<Size>,
     /// The zoom of the content (WinUI's `ZoomFactor` of the scroll viewer, not upstream).
     zoom: Cell<f64>,
@@ -51,7 +52,7 @@ pub struct ScrollContentPresenter {
 /// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
 /// scrolling, the gestures, the scroll anchor, the snap points and the owner
 /// (`ScrollContentPresenter::state`).
-struct ScrollPresenterState {
+pub(super) struct ScrollPresenterState {
     logical_scroll_subscription: RefCell<Option<Subscription>>,
     updating_logical_scroll: Cell<bool>,
     active_logical_gesture_scrolls: RefCell<Option<HashMap<i32, Vector>>>,
@@ -75,6 +76,9 @@ struct ScrollPresenterState {
     /// (vertical, then horizontal).
     scroll_snap_points_subscriptions: RefCell<Option<[Rc<dyn IDisposable>; 2]>>,
     is_snap_points_updated: Cell<bool>,
+    /// The content pulled or flung past an edge (not upstream, #1840); `None` while it is within
+    /// its edges, which is nearly always.
+    pub(super) overscroll: RefCell<Option<Box<Overscroll>>>,
 }
 
 ferro_class!(ScrollContentPresenter: ContentPresenter);
@@ -176,10 +180,49 @@ impl VisualImpl for ScrollContentPresenter {
         if this.find_ancestor_of_type::<ScrollViewer>(false).is_none() {
             this.detach_from_scroll_viewer();
         }
+        this.clear_overscroll();
     }
 }
 
 impl LayoutableImpl for ScrollContentPresenter {
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        let child = match this.child() {
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
+            _ => return Self::parent_measure_hold_override(this, constraint),
+        };
+        let padding = this.get_child_padding();
+        let child_hold = child.measure_hold()?;
+        let hold = if this.can_horizontally_scroll() && this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::ANY
+        } else if this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (child_hold.width.0 + padding.left + padding.right, child_hold.width.1 + padding.left + padding.right),
+                (0.0, f64::INFINITY),
+            )
+        } else if this.can_horizontally_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (0.0, f64::INFINITY),
+                (child_hold.height.0 + padding.top + padding.bottom, child_hold.height.1 + padding.top + padding.bottom),
+            )
+        } else {
+            child_hold.inflate(padding.left + padding.right, padding.top + padding.bottom)
+        };
+        // Desired size is clamped by `available_size` at line 212, so hold only while `available_size`
+        // stays at or above the unconstrained child+padding size along non-scrolling axes.
+        let desired = child.desired_size().inflate(padding);
+        let w = if this.can_horizontally_scroll() {
+            (desired.width.max(hold.width.0), f64::INFINITY)
+        } else {
+            (desired.width.max(hold.width.0), hold.width.1)
+        };
+        let h = if this.can_vertically_scroll() {
+            (desired.height.max(hold.height.0), f64::INFINITY)
+        } else {
+            (desired.height.max(hold.height.0), hold.height.1)
+        };
+        Some(ferroui_base::layout::MeasureHold::new(w, h))
+    }
+
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
@@ -268,14 +311,34 @@ impl InputElementImpl for ScrollContentPresenter {
                 delta = Self::adjust_delta_for_flow_direction(delta, this.flow_direction());
             }
 
+            // Not upstream (#1842): the scroll gesture of a trackpad (its contact, and the
+            // momentum of the system, scrolled as it comes) goes past the edges as a touch
+            // gesture does, where an edge effect is chosen. Not for logical scrolling.
+            let gesture = e
+                .gesture()
+                .filter(|gesture| logical.is_none() && (gesture.phase.is_contact() || gesture.phase.is_momentum()))
+                .map(|gesture| this.wheel_gesture_args(gesture, delta));
+            let mut took_back = false;
+            if let Some(args) = gesture.as_ref().filter(|args| !args.is_inertial() && this.has_overscroll()) {
+                // A contact moving back first takes back its overscroll (in pixels, which are
+                // 50 wheel units).
+                let (rest, taken) = this.take_back_pull(args, Vector::new(-delta.x * 50.0, -delta.y * 50.0));
+                delta = Vector::new(-rest.x / 50.0, -rest.y / 50.0);
+                took_back = taken;
+            }
+            // What the offsets cannot take: the overscroll of a trackpad gesture.
+            let mut excess = Vector::default();
+
             if extent.height > viewport.height {
                 let height = match logical {
                     Some(scrollable) => scrollable.scroll_size().height,
                     None => 50.0,
                 };
                 y += -delta.y * height;
+                let unclamped = y;
                 y = y.max(0.0);
                 y = y.min(extent.height - viewport.height);
+                excess = excess.with_y(unclamped - y);
             }
 
             if extent.width > viewport.width {
@@ -284,8 +347,10 @@ impl InputElementImpl for ScrollContentPresenter {
                     None => 50.0,
                 };
                 x += -delta.x * width;
+                let unclamped = x;
                 x = x.max(0.0);
                 x = x.min(extent.width - viewport.width);
+                excess = excess.with_x(unclamped - x);
             }
 
             let new_offset = this.snap_offset(Vector::new(x, y), delta, true);
@@ -293,7 +358,17 @@ impl InputElementImpl for ScrollContentPresenter {
             let offset_changed = new_offset != this.offset();
             this.set_current_value(Self::offset_property(), new_offset);
 
-            e.set_handled(!this.is_scroll_chaining_enabled() || offset_changed);
+            // Not upstream (#1842): the contact pulls past the edge; the momentum is absorbed at
+            // the edge in the frame that reaches it (not when it runs on against the edge).
+            let pulled = took_back
+                || match &gesture {
+                    Some(args) if excess != Vector::default() && (!args.is_inertial() || offset_changed) => {
+                        this.overscroll(args, excess)
+                    }
+                    _ => false,
+                };
+
+            e.set_handled(!this.is_scroll_chaining_enabled() || offset_changed || pulled);
         }
     }
 
@@ -325,6 +400,14 @@ impl IScrollable for ScrollContentPresenter {
 
     fn can_vertically_scroll(&self) -> bool {
         ScrollContentPresenter::can_vertically_scroll(self)
+    }
+
+    fn scroll_physics(&self) -> Option<Rc<dyn ScrollPhysics>> {
+        self.fling_physics()
+    }
+
+    fn can_overscroll(&self) -> bool {
+        self.overscroll_effect() != OverscrollEffect::None
     }
 }
 
@@ -469,6 +552,7 @@ impl ScrollContentPresenter {
                 scroll_snap_points_info: RefCell::new(None),
                 scroll_snap_points_subscriptions: RefCell::new(None),
                 is_snap_points_updated: Cell::new(false),
+                overscroll: RefCell::new(None),
             }),
             arranging: Cell::new(false),
             extent: Cell::new(Size::default()),
@@ -954,7 +1038,7 @@ impl ScrollContentPresenter {
     }
 
     /// The transform of the zoom on the content: a scale about its top left corner.
-    fn zoom_transform(&self) -> Option<Matrix> {
+    pub(super) fn zoom_transform(&self) -> Option<Matrix> {
         let zoom = self.zoom.get();
         (zoom != 1.0).then(|| Matrix::create_scale(zoom, zoom))
     }
@@ -969,7 +1053,7 @@ impl ScrollContentPresenter {
         if let Some(child) = &child {
             if zoom != self.zoom.get() {
                 self.zoom.set(zoom);
-                child.set_manipulation_transform(self.zoom_transform());
+                child.set_manipulation_transform(self.content_transform());
                 // The extent at the new zoom, before the offset is kept within it.
                 self.set_extent(self.compute_extent(child, self.viewport(), self.get_child_padding()));
                 self.invalidate_arrange();
@@ -1031,7 +1115,15 @@ impl ScrollContentPresenter {
                     }
                 }
             }
-            delta += Self::adjust_delta_for_flow_direction(e.delta(), self.flow_direction());
+            let mut gesture_delta = Self::adjust_delta_for_flow_direction(e.delta(), self.flow_direction());
+            // Not upstream (#1840): a contact moving back first takes back its overscroll.
+            let mut took_back = false;
+            if !e.is_inertial() && self.has_overscroll() {
+                (gesture_delta, took_back) = self.take_back_pull(e, gesture_delta);
+            }
+            delta += gesture_delta;
+            // What the offsets cannot take, in pixels: the overscroll.
+            let mut excess = Vector::default();
 
             if let Some(scrollable) = scrollable.filter(|_| is_logical) {
                 logical_scroll_item_size = self.bounds().size() / scrollable.viewport();
@@ -1048,8 +1140,10 @@ impl ScrollContentPresenter {
                 }
 
                 y += dy;
+                let unclamped = y;
                 y = y.max(0.0);
                 y = y.min(extent.height - viewport.height);
+                excess = excess.with_y((unclamped - y) * logical_scroll_item_size.y);
 
                 can_y_scroll = dy != 0.0;
             }
@@ -1064,8 +1158,10 @@ impl ScrollContentPresenter {
                     dx = delta.x;
                 }
                 x += dx;
+                let unclamped = x;
                 x = x.max(0.0);
                 x = x.min(extent.width - viewport.width);
+                excess = excess.with_x((unclamped - x) * logical_scroll_item_size.x);
 
                 can_x_scroll = dx != 0.0;
             }
@@ -1110,7 +1206,11 @@ impl ScrollContentPresenter {
             let offset_changed = new_offset != self.offset();
             self.set_current_value(Self::offset_property(), new_offset);
 
-            e.set_handled(!self.is_scroll_chaining_enabled() || offset_changed);
+            // Not upstream (#1840): past an edge the content overscrolls, where an edge effect
+            // is chosen. Nothing is read unless the offsets could not take the whole gesture.
+            let pulled = took_back || (excess != Vector::default() && self.overscroll(e, excess));
+
+            e.set_handled(!self.is_scroll_chaining_enabled() || offset_changed || pulled);
 
             if !e.handled() && !self.is_scroll_chaining_enabled() {
                 // Gesture may cause an overscroll so we mark the event as
@@ -1118,11 +1218,13 @@ impl ScrollContentPresenter {
                 e.set_handled(can_x_scroll || can_y_scroll);
             }
 
-            e.set_should_end_scroll_gesture(!self.is_scroll_chaining_enabled() && !offset_changed);
+            e.set_should_end_scroll_gesture(!self.is_scroll_chaining_enabled() && !offset_changed && !pulled);
         }
     }
 
     fn on_scroll_gesture_ended(&self, e: &ScrollGestureEndedEventArgs) {
+        // Not upstream (#1840): a released pull returns.
+        self.release_overscroll();
         if let Some(active) = self.state.active_logical_gesture_scrolls.borrow_mut().as_mut() {
             active.remove(&e.id());
         }
@@ -1135,6 +1237,8 @@ impl ScrollContentPresenter {
     }
 
     fn on_scroll_gesture_inertia_starting_ended(&self, e: &ScrollGestureInertiaStartingEventArgs) {
+        // Not upstream (#1840): a released pull returns while the fling runs.
+        self.release_overscroll();
         let mut scrollable = self.content().as_ref().and_then(Control::from_boxed);
 
         if let Some(items_control) = scrollable.as_ref().and_then(|content| content.downcast_ref::<ItemsControl>()) {
@@ -1157,24 +1261,11 @@ impl ScrollContentPresenter {
             return;
         }
 
-        fn get_distance(speed: f64) -> f64 {
-            let time =
-                (ScrollGestureRecognizer::INERTIAL_SCROLL_SPEED_END / speed.abs()).ln() / ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln();
-
-            let mut time_elapsed = 0.0;
-            let mut distance = 0.0;
-            let mut step = 0.0;
-
-            while time_elapsed <= time {
-                let s = speed * ScrollGestureRecognizer::INERTIAL_RESISTANCE.powf(time_elapsed);
-                distance += s * step;
-
-                time_elapsed += 0.016f32 as f64;
-                step = 0.016f32 as f64;
-            }
-
-            distance
-        }
+        // Where the fling ends: by the physics of the scroll viewer (#1840). The standard one
+        // integrates its decay until the end speed, as the recognizer moves it (#2038).
+        let physics = self.fling_physics();
+        let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
+        let get_distance = |speed: f64| physics.fling_distance(speed);
 
         let mut x_distance = 0.0;
         let mut y_distance = 0.0;
@@ -1211,6 +1302,8 @@ impl ScrollContentPresenter {
 
     fn child_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let (old_value, new_value) = e.get_old_and_new_value::<Option<Ref<Control>>>();
+        // Not upstream (#1840): an overscroll belongs to the content it moved.
+        self.clear_overscroll();
         // The zoom moves with the content (not upstream).
         if let Some(old_value) = &old_value {
             old_value.set_manipulation_transform(None);
@@ -1675,6 +1768,22 @@ impl ScrollContentPresenter {
         }
 
         snap_points_info
+    }
+
+    /// The scroll gesture event of a wheel event of a trackpad gesture (not upstream, #1842), for
+    /// the overscroll: the delta and the velocity in offsets (pixels), the velocity for the
+    /// momentum of the system.
+    fn wheel_gesture_args(&self, gesture: PointerWheelGesture, delta: Vector) -> ScrollGestureEventArgs {
+        let delta = Vector::new(-delta.x * 50.0, -delta.y * 50.0);
+        if gesture.phase.is_momentum() {
+            let velocity = Self::adjust_delta_for_flow_direction(
+                Vector::new(-gesture.velocity.x, -gesture.velocity.y),
+                self.flow_direction(),
+            );
+            ScrollGestureEventArgs::new_inertial(gesture.id, delta, velocity)
+        } else {
+            ScrollGestureEventArgs::new(gesture.id, delta)
+        }
     }
 
     fn adjust_delta_for_flow_direction(delta: Vector, flow_direction: FlowDirection) -> Vector {

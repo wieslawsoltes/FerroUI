@@ -91,6 +91,12 @@ export class NativePreview implements vscode.Disposable {
             new StreamMessageReader(this.child.stdout), new StreamMessageWriter(this.child.stdin),
         );
         this.child.stderr.on('data', (data: Buffer) => channel.append(data.toString()));
+        this.child.stdin.on('error', error => {
+            if (!this.stopped) {
+                this.failure ??= new Error(`The FerroUI preview process closed its input stream (${error.message}).`);
+                this.dispose();
+            }
+        });
         this.child.on('error', error => {
             this.failure = new Error(`${error.message}. Set ferroui.preview.path to the preview executable.`);
             this.dispose();

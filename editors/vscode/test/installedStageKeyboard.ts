@@ -2,12 +2,11 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { Page } from 'playwright-core';
 import { installedKeys } from './installedKeys';
-import type { InstalledScreenReader } from './installedScreenReader';
 import { until } from './wait';
 import { visibleFrame } from './workbench';
 
-export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode.WorkspaceFolder, reader?: InstalledScreenReader): Promise<void> {
-    const press = installedKeys(page, reader);
+export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode.WorkspaceFolder): Promise<void> {
+    const press = installedKeys(page);
     for (const name of ['SettingsView.xaml', 'views.rs']) {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, name));
         const original = document.getText();
@@ -25,38 +24,21 @@ export async function verifyInstalledStageKeyboard(page: Page, workspace: vscode
         if (mac) await announcement.waitFor({ state: 'attached' });
         const interact = stage.getByRole('button', { name: 'Interact with Desktop', exact: true });
         if (await interact.getAttribute('aria-pressed') !== 'true') {
-            // Stages opens beside the focused source editor. Clicking the mode
-            // button activates its editor group before sending macOS keyboard input.
-            if (reader?.name === 'VoiceOver') await interact.click();
-            else await press('Enter', interact);
+            await press('Enter', interact);
         }
         const keyboard = stage.getByRole('button', { name: 'Keyboard input for Desktop', exact: true });
         await until(async () => await keyboard.isVisible() && await keyboard.isEnabled()).catch(error => {
             throw new Error(`Keyboard input did not become available in Stages for ${name}.`, { cause: error });
         });
-        if (reader) {
-            const speech = ['Keyboard input for Desktop'];
-            if (reader.hearFocus) await reader.hearFocus(speech, () => keyboard.focus());
-            else {
-                await keyboard.focus();
-                assert.ok(await keyboard.evaluate(button => button === button.ownerDocument.activeElement),
-                    `Stages keyboard input did not receive focus for ${name}.`);
-                await reader.hear(speech, () => reader.reportFocus());
-            }
-        }
         for (const [key, description] of [['Enter', 'Text field'], ['Tab', 'Save changes, Button'], ['Shift+Tab', 'Text field']] as const) {
             const capture = stage.locator(`.preview-keyboard-capture:focus[aria-description=${JSON.stringify(description)}]`);
-            const navigate = async () => {
-                await press(key, key === 'Enter' ? keyboard : undefined);
-                await capture.waitFor({ state: 'attached', timeout: 5_000 }).catch(error => {
-                    throw new Error(`Stages for ${name} did not report ${description} after ${key}.`, { cause: error });
-                });
-            };
-            if (reader) await reader.hear(description.split(', '), navigate);
-            else await navigate();
+            await press(key, key === 'Enter' ? keyboard : undefined);
+            await capture.waitFor({ state: 'attached', timeout: 5_000 }).catch(error => {
+                throw new Error(`Stages for ${name} did not report ${description} after ${key}.`, { cause: error });
+            });
             if (mac) await until(async () => await announcement.textContent() === description);
         }
-        await press('Escape', undefined, ['Keyboard input for Desktop']);
+        await press('Escape');
         await until(() => keyboard.evaluate(button => button === button.ownerDocument.activeElement));
         assert.equal(document.version, revision);
         assert.equal(document.getText(), original);

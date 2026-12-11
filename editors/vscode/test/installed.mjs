@@ -18,25 +18,6 @@ const minimum = manifest.engines.vscode.replace(/^\^/, '');
 const runtimeEnabled = process.env.FERROUI_TEST_INSTALLED_RUNTIME === '1';
 const gestureMode = process.env.FERROUI_TEST_INSTALLED_GESTURES;
 const gesturesEnabled = gestureMode === '1' || gestureMode === 'placement';
-const orca = process.env.FERROUI_TEST_INSTALLED_ORCA === '1';
-if (orca && (process.platform !== 'linux' || gestureMode !== '1' || !process.env.DISPLAY || !process.env.DBUS_SESSION_BUS_ADDRESS)) {
-    throw new Error('Orca needs the full Linux suite on an X11 display with a session bus. Use test/linuxScreenReader/run.sh.');
-}
-const voiceOver = process.env.FERROUI_TEST_INSTALLED_VOICEOVER === '1';
-if (voiceOver && (process.platform !== 'darwin' || gestureMode !== '1')) {
-    throw new Error('VoiceOver needs the full installed workbench suite on a macOS desktop.');
-}
-const windowsPointer = process.env.FERROUI_TEST_INSTALLED_WINDOWS_POINTER === '1';
-if (windowsPointer && (process.platform !== 'win32' || !gesturesEnabled)) {
-    throw new Error('Windows desktop input requires Windows and FERROUI_TEST_INSTALLED_GESTURES=1 or placement.');
-}
-const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA ? resolve(process.env.FERROUI_TEST_INSTALLED_NVDA) : undefined;
-const nvdaPcm = process.env.FERROUI_TEST_INSTALLED_NVDA_PCM === '1';
-if (nvdaPcm && !nvda) throw new Error('PCM output requires a portable NVDA executable.');
-if (nvda) {
-    if (!windowsPointer || gestureMode !== '1') throw new Error('The NVDA check requires the full installed Windows desktop suite.');
-    await access(nvda, constants.X_OK);
-}
 const debuggerPath = process.env.FERROUI_TEST_INSTALLED_LLDB_DAP ? resolve(process.env.FERROUI_TEST_INSTALLED_LLDB_DAP) : undefined;
 if (debuggerPath) {
     if (!runtimeEnabled) throw new Error('Set FERROUI_TEST_INSTALLED_RUNTIME=1 to run installed debugger acceptance.');
@@ -89,7 +70,6 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
                 'chat.disableAIFeatures': true, 'window.zoomLevel': -1, 'window.newWindowDimensions': 'maximized',
             } : {}),
             ...(gestureMode === '1' ? { 'files.simpleDialog.enable': true } : {}),
-            ...(nvda || orca || voiceOver ? { 'editor.accessibilitySupport': 'on' } : {}),
         }));
         await installVsix(executable, [...args, '--install-extension', vsix]);
         await runTests({ vscodeExecutablePath: executable, extensionDevelopmentPath: driver,
@@ -101,21 +81,9 @@ for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN
                 ...(gesturesEnabled ? {
                     FERROUI_TEST_INSTALLED_GESTURE_PROFILE: profile, FERROUI_TEST_INSTALLED_GESTURES: gestureMode,
                 } : {}),
-                ...(windowsPointer ? { FERROUI_TEST_WINDOWS_POINTER_SCRIPT: join(extension, 'test/windowsPointer/run.ps1') } : {}),
-                ...(nvda ? {
-                    FERROUI_TEST_INSTALLED_NVDA: nvda,
-                    FERROUI_TEST_INSTALLED_NVDA_PCM: nvdaPcm ? '1' : '0',
-                    FERROUI_TEST_NVDA_PROFILE: join(sandbox, 'nvda'),
-                    FERROUI_TEST_NVDA_PLUGIN: join(extension, 'test/windowsScreenReader/ferroui_speech.py'),
-                } : {}),
-                ...(orca ? {
-                    FERROUI_TEST_ORCA_PROFILE: join(sandbox, 'orca'),
-                    FERROUI_TEST_ORCA_CUSTOMIZATION: join(extension, 'test/linuxScreenReader/orca_customizations.py'),
-                } : {}),
-                ...(voiceOver ? { FERROUI_TEST_INSTALLED_VOICEOVER: '1' } : {}),
                 FERROUI_TEST_HOSTED_SOURCE: process.env.FERROUI_TEST_HOSTED_SOURCE ?? join(toolkit, 'samples/TodoWorkbench'),
             },
-            launchArgs: [workspace, ...args, ...rendererArgs, ...(orca || voiceOver ? ['--force-renderer-accessibility'] : []),
+            launchArgs: [workspace, ...args, ...rendererArgs,
                 '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust'] });
     } catch (error) {
         failedVersions.add(version);

@@ -7,7 +7,7 @@ use ferroui_controls::{
 };
 use ferroui_markup_xaml::FromXamlObject;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/PropertyTraceWorkbench.xaml");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/PropertyTraceWorkbench.xaml");
 
 #[test]
 fn property_trace_flyout_reveals_the_exact_winning_setter_without_editing() {
@@ -79,10 +79,10 @@ fn property_trace_opens_the_included_stylesheet_at_its_effective_value() {
 
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../editors/vscode/test/fixtures").canonicalize().unwrap();
+        .join("../../docs/designer/samples/fixtures").canonicalize().unwrap();
     let view = file_uri(fixtures.join("IncludedStylePalette.xaml")).unwrap();
     let style = file_uri(fixtures.join("Styling/Shared Styles.xaml")).unwrap();
-    let source = include_str!("../../editors/vscode/test/fixtures/IncludedStylePalette.xaml");
+    let source = include_str!("../../docs/designer/samples/fixtures/IncludedStylePalette.xaml");
     let workspace = DesignerWorkspace::with_uri(source, view).unwrap();
     workspace.set_solution(Solution::discover(&fixtures).unwrap()).unwrap();
     let window = Window::new();

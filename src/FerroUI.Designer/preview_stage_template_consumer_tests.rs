@@ -12,11 +12,11 @@ use ferroui_designer_project::{PreviewSourceBuffer, file_uri, local_preview_sour
 use std::path::PathBuf;
 
 const ASSIGNED: &str =
-    include_str!("../../editors/vscode/test/fixtures/ItemTemplatesWorkbench.xaml");
+    include_str!("../../docs/designer/samples/fixtures/ItemTemplatesWorkbench.xaml");
 const CONSUMER: &str =
-    include_str!("../../editors/vscode/test/fixtures/IncludedItemTemplates.xaml");
+    include_str!("../../docs/designer/samples/fixtures/IncludedItemTemplates.xaml");
 const DICTIONARY: &str =
-    include_str!("../../editors/vscode/test/fixtures/Templates/Customer Rows.xaml");
+    include_str!("../../docs/designer/samples/fixtures/Templates/Customer Rows.xaml");
 
 fn source(document: &Document, uri: &str, pending: bool) -> PreviewStageSource {
     PreviewStageSource {
@@ -99,7 +99,7 @@ fn captured_assigned_template_retains_its_fixture_after_stage_set_restore() {
 fn included_template_stage_updates_its_consumer_draft_and_rejects_reassignment() {
     let _application = UnitTestApplication::start(TestServices::styled_window());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../editors/vscode/test/fixtures")
+        .join("../../docs/designer/samples/fixtures")
         .canonicalize()
         .unwrap();
     let uri = file_uri(root.join("IncludedItemTemplates.xaml")).unwrap();

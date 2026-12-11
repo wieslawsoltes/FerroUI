@@ -256,6 +256,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::grid::GridLinesRenderer,
     crate::grid_splitter::GridSplitter,
     crate::group_box::GroupBox,
+    crate::haptic_feedback::HapticFeedback,
     crate::hotkey_manager::HotKeyManager,
     crate::hyperlink_button::HyperlinkButton,
     crate::icon_element::IconElement,
@@ -346,6 +347,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::icon_source::SymbolIconSource,
     crate::tab_control::TabControl,
     crate::content_dialog::ContentDialog,
+    crate::platform_dialog::PlatformDialog,
     crate::selector_bar::SelectorBar,
     crate::selector_bar::SelectorBarItem,
     crate::tab_item::TabItem,
@@ -377,6 +379,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::window::Window,
     crate::window_base::WindowBase,
     crate::wrap_panel::WrapPanel,
+    // --- WinUI's VariableSizedWrapGrid (docs/porting/winui-controls.md, section 10.19) ---
+    crate::variable_sized_wrap_grid::VariableSizedWrapGrid,
     // FerroUI.Controls.Chrome
     crate::chrome::ResizeGripLayer,
     crate::chrome::WindowDecorationProperties,
@@ -532,7 +536,11 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::TableViewCell,
     crate::TableViewColumn,
     crate::TableViewColumnHeader,
+    crate::TableViewGroupHeader,
+    crate::TableViewGroupInfo,
     crate::TableViewRow,
+    crate::TableViewTemplateColumn,
+    crate::TableViewTextColumn,
     // FerroUI.Controls.Presenters
     crate::presenters::TableViewCellsPresenter,
     crate::presenters::TableViewColumnHeadersPresenter,
@@ -543,6 +551,13 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     // --- breadcrumb bar (WinUI, docs/porting/winui-controls.md, section 10.11) ---
     crate::breadcrumb_bar::BreadcrumbBar,
     crate::breadcrumb_bar::BreadcrumbBarItem,
+    // --- command bar flyout (WinUI, docs/porting/winui-controls.md, section 10.17) ---
+    crate::command_bar_flyout::CommandBarFlyout,
+    crate::command_bar_flyout::CommandBarFlyoutCommandBar,
+    // --- commands (WinUI, docs/porting/winui-controls.md, section 10.16) ---
+    crate::ui_command::XamlUICommand,
+    crate::ui_command::StandardUICommand,
+    crate::ui_command::KeyboardAccelerator,
     // --- swipe (WinUI, docs/porting/winui-calculator-gaps.md, SW-1) ---
     crate::swipe_control::SwipeControl,
     crate::swipe_control::SwipeItems,

@@ -8,7 +8,7 @@ use ferroui_markup_xaml::FromXamlObject;
 use ferroui_mcp::{Permissions, UiToolProvider};
 use serde_json::json;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/rust_style_workbench.rs");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/rust_style_workbench.rs");
 
 #[test]
 fn rust_style_transactions_match_studio_controls_mcp_and_native_font_size() {

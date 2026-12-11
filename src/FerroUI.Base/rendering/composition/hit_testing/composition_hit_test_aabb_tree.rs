@@ -10,7 +10,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::rc::Rc;
 
 const NULL: i32 = -1;
-const ORDER_BUCKET_SIZE: i32 = 32;
+pub(crate) const ORDER_BUCKET_SIZE: i32 = 32;
 const FAT_BOUNDS_PADDING: f64 = 1.0;
 
 type VisualFilter<'a> = Option<&'a dyn Fn(&Rc<CompositionVisual>) -> bool>;
@@ -78,11 +78,6 @@ impl Entry {
     fn is_settled(&self) -> bool {
         self.revision != 0 && self.revision != SHOWN_THROUGH_REVISION
     }
-}
-
-struct Candidate {
-    visual: Rc<CompositionVisual>,
-    order: i32,
 }
 
 /// The readback of the child, which it has for as long as it lives: what the readback pass lists
@@ -309,6 +304,33 @@ impl CompositionHitTestAabbTree {
         });
     }
 
+    /// Collects the children in `bucket_index` that may be hit by `input` into
+    /// `candidates`, topmost first (descending child order), reusing `stack`.
+    pub(crate) fn query_bucket_into<H: ICompositionHitTester>(
+        &mut self,
+        bucket_index: usize,
+        input: &H::Input,
+        readback_revision: u64,
+        candidates: &mut Vec<(Rc<CompositionVisual>, i32)>,
+        stack: &mut Vec<i32>,
+    ) {
+        candidates.clear();
+        if bucket_index >= self.buckets.len() {
+            return;
+        }
+        self.update_bucket(bucket_index, readback_revision);
+        // Updating the bounds can drop trailing buckets.
+        let Some(bucket) = self.buckets.get(bucket_index) else { return };
+        if bucket.is_empty() {
+            return;
+        }
+
+        stack.clear();
+        self.query_bucket::<H>(bucket_index, input, candidates, stack);
+        // Higher child order is topmost, sort descending.
+        candidates.sort_by(|left, right| right.1.cmp(&left.1));
+    }
+
     /// Calls `each` with the children that may be hit by `input`, topmost first, and with
     /// where each is among the children, until it answers.
     pub(crate) fn query_until<H: ICompositionHitTester, R>(
@@ -317,25 +339,13 @@ impl CompositionHitTestAabbTree {
         readback_revision: u64,
         each: &mut dyn FnMut(&Rc<CompositionVisual>, usize) -> Option<R>,
     ) -> Option<R> {
-        let mut candidates: Vec<Candidate> = Vec::with_capacity(ORDER_BUCKET_SIZE as usize);
+        let mut candidates: Vec<(Rc<CompositionVisual>, i32)> = Vec::with_capacity(ORDER_BUCKET_SIZE as usize);
         let mut stack: Vec<i32> = Vec::with_capacity(16);
 
         for i in (0..self.buckets.len()).rev() {
-            self.update_bucket(i, readback_revision);
-            // Updating the bounds can drop trailing buckets.
-            let Some(bucket) = self.buckets.get(i) else { continue };
-            if bucket.is_empty() {
-                continue;
-            }
-
-            candidates.clear();
-            stack.clear();
-            self.query_bucket::<H>(i, input, &mut candidates, &mut stack);
-            // Higher child order is topmost, sort descending.
-            candidates.sort_by(|left, right| right.order.cmp(&left.order));
-
-            for candidate in candidates.drain(..) {
-                if let Some(answer) = each(&candidate.visual, candidate.order as usize) {
+            self.query_bucket_into::<H>(i, input, readback_revision, &mut candidates, &mut stack);
+            for (visual, order) in candidates.drain(..) {
+                if let Some(answer) = each(&visual, order as usize) {
                     return Some(answer);
                 }
             }
@@ -455,7 +465,7 @@ impl CompositionHitTestAabbTree {
         &self,
         bucket_index: usize,
         input: &H::Input,
-        candidates: &mut Vec<Candidate>,
+        candidates: &mut Vec<(Rc<CompositionVisual>, i32)>,
         stack: &mut Vec<i32>,
     ) {
         let bucket = &self.buckets[bucket_index];
@@ -471,7 +481,7 @@ impl CompositionHitTestAabbTree {
 
             if node.is_leaf() {
                 if let Some(visual) = &node.visual {
-                    candidates.push(Candidate { visual: visual.clone(), order: node.order });
+                    candidates.push((visual.clone(), node.order));
                 }
             } else {
                 if node.child1 != NULL {
@@ -486,7 +496,7 @@ impl CompositionHitTestAabbTree {
         if let Some(unbounded) = &bucket.unbounded {
             for visual in unbounded {
                 if let Some(entry) = self.entries.get(&key(visual)) {
-                    candidates.push(Candidate { visual: visual.clone(), order: entry.order });
+                    candidates.push((visual.clone(), entry.order));
                 }
             }
         }
@@ -1038,8 +1048,7 @@ impl CompositionHitTestAabbTree {
         2.0 * (bounds.width() + bounds.height())
     }
 
-    /// The number of buckets (for tests).
-    #[cfg(test)]
+    /// The number of buckets in the index.
     pub(crate) fn bucket_count(&self) -> usize {
         self.buckets.len()
     }

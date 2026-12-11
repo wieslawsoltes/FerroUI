@@ -26,13 +26,13 @@ impl ComponentResourceSources for Graph {
     }
 }
 
-const VIEW: &str = include_str!("../../editors/vscode/test/fixtures/IncludedTemplateCopies.xaml");
-const ROWS: &str = include_str!("../../editors/vscode/test/fixtures/Templates/Copy Rows.xaml");
-const INK: &str = include_str!("../../editors/vscode/test/fixtures/Templates/Shared/Ink.xaml");
+const VIEW: &str = include_str!("../../docs/designer/samples/fixtures/IncludedTemplateCopies.xaml");
+const ROWS: &str = include_str!("../../docs/designer/samples/fixtures/Templates/Copy Rows.xaml");
+const INK: &str = include_str!("../../docs/designer/samples/fixtures/Templates/Shared/Ink.xaml");
 const CONTROL_VIEW: &str =
-    include_str!("../../editors/vscode/test/fixtures/ControlTemplateWorkbench.xaml");
+    include_str!("../../docs/designer/samples/fixtures/ControlTemplateWorkbench.xaml");
 const CONTROL_DICTIONARY: &str =
-    include_str!("../../editors/vscode/test/fixtures/Templates/ControlTemplates.xaml");
+    include_str!("../../docs/designer/samples/fixtures/Templates/ControlTemplates.xaml");
 
 fn fixture_graph() -> Graph {
     Graph(BTreeMap::from([

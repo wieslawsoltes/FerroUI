@@ -8,7 +8,7 @@ use ferroui_markup_xaml::FromXamlObject;
 use ferroui_mcp::{Permissions, UiToolProvider};
 use serde_json::json;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/rust_shared_colors.rs");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/rust_shared_colors.rs");
 
 #[test]
 fn shared_rust_color_commits_keep_the_selected_view_and_one_undo() {

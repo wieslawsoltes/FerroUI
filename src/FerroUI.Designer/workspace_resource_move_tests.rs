@@ -6,8 +6,8 @@ use ferroui_mcp::{Permissions, UiToolProvider};
 use serde_json::json;
 use std::{fs, path::PathBuf};
 
-const VIEW: &str = include_str!("../../editors/vscode/test/fixtures/ResourceMove/Workspace.xaml");
-const PALETTE: &str = include_str!("../../editors/vscode/test/fixtures/ResourceMove/Palette.xaml");
+const VIEW: &str = include_str!("../../docs/designer/samples/fixtures/ResourceMove/Workspace.xaml");
+const PALETTE: &str = include_str!("../../docs/designer/samples/fixtures/ResourceMove/Palette.xaml");
 
 struct Project(PathBuf);
 

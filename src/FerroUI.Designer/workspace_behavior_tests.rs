@@ -2,7 +2,7 @@ use super::*;
 use ferroui_controls::{automation::AutomationProperties, Window};
 use ferroui_designer_animation::BehaviorSource;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/BehaviorsWorkbench.xaml");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/BehaviorsWorkbench.xaml");
 
 #[test]
 fn behavior_preview_recovers_when_an_action_fails_after_a_successful_step() {

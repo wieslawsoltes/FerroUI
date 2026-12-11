@@ -6,7 +6,7 @@ use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{TableView, Window};
 use ferroui_markup_xaml::FromXamlObject;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/ColumnsWorkbench.xaml");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/ColumnsWorkbench.xaml");
 
 #[test]
 fn studio_column_controls_reorder_the_native_table_and_reject_a_retired_click() {
@@ -92,7 +92,7 @@ fn studio_rsx_columns_share_preview_source_and_history_with_mcp() {
     use ferroui_mcp::{Permissions, UiToolProvider};
     use serde_json::json;
 
-    const RUST: &str = include_str!("../../editors/vscode/test/fixtures/column_workbench.rs");
+    const RUST: &str = include_str!("../../docs/designer/samples/fixtures/column_workbench.rs");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let file = ferroui_designer_project::file_uri(std::env::temp_dir().join("column_workbench.rs")).unwrap();
     let workspace = DesignerWorkspace::with_uri(RUST, file).unwrap();
@@ -146,7 +146,7 @@ fn rust_tree_grid_columns_edit_the_native_inner_column_and_keep_the_source() {
     use ferroui_mcp::{Permissions, UiToolProvider};
     use serde_json::json;
 
-    const RUST: &str = include_str!("../../editors/vscode/test/fixtures/tree_grid_workbench.rs");
+    const RUST: &str = include_str!("../../docs/designer/samples/fixtures/tree_grid_workbench.rs");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let file = ferroui_designer_project::file_uri(std::env::temp_dir().join("tree_grid_workbench.rs")).unwrap();
     let workspace = DesignerWorkspace::with_uri(RUST, file).unwrap();

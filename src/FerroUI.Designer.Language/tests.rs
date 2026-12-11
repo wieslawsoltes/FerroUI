@@ -14,7 +14,7 @@ fn service(source: &str) -> LanguageService {
 #[test]
 fn native_behavior_collections_have_clean_diagnostics_and_typed_completion() {
     const URI: &str = "untitled:/View.xaml";
-    let source = include_str!("../../editors/vscode/test/fixtures/BehaviorsWorkbench.xaml");
+    let source = include_str!("../../docs/designer/samples/fixtures/BehaviorsWorkbench.xaml");
     let diagnostics = service(source).diagnostics(URI).unwrap();
     assert!(diagnostics.is_empty(), "{diagnostics:?}");
 

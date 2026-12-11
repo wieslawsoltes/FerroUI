@@ -19,6 +19,7 @@
 !dist/ferroui_android_art.py
 !dist/THIRD-PARTY-NOTICES.txt
 !media/*.css
+!media/icon.png
 !syntaxes/ferroui-xaml.tmLanguage.json
 !schemas/design-handoff.schema.json
 !bin/ferroui-xaml-lsp
@@ -28,4 +29,5 @@
 !language-configuration.json
 !package.json
 !README.md
+!CHANGELOG.md
 !LICENSE

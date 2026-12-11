@@ -406,6 +406,55 @@ impl<T: Clone> FerroList<T> {
         });
     }
 
+    /// Reorders the items in place according to permutation `order` (`new[i] = old[order[i]]`)
+    /// without emitting `Remove` or `Add` notifications.
+    ///
+    /// Panics if `order` is not a permutation of `0..self.count()`.
+    pub fn reorder_by_indices(&self, order: &[usize]) {
+        if !self.reorder_without_notify(order) {
+            return;
+        }
+        self.notify(NotifyCollectionChangedEventArgs {
+            action: NotifyCollectionChangedAction::Move,
+            new_items: &[],
+            old_items: &[],
+            new_starting_index: -1,
+            old_starting_index: -1,
+        });
+    }
+
+    /// Reorders the items in place according to permutation `order` (`new[i] = old[order[i]]`)
+    /// without emitting collection-changed notifications. Returns `true` if the order changed.
+    ///
+    /// Panics if `order` is not a permutation of `0..self.count()`.
+    pub fn reorder_without_notify(&self, order: &[usize]) -> bool {
+        let len = self.count();
+        assert_eq!(order.len(), len, "reorder_by_indices length mismatch");
+        if len <= 1 {
+            if len == 1 {
+                assert_eq!(order[0], 0, "reorder_by_indices out of bounds");
+            }
+            return false;
+        }
+        let mut seen = vec![false; len];
+        let mut identity = true;
+        for (i, &src) in order.iter().enumerate() {
+            assert!(src < len, "reorder_by_indices index {src} out of bounds for length {len}");
+            assert!(!seen[src], "reorder_by_indices duplicate index {src}");
+            seen[src] = true;
+            if src != i {
+                identity = false;
+            }
+        }
+        if identity {
+            return false;
+        }
+        let mut items = self.0.items.borrow_mut();
+        let next: Vec<T> = order.iter().map(|&src| items[src].clone()).collect();
+        *items = Rc::new(next);
+        true
+    }
+
     /// Removes the item at the specified index.
     pub fn remove_at(&self, index: usize) {
         let item = self.get(index);

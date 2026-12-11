@@ -140,6 +140,8 @@ export function activate(context: vscode.ExtensionContext) {
                 && (server.running || vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage))) void server.start(true);
         }),
         vscode.commands.registerCommand('ferroui.restartLanguageServer', () => server.start(true)),
+        vscode.commands.registerCommand('ferroui.showLanguageOutput', () => languageOutput.show(true)),
+        vscode.commands.registerCommand('ferroui.showDesignerOutput', () => previewOutput.show(true)),
         vscode.commands.registerCommand('ferroui.importAsset', async () => {
             try {
                 const uri = designer.activeDesign?.document.uri ?? vscode.window.activeTextEditor?.document.uri;

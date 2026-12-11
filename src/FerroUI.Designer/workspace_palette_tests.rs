@@ -22,7 +22,7 @@ impl Drop for ThemeRestore {
 #[test]
 fn studio_high_contrast_palette_previews_native_fallback_and_undoes_local_override() {
     const SOURCE: &str =
-        include_str!("../../editors/vscode/test/fixtures/HighContrastPalette.xaml");
+        include_str!("../../docs/designer/samples/fixtures/HighContrastPalette.xaml");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     ferroui_themes_winui::register_types();
     let _restore_theme = ThemeRestore(ThemeVariant::high_contrast_variant());
@@ -30,7 +30,7 @@ fn studio_high_contrast_palette_previews_native_fallback_and_undoes_local_overri
         Some(ferroui_themes_winui::WinUITheme::high_contrast()),
     );
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../editors/vscode/test/fixtures/HighContrastPalette.xaml")
+        .join("../../docs/designer/samples/fixtures/HighContrastPalette.xaml")
         .canonicalize()
         .unwrap();
     let workspace = DesignerWorkspace::with_uri(SOURCE, file_uri(&path).unwrap()).unwrap();

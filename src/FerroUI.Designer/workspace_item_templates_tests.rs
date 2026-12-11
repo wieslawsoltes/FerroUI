@@ -7,7 +7,7 @@ use ferroui_controls::{
 };
 use ferroui_markup_xaml::FromXamlObject;
 
-const SOURCE: &str = include_str!("../../editors/vscode/test/fixtures/ItemTemplatesWorkbench.xaml");
+const SOURCE: &str = include_str!("../../docs/designer/samples/fixtures/ItemTemplatesWorkbench.xaml");
 
 #[cfg(feature = "mcp")]
 #[test]
@@ -17,7 +17,7 @@ fn rust_template_canvas_and_column_actions_use_original_source() {
     use ferroui_mcp::{Permissions, UiToolProvider};
     use serde_json::json;
 
-    const RUST: &str = include_str!("../../editors/vscode/test/fixtures/template_workbench.rs");
+    const RUST: &str = include_str!("../../docs/designer/samples/fixtures/template_workbench.rs");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let uri = ferroui_designer_project::file_uri(std::env::temp_dir().join("template_workbench.rs")).unwrap();
     let workspace = DesignerWorkspace::with_uri(RUST, uri).unwrap();
@@ -364,7 +364,7 @@ fn studio_extract_template_reviews_cancel_and_commits_in_one_undo() {
 #[test]
 fn a_required_tree_grid_cell_template_cannot_be_reset() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
-    let source = include_str!("../../editors/vscode/test/fixtures/ColumnsWorkbench.xaml");
+    let source = include_str!("../../docs/designer/samples/fixtures/ColumnsWorkbench.xaml");
     let mut session = crate::DesignerSession::new(source, ContentControl::new()).unwrap();
     let node = session
         .document()
@@ -401,9 +401,9 @@ fn studio_edits_an_included_template_in_its_own_tab_with_the_consumer_fixture() 
         }
     }
     const VIEW: &str =
-        include_str!("../../editors/vscode/test/fixtures/IncludedItemTemplates.xaml");
+        include_str!("../../docs/designer/samples/fixtures/IncludedItemTemplates.xaml");
     const DICTIONARY: &str =
-        include_str!("../../editors/vscode/test/fixtures/Templates/Customer Rows.xaml");
+        include_str!("../../docs/designer/samples/fixtures/Templates/Customer Rows.xaml");
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let root = Files(
         std::env::temp_dir().join(format!("ferroui-included-template-{}", std::process::id())),

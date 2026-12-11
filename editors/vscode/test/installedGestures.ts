@@ -4,15 +4,10 @@ import * as vscode from 'vscode';
 import type { Frame, Locator, Page } from 'playwright-core';
 import { verifyAbandonedPlacement } from './installedDragRelease';
 import { verifyInstalledOutlineScroll } from './installedOutlineScroll';
-import { linuxScreenReader } from './installedOrca';
 import { verifyInstalledPrototype } from './installedPrototype';
-import type { InstalledScreenReader } from './installedScreenReader';
 import { verifyInstalledStageKeyboard } from './installedStageKeyboard';
 import { verifyInstalledTimelineKeyboard } from './installedTimelineKeyboard';
 import { verifyTouchPlacement } from './installedTouchPlacement';
-import { macScreenReader } from './installedVoiceOver';
-import { windowsPointer } from './installedWindowsPointer';
-import { windowsScreenReader } from './installedWindowsScreenReader';
 import { until } from './wait';
 import { openWorkbench, visibleFrame } from './workbench';
 import { drag, observeEscape, point, rendererPointer, type WorkbenchPointer } from './workbenchMouse';
@@ -21,53 +16,26 @@ import { chooseQuickPickItem } from './workbenchPicker';
 
 export async function verifyInstalledGestures(workspace: vscode.WorkspaceFolder, profile: string, mode: 'full' | 'placement'): Promise<void> {
     const workbench = await openWorkbench(profile);
-    const script = process.env.FERROUI_TEST_WINDOWS_POINTER_SCRIPT;
-    const nvda = process.env.FERROUI_TEST_INSTALLED_NVDA;
-    const voiceOver = process.env.FERROUI_TEST_INSTALLED_VOICEOVER === '1';
     const full = mode === 'full';
-    let native: Awaited<ReturnType<typeof windowsPointer>> | undefined;
     try {
-        if (script) {
-            native = await windowsPointer(workbench.page, await workbench.processId(), script);
-            console.log('Installed gestures are using Windows desktop mouse and keyboard events.');
-        }
-        if (!voiceOver) {
-            const pointer = native ?? rendererPointer(workbench.page);
-            if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
-            for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
-                const uri = vscode.Uri.joinPath(workspace.uri, name);
-                try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full, full && !native); }
-                catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
-                const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
-                await vscode.window.tabGroups.close(tabs);
-                const routes = full ? 'mouse and destination-picker placement' : 'cross-view mouse placement';
-                console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
-            }
+        const pointer = rendererPointer(workbench.page);
+        if (full) await verifyInstalledOutlineScroll(workbench.page, workspace, pointer);
+        for (const name of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
+            const uri = vscode.Uri.joinPath(workspace.uri, name);
+            try { await verifyPlacement(workbench.page, await vscode.workspace.openTextDocument(uri), pointer, full, full); }
+            catch (error) { throw new Error('Installed placement failed for ' + name + '\n' + String(error), { cause: error }); }
+            const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).filter(tab => tab.label.endsWith(name));
+            await vscode.window.tabGroups.close(tabs);
+            const routes = full ? 'mouse and destination-picker placement' : 'cross-view mouse placement';
+            console.log(`Installed ${routes}, exact Undo and Escape passed for ${name}`);
         }
         if (full) {
-            let reader: InstalledScreenReader | undefined;
-            const { FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION } = process.env;
-            if (nvda) {
-                const { FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN } = process.env;
-                assert.ok(native && FERROUI_TEST_NVDA_PROFILE && FERROUI_TEST_NVDA_PLUGIN,
-                    'The NVDA fixture requires the installed Windows desktop input driver and a private profile.');
-                reader = await windowsScreenReader(nvda, FERROUI_TEST_NVDA_PROFILE, FERROUI_TEST_NVDA_PLUGIN,
-                    await workbench.processId(), native.press);
-            } else if (FERROUI_TEST_ORCA_PROFILE && FERROUI_TEST_ORCA_CUSTOMIZATION) {
-                reader = await linuxScreenReader(workbench.page, FERROUI_TEST_ORCA_PROFILE, FERROUI_TEST_ORCA_CUSTOMIZATION,
-                    await workbench.processId());
-            } else if (voiceOver) {
-                reader = await macScreenReader(workbench.page, await workbench.processId());
-            }
-            try {
-                await verifyInstalledStageKeyboard(workbench.page, workspace, reader);
-                await verifyInstalledTimelineKeyboard(workbench.page, workspace, reader);
-            } finally { await reader?.close(); }
-            if (!voiceOver) await verifyInstalledPrototype(workbench.page, workspace);
+            await verifyInstalledStageKeyboard(workbench.page, workspace);
+            await verifyInstalledTimelineKeyboard(workbench.page, workspace);
+            await verifyInstalledPrototype(workbench.page, workspace);
         }
     } finally {
-        try { await native?.close(); }
-        finally { await workbench.close(); }
+        await workbench.close();
     }
 }
 

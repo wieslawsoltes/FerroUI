@@ -5,7 +5,7 @@ use crate::notes;
 use ferroui_base::rendering::scene3d::Scene3DSnapshot;
 use ferroui_base::PixelSize;
 use ferroui_render3d::brush::scene_texture_inputs;
-use ferroui_render3d::wgpu_executor::{Scene3DTarget, Scene3DViewport, Scene3DWgpuExecutor};
+use ferroui_render3d::wgpu31_executor::{Scene3DTarget, Scene3DViewport, Scene3DWgpuExecutor};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
@@ -73,7 +73,10 @@ impl Scene3DPasses {
         let mut exec_slot = self.executor.borrow_mut();
         let executor = exec_slot
             .get_or_insert_with(|| {
-                Scene3DWgpuExecutor::new(gpu.device().device())
+                Scene3DWgpuExecutor::new_with_pipeline_cache(
+                    gpu.device().device(),
+                    gpu.device().pipeline_cache(),
+                )
                     .map_err(|e| {
                         notes::note_once(
                             "scene3d-executor",

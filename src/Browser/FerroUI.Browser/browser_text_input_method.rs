@@ -999,7 +999,8 @@ mod tests {
     fn the_hidden_element_never_holds_the_text_of_a_sensitive_client() {
         let fixture = Fixture::new();
         fixture.method.set_options(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() });
-        assert_eq!(vec!["masked true"], fixture.take_calls());
+        // The keyboard hints of the options come first (#1625).
+        assert_eq!(vec!["input options text done none '' suggestions false", "masked true"], fixture.take_calls());
         let client = TestClient::new("a\u{1F600}b", 1, 3);
         fixture.set_client(&client);
         let calls = fixture.take_calls();
@@ -1040,11 +1041,16 @@ mod tests {
 
         fixture.method.set_options(&TextInputOptions { is_sensitive: true, ..TextInputOptions::default() });
         let masked = format!("text '{}' 2 2", "\u{2022}".repeat(6));
-        // The element is a password input before the mask replaces the text.
-        assert_eq!(vec!["masked true".to_string(), masked], fixture.take_calls());
+        // The element is a password input before the mask replaces the text; the keyboard hints of
+        // the options come first (#1625).
+        let calls = fixture.take_calls();
+        assert_eq!(vec!["masked true".to_string(), masked], calls[1..]);
+        assert!(calls[0].starts_with("input options"), "{calls:?}");
 
         fixture.method.set_options(&TextInputOptions::default());
-        assert_eq!(vec!["masked false", "text 'secret' 2 2"], fixture.take_calls());
+        let calls = fixture.take_calls();
+        assert_eq!(vec!["masked false", "text 'secret' 2 2"], calls[1..]);
+        assert!(calls[0].starts_with("input options"), "{calls:?}");
     }
 
     #[test]

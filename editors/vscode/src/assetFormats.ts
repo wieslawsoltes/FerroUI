@@ -8,7 +8,7 @@ const formats = {
     Image: [...rasterMime.keys(), '.svg'],
     Font: ['.ttf', '.otf', '.woff', '.woff2'],
     Media: ['.wav', '.mp3', '.ogg', '.mp4', '.webm'],
-    XAML: ['.xaml', '.axaml', '.fxaml'],
+    XAML: ['.xaml', '.fxaml'],
 };
 const excluded = ['.git', 'target', 'node_modules', '.vs', 'bin', 'obj', 'dist', '.ferroui'];
 

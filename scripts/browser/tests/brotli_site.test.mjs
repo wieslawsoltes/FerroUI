@@ -132,6 +132,11 @@ await run([
         ["a second visit compiles the module kept at the first, and a new build of the site replaces it", async () => {
             const directory = copyOf("redeploy", () => { });
             const loaded = await started(directory, { initScript: NO_NATIVE_BROTLI });
+            // The module of a visit that decoded it is in Cache Storage once its write ended, after the compile.
+            const kept = async () => {
+                await loaded.page.waitFor("globalThis.ferrouiModule?.wasm?.kept !== undefined", START_TIMEOUT);
+                assert(await loaded.page.evaluate("globalThis.ferrouiModule.wasm.kept") === true, "the decoded module was not kept in Cache Storage");
+            };
             const visit = async () => {
                 await loaded.page.evaluate("location.reload()").catch(() => { });
                 await new Promise((resolve) => setTimeout(resolve, 500));
@@ -140,8 +145,7 @@ await run([
             };
             try {
                 assert(loaded.wasm?.source === "network", `the first visit did not decode the module: ${JSON.stringify(loaded.wasm)}`);
-                // The cache is written while the module is compiled; give it a moment.
-                await new Promise((resolve) => setTimeout(resolve, 2000));
+                await kept();
                 const second = await visit();
                 assert(second?.source === "cache" && second.decoder === undefined, `the second visit did not compile the kept module: ${JSON.stringify(second)}`);
                 const index = path.join(directory, "index.html");
@@ -149,7 +153,7 @@ await run([
                 fs.writeFileSync(index, fs.readFileSync(index, "utf8").replace(markerMatch[0], `<meta name="ferroui-wasm-encoding" content='${JSON.stringify(redeployed)}'>`));
                 const third = await visit();
                 assert(third?.source === "network" && third.hash === "0123456789abcdef", `the new build did not load its module from the .wasm.br file: ${JSON.stringify(third)}`);
-                await new Promise((resolve) => setTimeout(resolve, 2000));
+                await kept();
                 const fourth = await visit();
                 assert(fourth?.source === "cache" && fourth.hash === "0123456789abcdef", `the module of the new build was not kept: ${JSON.stringify(fourth)}`);
                 assert(loaded.page.errors.length === 0, `errors were logged:\n${loaded.page.errors.join("\n")}`);

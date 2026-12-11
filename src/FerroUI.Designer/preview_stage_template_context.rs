@@ -212,8 +212,8 @@ fn ensure_fixture(document: &Document, spec: &PreviewStageSpec) -> Result<(), St
         .as_deref()
         .filter(|_| spec.configuration.design_time_data)
     {
-        if !DesignFixtures::from_document(document)?
-            .is_some_and(|fixtures| fixtures.get(name).is_some())
+        if DesignFixtures::from_document(document)?
+            .is_none_or(|fixtures| fixtures.get(name).is_none())
         {
             return Err(format!(
                 "The template consumer's design fixture '{name}' is unavailable"

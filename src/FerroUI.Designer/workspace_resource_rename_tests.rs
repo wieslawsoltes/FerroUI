@@ -7,10 +7,10 @@ use serde_json::json;
 use std::{fs, path::PathBuf};
 
 const ACCOUNT: &str =
-    include_str!("../../editors/vscode/test/fixtures/ResourceRename/AccountCard.xaml");
-const QUEUE: &str = include_str!("../../editors/vscode/test/fixtures/ResourceRename/Queue.xaml");
+    include_str!("../../docs/designer/samples/fixtures/ResourceRename/AccountCard.xaml");
+const QUEUE: &str = include_str!("../../docs/designer/samples/fixtures/ResourceRename/Queue.xaml");
 const PALETTE: &str =
-    include_str!("../../editors/vscode/test/fixtures/ResourceRename/Palette.xaml");
+    include_str!("../../docs/designer/samples/fixtures/ResourceRename/Palette.xaml");
 
 struct Project(PathBuf);
 
@@ -32,12 +32,12 @@ fn studio_renames_a_theme_family_across_the_owner_and_an_included_layer() {
     ));
     fs::create_dir_all(&root).unwrap();
     let project = Project(root.canonicalize().unwrap());
-    const VIEW: &str = include_str!("../../editors/vscode/test/fixtures/IncludedStylePalette.xaml");
+    const VIEW: &str = include_str!("../../docs/designer/samples/fixtures/IncludedStylePalette.xaml");
     const LIGHT: &str =
-        include_str!("../../editors/vscode/test/fixtures/Styling/Shared Palette.xaml");
-    const DARK: &str = include_str!("../../editors/vscode/test/fixtures/Styling/Colors/Dark.xaml");
+        include_str!("../../docs/designer/samples/fixtures/Styling/Shared Palette.xaml");
+    const DARK: &str = include_str!("../../docs/designer/samples/fixtures/Styling/Colors/Dark.xaml");
     const STYLES: &str =
-        include_str!("../../editors/vscode/test/fixtures/Styling/Shared Styles.xaml");
+        include_str!("../../docs/designer/samples/fixtures/Styling/Shared Styles.xaml");
     let view = project.write("IncludedStylePalette.xaml", VIEW);
     let palette = project.write("Styling/Shared Palette.xaml", LIGHT);
     let dark = project.write("Styling/Colors/Dark.xaml", DARK);

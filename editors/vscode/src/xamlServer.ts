@@ -20,16 +20,31 @@ export class XamlServer implements vscode.Disposable {
     readonly onProjectLibraryChange = this.libraryChanged.event;
     private readonly projects = new Map<string, ProjectMetadata>();
     private reviewedMove?: { from: string; to: string };
+    private readonly statusBar: vscode.StatusBarItem;
+    private readonly editorWatcher: vscode.Disposable;
+    private state: 'idle' | 'starting' | 'ready' | 'error' = 'idle';
+    private lastError?: string;
+    private notifiedFailure = false;
     eventDefinition?: (document: vscode.TextDocument, at: vscode.Position, token: vscode.CancellationToken) => Promise<vscode.Location | undefined>;
 
-    constructor(private readonly context: vscode.ExtensionContext, private readonly channel: vscode.LogOutputChannel) {}
+    constructor(private readonly context: vscode.ExtensionContext, private readonly channel: vscode.LogOutputChannel) {
+        this.statusBar = vscode.window.createStatusBarItem('ferroui.languageServer', vscode.StatusBarAlignment.Right, 95);
+        this.statusBar.name = 'FerroUI XAML Language Server';
+        this.statusBar.command = 'ferroui.showLanguageOutput';
+        this.editorWatcher = vscode.Disposable.from(
+            vscode.window.onDidChangeActiveTextEditor(() => this.updateStatusBar()),
+            vscode.workspace.onDidCloseTextDocument(() => this.updateStatusBar()),
+        );
+    }
 
     get running(): boolean { return this.client !== undefined; }
 
     start(restart = false): Promise<void> {
+        if (restart) this.notifiedFailure = false;
         this.transition = this.transition.then(async () => {
             if (this.disposed || (this.client && !restart)) return;
             await this.stop();
+            this.setState('starting');
             const command = await commandFor('languageServer', this.context);
             if (this.disposed) return;
             const client: LanguageClient = new LanguageClient('ferrouiXaml', 'FerroUI XAML', {
@@ -75,12 +90,17 @@ export class XamlServer implements vscode.Disposable {
                 await client.start();
                 for (const metadata of this.projects.values()) await this.publishMetadata(client, metadata);
                 if (restart) this.libraryChanged.fire();
+                this.notifiedFailure = false;
+                this.setState('ready');
             } catch (error) {
                 await this.stop();
                 throw error;
             }
         }).catch(error => {
-            this.channel.appendLine(`XAML language server: ${errorMessage(error)}`);
+            const message = errorMessage(error);
+            this.channel.appendLine(`XAML language server: ${message}`);
+            this.setState('error', message);
+            this.notifyStartFailure(message);
         });
         return this.transition;
     }
@@ -224,6 +244,53 @@ export class XamlServer implements vscode.Disposable {
         catch (error) { this.channel.appendLine(`Project XAML metadata: ${errorMessage(error)}`); }
     }
 
+    private setState(state: 'idle' | 'starting' | 'ready' | 'error', error?: string): void {
+        this.state = state;
+        this.lastError = error;
+        this.updateStatusBar();
+    }
+
+    private updateStatusBar(): void {
+        if (this.disposed) return;
+        const active = vscode.window.activeTextEditor?.document.languageId === xamlLanguage;
+        const hasOpenXaml = active || vscode.workspace.textDocuments.some(document => document.languageId === xamlLanguage);
+        if (this.state === 'idle' || (!active && !(hasOpenXaml && this.state === 'error'))) {
+            this.statusBar.hide();
+            return;
+        }
+        if (this.state === 'starting') {
+            this.statusBar.text = '$(loading~spin) FerroUI XAML';
+            this.statusBar.tooltip = 'Starting FerroUI XAML language server…';
+            this.statusBar.backgroundColor = undefined;
+        } else if (this.state === 'ready') {
+            this.statusBar.text = '$(check) FerroUI XAML';
+            this.statusBar.tooltip = 'FerroUI XAML language server running (click to show output)';
+            this.statusBar.backgroundColor = undefined;
+        } else {
+            this.statusBar.text = '$(warning) FerroUI XAML';
+            this.statusBar.tooltip = this.lastError
+                ? `FerroUI XAML language server unavailable: ${this.lastError}`
+                : 'FerroUI XAML language server unavailable (click to show output)';
+            this.statusBar.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
+        }
+        this.statusBar.show();
+    }
+
+    private notifyStartFailure(message: string): void {
+        if (this.disposed || this.notifiedFailure || this.context.extensionMode === vscode.ExtensionMode.Test) return;
+        this.notifiedFailure = true;
+        void vscode.window.showWarningMessage(
+            `FerroUI XAML language server could not start: ${message}`,
+            'Show Output',
+            'Configure Path',
+            'Retry',
+        ).then(choice => {
+            if (choice === 'Show Output') this.channel.show(true);
+            else if (choice === 'Configure Path') void vscode.commands.executeCommand('workbench.action.openSettings', 'ferroui.languageServer.path');
+            else if (choice === 'Retry') void this.start(true);
+        });
+    }
+
     private async stop(): Promise<void> {
         const client = this.client;
         this.client = undefined;
@@ -232,6 +299,8 @@ export class XamlServer implements vscode.Disposable {
 
     dispose(): void {
         this.disposed = true;
+        this.statusBar.dispose();
+        this.editorWatcher.dispose();
         this.watch.dispose();
         this.libraryChanged.dispose();
         void this.transition.then(() => this.stop()).catch(error => this.channel.appendLine(errorMessage(error)));
