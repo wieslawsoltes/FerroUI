@@ -318,6 +318,100 @@ extern fn ferro_automation_changed(object: int, query: int32) -> int32
 // element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`]
 // with `NULL` and `0` ends the live region. UI thread only.
 extern fn ferro_automation_announce(object: int, text: string, length: int, politeness: int32) -> int32
+// Sets the framework up on the calling thread on the headless platform, for tests and for
+// rendering without a window server: makes it the UI thread
+// ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the
+// variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour
+// `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the
+// caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work
+// ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the
+// calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 25.2): the
+// same steps give the same pixels on every machine. Once per process, and not after
+// [`ferro_app_run`](crate::ferro_app_run) or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
+// ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)).
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature
+// `headless`. UI thread only.
+extern fn ferro_headless_init(theme: int32, accent: int) -> int32
+// Sets the size of the client area of the headless window `window` to `width` by `height`
+// units and its render scaling to `scale` (`1.0` is one pixel a unit; `2.0` a display of twice
+// the density), then lays it out. The next frame ([`ferro_headless_render`]) has `ceil(width *
+// scale)` by `ceil(height * scale)` pixels. UI thread only.
+extern fn ferro_headless_resize(window: int, width: float, height: float, scale: float) -> int32
+// Runs the queued work, lays the windows out and renders a frame of each headless window whose
+// content changed, then returns the number of the last frame of `window` (`1` for its first,
+// raised by every frame it renders; unchanged when nothing changed), or a negative status. The
+// frame is read with [`ferro_buffer_lock`](crate::ferro_buffer_lock) on the window, written as
+// a PNG with [`ferro_headless_png_write`] or compared with [`ferro_headless_compare`]. UI
+// thread only.
+extern fn ferro_headless_render(window: int) -> int
+// Advances the clock of the headless application by `seconds` (`0` or more), then runs the
+// queued work and renders, as [`ferro_headless_render`] does for every window. The animations
+// of the framework, the runs of [`ferro_animation_start`](crate::ferro_animation_start) and
+// the time of input events follow this clock, which starts at `0` and moves only here: the
+// same steps give the same frames. Timers ([`ferro_timer_start`](crate::ferro_timer_start))
+// keep the time of the machine. Only after [`ferro_headless_init`]
+// ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) under `FERROUI_HEADLESS=1`, whose loop
+// keeps the time of the machine). UI thread only.
+extern fn ferro_headless_advance(seconds: float) -> int32
+// The time of the clock of [`ferro_headless_advance`] in seconds, or NaN with the failure
+// recorded ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) when the clock is not manual).
+// UI thread only.
+extern fn ferro_headless_time() -> float
+// Simulates the mouse on the headless window `window` at `x`, `y` (units, in the client area):
+// [`FERRO_HEADLESS_PRESS`] or [`FERRO_HEADLESS_RELEASE`] of `button`
+// ([`FERRO_BUTTON_LEFT`](crate::FERRO_BUTTON_LEFT), `_RIGHT` or `_MIDDLE`), or
+// [`FERRO_HEADLESS_MOVE`] (`button` is `0`), with `modifiers` (`FERRO_MODIFIER_*`). The input
+// goes through the input of the window as the platform's does: hit testing, capture, click
+// counts, routed events. Runs the queued work and renders before and after. UI thread only.
+extern fn ferro_headless_pointer(window: int, action: int32, x: float, y: float, button: int, modifiers: int) -> int32
+// Simulates the wheel on the headless window `window` at `x`, `y`: `delta_x` and `delta_y` in
+// lines (a notch is `1`; positive scrolls up and left), with `modifiers`. UI thread only.
+extern fn ferro_headless_wheel(window: int, x: float, y: float, deltaX: float, deltaY: float, modifiers: int) -> int32
+// Simulates a touch contact on the headless window `window`: [`FERRO_HEADLESS_PRESS`] begins
+// the contact `contact` (any number the caller picks; several at once are multi-touch) at `x`,
+// `y`, [`FERRO_HEADLESS_MOVE`] moves it, [`FERRO_HEADLESS_RELEASE`] lifts it there and
+// [`FERRO_HEADLESS_CANCEL`] cancels it. The handlers see a pointer of type
+// [`FERRO_POINTER_TOUCH`](crate::FERRO_POINTER_TOUCH) with an ID of its own per contact. A
+// contact that is not down is [`FERRO_NOT_FOUND`](crate::FERRO_NOT_FOUND), one that is down
+// already [`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE). UI thread only.
+extern fn ferro_headless_touch(window: int, action: int32, contact: int, x: float, y: float, modifiers: int) -> int32
+// Simulates a key of a device on the headless window `window`: [`FERRO_HEADLESS_PRESS`] or
+// [`FERRO_HEADLESS_RELEASE`] of `key` (the value of `Key`, as
+// [`FERRO_EVENT_KEY`](crate::FERRO_EVENT_KEY) reads it) at `physical_key` (the value of
+// `PhysicalKey`, `0` for none), with `modifiers`, from `device`
+// ([`FERRO_KEY_DEVICE_KEYBOARD`](crate::FERRO_KEY_DEVICE_KEYBOARD), `_GAMEPAD` or `_REMOTE`:
+// the buttons of a gamepad and of a remote arrive as keys, and their arrows move the focus by
+// directional (XY) navigation). The key goes to the focused element, as the platform's does;
+// text is typed with [`ferro_headless_text`]. UI thread only.
+extern fn ferro_headless_key(window: int, action: int32, key: int, physicalKey: int, modifiers: int, device: int) -> int32
+// Simulates text typed on the headless window `window` (UTF-8, `length` bytes, as
+// [`ferro_set_str`](crate::ferro_set_str) takes text): a text input event to the focused
+// element, as a keyboard or an input method commits it. UI thread only. # Safety `text` points
+// to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_headless_text(window: int, text: string, length: int) -> int32
+// Writes the pixels of `object` to the file at `path` (UTF-8, `length` bytes, as
+// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file: a headless
+// window (its last frame, [`ferro_headless_render`]) or a bitmap (a capture of an element, a
+// PNG read, the difference of a comparison, any bitmap of
+// [`ferro_bitmap_create`](crate::ferro_bitmap_create)). Encoding is the one copy of the
+// pixels; reading and comparing frames need none. The same pixels give the same bytes.
+// [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. UI thread only. #
+// Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_headless_png_write(object: int, path: string, length: int) -> int32
+// A bitmap of the image in the file at `path` (PNG, or another format the renderer decodes): a
+// golden image to compare with ([`ferro_headless_compare`]). Its handle with one reference
+// counted, or `0` with the failure recorded ([`FERRO_ERROR`](crate::FERRO_ERROR) when the file
+// cannot be read or decoded). The bitmap is locked for reading without a copy. UI thread only.
+// # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_headless_png_read(path: string, length: int) -> int
+// Renders the element `element` of a headless window alone, at `scale` pixels a unit (`1.0` is
+// one), into a new bitmap of `ceil(width * scale)` by `ceil(height * scale)` pixels: its
+// handle with one reference counted, or `0` with the failure recorded
+// ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) for an element without a size). The
+// window is laid out first. The bitmap is read through the shared-buffer pattern without a
+// copy, compared, or written as a PNG. UI thread only.
+extern fn ferro_headless_capture(element: int, scale: float) -> int
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -1011,7 +1105,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_animation_start, ferro_composition_animate, ferro_class_set_automation, ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_class_on_input, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_draw_linear_gradient, ferro_draw_radial_gradient, ferro_draw_conic_gradient, ferro_draw_stroke, ferro_geometry_bounds, ferro_geometry_stroke_bounds, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_text_layout_metrics, ferro_text_layout_line, ferro_text_layout_hit_test, ferro_text_layout_caret_rect, ferro_text_layout_range_rects, ferro_text_measure, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_animation_start, ferro_composition_animate, ferro_class_set_automation, ferro_headless_focused, ferro_headless_accessibility, ferro_headless_png_encode, ferro_headless_compare, ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_class_on_input, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_draw_linear_gradient, ferro_draw_radial_gradient, ferro_draw_conic_gradient, ferro_draw_stroke, ferro_geometry_bounds, ferro_geometry_stroke_bounds, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_text_layout_metrics, ferro_text_layout_line, ferro_text_layout_hit_test, ferro_text_layout_caret_rect, ferro_text_layout_range_rects, ferro_text_measure, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

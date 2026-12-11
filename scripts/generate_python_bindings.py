@@ -552,6 +552,149 @@ def add_transition(target, prop, duration, delay=0.0, easing=""):
     _check(_transition_add(target.handle, prop, float(duration), float(delay), data, len(data)))
 '''
 
+# The headless API (docs/c-abi.md, section 25): the wrappers of the group of calls `headless`, emitted
+# when the selection has it (with the shared-buffer pattern of `images`, which its frames use).
+HEADLESS = r'''
+
+THEME_LIGHT = 0
+THEME_DARK = 1
+HEADLESS_PRESS = 1
+HEADLESS_MOVE = 2
+HEADLESS_RELEASE = 3
+HEADLESS_CANCEL = 4
+BUTTON_LEFT = 1
+BUTTON_RIGHT = 2
+BUTTON_MIDDLE = 4
+KEY_DEVICE_KEYBOARD = 0
+KEY_DEVICE_GAMEPAD = 1
+KEY_DEVICE_REMOTE = 2
+
+_D = _c.c_double
+_headless_init = _fn("ferro_headless_init", _S, _S, _I)
+_headless_resize = _fn("ferro_headless_resize", _S, _H, _D, _D, _D)
+_headless_render = _fn("ferro_headless_render", _I, _H)
+_headless_advance = _fn("ferro_headless_advance", _S, _D)
+_headless_time = _fn("ferro_headless_time", _D)
+_headless_pointer = _fn("ferro_headless_pointer", _S, _H, _S, _D, _D, _I, _I)
+_headless_wheel = _fn("ferro_headless_wheel", _S, _H, _D, _D, _D, _D, _I)
+_headless_touch = _fn("ferro_headless_touch", _S, _H, _S, _I, _D, _D, _I)
+_headless_key = _fn("ferro_headless_key", _S, _H, _S, _I, _I, _I, _I)
+_headless_text = _fn("ferro_headless_text", _S, _H, _c.c_char_p, _I)
+_headless_focused = _fn("ferro_headless_focused", _S, _H, _c.POINTER(_H))
+_headless_accessibility = _fn("ferro_headless_accessibility", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_capture = _fn("ferro_headless_capture", _H, _H, _D)
+_headless_png_write = _fn("ferro_headless_png_write", _S, _H, _c.c_char_p, _I)
+_headless_png_encode = _fn("ferro_headless_png_encode", _S, _H, _c.c_char_p, _I, _c.POINTER(_I))
+_headless_png_read = _fn("ferro_headless_png_read", _H, _c.c_char_p, _I)
+_headless_compare = _fn("ferro_headless_compare", _I, _H, _H, _S, _c.POINTER(_H))
+
+
+def headless_init(theme=THEME_LIGHT, accent=0):
+    """Sets the framework up on this thread on the headless platform (docs/c-abi.md, section 25):
+    deterministic rendering, no loop; the caller drives the thread."""
+    _check(_headless_init(theme, accent))
+
+
+def headless_resize(window, width, height, scale=1.0):
+    _check(_headless_resize(window.handle, float(width), float(height), float(scale)))
+
+
+def headless_render(window):
+    """Runs the queued work and renders; the number of the last frame of `window`."""
+    return _value(_headless_render(window.handle))
+
+
+def headless_advance(seconds):
+    _check(_headless_advance(float(seconds)))
+
+
+def headless_time():
+    return _headless_time()
+
+
+def headless_pointer(window, action, x, y, button=0, modifiers=0):
+    _check(_headless_pointer(window.handle, action, float(x), float(y), button, modifiers))
+
+
+def headless_click(window, x, y, button=BUTTON_LEFT, modifiers=0):
+    """A move, a press and a release of `button` at `x`, `y`."""
+    headless_pointer(window, HEADLESS_MOVE, x, y, 0, modifiers)
+    headless_pointer(window, HEADLESS_PRESS, x, y, button, modifiers)
+    headless_pointer(window, HEADLESS_RELEASE, x, y, button, modifiers)
+
+
+def headless_wheel(window, x, y, delta_x, delta_y, modifiers=0):
+    _check(_headless_wheel(window.handle, float(x), float(y), float(delta_x), float(delta_y), modifiers))
+
+
+def headless_touch(window, action, contact, x, y, modifiers=0):
+    _check(_headless_touch(window.handle, action, contact, float(x), float(y), modifiers))
+
+
+def headless_key(window, action, key, physical_key=0, modifiers=0, device=KEY_DEVICE_KEYBOARD):
+    _check(_headless_key(window.handle, action, key, physical_key, modifiers, device))
+
+
+def headless_text(window, text):
+    data = text.encode("utf-8")
+    _check(_headless_text(window.handle, data, len(data)))
+
+
+def headless_focused(window):
+    """The element that has the focus, or None."""
+    result = _H(0)
+    _check(_headless_focused(window.handle, _c.byref(result)))
+    return FerroObject(result.value) if result.value else None
+
+
+def headless_accessibility(window):
+    """The accessibility tree of `window` as JSON text, the same bytes for the same state."""
+    length = _I(0)
+    status = _headless_accessibility(window.handle, None, 0, _c.byref(length))
+    if status != _BUFFER_TOO_SMALL:
+        _check(status)
+    buffer = _c.create_string_buffer(length.value + 1)
+    _check(_headless_accessibility(window.handle, buffer, length.value + 1, _c.byref(length)))
+    return buffer.raw[:length.value].decode("utf-8")
+
+
+def headless_capture(element, scale=1.0):
+    """The element rendered alone into a new bitmap."""
+    return Bitmap(_issued(_headless_capture(element.handle, float(scale))))
+
+
+def headless_png_write(target, path):
+    data = _os.fsencode(path)
+    _check(_headless_png_write(target.handle, data, len(data)))
+
+
+def headless_png_encode(target):
+    """The pixels of a window's frame or a bitmap as PNG bytes."""
+    length = _I(0)
+    status = _headless_png_encode(target.handle, None, 0, _c.byref(length))
+    if status != _BUFFER_TOO_SMALL:
+        _check(status)
+    buffer = _c.create_string_buffer(length.value)
+    _check(_headless_png_encode(target.handle, buffer, length.value, _c.byref(length)))
+    return buffer.raw[:length.value]
+
+
+def headless_png_read(path):
+    """A bitmap of an image file: a golden to compare with."""
+    data = _os.fsencode(path)
+    return Bitmap(_issued(_headless_png_read(data, len(data))))
+
+
+def headless_compare(actual, expected, tolerance=0, diff=False):
+    """The number of pixels that differ by more than `tolerance` in a channel (0 is a match); with
+    `diff`, also a bitmap of the differences: `(count, bitmap)`."""
+    if not diff:
+        return _value(_headless_compare(actual.handle, expected.handle, tolerance, None))
+    image = _H(0)
+    count = _value(_headless_compare(actual.handle, expected.handle, tolerance, _c.byref(image)))
+    return count, Bitmap(image.value)
+'''
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r'''
@@ -820,10 +963,12 @@ def generate(model, manifest=None):
               f"_API_FINGERPRINT = {model['fingerprint']}",
               f"_SELECTION_FINGERPRINT = {selection.fingerprint}", "", ""]
     lines += INPUT.strip("\n").split("\n") + ["", ""]
-    if "images" in selection.groups:
+    if "images" in selection.groups or "headless" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + ["", ""]
     if "animations" in selection.groups:
         lines += ANIMATIONS.strip("\n").split("\n") + ["", ""]
+    if "headless" in selection.groups:
+        lines += HEADLESS.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("def _register_types():")
     if entries:

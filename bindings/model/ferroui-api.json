@@ -522,6 +522,348 @@
     "doc": "Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for NUL-terminated): its automation name becomes the text and the screen readers read it, at once with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`] with `NULL` and `0` ends the live region. UI thread only."
    },
    {
+    "name": "ferro_headless_init",
+    "returns": "status",
+    "params": [
+     {
+      "name": "theme",
+      "type": "i32"
+     },
+     {
+      "name": "accent",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the framework up on the calling thread on the headless platform, for tests and for rendering without a window server: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 25.2): the same steps give the same pixels on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature `headless`. UI thread only."
+   },
+   {
+    "name": "ferro_headless_resize",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Sets the size of the client area of the headless window `window` to `width` by `height` units and its render scaling to `scale` (`1.0` is one pixel a unit; `2.0` a display of twice the density), then lays it out. The next frame ([`ferro_headless_render`]) has `ceil(width * scale)` by `ceil(height * scale)` pixels. UI thread only."
+   },
+   {
+    "name": "ferro_headless_render",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     }
+    ],
+    "doc": "Runs the queued work, lays the windows out and renders a frame of each headless window whose content changed, then returns the number of the last frame of `window` (`1` for its first, raised by every frame it renders; unchanged when nothing changed), or a negative status. The frame is read with [`ferro_buffer_lock`](crate::ferro_buffer_lock) on the window, written as a PNG with [`ferro_headless_png_write`] or compared with [`ferro_headless_compare`]. UI thread only."
+   },
+   {
+    "name": "ferro_headless_advance",
+    "returns": "status",
+    "params": [
+     {
+      "name": "seconds",
+      "type": "f64"
+     }
+    ],
+    "doc": "Advances the clock of the headless application by `seconds` (`0` or more), then runs the queued work and renders, as [`ferro_headless_render`] does for every window. The animations of the framework, the runs of [`ferro_animation_start`](crate::ferro_animation_start) and the time of input events follow this clock, which starts at `0` and moves only here: the same steps give the same frames. Timers ([`ferro_timer_start`](crate::ferro_timer_start)) keep the time of the machine. Only after [`ferro_headless_init`] ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) under `FERROUI_HEADLESS=1`, whose loop keeps the time of the machine). UI thread only."
+   },
+   {
+    "name": "ferro_headless_time",
+    "returns": "f64",
+    "params": [],
+    "doc": "The time of the clock of [`ferro_headless_advance`] in seconds, or NaN with the failure recorded ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) when the clock is not manual). UI thread only."
+   },
+   {
+    "name": "ferro_headless_pointer",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "action",
+      "type": "i32"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "button",
+      "type": "i64"
+     },
+     {
+      "name": "modifiers",
+      "type": "i64"
+     }
+    ],
+    "doc": "Simulates the mouse on the headless window `window` at `x`, `y` (units, in the client area): [`FERRO_HEADLESS_PRESS`] or [`FERRO_HEADLESS_RELEASE`] of `button` ([`FERRO_BUTTON_LEFT`](crate::FERRO_BUTTON_LEFT), `_RIGHT` or `_MIDDLE`), or [`FERRO_HEADLESS_MOVE`] (`button` is `0`), with `modifiers` (`FERRO_MODIFIER_*`). The input goes through the input of the window as the platform's does: hit testing, capture, click counts, routed events. Runs the queued work and renders before and after. UI thread only."
+   },
+   {
+    "name": "ferro_headless_wheel",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "delta_x",
+      "type": "f64"
+     },
+     {
+      "name": "delta_y",
+      "type": "f64"
+     },
+     {
+      "name": "modifiers",
+      "type": "i64"
+     }
+    ],
+    "doc": "Simulates the wheel on the headless window `window` at `x`, `y`: `delta_x` and `delta_y` in lines (a notch is `1`; positive scrolls up and left), with `modifiers`. UI thread only."
+   },
+   {
+    "name": "ferro_headless_touch",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "action",
+      "type": "i32"
+     },
+     {
+      "name": "contact",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "modifiers",
+      "type": "i64"
+     }
+    ],
+    "doc": "Simulates a touch contact on the headless window `window`: [`FERRO_HEADLESS_PRESS`] begins the contact `contact` (any number the caller picks; several at once are multi-touch) at `x`, `y`, [`FERRO_HEADLESS_MOVE`] moves it, [`FERRO_HEADLESS_RELEASE`] lifts it there and [`FERRO_HEADLESS_CANCEL`] cancels it. The handlers see a pointer of type [`FERRO_POINTER_TOUCH`](crate::FERRO_POINTER_TOUCH) with an ID of its own per contact. A contact that is not down is [`FERRO_NOT_FOUND`](crate::FERRO_NOT_FOUND), one that is down already [`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE). UI thread only."
+   },
+   {
+    "name": "ferro_headless_key",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "action",
+      "type": "i32"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     },
+     {
+      "name": "physical_key",
+      "type": "i64"
+     },
+     {
+      "name": "modifiers",
+      "type": "i64"
+     },
+     {
+      "name": "device",
+      "type": "i64"
+     }
+    ],
+    "doc": "Simulates a key of a device on the headless window `window`: [`FERRO_HEADLESS_PRESS`] or [`FERRO_HEADLESS_RELEASE`] of `key` (the value of `Key`, as [`FERRO_EVENT_KEY`](crate::FERRO_EVENT_KEY) reads it) at `physical_key` (the value of `PhysicalKey`, `0` for none), with `modifiers`, from `device` ([`FERRO_KEY_DEVICE_KEYBOARD`](crate::FERRO_KEY_DEVICE_KEYBOARD), `_GAMEPAD` or `_REMOTE`: the buttons of a gamepad and of a remote arrive as keys, and their arrows move the focus by directional (XY) navigation). The key goes to the focused element, as the platform's does; text is typed with [`ferro_headless_text`]. UI thread only."
+   },
+   {
+    "name": "ferro_headless_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Simulates text typed on the headless window `window` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text): a text input event to the focused element, as a keyboard or an input method commits it. UI thread only. # Safety `text` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
+    "name": "ferro_headless_focused",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "focused",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Writes the element of the headless window `window` that has the keyboard focus to `*focused` (a handle with one reference counted), or `0` when nothing has it. UI thread only. # Safety `focused` points to a `FerroHandle`."
+   },
+   {
+    "name": "ferro_headless_accessibility",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "buffer",
+      "type": "utf8_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Writes the accessibility tree of the headless window `window` as JSON (UTF-8) into `buffer`, with a NUL at the end, and its length in bytes (without the NUL) into `*length` when `length` is not `NULL`, as [`ferro_get_str`](crate::ferro_get_str) writes text: when it does not fit in `capacity` bytes nothing is written to `buffer` and [`FERRO_BUFFER_TOO_SMALL`](crate::FERRO_BUFFER_TOO_SMALL) is returned with the length written. The tree is what a screen reader reads (the automation peers of the controls), one object per element in the order of the tree: `role` (the control type), `name`, `id` (the automation ID), `class`, `bounds` (`[x, y, width, height]` in the units of the window), `enabled`, `focusable`, `focused`, and when the element has them `help`, `value`, `range` (`[minimum, value, maximum]`), `toggle`, `expand`, `selected` and `children`. Keys come in this order, numbers with at most two decimals and empty texts are left out, so two snapshots of the same state are the same bytes and a golden snapshot is compared as text. UI thread only. # Safety `buffer` points to `capacity` bytes (or is `NULL` with a capacity of `0`); `length` is `NULL` or points to an `int64_t`."
+   },
+   {
+    "name": "ferro_headless_png_write",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "path",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Writes the pixels of `object` to the file at `path` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file: a headless window (its last frame, [`ferro_headless_render`]) or a bitmap (a capture of an element, a PNG read, the difference of a comparison, any bitmap of [`ferro_bitmap_create`](crate::ferro_bitmap_create)). Encoding is the one copy of the pixels; reading and comparing frames need none. The same pixels give the same bytes. [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
+    "name": "ferro_headless_png_encode",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "data",
+      "type": "bytes_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Encodes the pixels of `object` (as [`ferro_headless_png_write`] takes it) as a PNG into `data`, and writes its length in bytes into `*length` when `length` is not `NULL`. When it does not fit in `capacity` bytes nothing is written to `data` and [`FERRO_BUFFER_TOO_SMALL`](crate::FERRO_BUFFER_TOO_SMALL) is returned with the length written: a caller asks for the length first with a `NULL` buffer and a capacity of `0`. UI thread only. # Safety `data` points to `capacity` bytes (or is `NULL` with a capacity of `0`); `length` is `NULL` or points to an `int64_t`."
+   },
+   {
+    "name": "ferro_headless_png_read",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "path",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "A bitmap of the image in the file at `path` (PNG, or another format the renderer decodes): a golden image to compare with ([`ferro_headless_compare`]). Its handle with one reference counted, or `0` with the failure recorded ([`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be read or decoded). The bitmap is locked for reading without a copy. UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
+    "name": "ferro_headless_capture",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "scale",
+      "type": "f64"
+     }
+    ],
+    "doc": "Renders the element `element` of a headless window alone, at `scale` pixels a unit (`1.0` is one), into a new bitmap of `ceil(width * scale)` by `ceil(height * scale)` pixels: its handle with one reference counted, or `0` with the failure recorded ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) for an element without a size). The window is laid out first. The bitmap is read through the shared-buffer pattern without a copy, compared, or written as a PNG. UI thread only."
+   },
+   {
+    "name": "ferro_headless_compare",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "actual",
+      "type": "handle"
+     },
+     {
+      "name": "expected",
+      "type": "handle"
+     },
+     {
+      "name": "tolerance",
+      "type": "i32"
+     },
+     {
+      "name": "diff",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Compares the pixels of `actual` and `expected` (headless windows, whose last frames are compared, or bitmaps) in place, with no copy: returns the number of pixels whose colour differs by more than `tolerance` (`0` to `255`) in a channel, so `0` is a match. `0` as the tolerance is an exact comparison; a caller that accepts a few pixels compares the count with its own limit. When `diff` is not `NULL`, a new bitmap of the same size is written to `*diff` (one reference counted): the differing pixels in red over a faded copy of `actual`, for a report. The pixels are compared as premultiplied RGBA, so a frame (BGRA) and a PNG read back (RGBA) compare equal when their colours are; 32-bit formats only ([`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) for another). Images of different sizes are [`FERRO_INVALID_ARGUMENT`], with the sizes in [`ferro_last_error`](crate::ferro_last_error). A negative status on a failure. UI thread only. # Safety `diff` is `NULL` or points to a `FerroHandle`."
+   },
+   {
     "name": "ferro_app_init_hosted",
     "returns": "status",
     "params": [
@@ -4539,6 +4881,41 @@
     "name": "FERRO_CONTROL_PANE",
     "value": 35,
     "doc": ""
+   },
+   {
+    "name": "FERRO_THEME_LIGHT",
+    "value": 0,
+    "doc": "[`ferro_headless_init`]: the light theme variant."
+   },
+   {
+    "name": "FERRO_THEME_DARK",
+    "value": 1,
+    "doc": "[`ferro_headless_init`]: the dark theme variant."
+   },
+   {
+    "name": "FERRO_HEADLESS_ACCENT",
+    "value": 4278221015,
+    "doc": "[`ferro_headless_init`]: the accent colour of the headless platform when `0` is given, `0xFF0078D7` (ARGB)."
+   },
+   {
+    "name": "FERRO_HEADLESS_PRESS",
+    "value": 1,
+    "doc": "[`ferro_headless_pointer`], [`ferro_headless_touch`], [`ferro_headless_key`]: a button, a contact or a key goes down."
+   },
+   {
+    "name": "FERRO_HEADLESS_MOVE",
+    "value": 2,
+    "doc": "[`ferro_headless_pointer`], [`ferro_headless_touch`]: the pointer or a contact moves."
+   },
+   {
+    "name": "FERRO_HEADLESS_RELEASE",
+    "value": 3,
+    "doc": "[`ferro_headless_pointer`], [`ferro_headless_touch`], [`ferro_headless_key`]: a button, a contact or a key goes up."
+   },
+   {
+    "name": "FERRO_HEADLESS_CANCEL",
+    "value": 4,
+    "doc": "[`ferro_headless_touch`]: a contact is cancelled (the platform took it away)."
    },
    {
     "name": "FERRO_BUFFER_LAYOUT",

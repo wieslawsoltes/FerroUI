@@ -467,13 +467,12 @@ mod imp {
     use crate::{FerroHandle, FERRO_INVALID_ARGUMENT};
     use ferroui_base::input::{Key, KeyDeviceType, MouseButton, PhysicalKey, RawInputModifiers};
     use ferroui_base::threading::Dispatcher;
-    use ferroui_base::{Point, Ref, Upcast, Vector};
+    use ferroui_base::{Point, Ref, Vector};
     use ferroui_controls::automation::peers::ControlAutomationPeer;
     use ferroui_controls::{TopLevel, Window};
     use crate::buffers::{BufferProvider, FERRO_BUFFER_WRITE};
     use ferroui_base::media::imaging::{Bitmap, PngBitmapEncoderOptions, RenderTargetBitmap};
     use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
-    use ferroui_base::reactive::IDisposable;
     use ferroui_base::{FerroObject, PixelSize, Visual};
     use ferroui_headless::{HeadlessFrame, HeadlessWindowExtensions, IHeadlessTouchPointer};
     use std::cell::RefCell;

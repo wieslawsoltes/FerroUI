@@ -396,6 +396,80 @@ public:
     }
 };
 
+/// The headless API (docs/c-abi.md, section 25): deterministic rendering without a window server,
+/// frames shared without a copy, simulated input and comparison with goldens.
+namespace headless {
+
+/// Sets the framework up on this thread on the headless platform; no loop runs.
+inline void init(std::int32_t theme = FERRO_THEME_LIGHT, std::int64_t accent = 0) {
+    detail::check(ferro_headless_init(theme, accent));
+}
+inline void resize(const Object& window, double width, double height, double scale = 1.0) {
+    detail::check(ferro_headless_resize(window.handle(), width, height, scale));
+}
+/// Runs the queued work and renders; the number of the last frame of `window`.
+inline std::int64_t render(const Object& window) {
+    std::int64_t frame = ferro_headless_render(window.handle());
+    if (frame < 0) {
+        detail::fail(static_cast<FerroStatus>(frame));
+    }
+    return frame;
+}
+inline void advance(double seconds) { detail::check(ferro_headless_advance(seconds)); }
+inline void pointer(const Object& window, std::int32_t action, double x, double y, std::int64_t button = 0,
+                    std::int64_t modifiers = 0) {
+    detail::check(ferro_headless_pointer(window.handle(), action, x, y, button, modifiers));
+}
+/// A move, a press and a release of the left button at `x`, `y`.
+inline void click(const Object& window, double x, double y) {
+    pointer(window, FERRO_HEADLESS_MOVE, x, y);
+    pointer(window, FERRO_HEADLESS_PRESS, x, y, FERRO_BUTTON_LEFT);
+    pointer(window, FERRO_HEADLESS_RELEASE, x, y, FERRO_BUTTON_LEFT);
+}
+inline void key(const Object& window, std::int32_t action, std::int64_t key, std::int64_t physical_key = 0,
+                std::int64_t modifiers = 0, std::int64_t device = FERRO_KEY_DEVICE_KEYBOARD) {
+    detail::check(ferro_headless_key(window.handle(), action, key, physical_key, modifiers, device));
+}
+inline void text(const Object& window, std::string_view text) {
+    detail::check(ferro_headless_text(window.handle(), text.data(), static_cast<std::int64_t>(text.size())));
+}
+/// The accessibility tree of `window` as JSON, the same bytes for the same state.
+inline std::string accessibility(const Object& window) {
+    std::int64_t length = 0;
+    FerroStatus status = ferro_headless_accessibility(window.handle(), nullptr, 0, &length);
+    if (status != FERRO_BUFFER_TOO_SMALL) {
+        detail::check(status);
+    }
+    std::string json(static_cast<std::size_t>(length) + 1, '\0');
+    detail::check(ferro_headless_accessibility(window.handle(), json.data(), length + 1, &length));
+    json.resize(static_cast<std::size_t>(length));
+    return json;
+}
+/// Writes the frame of a window, or a bitmap, as a PNG file.
+inline void png_write(const Object& target, std::string_view path) {
+    detail::check(ferro_headless_png_write(target.handle(), path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// A bitmap of an image file (a golden), or an empty object when the file cannot be read.
+inline Bitmap png_read(std::string_view path) {
+    return Bitmap(detail::Adopt{}, ferro_headless_png_read(path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// The pixels that differ by more than `tolerance` in a channel (0 is a match); `diff`, when given,
+/// receives the image of the differences.
+inline std::int64_t compare(const Object& actual, const Object& expected, std::int32_t tolerance = 0,
+                            Bitmap* diff = nullptr) {
+    FerroHandle image = 0;
+    std::int64_t count = ferro_headless_compare(actual.handle(), expected.handle(), tolerance, diff ? &image : nullptr);
+    if (count < 0) {
+        detail::fail(static_cast<FerroStatus>(count));
+    }
+    if (diff != nullptr) {
+        *diff = Bitmap(detail::Adopt{}, image);
+    }
+    return count;
+}
+
+}  // namespace headless
+
 /// Background sources for acrylic.
 enum class AcrylicBackgroundSource : std::int64_t {
     None = 0,
