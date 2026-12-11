@@ -24,6 +24,7 @@ import type { PaletteSheet, StyleCatalog } from '../src/stylesProtocol';
 export async function run(): Promise<void> {
     const extension = vscode.extensions.getExtension('FerroUI.ferroui');
     assert.ok(extension);
+    assert.equal(extension.packageJSON.displayName, 'FerroUI Designer');
     assert.ok(isInside(process.env.FERROUI_TEST_INSTALLED_ROOT!, extension.extensionPath));
     const { views, viewsContainers } = extension.packageJSON.contributes;
     assert.ok(viewsContainers.panel.some(({ id }: { id: string }) => id === 'ferrouiTimeline'));
@@ -53,6 +54,13 @@ export async function run(): Promise<void> {
         access(path.join(extension.extensionPath, 'media', 'keyframe-editor.css')),
         access(path.join(extension.extensionPath, 'media', 'timeline-clips.css')),
         access(path.join(extension.extensionPath, 'media', 'canvas-spacing.css')),
+        access(path.join(extension.extensionPath, 'package.nls.json')),
+        access(path.join(extension.extensionPath, 'media', 'showcase', 'designer-workspace.png')),
+        access(path.join(extension.extensionPath, 'media', 'walkthrough', 'check-health.md')),
+        access(path.join(extension.extensionPath, 'schemas', 'scenario.schema.json')),
+        access(path.join(extension.extensionPath, 'schemas', 'ferrostages.schema.json')),
+        access(path.join(extension.extensionPath, 'snippets', 'ferroui-xaml.json')),
+        access(path.join(extension.extensionPath, 'snippets', 'ferroui-rsx.json')),
     ]);
     const workspace = vscode.workspace.workspaceFolders![0];
     await extension.activate();
@@ -314,6 +322,19 @@ export async function run(): Promise<void> {
         native.dispose();
         output.dispose();
     }
+    const health = await vscode.commands.executeCommand<{
+        healthy: boolean;
+        workspaceTrusted: boolean;
+        mode: string;
+        languageServerStatus: { state: string };
+        tools: { languageServer: { ok: boolean; source: string }; preview: { ok: boolean; source: string } };
+    }>('ferroui.showHealth');
+    assert.equal(health?.healthy, true, 'Installed FerroUI health check reports healthy');
+    assert.equal(health?.workspaceTrusted, true);
+    assert.equal(health?.mode, 'full');
+    assert.equal(health?.languageServerStatus.state, 'ready');
+    assert.equal(health?.tools.languageServer.source, 'bundled');
+    assert.equal(health?.tools.preview.source, 'bundled');
     if (gestureFailure) {
         console.log(`Installed language, preview, and configured runtime checks passed on VS Code ${vscode.version}.`);
         throw gestureFailure;
