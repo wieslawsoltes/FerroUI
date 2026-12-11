@@ -235,6 +235,8 @@ fn frame_counters_and_worker_prewarm_leave_first_frame_zero_pipelines() {
     assert_eq!(after_b.render_pipelines_created, 0, "prewarmed first frame creates zero pipelines on thread");
     assert_eq!(after_b.prewarm_waits, 0, "no draw-thread wait after wait_prewarm");
 
-    device.release_texture(texture, view);
-    device_b.release_texture(texture_b, view_b);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device_b.release_texture(texture_b, view_b) };
 }

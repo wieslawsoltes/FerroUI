@@ -53,6 +53,14 @@ text-menu = []
 # `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
 # menus are drawn by the framework (`PlatformMenu.UseSystemMenu` finds no platform menu).
 platform-menu = []
+# The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
+# contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
+# carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band
+# by. Off by default, so an application that does not ask for the elastic edges of a trackpad links
+# none of it; it turns the feature on through the crate it depends on
+# (`ferroui-desktop/trackpad-scroll`, `ferroui/trackpad-scroll`). Without it the wheel events of a
+# trackpad scroll as those of a mouse, as on main.
+trackpad-scroll = ["ferroui-base/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true

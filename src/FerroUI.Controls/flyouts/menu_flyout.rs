@@ -5,12 +5,12 @@ use crate::item_collection::{ItemCollection, ItemCollectionList};
 use crate::items_source::ItemsSource;
 use crate::templates::IDataTemplate;
 use crate::platform_menu::MenuAnchor;
-use crate::{Control, ItemsControl, ItemsSourceView};
+use crate::{Control, ItemsControl};
 use ferroui_base::controls::Classes;
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::CancelEventArgs;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Rect, Ref, StyledElement, StyledProperty,
 };
 use std::cell::OnceCell;
