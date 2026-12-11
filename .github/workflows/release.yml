@@ -122,16 +122,19 @@ jobs:
           df -h /
       # The tests of the workspace, as the CI job of a pull request runs them: that job does not
       # run for a push to main, so the commit of a release was not necessarily tested as it is.
+      # The components (Ribbon, FerroBoard) are tested by their own jobs of ci.yml and
+      # ferroribbon.yml: Ribbon's recorded locale data follows a newer macOS than this runner's.
       - name: Test
-        run: cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello
+        run: cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude 'ferroboard*' --exclude 'ferroribbon*'
       # The Vello backend and its comparison with the Skia backend apart, tried again twice at most, as
       # the CI job runs them: a scene of a GPU mode on the runner now and then comes out wholly
       # different (docs/porting/vello-backend.md, section 13 and C9); a scene that fails three
       # times in a row fails the release.
       - name: Test (the Vello backend and the render backends compared)
+        # Match the dedicated CI job's serial draws on the shared adapter.
         run: |
           for attempt in 1 2 3; do
-            if cargo test --locked -p ferroui-vello -p ferroui-render-backends-comparison --no-fail-fast --lib --tests; then
+            if cargo test --locked -p ferroui-vello -p ferroui-render-backends-comparison --no-fail-fast --lib --tests -- --test-threads=1; then
               exit 0
             fi
             echo "::warning::the tests of the Vello backend or the comparison of the render backends failed in attempt $attempt"
@@ -409,11 +412,25 @@ jobs:
           if [ -z "$last" ]; then echo "no earlier release has the header"; exit 0; fi
           python3 scripts/release/capi_abi_check.py --git "$last"
 
+  # The same install and smoke tests as the manual designer workflow. The local
+  # reusable workflow checks out this release commit and publishes tested packages
+  # as run artifacts, including for a dry run.
+  vscode-packages:
+    name: VS Code release packages
+    needs: verify
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/designer.yml
+    with:
+      release-vsix-version: ${{ needs.verify.outputs.version }}
+
   # The upload. On Linux: nothing is built here (the job above built every package), and the wait
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: [verify, capi-test, capi-test-ios, capi-abi]
+    needs: [verify, capi-test, capi-test-ios, capi-abi, vscode-packages]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -425,6 +442,28 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ferroui-release-vsix-*
+          path: release-vsix
+          merge-multiple: true
+      - name: Verify the tested VSIXs belong to this release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          revision=$(git rev-parse HEAD)
+          test "$revision" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          tag="refs/tags/v$VERSION"
+          if refs=$(git ls-remote --exit-code --tags origin "$tag" "$tag^{}"); then
+            target=$(awk '$2 ~ /\^\{\}$/ { peeled=$1; next } { object=$1 } END { print (peeled ? peeled : object) }' <<< "$refs")
+            if [ "$target" != "$revision" ]; then
+              echo "::error::Existing release tag v$VERSION identifies $target, expected $revision"
+              exit 1
+            fi
+          elif [ "$?" -ne 2 ]; then
+            exit 1
+          fi
+          python3 scripts/release/vsix.py verify release-vsix "$VERSION" "$revision"
       # In dependency order, a version that is on crates.io already skipped, so a run that stopped
       # is run again. Not built again here: `verify` built every crate from the same packages.
       - name: Publish
@@ -466,3 +505,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: gh release upload "v$VERSION" capi/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: The tested VS Code packages as files of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: gh release upload "v$VERSION" release-vsix/*.vsix release-vsix/*.vsix.sha256 --repo "$GITHUB_REPOSITORY" --clobber
