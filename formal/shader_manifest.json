@@ -1,0 +1,33 @@
+{
+  "suite": "FerroLean",
+  "totalShaders": 25,
+  "standaloneFiles": 5,
+  "inlineModules": 20,
+  "shaders": [
+    { "path": "samples/ControlCatalog/Pages/OpenGl/open_gl_content.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.scene3d_fsResolve_premultiplied" },
+    { "path": "samples/GpuInterop/VulkanDemo/Assets/Shaders/frag.glsl", "kind": "file", "language": "glsl", "primaryLaw": "FerroLean.Shaders.scene3d_fsResolve_premultiplied" },
+    { "path": "samples/GpuInterop/VulkanDemo/Assets/Shaders/vert.glsl", "kind": "file", "language": "glsl", "primaryLaw": "FerroLean.Shaders.scene3d_fsResolve_premultiplied" },
+    { "path": "samples/PortableMedia.Mobile/plane.m", "kind": "inline", "language": "msl", "primaryLaw": "FerroLean.Shaders.bt1886_srgb_junction_in_unit" },
+    { "path": "samples/PortableMedia/gl_scene.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone" },
+    { "path": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts", "kind": "inline", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.srcOver_valid" },
+    { "path": "src/FerroUI.Base/media/effects/custom_effect_shader.rs", "kind": "inline", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.customEffect_overlay_bug_and_fix" },
+    { "path": "src/FerroUI.Base/media/effects/library/interactive.rs", "kind": "inline", "language": "wgsl+sksl", "primaryLaw": "FerroLean.Shaders.blend_separable_bounded" },
+    { "path": "src/FerroUI.Base/media/effects/library/shaders.rs", "kind": "inline", "language": "wgsl+sksl", "primaryLaw": "FerroLean.Shaders.blend_separable_bounded" },
+    { "path": "src/FerroUI.Base/media/effects/library/transitions.rs", "kind": "inline", "language": "wgsl+sksl", "primaryLaw": "FerroLean.Shaders.srcOver_valid" },
+    { "path": "src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone" },
+    { "path": "src/FerroUI.Media.Linux/native/media.c", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone" },
+    { "path": "src/FerroUI.Rendering3D/shaders/scene3d.wgsl", "kind": "file", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.scene3d_fsResolve_premultiplied" },
+    { "path": "src/Linux/FerroUI.LinuxFramebuffer/output/drm_output.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.srcOver_valid" },
+    { "path": "src/ProGPU/FerroUI.ProGPU/effects.rs", "kind": "inline", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.std140_consecutive_fields_disjoint" },
+    { "path": "src/Quartz/FerroUI.Quartz/shaders.metal", "kind": "file", "language": "msl", "primaryLaw": "FerroLean.Shaders.metal_gaussian_bug_and_fix" },
+    { "path": "src/Skia/FerroUI.Skia/composition_effects.rs", "kind": "inline", "language": "sksl", "primaryLaw": "FerroLean.Shaders.vello_skia_light_perspective_bug_and_fix" },
+    { "path": "src/Skia/FerroUI.Skia/custom_shader_effects.rs", "kind": "inline", "language": "sksl", "primaryLaw": "FerroLean.Shaders.srcOver_valid" },
+    { "path": "src/Skia/FerroUI.Skia/leased_gpu_bitmap.rs", "kind": "inline", "language": "sksl", "primaryLaw": "FerroLean.Shaders.bt1886_srgb_junction_in_unit" },
+    { "path": "src/Vello/FerroUI.Vello/gpu/effect_passes.rs", "kind": "inline", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.vello_skia_light_perspective_bug_and_fix" },
+    { "path": "src/Vello/FerroUI.Vello/gpu/shadow_blur.rs", "kind": "inline", "language": "wgsl", "primaryLaw": "FerroLean.Shaders.vello_reductionFor_satisfies_bound" },
+    { "path": "src/Vello/FerroUI.Vello/web_gl/layer_programs.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.vello_skia_light_perspective_bug_and_fix" },
+    { "path": "src/Vello/FerroUI.Vello/web_gl/shader_programs.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.std140_alignUp_dvd" },
+    { "path": "src/Vello/FerroUI.Vello/web_gl/shadow_programs.rs", "kind": "inline", "language": "glsl", "primaryLaw": "FerroLean.Shaders.vello_shadow_radius_in_bounds" },
+    { "path": "src/Windows/FerroUI.Direct2D/effects.hlsl", "kind": "file", "language": "hlsl", "primaryLaw": "FerroLean.Shaders.hlsl_conic_duplicate_leading_stop_bug_and_fix" }
+  ]
+}

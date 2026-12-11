@@ -275,3 +275,125 @@ fn differential_min_max_against_lean_oracle() {
         }
     }
 }
+
+/// Regression test for Bug B1 (`FerroLean.Input.transform_to_visual_bug_counterexample` /
+/// `transform_to_visual_fixed_sound`): `Visual::transform_to_visual` must multiply
+/// `this_offset * that_offset_inverted` so non-commuting sibling transforms (e.g. RTL mirror)
+/// map points to the exact same common-ancestor coordinate.
+#[test]
+fn transform_to_visual_non_commuting_rtl_sibling_matches_common_ancestor() {
+    use crate::media::FlowDirection;
+    use crate::{Point, Rect, Visual};
+
+    let root = Visual::new();
+    root.set_bounds(Rect::new(0.0, 0.0, 200.0, 100.0));
+
+    let a = Visual::new();
+    a.set_bounds(Rect::new(0.0, 0.0, 100.0, 50.0));
+    a.set_flow_direction(FlowDirection::RightToLeft);
+
+    let b = Visual::new();
+    b.set_bounds(Rect::new(20.0, 0.0, 100.0, 50.0));
+
+    root.visual_children().add(a.clone());
+    root.visual_children().add(b.clone());
+
+    let p_in_a = Point::new(10.0, 5.0);
+    let p_in_root_via_a = a.translate_point(p_in_a, &root).expect("a -> root");
+    let p_in_b = a.translate_point(p_in_a, &b).expect("a -> b");
+    let p_in_root_via_b = b.translate_point(p_in_b, &root).expect("b -> root");
+
+    assert!((p_in_root_via_a.x - 90.0).abs() < 1e-9);
+    assert!(
+        (p_in_b.x - 70.0).abs() < 1e-9,
+        "expected x=70.0 in sibling b (not buggy 110.0), got {}",
+        p_in_b.x
+    );
+    assert!((p_in_root_via_b.x - p_in_root_via_a.x).abs() < 1e-9);
+    assert!((p_in_root_via_b.y - p_in_root_via_a.y).abs() < 1e-9);
+}
+
+/// Regression test for Bugs B2 & B3 (`FerroLean.Animation.timelineTiming_duration_bug_witness` &
+/// `timelineTiming_autoReverse_fixed_parity`):
+/// 1. `RepeatBehavior::Duration(5s)` with `duration = 0.1s` must have `active_duration = 5.0s` (not `0.5s`).
+/// 2. `auto_reverse = true` with `RepeatBehavior::Count(0.5)` must hold `1.0` on expiration (not `0.0`).
+#[test]
+fn timeline_timing_duration_and_odd_half_iteration_autoreverse() {
+    use crate::animation::{RepeatBehavior, TimelineDuration, TimelineTiming};
+    use std::time::Duration;
+
+    let sub_sec = TimelineTiming {
+        duration: TimelineDuration::Time(Duration::from_secs_f64(0.1)),
+        repeat_behavior: RepeatBehavior::Duration(Duration::from_secs_f64(5.0)),
+        ..TimelineTiming::default()
+    };
+    let active = sub_sec.active_duration(Duration::from_secs(1)).expect("finite active duration");
+    assert!(
+        (active.as_secs_f64() - 5.0).abs() < 1e-9,
+        "expected 5.0s active duration, got {}s",
+        active.as_secs_f64()
+    );
+
+    let half_rev = TimelineTiming {
+        duration: TimelineDuration::Time(Duration::from_secs_f64(1.0)),
+        repeat_behavior: RepeatBehavior::Count(0.5),
+        auto_reverse: true,
+        ..TimelineTiming::default()
+    };
+    let end = half_rev.sample(Duration::from_secs_f64(2.0), Duration::from_secs(1));
+    assert!(
+        (end.progress - 1.0).abs() < 1e-9,
+        "auto_reverse Count(0.5) must hold 1.0 at end of forward pass, got {}",
+        end.progress
+    );
+}
+
+/// Regression test for Bug B11 (`FerroLean.Animation.exponentialEaseInOut_unguarded_endpoints_violated`):
+/// `ExponentialEaseInOut` must satisfy `ease(0.0) == 0.0` and `ease(1.0) == 1.0`.
+#[test]
+fn exponential_ease_in_out_exact_endpoints() {
+    use crate::animation::easings::{ExponentialEaseInOut, IEasing};
+
+    let easing = ExponentialEaseInOut::new();
+    assert_eq!(easing.ease(0.0), 0.0);
+    assert_eq!(easing.ease(1.0), 1.0);
+    assert!((easing.ease(0.5) - 0.5).abs() < 1e-9);
+}
+
+/// Cross-validates 2D affine `Matrix` determinant, multiplicativity, action homomorphism,
+/// and the 25-source FerroUI shader catalog directly against `FerroLean` oracle.
+#[test]
+fn differential_phase2_matrix_and_shader_catalog_against_lean_oracle() {
+    use crate::{Matrix, Point};
+
+    let mats = [
+        (2, 1, 3, 4),
+        (-1, 0, 0, 1),
+        (3, -2, 5, 7),
+        (4, 2, 2, 1), // singular det = 0
+    ];
+    let mut queries = Vec::new();
+    let mut dets = Vec::new();
+
+    for &(m11, m12, m21, m22) in &mats {
+        let a = Matrix::new(m11 as f64, m12 as f64, m21 as f64, m22 as f64, 10.0, -5.0);
+        let b = Matrix::new(1.0, 2.0, -3.0, 5.0, 7.0, 11.0);
+        let p = Point::new(3.0, -4.0);
+        // Row-vector action homomorphism: `(A * B).transform(p) == B.transform(A.transform(p))`.
+        let lhs = (a * b).transform(p);
+        let rhs = b.transform(a.transform(p));
+        assert!((lhs.x - rhs.x).abs() < 1e-9 && (lhs.y - rhs.y).abs() < 1e-9);
+        // Determinant multiplicativity: `det(A * B) == det(A) * det(B)`.
+        assert!(((a * b).get_determinant() - a.get_determinant() * b.get_determinant()).abs() < 1e-9);
+        queries.push(format!("aff_mat_det {m11} {m12} {m21} {m22}"));
+        dets.push((a.get_determinant().round() as i64).to_string());
+    }
+    queries.push("shader_count".to_string());
+    dets.push("25".to_string());
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in dets.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}

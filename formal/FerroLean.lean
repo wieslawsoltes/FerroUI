@@ -6,4 +6,9 @@ import FerroLean.Binding.Engine
 import FerroLean.Reactive.SignalsAndReconciler
 import FerroLean.Xaml.MarkupAndStyling
 import FerroLean.Architecture.TreeAndEvents
+import FerroLean.Shaders.AllShaders
+import FerroLean.Animation.ClockAndEasing
+import FerroLean.Input.HitTestAndPointer
+import FerroLean.Virtualization.ScrollAndViewport
+import FerroLean.Media.GeometryAndTransforms
 import FerroLean.Registry

@@ -549,6 +549,324 @@ private def lawsChunk10 : List LawEntry := [
     summary     := "Style cascade strictly orders FrameType::Style < TemplatedParentTheme < Theme within every priority." }
 ]
 
+private def lawsChunk11 : List LawEntry := [
+  { theoremName := "FerroLean.Shaders.srcOver_valid"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Base/media/effects/custom_effect_shader.rs"
+    sourceLines := "L515-L645"
+    summary     := "Cross-backend Porter-Duff SourceOver preserves premultiplied alpha invariant c <= a <= 255." },
+  { theoremName := "FerroLean.Shaders.srcOver_transparent_left"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Base/media/effects/custom_effect_shader.rs"
+    sourceLines := "L515-L645"
+    summary     := "Transparent source is a left identity for SourceOver on valid premultiplied pixels." },
+  { theoremName := "FerroLean.Shaders.blend_screen_multiply_demorgan"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Quartz/FerroUI.Quartz/shaders.metal"
+    sourceLines := "L155-L205"
+    summary     := "W3C Screen and Multiply satisfy exact De Morgan duality Screen(a,b) = 1 - Multiply(1-a, 1-b)." },
+  { theoremName := "FerroLean.Shaders.blend_overlay_hardlight_duality"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Quartz/FerroUI.Quartz/shaders.metal"
+    sourceLines := "L155-L205"
+    summary     := "W3C Overlay and HardLight satisfy exact argument-swap duality Overlay(d,s) = HardLight(s,d)." },
+  { theoremName := "FerroLean.Shaders.blend_separable_bounded"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Base/media/effects/library/shaders.rs"
+    sourceLines := "L1-L120"
+    summary     := "Separable W3C blend modes preserve the [0, 255] unit channel interval." },
+  { theoremName := "FerroLean.Shaders.scene3d_fsResolve_premultiplied"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Rendering3D/shaders/scene3d.wgsl"
+    sourceLines := "L433-L436"
+    summary     := "scene3d.wgsl fs_resolve alpha = max(a, r, g, b) guarantees premultiplied output in [0, 1]." },
+  { theoremName := "FerroLean.Shaders.vello_reductionFor_pos"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Vello/FerroUI.Vello/shadow_gaussian.rs"
+    sourceLines := "L1-L135"
+    summary     := "Vello shadow_gaussian reduction_for(d) always returns a positive power-of-2 factor >= 1." },
+  { theoremName := "FerroLean.Shaders.vello_reductionFor_satisfies_bound"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Vello/FerroUI.Vello/shadow_gaussian.rs"
+    sourceLines := "L1-L135"
+    summary     := "Vello shadow_gaussian reduction_for(d) reduces deviation so d / r <= 4.0." },
+  { theoremName := "FerroLean.Shaders.vello_shadow_radius_in_bounds"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Vello/FerroUI.Vello/gpu/shadow_blur.rs"
+    sourceLines := "L1-L60"
+    summary     := "Vello shadow Gaussian tap radius < WEIGHTS (16) stays strictly <= 15." },
+  { theoremName := "FerroLean.Shaders.std140_alignUp_dvd"
+    subsystem   := "Shaders"
+    sourceFile  := "src/ProGPU/FerroUI.ProGPU/effects.rs"
+    sourceLines := "L253-L268"
+    summary     := "ProGPU std140 uniform alignUp produces offsets divisible by alignment." }
+]
+
+private def lawsChunk12 : List LawEntry := [
+  { theoremName := "FerroLean.Shaders.std140_consecutive_fields_disjoint"
+    subsystem   := "Shaders"
+    sourceFile  := "src/ProGPU/FerroUI.ProGPU/effects.rs"
+    sourceLines := "L253-L268"
+    summary     := "Consecutive std140 uniform block fields never overlap." },
+  { theoremName := "FerroLean.Shaders.bt1886_srgb_junction_in_unit"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Rendering3D/shaders/scene3d.wgsl"
+    sourceLines := "L400-L405"
+    summary     := "Cross-backend BT.1886 -> sRGB linear junction value 12.92 * 0.0031308 stays strictly inside [0, 1]." },
+  { theoremName := "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java"
+    sourceLines := "L68-L74"
+    summary     := "Cross-backend BT.1886 -> sRGB linear segment is strictly monotone." },
+  { theoremName := "FerroLean.Shaders.metal_gaussian_bug_and_fix"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Quartz/FerroUI.Quartz/shaders.metal"
+    sourceLines := "L504-L518"
+    summary     := "Bug proof & fix: guarding axis.z <= 0 in Quartz gaussian_pass eliminates 0/0 = NaN." },
+  { theoremName := "FerroLean.Shaders.vello_skia_light_perspective_bug_and_fix"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Vello/FerroUI.Vello/gpu/effect_passes.rs"
+    sourceLines := "L165-L175"
+    summary     := "Bug proof & fix: guarding abs(w) < 1e-12 in Vello/WebGL/Skia lighting prevents horizon div-by-zero." },
+  { theoremName := "FerroLean.Shaders.hlsl_conic_zero_stops_underflow"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Windows/FerroUI.Direct2D/effects.hlsl"
+    sourceLines := "L88-L98"
+    summary     := "Bug witness: Direct2D conic gradient with stops = 0 underflows uint stops - 1 to 0xFFFFFFFF." },
+  { theoremName := "FerroLean.Shaders.hlsl_conic_duplicate_leading_stop_bug_and_fix"
+    subsystem   := "Shaders"
+    sourceFile  := "src/Windows/FerroUI.Direct2D/effects.hlsl"
+    sourceLines := "L88-L98"
+    summary     := "Bug proof & fix: adding t <= v[5].x early-out returns stop[0] for duplicate leading offsets." },
+  { theoremName := "FerroLean.Shaders.customEffect_overlay_bug_and_fix"
+    subsystem   := "Shaders"
+    sourceFile  := "src/FerroUI.Base/media/effects/custom_effect_shader.rs"
+    sourceLines := "L455-L480"
+    summary     := "Bug proof & fix: enforcing min(source.rgb, source.a) in custom shader overlay preserves premul alpha." },
+  { theoremName := "FerroLean.Shaders.ferroui_shader_catalog_count"
+    subsystem   := "Shaders"
+    sourceFile  := "formal/FerroLean/Shaders/AllShaders.lean"
+    sourceLines := "L225-L275"
+    summary     := "100% FerroUI shader catalog covers all 25 shader sources (5 standalone files + 20 inline modules)." },
+  { theoremName := "FerroLean.Shaders.ferroui_shader_catalog_unique_and_mapped"
+    subsystem   := "Shaders"
+    sourceFile  := "formal/FerroLean/Shaders/AllShaders.lean"
+    sourceLines := "L225-L275"
+    summary     := "All 25 FerroUI shader catalog paths are unique and mapped to kernel-audited Lean theorems." }
+]
+
+private def lawsChunk13 : List LawEntry := [
+  { theoremName := "FerroLean.Animation.directedProgress_bounded"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/playback_direction.rs"
+    sourceLines := "L1-L30"
+    summary     := "PlaybackDirection folding always keeps animation progress inside [0, 1]." },
+  { theoremName := "FerroLean.Animation.directedProgress_alternate_period2"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/playback_direction.rs"
+    sourceLines := "L1-L30"
+    summary     := "Alternate and AlternateReverse playback directions have exact period 2 across iterations." },
+  { theoremName := "FerroLean.Animation.fillMode_holds_end_iff"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/fill_mode.rs"
+    sourceLines := "L1-L25"
+    summary     := "FillMode holds the final frame iff Forward or Both (bit 0 = 1)." },
+  { theoremName := "FerroLean.Animation.timelineTiming_duration_bug_witness"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/timeline_timing.rs"
+    sourceLines := "L213-L227"
+    summary     := "Bug witness: RepeatBehavior::Duration multiplied limit by duration (seconds^2), truncating 0.1s x 5s to 0.5s." },
+  { theoremName := "FerroLean.Animation.timelineTiming_autoReverse_bug_always_zero"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/timeline_timing.rs"
+    sourceLines := "L300-L312"
+    summary     := "Bug proof: auto_reverse double-flip on expiration collapses every odd half-iteration endpoint to 0." },
+  { theoremName := "FerroLean.Animation.timelineTiming_autoReverse_fixed_parity"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/timeline_timing.rs"
+    sourceLines := "L300-L312"
+    summary     := "Fixed auto_reverse expiration holds 1.0 on odd half-iterations and 0.0 on even round-trips." },
+  { theoremName := "FerroLean.Animation.timeline_warp_c0_continuity_at_knots"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/timeline_timing.rs"
+    sourceLines := "L348-L375"
+    summary     := "TimelineTiming acceleration/deceleration warp is algebraically C0-continuous at both knot boundaries." },
+  { theoremName := "FerroLean.Animation.bounceEase_exact_c0_continuity_and_endpoints"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/utils/bounce_ease_utils.rs"
+    sourceLines := "L1-L40"
+    summary     := "BounceEaseUtils::bounce satisfies exact rational C0 continuity at 4/11, 8/11, 9/10 and endpoints 0, 1." },
+  { theoremName := "FerroLean.Animation.quadInOut_symmetric"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/easings/quadratic_ease_in_out.rs"
+    sourceLines := "L1-L30"
+    summary     := "QuadraticEaseInOut satisfies exact point symmetry easeInOut(1 - p) = 1 - easeInOut(p)." },
+  { theoremName := "FerroLean.Animation.exponentialEaseInOut_unguarded_endpoints_violated"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/easings/exponential_ease_in_out.rs"
+    sourceLines := "L16-L24"
+    summary     := "Bug witness: unguarded ExponentialEaseInOut yields 1/2048 at p=0 and 2047/2048 at p=1." }
+]
+
+private def lawsChunk14 : List LawEntry := [
+  { theoremName := "FerroLean.Animation.gradientBrushAnimator_empty_stops_unsafe"
+    subsystem   := "Animation"
+    sourceFile  := "src/FerroUI.Base/animation/animators/gradient_brush_animator.rs"
+    sourceLines := "L147-L164"
+    summary     := "Bug witness: GradientBrushAnimator::interpolate_stops panics on empty stop lists without guard." },
+  { theoremName := "FerroLean.Input.hitLt_eq_paintLt_swap"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/visual_tree/visual_extensions.rs"
+    sourceLines := "L492-L497"
+    summary     := "Hit-test Z-order sort is the exact reverse of paint Z-order." },
+  { theoremName := "FerroLean.Input.paintLt_trans"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/visual_tree/visual_extensions.rs"
+    sourceLines := "L492-L497"
+    summary     := "Z-order (zIndex, childIndex) comparator is transitive (strict total order)." },
+  { theoremName := "FerroLean.Input.transform_to_visual_bug_counterexample"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/visual_tree/visual_extensions.rs"
+    sourceLines := "L522-L539"
+    summary     := "Critical bug witness: reversed that_offset_inverted * this_offset gives 110 instead of 70 under RTL mirror." },
+  { theoremName := "FerroLean.Input.transform_to_visual_fixed_sound"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/visual_tree/visual_extensions.rs"
+    sourceLines := "L522-L539"
+    summary     := "Fixed this_offset * that_offset_inverted universally satisfies exact common-ancestor coordinate invariance." },
+  { theoremName := "FerroLean.Input.hitTest_invisible_blocks_all"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/rendering/managed_hit_tester.rs"
+    sourceLines := "L35-L105"
+    summary     := "Invisible visuals prune both self and subtree hits in ManagedHitTester." },
+  { theoremName := "FerroLean.Input.hitTest_clip_blocks_outside"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/rendering/managed_hit_tester.rs"
+    sourceLines := "L35-L105"
+    summary     := "ClipToBounds prevents points outside local bounds from hitting self or descendants." },
+  { theoremName := "FerroLean.Input.pointerCapture_preserves_wf"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/input/pointer.rs"
+    sourceLines := "L130-L282"
+    summary     := "Pointer::capture_core preserves the disposal/capture well-formedness invariant across all transitions." },
+  { theoremName := "FerroLean.Input.pointerCapture_handled_preserves_state"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/input/pointer.rs"
+    sourceLines := "L150-L230"
+    summary     := "Canceling PointerCaptureChanging preserves the existing pointer capture unchanged." },
+  { theoremName := "FerroLean.Input.tabNavigation_focused_element_dead_branch"
+    subsystem   := "Input"
+    sourceFile  := "src/FerroUI.Base/input/navigation/tab_navigation.rs"
+    sourceLines := "L200-L208"
+    summary     := "Bug proof: TabNavigation::focused_element checks p && !(p || q), which is tautologically false." }
+]
+
+private def lawsChunk15 : List LawEntry := [
+  { theoremName := "FerroLean.Virtualization.coerceOffset_bounds"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/scroll_viewer.rs"
+    sourceLines := "L1113-L1138"
+    summary     := "ScrollViewer::coerce_offset always clamps offsets into [0, max(extent - viewport, 0)]." },
+  { theoremName := "FerroLean.Virtualization.coerceOffset_idempotent"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/scroll_viewer.rs"
+    sourceLines := "L1113-L1138"
+    summary     := "ScrollViewer::coerce_offset is idempotent." },
+  { theoremName := "FerroLean.Virtualization.coerceOffset_degenerate_extent"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/scroll_viewer.rs"
+    sourceLines := "L1113-L1138"
+    summary     := "When extent <= viewport (including negative extent), coerce_offset always produces 0." },
+  { theoremName := "FerroLean.Virtualization.applyZoom_focal_point_invariant"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/primitives/scroll_presenter.rs"
+    sourceLines := "L1224-L1233"
+    summary     := "ScrollPresenter::apply_zoom keeps the content point under the zoom anchor strictly stationary." },
+  { theoremName := "FerroLean.Virtualization.extendedViewport_containment_and_width"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/virtualizing_stack_panel.rs"
+    sourceLines := "L1802-L1849"
+    summary     := "VirtualizingStackPanel extended viewport preserves exact containment and constant buffer-redistribution width." },
+  { theoremName := "FerroLean.Virtualization.realizedStack_itemsReplaced_bug_witness"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/utils/realized_stack_elements.rs"
+    sourceLines := "L323-L344"
+    summary     := "Bug witness: items_replaced skipped partial head overlaps when index < first_index." },
+  { theoremName := "FerroLean.Virtualization.realizedStack_itemsReplaced_fixed_exact"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/utils/realized_stack_elements.rs"
+    sourceLines := "L323-L344"
+    summary     := "Fixed items_replaced with start_index.max(0) replaces the exact intersection [index, index+count) cap [first, first+len)." },
+  { theoremName := "FerroLean.Virtualization.virtualizingStack_anchor_tautology_vs_viewport"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/virtualizing_stack_panel.rs"
+    sourceLines := "L1373-L1405"
+    summary     := "Bug proof: checking u <= anchor_u after u := anchor_u is a tautology diverging from u <= viewport_u_start." },
+  { theoremName := "FerroLean.Virtualization.regularSnap_bug_witness"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/presenters/scroll_content_presenter.rs"
+    sourceLines := "L1555-L1605"
+    summary     := "Bug witness: regular snap point fails to subtract snap_offset, snapping 101 to 200 instead of 100." },
+  { theoremName := "FerroLean.Virtualization.regularSnap_fixed_brackets"
+    subsystem   := "Virtualization"
+    sourceFile  := "src/FerroUI.Controls/presenters/scroll_content_presenter.rs"
+    sourceLines := "L1555-L1605"
+    summary     := "Fixed regular snap floor((est - offset)/step)*step + offset universally brackets prev <= est < prev + step." }
+]
+
+private def lawsChunk16 : List LawEntry := [
+  { theoremName := "FerroLean.Media.affMat_mul_assoc"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/matrix.rs"
+    sourceLines := "L355-L372"
+    summary     := "2D affine Matrix multiplication is strictly associative." },
+  { theoremName := "FerroLean.Media.affMat_det_mul"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/matrix.rs"
+    sourceLines := "L190-L195"
+    summary     := "Matrix determinant is strictly multiplicative: det(A * B) = det(A) * det(B)." },
+  { theoremName := "FerroLean.Media.affMat_mul_adj_exact"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/matrix.rs"
+    sourceLines := "L237-L257"
+    summary     := "Exact 2D affine adjugate satisfies M * adj(M) = det(M) * I for all matrices." },
+  { theoremName := "FerroLean.Media.affMat_action_homomorphism"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/matrix.rs"
+    sourceLines := "L199-L221"
+    summary     := "Row-vector point transform satisfies (A * B).transform(p) = B.transform(A.transform(p))." },
+  { theoremName := "FerroLean.Media.winuiEdgeKeypoints_ordered"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/media/geometry_builder.rs"
+    sourceLines := "L313-L381"
+    summary     := "WinUI rounded-corner adjacent edge split always maintains 0 <= k1 <= k2 <= L with zero div-by-0." },
+  { theoremName := "FerroLean.Media.roundedRect_css_scale_fits"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/rounded_rect.rs"
+    sourceLines := "L193-L211"
+    summary     := "CSS proportional RoundedRect corner scaling ensures (tl + tr) * scale <= width." },
+  { theoremName := "FerroLean.Media.colorMatrix_weights_sum_unity"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/media/color_matrix.rs"
+    sourceLines := "L1-L60"
+    summary     := "ColorMatrix luminance, saturation(0), and grayscale RGB weights all sum exactly to 1.0." },
+  { theoremName := "FerroLean.Media.colorMatrix_applyPremul_valid"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/media/color_matrix.rs"
+    sourceLines := "L1-L340"
+    summary     := "ColorMatrix::apply_premultiplied universally satisfies 0 <= r,g,b <= a <= 255." },
+  { theoremName := "FerroLean.Media.drawingContext_push_pop_roundtrip"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/media/drawing_context.rs"
+    sourceLines := "L436-L472"
+    summary     := "DrawingContext PushedState LIFO push followed by matching pop restores exact stack depth." },
+  { theoremName := "FerroLean.Media.drawingContext_out_of_order_pop_rejected"
+    subsystem   := "Media"
+    sourceFile  := "src/FerroUI.Base/media/drawing_context.rs"
+    sourceLines := "L436-L472"
+    summary     := "DrawingContext rejects out-of-order PushedState pops." }
+]
+
 def allLaws : List LawEntry :=
   lawsChunk0 ++
   lawsChunk1 ++
@@ -560,6 +878,12 @@ def allLaws : List LawEntry :=
   lawsChunk7 ++
   lawsChunk8 ++
   lawsChunk9 ++
-  lawsChunk10
+  lawsChunk10 ++
+  lawsChunk11 ++
+  lawsChunk12 ++
+  lawsChunk13 ++
+  lawsChunk14 ++
+  lawsChunk15 ++
+  lawsChunk16
 
 end FerroLean.Registry

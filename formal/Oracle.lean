@@ -29,6 +29,11 @@ open FerroLean.Layout.Panels
 open FerroLean.Reactive
 open FerroLean.Xaml
 open FerroLean.Architecture
+open FerroLean.Shaders
+open FerroLean.Animation
+open FerroLean.Input
+open FerroLean.Virtualization
+open FerroLean.Media
 
 private def parseFVal (s : String) : FVal :=
   if s == "nan" then .nan
@@ -123,6 +128,28 @@ private def handleLine (line : String) : String :=
     if b then "1" else "0"
   | ["can_focus", f, e, v] =>
     if canFocus (f == "1") (e == "1") (v == "1") then "1" else "0"
+  | ["coerce_offset", ext, vp, val] =>
+    toString (coerceOffset (ext.toInt?.getD 0) (vp.toInt?.getD 0) (val.toInt?.getD 0))
+  | ["extended_viewport", s, e, b, buf] =>
+    let (es, ee) := extendedViewport (s.toInt?.getD 0) (e.toInt?.getD 0) (b.toInt?.getD 0) (buf.toInt?.getD 0)
+    s!"{es} {ee}"
+  | ["items_replaced", first, len, idx, cnt] =>
+    let (rs, re) := itemsReplacedFixedRange (first.toInt?.getD 0) (len.toInt?.getD 0) (idx.toInt?.getD 0) (cnt.toInt?.getD 0)
+    s!"{rs} {re}"
+  | ["regular_snap", est, step, off] =>
+    toString (regularSnapPrevFixed (est.toInt?.getD 0) (step.toInt?.getD 1) (off.toInt?.getD 0))
+  | ["vello_reduction", d] =>
+    toString (reductionFor (d.toNat?.getD 0))
+  | ["std140_align", off, align] =>
+    toString (alignUp (off.toNat?.getD 0) (align.toNat?.getD 16))
+  | ["winui_corners", len, r1, r2] =>
+    let (k1, k2) := winuiEdgeKeypoints (len.toNat?.getD 0) (r1.toNat?.getD 0) (r2.toNat?.getD 0)
+    s!"{k1} {k2}"
+  | ["aff_mat_det", m11, m12, m21, m22] =>
+    let m : AffMat := ⟨m11.toInt?.getD 1, m12.toInt?.getD 0, m21.toInt?.getD 0, m22.toInt?.getD 1, 0, 0⟩
+    toString m.det
+  | ["shader_count"] =>
+    toString allFerroShaders.length
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

@@ -131,6 +131,105 @@
       "file": "src/FerroUI.View/mount.rs",
       "pattern": "let mut used_new: Vec<bool> = Vec::new\\(\\);.*\\*paired == new_idx",
       "dotall": true
+    },
+    {
+      "id": "shader.scene3d.resolve_premul",
+      "file": "src/FerroUI.Rendering3D/shaders/scene3d.wgsl",
+      "pattern": "return vec4<f32>\\(c\\.xyz, max\\(c\\.w, max\\(c\\.x, max\\(c\\.y, c\\.z\\)\\)\\)\\);"
+    },
+    {
+      "id": "shader.shadow_gaussian.weights_cap",
+      "file": "src/Vello/FerroUI.Vello/shadow_gaussian.rs",
+      "pattern": "pub\\(crate\\) const WEIGHTS:\\s*usize\\s*=\\s*(\\d+);",
+      "expected": "16"
+    },
+    {
+      "id": "shader.quartz.gaussian_sigma_guard",
+      "file": "src/Quartz/FerroUI.Quartz/shaders.metal",
+      "pattern": "if \\(axis\\.z <= 0\\.0f\\)"
+    },
+    {
+      "id": "shader.d2d.conic_stops_and_leading_guard",
+      "file": "src/Windows/FerroUI.Direct2D/effects.hlsl",
+      "pattern": "if\\(stops==0\\)return 0;float4 c=v\\[4\\];if\\(t<=v\\[5\\]\\.x\\)"
+    },
+    {
+      "id": "shader.d2d.convolution_clamp_5x5",
+      "file": "src/Windows/FerroUI.Direct2D/effects.hlsl",
+      "pattern": "uint kw=clamp\\(\\(uint\\)v\\[0\\]\\.x,1u,5u\\),kh=clamp\\(\\(uint\\)v\\[0\\]\\.y,1u,5u\\);"
+    },
+    {
+      "id": "shader.vello.perspective_light_w_guard",
+      "file": "src/Vello/FerroUI.Vello/gpu/effect_passes.rs",
+      "pattern": "let w = dot\\(l\\.to_w\\.xyz, point\\);\\s*if \\(abs\\(w\\) < 1\\.0e-12\\)",
+      "dotall": true
+    },
+    {
+      "id": "shader.vello_webgl.perspective_light_w_guard",
+      "file": "src/Vello/FerroUI.Vello/web_gl/layer_programs.rs",
+      "pattern": "float w = dot\\(LIGHT\\(i, 9\\)\\.xyz, point\\);\\s*if \\(abs\\(w\\) < 1\\.0e-12\\)",
+      "dotall": true
+    },
+    {
+      "id": "shader.skia.perspective_light_w_guard",
+      "file": "src/Skia/FerroUI.Skia/composition_effects.rs",
+      "pattern": "float w = dot\\(toLightW\\[i\\], point\\);\\s*if \\(abs\\(w\\) < 1e-12\\)",
+      "dotall": true
+    },
+    {
+      "id": "shader.custom_effect.overlay_premul_clamp",
+      "file": "src/FerroUI.Base/media/effects/custom_effect_shader.rs",
+      "pattern": "let source = vec4<f32>\\(min\\(clamped\\.rgb, vec3<f32>\\(clamped\\.a\\)\\), clamped\\.a\\);"
+    },
+    {
+      "id": "shader.bt1886_to_srgb.scene3d",
+      "file": "src/FerroUI.Rendering3D/shaders/scene3d.wgsl",
+      "pattern": "12\\.92.*1\\.055.*0\\.055.*0\\.0031308",
+      "dotall": true
+    },
+    {
+      "id": "visual.transform_to_visual_row_vector_order",
+      "file": "src/FerroUI.Base/visual_tree/visual_extensions.rs",
+      "pattern": "Some\\(this_offset \\* that_offset_inverted\\)"
+    },
+    {
+      "id": "animation.timeline_timing.duration_limit_direct",
+      "file": "src/FerroUI.Base/animation/timeline_timing.rs",
+      "pattern": "if matches!\\(self\\.repeat_behavior, RepeatBehavior::Duration\\(_\\)\\) \\{\\s*return Some\\(limit\\.max\\(0\\.0\\)\\);",
+      "dotall": true
+    },
+    {
+      "id": "animation.timeline_timing.autoreverse_boundary_return",
+      "file": "src/FerroUI.Base/animation/timeline_timing.rs",
+      "pattern": "let completed_passes = if progress >= 0\\.999 \\{ iteration \\+ 1 \\} else \\{ iteration \\};.*return \\(final_progress, iteration\\);",
+      "dotall": true
+    },
+    {
+      "id": "animation.exponential_ease_in_out.endpoint_guards",
+      "file": "src/FerroUI.Base/animation/easings/exponential_ease_in_out.rs",
+      "pattern": "if p <= 0\\.0 \\{\\s*return 0\\.0;\\s*\\}\\s*if p >= 1\\.0 \\{\\s*return 1\\.0;\\s*\\}",
+      "dotall": true
+    },
+    {
+      "id": "animation.gradient_brush_animator.empty_stops_guard",
+      "file": "src/FerroUI.Base/animation/animators/gradient_brush_animator.rs",
+      "pattern": "if old_value\\.is_empty\\(\\) \\|\\| new_value\\.is_empty\\(\\)"
+    },
+    {
+      "id": "virtualization.realized_stack.items_replaced_clamp_start",
+      "file": "src/FerroUI.Controls/utils/realized_stack_elements.rs",
+      "pattern": "let start_index = raw_start\\.max\\(0\\);"
+    },
+    {
+      "id": "scroll.coerce_offset.bounds",
+      "file": "src/FerroUI.Controls/scroll_viewer.rs",
+      "pattern": "let max_x = \\(extent\\.width - viewport\\.width\\)\\.max\\(0\\.0\\);\\s*let max_y = \\(extent\\.height - viewport\\.height\\)\\.max\\(0\\.0\\);",
+      "dotall": true
+    },
+    {
+      "id": "media.color_matrix.apply_premultiplied_clamp",
+      "file": "src/FerroUI.Base/media/color_matrix.rs",
+      "pattern": "\\[r\\.min\\(a\\),\\s*g\\.min\\(a\\),\\s*b\\.min\\(a\\),\\s*a\\]"
     }
   ]
 }

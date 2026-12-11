@@ -58,6 +58,16 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("nth_child 4 2 1", "0"),
     ("can_focus 1 1 1", "1"),
     ("can_focus 1 0 1", "0"),
+    ("coerce_offset 500 200 400", "300"),
+    ("coerce_offset 100 200 50", "0"),
+    ("extended_viewport 0 100 500 50", "0 200"),
+    ("items_replaced 5 5 3 4", "0 2"),
+    ("regular_snap 101 100 100", "100"),
+    ("vello_reduction 10", "4"),
+    ("std140_align 20 16", "32"),
+    ("winui_corners 100 60 60", "50 50"),
+    ("aff_mat_det 2 1 3 4", "5"),
+    ("shader_count", "25"),
 ]
 
 
@@ -101,6 +111,7 @@ def main() -> int:
     parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
     parser.add_argument("--write-laws", action="store_true", help="Regenerate laws-manifest.json and LAWS.md")
     parser.add_argument("--contracts", action="store_true", help="Run Rust source-contract drift check")
+    parser.add_argument("--shader-coverage", action="store_true", help="Run 100% shader coverage & drift gate")
     parser.add_argument("--oracle-test", action="store_true", help="Run compiled Lean oracle self-tests")
     parser.add_argument("--clean", action="store_true", help="Remove formal/.lake build cache")
     parser.add_argument("--all", action="store_true", help="Run full verification pipeline")
@@ -108,7 +119,7 @@ def main() -> int:
 
     formal_dir = Path(__file__).resolve().parent.parent
 
-    if not any([args.build, args.audit, args.write_laws, args.contracts, args.oracle_test, args.clean, args.all]):
+    if not any([args.build, args.audit, args.write_laws, args.contracts, args.shader_coverage, args.oracle_test, args.clean, args.all]):
         args.all = True
 
     timings: list[tuple[str, float]] = []
@@ -124,6 +135,11 @@ def main() -> int:
             timings.append((
                 "source contracts",
                 run_step("source contracts", [sys.executable, str(formal_dir / "tools" / "check_contracts.py")], formal_dir),
+            ))
+        if args.all or args.shader_coverage:
+            timings.append((
+                "100% shader coverage",
+                run_step("100% shader coverage", [sys.executable, str(formal_dir / "tools" / "check_shader_coverage.py")], formal_dir),
             ))
         if args.all or args.oracle_test:
             timings.append(("oracle self-test", run_oracle_tests(formal_dir)))
