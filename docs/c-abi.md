@@ -1112,11 +1112,14 @@ How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
 ### 17.1 Areas
 
-The calls beyond the core form areas an application selects: today the groups `frames`,
-`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
-`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
-`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
-the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+The calls beyond the core form areas an application selects: the groups of
+`scripts/ferroui_selection.py`, which the API model carries as `areas`, each with its name, the
+prefixes of its calls, its crate, the Cargo features of `ferroui-capi` it needs (`features`), its
+pay-for-use budget and whether it is a default area (`default`). The default areas `frames`,
+`signals` and `controls` are compiled in the core crate (`crate` empty, no features) and belong to
+a manifest that leaves out `abi`. The areas of #2081 (`images` and the later ones) are behind the
+Cargo features of the same names, on by default (the feature `areas` turns them all on), and belong
+only to the manifests that name them. An area behind features (a group of #2081, or an
 area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
 `ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
 built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
