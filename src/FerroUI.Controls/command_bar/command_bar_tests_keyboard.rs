@@ -320,3 +320,66 @@ fn open_does_not_throw_when_secondary_command_visibility_changes_during_overflow
     assert!(cb.is_open());
     assert!(!secondary.is_visible());
 }
+
+#[test]
+fn left_and_right_are_handled_only_when_overflow_is_open() {
+    for key in [Key::Left, Key::Right] {
+        let _app = start();
+        let cb = CommandBar::new();
+        cb.secondary_commands().add(el(&button("A")));
+        let root = test_root(&cb);
+        root.layout_manager().execute_initial_layout_pass();
+
+        let closed = key_down(key);
+        get_overflow_presenter(&cb).raise_event(&closed);
+        assert!(!closed.handled(), "{key:?} when closed");
+
+        cb.set_is_open(true);
+        let open = key_down(key);
+        get_overflow_presenter(&cb).raise_event(&open);
+        assert!(open.handled(), "{key:?} when open");
+    }
+}
+
+#[test]
+fn escape_after_pointer_open_restores_overflow_button_without_focus_visible() {
+    let _app = start();
+    let first = button("A");
+    let cb = CommandBar::new();
+    cb.secondary_commands().add(el(&first));
+    let _window = create_window(&cb);
+
+    let overflow_button = get_overflow_button(&cb);
+    raise_pointer_pressed(&overflow_button);
+    cb.set_is_open(true);
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::LOADED));
+    assert!(first.is_focused());
+    assert!(!first.classes().contains(":focus-visible"));
+
+    raise_key_on_overflow_presenter(&cb, Key::Escape);
+
+    assert!(!cb.is_open());
+    assert!(overflow_button.is_focused());
+    assert!(!overflow_button.classes().contains(":focus-visible"));
+}
+
+#[test]
+fn escape_after_keyboard_open_restores_overflow_button_with_focus_visible() {
+    let _app = start();
+    let first = button("A");
+    let cb = CommandBar::new();
+    cb.secondary_commands().add(el(&first));
+    let _window = create_window(&cb);
+
+    let overflow_button = get_overflow_button(&cb);
+    assert!(overflow_button.focus_with(NavigationMethod::Directional, KeyModifiers::NONE));
+    cb.set_is_open(true);
+    Dispatcher::ui_thread().run_jobs(Some(DispatcherPriority::LOADED));
+    assert!(first.is_focused());
+
+    raise_key_on_overflow_presenter(&cb, Key::Escape);
+
+    assert!(!cb.is_open());
+    assert!(overflow_button.is_focused());
+    assert!(overflow_button.classes().contains(":focus-visible"));
+}

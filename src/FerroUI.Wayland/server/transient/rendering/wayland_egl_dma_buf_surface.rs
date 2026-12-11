@@ -404,7 +404,9 @@ impl RenderTarget {
         };
 
         let Some(captured_slot) = free_slot else {
-            panic!("No free buffer slots available in swapchain");
+            return Err(RenderTargetError::NotReady(RenderTargetNotReadyError::new_with_message(
+                "No free buffer slots available in swapchain",
+            )));
         };
 
         self.frame_counter.set(self.frame_counter.get() + 1);
