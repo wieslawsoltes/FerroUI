@@ -62,13 +62,15 @@ document.querySelector(".ferroui-enable-accessibility").click()
 
 The tree is kept up to date by what changed, once per animation frame:
 
-- A peer whose children changed (`children_changed`) has its subtree walked again. The rest of the tree is not walked.
+- A peer whose children changed (`children_changed`) has its subtree walked again. The rest of the tree is not walked. When a large view mounts or tears down, an ancestor and many of its descendants report changed children in the same frame: only the highest of them are walked (a dirty peer whose recorded ancestor is dirty too is covered by that ancestor's walk), so each subtree is walked once a frame (#2215).
 - A peer whose properties changed (`property_changed`) has its attributes read again.
 - An edit peer whose text provider reports `text_changed` has its current value
   read at the next frame.
 - A layout pass of the top-level reads the bounding rectangles of the known peers, and nothing else.
 - The framework diffs each element against what the page has and sends only the changed fields, in one JSON batch per frame. The page creates each element once and writes only the changed attributes.
 - Peers that leave the tree are released with their subscriptions; nothing is kept alive by the mirror.
+- A frame in which nothing changed returns at once, and a frame for the focus alone reads the focus without going through the nodes.
+- `scripts/browser/navigation-cost.mjs --accessibility` measures the frames of the mirror in page switches of the ControlCatalog site (their number and the time the framework takes for them); `tests/navigation_cost.test.mjs` prints them for every pull request of the browser area.
 
 With the tree off (`OnDemand` before activation, or `Disabled`) nothing is subscribed, and the only cost is one hidden button.
 
