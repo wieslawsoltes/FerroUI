@@ -438,7 +438,7 @@ fn display_enum(value: &BoxedValue) -> Option<String> {
     if markup.kind != MarkupTypeKind::Enum {
         return None;
     }
-    let from_value = markup.enum_from_value?;
+    markup.enum_values?;
     let members: Vec<i64> = markup.enum_members.iter().map(|member| member.value).collect();
     let mut candidates: Vec<i64> = members.clone();
     if markup.is_flags && members.len() <= 16 {
@@ -449,7 +449,7 @@ fn display_enum(value: &BoxedValue) -> Option<String> {
     }
     candidates
         .into_iter()
-        .find(|candidate| from_value(*candidate).is_some_and(|converted| converted.any_value_eq(&**value)))
+        .find(|candidate| markup.enum_from_value(*candidate).is_some_and(|converted| converted.any_value_eq(&**value)))
         .map(|found| format!("{}({found})", markup.name))
 }
 
