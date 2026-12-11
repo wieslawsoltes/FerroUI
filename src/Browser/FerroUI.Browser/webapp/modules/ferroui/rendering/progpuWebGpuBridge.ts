@@ -44,9 +44,29 @@ interface GpuDeviceLike {
     createRenderBundleEncoder: (desc: any) => any;
 }
 
+interface GpuAdapterInfoLike {
+    vendor?: string;
+    architecture?: string;
+    device?: string;
+    description?: string;
+    isFallbackAdapter?: boolean;
+}
+
 interface GpuAdapterLike {
     limits?: GpuLimitsLike;
+    info?: GpuAdapterInfoLike;
     requestDevice: (desc?: any) => Promise<GpuDeviceLike | null>;
+}
+
+/**
+ * What the loader of the page (scripts/browser/threads/ferroui-loader.js, `startEarlyWebGpu`) leaves
+ * in `__ferrouiEarlyWebGpuDevice`: a device it asked for while the module was downloading, with the
+ * information of its adapter and whether that adapter was asked for with `forceFallbackAdapter`.
+ */
+interface EarlyWebGpuDevice {
+    device: GpuDeviceLike;
+    info?: GpuAdapterInfoLike;
+    forcedFallback?: boolean;
 }
 
 interface NavigatorGpuLike {
@@ -345,6 +365,20 @@ function readStringPadded4(view: DataView, heapU8: Uint8Array, offset: number, d
     return { text, nextOffset: start + align4(len) };
 }
 
+/**
+ * Whether a device runs on a software adapter (SwiftShader, llvmpipe, WARP and the like): the adapter
+ * says so, or it was the one `forceFallbackAdapter` gave. The same test for a device the bridge asks
+ * for and for one the loader asked for early.
+ */
+function isSoftwareAdapter(info: GpuAdapterInfoLike | undefined, forcedFallback: boolean): boolean {
+    const description = [info?.vendor, info?.architecture, info?.device, info?.description]
+        .filter((part): part is string => typeof part === "string" && part.length > 0)
+        .join(" ");
+    return forcedFallback ||
+        Boolean(info?.isFallbackAdapter) ||
+        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(description);
+}
+
 function getNavigatorGpu(): NavigatorGpuLike | undefined {
     return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
 }
@@ -382,9 +416,27 @@ export class ProGpuWebGpuBridge {
     private resizeSnapInFlight = false;
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
+    private cachedDataView: DataView | undefined;
+    private cachedViewBuffer: ArrayBufferLike | undefined;
+    private cachedViewOffset = -1;
+    private cachedViewLength = -1;
+    private readonly submitScratch: any[] = [];
+    private readonly dynOffsetsScratch: number[] = [];
 
     public packetsSubmitted = 0;
     public commandsExecuted = 0;
+    public pipelinesCreated = 0;
+    /**
+     * The render pipelines of `pipelinesCreated` that were made by packets of the idle prewarm (the
+     * packets with `PGPU_FLAG_ASYNC_PIPELINES`), not for a frame.
+     */
+    public pipelinesPrewarmed = 0;
+    public shadersCreated = 0;
+    public texturesCreated = 0;
+    public texturePixelsUploaded = 0;
+    public renderPasses = 0;
+    public clears = 0;
+    public bytesUploaded = 0;
     public validationErrors: string[] = [];
 
     public static get(): ProGpuWebGpuBridge {
@@ -415,14 +467,22 @@ export class ProGpuWebGpuBridge {
             try {
                 let device: GpuDeviceLike | null = null;
                 const earlyPromise = (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice as
-                    | Promise<GpuDeviceLike | null>
+                    | Promise<EarlyWebGpuDevice | null>
                     | undefined;
                 if (earlyPromise != null) {
                     delete (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice;
+                    let early: EarlyWebGpuDevice | null = null;
                     try {
-                        device = await earlyPromise;
+                        early = await earlyPromise;
                     } catch {
-                        device = null;
+                        early = null;
+                    }
+                    if (early?.device != null) {
+                        device = early.device;
+                        // The adapter of a device the loader asked for is classified as that of one
+                        // asked for here: on a software adapter the idle prewarm of pipelines stays
+                        // off (targets.rs, `schedule_idle_prewarm`).
+                        this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
                     }
                 }
                 if (device == null) {
@@ -436,15 +496,7 @@ export class ProGpuWebGpuBridge {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                         return false;
                     }
-                    const info = (adapter as any).info as
-                        | { vendor?: string; architecture?: string; device?: string; description?: string; isFallbackAdapter?: boolean }
-                        | undefined;
-                    const adapterDesc = [info?.vendor, info?.architecture, info?.device, info?.description]
-                        .filter((part): part is string => typeof part === "string" && part.length > 0)
-                        .join(" ");
-                    this.fallbackAdapter = usedFallback ||
-                        Boolean(info?.isFallbackAdapter) ||
-                        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(adapterDesc);
+                    this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
                     const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
                     if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
                         try {
@@ -749,8 +801,25 @@ export class ProGpuWebGpuBridge {
         return this.executePacket(device, targetId, ptr, length, heap);
     }
 
-    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+    private getHeapView(heap: Uint8Array): DataView {
+        if (
+            this.cachedDataView != null &&
+            this.cachedViewBuffer === heap.buffer &&
+            this.cachedViewOffset === heap.byteOffset &&
+            this.cachedViewLength === heap.byteLength
+        ) {
+            return this.cachedDataView;
+        }
         const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
+        this.cachedDataView = view;
+        this.cachedViewBuffer = heap.buffer;
+        this.cachedViewOffset = heap.byteOffset;
+        this.cachedViewLength = heap.byteLength;
+        return view;
+    }
+
+    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+        const view = this.getHeapView(heap);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
         const flags = view.getUint16(ptr + 6, true);
@@ -983,6 +1052,7 @@ export class ProGpuWebGpuBridge {
                 if (viewFormats.length > 0) {
                     desc.viewFormats = viewFormats;
                 }
+                this.texturesCreated++;
                 this.resources.set(h, device.createTexture(desc));
                 break;
             }
@@ -1051,6 +1121,7 @@ export class ProGpuWebGpuBridge {
                 const h = view.getUint32(p, true);
                 const len = view.getUint32(p + 4, true);
                 const code = this.textDecoder.decode(heapU8.slice(p + 8, p + 8 + len));
+                this.shadersCreated++;
                 this.resources.set(h, device.createShaderModule({ code }));
                 break;
             }
@@ -1286,6 +1357,10 @@ export class ProGpuWebGpuBridge {
                 if (fragment != null) {
                     desc.fragment = fragment;
                 }
+                this.pipelinesCreated++;
+                if (this.asyncPipelineMode) {
+                    this.pipelinesPrewarmed++;
+                }
                 if (this.asyncPipelineMode && typeof device.createRenderPipelineAsync === "function") {
                     this.pendingAsyncPipelines.set(h, { kind: "render", desc });
                     void device.createRenderPipelineAsync(desc).then(
@@ -1485,6 +1560,10 @@ export class ProGpuWebGpuBridge {
                     }
                     desc.depthStencilAttachment = ds;
                 }
+                this.renderPasses++;
+                if (Array.isArray(desc.colorAttachments) && desc.colorAttachments.some((a: any) => a?.loadOp === "clear")) {
+                    this.clears++;
+                }
                 this.resources.set(h, enc.beginRenderPass(desc));
                 break;
             }
@@ -1508,10 +1587,11 @@ export class ProGpuWebGpuBridge {
                 if (dynCount === 0) {
                     pass?.setBindGroup(groupIndex, group);
                 } else {
-                    const offsets: number[] = [];
+                    const offsets = this.dynOffsetsScratch;
+                    offsets.length = dynCount;
                     let cur = p + 16;
                     for (let i = 0; i < dynCount; i++) {
-                        offsets.push(view.getUint32(cur, true));
+                        offsets[i] = view.getUint32(cur, true);
                         cur += 4;
                     }
                     pass?.setBindGroup(groupIndex, group, offsets);
@@ -1671,7 +1751,8 @@ export class ProGpuWebGpuBridge {
             }
             case 70: { // Submit
                 const count = view.getUint32(p, true);
-                const buffers: any[] = [];
+                const buffers = this.submitScratch;
+                buffers.length = 0;
                 let cur = p + 4;
                 for (let i = 0; i < count; i++) {
                     const cb = this.resources.get(view.getUint32(cur, true));
@@ -1679,6 +1760,7 @@ export class ProGpuWebGpuBridge {
                     cur += 4;
                 }
                 device.queue.submit(buffers);
+                buffers.length = 0;
                 break;
             }
             case 71: { // QueueWriteBuffer
@@ -1686,8 +1768,13 @@ export class ProGpuWebGpuBridge {
                 const bufOffset = readU64(view, p + 8) ?? 0;
                 const dataSize = view.getUint32(p + 16, true);
                 if (buf != null && dataSize > 0) {
-                    const upload = makeUploadView(heapU8, p + 24, dataSize);
-                    device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                    this.bytesUploaded += dataSize;
+                    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+                        const upload = heapU8.slice(p + 24, p + 24 + dataSize);
+                        device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
+                    } else {
+                        device.queue.writeBuffer(buf, bufOffset, heapU8, p + 24, dataSize);
+                    }
                 }
                 break;
             }
@@ -1703,6 +1790,8 @@ export class ProGpuWebGpuBridge {
                     if (bytesPerRow !== U32_UNDEFINED) { layout.bytesPerRow = bytesPerRow; }
                     if (rowsPerImage !== U32_UNDEFINED) { layout.rowsPerImage = rowsPerImage; }
                     const upload = makeUploadView(heapU8, p + 56, dataSize);
+                    this.bytesUploaded += dataSize;
+                    this.texturePixelsUploaded += (ext.width ?? 0) * (ext.height ?? 0);
                     device.queue.writeTexture(dst, upload, layout, ext);
                 }
                 break;
