@@ -9,7 +9,8 @@ use crate::x11_exception::X11Error;
 use crate::x11_platform::FerroX11Platform;
 use ferroui_base::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
-    IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl,
+    IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
+    IHostPumpedDispatcherImpl,
 };
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -21,6 +22,7 @@ use std::time::Instant;
 struct SignalState {
     signaled: bool,
     wakeup_requested: bool,
+    background_processing_requested: bool,
 }
 
 /// The part of the dispatcher implementation other threads reach: the
@@ -181,6 +183,7 @@ pub struct X11PlatformThreading {
     x11_events: Rc<X11EventDispatcher>,
     signaled: DispatcherImplEvent,
     timer: DispatcherImplEvent,
+    ready_for_background_processing: DispatcherImplEvent,
 }
 
 impl X11PlatformThreading {
@@ -198,6 +201,7 @@ impl X11PlatformThreading {
             x11_events,
             signaled: DispatcherImplEvent::new(),
             timer: DispatcherImplEvent::new(),
+            ready_for_background_processing: DispatcherImplEvent::new(),
         })
     }
 
@@ -211,6 +215,19 @@ impl X11PlatformThreading {
         }
 
         self.signaled.raise();
+    }
+
+    fn check_background_processing_requested(&self) -> bool {
+        {
+            let mut state = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner);
+            if !state.background_processing_requested {
+                return false;
+            }
+            state.background_processing_requested = false;
+        }
+
+        self.ready_for_background_processing.raise();
+        true
     }
 
     fn elapsed_milliseconds(&self) -> i64 {
@@ -261,6 +278,25 @@ impl IDispatcherImpl for X11PlatformThreading {
     fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
         Some(self)
     }
+
+    fn as_explicit_background_processing(&self) -> Option<&dyn IDispatcherImplWithExplicitBackgroundProcessing> {
+        Some(self)
+    }
+}
+
+impl IDispatcherImplWithExplicitBackgroundProcessing for X11PlatformThreading {
+    fn ready_for_background_processing(&self) -> &DispatcherImplEvent {
+        &self.ready_for_background_processing
+    }
+
+    fn request_background_processing(&self) {
+        let mut state = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.background_processing_requested {
+            return;
+        }
+        state.background_processing_requested = true;
+        self.signal.wakeup_locked(&mut state);
+    }
 }
 
 impl IDispatcherImplWithPendingInput for X11PlatformThreading {
@@ -290,30 +326,45 @@ impl IControlledDispatcherImpl for X11PlatformThreading {
                 return;
             }
 
-            //Flush whatever requests were made to XServer
+            // Flush whatever requests were made to the server.
             self.x11_events.flush();
-            if !self.x11_events.is_pending() {
-                now = self.elapsed_milliseconds();
-                if self.next_timer.get().is_some_and(|next_timer| next_timer < now) {
-                    continue;
-                }
 
-                self.waiter.wait(wait_timeout(self.next_timer.get(), now));
-
-                self.waiter.drain();
-
-                self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
-            }
+            self.check_signaled();
 
             if cancellation_token.is_cancelled() {
                 return;
             }
-            self.check_signaled();
+
             self.x11_events.dispatch_x11_events(&cancellation_token);
-            while queue.has_jobs() {
-                self.check_signaled();
-                queue.dispatch_next();
+
+            if cancellation_token.is_cancelled() {
+                return;
             }
+
+            if queue.has_jobs() {
+                queue.dispatch_next();
+                continue;
+            }
+
+            if self.check_background_processing_requested() {
+                continue;
+            }
+
+            // `is_pending` flushes the output buffer, so nothing is left unflushed before the wait.
+            if self.x11_events.is_pending() {
+                continue;
+            }
+
+            now = self.elapsed_milliseconds();
+            if self.next_timer.get().is_some_and(|next_timer| next_timer < now) {
+                continue;
+            }
+
+            self.waiter.wait(wait_timeout(self.next_timer.get(), now));
+
+            self.waiter.drain();
+
+            self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
         }
     }
 }
@@ -322,7 +373,8 @@ impl IControlledDispatcherImpl for X11PlatformThreading {
 impl IHostPumpedDispatcherImpl for X11PlatformThreading {
     /// One pass of [`run_loop`](IControlledDispatcherImpl::run_loop): the due timer, then a wait
     /// of at most `timeout_ms` (and not past the next timer) when neither the server nor another
-    /// thread has anything, then the signal, the events of the server and the grouped events.
+    /// thread has anything, then the signal, the events of the server, the grouped events and a
+    /// requested background processing.
     fn pump(&self, timeout_ms: i64) {
         let Some(platform) = self.platform.upgrade() else {
             return;
@@ -335,8 +387,11 @@ impl IHostPumpedDispatcherImpl for X11PlatformThreading {
         }
 
         self.x11_events.flush();
-        let signaled = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).signaled;
-        if !signaled && !self.x11_events.is_pending() && timeout_ms > 0 {
+        let ready = {
+            let state = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner);
+            state.signaled || state.background_processing_requested
+        };
+        if !ready && !self.x11_events.is_pending() && timeout_ms > 0 {
             let now = self.elapsed_milliseconds();
             let mut wait = timeout_ms.min(i64::from(i32::MAX));
             if let Some(next_timer) = self.next_timer.get() {
@@ -356,6 +411,8 @@ impl IHostPumpedDispatcherImpl for X11PlatformThreading {
             self.check_signaled();
             queue.dispatch_next();
         }
+        // As the loop does once the grouped events are done.
+        self.check_background_processing_requested();
     }
 
     /// The event poll that holds the connection to the server and the wake-up pipe (Linux).
