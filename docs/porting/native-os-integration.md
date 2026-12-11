@@ -180,6 +180,22 @@ with `with_accessibility_settings()` of the builder extension of its platform (o
 `with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
 theirs for every application.
 
+iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
+application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
+footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
+category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
+joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
+subheadline and large text as the titles do. `text_scale_factor` (of `get_accessibility_values`)
+is the scale of the body style.
+At the default category (`Large`) no curve is made and text keeps its size. The curve is read
+when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
+`accessibility_settings_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification
+raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
+read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+`use_ios()` turns text scaling on (`AppBuilder::with_controls_text_scaling`), so every iOS application
+follows Dynamic Type and Bold Text.
+
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
 the configuration, the high contrast text and whether animators play, at start and again when the
 configuration changes (the existing receiver) or the high contrast text or the animator duration
