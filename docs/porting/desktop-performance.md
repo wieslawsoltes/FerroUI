@@ -638,15 +638,25 @@ What it measures:
   fails or a filter that selects no test is a row `FAILED` in the table and exit status 1; a
   build that fails is exit status 2. A change that adds a counter-asserting test adds its filter
   to `COUNTER_CHECKS`.
-- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16
-  and the still wall at tier 20 in a headless window of 1280 x 820 points at a scaling of 2, as
-  the desktop program opens them, rendered through the compositor into a raster Skia framebuffer
-  in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no pointer
-  device. The screens drive their own frames through the top level's animation frame callback,
-  which advances the frame index once a frame, so nothing depends on wall time; 60 frames of
-  warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's busy time a
-  frame (animation callback, layout, recording, commit), the render thread's time a frame, and
-  the wall time a frame. Alone:
+- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16,
+  the still wall at tier 20, and the patchwork at tier 17 in a headless window of 1280 x 820
+  points at a scaling of 2, as the desktop program opens them, rendered through the compositor
+  into a raster Skia framebuffer or a Metal offscreen surface (`GATE_SURFACE=metal` / `--surface
+  metal`) in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no
+  pointer device. The screens drive their own frames through the top level's animation frame
+  callback, which advances the frame index once a frame, so nothing depends on wall time; 60
+  frames of warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's
+  busy time a frame (animation callback, layout, recording, commit), the render thread's time a
+  frame, the wall time a frame, **and over-time stability statistics** (`wall_p50_ms`,
+  `wall_p95_ms`, `wall_p99_ms`, `wall_max_ms`, `worst_window_ms` 16-frame rolling burst,
+  `early_mean_ms` -> `late_mean_ms` `drift_ratio`, `spike_count` / `spike_pct`, and a 24-bucket
+  sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
+  periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
+  `scripts/perf/gate.py` gates on tail percentiles, worst rolling window, drift ratio, and spike
+  rate in addition to the mean, prints shared-scale terminal sparklines, embeds Mermaid
+  `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
+  `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
+  wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
 
   ```sh
   cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
@@ -751,7 +761,10 @@ What it measures:
   first commit of the composition tree, the first drawing and whatever the platform asks to be
   painted when a window is shown keep the thread until the second, which is the time by which the
   scene is on the screen and the application answers. A scene that holds the display's rate shows
-  no change of its time a frame; its first frames still do.
+  no change of its time a frame; its first frames still do. The scenes of the PDF control's GPU page
+  textures (`pdf-scroll`, `pdf-zoom` and their `-vector` twins drawn from the pages' commands;
+  docs/pdf.md, section 4) run when `--window-scenes` names them, with the feature `pdf` of the frame
+  benchmarks and a linked PDFium (`FERROUI_PDFIUM_DIR`).
 - **The browser suite** (`browser`, only when it is named, with `--browser-site`): what a switch
   between pages of the control catalog asks of WebGL in headless Chrome
   (`scripts/browser/navigation-cost.mjs`; section 9.56). The site is a folder

@@ -422,6 +422,9 @@ pub struct ProGpuDrawingContext {
     /// Single scene-wide identity-transform state with neither clip rect nor mask, shared by all
     /// draws strictly contained inside the active clip rect and analytic clip chain.
     unclipped_identity_state: Option<u32>,
+    /// Single-entry cache for multi-rect `clip_region` draws where `clip_override` repeats across
+    /// consecutive draws within the same dirty slice: `(clip, state, state_unmasked, glyph, glyph_unmasked)`.
+    override_clip_cache: Option<(Rect, Option<u32>, Option<u32>, Option<u32>, Option<u32>)>,
     /// The text styles of the scene, by colour and mode.
     text_styles: MruMap<([u32; 4], bool), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
@@ -685,6 +688,7 @@ impl ProGpuDrawingContext {
             state_masked_unclipped: None,
             glyph_state_masked_unclipped: None,
             unclipped_identity_state: None,
+            override_clip_cache: None,
             text_styles: MruMap::default(),
             solid_brushes: MruMap::default(),
             clips: Vec::new(),
@@ -826,6 +830,7 @@ impl ProGpuDrawingContext {
         self.text_styles.clear();
         self.solid_brushes.clear();
         self.unclipped_identity_state = None;
+        self.override_clip_cache = None;
         self.changed();
         self.add_analytic_masks();
         if let Some(groups) = self.groups.as_mut() {
@@ -1209,7 +1214,7 @@ impl ProGpuDrawingContext {
         let by0 = bounds.y;
         let bx1 = bounds.x + bounds.width;
         let by1 = bounds.y + bounds.height;
-        const MARGIN: f64 = 1.5;
+        const MARGIN: f64 = 0.5;
         for m in &self.analytic {
             if m.opacity < 1.0 || m.transform.m12 != 0.0 || m.transform.m21 != 0.0 || m.transform.m11 <= 0.0 || m.transform.m22 <= 0.0 {
                 return false;
@@ -1357,8 +1362,43 @@ impl ProGpuDrawingContext {
             return self.glyph_state_for_bounds_with_clip(bounds, 0.5, Some(eff_clip));
         }
         let clip_ok = Self::rect_contains_box(eff_clip, bounds, 0.5);
-        let mask = if self.analytic_clips_strictly_contain(bounds) { NO_INDEX } else { self.current.mask };
-        self.add_state_with_mask_and_clip(self.current.transform, mask, if clip_ok { None } else { Some(eff_clip) })
+        let unmasked = self.analytic_clips_strictly_contain(bounds);
+        if clip_ok {
+            let mask = if unmasked { NO_INDEX } else { self.current.mask };
+            if mask == NO_INDEX {
+                if let Some(index) = self.state_unmasked {
+                    return Some(index);
+                }
+            } else if let Some(index) = self.state_masked_unclipped {
+                return Some(index);
+            }
+            let index = self.add_state_with_mask_and_clip(self.current.transform, mask, None)?;
+            if mask != NO_INDEX {
+                self.state_masked_unclipped = Some(index);
+            }
+            return Some(index);
+        }
+        if let Some((cached_clip, st, st_unmasked, _, _)) = self.override_clip_cache {
+            if cached_clip == eff_clip {
+                if let Some(index) = if unmasked { st_unmasked } else { st } {
+                    return Some(index);
+                }
+            } else {
+                self.override_clip_cache = Some((eff_clip, None, None, None, None));
+            }
+        } else {
+            self.override_clip_cache = Some((eff_clip, None, None, None, None));
+        }
+        let mask = if unmasked { NO_INDEX } else { self.current.mask };
+        let index = self.add_state_with_mask_and_clip(self.current.transform, mask, Some(eff_clip))?;
+        if let Some((_, ref mut st, ref mut st_unmasked, _, _)) = self.override_clip_cache {
+            if unmasked {
+                *st_unmasked = Some(index);
+            } else {
+                *st = Some(index);
+            }
+        }
+        Some(index)
     }
 
     fn glyph_state_for_bounds_with_clip(&mut self, bounds: Rect, margin: f64, clip_override: Option<Rect>) -> Option<u32> {
@@ -1370,9 +1410,6 @@ impl ProGpuDrawingContext {
         if mask_ok && clip_ok {
             return self.unclipped_identity_state();
         }
-        if self.current.mask != NO_INDEX && mask_ok {
-            return self.add_state_with_mask_and_clip(Matrix::IDENTITY, NO_INDEX, Some(eff_clip));
-        }
         if self.current.mask != NO_INDEX && clip_ok {
             if let Some(index) = self.glyph_state_masked_unclipped {
                 return Some(index);
@@ -1381,7 +1418,27 @@ impl ProGpuDrawingContext {
             self.glyph_state_masked_unclipped = Some(index);
             return Some(index);
         }
-        self.add_state_with_mask_and_clip(Matrix::IDENTITY, self.current.mask, Some(eff_clip))
+        if let Some((cached_clip, _, _, gl, gl_unmasked)) = self.override_clip_cache {
+            if cached_clip == eff_clip {
+                if let Some(index) = if mask_ok { gl_unmasked } else { gl } {
+                    return Some(index);
+                }
+            } else {
+                self.override_clip_cache = Some((eff_clip, None, None, None, None));
+            }
+        } else {
+            self.override_clip_cache = Some((eff_clip, None, None, None, None));
+        }
+        let mask = if mask_ok { NO_INDEX } else { self.current.mask };
+        let index = self.add_state_with_mask_and_clip(Matrix::IDENTITY, mask, Some(eff_clip))?;
+        if let Some((_, _, _, ref mut gl, ref mut gl_unmasked)) = self.override_clip_cache {
+            if mask_ok {
+                *gl_unmasked = Some(index);
+            } else {
+                *gl = Some(index);
+            }
+        }
+        Some(index)
     }
 
     fn state_for_bounds(&mut self, bounds: Rect) -> Option<u32> {
@@ -1460,6 +1517,10 @@ impl ProGpuDrawingContext {
         self.state = None;
         self.state_unmasked = None;
         self.state_masked_unclipped = None;
+        if let Some((_, ref mut st, ref mut st_unmasked, _, _)) = self.override_clip_cache {
+            *st = None;
+            *st_unmasked = None;
+        }
     }
 
     fn changed(&mut self) {
@@ -1469,6 +1530,7 @@ impl ProGpuDrawingContext {
         self.glyph_state_unmasked = None;
         self.state_masked_unclipped = None;
         self.glyph_state_masked_unclipped = None;
+        self.override_clip_cache = None;
     }
 
     /// Whether text is drawn aliased: the text options pushed last, then the render options,
@@ -4088,6 +4150,7 @@ impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
         if let Some(groups) = self.groups.as_mut() {
             groups.fragment = Some(open);
         }
+        self.override_clip_cache = None;
         self.add_analytic_masks();
     }
 
@@ -4910,6 +4973,7 @@ impl ProGpuDrawingContext {
             clip_rect: Some(Rect::new(0.0, 0.0, scaled_width as f64, scaled_height as f64)),
             mask: NO_INDEX,
         };
+        self.override_clip_cache = None;
         self.post = (self.post.0 * to_scaled, from_scaled * self.post.1);
         self.viewport = PixelSize::new(scaled_width as i32, scaled_height as i32);
         self.effects.push(EffectEntry::Frame(Box::new(EffectFrame {
@@ -4952,6 +5016,7 @@ impl ProGpuDrawingContext {
         };
         // The area is cut to the clips of the parent, which apply again where the result is drawn.
         self.current = Current { transform: self.current.transform * translation, clip_rect: None, mask: NO_INDEX };
+        self.override_clip_cache = None;
         self.post = (self.post.0 * translation, Matrix::create_translation(area.x as f64, area.y as f64) * self.post.1);
         self.viewport = PixelSize::new(area.width as i32, area.height as i32);
         self.effects.push(EffectEntry::Frame(Box::new(EffectFrame { pass, area, to_local, parent })));
@@ -5006,6 +5071,7 @@ impl ProGpuDrawingContext {
         self.state_masked_unclipped = parent.state_masked_unclipped;
         self.glyph_state_masked_unclipped = parent.glyph_state_masked_unclipped;
         self.unclipped_identity_state = parent.unclipped_identity_state;
+        self.override_clip_cache = None;
         self.text_styles = parent.text_styles;
         self.solid_brushes = parent.solid_brushes;
         self.clips = parent.clips;
