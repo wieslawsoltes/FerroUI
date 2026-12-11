@@ -172,10 +172,6 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <crate::SplitViewStateSetters as MarkupTyped>::MARKUP,
     // Notifications/
     <crate::AppNotificationButtonDefinitions as MarkupTyped>::MARKUP,
-    // The enumerations of the properties of `ShowAppNotificationAction` and its buttons, declared
-    // with the system notifications of ferroui-base and registered here, where markup uses them.
-    <ferroui_base::platform::notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
-    <ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
     // RenderTarget/
     <dyn crate::IRenderTargetBitmapRenderHost as MarkupTyped>::MARKUP,
     <dyn crate::IRenderTargetBitmapRenderer as MarkupTyped>::MARKUP,
@@ -311,11 +307,32 @@ mod rust_paths {
     }
 }
 
+/// The markup types of `ferroui-base` this crate registers: the enumerations of the properties of
+/// `ShowAppNotificationAction` and its buttons, declared with the system notifications of
+/// ferroui-base and registered here, where markup uses them, so that an application without
+/// this crate links none of them.
+const BASE_MARKUP_TYPES: &[&MarkupType] = &[
+    <ferroui_base::platform::notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
+    <ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
+];
+
+/// Registers the markup types of `ferroui-base` this crate registers ([`BASE_MARKUP_TYPES`]): part
+/// of [`register_types`](crate::register_types), and on its own for the test that compares the
+/// scanned model of ferroui-base with what is registered at run time
+/// (`tests/FerroUI.Markup.Xaml.UnitTests/type_system_drift.rs`), which registers the types of
+/// ferroui-base that another crate registers this way instead of linking all of that crate's
+/// types. Idempotent.
+#[doc(hidden)]
+pub fn register_base_markup_types() {
+    MarkupType::register_table(BASE_MARKUP_TYPES);
+}
+
 /// Registers the Rust paths (`ferroui_base::ferro_rust_paths!`) and the markup types
 /// (`MarkupType::register_table`) of this part. Called once by `register_types`.
 pub(crate) fn register() {
     rust_paths::register_rust_paths();
     MarkupType::register_table(MARKUP_TYPES);
+    register_base_markup_types();
     ValueTypes::register_global(register_value_types);
 }
 
@@ -344,7 +361,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<crate::WriteableBitmapRef>();
     ValueTypes::register_nullable::<Rc<dyn crate::IWriteableBitmapRenderer>>();
     // Window/
-    ValueTypes::register_nullable::<crate::WindowActionType>();
+    ValueTypes::register_nullable_enum::<crate::WindowActionType>();
     ValueTypes::register_element_ref::<ferroui_controls::Window>();
     // Button/
     ValueTypes::register_element_ref::<ferroui_controls::Button>();
@@ -352,7 +369,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<Rc<dyn crate::ICursorProvider>>();
     ValueTypes::register_element_ref::<ferroui_base::input::InputElement>();
     // ScrollViewer/
-    ValueTypes::register_nullable::<crate::ChangeSize>();
+    ValueTypes::register_nullable_enum::<crate::ChangeSize>();
     ValueTypes::register_element_ref::<ferroui_controls::ScrollViewer>();
     // ContextDialogs/
     ValueTypes::register_element_ref::<crate::ContextDialogBehavior>();
