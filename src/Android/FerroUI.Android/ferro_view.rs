@@ -53,6 +53,12 @@ impl FerroView {
         }
     }
 
+    /// The view behind the Java view whose `getNativeHandle()` is `handle`: how a host that
+    /// creates the Java view (a platform view of a Flutter application, #1490) reaches it.
+    pub fn from_native_handle(handle: i64) -> Option<Rc<FerroView>> {
+        Self::from_handle(handle)
+    }
+
     /// The view the Java view with `handle` belongs to.
     pub(crate) fn from_handle(handle: i64) -> Option<Rc<FerroView>> {
         VIEWS.with(|views| views.borrow().get(&handle).cloned())

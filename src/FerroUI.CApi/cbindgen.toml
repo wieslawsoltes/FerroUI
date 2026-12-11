@@ -22,6 +22,9 @@ usize_is_size_t = true
 
 [export]
 item_types = ["constants", "typedefs", "structs", "functions"]
+# The Objective-C runtime functions the views of macOS call (hosted.rs): imports of the library, not
+# part of the ABI.
+exclude = ["sel_registerName", "objc_msgSend"]
 
 [fn]
 args = "auto"

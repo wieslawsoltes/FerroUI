@@ -1,11 +1,11 @@
 //! XAML in a component ([`load_xaml`], [`xaml`], [`use_xaml`]; feature
 //! `xaml`). The types of this crate for markup are registered by
-//! [`register_types`](crate::register_types).
+//! [`register_types`](crate::register_types), in the default XML namespace,
+//! so a document names them with no prefix.
 //!
 //! ```xml
-//! <UserControl xmlns="https://github.com/ferroui"
-//!              xmlns:view="using:FerroUI.View">
-//!   <view:ComponentHost Component="Counter" />
+//! <UserControl xmlns="https://github.com/ferroui">
+//!   <ComponentHost Component="Counter" />
 //! </UserControl>
 //! ```
 

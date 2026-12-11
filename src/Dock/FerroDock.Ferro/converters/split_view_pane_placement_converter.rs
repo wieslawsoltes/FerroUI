@@ -1,6 +1,6 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
-use ferrodock_model::core::SplitViewPanePlacement as ModelType;
+use ferroui_controls::SplitViewPanePlacement as ModelType;
 use ferroui_base::{
     data::{converters::IValueConverter, core::ValueType, BindingError},
     utilities::CultureInfo,

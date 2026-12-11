@@ -252,7 +252,7 @@ fn original_grid_enum_binding_keeps_shared_default_conversion_failure_and_live_s
             control.resize_direction(),
             ferroui_controls::GridResizeDirection::Auto
         );
-        model.set_resize_direction(GridResizeDirection::Rows);
+        model.set_resize_direction(DockGridResizeDirection::Rows);
         assert_eq!(
             control.resize_direction(),
             ferroui_controls::GridResizeDirection::Auto

@@ -165,6 +165,9 @@ impl ComponentHost {
         self.set_view_rc(Some(Rc::new(move || view().into_element())));
     }
 
+    // Not inlined into the call sites of `set_view`, which are generic: the unmount and the mount
+    // are made once (#1549, item 6: 54.9 kB at one call site of a production browser application).
+    #[inline(never)]
     fn set_view_rc(&self, view: Option<View>) {
         self.unmount();
         {

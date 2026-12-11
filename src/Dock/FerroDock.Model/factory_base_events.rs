@@ -55,7 +55,7 @@ impl FactoryBase {
                 .is_some_and(|policy| policy.preserve_layout_on_host_close(window.clone()))
         });
         let can_close = preserve || window.as_ref().is_none_or(|window| window.on_close());
-        let args = WindowClosingEventArgs::new(window);
+        let args = DockWindowClosingEventArgs::new(window);
         args.set_cancel(!can_close);
         self.window_closing.raise(&args);
         !args.cancel()
@@ -495,7 +495,7 @@ impl FactoryBase {
     /// Subscribes to WindowClosing; dispose the returned handle to unsubscribe.
     pub fn window_closing(
         &self,
-        handler: Rc<dyn Fn(&WindowClosingEventArgs)>,
+        handler: Rc<dyn Fn(&DockWindowClosingEventArgs)>,
     ) -> Rc<dyn IDisposable> {
         subscribe(&self.window_closing, handler)
     }
@@ -737,7 +737,7 @@ impl IFactoryEvents for FactoryBase {
     fn window_opened(&self, handler: Rc<dyn Fn(&WindowOpenedEventArgs)>) -> Rc<dyn IDisposable> {
         FactoryBase::window_opened(self, handler)
     }
-    fn window_closing(&self, handler: Rc<dyn Fn(&WindowClosingEventArgs)>) -> Rc<dyn IDisposable> {
+    fn window_closing(&self, handler: Rc<dyn Fn(&DockWindowClosingEventArgs)>) -> Rc<dyn IDisposable> {
         FactoryBase::window_closing(self, handler)
     }
     fn window_closed(&self, handler: Rc<dyn Fn(&WindowClosedEventArgs)>) -> Rc<dyn IDisposable> {
