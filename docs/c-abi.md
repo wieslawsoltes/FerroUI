@@ -1642,11 +1642,13 @@ Windows and Linux:
   no graphics device of the machine is involved. This is the deliberate renderer of tests, not a
   fallback: a window of the platform of the system still renders on the GPU.
 - **Fonts.** The embedded Inter family is the default font.
-- **Text** is drawn as the outlines of its glyphs, read at the units-per-em size of the font (where
-  the points of an outline are the integer coordinates of the font on every platform) and filled by
-  Skia's own rasteriser: no glyph mask of CoreText, DirectWrite or FreeType reaches the pixels.
-  Text is unhinted, antialiased in grey (never subpixel), with a fixed contrast (`0`) and gamma (`1`)
-  and its baseline on the pixel grid.
+- **Text** is drawn as the outlines of its glyphs, read from the bytes of the font in font units
+  (`skrifa`, the feature `outline-text` of `ferroui-skia`) and filled by Skia's own rasteriser: no
+  font scaler of the system is involved, neither for the glyph masks nor for the outlines (their
+  rounding differs: FreeType's outlines gave different edges than CoreText's and DirectWrite's in
+  the first run of the goldens on three systems). Text is unhinted, antialiased in grey (never
+  subpixel), with a fixed contrast (`0`) and gamma (`1`) and its baseline on the pixel grid. A
+  simulated bold or oblique (a family without that face) keeps Skia's outlines.
 - **The theme** is the variant and the accent given; the colour settings of the platform are fixed,
   never the system's.
 - **The clock** (`ferro_headless_init` only) is manual: frames render when the caller asks, and the

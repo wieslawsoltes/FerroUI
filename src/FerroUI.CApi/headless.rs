@@ -7,9 +7,9 @@
 //! same steps give the same pixels on macOS, Windows and Linux:
 //!
 //! - Skia rasterises on the CPU, one pixel per unit unless a window is scaled;
-//! - the embedded Inter family is the default font, and text is drawn as the outlines of its glyphs
-//!   (the integer coordinates of the font on every platform) by Skia's own rasteriser, never as the
-//!   glyph masks of the font scaler of the system (`ferroui_skia::set_text_as_outlines`);
+//! - the embedded Inter family is the default font, and text is drawn as the outlines of its glyphs,
+//!   read from the bytes of the font (`skrifa`), by Skia's own rasteriser: no font scaler of the
+//!   system is involved (`ferroui_skia::set_text_as_outlines`);
 //! - text is antialiased in grey, unhinted, with a fixed contrast and gamma and the baseline on the
 //!   pixel grid;
 //! - the theme variant and the accent colour are the ones given, never the system's;

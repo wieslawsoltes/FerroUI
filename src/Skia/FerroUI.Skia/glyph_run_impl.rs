@@ -61,10 +61,10 @@ static TEXT_AS_OUTLINES: AtomicBool = AtomicBool::new(false);
 /// Draws text as the outlines of its glyphs, filled by Skia's own rasteriser, instead of the glyph
 /// masks of the font scaler of the platform (a FerroUI addition, #2042). The headless API of the
 /// C ABI turns it on for its deterministic renderer: CoreText, DirectWrite and FreeType rasterise
-/// glyphs each in their own way, while the outlines of a glyph, read at the units-per-em size of
-/// its font, are the font's own integer coordinates on every platform, so the same text gives the
-/// same pixels on macOS, Windows and Linux. It holds for the process; a GPU renderer is never
-/// asked for it.
+/// glyphs each in their own way. With the feature `outline-text` the outlines are read from the
+/// bytes of the font (`skrifa`) in font units, so the same text gives the same pixels on macOS,
+/// Windows and Linux; without it they come from Skia's scaler at the units-per-em size. It holds
+/// for the process; a GPU renderer is never asked for it.
 pub fn set_text_as_outlines(value: bool) {
     TEXT_AS_OUTLINES.store(value, Ordering::Relaxed);
 }
