@@ -856,7 +856,7 @@ def generate_entries(model, selection):
 
 
 # The files written for a group of calls when the selection has it.
-GROUP_FILES = {"images.go", "input.go"}
+GROUP_FILES = {"images.go", "input.go", "animations.go"}
 
 
 def generate(model, manifest=None):
