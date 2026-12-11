@@ -103,13 +103,15 @@ def has_by_use(source):
         return re.search(r"^type-tables\s*=", file.read(), re.M) is not None
 
 
-def build(source, profile, mode, options):
+def build(source, profile, mode, options, features=None):
     """Builds the library of a mode and returns its native libraries (the link line of a static
-    program, after the archive)."""
+    program, after the archive). `features` replaces the features of the mode (the by-use archive
+    with the features of the areas, for the pay-for-use rows)."""
     cargo = os.environ.get("CARGO", "cargo")
     # Touch the root of the crate so that rustc runs and prints the native libraries.
     os.utime(os.path.join(source, "src", "FerroUI.CApi", "lib.rs"))
-    command = [cargo, "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi", "--lib", *MODES[mode]]
+    flags = MODES[mode] if features is None else ["--no-default-features", "--features", ",".join(features)]
+    command = [cargo, "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi", "--lib", *flags]
     for value in options.cargo_config:
         command += ["--config", value]
     command += ["--", "--print", "native-static-libs"]
@@ -191,7 +193,7 @@ def measure_mode(source, profile, mode, work, options):
         }
         os.remove(link_map)
     if mode == "by-use":
-        apps = measure_apps(source, directory, archive, native)
+        apps = measure_apps(source, directory, archive, native, profile, options)
         if apps:
             result["apps"] = apps
     return result
@@ -268,7 +270,23 @@ def link_app(name, manifest, source, directory, archive, native):
     }
 
 
-def measure_apps(source, directory, archive, native):
+def area_archive(source, directory, profile, options, areas):
+    """The by-use archive with the features of the areas that have one (an area of the core crate
+    behind a feature, #2081), for the pay-for-use rows; `None` when no area has a feature. The
+    libraries of the samples and the static programs keep the by-use archive without them."""
+    features = sorted({area["feature"] for area in areas if area.get("feature")})
+    if not features:
+        return None
+    native = build(source, profile, "by-use", options, ["desktop", *features])
+    target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(source, "target")
+    out = os.path.join(directory, "areas")
+    os.makedirs(out, exist_ok=True)
+    archive = os.path.join(out, "libferroui_capi.a")
+    shutil.copy(os.path.join(target, profile, "libferroui_capi.a"), archive)
+    return archive, native
+
+
+def measure_apps(source, directory, archive, native, profile=None, options=None):
     """The cases of the size gate on the by-use archive of the tree: the libraries of `APPS`, and
     the pay-for-use rows of the areas of its model. Nothing for a tree without
     `scripts/capi/app_library.py`."""
@@ -285,6 +303,10 @@ def measure_apps(source, directory, archive, native):
         classes = json.load(file).get("classes", [])
     variants = os.path.join(directory, "pay-for-use")
     os.makedirs(variants, exist_ok=True)
+    with_areas = area_archive(source, directory, profile, options, areas) if profile else None
+    if with_areas:
+        # The core row and every area row from the same archive, so that an area's growth is its own.
+        archive, native = with_areas
     pay_for_use = {}
     for area in [None, *areas]:
         label = "core" if area is None else area["name"]
