@@ -1,16 +1,22 @@
 //! Contextual panel editing uses the same accepted AST and registered layout adapters.
 use super::*;
-use crate::GridTrackEditor;
-use ferroui_base::data::BindingOperations;
+use crate::arrangement::ArrangementOperation;
+use crate::flow_layout_review::{FlowLayoutReviewRequest, is_reviewed_flow_field};
+use crate::{DesignerSession, GridTrackEditor};
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_controls::templates::FuncDataTemplate;
 use ferroui_controls::{ColumnDefinitions, Panel, ToolTip};
-use ferroui_designer_tools::{
-    Axis, GridTrackChange, GridTrackPlacement, LayoutAction, grid_track_values,
-    plan_grid_track_change_with_placements,
-};
-use std::collections::BTreeMap;
+use ferroui_designer_tools::{Axis, GridTrackChange, LayoutAction, grid_track_values};
 use std::sync::Arc;
+
+#[path = "workspace_arrangement.rs"]
+mod arrangement_ui;
+#[path = "workspace_flow_review.rs"]
+mod flow_review;
+#[path = "workspace_flow_fields.rs"]
+mod flow_ui;
+#[path = "workspace_scroll_layout.rs"]
+mod scroll_ui;
 
 struct LayoutEditorModel(PropertyEditorContext);
 impl PartialEq for LayoutEditorModel {
@@ -54,6 +60,18 @@ impl Context {
         session
             .ensure_writable()
             .map_err(|error| error.to_string())?;
+        self.check_selection(workspace, &session)?;
+        if !session.can_manipulate() {
+            return Err("Layout editing requires the current preview".into());
+        }
+        Ok(())
+    }
+
+    fn check_selection(
+        &self,
+        workspace: &DesignerWorkspace,
+        session: &DesignerSession,
+    ) -> Result<(), String> {
         if workspace.pending_source.get()
             || workspace.runtime_selection.get().is_some()
             || session.document_uri() != self.uri
@@ -62,99 +80,6 @@ impl Context {
             || !Arc::ptr_eq(&self.ast, &session.document().ast_snapshot())
         {
             return Err("The layout selection changed; use its current editor".into());
-        }
-        if !session.can_manipulate() {
-            return Err("Layout editing requires the current preview".into());
-        }
-        Ok(())
-    }
-}
-
-impl DesignerSession {
-    /// Edits definitions and affected child cells in a single ordinary source transaction.
-    /// Grid structure is not recorded as an animation, even when recording is enabled.
-    pub fn edit_grid_tracks(
-        &mut self,
-        panel: NodeId,
-        axis: Axis,
-        change: GridTrackChange,
-    ) -> Result<(), String> {
-        self.ensure_writable().map_err(|error| error.to_string())?;
-        if !self.can_manipulate() {
-            return Err("Grid editing requires a successful current preview".into());
-        }
-        let grid = self
-            .preview
-            .visual(panel)
-            .and_then(|visual| visual.cast::<Grid>())
-            .ok_or("Select an authored Grid with a live preview")?;
-        let (position, span, collection, count) = match axis {
-            Axis::Vertical => (
-                Grid::row_property().as_property(),
-                Grid::row_span_property().as_property(),
-                "RowDefinitions",
-                grid.row_definitions().count(),
-            ),
-            Axis::Horizontal => (
-                Grid::column_property().as_property(),
-                Grid::column_span_property().as_property(),
-                "ColumnDefinitions",
-                grid.column_definitions().count(),
-            ),
-        };
-        let node = self
-            .document()
-            .ast()
-            .node(panel)
-            .ok_or("The Grid no longer exists")?;
-        let authored = node
-            .attributes
-            .iter()
-            .any(|attribute| attribute.name.rsplit(':').next() == Some(collection))
-            || node
-                .children
-                .iter()
-                .filter_map(|id| self.document().ast().node(*id))
-                .any(|child| child.local_name().ends_with(&format!(".{collection}")));
-        if !authored && count > 0 {
-            return Err("Grid definitions come from a style or application factory; edit their source before changing tracks".into());
-        }
-        let mut placements = BTreeMap::new();
-        if !matches!(change, GridTrackChange::Set { .. }) {
-            for child in grid.children().to_vec() {
-                let id = self
-                    .preview
-                    .source_id(&child)
-                    .ok_or("A generated Grid child has no authored layout; edit its source")?;
-                if BindingOperations::get_binding_expression_base(&child, position).is_some()
-                    || BindingOperations::get_binding_expression_base(&child, span).is_some()
-                {
-                    return Err("A Grid child has a bound cell or span; edit its source before changing tracks".into());
-                }
-                let (index, span) = match axis {
-                    Axis::Vertical => (Grid::get_row(&child), Grid::get_row_span(&child)),
-                    Axis::Horizontal => (Grid::get_column(&child), Grid::get_column_span(&child)),
-                };
-                placements.insert(
-                    id,
-                    GridTrackPlacement {
-                        index: index.max(0) as usize,
-                        span: span.max(1) as usize,
-                    },
-                );
-            }
-        }
-        let edits = plan_grid_track_change_with_placements(
-            self.document(),
-            panel,
-            axis,
-            change,
-            &placements,
-        )
-        .map_err(|error| error.to_string())?;
-        if !edits.is_empty() {
-            self.apply("Edit Grid tracks", edits)
-                .map_err(|error| error.to_string())?;
         }
         Ok(())
     }
@@ -193,29 +118,52 @@ impl DesignerWorkspace {
         let Some(first) = selected.first().copied() else {
             return;
         };
-        let Some(panel) = panel_for(&session, first) else {
+        let (sizing, flow, scroll) = if selected.len() == 1 {
+            (
+                session.sizing_model(first).ok().flatten(),
+                session.flow_layout_model(first).ok().flatten(),
+                session.scroll_layout_model(first).ok().flatten(),
+            )
+        } else {
+            (None, None, None)
+        };
+        let arrangement = session.arrangement_context().ok();
+        let Some(panel) = arrangement
+            .map(|(owner, _)| owner)
+            .or_else(|| flow.as_ref().map(|model| model.panel))
+            .or_else(|| panel_for(&session, first))
+            .or_else(|| scroll.as_ref().map(|model| model.owner))
+            .or_else(|| sizing.as_ref().map(|_| first))
+        else {
             return;
         };
-        if !selected
-            .iter()
-            .all(|node| panel_for(&session, *node) == Some(panel))
+        if arrangement.is_none()
+            && selected.len() > 1
+            && !selected
+                .iter()
+                .all(|node| panel_for(&session, *node) == Some(panel))
         {
             return;
         }
         let Some(node) = session.document().ast().node(panel) else {
             return;
         };
-        let Some(adapter) = session
+        let adapter = session
             .layout_tools()
-            .adapter_for(session.document(), node.id)
-        else {
+            .adapter_for(session.document(), node.id);
+        if adapter.is_none()
+            && sizing.is_none()
+            && flow.is_none()
+            && scroll.is_none()
+            && arrangement.is_none()
+        {
             return;
-        };
+        }
         let name = node.xaml_name().unwrap_or(node.local_name()).to_owned();
         let kind = node.local_name().to_owned();
         let properties = adapter
-            .panel_properties()
-            .iter()
+            .into_iter()
+            .flat_map(|adapter| adapter.panel_properties().iter())
             .map(|name| (*name).to_owned())
             .collect::<Vec<_>>();
         let context = Context {
@@ -246,7 +194,12 @@ impl DesignerWorkspace {
         root.set_spacing(6.0);
         let header = Grid::new();
         header.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
-        let has_settings = kind == "Grid" || !properties.is_empty();
+        let has_settings = sizing.is_some()
+            || flow.is_some()
+            || scroll.is_some()
+            || arrangement.is_some()
+            || kind == "Grid"
+            || !properties.is_empty();
         let title = if panel == first {
             format!("{kind} layout")
         } else {
@@ -329,7 +282,84 @@ impl DesignerWorkspace {
                 }
             }
         });
-        if kind == "Grid" {
+        if let Some(model) = sizing {
+            let current = context.clone();
+            let generation = session.generation();
+            let weak = Rc::downgrade(self);
+            let submit = Rc::new(
+                move |axis, edit: Result<crate::sizing::SizingEdit, String>| {
+                    let Some(this) = weak.upgrade() else {
+                        return;
+                    };
+                    let updated = this.session.borrow().generation() != generation;
+                    if updated {
+                        this.rebuild_layout();
+                        this.report(Err(
+                            "The measured layout changed; use the updated sizing fields".into(),
+                        ));
+                        return;
+                    }
+                    let result = current.check(&this).and_then(|_| {
+                        let mut session = this.session.borrow_mut();
+                        let revision = session.document().revision();
+                        session.apply_sizing(first, axis, edit?)?;
+                        Ok(session.document().revision() != revision)
+                    });
+                    if result.as_ref().is_ok_and(|changed| *changed) {
+                        this.refresh(true);
+                    }
+                    this.report(result.map(|_| ()));
+                },
+            );
+            let enabled =
+                session.can_manipulate() && !session.is_read_only() && !self.pending_source.get();
+            body.children()
+                .add(super::sizing_ui::card(&model, enabled, submit).upcast::<Control>());
+        }
+        if let Some(model) = flow {
+            let current = context.clone();
+            let generation = session.generation();
+            let reviewable = !self.pending_source.get();
+            let weak = Rc::downgrade(self);
+            let submit: flow_ui::Submit = Rc::new(move |field_node, key, value| {
+                let Some(this) = weak.upgrade() else {
+                    return false;
+                };
+                if this.session.borrow().generation() != generation {
+                    this.rebuild_layout();
+                    this.report(Err("The layout changed; use the current flow fields".into()));
+                    return false;
+                }
+                if is_reviewed_flow_field(key) {
+                    flow_review::schedule(
+                        &this,
+                        current.clone(),
+                        generation,
+                        FlowLayoutReviewRequest {
+                            node: first,
+                            field_node,
+                            key,
+                            value,
+                        },
+                    );
+                    return true;
+                }
+                let result = current.check(&this).and_then(|_| {
+                    let mut session = this.session.borrow_mut();
+                    let revision = session.document().revision();
+                    session.apply_flow_layout(first, field_node, key, value)?;
+                    Ok(session.document().revision() != revision)
+                });
+                if result.as_ref().is_ok_and(|changed| *changed) {
+                    this.refresh(true);
+                }
+                let accepted = result.is_ok();
+                this.report(result.map(|_| ()));
+                accepted
+            });
+            body.children()
+                .add(flow_ui::card(&model, writable, reviewable, submit).upcast::<Control>());
+        } else if kind == "Grid" {
             for (axis, preferred) in [Axis::Vertical, Axis::Horizontal]
                 .into_iter()
                 .zip(preferred)
@@ -380,6 +410,7 @@ impl DesignerWorkspace {
                                 GridTrackChange::Set { index, .. }
                                 | GridTrackChange::Insert { index, .. } => *index,
                                 GridTrackChange::Remove { index } => index.saturating_sub(1),
+                                GridTrackChange::Reorder { destination, .. } => *destination,
                             };
                             this.session.borrow_mut().edit_grid_tracks(
                                 captured.panel,
@@ -540,6 +571,48 @@ impl DesignerWorkspace {
                 row.children().add(editor.upcast::<Control>());
                 body.children().add(row.upcast::<Control>());
             }
+        }
+        if let Some(model) = scroll {
+            body.children()
+                .add(scroll_ui::card(&model).upcast::<Control>());
+        }
+        if let Some((_, layout)) = arrangement {
+            let initial = session.arrangement_model(ArrangementOperation::Gap, None);
+            let current = context.clone();
+            let generation = session.generation();
+            let weak = Rc::downgrade(self);
+            let accepted = move || -> Result<Rc<DesignerWorkspace>, String> {
+                let workspace = weak.upgrade().ok_or("The workspace was closed")?;
+                let session = workspace.session.borrow();
+                current.check_selection(&workspace, &session)?;
+                if session.generation() != generation {
+                    return Err(
+                        "The measured arrangement changed. Select the controls again to review it."
+                            .into(),
+                    );
+                }
+                drop(session);
+                Ok(workspace)
+            };
+            let review_context = accepted.clone();
+            let review: arrangement_ui::Review = Rc::new(move |operation, gap| {
+                let workspace = review_context()?;
+                let plan = workspace.session.borrow().arrangement_model(operation, gap);
+                plan
+            });
+            let apply: arrangement_ui::Apply = Rc::new(move |operation, gap, model| {
+                let workspace = accepted()?;
+                workspace
+                    .session
+                    .borrow_mut()
+                    .apply_arrangement(operation, gap, model)?;
+                workspace.refresh(true);
+                Ok(())
+            });
+            body.children().add(
+                arrangement_ui::card(initial, layout, selected.len(), writable, review, apply)
+                    .upcast::<Control>(),
+            );
         }
         drop(session);
         root.children().add(body.upcast::<Control>());
