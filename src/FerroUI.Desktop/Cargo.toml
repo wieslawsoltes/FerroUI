@@ -54,6 +54,10 @@ alerts = ["ferroui-native/alerts"]
 # time. Without it the text controls show the menus of the framework. Android and iOS always link
 # their text menus (docs/porting/native-text-services.md).
 text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true

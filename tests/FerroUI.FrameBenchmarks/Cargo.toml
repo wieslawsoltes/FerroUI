@@ -43,6 +43,8 @@ ferroui-skia = { workspace = true, optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 # The pure-Rust ProGPU render backend running in parallel with C++ `progpu`.
 ferroui-progpu-rust = { workspace = true, optional = true }
+# The scenes of the PDF control (the feature `pdf`).
+ferroui-controls-pdf = { workspace = true, optional = true, features = ["testing"] }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
@@ -76,3 +78,7 @@ counters = ["ferroui-base/perf-counters"]
 progpu = ["dep:ferroui-progpu"]
 # Pure-Rust ProGPU backend beside C++ `progpu`: `FERROUI_RENDERER=progpu-rust`.
 progpu-rust = ["dep:ferroui-progpu-rust"]
+# The scenes of the PDF control's GPU page textures (`pdf_scenes.rs`): `pdf-scroll`, `pdf-zoom` and
+# their `-vector` twins, for `scripts/perf/gate.py --only window --window-scenes pdf-...`. They
+# need a linked PDFium (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6).
+pdf = ["dep:ferroui-controls-pdf"]
