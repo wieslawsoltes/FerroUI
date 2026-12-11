@@ -23,7 +23,7 @@ fn engine() -> Option<ProGpuEngine> {
     match ProGpuDevice::new().and_then(|device| ProGpuEngine::new(&Rc::new(device), TargetFormat::Rgba8)) {
         Ok(engine) => Some(engine),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -84,7 +84,8 @@ fn present(engine: &ProGpuEngine, scene: &mut SceneBuilder) -> Frame {
     let (texture, view) = device.create_target(WIDTH, HEIGHT);
     let metrics = engine.render_scene(scene.scene_id(), scene.generation(), view, WIDTH, HEIGHT, false).expect("the frame");
     let pixels = device.read_rgba8(texture, WIDTH, HEIGHT);
-    device.release_texture(texture, view);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
     Frame { pixels, metrics }
 }
 
