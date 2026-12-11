@@ -154,6 +154,10 @@ fn main() {
         if env::var_os("CARGO_FEATURE_PASSKEYS").is_some() {
             b.define("FRN_PASSKEYS", "1");
         }
+        // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
+            b.define("FRN_TRACKPAD_SCROLL", "1");
+        }
         // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");

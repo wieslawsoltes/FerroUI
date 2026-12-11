@@ -82,6 +82,8 @@ mod mac_os_mounted_volume_info_provider;
 mod mac_os_native_menu_commands;
 #[cfg(all(target_os = "macos", feature = "alerts"))]
 mod mac_os_platform_dialog;
+#[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
+mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
