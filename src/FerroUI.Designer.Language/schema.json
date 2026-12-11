@@ -8975,6 +8975,29 @@
     ]
   },
   {
+    "name": "HapticFeedback",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::HapticFeedback",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsEnabled": {
+        "name": "IsEnabled",
+        "type_name": "bool",
+        "documentation": "HapticFeedback.IsEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "HeaderedContentControl",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::primitives::HeaderedContentControl",
@@ -23002,6 +23025,31 @@
         "values": [
           "True",
           "False"
+        ],
+        "attached": true
+      },
+      "OverscrollEffect": {
+        "name": "OverscrollEffect",
+        "type_name": "OverscrollEffect",
+        "documentation": "ScrollViewer.OverscrollEffect: OverscrollEffect",
+        "values": [
+          "Platform",
+          "Stretch",
+          "Glow",
+          "RubberBand",
+          "None"
+        ],
+        "attached": true
+      },
+      "ScrollPhysics": {
+        "name": "ScrollPhysics",
+        "type_name": "ScrollPhysicsKind",
+        "documentation": "ScrollViewer.ScrollPhysics: ScrollPhysicsKind",
+        "values": [
+          "Platform",
+          "Standard",
+          "Android",
+          "Apple"
         ],
         "attached": true
       },

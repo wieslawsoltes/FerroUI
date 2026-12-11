@@ -83,6 +83,8 @@ mod mac_os_platform_dialog;
 // The context menu of a text view (#1797): the `text-menu` feature.
 #[cfg(all(target_os = "macos", feature = "text-menu"))]
 mod mac_os_text_menu;
+#[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
+mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
