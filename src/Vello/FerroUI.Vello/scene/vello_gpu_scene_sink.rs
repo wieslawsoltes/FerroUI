@@ -64,6 +64,9 @@ struct GpuRendererState {
     /// their pixels, each with the render it was last drawn in.
     image_textures: HashMap<u64, (wgpu::Texture, u64)>,
     render_count: u64,
+    /// Persistent scratch texture reused across overflow-chunk flushes so heavy scenes never
+    /// allocate and destroy a full-target GPU texture on every frame.
+    overflow_scratch: Option<Arc<crate::gpu::VelloDeviceTexture>>,
 }
 
 /// The size and the alpha form of an image a scene paints with.
@@ -682,12 +685,21 @@ impl VelloGpuSceneSink {
 
         let mut chunks = std::mem::take(&mut self.overflow_chunks);
         chunks.push(std::mem::take(&mut self.scene));
-        let scratch = crate::gpu::VelloDeviceTexture::new(
-            &self.device,
-            width,
-            height,
-            crate::gpu::VelloTextureAlpha::Straight,
-        );
+        let dev_arc = self.device.clone();
+        let scratch = self.device.with_renderer_state(Self::new_state, |_device, state| {
+            let reuse = state.overflow_scratch.as_ref().is_some_and(|tex| {
+                tex.texture().width() == width && tex.texture().height() == height
+            });
+            if !reuse {
+                state.overflow_scratch = Some(crate::gpu::VelloDeviceTexture::new(
+                    &dev_arc,
+                    width,
+                    height,
+                    crate::gpu::VelloTextureAlpha::Straight,
+                ));
+            }
+            state.overflow_scratch.as_ref().unwrap().clone()
+        });
         let scratch_paint = VelloScenePaint {
             brush: VelloSceneBrush::Texture(VelloSceneTexture {
                 texture: scratch.clone(),
@@ -845,6 +857,7 @@ impl VelloGpuSceneSink {
             places: HashMap::new(),
             image_textures: HashMap::new(),
             render_count: 0,
+            overflow_scratch: None,
         }
     }
 
