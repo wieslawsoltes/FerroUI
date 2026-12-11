@@ -273,6 +273,24 @@ private def handleLine (line : String) : String :=
     s!"{a} {b} {c} {d}"
   | ["brotli_done", done, len] =>
     toString (FerroLean.Platform.brotliDoneStep (done == "1") (len.toNat?.getD 0))
+  | ["reload_fnv1a64", s] =>
+    toString (FerroLean.Tooling.fnv1a64 (s.toUTF8.data.toList))
+  | ["reload_frame_id", step] =>
+    toString (FerroLean.Tooling.reloadFrameId (step.toNat?.getD 0))
+  | ["rsx_shift", before, ps, pe, rep] =>
+    match FerroLean.Tooling.rsxInvocationShift (before.toNat?.getD 0) (ps.toNat?.getD 0) (pe.toNat?.getD 0) (rep.toNat?.getD 0) with
+    | some v => toString v
+    | none => "err"
+  | ["preview_unpremul", c, a] =>
+    toString (FerroLean.Tooling.previewUnpremulChannel (c.toNat?.getD 0) (a.toNat?.getD 0))
+  | ["preview_gray", r, g, b] =>
+    toString (FerroLean.Tooling.previewDimmedGray (r.toNat?.getD 0) (g.toNat?.getD 0) (b.toNat?.getD 0))
+  | ["wcag_contrast", l1, l2] =>
+    let (num, den) := FerroLean.Tooling.wcagContrastPair (l1.toNat?.getD 0) (l2.toNat?.getD 0)
+    s!"{num} {den}"
+  | ["adaptive_qual", hw, hh, w, mn, mx] =>
+    if FerroLean.Tooling.adaptiveQualifies (hw == "1") (hh == "1") (w.toInt?.getD 0) (mn.toInt?.getD 0) (mx.toInt?.getD 0)
+    then "1" else "0"
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

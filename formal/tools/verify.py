@@ -89,7 +89,7 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("css_mirror_style 1 1", "1"),
     ("css_mirror_style 0 14", "-14"),
     ("sfnt_checksum 0", "2981146554"),
-    ("codebase_unit_count", "177"),
+    ("codebase_unit_count", "182"),
     ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
     ("tdg_cell_end 3 -5 6", "0"),
     ("tdg_move_index 1 1 4 2", "4"),
@@ -123,6 +123,17 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("wayland_geom 10 10 20 20 20 20", "9 9 1 1"),
     ("wayland_minmax 500 400 300 0", "300 400 300 0"),
     ("brotli_done 1 4", "0"),
+    ("reload_fnv1a64 a", "12638187200555641996"),
+    ("reload_frame_id 0", "1"),
+    ("reload_frame_id 41", "42"),
+    ("rsx_shift 10 10 10 5", "15"),
+    ("rsx_shift 10 10 15 2", "err"),
+    ("preview_unpremul 128 255", "128"),
+    ("preview_unpremul 128 0", "0"),
+    ("preview_gray 255 255 255", "239"),
+    ("wcag_contrast 0 10000", "10500 500"),
+    ("adaptive_qual 0 0 500 100 800", "0"),
+    ("adaptive_qual 1 0 500 100 800", "1"),
 ]
 
 

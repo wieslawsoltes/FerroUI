@@ -20,6 +20,7 @@ import FerroLean.Text.TextStackCatalog
 import FerroLean.Controls.DockTreeDataGridAndControls
 import FerroLean.Data.DynamicDataReactiveAndDI
 import FerroLean.Tooling.XamlLoaderDesignerHotReloadAndI18n
+import FerroLean.Tooling.RsxPreviewSyntaxAndReload
 import FerroLean.Graphics.Backends3DChartsMediaAndVnc
 import FerroLean.Platform.WindowingOsAndNative
 import FerroLean.CodebaseCatalog

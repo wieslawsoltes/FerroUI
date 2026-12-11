@@ -481,7 +481,7 @@ fn differential_phase3_full_text_stack_against_lean_oracle() {
 /// Cross-validates Phase 4 full-codebase proofs & regression fixes against the
 /// `FerroLean` executable Lean 4 oracle:
 /// - `BidiDictionary::add` atomic duplicate validation preserves bijection on panic recovery
-/// - 177-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
+/// - 182-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
 /// - Dock, TreeDataGrid, Behaviors, Controls, DynamicData, ReactiveUI, DI, CApi, Markup,
 ///   MCP, BSON, VNC, Vulkan, QR, Headless, Wayland, and Brotli oracle laws.
 #[test]
@@ -507,7 +507,7 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "177"),
+        ("codebase_unit_count", "182"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),
@@ -538,6 +538,72 @@ fn differential_phase4_full_codebase_against_lean_oracle() {
         ("wayland_geom 10 10 20 20 20 20", "9 9 1 1"),
         ("wayland_minmax 500 400 300 0", "300 400 300 0"),
         ("brotli_done 1 4", "0"),
+    ] {
+        queries.push(q.to_string());
+        expected.push(exp.to_string());
+    }
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in expected.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}
+
+/// Phase 5 live differential & regression tests against `FerroLean`'s compiled Lean 4 oracle:
+/// - `BidiDictionary::add` atomic invariant (duplicate reverse value must not leave orphan forward key)
+/// - Live UTF-16 surrogate pair decoding (`char::decode_utf16`) vs Lean `utf16_surrogate`
+/// - Phase 5 new-crate laws (`FerroUI.ReloadProtocol`, `FerroUI.View.Syntax`, `FerroUI.Markup.Syntax`,
+///   `FerroUI.Designer.Rsx`, `FerroUI.Designer.Preview`) + WCAG contrast & responsive breakpoints.
+#[test]
+fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
+    use crate::utilities::BidiDictionary;
+
+    // 1. Live BidiDictionary atomic-guard check (Phase 4/5 regression check):
+    // attempting to add a duplicate value must panic BEFORE mutating `forward`.
+    let mut dict = BidiDictionary::<i32, &str>::new();
+    dict.add(1, "alpha");
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        dict.add(2, "alpha");
+    }))
+    .is_err();
+    assert!(panicked, "duplicate value must panic");
+    assert!(
+        !dict.contains_key(&2),
+        "failed add must not leave orphan key 2 in forward map"
+    );
+    assert_eq!(dict.try_get_key(&"alpha"), Some(&1));
+
+    // 2. Live UTF-16 surrogate pair encode + decode cross-checked against Lean `utf16_surrogate`.
+    let mut queries = Vec::new();
+    let mut expected = Vec::new();
+    for &cp in &[0x10000u32, 0x1F600, 0x1F680, 0x10FFFF] {
+        let ch = char::from_u32(cp).expect("astral scalar");
+        let mut buf = [0u16; 2];
+        let encoded = ch.encode_utf16(&mut buf);
+        assert_eq!(encoded.len(), 2);
+        let decoded = char::decode_utf16([encoded[0], encoded[1]])
+            .next()
+            .unwrap()
+            .expect("valid surrogate pair") as u32;
+        assert_eq!(decoded, cp);
+        queries.push(format!("utf16_surrogate {cp}"));
+        expected.push(format!("{} {} {}", encoded[0], encoded[1], decoded));
+    }
+
+    // 3. Phase 5 new-crate & expanded-module oracle checks (ReloadProtocol, RSX, Preview, WCAG, Responsive).
+    for &(q, exp) in &[
+        ("reload_fnv1a64 a", "12638187200555641996"),
+        ("reload_frame_id 0", "1"),
+        ("reload_frame_id 41", "42"),
+        ("rsx_shift 10 10 10 5", "15"),
+        ("rsx_shift 10 10 15 2", "err"),
+        ("preview_unpremul 128 255", "128"),
+        ("preview_unpremul 128 0", "0"),
+        ("preview_gray 255 255 255", "239"),
+        ("wcag_contrast 0 10000", "10500 500"),
+        ("adaptive_qual 0 0 500 100 800", "0"),
+        ("adaptive_qual 1 0 500 100 800", "1"),
     ] {
         queries.push(q.to_string());
         expected.push(exp.to_string());

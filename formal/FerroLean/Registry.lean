@@ -1649,23 +1649,131 @@ private def lawsChunk28 : List LawEntry := [
   { theoremName := "FerroLean.ferroui_codebase_catalog_count"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L340"
-    summary     := "100.0% FerroUI codebase catalog enumerates all 177 crates/projects (9,909 live source files) across 10 domains." },
+    sourceLines := "L1-L450"
+    summary     := "100.0% FerroUI codebase catalog enumerates all 182 crates/projects (10,813 live source files) across 10 domains." },
   { theoremName := "FerroLean.ferroui_codebase_catalog_unique_paths"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L340"
-    summary     := "All 177 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof)." },
+    sourceLines := "L1-L450"
+    summary     := "All 182 FerroUI codebase catalog entries have strictly unique paths (O(N) chunked sorted proof)." },
   { theoremName := "FerroLean.ferroui_codebase_catalog_all_valid"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L340"
+    sourceLines := "L1-L450"
     summary     := "Every FerroUI crate has non-empty path, positive live file count, and kernel-audited primary law." },
   { theoremName := "FerroLean.ferroui_codebase_catalog_covers_all_domains"
     subsystem   := "Codebase/Catalog"
     sourceFile  := "formal/FerroLean/CodebaseCatalog.lean"
-    sourceLines := "L1-L340"
+    sourceLines := "L1-L450"
     summary     := "Every one of FerroUI's 10 architectural domains is covered by the machine-checked codebase catalog." }
+]
+
+private def lawsChunk29 : List LawEntry := [
+  { theoremName := "FerroLean.Tooling.reload_fnv1a64_append"
+    subsystem   := "Tooling/ReloadProtocol"
+    sourceFile  := "src/FerroUI.ReloadProtocol/lib.rs"
+    sourceLines := "L9-L13"
+    summary     := "FNV-1a 64-bit source fingerprinting is associative over chunk concatenation." },
+  { theoremName := "FerroLean.Tooling.reload_fnv1a64_last_byte_injective"
+    subsystem   := "Tooling/ReloadProtocol"
+    sourceFile  := "src/FerroUI.ReloadProtocol/lib.rs"
+    sourceLines := "L9-L13"
+    summary     := "Invertibility of FNV-1a 64-bit prime mod 2^64 guarantees distinct final bytes yield distinct hashes." },
+  { theoremName := "FerroLean.Tooling.reload_frame_id_pos_and_strict_mono"
+    subsystem   := "Tooling/ReloadProtocol"
+    sourceFile  := "src/FerroUI.ReloadProtocol/events.rs"
+    sourceLines := "L10-L35"
+    summary     := "ReloadProtocol frame request IDs starting at NEXT_FRAME = 1 are always positive and strictly monotonic." },
+  { theoremName := "FerroLean.Tooling.reload_mcp_endpoint_gate_exact"
+    subsystem   := "Tooling/ReloadProtocol"
+    sourceFile  := "src/FerroUI.ReloadProtocol/events.rs"
+    sourceLines := "L90-L100"
+    summary     := "ReloadProtocol announces MCP endpoints iff debug build, env enabled, and loopback address." },
+  { theoremName := "FerroLean.Tooling.view_syntax_macro_path_bounds_and_mod3"
+    subsystem   := "Tooling/ViewSyntax"
+    sourceFile  := "src/FerroUI.View.Syntax/macro_path.rs"
+    sourceLines := "L4-L27"
+    summary     := "macro_path_start terminates in <= id/3 steps with res <= id and (id - res) % 3 in {0, 2}." },
+  { theoremName := "FerroLean.Tooling.view_syntax_counter_disjoint_mono"
+    subsystem   := "Tooling/ViewSyntax"
+    sourceFile  := "src/FerroUI.View.Syntax/lib.rs"
+    sourceLines := "L23-L47"
+    summary     := "RSX hot-literal Counter::take yields strictly increasing IDs disjoint from skip() spans." },
+  { theoremName := "FerroLean.Tooling.view_syntax_snake_case_no_leading_underscore"
+    subsystem   := "Tooling/ViewSyntax"
+    sourceFile  := "src/FerroUI.View.Syntax/lib.rs"
+    sourceLines := "L239-L257"
+    summary     := "snake_case conversion never inserts a leading underscore at byte index 0." },
+  { theoremName := "FerroLean.Tooling.markup_syntax_reader_byte_offset_sound"
+    subsystem   := "Tooling/MarkupSyntax"
+    sourceFile  := "src/Markup/FerroUI.Markup.Syntax/character_reader.rs"
+    sourceLines := "L245-L265"
+    summary     := "CharacterReader::byte_offset succeeds iff count <= chars.length and stays within UTF-8 byte length." },
+  { theoremName := "FerroLean.Tooling.markup_syntax_argument_list_nonempty"
+    subsystem   := "Tooling/MarkupSyntax"
+    sourceFile  := "src/Markup/FerroUI.Markup.Syntax/argument_list_parser.rs"
+    sourceLines := "L37-L93"
+    summary     := "parse_arguments_with succeeds only with >= 1 strictly non-empty argument token." },
+  { theoremName := "FerroLean.Tooling.markup_syntax_selector_not_depth_bound"
+    subsystem   := "Tooling/MarkupSyntax"
+    sourceFile  := "src/Markup/FerroUI.Markup.Syntax/selector_grammar.rs"
+    sourceLines := "L235-L260"
+    summary     := "Recursive :not( selector consumes 5 characters per level, bounding recursion depth by len/5." },
+  { theoremName := "FerroLean.Tooling.markup_syntax_operand_spans_reverse_safe"
+    subsystem   := "Tooling/MarkupSyntax"
+    sourceFile  := "src/Markup/FerroUI.Markup.Syntax/binding_expression_grammar/spans.rs"
+    sourceLines := "L60-L90"
+    summary     := "Ordered non-overlapping lexical spans remain valid in bounds under reverse-order splicing." },
+  { theoremName := "FerroLean.Tooling.rsx_invocation_start_after_handles_boundary"
+    subsystem   := "Tooling/DesignerRsx"
+    sourceFile  := "src/FerroUI.Designer.Rsx/project.rs"
+    sourceLines := "L164-L176"
+    summary     := "Fixed invocation_start_after shifts zero-length inserts at before..before and rejects edits crossing before." },
+  { theoremName := "FerroLean.Tooling.rsx_source_map_offsets_strictly_increasing"
+    subsystem   := "Tooling/DesignerRsx"
+    sourceFile  := "src/FerroUI.Designer.Rsx/markup.rs"
+    sourceLines := "L28-L106"
+    summary     := "RsxSourceMap emits strictly increasing control offsets, ensuring binary_search_by_key completeness." },
+  { theoremName := "FerroLean.Tooling.rsx_xaml_text_escape_roundtrip"
+    subsystem   := "Tooling/DesignerRsx"
+    sourceFile  := "src/FerroUI.Designer.Rsx/literal.rs"
+    sourceLines := "L228-L234"
+    summary     := "XAML brace escaping and unescaping form an exact left-inverse roundtrip for all strings." },
+  { theoremName := "FerroLean.Tooling.preview_hosted_unpremul_u16_safe_and_exact"
+    subsystem   := "Tooling/DesignerPreview"
+    sourceFile  := "src/FerroUI.Designer.Preview/hosted_frame.rs"
+    sourceLines := "L14-L45"
+    summary     := "Hosted frame premul->straight unpremultiplication never overflows u16 and preserves exact 0/255 endpoints." },
+  { theoremName := "FerroLean.Tooling.preview_hosted_frame_bytes_bounded"
+    subsystem   := "Tooling/DesignerPreview"
+    sourceFile  := "src/FerroUI.Designer.Preview/hosted_frame.rs"
+    sourceLines := "L14-L45"
+    summary     := "Hosted frame pixel cap <= 4,194,304 bounds RGBA byte length <= 16,777,216 without integer overflow." },
+  { theoremName := "FerroLean.Tooling.preview_hosted_relay_revision_and_ack_fence"
+    subsystem   := "Tooling/DesignerPreview"
+    sourceFile  := "src/FerroUI.Designer.Preview/hosted_relay.rs"
+    sourceLines := "L425-L695"
+    summary     := "Hosted relay enforces strictly monotonic positive revisions and exact (revision, sequence) ack fencing." },
+  { theoremName := "FerroLean.Tooling.preview_scenario_diff_symmetric_and_gray_bounded"
+    subsystem   := "Tooling/DesignerPreview"
+    sourceFile  := "src/FerroUI.Designer.Preview/scenario_images.rs"
+    sourceLines := "L147-L178"
+    summary     := "Scenario pixel diff is reflexive, symmetric, tolerance-antitone, and dimmed gray stays in [112, 239]." },
+  { theoremName := "FerroLean.Tooling.preview_patch_reverse_tiebreak_order"
+    subsystem   := "Tooling/DesignerPreview"
+    sourceFile  := "src/FerroUI.Designer.Preview/edit_selection.rs"
+    sourceLines := "L25-L68"
+    summary     := "Reverse patch comparator (Reverse start, Reverse end) orders (a,b) before (a,a) to prevent splice corruption." },
+  { theoremName := "FerroLean.Tooling.inspect_wcag_luminance_and_contrast_bounds"
+    subsystem   := "Tooling/Inspect"
+    sourceFile  := "src/FerroUI.Inspect/text_contrast.rs"
+    sourceLines := "L15-L75"
+    summary     := "WCAG 2.1 luminance lies in [0, 1] and contrast ratio is symmetric, reflexive at 1, and bounded in [1, 21]." },
+  { theoremName := "FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard"
+    subsystem   := "Controls/Responsive"
+    sourceFile  := "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs"
+    sourceLines := "L250-L280"
+    summary     := "AdaptiveBehavior rejects unset thresholds and forms a convex interval empty when min >= max." }
 ]
 
 def allLaws : List LawEntry :=
@@ -1697,6 +1805,7 @@ def allLaws : List LawEntry :=
   lawsChunk25 ++
   lawsChunk26 ++
   lawsChunk27 ++
-  lawsChunk28
+  lawsChunk28 ++
+  lawsChunk29
 
 end FerroLean.Registry

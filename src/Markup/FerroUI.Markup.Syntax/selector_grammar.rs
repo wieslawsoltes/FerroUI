@@ -598,7 +598,7 @@ fn expect(r: &mut CharacterReader<'_>, c: char) -> ParseResult<()> {
             r.position(),
             format!("Expected '{c}', got end of selector."),
         ))
-    } else if !r.take_if(')') {
+    } else if !r.take_if(c) {
         Err(ExpressionParseError::new(
             r.position(),
             format!("Expected '{c}', got '{}'.", peek_text(r)),

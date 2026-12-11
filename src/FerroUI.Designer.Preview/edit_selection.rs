@@ -30,17 +30,25 @@ pub(crate) fn authored_range(
 ) -> Option<Range> {
     let ast = draft.ast();
     if let Some(rsx) = &design.rsx {
-        let index = ast
-            .nodes_in_source_order()
-            .filter(|node| node.is_element())
-            .position(|entry| entry.id == node)?;
-        let mut edited = design.source.to_owned();
-        let mut ordered: Vec<_> = patches.iter().collect();
-        ordered.sort_by_key(|patch| std::cmp::Reverse(patch.span.start));
-        for patch in ordered {
-            edited.replace_range(patch.span.range(), &patch.replacement);
+        // FerroLean: preview_patch_reverse_tiebreak_order — use TextPatch::apply_all,
+        // module-aware reprojection with shifted invocation start, and element-only ordinal lookup.
+        let edited = TextPatch::apply_all(design.source, patches.to_vec()).ok()?;
+        let modules = rsx.draft_module_sources(&edited).ok()?;
+        let start = rsx.invocation_start_after(patches).ok()?;
+        let projection = design
+            .rsx_catalog()
+            .project_with_modules(&edited, start, modules.as_ref())
+            .ok()?;
+        let index = if projection.nodes.len() == rsx.nodes.len() {
+            design.rsx_node(node).map(|(ordinal, _)| ordinal)
+        } else {
+            None
         }
-        let projection = design.rsx_catalog().project(&edited, rsx.invocation.start).ok()?;
+        .or_else(|| {
+            ast.nodes_in_source_order()
+                .filter(|entry| entry.kind == NodeKind::Element)
+                .position(|entry| entry.id == node)
+        })?;
         LineIndex::new(&edited)
             .range(projection.nodes.get(index)?.name)
             .ok()

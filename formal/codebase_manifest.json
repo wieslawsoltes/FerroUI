@@ -9,7 +9,7 @@
     {
       "path": "src/Android/FerroUI.Android",
       "domain": "platformOs",
-      "fileCount": 85,
+      "fileCount": 87,
       "primaryLaw": "FerroLean.Platform.android_buffer_stride_exact"
     },
     {
@@ -64,7 +64,7 @@
       "path": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
       "domain": "controlsAndThemes",
       "fileCount": 14,
-      "primaryLaw": "FerroLean.Controls.behaviors_data_trigger_idempotent"
+      "primaryLaw": "FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard"
     },
     {
       "path": "src/Behaviors/FerroUI.Xaml.Interactivity",
@@ -75,7 +75,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 126,
+      "fileCount": 129,
       "primaryLaw": "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
@@ -237,19 +237,19 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1806,
+      "fileCount": 1810,
       "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
     },
     {
       "path": "src/FerroUI.Build.Scan",
       "domain": "coreFramework",
-      "fileCount": 45,
+      "fileCount": 55,
       "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
     },
     {
       "path": "src/FerroUI.Build.Tasks",
       "domain": "coreFramework",
-      "fileCount": 18,
+      "fileCount": 20,
       "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
     },
     {
@@ -261,7 +261,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1216,
+      "fileCount": 1222,
       "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
     },
     {
@@ -381,13 +381,13 @@
     {
       "path": "src/FerroUI.Designer",
       "domain": "designerAndDevTools",
-      "fileCount": 192,
+      "fileCount": 502,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
     },
     {
       "path": "src/FerroUI.Designer.Animation",
       "domain": "designerAndDevTools",
-      "fileCount": 10,
+      "fileCount": 82,
       "primaryLaw": "FerroLean.Tooling.designer_animation_endpoints_exact"
     },
     {
@@ -399,37 +399,49 @@
     {
       "path": "src/FerroUI.Designer.Collaboration.Host",
       "domain": "designerAndDevTools",
-      "fileCount": 9,
+      "fileCount": 13,
       "primaryLaw": "FerroLean.Tooling.designer_crdt_causal_space_transitive"
     },
     {
       "path": "src/FerroUI.Designer.Core",
       "domain": "designerAndDevTools",
-      "fileCount": 14,
+      "fileCount": 20,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
     },
     {
       "path": "src/FerroUI.Designer.Language",
       "domain": "designerAndDevTools",
-      "fileCount": 16,
+      "fileCount": 91,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Preview",
+      "domain": "designerAndDevTools",
+      "fileCount": 78,
+      "primaryLaw": "FerroLean.Tooling.preview_hosted_unpremul_u16_safe_and_exact"
     },
     {
       "path": "src/FerroUI.Designer.Project",
       "domain": "designerAndDevTools",
-      "fileCount": 8,
+      "fileCount": 57,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
+    },
+    {
+      "path": "src/FerroUI.Designer.Rsx",
+      "domain": "designerAndDevTools",
+      "fileCount": 131,
+      "primaryLaw": "FerroLean.Tooling.rsx_invocation_start_after_handles_boundary"
     },
     {
       "path": "src/FerroUI.Designer.Tools",
       "domain": "designerAndDevTools",
-      "fileCount": 21,
+      "fileCount": 94,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
     },
     {
       "path": "src/FerroUI.DesignerSupport",
       "domain": "designerAndDevTools",
-      "fileCount": 27,
+      "fileCount": 44,
       "primaryLaw": "FerroLean.Tooling.designer_patch_offset_monotone"
     },
     {
@@ -507,7 +519,7 @@
     {
       "path": "src/FerroUI.HotReload",
       "domain": "markupAndReload",
-      "fileCount": 31,
+      "fileCount": 33,
       "primaryLaw": "FerroLean.Tooling.hotreload_fail_closed_preserves_revision"
     },
     {
@@ -519,7 +531,7 @@
     {
       "path": "src/FerroUI.Inspect",
       "domain": "designerAndDevTools",
-      "fileCount": 7,
+      "fileCount": 20,
       "primaryLaw": "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
     },
     {
@@ -711,7 +723,7 @@
     {
       "path": "src/FerroUI.Native",
       "domain": "platformOs",
-      "fileCount": 65,
+      "fileCount": 66,
       "primaryLaw": "FerroLean.Platform.native_com_weak_never_resurrects_zero"
     },
     {
@@ -763,9 +775,15 @@
       "primaryLaw": "FerroLean.Data.rxui_command_mutual_exclusivity"
     },
     {
+      "path": "src/FerroUI.ReloadProtocol",
+      "domain": "markupAndReload",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Tooling.reload_fnv1a64_last_byte_injective"
+    },
+    {
       "path": "src/FerroUI.Remote.Protocol",
       "domain": "designerAndDevTools",
-      "fileCount": 23,
+      "fileCount": 32,
       "primaryLaw": "FerroLean.Tooling.remote_bson_checked_advance_safe"
     },
     {
@@ -837,14 +855,20 @@
     {
       "path": "src/FerroUI.View",
       "domain": "coreFramework",
-      "fileCount": 62,
+      "fileCount": 78,
       "primaryLaw": "FerroLean.Platform.view_async_stale_generation_ignored"
     },
     {
       "path": "src/FerroUI.View.Macros",
       "domain": "coreFramework",
-      "fileCount": 4,
+      "fileCount": 5,
       "primaryLaw": "FerroLean.Platform.view_async_stale_generation_ignored"
+    },
+    {
+      "path": "src/FerroUI.View.Syntax",
+      "domain": "markupAndReload",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Tooling.view_syntax_macro_path_bounds_and_mod3"
     },
     {
       "path": "src/FerroUI.Vulkan",
@@ -891,13 +915,19 @@
     {
       "path": "src/Markup/FerroUI.Markup",
       "domain": "markupAndReload",
-      "fileCount": 47,
+      "fileCount": 46,
       "primaryLaw": "FerroLean.Tooling.markup_zigzag_roundtrip_int"
+    },
+    {
+      "path": "src/Markup/FerroUI.Markup.Syntax",
+      "domain": "markupAndReload",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Tooling.markup_syntax_reader_byte_offset_sound"
     },
     {
       "path": "src/Markup/FerroUI.Markup.Xaml",
       "domain": "markupAndReload",
-      "fileCount": 107,
+      "fileCount": 108,
       "primaryLaw": "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
     },
     {
@@ -1011,7 +1041,7 @@
     {
       "path": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
       "domain": "dockAndGrid",
-      "fileCount": 146,
+      "fileCount": 147,
       "primaryLaw": "FerroLean.Controls.tdg_items_replaced_overlap_captured"
     },
     {
@@ -1047,7 +1077,7 @@
     {
       "path": "src/iOS/FerroUI.iOS",
       "domain": "platformOs",
-      "fileCount": 50,
+      "fileCount": 51,
       "primaryLaw": "FerroLean.Platform.ios_screen_bounds_preserves_area"
     },
     {
@@ -1062,5 +1092,7 @@
       "fileCount": 2,
       "primaryLaw": "FerroLean.Data.microcom_addref_release_roundtrip"
     }
-  ]
+  ],
+  "totalUnits": 182,
+  "totalLiveFiles": 10813
 }

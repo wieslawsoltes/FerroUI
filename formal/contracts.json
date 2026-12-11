@@ -596,6 +596,86 @@
       "file": "src/Browser/FerroUI.Browser.Brotli/lib.rs",
       "pattern": "pub const RESULT_FAILURE: u32 = (0);",
       "expected": "0"
+    },
+    {
+      "id": "reload_protocol.fnv1a64_constants",
+      "file": "src/FerroUI.ReloadProtocol/lib.rs",
+      "pattern": "0xcbf29ce484222325_u64.*?wrapping_mul\\(0x100000001b3\\)",
+      "dotall": true
+    },
+    {
+      "id": "reload_protocol.next_frame_start",
+      "file": "src/FerroUI.ReloadProtocol/events.rs",
+      "pattern": "static\\s+NEXT_FRAME:\\s*AtomicU64\\s*=\\s*AtomicU64::new\\((\\d+)\\);",
+      "expected": "1"
+    },
+    {
+      "id": "reload_protocol.mcp_loopback_gate",
+      "file": "src/FerroUI.ReloadProtocol/events.rs",
+      "pattern": "if\\s+!enabled\\(\\)\\s*\\|\\|\\s*!address\\.ip\\(\\)\\.is_loopback\\(\\)"
+    },
+    {
+      "id": "view_syntax.macro_path_step3",
+      "file": "src/FerroUI.View.Syntax/macro_path.rs",
+      "pattern": "while\\s+separator\\(identifier\\)\\s*&&\\s*identifier\\s*>=\\s*3.*?identifier\\s*-=\\s*3;",
+      "dotall": true
+    },
+    {
+      "id": "view_syntax.snake_case_guard",
+      "file": "src/FerroUI.View.Syntax/lib.rs",
+      "pattern": "if\\s+index\\s*>\\s*0\\s*&&\\s*\\(previous_lower\\s*\\|\\|\\s*\\(previous_upper\\s*&&\\s*next_lower\\)\\)"
+    },
+    {
+      "id": "markup_syntax.reader_byte_offset",
+      "file": "src/Markup/FerroUI.Markup.Syntax/character_reader.rs",
+      "pattern": "fn\\s+byte_offset\\(&self,\\s*count:\\s*usize\\)\\s*->\\s*Option<usize>"
+    },
+    {
+      "id": "markup_syntax.expect_uses_param",
+      "file": "src/Markup/FerroUI.Markup.Syntax/selector_grammar.rs",
+      "pattern": "else if !r\\.take_if\\(c\\)"
+    },
+    {
+      "id": "designer_rsx.max_controls",
+      "file": "src/FerroUI.Designer.Rsx/project.rs",
+      "pattern": "if\\s+depth\\s*>\\s*MAX_DEPTH\\s*\\|\\|\\s*self\\.nodes\\.len\\(\\)\\s*>=\\s*(2000)",
+      "expected": "2000"
+    },
+    {
+      "id": "designer_rsx.invocation_start_after_boundary",
+      "file": "src/FerroUI.Designer.Rsx/project.rs",
+      "pattern": "for\\s+patch\\s+in\\s+patches\\.iter\\(\\)\\.filter\\(\\|patch\\|\\s*patch\\.span\\.start\\s*<=\\s*before\\)"
+    },
+    {
+      "id": "designer_rsx.source_map_bsearch",
+      "file": "src/FerroUI.Designer.Rsx/markup.rs",
+      "pattern": "binary_search_by_key\\(&offset,\\s*\\|control\\|\\s*control\\.offset\\)"
+    },
+    {
+      "id": "designer_preview.viewport_bounds",
+      "file": "src/FerroUI.Designer.Preview/renderer.rs",
+      "pattern": "!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.width\\)\\s*\\|\\|\\s*!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.height\\)"
+    },
+    {
+      "id": "designer_preview.hosted_unpremul",
+      "file": "src/FerroUI.Designer.Preview/hosted_frame.rs",
+      "pattern": "\\(u16::from\\(c\\)\\s*\\*\\s*255\\s*\\+\\s*alpha\\s*/\\s*2\\)\\s*\\.checked_div\\(alpha\\)"
+    },
+    {
+      "id": "designer_preview.hosted_relay_mono_rev",
+      "file": "src/FerroUI.Designer.Preview/hosted_relay.rs",
+      "pattern": "if\\s+state\\.requested\\.is_some_and\\(\\|old\\|\\s*revision\\s*<=\\s*old\\)"
+    },
+    {
+      "id": "designer_preview.authored_range_apply_all",
+      "file": "src/FerroUI.Designer.Preview/edit_selection.rs",
+      "pattern": "TextPatch::apply_all\\(design\\.source,\\s*patches\\.to_vec\\(\\)\\)"
+    },
+    {
+      "id": "inspect.wcag_luminance_weights",
+      "file": "src/FerroUI.Inspect/text_contrast.rs",
+      "pattern": "0\\.2126\\s*\\*.*?0\\.7152\\s*\\*.*?0\\.0722\\s*\\*",
+      "dotall": true
     }
   ]
 }
