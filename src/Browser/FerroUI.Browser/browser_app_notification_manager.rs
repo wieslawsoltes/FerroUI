@@ -257,7 +257,12 @@ impl INotificationPage for Page {
         // wasm-bindgen asks for an unwind-safe function. The handler is the application's own
         // callback, called from a JavaScript event like every other event handler.
         let on_activated = std::panic::AssertUnwindSafe(on_activated);
-        let closure = ActivatedFunction::new(move |argument: String| (on_activated.0)(argument));
+        // `&on_activated` takes the whole wrapper: a closure that named `on_activated.0` would
+        // capture the inner field alone (disjoint capture) and lose the assertion.
+        let closure = ActivatedFunction::new(move |argument: String| {
+            let handler = &on_activated;
+            (handler.0)(argument)
+        });
         notification_helper::listen(Some(closure.as_ref().unchecked_ref()));
         // The page calls the new function only: the one before can go.
         self.on_activated.replace(Some(closure));
