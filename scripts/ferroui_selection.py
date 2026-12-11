@@ -63,7 +63,7 @@ AREAS = [
     {"name": "api", "prefixes": list(OPTIONAL_GROUPS["api"]), "crate": None, "features": ["api-table"],
      "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
     {"name": "lifetimes", "prefixes": list(OPTIONAL_GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
-     "budget_bytes": 65536, "budget_rule": "MEASURE + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 57344, "budget_rule": "50,256 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 
