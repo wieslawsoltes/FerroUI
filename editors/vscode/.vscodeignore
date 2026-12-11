@@ -20,8 +20,10 @@
 !dist/THIRD-PARTY-NOTICES.txt
 !media/*.css
 !media/icon.png
+!media/walkthrough/*.md
 !syntaxes/ferroui-xaml.tmLanguage.json
-!schemas/design-handoff.schema.json
+!schemas/*.json
+!snippets/*.json
 !bin/ferroui-xaml-lsp
 !bin/ferroui-xaml-lsp.exe
 !bin/ferroui-designer-preview
