@@ -28,9 +28,9 @@ progpu-rust = ["dep:ferroui-progpu-rust"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-# The alerts of the platform (`alerts`) and the password AutoFill (`autofill`), which the platform
-# has by default; the workspace turns default features off.
-ferroui-ios = { workspace = true, default-features = false, features = ["alerts", "autofill"] }
+# The alerts of the platform (`alerts`), the password AutoFill (`autofill`) and the passkeys
+# (`passkeys`), which the platform has by default; the workspace turns default features off.
+ferroui-ios = { workspace = true, default-features = false, features = ["alerts", "autofill", "passkeys"] }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
