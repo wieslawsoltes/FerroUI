@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockBaseReference;
-use ferrodock_model::core::{SplitViewDisplayMode, SplitViewPanePlacement};
+use ferroui_controls::{SplitViewDisplayMode, SplitViewPanePlacement};
 use ferrodock_model::{
     controls::ISplitViewDock,
     core::{IDock, IDockable},
@@ -79,7 +79,7 @@ ferroui_base::ferro_markup_type!(class SplitViewDockReference as "SplitViewDock"
  methods: [fn OpenPane() => (|this: &SplitViewDockReference| this.model.open_pane()),fn ClosePane() => (|this: &SplitViewDockReference| this.model.close_pane()),fn TogglePane() => (|this: &SplitViewDockReference| this.model.toggle_pane())],
 });
 pub(crate) fn register() {
-    MarkupType::register_table(&[SplitViewDockReference::MARKUP]);
+    MarkupType::register_all(&[SplitViewDockReference::MARKUP]);
     ValueTypes::register_nullable::<Rc<dyn ISplitViewDock>>();
     ValueTypes::register_cast::<Rc<dyn ISplitViewDock>, Rc<dyn IDockable>>(|model| model.clone());
     ValueTypes::register_cast::<Rc<dyn ISplitViewDock>, Rc<dyn IDock>>(|model| model.clone());

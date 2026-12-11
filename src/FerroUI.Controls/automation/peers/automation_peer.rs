@@ -76,6 +76,9 @@ pub enum AutomationLandmarkType {
     Main,
     Navigation,
     Search,
+    /// A landmark that none of the other types describes; the application names it with
+    /// `AutomationProperties.LocalizedLandmarkType` (WinUI's `AutomationLandmarkType.Custom`).
+    Custom,
 }
 
 /// Provides a base class that exposes an element to UI Automation.
@@ -111,6 +114,12 @@ ferro_class! {
         fn get_help_text_core(this) -> Option<String>;
         fn get_placeholder_text_core(this) -> Option<String>;
         fn get_landmark_type_core(this) -> Option<AutomationLandmarkType>;
+        /// The localized name of the landmark type of the element (WinUI's
+        /// `GetLocalizedLandmarkTypeCore`); `None` lets the platform name a standard landmark.
+        fn get_localized_landmark_type_core(this) -> Option<String>;
+        /// The extended description of the element, read after its name and help text (WinUI's
+        /// `GetFullDescriptionCore`).
+        fn get_full_description_core(this) -> Option<String>;
         fn get_heading_level_core(this) -> i32;
         fn get_item_type_core(this) -> Option<String>;
         fn get_item_status_core(this) -> Option<String>;
@@ -118,6 +127,7 @@ ferro_class! {
         fn has_keyboard_focus_core(this) -> bool;
         fn is_content_element_core(this) -> bool;
         fn is_control_element_core(this) -> bool;
+        fn is_dialog_core(this) -> bool;
         fn is_enabled_core(this) -> bool;
         fn is_keyboard_focusable_core(this) -> bool;
         fn is_offscreen_core(this) -> bool;
@@ -243,6 +253,14 @@ impl AutomationPeerImpl for AutomationPeer {
         None
     }
 
+    fn get_localized_landmark_type_core(_this: &Self) -> Option<String> {
+        None
+    }
+
+    fn get_full_description_core(_this: &Self) -> Option<String> {
+        None
+    }
+
     fn get_heading_level_core(_this: &Self) -> i32 {
         0
     }
@@ -269,6 +287,10 @@ impl AutomationPeerImpl for AutomationPeer {
 
     fn is_control_element_core(_this: &Self) -> bool {
         abstract_member("is_control_element_core")
+    }
+
+    fn is_dialog_core(_this: &Self) -> bool {
+        false
     }
 
     fn is_enabled_core(_this: &Self) -> bool {
@@ -489,6 +511,28 @@ impl AutomationPeer {
         self.get_landmark_type_core()
     }
 
+    /// Gets the localized name of the landmark type of the element, when the application gives
+    /// one (WinUI's `GetLocalizedLandmarkType`). An empty name is no name.
+    pub fn get_localized_landmark_type(&self) -> Option<String> {
+        self.available_text(|peer| peer.get_localized_landmark_type_core())
+    }
+
+    /// Gets the extended description of the element (WinUI's `GetFullDescription`). An empty
+    /// description is no description.
+    pub fn get_full_description(&self) -> Option<String> {
+        self.available_text(|peer| peer.get_full_description_core())
+    }
+
+    /// A text of the element read by `core` while the element is available; an empty text is no
+    /// text.
+    #[inline(never)]
+    fn available_text(&self, core: fn(&Self) -> Option<String>) -> Option<String> {
+        if !self.is_element_available() {
+            return None;
+        }
+        core(self).filter(|text| !text.is_empty())
+    }
+
     /// Gets the heading level that is associated with this automation peer.
     pub fn get_heading_level(&self) -> i32 {
         if !self.is_element_available() {
@@ -573,6 +617,11 @@ impl AutomationPeer {
             return false;
         }
         self.is_control_element_override_core()
+    }
+
+    /// Gets whether the element represents a dialog.
+    pub fn is_dialog(&self) -> bool {
+        self.is_element_available() && self.is_dialog_core()
     }
 
     /// Gets a value indicating whether the control is enabled for user interaction.

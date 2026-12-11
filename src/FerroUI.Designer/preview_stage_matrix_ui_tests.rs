@@ -8,7 +8,9 @@ use ferroui_controls::platform::ITopLevelImpl;
 use ferroui_controls::testing::{
     MockWindowImpl, MockWindowingPlatform, TestServices, UnitTestApplication,
 };
-use ferroui_controls::{Border, Button, CheckBox, Control, FlyoutPresenter, TextBlock, Window};
+use ferroui_controls::{
+    Border, Button, CheckBox, Control, FlyoutPresenter, TextBlock, TextBox, Window,
+};
 use ferroui_designer_animation::VisualStateGroup;
 use ferroui_designer_core::Document;
 use std::cell::Cell;
@@ -45,6 +47,45 @@ fn named<T: ferroui_base::ObjectType>(root: &Control, name: &str) -> Ref<T> {
 
 fn check(editor: &PreviewStageMatrixEditor, name: &str, checked: bool) {
     named::<CheckBox>(&editor.control(), name).set_is_checked(Some(checked));
+}
+
+#[test]
+fn native_matrix_accepts_exact_sample_size_text_and_named_fixture() {
+    let _app = UnitTestApplication::start(services());
+    let document = Document::new(r#"<ResourceDictionary xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><DataTemplate x:Key="Row"><TextBlock Text="{Binding}"/></DataTemplate></ResourceDictionary>"#).unwrap();
+    let target = document
+        .ast()
+        .elements()
+        .find(|node| node.local_name() == "DataTemplate")
+        .unwrap();
+    let mut base = PreviewStageConfiguration::new("Row", URI, PreviewEnvironment::default());
+    base.target = crate::PreviewStageTarget::Definition {
+        anchor: crate::PreviewSourceAnchor::capture(&document, target.id).unwrap(),
+        options: Default::default(),
+        consumer: None,
+    };
+    let editor =
+        PreviewStageMatrixEditor::new_with_spec(base.into(), document, 3, vec!["Ready".into()]);
+    named::<TextBox>(&editor.control(), "MatrixSampleWidth").set_text(Some("243"));
+    named::<TextBox>(&editor.control(), "MatrixSampleHeight").set_text(Some("104"));
+    named::<TextBox>(&editor.control(), "MatrixSampleText").set_text(Some("Account overview 🍃"));
+    for name in [
+        "MatrixSampleSizeCustom",
+        "MatrixSampleContentCustom",
+        "MatrixFixture0",
+    ] {
+        check(&editor, name, true);
+    }
+    let draft = editor.draft();
+    assert_eq!(
+        (draft.sample_sizes[0].width, draft.sample_sizes[0].height),
+        (243.0, 104.0)
+    );
+    assert_eq!(draft.sample_contents[0].content, "Account overview 🍃");
+    assert_eq!(draft.design_fixtures, ["Ready"]);
+    assert!(named::<Button>(&editor.control(), "MatrixApply").is_enabled());
+    check(&editor, "MatrixData1", true);
+    assert!(!named::<Button>(&editor.control(), "MatrixApply").is_enabled());
 }
 
 struct Fixture {
@@ -105,20 +146,24 @@ fn matrix_editor_counts_detached_choices_and_rejects_capacity_before_host_apply(
         check(&editor, name, true);
     }
     assert_eq!(editor.draft().count().unwrap(), 4);
-    assert!(named::<TextBlock>(&editor.control(), "MatrixSummary")
-        .text()
-        .unwrap()
-        .contains("4 combinations"));
+    assert!(
+        named::<TextBlock>(&editor.control(), "MatrixSummary")
+            .text()
+            .unwrap()
+            .contains("4 combinations")
+    );
     assert!(!named::<Button>(&editor.control(), "MatrixApply").is_enabled());
     assert!(editor.apply().is_err());
     assert_eq!(applied.get(), 0);
     check(&editor, "MatrixSize1", false);
     assert_eq!(editor.draft().count().unwrap(), 2);
     assert!(named::<Button>(&editor.control(), "MatrixApply").is_enabled());
-    assert!(named::<TextBlock>(&editor.control(), "MatrixPlan")
-        .text()
-        .unwrap()
-        .contains("Light"));
+    assert!(
+        named::<TextBlock>(&editor.control(), "MatrixPlan")
+            .text()
+            .unwrap()
+            .contains("Light")
+    );
     editor.cancel();
     assert!(editor.apply().is_err());
     assert_eq!(applied.get(), 0);
@@ -158,10 +203,12 @@ fn native_matrix_editor_applies_two_sizes_themes_and_real_states_without_authori
     }
     assert_eq!(editor.draft().count().unwrap(), 8);
     assert_eq!(f.workspace.preview_stage_manifest(), before);
-    assert!(named::<TextBlock>(&editor.control(), "MatrixSummary")
-        .text()
-        .unwrap()
-        .contains("8 new stages"));
+    assert!(
+        named::<TextBlock>(&editor.control(), "MatrixSummary")
+            .text()
+            .unwrap()
+            .contains("8 new stages")
+    );
     editor.apply().unwrap();
     f.layout();
     let stages = f.workspace.preview_stages();

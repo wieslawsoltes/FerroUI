@@ -10,6 +10,7 @@ use crate::x11_platform::FerroX11Platform;
 use ferroui_base::threading::{
     CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
     IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
+    IHostPumpedDispatcherImpl,
 };
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
@@ -274,6 +275,10 @@ impl IDispatcherImpl for X11PlatformThreading {
         Some(self)
     }
 
+    fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+        Some(self)
+    }
+
     fn as_explicit_background_processing(&self) -> Option<&dyn IDispatcherImplWithExplicitBackgroundProcessing> {
         Some(self)
     }
@@ -360,6 +365,65 @@ impl IControlledDispatcherImpl for X11PlatformThreading {
             self.waiter.drain();
 
             self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
+        }
+    }
+}
+
+// Not from upstream: a host that owns the thread runs the loop one step at a time (#1490).
+impl IHostPumpedDispatcherImpl for X11PlatformThreading {
+    /// One pass of [`run_loop`](IControlledDispatcherImpl::run_loop): the due timer, then a wait
+    /// of at most `timeout_ms` (and not past the next timer) when neither the server nor another
+    /// thread has anything, then the signal, the events of the server, the grouped events and a
+    /// requested background processing.
+    fn pump(&self, timeout_ms: i64) {
+        let Some(platform) = self.platform.upgrade() else {
+            return;
+        };
+        let queue = platform.event_grouper_dispatch_queue().clone();
+        let none = CancellationToken::none();
+
+        if self.next_timer.get().is_some_and(|next_timer| self.elapsed_milliseconds() > next_timer) {
+            self.timer.raise();
+        }
+
+        self.x11_events.flush();
+        let ready = {
+            let state = self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner);
+            state.signaled || state.background_processing_requested
+        };
+        if !ready && !self.x11_events.is_pending() && timeout_ms > 0 {
+            let now = self.elapsed_milliseconds();
+            let mut wait = timeout_ms.min(i64::from(i32::MAX));
+            if let Some(next_timer) = self.next_timer.get() {
+                wait = wait.min((next_timer - now).max(0) + 1);
+            }
+            self.waiter.wait(wait as i32);
+            if self.next_timer.get().is_some_and(|next_timer| self.elapsed_milliseconds() > next_timer) {
+                self.timer.raise();
+            }
+        }
+        self.waiter.drain();
+        self.signal.lock.lock().unwrap_or_else(PoisonError::into_inner).wakeup_requested = false;
+
+        self.check_signaled();
+        self.x11_events.dispatch_x11_events(&none);
+        while queue.has_jobs() {
+            self.check_signaled();
+            queue.dispatch_next();
+        }
+        // As the loop does once the grouped events are done.
+        self.check_background_processing_requested();
+    }
+
+    /// The event poll that holds the connection to the server and the wake-up pipe (Linux).
+    fn wait_handle(&self) -> Option<i64> {
+        #[cfg(target_os = "linux")]
+        {
+            Some(i64::from(self.waiter.epoll))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            None
         }
     }
 }
