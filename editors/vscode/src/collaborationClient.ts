@@ -18,6 +18,10 @@ export class CollaborationClient {
             this.failure = error;
             this.terminate();
         });
+        child.stdin.on('error', error => {
+            this.failure ??= error;
+            this.terminate();
+        });
         this.connection.onClose(() => this.terminate());
         this.connection.listen();
     }
@@ -61,7 +65,9 @@ export class CollaborationClient {
     async stop(): Promise<void> {
         // EOF lets the worker release its private session and server locks. Submissions are
         // persisted before acknowledgement, so a stuck network call can be interrupted.
-        if (!this.stopped) this.child.stdin.end();
+        if (!this.stopped && !this.child.stdin.destroyed && this.child.stdin.writable) {
+            this.child.stdin.end();
+        }
         const timer = setTimeout(() => this.terminate(), 1500);
         try { await this.exited; }
         finally { clearTimeout(timer); }
