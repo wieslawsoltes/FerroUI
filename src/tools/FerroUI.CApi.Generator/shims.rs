@@ -1306,13 +1306,21 @@ impl Generator<'_> {
             (_, Some(parent)) => format!("::{parent}::{}", item.name),
             _ => return Err("a member without its type".to_string()),
         };
-        // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`; a name that is taken gets
-        // the area in front.
+        // The name: `ferro_<type>_<member>`, `ferro_<area>_<function>`. A name of the hand-written
+        // core (`bindings/model/hand-written.json`) is never generated: the item is left out, so a
+        // hand-written function that takes a name replaces the generated one, and no generated
+        // function changes its name. A name another generated function took gets the area in
+        // front.
         let base_name = match (item.kind, &parent_name) {
             ("function", _) => format!("ferro_{}_{}", area.name, snake(&item.name)),
             (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
             _ => return Err("a member without its type".to_string()),
         };
+        if self.hand_written.contains(&base_name) {
+            return Err(format!(
+                "the name {base_name} is a hand-written function of the core (bindings/model/hand-written.json)"
+            ));
+        }
         let c_name = if names.contains(&base_name) {
             let longer = format!(
                 "ferro_{}_{}",
