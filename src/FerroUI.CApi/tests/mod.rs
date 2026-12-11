@@ -3,6 +3,7 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+#[cfg(feature = "collections")]
 mod collections_tests;
 mod events_tests;
 mod foreign_tests;

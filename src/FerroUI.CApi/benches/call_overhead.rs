@@ -533,10 +533,12 @@ fn main() {
     controls();
     #[cfg(feature = "operations")]
     operations();
+    #[cfg(feature = "collections")]
     lists();
 }
 
 /// Lists of items controls (docs/c-abi.md, section 22), each shown by a list box.
+#[cfg(feature = "collections")]
 fn lists() {
     use ferroui_base::collections::FerroList;
     use ferroui_controls::{ItemsSource, ListBox};

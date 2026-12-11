@@ -62,6 +62,7 @@ mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
 // Lists, items sources, templates, selection and commands (#2071).
+#[cfg(feature = "collections")]
 mod collections;
 mod error;
 mod event_data;
@@ -92,6 +93,7 @@ pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
 };
+#[cfg(feature = "collections")]
 pub use collections::{
     ferro_command_attach, ferro_command_changed, ferro_command_new, ferro_command_release, ferro_items_set_list,
     ferro_items_set_template, ferro_list_count, ferro_list_insert, ferro_list_insert_key, ferro_list_insert_text,

@@ -1360,7 +1360,8 @@ service and with one (the ID, the arguments, the handler of clicks with its argu
 ## 22. Collections, items sources and commands
 
 Items controls (`ItemsControl`, `ListBox`, `ComboBox`, `TreeView` and the others) are fed from C
-without a control per item (#2071).
+without a control per item (#2071). They are the area `collections` (a group of calls and a feature, on by
+default).
 
 **Lists.** A list is the framework's observable list (`FerroList`) of integer **keys**
 (`FERRO_LIST_KEYS`) or of **texts** (`FERRO_LIST_TEXT`). A key is the caller's own: the index of
