@@ -12554,6 +12554,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::animation::Storyboard>::target_property_property(), value)
     }
 
+    /// Sets the attached [`SystemNavigationManager::is_back_gesture_enabled_property`](ferroui_controls::SystemNavigationManager::is_back_gesture_enabled_property).
+    fn system_navigation_manager_is_back_gesture_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::SystemNavigationManager>::is_back_gesture_enabled_property(), value)
+    }
+
     /// Sets the attached [`TabbedPage::is_tab_enabled_property`](ferroui_controls::TabbedPage::is_tab_enabled_property).
     fn tabbed_page_is_tab_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::TabbedPage>::is_tab_enabled_property(), value)

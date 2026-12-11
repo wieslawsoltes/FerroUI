@@ -137,6 +137,21 @@ Left for the platform issues: Android registers its `OnBackAnimationCallback` (#
 needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
 recognizer (#1827).
 
+iOS (#1827). The view's system navigation (`IosSystemNavigationManager`) adds a
+`UIScreenEdgePanGestureRecognizer` for the left and right edges when the top level first follows
+the back gesture, and turns it off with `IsBackGestureEnabled="False"`. Its delegate's
+`gestureRecognizerShouldBegin:` raises `BackGestureStarted` synchronously, so the swipe begins
+only from the leading edge (left, or right in a right-to-left layout) and only when the start was
+handled (a `Frame` that can go back, or the application). Otherwise the recognizer fails and the
+touches stay with the content, so the edge is not taken from a page with nothing to go back to. The
+progress is the translation toward the far edge over the width of the view; the release goes back
+past half the width or when flung toward the far edge faster than 300 points per second (a
+FerroUI choice; UIKit publishes no threshold), and springs back otherwise. The transition is
+`Slide`. A recognized swipe cancels the touches it took from the content
+(`cancelsTouchesInView`). `use_ios` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so the swipe reaches an application that handles the back
+gesture events without a navigation control.
+
 #### Predictive back on Android (#1825)
 
 The activity registers a back callback with the `OnBackInvokedDispatcher` of its window only while
