@@ -3,7 +3,32 @@
 The rules of the code are in [docs/porting/PORTING-GUIDE.md](docs/porting/PORTING-GUIDE.md); how
 pull requests are stacked and landed is in
 [docs/stacked-pull-requests.md](docs/stacked-pull-requests.md); CI is described in
-[docs/ci.md](docs/ci.md). This file adds the rules for binary size, which CI checks in part.
+[docs/ci.md](docs/ci.md). This file adds the rules for compiler warnings and binary size, which CI checks.
+
+## No compiler warnings (mandatory)
+
+Every crate of this repository builds without compiler warnings: the framework crates, the
+components, tools, tests, samples and benchmarks, on every target and feature set CI builds. An
+application that builds against FerroUI then sees warnings from its own code only. A pull request
+that adds a warning does not land; CI builds every crate with warnings as errors (#2051).
+
+- Fix the cause. Remove dead code; put code that only some targets or features use under the
+  `cfg` of its callers; use the current name of a deprecated item.
+- No `#![allow(...)]` at crate or module level to hide a warning. An `#[allow(...)]` on a single
+  item is acceptable only with a comment that says why the warning cannot be avoided (for example
+  in generated code, whose use the generator cannot know).
+- Generated code (compiled XAML, view builders, type tables) compiles without warnings in the
+  crate that includes it; fix the generator, not its output.
+- Check the targets and features a change touches before pushing: `cargo check` of the changed
+  crates for each target CI builds them for, with and without their optional features. A warning
+  that only one target or feature shows is still a warning.
+- Performance-sensitive code is the exception: a warning whose fix could change performance stays
+  as it is until a run of the local performance gate shows the fix neutral. This covers code on the
+  hot paths of the property system, layout, styling, rendering, text, input and collections, the
+  layout of types those paths use, and code whose inlining could change. Such a warning is listed
+  in `docs/warnings/` (file and line, lint, why it is performance-sensitive, what a fix needs); the
+  CI gate treats the listed ones as known.
+- Clippy runs separately with `-D warnings` (docs/ci.md).
 
 ## Validate locally, then use CI once
 
@@ -63,6 +88,27 @@ The rules, with their reasons and the measured cases, are in
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
+
+## Performance benchmark gates: frame-time-over-time rule
+
+Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
+progressive slowdowns over time (especially on the Cranpose `patchwork` benchmark). Every
+rendering, compositor, layout, text, or backend performance gate and PR report **must** evaluate
+and include **frame-time-over-time graphs** rather than relying on averages alone:
+
+1. **Always include `patchwork/17` alongside `gauntlet/16` and `wall/20`** when gating rendering
+   or frame-loop changes (`cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1`
+   or `python3 scripts/perf/gate.py --only gauntlet --surface metal`).
+2. **Gate on tail latency, burst windows, and over-time stability — never mean/average FPS alone**:
+   - Tail frame times: `wall_p95_ms`, `wall_p99_ms`, and `wall_max_ms`
+   - Sustained jank bursts: `worst_window_ms` (worst 16-frame rolling average)
+   - Progressive degradation: `drift_ratio` (late-quarter / early-quarter mean; limit `<= 1.25x`
+     when `late - early > 0.50 ms`)
+   - Frame-drop hitch rate: `spike_pct` (% of frames above `max(2 * p50, p50 + 4 ms)`; limit `<= 3.0 %`)
+3. **Include over-time graphs in PR descriptions**: run `scripts/perf/gate.py` with `--markdown`
+   (which emits the 24-bucket sequential timeline sparklines and Mermaid `xychart-beta` charts)
+   and optionally `--graph <path.svg>` for standalone visual inspection. Use
+   `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
 
 ## Documenting optimizations across repositories
 

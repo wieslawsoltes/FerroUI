@@ -22,10 +22,10 @@ fn open_window_enum_metadata_preserves_original_typed_numeric_and_nullable_value
                 }
                 let raw = fields[1].parse::<i32>().unwrap();
                 let expected = <$type>::from_raw(raw);
-                let value = (metadata.enum_from_value.unwrap())(i64::from(raw)).unwrap();
+                let value = metadata.enum_from_value(i64::from(raw)).unwrap();
                 assert_eq!(value.downcast_ref::<$type>(), Some(&expected));
                 assert_eq!(
-                    (metadata.enum_to_value.unwrap())(&*value),
+                    metadata.enum_to_value(&*value),
                     Some(i64::from(raw))
                 );
                 let input: BoxedValue = Rc::new(fields[1].to_owned());
@@ -48,7 +48,7 @@ fn open_window_enum_metadata_preserves_original_typed_numeric_and_nullable_value
                 i64::from(i32::MAX) + 1,
                 i64::MAX,
             ] {
-                assert!((metadata.enum_from_value.unwrap())(raw).is_none());
+                assert!(metadata.enum_from_value(raw).is_none());
             }
         }};
     }
@@ -130,10 +130,10 @@ fn docking_state_flags_export_original_names_storage_and_runtime_conversion() {
     {
         let (bits, text) = line.split_once('\t').unwrap();
         let bits = bits.parse::<i32>().unwrap();
-        let value = (metadata.enum_from_value.unwrap())(i64::from(bits)).unwrap();
+        let value = metadata.enum_from_value(i64::from(bits)).unwrap();
         assert_eq!(value.downcast_ref::<State>().unwrap().to_string(), text);
         assert_eq!(
-            (metadata.enum_to_value.unwrap())(&*value),
+            metadata.enum_to_value(&*value),
             Some(i64::from(bits))
         );
         assert_eq!(Descriptor::__markup_flags(i64::from(bits)).bits(), bits);
@@ -151,10 +151,10 @@ fn docking_state_flags_export_original_names_storage_and_runtime_conversion() {
         i64::from(i32::MAX) + 1,
         i64::MAX,
     ] {
-        assert!((metadata.enum_from_value.unwrap())(outside).is_none());
+        assert!(metadata.enum_from_value(outside).is_none());
     }
     let unrelated: BoxedValue = Rc::new(4_i32);
-    assert!((metadata.enum_to_value.unwrap())(&*unrelated).is_none());
+    assert!(metadata.enum_to_value(&*unrelated).is_none());
     assert_eq!(
         [
             Descriptor::None,
@@ -236,11 +236,11 @@ fn command_bar_foreign_enum_metadata_uses_original_domain_handles_and_exported_n
             assert_eq!(member.value, index as i64);
             assert_eq!(exported.enum_members[index].name, name);
             assert_eq!(
-                (metadata.enum_to_value.unwrap())(&*member.get(metadata).unwrap()),
+                metadata.enum_to_value(&*member.get(metadata).unwrap()),
                 Some(index as i64)
             );
         }
-        assert!((metadata.enum_from_value.unwrap())(3).is_none());
+        assert!(metadata.enum_from_value(3).is_none());
     }
 }
 
@@ -309,13 +309,13 @@ fn dock_control_enums_keep_original_handles_names_signed_values_and_compiler_mod
         for (source, member) in exported.enum_members.iter().zip(metadata.enum_members) {
             assert_eq!(source.name, member.name);
             assert_eq!(source.value, Some(member.value));
-            let value = (metadata.enum_from_value.unwrap())(member.value).unwrap();
+            let value = metadata.enum_from_value(member.value).unwrap();
             assert_eq!(
-                (metadata.enum_to_value.unwrap())(&*value),
+                metadata.enum_to_value(&*value),
                 Some(member.value)
             );
         }
-        assert!((metadata.enum_from_value.unwrap())(i64::MAX).is_none());
+        assert!(metadata.enum_from_value(i64::MAX).is_none());
     }
     assert_eq!(crate::AlignmentMetadata::Unset, Alignment::Unset);
     assert_eq!(Alignment::Unset as i32, -1);
@@ -366,7 +366,7 @@ fn model_assembly_owns_its_grid_resize_direction_and_uses_the_framework_split_vi
         assert_eq!(member.value, i as i64);
         assert_eq!(exported.enum_members[i].value, Some(i as i64));
     }
-    assert!((metadata.enum_from_value.unwrap())(-1).is_none());
+    assert!(metadata.enum_from_value(-1).is_none());
     // The split view enumerations and the orientation are the framework's: the model exports
     // no type of these names.
     for name in ["Orientation", "SplitViewDisplayMode", "SplitViewPanePlacement", "GridResizeDirection"] {
