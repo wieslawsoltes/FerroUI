@@ -2188,6 +2188,41 @@
     ]
   },
   {
+    "name": "BackGestureEventArgs",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "BackGestureEventArgs",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "Edge": {
+        "name": "Edge",
+        "type_name": "BackGestureEdge",
+        "documentation": "BackGestureEventArgs.Edge: BackGestureEdge",
+        "values": [
+          "Left",
+          "Right",
+          "None"
+        ]
+      },
+      "Position": {
+        "name": "Position",
+        "type_name": "Point",
+        "documentation": "BackGestureEventArgs.Position: Point",
+        "values": []
+      },
+      "Progress": {
+        "name": "Progress",
+        "type_name": "f64",
+        "documentation": "BackGestureEventArgs.Progress: f64",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Platform",
+      "clr-namespace:FerroUI.Platform;assembly=FerroUI.Base"
+    ]
+  },
+  {
     "name": "BeginAnimationAction",
     "namespace": "https://github.com/ferroui",
     "documentation": "BeginAnimationAction",
@@ -35676,6 +35711,29 @@
     ]
   },
   {
+    "name": "SystemNavigationManager",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::SystemNavigationManager",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsBackGestureEnabled": {
+        "name": "IsBackGestureEnabled",
+        "type_name": "bool",
+        "documentation": "SystemNavigationManager.IsBackGestureEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "TabControl",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::TabControl",
@@ -39891,6 +39949,24 @@
         "name": "BackRequested",
         "type_name": "RoutedEventArgs",
         "documentation": "TopLevel.BackRequested routed event",
+        "event": true
+      },
+      "BackGestureStarted": {
+        "name": "BackGestureStarted",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureStarted routed event",
+        "event": true
+      },
+      "BackGestureProgressed": {
+        "name": "BackGestureProgressed",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureProgressed routed event",
+        "event": true
+      },
+      "BackGestureCancelled": {
+        "name": "BackGestureCancelled",
+        "type_name": "BackGestureEventArgs",
+        "documentation": "TopLevel.BackGestureCancelled routed event",
         "event": true
       }
     },
