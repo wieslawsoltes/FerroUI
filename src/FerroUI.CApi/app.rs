@@ -147,7 +147,7 @@ pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *co
     })
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "headless")]
 fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     use ferroui_base::media::imaging::PngBitmapEncoderOptions;
     use ferroui_headless::HeadlessWindowExtensions;
@@ -164,9 +164,9 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
         .map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))
 }
 
-#[cfg(not(feature = "desktop"))]
+#[cfg(not(feature = "headless"))]
 fn capture(_: &Ref<Window>, _: &str) -> Result<()> {
-    Err(Error::new(crate::FERRO_NOT_SUPPORTED, "this build has no desktop platform"))
+    Err(Error::new(crate::FERRO_NOT_SUPPORTED, "this library is built without the feature `headless`"))
 }
 
 /// Closes the window `window`, as its close button does. UI thread only.
@@ -297,7 +297,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     let headless = std::env::var_os("FERROUI_HEADLESS").is_some_and(|value| value == "1");
     APP.with(|app| app.headless.set(headless));
     let builder = AppBuilder::configure::<Application>();
-    let builder = if headless { headless_platform(&builder) } else { builder.use_platform_detect() };
+    let builder = if headless { headless_platform(&builder)? } else { builder.use_platform_detect() };
     let builder = builder.after_application_setup(|builder| {
         let name = NAME.lock().ok().and_then(|name| name.clone());
         if let (Some(app), Some(name)) = (builder.instance(), name) {
@@ -329,21 +329,32 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
 /// The headless platform of `FERROUI_HEADLESS=1`: Skia on the CPU, at one pixel per unit, with the embedded
 /// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
-fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+fn headless_platform(builder: &ferroui_controls::AppBuilder) -> Result<ferroui_controls::AppBuilder> {
     use ferroui_base::media::FontManagerOptions;
     use ferroui_fonts_inter::AppBuilderExtension;
     use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
     use ferroui_skia::SkiaApplicationExtensions;
 
-    builder
+    Ok(builder
         .use_skia()
         .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..FerroHeadlessPlatformOptions::default() })
         .with_inter_font()
         .with(std::rc::Rc::new(FontManagerOptions {
             default_family_name: Some("fonts:Inter#Inter".into()),
             ..FontManagerOptions::default()
-        }))
+        })))
+}
+
+/// `FERROUI_HEADLESS=1` with a library built without the feature `headless`: an error rather than a
+/// window on the platform of the machine, whose pixels a test would compare by mistake.
+#[cfg(all(feature = "desktop", not(feature = "headless"), not(target_os = "android")))]
+fn headless_platform(_: &ferroui_controls::AppBuilder) -> Result<ferroui_controls::AppBuilder> {
+    APP.with(|app| app.started.set(false));
+    Err(Error::new(
+        crate::FERRO_NOT_SUPPORTED,
+        "FERROUI_HEADLESS=1: this library is built without the feature `headless`",
+    ))
 }
 
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop

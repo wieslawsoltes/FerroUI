@@ -1170,6 +1170,12 @@ operating system. It draws with Skia on the CPU at one pixel per unit, and the e
 reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
 start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
 
+The headless platform and the fonts are in the library built with the feature `headless`, which the
+full library has (a default feature). The by-use and per-application libraries (sections 16 and 17)
+leave it out, so an application that never captures does not carry them; there `FERROUI_HEADLESS=1`
+makes `ferro_app_run` return `FERRO_NOT_SUPPORTED` rather than open a window on the platform of the
+machine, and so does the capture.
+
 | Function | What it does |
 | --- | --- |
 | `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file |
