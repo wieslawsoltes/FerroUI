@@ -9,6 +9,7 @@ mod frame_tests;
 mod header_tests;
 mod hosted_tests;
 mod markup_tests;
+#[cfg(feature = "operations")]
 mod operation_tests;
 mod osprey_tests;
 mod services_tests;
