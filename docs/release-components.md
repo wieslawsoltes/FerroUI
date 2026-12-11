@@ -237,7 +237,8 @@ line is `cargo rustc --print native-static-libs`, so it cannot drift from what t
   before its first call, as the generated ones do. The rules are the header's:
   - an addition (a function, a constant, an enumerator) keeps the version;
   - a change or a removal raises it by one;
-  - `scripts/release/capi_abi_check.py` holds every pull request to them against main, in the required job `C ABI
+  - `scripts/release/capi_abi_check.py` holds every pull request to them against main, for `ferroui.h` and the
+    headers of the generated areas alike, in the required job `C ABI
     quality guard` of `capi.yml` (docs/c-abi.md, section 20): a version raised without a break fails as a break
     without a raise does.
 - **The shared library's name carries the ABI version.** Then two ABIs can be installed side by side, and a program
