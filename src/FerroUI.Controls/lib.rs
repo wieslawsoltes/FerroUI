@@ -103,6 +103,10 @@ pub use pixel_point_event_args::PixelPointEventArgs;
 pub use placement_mode::PlacementMode;
 pub use platform_inhibition_type::PlatformInhibitionType;
 pub use platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback, PlatformFeedbackExtensions};
+mod haptic_feedback;
+pub use haptic_feedback::{HapticFeedback, HapticFeedbackType};
+#[cfg(test)]
+mod haptic_feedback_tests;
 pub use relative_panel::RelativePanel;
 pub use request_bring_into_view_event_args::RequestBringIntoViewEventArgs;
 pub use row_definition::RowDefinition;
@@ -678,6 +682,8 @@ pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
 #[cfg(test)]
 mod text_box_tests;
+#[cfg(test)]
+mod text_box_spell_check_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;
