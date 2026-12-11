@@ -282,6 +282,7 @@ impl FieldStory {
     /// `visible` is already in the document's coordinate space. Only explicitly
     /// identified structural LF separators become CR in the raw projection;
     /// literal run text and inline line-break sequences retain their units.
+    #[cfg(test)]
     pub(crate) fn new(
         visible: &str,
         paragraph_breaks: Vec<VisibleOffset>,
@@ -289,6 +290,7 @@ impl FieldStory {
         Self::from_fields(visible, paragraph_breaks, Vec::new())
     }
 
+    #[cfg(test)]
     pub(crate) fn from_fields(
         visible: &str,
         paragraph_breaks: Vec<VisibleOffset>,
@@ -450,6 +452,7 @@ impl FieldStory {
         })))
     }
 
+    #[cfg(test)]
     pub(crate) fn visible_text(&self) -> &str {
         &self.0.visible
     }
@@ -468,6 +471,7 @@ impl FieldStory {
     pub(crate) fn paragraph_breaks(&self) -> &[VisibleOffset] {
         &self.0.paragraph_breaks
     }
+    #[cfg(test)]
     pub(crate) fn same_snapshot(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0.identity, &other.0.identity)
     }
@@ -667,6 +671,7 @@ impl FieldStory {
             && scalar_boundary(&self.0.visible_units, position.get())
     }
 
+    #[cfg(test)]
     pub(super) fn visible_slice(
         &self,
         range: Range<VisibleOffset>,
