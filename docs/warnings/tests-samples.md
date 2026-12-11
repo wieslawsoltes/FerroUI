@@ -60,4 +60,4 @@ The gauntlet benchmark of the gate and the chat benchmark.
 | `gauntlet.rs:27` | `unused_imports` (`ILockedFramebuffer`) | The gauntlet benchmark of the gate. | Remove the import, then a gate run of `gauntlet`. |
 | `gauntlet.rs:35` | `unused_imports` (`IInsetsManager`) | As above. | As above. |
 | `perf_data.rs:77` | `dead_code` (field `id` is never read) | A field of the data the benchmark builds and shows; removing it changes the layout of the rows. | Remove the field after a gate run of `gauntlet`. |
-| `tests/frame_gate.rs:366` | `unused_variables` (`renderer`) | The frame gate test of the benchmark (harness timing). | Drop or use the binding, then a run of the frame gate. |
+| `tests/frame_gate.rs:374` | `unused_variables` (`renderer`) | The frame gate test of the benchmark (harness timing). | Drop or use the binding, then a run of the frame gate. |
