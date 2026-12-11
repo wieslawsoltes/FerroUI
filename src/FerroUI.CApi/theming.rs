@@ -1,4 +1,4 @@
-//! Themes, resources and styles at run time (#2075, docs/c-abi.md, section 23).
+//! Themes, resources and styles at run time (#2075, docs/c-abi.md, section 24).
 //!
 //! - **Theme variants**: the requested variant of the application or of a theme variant root (a
 //!   window, a `ThemeVariantScope`), and the accent colour of the Fluent theme.

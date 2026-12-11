@@ -326,7 +326,7 @@ pub type FerroCompletionDataFn =
 pub type FerroProgressFn = Option<unsafe extern "C" fn(token: i64, operation: i64, progress: f64) -> i64>;
 
 /// The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
-/// Any thread.
+/// Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_abi_version() -> i32 {
     FERRO_ABI_VERSION

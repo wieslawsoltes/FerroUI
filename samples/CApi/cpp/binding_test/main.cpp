@@ -147,7 +147,7 @@ static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, Ferr
     return 0;
 }
 
-// An asynchronous operation (docs/c-abi.md, section 20): completed by the host here, as a picker
+// An asynchronous operation (docs/c-abi.md, section 21): completed by the host here, as a picker
 // or a read of the clipboard is completed by the platform.
 static void test_operations() {
     std::int64_t operation = ferro_operation_new();
@@ -163,7 +163,7 @@ static void test_operations() {
     CHECK(ferro_operation_release(operation) == FERRO_OK);
 }
 
-// A data object in several formats (docs/c-abi.md, section 21): what the clipboard and a drag carry.
+// A data object in several formats (docs/c-abi.md, section 22): what the clipboard and a drag carry.
 static void test_data() {
     std::int64_t data = ferro_data_new();
     CHECK(data > 0);
@@ -179,7 +179,7 @@ static void test_data() {
     CHECK(ferro_data_release(data) == FERRO_OK);
 }
 
-// A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22).
+// A list of keys feeding a list box, and its selection (docs/c-abi.md, section 23).
 static void test_lists() {
     std::int64_t list = ferro_list_new(FERRO_LIST_KEYS);
     CHECK(list > 0);
@@ -196,7 +196,7 @@ static void test_lists() {
     CHECK(ferro_release(box) == FERRO_OK);
 }
 
-// A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23).
+// A theme variant and a resource found for custom drawing (docs/c-abi.md, section 24).
 static void test_theming() {
     FerroHandle scope = ferro_create(ferro_type_id("ThemeVariantScope", -1));
     FerroHandle border = ferro_create(ferro_type_id("Border", -1));
@@ -213,7 +213,7 @@ static void test_theming() {
     CHECK(ferro_release(scope) == FERRO_OK);
 }
 
-// A system setting (docs/c-abi.md, section 24): there is no platform in this test.
+// A system setting (docs/c-abi.md, section 25): there is no platform in this test.
 static void test_system() {
     std::int64_t dark = ferro_system_setting(FERRO_SETTING_DARK_MODE);
     CHECK(dark == 0 || dark == 1 || dark == FERRO_NOT_SUPPORTED);
