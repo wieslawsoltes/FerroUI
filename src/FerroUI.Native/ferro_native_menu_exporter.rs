@@ -134,10 +134,7 @@ impl FerroNativeMenuExporter {
     /// current application (`Application::name`, `ferro_app_set_name` in the C ABI), else
     /// "FerroUI" (#2168).
     fn application_name() -> String {
-        Application::current()
-            .and_then(|app| app.name())
-            .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| "FerroUI".to_string())
+        Application::current().and_then(|app| app.name()).unwrap_or_else(|| "FerroUI".to_string())
     }
 
     /// The application menu of an application that sets none: "About {name}", which shows the
@@ -148,13 +145,12 @@ impl FerroNativeMenuExporter {
     fn create_default_app_menu(commands: Option<ComPtr<IFrnApplicationCommands>>) -> Ref<NativeMenu> {
         let result = NativeMenu::new();
 
-        let name = Self::application_name();
-        let about_item = NativeMenuItem::with_header(&format!("About {name}"));
+        let about_item = NativeMenuItem::with_header(&format!("About {}", Self::application_name()));
 
         // The subscription lives as long as the item.
         about_item.click(move |_| {
             if let Some(commands) = &commands {
-                commands.show_about_panel(Some(&to_c_string(&name)), None).check();
+                commands.show_about_panel(Some(&to_c_string(&Self::application_name())), None).check();
             }
         }).detach();
 
