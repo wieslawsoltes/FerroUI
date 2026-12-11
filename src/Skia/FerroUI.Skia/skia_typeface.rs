@@ -2,14 +2,22 @@ use crate::glyph_bounds_cache::GlyphBoundsCache;
 use crate::skia_sharp_extensions::slant_to_font_style;
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::{
-    FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationSettings, FontWeight, IFontMemory,
-    IPlatformTypeface,
+    FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
+    FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface, IPlatformTypefaceSimulator,
 };
 use ferroui_base::utilities::ReadOnlyMemory;
-use skia_safe::{Font, Typeface};
+use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
+use skia_safe::{Font, FontArguments, FourByteTag, Typeface};
 use std::any::Any;
 use std::io::{Cursor, Read};
 use std::rc::Rc;
+use std::sync::OnceLock;
+
+/// The index of a typeface in its font collection, from the data it keeps; 0 without data. The
+/// bytes of the font are never copied for it.
+fn collection_index(typeface: &Typeface) -> u32 {
+    typeface.to_existing_font_data().map_or(0, |(_, index)| index)
+}
 
 /// A platform typeface over a Skia typeface.
 pub struct SkiaTypeface {
@@ -18,13 +26,15 @@ pub struct SkiaTypeface {
     weight: FontWeight,
     style: FontStyle,
     stretch: FontStretch,
+    collection_index: OnceLock<u32>,
     /// The glyph bounds its glyph runs measured, by size (`glyph_bounds_cache`).
     glyph_bounds: GlyphBoundsCache,
 }
 
 impl SkiaTypeface {
     /// Wraps a Skia typeface, applying the given style simulations when
-    /// fonts are created from it.
+    /// fonts are created from it. Out of line: the font manager and the simulated variants share it.
+    #[inline(never)]
     pub fn new(typeface: Typeface, font_simulations: FontSimulations) -> Rc<Self> {
         let font_style = typeface.font_style();
 
@@ -34,6 +44,7 @@ impl SkiaTypeface {
             stretch: FontStretch::from_i32(*font_style.width()).unwrap_or(FontStretch::Normal),
             sk_typeface: typeface,
             font_simulations,
+            collection_index: OnceLock::new(),
             glyph_bounds: GlyphBoundsCache::default(),
         })
     }
@@ -81,6 +92,38 @@ impl IFontMemory for SkiaTypeface {
     }
 }
 
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<SkiaTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// Skia applies the simulations of a typeface when it draws (`create_sk_font`), so every variant
+/// can be made.
+impl IPlatformTypefaceSimulator for SkiaTypeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        // The Skia typeface is shared, not copied. Its index in a font collection is read again
+        // when the variant is first asked for one (a variable face only). The variant is made by
+        // the one constructor, `new`, and takes its attributes in place: no other handle to it
+        // exists yet.
+        let mut variant = Self::new(self.sk_typeface.clone(), font_simulations);
+        if let Some(typeface) = Rc::get_mut(&mut variant) {
+            typeface.style = style;
+            typeface.weight = weight;
+            typeface.stretch = stretch;
+        }
+        let typeface: Rc<dyn IPlatformTypeface> = variant;
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for SkiaTypeface {
     fn family_name(&self) -> String {
         self.sk_typeface.family_name()
@@ -116,14 +159,30 @@ impl IPlatformTypeface for SkiaTypeface {
         }
     }
 
+    /// The axes Skia reports (`SkTypeface::getVariationDesignParameters`). Skia reads neither the
+    /// names of the axes nor the named instances: those are empty here.
+    fn variation_design(&self) -> FontVariationDesign {
+        let axes = self.sk_typeface.variation_design_parameters().unwrap_or_default();
+        FontVariationDesign {
+            axes: axes
+                .iter()
+                .map(|axis| FontVariationAxis {
+                    tag: OpenTypeTag::new(*axis.tag),
+                    name: None,
+                    min_value: axis.min as f64,
+                    default_value: axis.def as f64,
+                    max_value: axis.max as f64,
+                    is_hidden: axis.is_hidden(),
+                })
+                .collect(),
+            named_instances: Vec::new(),
+        }
+    }
+
     /// A clone of the Skia typeface at the position (`SkTypeface::makeClone` with a variation
     /// design position): the axes of `settings` take their values, the others the values of this
     /// typeface. The optical size of a text is chosen with it (#859).
     fn with_variation_settings(&self, settings: &FontVariationSettings) -> Option<Rc<dyn IPlatformTypeface>> {
-        use skia_safe::font_arguments::variation_position::Coordinate;
-        use skia_safe::font_arguments::VariationPosition;
-        use skia_safe::{FontArguments, FourByteTag};
-
         let mut coordinates: Vec<Coordinate> = self.sk_typeface.variation_design_position().unwrap_or_default();
         for variation in settings.variations() {
             let axis = FourByteTag::new(variation.tag.value());
@@ -133,8 +192,14 @@ impl IPlatformTypeface for SkiaTypeface {
                 None => coordinates.push(Coordinate { axis, value }),
             }
         }
-        let position = VariationPosition { coordinates: &coordinates };
-        let arguments = FontArguments::new().set_variation_design_position(position);
+        // A variable face can come from a nonzero index in a font collection. The index is read
+        // from the data the typeface keeps; a system typeface (Core Text, DirectWrite, a file of
+        // fontconfig) keeps none and is addressed by its own handle, so it is 0 and the font file
+        // is never read for it.
+        let index = *self.collection_index.get_or_init(|| collection_index(&self.sk_typeface));
+        let mut arguments = FontArguments::new();
+        arguments.set_collection_index(index as usize);
+        let arguments = arguments.set_variation_design_position(VariationPosition { coordinates: &coordinates });
         let typeface = self.sk_typeface.clone_with_arguments(&arguments)?;
         let typeface: Rc<dyn IPlatformTypeface> = SkiaTypeface::new(typeface, self.font_simulations);
         Some(typeface)
@@ -148,5 +213,26 @@ impl IPlatformTypeface for SkiaTypeface {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod collection_index_tests {
+    use super::*;
+
+    /// A typeface made from data reads its index from that data; a variation of it keeps the
+    /// face. Nothing reads the bytes of a font to find its index.
+    #[test]
+    fn the_collection_index_comes_from_the_kept_data() {
+        let bytes = include_bytes!("test_assets/assets/AdobeBlank2VF.ttf");
+        let typeface = skia_safe::FontMgr::new()
+            .new_from_data(skia_safe::Data::new_copy(bytes), None)
+            .expect("a typeface from the bytes of a variable font");
+        assert_eq!(collection_index(&typeface), 0);
+        let platform = SkiaTypeface::new(typeface, FontSimulations::None);
+        let varied = platform
+            .with_variation_settings(&FontVariationSettings::default())
+            .expect("a variation of the typeface");
+        assert_eq!(varied.family_name(), platform.family_name());
     }
 }

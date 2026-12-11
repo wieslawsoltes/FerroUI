@@ -153,6 +153,48 @@ fn clear_fills_the_whole_target() {
 }
 
 #[test]
+fn solid_color_composition_preserves_destination_alpha_clip_and_transform() {
+    let target = Target::with_size(6, 4);
+    target.draw(|context| {
+        context.clear(Colors::TRANSPARENT);
+        context.push_clip(Rect::new(1., 1., 3., 2.));
+        context.draw_color(Colors::RED, BitmapBlendingMode::Source);
+        context.pop_clip();
+        let transform = Matrix::create_translation(1000., 2000.);
+        context.set_transform(transform);
+        context.draw_color(Color::from_uint32(0x800000ff), BitmapBlendingMode::SourceIn);
+        assert_eq!(context.transform(), transform);
+    });
+    assert_eq!(target.pixel(2, 1), (0, 0, 128, 128));
+    assert_eq!(target.pixel(0, 0), (0, 0, 0, 0));
+}
+
+#[test]
+fn recorded_source_in_layer_preserves_unrelated_background() {
+    let _scope = ferroui_base::FerroLocator::enter_scope();
+    ferroui_base::FerroLocator::current_mutable()
+        .bind::<dyn ferroui_base::platform::IPlatformRenderInterface>()
+        .to_constant(Rc::new(crate::PlatformRenderInterface::default()));
+    use ferroui_base::media::{DrawingContext, ISceneBrushContent, immutable::ImmutableImageBrush};
+    use ferroui_base::rendering::composition::drawing::RenderDataDrawingContext;
+    let mut recorder = RenderDataDrawingContext::new(None);
+    {
+        let mut context = DrawingContext::new(&mut recorder);
+        let bounds = Rect::new(0.,0.,6.,4.);
+        let layer = context.try_push_compositing_layer(BitmapBlendingMode::SourceOver,1.0,bounds).unwrap();
+        let brush: Rc<dyn IBrush> = Rc::new(solid(Color::from_uint32(0x80ff0000)));
+        context.draw_rectangle(Some(&brush),None,Rect::new(1.,1.,3.,2.),0.,0.,&BoxShadows::default());
+        context.draw_color(Colors::BLUE,BitmapBlendingMode::SourceIn,Rect::new(1.,1.,3.,2.));
+        context.pop(layer);
+    }
+    let content=recorder.get_immediate_scene_brush_content(Rc::new(ImmutableImageBrush::from_bitmap(None)),None,true).unwrap();
+    let target=Target::with_size(6,4);
+    target.draw(|context| {context.clear(Color::from_uint32(0xff00ff00));content.render(context,None);});
+    assert_eq!(target.pixel(0,0),(0,255,0,255));
+    assert_eq!(target.pixel(2,1),(0,127,128,255));
+}
+
+#[test]
 fn solid_brush_opacity_scales_alpha() {
     let target = Target::new();
     target.draw(|context| {
@@ -200,6 +242,39 @@ fn linear_gradient_has_its_stop_colors_at_the_endpoints() {
     assert!((r as i32 - b as i32).abs() < 12, "the middle is a mix: {:?}", target.pixel(50, 50));
     // Vertical position does not matter for a horizontal gradient.
     assert_eq!(target.pixel(30, 10), target.pixel(30, 90));
+}
+
+#[test]
+fn gradient_renders_unsorted_offsets_with_authored_hard_stop_order() {
+    let render = |stops: &[ImmutableGradientStop]| {
+        let target = Target::new();
+        target.draw(|context| {
+            let brush = ImmutableLinearGradientBrush::new(
+                stops,
+                1.0,
+                None,
+                None,
+                GradientSpreadMethod::Pad,
+                Some(RelativePoint::TOP_LEFT),
+                Some(RelativePoint::new(1.0, 0.0, RelativeUnit::Relative)),
+                None,
+            );
+            context.draw_rectangle(Some(&brush), None, rect(0.0, 0.0, 100.0, 100.0), &no_shadows());
+        });
+        target
+    };
+    let red = ImmutableGradientStop::new(0.0, Colors::RED);
+    let green = ImmutableGradientStop::new(0.5, Colors::LIME);
+    let yellow = ImmutableGradientStop::new(0.5, Colors::YELLOW);
+    let blue = ImmutableGradientStop::new(1.0, Colors::BLUE);
+    let actual = render(&[red, blue, green, yellow]);
+    let ordered = render(&[red, green, yellow, blue]);
+
+    for x in [1, 49, 50, 98] {
+        assert_eq!(actual.pixel(x, 50), ordered.pixel(x, 50), "gradient at x = {x}");
+    }
+    assert!(actual.pixel(49, 50).0 < 32, "left of the hard stop is lime");
+    assert!(actual.pixel(50, 50).0 > 220, "right of the hard stop is yellow");
 }
 
 #[test]

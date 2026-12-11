@@ -30,3 +30,7 @@ unsafe_code = "forbid"
 missing_docs = "deny"
 [dev-dependencies]
 ferroui-headless = { workspace = true, features = ["testing"] }
+# The bindings of the theme against the ReactiveUI models, without the tables of types (#1549).
+ferrodock-model-reactiveui = { path = "../FerroDock.Model.ReactiveUI" }
+ferrodock-model-reactiveui-ferro = { path = "../FerroDock.Model.ReactiveUI.Ferro" }
+ferroui-themes-fluent.workspace = true

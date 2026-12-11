@@ -22,8 +22,8 @@ const MAX_HOPS: usize = 8;
 /// The models of a set of crates, with what is looked up across them.
 pub struct ModelSet {
     models: Vec<AssemblyModel>,
-    /// Every public path of every model, with the path of the declaring module.
-    exports: HashMap<String, String>,
+    /// Every public path with the declaration it names and whether the spelling is an alias.
+    exports: HashMap<String, (String, bool)>,
     /// Preferred exported spellings for types mentioned inside generated signatures,
     /// including generic collection types with no XAML declaration of their own. A `OnceLock`
     /// keeps the set `Sync` and `RefUnwindSafe`, as it was in 0.5.0.
@@ -44,7 +44,7 @@ impl ModelSet {
         let mut exports = HashMap::new();
         for model in &models {
             for export in &model.exports {
-                exports.entry(export.path.clone()).or_insert_with(|| export.declared.clone());
+                exports.entry(export.path.clone()).or_insert_with(|| (export.declared.clone(), export.explicit_alias));
             }
         }
         let mut set = Self {
@@ -87,7 +87,7 @@ impl ModelSet {
     pub fn exported_path(&self, declared: &str) -> Option<&str> {
         let names = self.public_names.get_or_init(|| {
             let mut names: HashMap<String, String> = HashMap::new();
-            for (path, target) in &self.exports {
+            for (path, (target, _)) in &self.exports {
                 let target = self.canonical_path(target);
                 if path.trim_start_matches("::").split("::").next() != target.trim_start_matches("::").split("::").next() {
                     continue;
@@ -125,15 +125,43 @@ impl ModelSet {
         current
     }
 
+    /// Whether a re-export gives the item an explicit spelling independent of its declaration.
+    pub fn is_explicit_export_alias(&self, path: &str) -> bool {
+        self.exports.get(path).is_some_and(|(_, alias)| *alias)
+    }
+
     fn declared(&self, path: &str) -> Option<String> {
         let mut end = path.len();
         while end > 0 {
-            if let Some(declared) = self.exports.get(&path[..end]) {
+            if let Some((declared, _)) = self.exports.get(&path[..end]) {
                 return Some(format!("{declared}{}", &path[end..]));
             }
             end = path[..end].rfind("::")?;
         }
         None
+    }
+
+    /// The public spelling of a canonical value handle. Paths of crates in the set
+    /// must be exported; external paths retain the spelling explicitly stated by the
+    /// metadata (and are checked when the independent generated consumer compiles).
+    pub fn public_type_name(&self, text: &str) -> Option<String> {
+        let missing = std::cell::Cell::new(false);
+        let result = self.map_paths(text, &|path| {
+            let mut candidates: Vec<_> = self.exports.iter().filter_map(|(public, (declared, _))| {
+                let suffix = path.strip_prefix(declared)?;
+                (suffix.is_empty() || suffix.starts_with("::")).then_some((declared.len(), public, suffix))
+            }).collect();
+            candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.len().cmp(&b.1.len())).then_with(|| a.1.cmp(b.1)));
+            if let Some((_, public, suffix)) = candidates.first() {
+                return format!("{public}{suffix}");
+            }
+            if self.models.iter().any(|model| path.starts_with(&format!("::{}::", model.crate_name))) {
+                // A type of an audited crate without an export cannot be named downstream.
+                missing.set(true);
+            }
+            path.to_string()
+        });
+        (!missing.get()).then_some(result)
     }
 
     /// The normalised type text `text` with every absolute path made canonical
@@ -144,6 +172,19 @@ impl ModelSet {
             return text.to_string();
         }
         self.map_paths(text, &|path| self.canonical_path(path))
+    }
+
+    /// Spell a build-model type from authored Rust in `crate_name`. Prefer exported
+    /// paths for dependencies and use `crate` for types declared in the application.
+    pub fn source_type(&self, text: &str, crate_name: &str) -> String {
+        let local = format!("::{crate_name}::");
+        self.map_paths(&self.expanded(text), &|path| {
+            if let Some(relative) = path.strip_prefix(&local) {
+                format!("crate::{relative}")
+            } else {
+                self.exported_path(path).unwrap_or(path).to_owned()
+            }
+        })
     }
 
     /// The normalised type text `text` as the one text of its Rust type: canonical
@@ -277,7 +318,7 @@ impl ModelSet {
     /// (`::ferroui_base`, `::ferroui_base::media`), each with the path of the declaring
     /// module: what a glob import of the module brings.
     pub fn exported_names<'a>(&'a self, module: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
-        self.exports.iter().filter_map(move |(path, declared)| {
+        self.exports.iter().filter_map(move |(path, (declared, _))| {
             let name = path.strip_prefix(module)?.strip_prefix("::")?;
             (!name.contains("::")).then_some((name, declared.as_str()))
         })
@@ -294,13 +335,19 @@ impl ModelSet {
     /// [`read`](Self::read), with the names of the crates (`crate_name`) of the files of `paths`
     /// themselves (#846): the direct dependencies, which the Rust code of the crate can name.
     pub fn read_with_direct(paths: &[PathBuf]) -> Result<(Vec<AssemblyModel>, Vec<PathBuf>, Vec<String>), String> {
-        let mut models: Vec<AssemblyModel> = Vec::new();
-        let mut files = Vec::new();
-        let mut direct = Vec::new();
-        let mut pending: Vec<PathBuf> = paths.iter().rev().cloned().collect();
-        while let Some(path) = pending.pop() {
+        // Each model comes after the models it depends on, as each crate registers its
+        // dependencies before itself at run time: the two type systems then list the assemblies,
+        // and the namespaces of an XML namespace, in the same order (the compiled markup of the
+        // build is the text the run-time emitter writes).
+        fn visit(
+            path: PathBuf,
+            paths: &[PathBuf],
+            models: &mut Vec<AssemblyModel>,
+            files: &mut Vec<PathBuf>,
+            direct: &mut Vec<String>,
+        ) -> Result<(), String> {
             if files.contains(&path) {
-                continue;
+                return Ok(());
             }
             let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
             let model = AssemblyModel::parse(&text).map_err(|error| format!("{}: {error}", path.display()))?;
@@ -310,12 +357,21 @@ impl ModelSet {
             }
             files.push(path);
             if models.iter().any(|known| known.name == model.name) {
-                continue;
+                return Ok(());
             }
-            for dependency in model.dependencies.iter().rev() {
-                pending.push(directory.join(dependency));
+            for dependency in &model.dependencies {
+                visit(directory.join(dependency), paths, models, files, direct)?;
             }
-            models.push(model);
+            if !models.iter().any(|known| known.name == model.name) {
+                models.push(model);
+            }
+            Ok(())
+        }
+        let mut models: Vec<AssemblyModel> = Vec::new();
+        let mut files = Vec::new();
+        let mut direct = Vec::new();
+        for path in paths {
+            visit(path.clone(), paths, &mut models, &mut files, &mut direct)?;
         }
         Ok((models, files, direct))
     }
@@ -327,7 +383,7 @@ mod tests {
     use crate::model::{AliasModel, CallableModel, ExportModel, RegisteredKind, RustType, TypeKind};
 
     fn export(path: &str, declared: &str) -> ExportModel {
-        ExportModel { path: path.to_string(), declared: declared.to_string() }
+        ExportModel { path: path.to_string(), declared: declared.to_string(), explicit_alias: false }
     }
 
     fn registered(name: Option<&str>, accessor: &str, registration: RegistrationModel, source: Option<&str>) -> RegisteredModel {
@@ -387,6 +443,16 @@ mod tests {
         ];
         controls.types = vec![path];
         ModelSet::new(vec![base, other, controls])
+    }
+
+    #[test]
+    fn value_handle_names_use_public_exports_and_reject_private_owned_paths() {
+        let set = set();
+        assert_eq!(set.public_type_name("::base::shapes::shape::Shape"), Some("::base::Shape".into()));
+        assert_eq!(set.public_type_name("Option<::base::media::pen::Pen>"), Some("Option<::base::Pen>".into()));
+        assert_eq!(set.public_type_name("::base::private::Value"), None);
+        assert_eq!(set.public_type_name("::core_models::values::Size"), Some("::core_models::values::Size".into()));
+        assert_eq!(set.public_type_name("Option<::base::private::Value>"), None);
     }
 
     /// Not from upstream: a path is canonical by the longest exported prefix, through the

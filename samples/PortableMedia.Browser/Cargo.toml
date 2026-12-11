@@ -10,20 +10,37 @@ path = "main.rs"
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-browser.workspace = true
+ferroui-browser = { workspace = true, default-features = false }
 ferroui-media.workspace = true
-ferroui-media-browser = {workspace=true,features=["controls"]}
+ferroui-media-browser = { workspace = true, default-features = false, features = ["controls"] }
 ferroui-media-controls.workspace = true
 ferroui-media-video.workspace = true
 ferroui-media-video-controls.workspace = true
-ferroui-media-video-browser = {workspace=true,features=["controls"]}
+ferroui-media-video-browser = { workspace = true, default-features = false, features = ["controls"] }
 ferroui-media-camera.workspace = true
-ferroui-media-camera-browser = {workspace=true,features=["controls"]}
+ferroui-media-camera-browser = { workspace = true, default-features = false, features = ["controls"] }
+ferroui-progpu = { workspace = true, optional = true }
 ferroui-themes-fluent.workspace = true
 # The runtime library of markup: the table of the units of the theme the build writes
 # (`build.rs`) names the type of a unit.
 ferroui-markup-xaml.workspace = true
 ferroui-fonts-inter.workspace = true
 wasm-bindgen.workspace = true
+
+[features]
+default = ["skia"]
+skia = [
+    "ferroui-browser/skia",
+    "ferroui-media-browser/skia",
+    "ferroui-media-video-browser/skia",
+    "ferroui-media-camera-browser/skia",
+]
+progpu = [
+    "dep:ferroui-progpu",
+    "ferroui-browser/progpu",
+    "ferroui-media-browser/progpu",
+    "ferroui-media-video-browser/progpu",
+    "ferroui-media-camera-browser/progpu",
+]
 [build-dependencies]
 ferroui-build.workspace = true

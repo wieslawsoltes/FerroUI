@@ -146,6 +146,26 @@
       </Grid>
     </Border>
 
+    <!-- Not in the original: switches between the render backends compiled into the host
+         (for example Skia and ProGPU), restarting the desktop catalog with the chosen backend. -->
+    <Border Classes="card" IsVisible="{Binding RendererSettingsVisible}">
+      <Grid ColumnSpacing="10" ColumnDefinitions="*,Auto">
+        <StackPanel VerticalAlignment="Center" Spacing="2">
+          <Label>Render Backend</Label>
+          <TextBlock Text="Changing the render backend restarts the catalog."
+                     FontSize="12"
+                     Foreground="{DynamicResource SubtleForeground}" />
+        </StackPanel>
+        <ComboBox x:Name="RenderBackend"
+                  Grid.Column="1"
+                  HorizontalAlignment="Stretch"
+                  ItemsSource="{Binding AvailableRenderers}"
+                  SelectedIndex="{Binding SelectedRendererIndex}"
+                  SelectionChanged="RenderBackend_SelectionChanged"
+                  ToolTip.Tip="Render Backend (restarts the catalog)" />
+      </Grid>
+    </Border>
+
     <!-- Not in the original: turns the frame rate counter of the renderer
          (RendererDiagnostics.DebugOverlays) on and off for this window. -->
     <Border Classes="card">

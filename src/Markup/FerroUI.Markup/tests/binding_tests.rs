@@ -597,6 +597,36 @@ fn data_context_binding_should_use_parent_data_context() {
     assert_eq!(as_string(&child.data_context()).as_deref(), Some("Bar"));
 }
 
+/// A binding of the data context that is stopped and started again still follows its path and
+/// the data context of the parent (#1568: the content of a dock's tool control kept the first
+/// tool after the active tool changed).
+#[test]
+fn data_context_binding_follows_its_path_after_a_restart() {
+    let source = Source::with_foo(Some("foo"));
+    let child = Control::new();
+    let parent = Decorator::with_child(&child);
+    parent.set_data_context(Some(source.clone()));
+
+    let expression = child.bind_binding(StyledElement::data_context_property(), &Binding::with_path("Foo"));
+    assert_eq!(as_string(&child.data_context()).as_deref(), Some("foo"));
+
+    let untyped = expression.as_untyped().expect("a binding with a path is untyped");
+    untyped.stop();
+    // A stopped binding no longer listens to the model.
+    assert_eq!(source.subscriber_count(), 0);
+    untyped.start(true);
+
+    source.set_foo(Some(s("bar")));
+    assert_eq!(as_string(&child.data_context()).as_deref(), Some("bar"));
+
+    let other = Source::with_foo(Some("baz"));
+    parent.set_data_context(Some(other.clone()));
+    assert_eq!(as_string(&child.data_context()).as_deref(), Some("baz"));
+    // Only the model of the current data context of the parent is listened to.
+    assert_eq!(source.subscriber_count(), 0);
+    assert_eq!(other.subscriber_count(), 1);
+}
+
 #[test]
 fn data_context_binding_should_track_parent() {
     let parent = Decorator::new();

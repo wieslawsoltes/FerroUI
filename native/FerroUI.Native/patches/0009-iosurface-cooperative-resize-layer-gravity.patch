@@ -1,0 +1,26 @@
+diff --git a/native/FerroUI.Native/src/OSX/rendertarget.mm b/native/FerroUI.Native/src/OSX/rendertarget.mm
+index 0db90570e..800f61bf9 100644
+--- a/native/FerroUI.Native/src/OSX/rendertarget.mm
++++ b/native/FerroUI.Native/src/OSX/rendertarget.mm
+@@ -165,6 +165,13 @@ public:
+     _glContext = context;
+     lock = [NSObject new];
+     _layer = [CALayer new];
++    _layer.contentsGravity = kCAGravityTopLeft;
++    _layer.actions = @{
++        @"bounds": [NSNull null],
++        @"position": [NSNull null],
++        @"contents": [NSNull null],
++        @"contentsScale": [NSNull null],
++    };
+     [self resize:{1,1} withScale: 1];
+     
+     return self;
+@@ -197,6 +204,7 @@ public:
+ - (void)setSurfaceInUiThreadContext: (IOSurfaceHolder*) surface
+ {
+     [CATransaction begin];
++    [CATransaction setDisableActions:YES];
+     if(surface == _activeSurface)
+         [_layer setContents: nil];
+     _activeSurface = surface;
