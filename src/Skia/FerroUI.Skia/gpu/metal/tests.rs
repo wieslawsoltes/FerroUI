@@ -606,23 +606,23 @@ fn graphite_mipmaps_default_bitmaps_drawn_below_half_their_size_only() {
     let unspecified = BitmapInterpolationMode::Unspecified;
 
     // At its size, at three quarters and at half of it: no mipmaps.
-    draw(&*bitmaps[0], unspecified, 1.0, source);
-    draw(&*bitmaps[1], unspecified, 0.75, source);
-    draw(&*bitmaps[2], unspecified, 0.5, source);
+    draw(&bitmaps[0], unspecified, 1.0, source);
+    draw(&bitmaps[1], unspecified, 0.75, source);
+    draw(&bitmaps[2], unspecified, 0.5, source);
     assert_eq!(3, target.gr_context.uploaded_image_count());
     assert_eq!(0, target.gr_context.mipmapped_image_count());
 
     // A zoomed-out canvas (a quarter of the size through the transform) and a rectangle a quarter
     // of the size: each bitmap gets its mipmaps, once.
-    draw(&*bitmaps[3], unspecified, 0.25, source);
-    draw(&*bitmaps[3], unspecified, 0.25, source);
-    draw(&*bitmaps[4], unspecified, 1.0, Rect::new(0.0, 0.0, 16.0, 16.0));
+    draw(&bitmaps[3], unspecified, 0.25, source);
+    draw(&bitmaps[3], unspecified, 0.25, source);
+    draw(&bitmaps[4], unspecified, 1.0, Rect::new(0.0, 0.0, 16.0, 16.0));
     assert_eq!(2, target.gr_context.mipmapped_image_count());
 
     // The other modes keep their mapping: low quality never, medium quality at any reduction.
-    draw(&*bitmaps[5], BitmapInterpolationMode::LowQuality, 0.25, source);
+    draw(&bitmaps[5], BitmapInterpolationMode::LowQuality, 0.25, source);
     assert_eq!(2, target.gr_context.mipmapped_image_count());
-    draw(&*bitmaps[5], BitmapInterpolationMode::MediumQuality, 0.75, source);
+    draw(&bitmaps[5], BitmapInterpolationMode::MediumQuality, 0.75, source);
     assert_eq!(3, target.gr_context.mipmapped_image_count());
 
     for bitmap in &bitmaps {
