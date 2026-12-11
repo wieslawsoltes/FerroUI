@@ -433,7 +433,7 @@ pub extern "C" fn ferro_path_end_figure(path: i64, closed: bool) -> FerroStatus 
 #[no_mangle]
 pub extern "C" fn ferro_path_finish(path: i64) -> FerroHandle {
     issue(|| {
-        crate::images::renderer()?;
+        // The token is forgotten first: a path that cannot become a geometry is gone as well.
         let commands = PATHS
             .with(|paths| {
                 let (index, generation) = split(path)?;
@@ -447,6 +447,7 @@ pub extern "C" fn ferro_path_finish(path: i64) -> FerroHandle {
                 Some(taken)
             })?
             .ok_or_else(|| bad_path(path))?;
+        crate::images::renderer()?;
         Ok(StreamGeometry::from_commands(&commands).upcast())
     })
 }
