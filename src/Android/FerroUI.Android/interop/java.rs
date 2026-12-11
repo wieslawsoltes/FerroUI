@@ -275,6 +275,19 @@ pub fn new_string_array(elements: &[String]) -> JavaLocal {
     array
 }
 
+/// A new `byte[]` with the given bytes.
+pub fn new_byte_array(bytes: &[u8]) -> JavaLocal {
+    let env = env();
+    // SAFETY: the length is not negative.
+    let array = unsafe { JavaLocal::from_raw(jni!(env, NewByteArray, bytes.len() as jsize)) };
+    check_exception(env, &|| "the creation of an array of bytes".to_string());
+    let array = array.unwrap_or_else(|| panic!("The Java virtual machine is out of memory (NewByteArray)."));
+    // SAFETY: the array has the length of the buffer, which is read whole.
+    unsafe { jni!(env, SetByteArrayRegion, array.raw, 0, bytes.len() as jsize, bytes.as_ptr().cast()) };
+    check_exception(env, &|| "the copy into an array of bytes".to_string());
+    array
+}
+
 /// A Java class.
 #[derive(Clone)]
 pub struct JavaClass {

@@ -29,6 +29,7 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
 use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
@@ -43,7 +44,8 @@ use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
     ITextMenuImpl,
-    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
+    ICursorImpl, IOptionalFeatureProvider, IPlatformMenuImpl, IPlatformSettings, ISystemNavigationManagerImpl,
+    PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
@@ -57,7 +59,7 @@ use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -154,7 +156,6 @@ pub struct TopLevelImpl {
     pointer_helper: AndroidMotionEventsHelper,
     insets_manager: Option<Rc<AndroidInsetsManager>>,
     /// The Java view of the top level, for the services created on first use.
-    #[cfg(feature = "alerts")]
     ferro_view: JavaObject,
     /// The theme variant of the frame the application asked for (`set_frame_theme_variant`);
     /// `None` follows the system.
@@ -162,6 +163,8 @@ pub struct TopLevelImpl {
     /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
     #[cfg(feature = "alerts")]
     platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The menus of the platform, created on first use (#1860).
+    platform_menu: OnceCell<Rc<AndroidPlatformMenu>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -256,11 +259,11 @@ impl TopLevelImpl {
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
                 insets_manager,
-                #[cfg(feature = "alerts")]
                 ferro_view: ferro_view.clone(),
                 frame_theme_variant: Rc::new(Cell::new(None)),
                 #[cfg(feature = "alerts")]
                 platform_dialog: std::cell::OnceCell::new(),
+                platform_menu: OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -571,6 +574,9 @@ impl IDisposable for TopLevelImpl {
         if let Some(dialog) = self.platform_dialog.get() {
             dialog.dismiss();
         }
+        if let Some(menu) = self.platform_menu.get() {
+            menu.hide();
+        }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
         let view = self.view.borrow_mut().take();
@@ -646,6 +652,12 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(dialog));
         }
 
+        if feature_type == TypeId::of::<dyn IPlatformMenuImpl>() {
+            let menu: Rc<dyn IPlatformMenuImpl> =
+                self.platform_menu.get_or_init(|| self.create_platform_menu()).clone();
+            return Some(Rc::new(menu));
+        }
+
         None
     }
 }
@@ -662,15 +674,27 @@ impl TopLevelImpl {
     }
 }
 
+impl TopLevelImpl {
+    /// The menus of the platform (#1860), in the theme the frame shows.
+    fn create_platform_menu(&self) -> Rc<AndroidPlatformMenu> {
+        let theme = self.frame_theme_variant.clone();
+        let view = self.view.borrow().as_ref().map(Rc::downgrade);
+        AndroidPlatformMenu::new(
+            Box::new(ViewMenuHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+            Box::new(move || view.as_ref().and_then(Weak::upgrade).map_or(1.0, |view| view.scaling())),
+        )
+    }
+}
+
 /// Whether the frame shows a dark theme: the variant the application asked for, else the night
 /// mode of the system.
-#[cfg(feature = "alerts")]
 fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
     use ferroui_base::{FerroLocator, LocatorExtensions};
 
     let variant = frame_theme_variant.or_else(|| {
         FerroLocator::current()
-            .get_service::<dyn ferroui_base::platform::IPlatformSettings>()
+            .get_service::<dyn IPlatformSettings>()
             .map(|settings| settings.get_color_values().theme_variant())
     });
     variant == Some(PlatformThemeVariant::Dark)
