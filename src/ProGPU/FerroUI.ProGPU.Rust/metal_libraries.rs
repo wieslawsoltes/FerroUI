@@ -15,10 +15,10 @@ use std::sync::Once;
 const ORDINARY: Option<&[u8]> = Some(include_bytes!(env!(
     "FERROUI_PROGPU_RUST_ORDINARY_METAL_LIBRARIES"
 )));
-#[cfg(not(all(
+#[cfg(all(
     any(target_os = "macos", target_os = "ios"),
-    ferro_progpu_rust_ordinary_metal_libraries
-)))]
+    not(ferro_progpu_rust_ordinary_metal_libraries)
+))]
 const ORDINARY: Option<&[u8]> = None;
 
 /// Registers the crate's bundled ordinary Metal library table once on Apple targets.
