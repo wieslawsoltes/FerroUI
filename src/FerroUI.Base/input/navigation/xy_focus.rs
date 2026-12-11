@@ -484,13 +484,24 @@ impl XYFocus {
         MODAL_SURFACE_PROVIDER.with(|current| current.set(Some(provider)));
     }
 
-    /// `search_root`, or the open modal surface that bounds gamepad and remote navigation from
-    /// `element` when the search root is not already inside it (#2037). Inlined: without a
-    /// provider (an application that opens no dialog or popup) the whole bound folds away.
+    /// `search_root`, or for gamepad and remote input the open modal surface that bounds the
+    /// navigation from `element` when the search root is not already inside it (#2037). The
+    /// keyboard keeps its own rules: Tab cycles inside a dialog or popup, and menus and lists
+    /// handle their arrow keys. Inlined: without a provider (an application that opens no dialog
+    /// or popup) the whole bound folds away.
     #[inline]
-    fn bound_by_modal_surface(element: &Element, search_root: Element) -> Element {
-        let surface = MODAL_SURFACE_PROVIDER.with(Cell::get).and_then(|provider| provider(element));
-        match surface {
+    fn bound_by_modal_surface(
+        element: &Element,
+        search_root: Element,
+        key_device_type: Option<KeyDeviceType>,
+    ) -> Element {
+        let Some(provider) = MODAL_SURFACE_PROVIDER.with(Cell::get) else {
+            return search_root;
+        };
+        if !matches!(key_device_type, Some(KeyDeviceType::Gamepad | KeyDeviceType::Remote)) {
+            return search_root;
+        }
+        match provider(element) {
             Some(surface) if !surface.is_visual_ancestor_of(&search_root) => surface,
             _ => search_root,
         }
@@ -531,13 +542,12 @@ impl XYFocus {
         }
 
         let bounds = Self::get_bounds_for_ranking(element, true)?;
-        let mut search_root = XYFocusHelpers::find_xy_search_root(element, key_device_type);
-        // Gamepad and remote navigation stays inside the topmost open modal surface (#2037). The
-        // keyboard keeps its own rules: Tab cycles inside a dialog or popup, and menus and lists
-        // handle their arrow keys.
-        if matches!(key_device_type, Some(KeyDeviceType::Gamepad | KeyDeviceType::Remote)) {
-            search_root = Self::bound_by_modal_surface(element, search_root);
-        }
+        // Gamepad and remote navigation stays inside the topmost open modal surface (#2037).
+        let search_root = Self::bound_by_modal_surface(
+            element,
+            XYFocusHelpers::find_xy_search_root(element, key_device_type),
+            key_device_type,
+        );
 
         INSTANCE.with(|instance| {
             instance.set_manifolds_from_bounds(bounds);
