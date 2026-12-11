@@ -319,7 +319,13 @@ pub(super) fn compilation(
         })
         .collect();
     roots.extend(direct.iter().flatten().copied());
-    let source = read_source_declarations(scan).unwrap();
+    let mut source = read_source_declarations(scan).unwrap();
+    for declaration in &mut source.types {
+        super::native_json_properties::select_reactiveui_feature(&mut declaration.cfg);
+    }
+    for implementation in &mut source.implementations {
+        super::native_json_properties::select_reactiveui_feature(&mut implementation.cfg);
+    }
     let mut source_types = Vec::new();
     let mut native_types = Vec::new();
     let mut compilation =

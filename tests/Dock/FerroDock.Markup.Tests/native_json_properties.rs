@@ -85,6 +85,15 @@ pub(super) fn inherited(
     properties
 }
 
+/// The module `reactiveui` of `ferrodock` is behind its feature `reactiveui`, which this crate
+/// turns on (Cargo.toml): the declarations of the module carry that cfg, and the bindings refuse a
+/// conditional declaration without the selection of the target. The feature is selected for this
+/// target, so exactly that condition is dropped; any other condition still reaches the bindings
+/// and fails there.
+pub(super) fn select_reactiveui_feature(cfg: &mut Vec<String>) {
+    cfg.retain(|condition| condition.replace(' ', "") != "feature=\"reactiveui\"");
+}
+
 pub(super) fn emit() {
     let here = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     // The ReactiveUI metadata is the module `reactiveui` of `ferrodock` (#1578): the scan of the
@@ -104,14 +113,8 @@ pub(super) fn emit() {
     .map(str::to_owned)
     .collect();
     let mut scan = scan_crate(&options);
-    // The module `reactiveui` of `ferrodock` is behind its feature `reactiveui`, which this crate
-    // turns on (Cargo.toml): the declarations of the module carry that cfg, and the binding refuses
-    // a conditional declaration without the selection of the target. The feature is selected here,
-    // so exactly that cfg is dropped; any other condition still reaches the binding and fails.
     for declaration in &mut scan.model.types {
-        declaration
-            .cfg
-            .retain(|condition| condition.replace(' ', "") != "feature=\"reactiveui\"");
+        select_reactiveui_feature(&mut declaration.cfg);
     }
     let reactiveui = crate_root.join("reactiveui");
     let errors: Vec<_> = scan
