@@ -69,7 +69,24 @@ mod host {
 
     impl FerroApplicationDelegate for AppDelegate {
         fn create_app_builder(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
-            AppBuilder::configure::<App>().use_ios_with_delegate(app_delegate)
+            let builder = AppBuilder::configure::<App>().use_ios_with_delegate(app_delegate);
+            let requested = std::env::var("FERROUI_RENDERER").ok();
+            let requested = requested.as_deref().map(str::trim);
+            #[cfg(feature = "progpu-rust")]
+            if matches!(requested, Some("progpu-rust"))
+                || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal", feature = "progpu")))
+            {
+                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                return builder.use_progpu_rust();
+            }
+            #[cfg(feature = "progpu")]
+            if matches!(requested, Some("progpu"))
+                || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal")))
+            {
+                use ferroui_progpu::ProGpuApplicationExtensions;
+                return builder.use_progpu();
+            }
+            builder
         }
 
         fn customize_app_builder(&self, builder: AppBuilder) -> AppBuilder {

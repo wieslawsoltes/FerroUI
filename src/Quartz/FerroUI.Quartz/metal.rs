@@ -2,7 +2,7 @@
 use crate::{bitmap::Bitmap, ffi};
 use ferroui_base::{
     platform::{surfaces::*, *},
-    PixelSize, RenderTargetCorruptedError, Vector,
+    PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
 use ferroui_metal::{try_get_metal_surface, IMetalDevice, IMetalPlatformSurfaceRenderTarget};
 use std::{
@@ -19,6 +19,9 @@ pub struct MetalContext {
 }
 impl MetalContext {
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Result<Self, String> {
+        // Install FerroUI's persistent Metal PSO archive & shader library hooks before Quartz
+        // compiles its Metal pipelines so warm launches reuse cached GPU binaries.
+        let _ = ferroui_metal::install_default_metal_libraries();
         let graphics = graphics.ok_or("No Metal graphics context is available")?;
         let device = graphics
             .try_get_feature(TypeId::of::<dyn IMetalDevice>())
@@ -128,32 +131,55 @@ impl MetalTarget {
             Box<dyn IDrawingContextImpl>,
             RenderTargetDrawingContextProperties,
         ),
-        String,
+        RenderTargetError,
     > {
+        if unsafe { ffi::qm_is_lost(self.generation) != 0 } {
+            return Err(RenderTargetCorruptedError::new_with_message(
+                "Quartz Metal device was lost.",
+            )
+            .into());
+        }
+        let state = self.target.state();
+        if state.is_corrupted {
+            return Err(RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(RenderTargetNotReadyError::new().into());
+        }
         let session = self.target.begin_rendering();
+        let size = session.size();
+        let raw_texture = session.texture();
+        if raw_texture.is_null() || size.width <= 0 || size.height <= 0 {
+            session.dispose();
+            return Err(RenderTargetNotReadyError::new_with_message(
+                "The Metal surface has no drawable.",
+            )
+            .into());
+        }
         // Platform drawables are not retained between frames, matching the
         // Skia Metal target contract. Unsupported formats keep a private frame.
         let direct = if !session.is_y_flipped() {
-            unsafe { ffi::qm_surface_external(session.texture()) }
+            unsafe { ffi::qm_surface_external(raw_texture) }
         } else {
             std::ptr::null_mut()
         };
         let mut frame = self.frame.borrow_mut();
         if !direct.is_null() {
             *frame = Some(Bitmap::from_context(
-                session.size(),
+                size,
                 Vector::new(96., 96.) * session.scaling(),
                 unsafe { ffi::Owned::new(direct) },
             ));
         } else {
-            let bitmap =
-                match Bitmap::try_new(session.size(), Vector::new(96., 96.) * session.scaling()) {
-                    Ok(bitmap) => bitmap,
-                    Err(error) => {
-                        session.dispose();
-                        return Err(error.to_string());
-                    }
-                };
+            let bitmap = match Bitmap::try_new(size, Vector::new(96., 96.) * session.scaling()) {
+                Ok(bitmap) => bitmap,
+                Err(error) => {
+                    session.dispose();
+                    return Err(
+                        RenderTargetCorruptedError::new_with_message(error.to_string()).into(),
+                    );
+                }
+            };
             *frame = Some(bitmap);
         }
         let bitmap = frame.as_ref().unwrap().clone();
@@ -188,6 +214,9 @@ impl IRenderTarget for MetalTarget {
             is_suitable_for_direct_rendering: true,
         }
     }
+    fn clips_regions_per_draw(&self) -> bool {
+        true
+    }
     fn create_drawing_context(
         &self,
         scene: &RenderTargetSceneInfo,
@@ -208,9 +237,7 @@ impl IRenderTarget for MetalTarget {
         ),
         RenderTargetError,
     > {
-        self.drawing_context().map_err(|message| {
-            RenderTargetError::Corrupted(RenderTargetCorruptedError::new_with_message(message))
-        })
+        self.drawing_context()
     }
     fn platform_render_target_state(&self) -> PlatformRenderTargetState {
         if unsafe { ffi::qm_is_lost(self.generation) != 0 } {
@@ -238,4 +265,112 @@ pub fn submission_count() -> u64 {
     let mut values = [0; 8];
     unsafe { ffi::qm_statistics(values.as_mut_ptr(), values.len()) };
     values[7]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    use ferroui_metal::IMetalPlatformSurfaceRenderingSession;
+    use std::cell::Cell;
+    use std::ffi::c_void;
+
+    struct DummyDevice;
+    struct EmptyDisposable;
+    impl ferroui_base::reactive::IDisposable for EmptyDisposable {
+        fn dispose(&self) {}
+    }
+    impl IOptionalFeatureProvider for DummyDevice {
+        fn try_get_feature(&self, _: TypeId) -> Option<Rc<dyn Any>> {
+            None
+        }
+    }
+    impl IPlatformGraphicsContext for DummyDevice {
+        fn is_lost(&self) -> bool {
+            false
+        }
+        fn ensure_current(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+            Rc::new(EmptyDisposable)
+        }
+        fn dispose(&self) {}
+        fn as_any(&self) -> &dyn Any {
+            self
+        }
+    }
+    impl IMetalDevice for DummyDevice {
+        fn device(&self) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+        fn command_queue(&self) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+    }
+
+    struct NullSession;
+    impl IMetalPlatformSurfaceRenderingSession for NullSession {
+        fn texture(&self) -> *mut c_void {
+            std::ptr::null_mut()
+        }
+        fn size(&self) -> PixelSize {
+            PixelSize::new(0, 0)
+        }
+        fn scaling(&self) -> f64 {
+            2.0
+        }
+        fn is_y_flipped(&self) -> bool {
+            false
+        }
+        fn dispose(&self) {}
+    }
+
+    struct GatedTarget {
+        state: Cell<PlatformRenderTargetState>,
+        begun: Cell<u32>,
+    }
+    impl IPlatformRenderSurfaceRenderTarget for GatedTarget {
+        fn state(&self) -> PlatformRenderTargetState {
+            self.state.get()
+        }
+    }
+    impl IMetalPlatformSurfaceRenderTarget for GatedTarget {
+        fn begin_rendering(&self) -> Rc<dyn IMetalPlatformSurfaceRenderingSession> {
+            self.begun.set(self.begun.get() + 1);
+            Rc::new(NullSession)
+        }
+        fn dispose(&self) {}
+    }
+
+    #[test]
+    fn metal_target_respects_platform_not_ready_and_null_drawable() {
+        let gated = Rc::new(GatedTarget {
+            state: Cell::new(PlatformRenderTargetState::NOT_READY_TRY_LATER),
+            begun: Cell::new(0),
+        });
+        let target = MetalTarget {
+            target: gated.clone(),
+            device: Rc::new(DummyDevice),
+            frame: RefCell::new(None),
+            generation: 0,
+        };
+        let scene = RenderTargetSceneInfo::new(
+            PixelSize::new(200, 120),
+            2.0,
+            CompositionTransparencyLevel::None,
+        );
+        // When `generation == 0` is not lost on an uninitialized renderer or when ready checks run:
+        if unsafe { ffi::qm_is_lost(0) == 0 } {
+            assert!(matches!(
+                target.try_create_drawing_context(&scene),
+                Err(RenderTargetError::NotReady(_))
+            ));
+            assert_eq!(0, gated.begun.get());
+
+            gated.state.set(PlatformRenderTargetState::READY);
+            assert!(matches!(
+                target.try_create_drawing_context(&scene),
+                Err(RenderTargetError::NotReady(_))
+            ));
+            assert_eq!(1, gated.begun.get());
+        }
+    }
 }

@@ -1,0 +1,24 @@
+[package]
+name = "ferroui-view-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+quartz = ["ferroui-view/quartz"]
+quartz-metal = ["ferroui-view/quartz-metal"]
+vello-gpu = ["ferroui-view/vello-gpu"]
+
+[dependencies]
+ferroui-view = { path = "../../../../src/FerroUI.View", features = ["desktop"] }
+ferroui-base = { path = "../../../../src/FerroUI.Base" }
+ferroui-controls = { path = "../../../../src/FerroUI.Controls" }
+ferroui-desktop = { path = "../../../../src/FerroUI.Desktop" }
+ferroui-progpu = { path = "../../../../src/ProGPU/FerroUI.ProGPU", optional = true }
+ferroui-progpu-rust = { path = "../../../../src/ProGPU/FerroUI.ProGPU.Rust", optional = true }

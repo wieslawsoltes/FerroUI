@@ -6,6 +6,10 @@
 
   <ControlTheme x:Key="{x:Type TableViewCell}" TargetType="TableViewCell">
     <Setter Property="Padding" Value="{DynamicResource TableViewCellPadding}" />
+    <!-- A frozen cell (FrozenEdge of its column) covers the cells that scroll under it. -->
+    <Style Selector="^:frozen">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
+    </Style>
   </ControlTheme>
 
 </ResourceDictionary>
