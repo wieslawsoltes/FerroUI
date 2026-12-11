@@ -58,8 +58,9 @@ macros make are not in the model (section 5).
 `bindings/model/ferroui-api.json` keeps every key of format 1 (bindings/README.md, "The model")
 and adds:
 
-- `areas`: the generated areas (section 7.1), each with its crate, feature, header, C structs and
-  functions;
+- `generated_areas`: the generated areas (section 7.1), each with its crate, feature, header, C
+  structs, functions and the areas it uses (the `areas` of format 1 are the groups of calls of
+  the core, docs/c-abi.md, section 17.1);
 - `model_fingerprint`: a hash of the ID tables of the generated items.
 
 The format-1 sections keep their documentation, as they did before format 2: the bindings show
@@ -195,6 +196,11 @@ its default features and on the crates it covers; nothing depends on an area cra
 `ferroui-capi-app`, the library of an application, which links each area behind its feature
 (`area-base`, `area-controls`).
 
+The API model lists them under `generated_areas`: each one's name, crate, feature of
+`ferroui-capi-app`, header, C structs, functions and the areas it uses. They are not the `areas`
+of the model, the groups of calls of the core an application selects (docs/c-abi.md, section
+17.1), whose features are features of `ferroui-capi` and which carry the pay-for-use budgets.
+
 **Selection per function.** A manifest (`ferroui.json`, docs/c-abi.md, section 17) lists the
 generated functions an application calls under `functions`, and
 `scripts/capi/collect_manifest.py` finds them in C and C++ code. `scripts/capi/app_library.py`
@@ -308,7 +314,7 @@ duplicates them.
 
 `cargo bench -p ferroui-capi-base --bench memory_shapes` measures each form against the copying
 form of the same data (M1, nanoseconds per call). The numbers are in the pull request of #2097
-and in docs/c-abi.md, section 13.5.
+and in docs/c-abi.md, section 13.6.
 
 ## 9. Callbacks, events, asynchronous calls and interfaces
 

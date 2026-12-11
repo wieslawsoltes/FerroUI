@@ -7,6 +7,8 @@ TreeDataGrid benchmarks, of a base commit against the working tree, measured on 
     python3 scripts/perf/gate.py --only gauntlet
     python3 scripts/perf/gate.py --only tdg --tdg-filter VirtualizationBenchmarks
     python3 scripts/perf/gate.py --only counters
+    python3 scripts/perf/gate.py --only capi
+    python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
     python3 scripts/perf/gate.py --only browser --browser-site target/browser/control-catalog-browser
     python3 scripts/perf/gate.py --only window --window-device android
     python3 scripts/perf/gate.py --only window --window-device ios --device-id <simulator>
@@ -49,6 +51,21 @@ What is measured (see docs/porting/desktop-performance.md, section 8.1):
   instructions at the larger size over those at the smaller. A cost linear in the size has 4 or
   less; a pair over 4.6 regressed (`REGRESSED (scaling)`), unless the base is over it as well
   (`over its limit (as the base)`: a finding that is there already).
+
+- the C ABI (`capi`; docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate
+  `ferroui-capi` (`benches/call_overhead.rs`, the `bench` profile, without default features, so
+  without Skia) and its C twin (`samples/CApi/call_overhead.c`, built by `make bench-build`
+  against the library in release with the tables of types, in a target folder of its own beside
+  the side's). Each case prints its median of 9 samples of one operation (`CAPI {...}` lines);
+  a metric is the time through the ABI (`capi/<group>/<case>`, `capi-c/<group>/<case>` from C)
+  with the factors of the micro-benchmarks. A pair (`pair/<case>`) is a generated function and
+  the hand-written function of the same shape, measured in one run: the generated one over the
+  hand-written one regresses beyond 1 + the tolerance times the factor (and the floor), unless
+  the base is over it as well (`over its limit (as the base)`). The C twin needs `make` and a C
+  compiler (not on Windows); without them the Rust benchmark alone is measured. Both programs
+  are built with the Cargo features of the areas of the ABI each side has (`capi_features`: what
+  the areas of its model name and its `ferroui-capi` declares), so that the cases of an area
+  behind a feature are measured; a side without them builds as before.
 
 What is checked without a measurement, on the candidate alone and once (`counters`): the tests
 that assert how much work an operation does, read from the framework's performance counters
@@ -155,6 +172,20 @@ PDF_FEATURE = "pdf"
 
 TEST_ARGS = ["--ignored", "--nocapture", "--test-threads=1"]
 
+# The C ABI (docs/c-abi.md, section 13.5): the call-overhead benchmark of the crate, which runs in
+# the `bench` profile whatever `--profile` says, and its C twin. A side whose benchmark does not
+# print the lines of the gate (`CAPI_PROTOCOL`, a base from before it) is measured with the
+# candidate's benchmark code.
+CAPI_PACKAGE = "ferroui-capi"
+CAPI_BENCHES = Path("src/FerroUI.CApi/benches")
+CAPI_SAMPLE = Path("samples/CApi")
+CAPI_C_FILES = (CAPI_SAMPLE / "call_overhead.c", CAPI_SAMPLE / "Makefile")
+CAPI_PROTOCOL = "CALL_OVERHEAD_GATE"
+CAPI_BENCH = ["bench", "-p", CAPI_PACKAGE, "--no-default-features", "--bench", "call_overhead"]
+CAPI_C_CARGO_FLAGS = "--release --no-default-features --features type-tables"
+CAPI_MANIFEST = Path("src/FerroUI.CApi/Cargo.toml")
+CAPI_MODEL = Path("bindings/model/ferroui-api.json")
+
 # The variables of the benchmark harness that list the selected benchmarks and that run one class
 # of them (`tests/FerroUI.Benchmarks/harness.rs`).
 BENCH_LIST = "FERROUI_BENCH_LIST"
@@ -216,8 +247,10 @@ SUITES = {
     },
     # Not run through cargo and not built here: `run_browser` on a site that exists.
     "browser": {"build": [], "run": []},
+    # The Rust benchmark through cargo, the C twin built by make and started (`run_capi`).
+    "capi": {"build": [*CAPI_BENCH, "--no-run"], "run": CAPI_BENCH},
 }
-ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "window"]
+ALL_SUITES = ["counters", "gauntlet", "frames", "framework", "tdg", "capi", "window"]
 # The hosts of the frame benchmarks on a device, which the window suite runs with `--window-device`:
 # the package and its folder, and what the gate needs to start the application and to read it.
 ANDROID_PACKAGE = "ferroui-frame-benchmarks-android"
@@ -343,6 +376,11 @@ INSTRUCTIONS_FLOOR = 1.0
 SCALING_CLASSES = ("trees::Scaling", "layout_subsystem::ScrollContent", "declarative::Leaving")
 SCALING_FACTOR = 4
 SCALING_TOLERANCE = 0.15
+# - The C ABI: the times of the cases are those of micro-benchmarks (`tdg_metric`: 2, 3 under
+#   100 ns, and 2 ns). A pair of a generated function and the hand-written function of the same
+#   shape is measured in one process, one right after the other, so its ratio does not move with
+#   the machine as the times do: its limit is 1 + the tolerance times the factor of the
+#   hand-written time, and a generated function slower by less than the floor is the same.
 
 
 @dataclass
@@ -663,6 +701,43 @@ def parse_tdg(output: str) -> tuple[list[tuple[Metric, float]], set[str], dict[s
         medians.setdefault(name, value)
     found = [(tdg_metric(name, value), value) for name, value in medians.items() if name not in failed]
     return found, failed, {name: value for name, value in instructions.items() if name not in failed}
+
+
+CAPI_LINE = re.compile(r"^CAPI (\{.*\})\s*$")
+# The two metrics of a pair, by the key of the pair.
+PAIR_GENERATED = " [generated]"
+PAIR_HAND_WRITTEN = " [hand-written]"
+
+
+def parse_capi(output: str) -> list[tuple[Metric, float]]:
+    """The metrics of the `CAPI {...}` lines of the C ABI benchmarks (`CALL_OVERHEAD_GATE=1`):
+
+        `CAPI {"language":"rust","group":"calls","name":"write FontSize (double)","rust":28.5,"abi":34.8}`
+        `CAPI {"language":"c","group":"frames","name":"frame: 100 text blocks, one changes","abi":3180.0}`
+        `CAPI {"language":"rust","group":"pairs","name":"...","hand_written":20.1,"generated":19.8}`
+
+    The key of a case is `capi/<group>/<name>` (`capi-c/...` from C) and its value the time
+    through the ABI; the Rust column is not measured by the gate (the framework benchmarks are).
+    A pair gives two metrics, its key with ` [generated]` and with ` [hand-written]`
+    (`pair_rows`)."""
+    found: list[tuple[Metric, float]] = []
+    for line in output.splitlines():
+        match = CAPI_LINE.match(line.strip())
+        if not match:
+            continue
+        try:
+            record = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            continue
+        language = record.get("language", "rust")
+        prefix = "capi" if language == "rust" else f"capi-{language}"
+        key = f"{prefix}/{record.get('group', '')}/{record.get('name', '')}"
+        if isinstance(record.get("abi"), (int, float)):
+            found.append((tdg_metric(key, float(record["abi"])), float(record["abi"])))
+        if isinstance(record.get("generated"), (int, float)) and isinstance(record.get("hand_written"), (int, float)):
+            for suffix, value in ((PAIR_GENERATED, record["generated"]), (PAIR_HAND_WRITTEN, record["hand_written"])):
+                found.append((tdg_metric(key + suffix, float(value)), float(value)))
+    return found
 
 
 # --- running --------------------------------------------------------------------------------------
@@ -1113,6 +1188,18 @@ def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bo
                 raise GateError(f"cannot add {folder} to the members of {manifest}")
             manifest.write_text(text, encoding="utf-8")
         copied.append(folder.as_posix())
+    if "capi" in suites:
+        # Not crates of the workspace: the benchmarks of the crate, and the C twin with its makefile.
+        bench = worktree / CAPI_BENCHES / "call_overhead.rs"
+        if copy_gate or not bench.is_file() or CAPI_PROTOCOL not in bench.read_text(encoding="utf-8"):
+            shutil.rmtree(worktree / CAPI_BENCHES, ignore_errors=True)
+            shutil.copytree(root / CAPI_BENCHES, worktree / CAPI_BENCHES)
+            copied.append(CAPI_BENCHES.as_posix())
+        twin = worktree / CAPI_C_FILES[0]
+        if copy_gate or not twin.is_file() or CAPI_PROTOCOL not in twin.read_text(encoding="utf-8"):
+            for path in CAPI_C_FILES:
+                shutil.copy2(root / path, worktree / path)
+                copied.append(path.as_posix())
     return copied
 
 
@@ -1257,6 +1344,104 @@ def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) ->
     print(f"[{side.name}] {binary.name} {scene} for {seconds:g} s", flush=True)
     report = read_perf([str(binary)], env, side.root, seconds, log, echo)
     return window_metrics(side, scene, report, seconds, log)
+
+
+def capi_features(root: Path) -> list[str]:
+    """The Cargo features of the areas of the C ABI of a tree: those the areas of its model name
+    (`areas[].features`, or `feature`) that `ferroui-capi` declares in its `[features]`."""
+    try:
+        model = json.loads((root / CAPI_MODEL).read_text(encoding="utf-8"))
+        manifest = (root / CAPI_MANIFEST).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
+    table = re.search(r"(?ms)^\[features\]\s*$(.*?)(?=^\[|\Z)", manifest)
+    declared = set(re.findall(r"(?m)^([A-Za-z0-9_-]+)\s*=", table.group(1))) if table else set()
+    wanted = set()
+    for area in model.get("areas", []):
+        features = area.get("features")
+        if features is None:
+            features = [area["feature"]] if area.get("feature") else []
+        wanted.update(features)
+    return sorted(wanted & declared)
+
+
+def capi_args(side: Side, args: list[str]) -> list[str]:
+    """`args` of the Rust benchmark of the C ABI with the features of the areas of `side`."""
+    features = capi_features(side.root)
+    return [*args, "--features", ",".join(features)] if features else list(args)
+
+
+def capi_c_cargo_flags(side: Side) -> str:
+    """The cargo flags of the library of the C twin of `side`: the tables of types and the
+    features of its areas."""
+    return CAPI_C_CARGO_FLAGS + "".join(f",{feature}" for feature in capi_features(side.root))
+
+
+def capi_c_target(side: Side) -> Path:
+    """The target folder of the C twin of a side: the library it links is built with other
+    features than the Rust benchmark's, and the two builds would replace each other's library."""
+    return side.target.with_name(side.target.name + "-capi-c")
+
+
+def capi_c_available() -> bool:
+    """Whether the C twin can be built here: make and a C compiler, not on Windows."""
+    compiler = shlex.split(os.environ.get("CC", "cc"))[:1]
+    return os.name != "nt" and shutil.which("make") is not None and bool(compiler) and shutil.which(compiler[0]) is not None
+
+
+def build_capi_c(side: Side, log: Path, echo: bool) -> None:
+    """Builds the C twin of the benchmark of `side` (`make bench-build`), with the cargo of the
+    gate for its library."""
+    command = [
+        "make",
+        "-C",
+        str(side.root / CAPI_SAMPLE),
+        "bench-build",
+        f"CARGO={shlex.join(cargo_command())}",
+        f"CARGO_FLAGS={capi_c_cargo_flags(side)}",
+        "PROFILE=release",
+    ]
+    env = {**os.environ, "CARGO_TARGET_DIR": str(capi_c_target(side))}
+    print(f"[{side.name}] {' '.join(shlex.quote(part) for part in command)}", flush=True)
+    output = run_tool(command, env=env, cwd=side.root, log=log)
+    if echo:
+        sys.stdout.write(output)
+
+
+def run_capi(side: Side, env: dict[str, str], log: Path, echo: bool, with_c: bool) -> str:
+    """A run of the C ABI suite on `side`: the Rust benchmark, then the C twin when it is built."""
+    output = run_cargo(side, capi_args(side, SUITES["capi"]["run"]), env, log, echo, measuring=True)
+    if not with_c:
+        return output
+    c_log = log.with_name(f"{log.stem}-c{log.suffix}")
+    kept = kept_output(side, ["capi-c"], env, c_log)
+    if kept is not None and kept.is_file():
+        print(f"[{side.name}] kept from the run before: {c_log.name}", flush=True)
+        return output + kept.read_text(encoding="utf-8")
+    binary = capi_c_target(side) / "capi" / "call_overhead"
+    print(f"[{side.name}] {binary}", flush=True)
+    try:
+        result = subprocess.run(
+            [str(binary)],
+            cwd=side.root,
+            env={**os.environ, **env},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=STALL_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise GateError(f"[{side.name}] {binary}: {error}") from None
+    c_log.parent.mkdir(parents=True, exist_ok=True)
+    c_log.write_text(result.stdout, encoding="utf-8")
+    if echo:
+        sys.stdout.write(result.stdout)
+    if result.returncode != 0:
+        raise GateError(f"[{side.name}] {binary} failed with status {result.returncode}; the log is {c_log}")
+    if kept is not None:
+        keep_output(kept, result.stdout)
+    return output + result.stdout
 
 
 def find_device(kind: str, identifier: str | None) -> Device:
@@ -1636,6 +1821,55 @@ def scaling_rows(base: Side, candidate: Side) -> list[Row]:
     return rows
 
 
+def pair_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
+    """A row for each pair of the C ABI benchmark the candidate measured: the generated function
+    over the hand-written function of the same shape, on each side. Over 1 + `tolerance` times the
+    factor of the hand-written time, and slower by more than the floor, is a regression, unless
+    the base is over the limit as well and the candidate is not further over it than that
+    tolerance: a finding the base has already."""
+
+    def times(side: Side, key: str) -> tuple[float, float] | None:
+        generated, hand_written = side.values.get(key + PAIR_GENERATED), side.values.get(key + PAIR_HAND_WRITTEN)
+        if not generated or not hand_written:
+            return None
+        return statistics.median(generated), statistics.median(hand_written)
+
+    rows = []
+    keys = [key[: -len(PAIR_GENERATED)] for key in candidate.values if key.endswith(PAIR_GENERATED)]
+    for key in keys:
+        name = "pair/" + key.split("/", 2)[-1]
+        c = times(candidate, key)
+        if c is None:
+            continue
+        b = times(base, key)
+        factor = TDG_SHORT_FACTOR if c[1] < TDG_SHORT_NS else TDG_FACTOR
+        limit = 1 + tolerance * factor
+
+        def over(pair: tuple[float, float]) -> bool:
+            return pair[1] > 0 and pair[0] / pair[1] > limit and pair[0] - pair[1] > TDG_FLOOR_NS
+
+        ratio_c = c[0] / c[1] if c[1] > 0 else 0.0
+        ratio_b = b[0] / b[1] if b is not None and b[1] > 0 else None
+        if over(c) and b is not None and over(b) and ratio_b is not None and ratio_c <= ratio_b * limit:
+            verdict, regressed = "over its limit (as the base)", False
+        elif over(c):
+            verdict, regressed = "REGRESSED (pair)", True
+        else:
+            verdict, regressed = "ok", False
+        rows.append(
+            Row(
+                name,
+                f"{ratio_b:.3f} x" if ratio_b is not None else "-",
+                f"{ratio_c:.3f} x",
+                f"{(ratio_c / ratio_b - 1) * 100:+.1f} %" if ratio_b else "",
+                f"{limit:.2f} x",
+                verdict,
+                regressed,
+            )
+        )
+    return rows
+
+
 def aggregate_timeline(rounds: list[Timeline]) -> Timeline:
     """Element-wise median across measured rounds of a benchmark's over-time timeline."""
     if len(rounds) == 1:
@@ -1992,7 +2226,7 @@ def main() -> int:
     parser.add_argument(
         "--only",
         default="all",
-        help="what to measure, comma separated: counters, gauntlet, frames, framework, tdg, window, or all (default all); "
+        help="what to measure, comma separated: counters, gauntlet, frames, framework, tdg, capi, window, or all (default all); "
         "browser only when it is named",
     )
     parser.add_argument(
@@ -2000,6 +2234,11 @@ def main() -> int:
         help="the ControlCatalog site of the candidate for the browser suite: a folder built by scripts/build-browser.sh or an address",
     )
     parser.add_argument("--browser-base-site", help="the site of the base, to measure the two against each other as well")
+    parser.add_argument(
+        "--capi-filter",
+        help="CALL_OVERHEAD_FILTER of the C ABI benchmarks: parts of `<group>/<case>`, comma separated (frames/,signals/); "
+        "default: every case. For a narrow change; a full gate runs every case",
+    )
     parser.add_argument("--framework-filter", default=FRAMEWORK_FILTER, help=f"FERROUI_BENCH_FILTER of the framework run (default {FRAMEWORK_FILTER})")
     parser.add_argument("--window-seconds", type=float, default=12.0, help="how long the window suite runs each scene (default 12)")
     parser.add_argument(
@@ -2029,8 +2268,8 @@ def main() -> int:
         "--quick",
         action="store_true",
         help="a reduced gate of a narrow change: 2 rounds (a third only for a metric within the spread of "
-        "its rounds), 120 frames a scene; with --frames-filter and --framework-filter naming what the change "
-        "can move. Instructions decide; the full gate runs on the top of the stack",
+        "its rounds), 120 frames a scene; with --frames-filter, --framework-filter and --capi-filter naming what "
+        "the change can move. Instructions decide; the full gate runs on the top of the stack",
     )
     parser.add_argument(
         "--profile",
@@ -2167,6 +2406,7 @@ def gate(options: argparse.Namespace) -> int:
         "framework": {**bench_env, "FERROUI_BENCH_FILTER": options.framework_filter},
         "window": {},
         "browser": {},
+        "capi": {CAPI_PROTOCOL: "1", **({"CALL_OVERHEAD_FILTER": options.capi_filter} if options.capi_filter else {})},
         "tdg": {
             "FERROUI_BENCH_ITERATIONS": str(options.tdg_iterations),
             "FERROUI_BENCH_WARMUP": str(options.tdg_warmup),
@@ -2256,6 +2496,17 @@ def gate(options: argparse.Namespace) -> int:
                 print(f"run:   {DEVICE_APPLICATION}.<side> on the device with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
                 continue
             print(f"build: {' '.join(cargo_command() + SUITES[suite]['build'])}")
+            if suite == "capi":
+                features = capi_features(root)
+                print(f"features of the areas (candidate): {', '.join(features) if features else 'none'}")
+                print(f"run:   {variables} {' '.join(cargo_command() + SUITES[suite]['run'])}"
+                      + (f" --features {','.join(features)}" if features else ""))
+                if capi_c_available():
+                    print(f"build: make -C {CAPI_SAMPLE} bench-build CARGO_FLAGS=\"{CAPI_C_CARGO_FLAGS}\" PROFILE=release, CARGO_TARGET_DIR=<target>-capi-c")
+                    print(f"run:   {variables} <target>-capi-c/capi/call_overhead")
+                else:
+                    print("note: no make or C compiler here (or Windows): the C twin is not measured")
+                continue
             if suite == "window":
                 print(f"run:   {FRAMES_BINARY} with FRAMES_SCENE={','.join(window_scenes)}, {options.window_seconds:g} s each")
             elif suite == "frames":
@@ -2279,12 +2530,19 @@ def gate(options: argparse.Namespace) -> int:
     base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})" + backend_label(base_backend), backend=base_backend)
 
     # Both sides are built before anything is measured: a build does not run beside a measurement.
+    capi_c = "capi" in suites and capi_c_available()
+    if "capi" in suites and not capi_c:
+        print("note: no make or C compiler here (or Windows): the C twin of the C ABI benchmark is not measured")
     for suite in built:
         for side in (base, candidate):
             if suite == "window" and device is not None:
                 build_device(side, device, scratch, logs, options.verbose)
+            elif suite == "capi":
+                run_cargo(side, capi_args(side, SUITES[suite]["build"]), env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
             else:
                 run_cargo(side, SUITES[suite]["build"], env[suite], logs / f"build-{suite}-{side.name}.log", options.verbose)
+            if suite == "capi" and capi_c:
+                build_capi_c(side, logs / f"build-capi-c-{side.name}.log", options.verbose)
 
     frames: dict[str, list[str]] = {}
     if "frames" in suites:
@@ -2347,6 +2605,13 @@ def gate(options: argparse.Namespace) -> int:
                             found = run_window(side, scene, options.window_seconds, scene_log, options.verbose)
                         record(side, found)
                         suite_of.update((metric.key, suite) for metric, _ in found)
+                    continue
+                if suite == "capi":
+                    found = parse_capi(run_capi(side, env[suite], log, options.verbose, capi_c))
+                    if not found and only is None:
+                        raise GateError(f"[{side.name}] the capi run printed no CAPI line; the log is {log}")
+                    record(side, found)
+                    suite_of.update((metric.key, suite) for metric, _ in found)
                     continue
                 if suite == "frames":
                     wanted = None if only is None else {scene_of[key] for key in only if key in scene_of}
@@ -2420,6 +2685,7 @@ def gate(options: argparse.Namespace) -> int:
         *check_rows,
         *compare(base, candidate, options.tolerance),
         *scaling_rows(base, candidate),
+        *pair_rows(base, candidate, options.tolerance),
         *overtime_rows(base, candidate, options.tolerance),
     ]
     not_blocking = 0
@@ -2469,6 +2735,13 @@ def gate(options: argparse.Namespace) -> int:
             notes.append(f"The window suite ran on {device}.")
         if copied:
             notes.append(f"The candidate's {', '.join(f'`{folder}`' for folder in copied)} were copied into the base, so both sides run the same benchmark code.")
+        if "capi" in suites:
+            notes.append(
+                "C ABI: `benches/call_overhead.rs` of `ferroui-capi` (the `bench` profile, without default features)"
+                + (" and its C twin `samples/CApi/call_overhead.c` (release, with the tables of types)" if capi_c else "")
+                + ": the median of 9 samples of an operation, per run; `pair/` rows are a generated function over the "
+                "hand-written one of the same shape (docs/c-abi.md, section 13.5)."
+            )
         overtime_md = markdown_timelines(base, candidate)
         lines = [
             "### Local performance gate",

@@ -189,6 +189,19 @@
 #define FERRO_CONTROLS_GROUP_HEADER_PLACEMENT_TOP 0
 #define FERRO_CONTROLS_GROUP_HEADER_PLACEMENT_LEFT 1
 
+/* The members of `ferroui_controls::HapticFeedbackType`. */
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_CLICK 0
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_LONG_PRESS 1
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_SELECTION_CHANGED 2
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_TOGGLE_ON 3
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_TOGGLE_OFF 4
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_CONFIRM 5
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_REJECT 6
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_THRESHOLD_REACHED 7
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_ALIGNMENT 8
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_LEVEL_CHANGED 9
+#define FERRO_CONTROLS_HAPTIC_FEEDBACK_TYPE_TEXT_HANDLE_MOVE 10
+
 /* The members of `ferroui_controls::IncrementalLoadingTrigger`. */
 #define FERRO_CONTROLS_INCREMENTAL_LOADING_TRIGGER_NONE 0
 #define FERRO_CONTROLS_INCREMENTAL_LOADING_TRIGGER_EDGE 1
@@ -944,6 +957,10 @@
 #define FERRO_CONTROLS_DATE_TIME_PICKER_PANEL_TYPE_MINUTE 4
 #define FERRO_CONTROLS_DATE_TIME_PICKER_PANEL_TYPE_TIME_PERIOD 5
 #define FERRO_CONTROLS_DATE_TIME_PICKER_PANEL_TYPE_SECOND 6
+
+/* The members of `ferroui_controls::diagnostics::ColumnTemplateMember`. */
+#define FERRO_CONTROLS_COLUMN_TEMPLATE_MEMBER_DISPLAY 0
+#define FERRO_CONTROLS_COLUMN_TEMPLATE_MEMBER_EDITING 1
 
 /* The members of `ferroui_controls::documents::DocumentChangeKind`. */
 #define FERRO_CONTROLS_DOCUMENT_CHANGE_KIND_CONTENT 0
@@ -3514,6 +3531,10 @@ FerroStatus ferro_window_drawn_decorations_content_underlay(FerroHandle object, 
 // Calls `ferroui_controls::chrome::WindowDrawnDecorationsContent::fullscreen_popover`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_drawn_decorations_content_fullscreen_popover(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::diagnostics::ColumnTemplateMember::name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_column_template_member_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls::embedding::EmbeddableControlRoot::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -6335,6 +6356,18 @@ FerroStatus ferro_wrap_panel_item_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wrap_panel_set_item_height(FerroHandle object, double value);
 
+// Calls `ferroui_controls::HapticFeedback::get_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_haptic_feedback_get_is_enabled(FerroHandle element, bool* out);
+
+// Calls `ferroui_controls::HapticFeedback::set_is_enabled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_haptic_feedback_set_is_enabled(FerroHandle element, bool value);
+
+// Calls `ferroui_controls::HapticFeedback::perform`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_haptic_feedback_perform(FerroHandle element, int32_t feedback_type, bool* out);
+
 // Calls `ferroui_controls::SystemBackdropElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_system_backdrop_element_new(FerroHandle* out);
@@ -7614,6 +7647,22 @@ FerroStatus ferro_scroll_viewer_set_vertical_scroll_bar_visibility_on(FerroHandl
 // Calls `ferroui_controls::ScrollViewer::get_is_scroll_inertia_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_viewer_get_is_scroll_inertia_enabled(FerroHandle control, bool* out);
+
+// Calls `ferroui_controls::ScrollViewer::get_overscroll_effect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scroll_viewer_get_overscroll_effect(FerroHandle control, int32_t* out);
+
+// Calls `ferroui_controls::ScrollViewer::set_overscroll_effect_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scroll_viewer_set_overscroll_effect_on(FerroHandle control, int32_t value);
+
+// Calls `ferroui_controls::ScrollViewer::get_scroll_physics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scroll_viewer_get_scroll_physics(FerroHandle control, int32_t* out);
+
+// Calls `ferroui_controls::ScrollViewer::set_scroll_physics_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_scroll_viewer_set_scroll_physics_on(FerroHandle control, int32_t value);
 
 // Calls `ferroui_controls::ScrollViewer::set_is_scroll_inertia_enabled_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -14495,6 +14544,10 @@ FerroStatus ferro_adaptive_trigger_min_window_height(FerroHandle object, double*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_adaptive_trigger_set_min_window_height(FerroHandle object, double value);
 
+// Calls `ferroui_controls::AdaptiveTrigger::qualifies_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_adaptive_trigger_qualifies_at(FerroHandle object, FerroBaseSize viewport, bool* out);
+
 // Calls `ferroui_controls::VisualState::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_new(FerroHandle* out);
@@ -14539,9 +14592,29 @@ FerroStatus ferro_visual_state_group_set_name(FerroHandle object, const char* va
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_group_current_state(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls::VisualStateGroup::trigger_viewport`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_state_group_trigger_viewport(FerroHandle object, FerroBaseSize* out, bool* present);
+
+// Calls `ferroui_controls::VisualStateGroup::trigger_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_state_group_trigger_state(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::VisualStateGroup::winning_trigger`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_state_group_winning_trigger(FerroHandle object, FerroHandle* out);
+
+// Calls `ferroui_controls::VisualStateGroup::pending_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_state_group_pending_state(FerroHandle object, FerroHandle* out);
+
 // Calls `ferroui_controls::VisualStateManager::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_state_manager_new(FerroHandle* out);
+
+// Calls `ferroui_controls::VisualStateManager::set_preview_trigger_viewport`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_visual_state_manager_set_preview_trigger_viewport(FerroHandle scope, FerroBaseSize size);
 
 // Calls `ferroui_controls::VisualStateManager::get_custom_visual_state_manager`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

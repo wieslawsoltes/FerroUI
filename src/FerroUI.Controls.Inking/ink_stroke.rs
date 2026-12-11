@@ -754,6 +754,9 @@ mod tests {
         let mut a = InkDrawingAttributes::default();
         let s = InkStroke::new(vec![InkPoint::new(Point::default(), 1.0).unwrap()], a).unwrap();
         a.size.width = 30.0;
-        assert_eq!(s.drawing_attributes().size.width, 2.0);
+        assert_eq!(
+            (a.size.width, s.drawing_attributes().size.width),
+            (30.0, 2.0)
+        );
     }
 }

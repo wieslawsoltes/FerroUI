@@ -71,7 +71,7 @@ class Spellings:
         self.event_names = {event["name"] for event in model["events"]}
         self.entries = {cls["entry"]: cls["name"] for cls in model["classes"] if cls.get("entry")}
         # The generated functions of the areas (docs/c-abi-generator.md, section 7).
-        self.generated = {name for area in model.get("areas", []) for name in area["functions"]}
+        self.generated = {name for area in model.get("generated_areas", []) for name in area["functions"]}
         self.cpp_properties, self.cpp_attached, self.cpp_events = {}, {}, {}
         self.osprey_classes, self.osprey_properties, self.osprey_events = {}, {}, {}
         self.go_properties, self.go_attached, self.go_events = {}, {}, {}

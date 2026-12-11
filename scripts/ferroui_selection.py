@@ -24,6 +24,38 @@ GROUPS = {
 }
 
 
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
+# that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
+# area of its own is an optional dependency behind its features), the Cargo features of
+# `ferroui-capi` it needs (`features`: none for an area that is always compiled; a library for a
+# manifest that selects the area is built with them, and so is its pay-for-use row), and its
+# pay-for-use budget, the
+# bytes the stripped library of a manifest may grow by when the manifest adds the area
+# (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
+# is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
+AREAS = [
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+]
+
+
+def area_features(area):
+    """The Cargo features of `ferroui-capi` an area needs (`features`; `feature` in a model from
+    before the list), sorted."""
+    features = area.get("features")
+    if features is None:
+        features = [area["feature"]] if area.get("feature") else []
+    return sorted(set(features))
+
+
 def group_of(function):
     """The group of a call of the ABI (`core` for the calls every application has)."""
     for group, names in GROUPS.items():
@@ -79,9 +111,9 @@ class AppSelection:
         self.groups = sorted(set(groups))
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
-        # The generated functions the manifest names, and the areas (with the areas they use)
-        # that hold them.
-        areas = {area["name"]: area for area in model.get("areas", [])}
+        # The generated functions the manifest names, and the generated areas (with the areas they
+        # use) that hold them (`generated_areas` of the model; docs/c-abi-generator.md, section 7).
+        areas = {area["name"]: area for area in model.get("generated_areas", [])}
         owner = {name: area["name"] for area in areas.values() for name in area["functions"]}
         self.generated = sorted(set(manifest.get("functions", [])))
         unknown = [name for name in self.generated if name not in owner]
@@ -95,8 +127,11 @@ class AppSelection:
                 if area not in selected:
                     selected.add(area)
                     pending.extend(areas[area].get("uses", []))
-        self.areas = sorted(selected)
+        self.generated_areas = sorted(selected)
         self.exports = sorted(self.functions + self.entries + self.generated)
+        # The Cargo features of the areas the selection names: the library is built with them.
+        self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
+                                for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
         parts = ["model", str(model["fingerprint"]), "classes", *self.classes, "groups", *self.groups]
