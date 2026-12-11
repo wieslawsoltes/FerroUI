@@ -39,6 +39,10 @@ export class XamlServer implements vscode.Disposable {
 
     get running(): boolean { return this.client !== undefined; }
 
+    get status(): { state: 'idle' | 'starting' | 'ready' | 'error'; error?: string } {
+        return { state: this.state, error: this.lastError };
+    }
+
     start(restart = false): Promise<void> {
         if (restart) this.notifiedFailure = false;
         this.transition = this.transition.then(async () => {
