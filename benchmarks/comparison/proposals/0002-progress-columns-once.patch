@@ -1,0 +1,38 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -26,7 +26,9 @@
+     },
+     platform::{AlphaFormat, PixelFormats},
+ };
+-use ferroui_controls::{Border, ColumnDefinitions, Grid, StackPanel};
++use ferroui_controls::{
++    Border, ColumnDefinition, ColumnDefinitions, Grid, GridLength, GridUnitType, StackPanel,
++};
+ use ferroui_view::prelude::*;
+ use perf_data::*;
+ 
+@@ -145,13 +147,19 @@
+             .child(
+                 grid()
+                     .with(move |control: &Ref<Grid>| {
+-                        let (control, share) = (control.clone(), share.clone());
++                        // The two columns are attached once; a change of the share sets their
++                        // widths, so no definition is made, parsed or replaced in a frame.
++                        let share = share.clone();
++                        let filled = ColumnDefinition::with_width(GridLength::star());
++                        let rest = ColumnDefinition::with_width(GridLength::star());
++                        control.set_column_definitions(ColumnDefinitions::from_items([
++                            filled.clone(),
++                            rest.clone(),
++                        ]));
+                         effect(move || {
+                             let share = share().clamp(0.0, 1.0);
+-                            let columns =
+-                                ColumnDefinitions::parse(&format!("{share}*,{}*", 1.0 - share))
+-                                    .expect("two star columns");
+-                            control.set_column_definitions(columns);
++                            filled.set_width(GridLength::new(share, GridUnitType::Star));
++                            rest.set_width(GridLength::new(1.0 - share, GridUnitType::Star));
+                         });
+                     })
+                     .child(fill),

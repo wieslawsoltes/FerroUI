@@ -34,7 +34,17 @@
     double _standardButtonsTitleBarHeight;
     FrnMenu* _menu;
     ComPtr<IFrnAutomationPeer> _automationPeer;
-    FrnAutomationNode* _automationNode;
+    ComPtr<FrnAutomationNode> _automationNode;
+}
+
+- (void)dealloc
+{
+    if (_automationNode != nullptr)
+        _automationNode->Dispose();
+    if (_automationPeer != nullptr)
+        _automationPeer->SetNode(nullptr);
+    _automationPeer = nullptr;
+    _automationNode = nullptr;
 }
 
 -(FrnView* _Nullable) view
@@ -638,19 +648,8 @@
 
             case NSEventTypeMouseEntered:
             case NSEventTypeMouseExited:
-            {
-                // Only react to our own view's tracking area. Other views in the window (the theme
-                // frame, the titlebar, native control hosts) have tracking areas of their own, and
-                // reacting to those would reset the cursor to the arrow in the middle of the content.
-                NSTrackingArea* area = event.trackingArea;
-                if (area != nil && area.owner != parent->View)
-                    break;
-
-                if (event.type == NSEventTypeMouseEntered)
-                    parent->UpdateCursor();
-                else
-                    [[NSCursor arrowCursor] set];
-            }
+                // One copy for the window and the panel class, which both compile this file.
+                parent->OnTrackingAreaEvent(event);
                 break;
 
             default:
@@ -673,7 +672,7 @@
     if (automationPeer == nullptr || !automationPeer->IsRootProvider())
         return nil;
 
-    auto focusedPeer = automationPeer->RootProvider_GetFocus();
+    ComPtr<IFrnAutomationPeer> focusedPeer(automationPeer->RootProvider_GetFocus(), true);
     if (focusedPeer == nullptr)
         return nil;
 
@@ -697,8 +696,8 @@
         auto peer = parent->BaseEvents->GetAutomationPeer();
         if (peer != nullptr)
         {
-            _automationPeer = peer;
-            _automationNode = new FrnAutomationNode(self);
+            _automationPeer.setNoAddRef(peer);
+            _automationNode.setNoAddRef(new FrnAutomationNode(self));
             _automationPeer->SetNode(_automationNode);
         }
     }

@@ -18,12 +18,12 @@ use std::rc::Rc;
 
 /// The global clock of the upstream unit test library: a clock that ticks
 /// when it is told to, which the benchmarks never do.
-struct MockGlobalClock {
+pub(crate) struct MockGlobalClock {
     base: ClockBase,
 }
 
 impl MockGlobalClock {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { base: ClockBase::new() }
     }
 

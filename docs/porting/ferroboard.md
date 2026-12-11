@@ -1,8 +1,8 @@
 # FerroBoard on-screen keyboard
 
 The reusable keyboard is isolated in [components/FerroBoard](../../components/FerroBoard/README.md).
-Its independent workspace contains Core, Core.Ferro markup integration, controls,
-resources, the full sample, native launchers and tests. Applications use normal path dependencies; ControlCatalog demonstrates the public host and
+Its crates are members of the FerroUI workspace (Apache-2.0, released with the framework; docs/release-components.md, section 3): Core, Core.Ferro markup integration, controls,
+resources, the full sample, native launchers and tests. Applications depend on `ferroboard-controls` or the facade feature `board`; ControlCatalog demonstrates the public host and
 input properties in its **Text → FerroBoard** page.
 
 See the component's [integration boundaries](../../components/FerroBoard/docs/PORTING.md),

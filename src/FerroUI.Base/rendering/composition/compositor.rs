@@ -157,6 +157,10 @@ struct RenderThreadLoopTask {
     /// Set by the compositor when it is dropped, where `confined`: the next
     /// tick releases the server graph instead of rendering.
     release_requested: AtomicBool,
+    /// Set by `Compositor::prepare_render_interface()` when `confined` so the
+    /// render thread creates its GPU context and triggers pipeline prewarm
+    /// while the UI thread builds the first screen.
+    prewarm_requested: AtomicBool,
     removal_posted: AtomicBool,
     render_loop: std::sync::Weak<dyn IRenderLoop>,
     dispatcher: Arc<Dispatcher>,
@@ -167,6 +171,12 @@ impl RenderThreadLoopTask {
     /// tick. From then on no frame is rendered.
     fn request_release(&self) {
         self.release_requested.store(true, Ordering::SeqCst);
+    }
+
+    /// Asks the render thread to eagerly create its graphics backend context
+    /// on the next tick.
+    fn request_prewarm(&self) {
+        self.prewarm_requested.store(true, Ordering::Release);
     }
 
     /// Takes the task out of the render loop once the graph is released. A
@@ -199,8 +209,16 @@ impl IRenderLoopTask for RenderThreadLoopTask {
         // it enters the lock to take its handles back, so a frame either
         // ends before that or does not start.
         let rendered = self.server.try_with(|server| {
-            (!self.release_requested.load(Ordering::SeqCst))
-                .then(|| (server.render(), server.take_late_batch_tick_request()))
+            if self.release_requested.load(Ordering::SeqCst) {
+                return None;
+            }
+            if self.prewarm_requested.swap(false, Ordering::AcqRel) {
+                let render_interface = server.render_interface();
+                if render_interface.is_ready() {
+                    render_interface.ensure_valid_backend_context();
+                }
+            }
+            Some((server.render(), server.take_late_batch_tick_request()))
         });
         match rendered {
             Some(Some((wants_next_tick, late_batch))) => {
@@ -296,6 +314,7 @@ impl Compositor {
             server: server.clone(),
             confined,
             release_requested: AtomicBool::new(false),
+            prewarm_requested: AtomicBool::new(false),
             removal_posted: AtomicBool::new(false),
             render_loop: Arc::downgrade(&render_loop),
             dispatcher: dispatcher.clone(),
@@ -569,8 +588,11 @@ impl Compositor {
     /// nothing is made when the platform graphics are not ready yet or when only the render
     /// thread may touch the context.
     pub fn prepare_render_interface(&self) -> bool {
-        if self.is_confined_to_render_thread() {
-            return false;
+        if let Some(task) = &self.confined_loop_task {
+            task.request_prewarm();
+            self.render_loop.request_frame_out_of_turn();
+            self.render_loop.wakeup();
+            return true;
         }
         self.server.with(|server| {
             let render_interface = server.render_interface();
@@ -729,7 +751,37 @@ impl Compositor {
     /// Serializes the pending changes into a batch and hands it to the
     /// server compositor.
     pub fn commit(&self) -> Arc<CompositionBatch> {
-        let result = self.commit_core();
+        let (result, committed) = self.prepare_commit();
+        self.enqueue_batch(committed);
+        self.finish_commit();
+        result
+    }
+
+    /// Serializes the pending changes and renders them on this thread while holding the server
+    /// compositor lock so a background render loop cannot steal the synchronous batch between
+    /// enqueueing and rendering (e.g. macOS AppKit `updateLayer` live resize).
+    ///
+    /// # Panics
+    ///
+    /// When the compositor is confined to its render thread.
+    pub(crate) fn commit_and_render_on_this_thread(&self) -> Arc<CompositionBatch> {
+        assert!(
+            !self.is_confined_to_render_thread(),
+            "a compositor that is confined to its render thread is not rendered by the thread of the compositor"
+        );
+        let (result, committed) = self.prepare_commit();
+        self.server.with(|server| {
+            let _ = self.batches.enqueue(committed);
+            let _ = server.render();
+            if server.has_pending_frames() {
+                let _ = server.render();
+            }
+        });
+        self.finish_commit();
+        result
+    }
+
+    fn finish_commit(&self) {
         if !self.invoke_before_commit_write.borrow().is_empty() {
             self.ensure_commit_requested();
         }
@@ -738,10 +790,9 @@ impl Compositor {
                 handler();
             }
         }
-        result
     }
 
-    fn commit_core(&self) -> Arc<CompositionBatch> {
+    fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
@@ -850,7 +901,7 @@ impl Compositor {
             crate::diagnostics::perf_counters::PerfCounter::CompositionBatchValueBytes,
             changes.structs.len() as u64,
         );
-        self.enqueue_batch(CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() });
+        let committed = CommittedBatch { batch: commit.clone(), changes, committed_at: self.clock_elapsed() };
 
         *self.pending_batch.lock().unwrap_or_else(|e| e.into_inner()) = Some(commit.clone());
         let pending_batch = self.pending_batch.clone();
@@ -866,7 +917,7 @@ impl Compositor {
         // batch of the frame is ended.
         self.animation_batches.on_commit();
 
-        commit
+        (commit, committed)
     }
 
     fn write_pending_creations(&self, writer: &mut BatchStreamWriter<'_>) {

@@ -11,7 +11,9 @@
 //! every visual.
 
 use super::drawing::CompositionRenderData;
-use super::server::{DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN};
+use super::server::{
+    DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
+};
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::CompositionVisual;
 use crate::platform::LtrbRect;
@@ -21,7 +23,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// What the server is told of an item: one of the `DRAW_ITEM_*` bits each.
-const CHANGES: u8 = DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP;
+const CHANGES: u8 =
+    DRAW_ITEM_CONTENT | DRAW_ITEM_REDRAWN | DRAW_ITEM_OFFSET | DRAW_ITEM_CLIP | DRAW_ITEM_VISIBLE;
 /// The item is in the list of its holder and the server was not told of it yet, or was told of
 /// it as an item of another holder: it is written whole.
 const FRESH: u8 = 0x40;
@@ -52,6 +55,8 @@ const NO_INDEX: u32 = u32::MAX;
 const DEPARTED: u8 = 1;
 /// The drawing is clipped to `clip`.
 const CLIPPED: u8 = 2;
+/// The item's visual is not effectively visible.
+const HIDDEN: u8 = 4;
 
 /// What a visual without a composition visual drew, as the composition visual above shows it.
 pub(crate) struct CompositionDrawItem {
@@ -129,9 +134,26 @@ impl CompositionDrawItem {
         self.holder.with(|held| held.and_then(Weak::upgrade))
     }
 
+    /// Whether the item's visual is effectively visible.
+    pub(crate) fn is_visible(&self) -> bool {
+        self.flags.get() & HIDDEN == 0
+    }
+
+    /// Updates effective visibility without rebuilding the holder's draw-item list.
+    pub(crate) fn set_visible(self: &Rc<Self>, visible: bool) {
+        if self.is_visible() != visible {
+            let flags = self.flags.get();
+            self.flags.set(if visible { flags & !HIDDEN } else { flags | HIDDEN });
+            self.mark(DRAW_ITEM_VISIBLE);
+        }
+    }
+
     /// A rectangle of the holder that what the item draws is inside: its clip, or the bounds
     /// of its drawing. `None` when it draws nothing.
     fn hit_bounds(&self) -> Option<LtrbRect> {
+        if !self.is_visible() {
+            return None;
+        }
         let (x, y) = self.offset.get();
         if let Some((width, height)) = self.clip() {
             return self.data.is_some().then(|| LtrbRect::new(x, y, x + width, y + height));
@@ -216,6 +238,7 @@ impl CompositionDrawItem {
         writer.write(x);
         writer.write(y);
         self.write_clip(writer);
+        writer.write(u8::from(self.is_visible()));
     }
 }
 
@@ -462,6 +485,9 @@ impl DrawItemList {
             }
             if bits & DRAW_ITEM_CLIP != 0 {
                 item.write_clip(writer);
+            }
+            if bits & DRAW_ITEM_VISIBLE != 0 {
+                writer.write(u8::from(item.is_visible()));
             }
         }
     }

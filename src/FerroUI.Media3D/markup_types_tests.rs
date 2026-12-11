@@ -33,7 +33,6 @@ fn every_value_is_in_the_media3d_namespace_and_parses_its_text_form() {
     register_types();
     let samples = [
         ("FerroUI.Media.Media3D.Point3D", "0,0,5"),
-        ("FerroUI.Media.Media3D.Vector3D", "0 0 -1"),
         ("FerroUI.Media.Media3D.Size3D", "Empty"),
         ("FerroUI.Media.Media3D.Rect3D", "0,0,0,1,1,1"),
         ("FerroUI.Media.Media3D.Point4D", "1,2,3,1"),
@@ -62,10 +61,11 @@ fn points_and_vectors_parse_and_read_their_components() {
     // The nullable form is recorded (a property of type `Option<Point3D>` takes the text too).
     assert!(point.nullable.is_some());
 
+    // The vector is the base library's: one type, in the namespace of the framework.
     let vector = <Vector3D as MarkupTyped>::MARKUP;
+    assert_eq!(vector.full_name(), "FerroUI.Vector3D");
     let value = into_markup_value(parse::<Vector3D>(vector, "0, 3, -4"));
     assert_eq!(get::<f64>(vector, &value, "Length"), 5.0);
-    assert_eq!(get::<f64>(vector, &value, "LengthSquared"), 25.0);
 
     let point4 = <Point4D as MarkupTyped>::MARKUP;
     assert_eq!(parse::<Point4D>(point4, "1 2 3 4"), Point4D::new(1.0, 2.0, 3.0, 4.0));

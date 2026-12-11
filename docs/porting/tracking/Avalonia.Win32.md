@@ -188,6 +188,7 @@ Rust sources of this crate that no upstream file maps to. Give each a reason in 
 | `input/imm32_input_options.rs` | **unmapped** | `ApplyingGuard`, `ImmInputOptions`, `ScopeTarget`, `ScopeWindow` |
 | `open_gl/angle/angle_display_lifetime.rs` | **unmapped** | `DisplayCache`, `Lease`, `SharedDisplay` |
 | `sync_root.rs` | The monitor a composition mode shares between its threads (the `SyncRoot` object of the reference, whose lock the runtime provides) and a COM pointer shared between threads (docs/porting/win32-platform.md, section 6.4) | `SharedCom`, `State`, `SyncRoot`, `SyncRootGuard` |
+| `web_clipboard.rs` | **unmapped** | `ClipboardTransfer` |
 | `win32_text_rendering.rs` | **unmapped** | `CompositedTextRenderingSurface`, `DWriteCreateFactory`, `IDWriteFactoryVTable`, `IDWriteRenderingParamsVTable`, `SystemTextSettings` |
 | `win_rt/numerics.rs` | The vector, quaternion and matrix values the interfaces of `winrt.idl` pass, by their layout: upstream maps the names to the types of the numerics library of its runtime | `Matrix4x4`, `Quaternion`, `Vector2`, `Vector3` |
 | `wnd_proc_guard.rs` | Keeps a panic from unwinding out of a window procedure through the frames of the system: caught, kept, and raised again by the message loop (docs/porting/win32-platform.md, section 5) |  |

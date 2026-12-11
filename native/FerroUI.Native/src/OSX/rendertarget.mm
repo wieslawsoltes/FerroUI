@@ -165,6 +165,13 @@ public:
     _glContext = context;
     lock = [NSObject new];
     _layer = [CALayer new];
+    _layer.contentsGravity = kCAGravityTopLeft;
+    _layer.actions = @{
+        @"bounds": [NSNull null],
+        @"position": [NSNull null],
+        @"contents": [NSNull null],
+        @"contentsScale": [NSNull null],
+    };
     [self resize:{1,1} withScale: 1];
     
     return self;
@@ -190,6 +197,10 @@ public:
 - (void)setNeedsDisplay {
 }
 
+- (void)setInLiveResize:(bool)inLiveResize {
+    (void)inLiveResize;
+}
+
 - (uint64_t)mainThreadFrames {
     return 0;
 }
@@ -197,6 +208,7 @@ public:
 - (void)setSurfaceInUiThreadContext: (IOSurfaceHolder*) surface
 {
     [CATransaction begin];
+    [CATransaction setDisableActions:YES];
     if(surface == _activeSurface)
         [_layer setContents: nil];
     _activeSurface = surface;

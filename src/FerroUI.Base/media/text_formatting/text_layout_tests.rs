@@ -1571,9 +1571,8 @@ fn justify_does_not_mutate_shared_shaped_buffer() {
     let original_buffer = original_run.shaped_buffer().clone();
     let original_first_advance = original_buffer.get(0).glyph_advance;
 
-    // Second owner (stands in for the TextRunCache) so the buffer survives the run's
-    // disposal during justification.
-    original_run.add_reference();
+    // `original_run` is a second owner (as a TextRunCache is), so the buffer outlives the
+    // line's run.
 
     text_line.justify(&InterWordJustification::new(original_run.size().width + 40.0));
 
@@ -1589,8 +1588,6 @@ fn justify_does_not_mutate_shared_shaped_buffer() {
         original_first_advance,
         "The justified copy's first glyph should be widened",
     );
-
-    original_run.dispose();
 }
 
 #[test]
@@ -1855,8 +1852,8 @@ fn justify_arabic_does_not_corrupt_shared_buffer() {
     let original_advances: Vec<f64> =
         (0..original_buffer.length()).map(|i| original_buffer.get(i).glyph_advance).collect();
 
-    // Second owner (stands in for a TextRunCache) so the buffer survives run disposal.
-    original_run.add_reference();
+    // `original_run` is a second owner (as a TextRunCache is), so the buffer outlives the
+    // line's run.
 
     let width_before = text_line.width_including_trailing_whitespace();
 
@@ -1873,8 +1870,6 @@ fn justify_arabic_does_not_corrupt_shared_buffer() {
     for (i, original_advance) in original_advances.iter().enumerate() {
         assert_close(*original_advance, original_buffer.get(i).glyph_advance, 5);
     }
-
-    original_run.dispose();
 }
 
 #[test]

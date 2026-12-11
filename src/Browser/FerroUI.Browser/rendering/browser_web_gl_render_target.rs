@@ -210,31 +210,60 @@ struct GlSurface {
     shared: Arc<BrowserSurfaceShared>,
 }
 
-impl IPlatformRenderSurfaceRenderTarget for GlSurface {}
+impl IPlatformRenderSurfaceRenderTarget for GlSurface {
+    fn state(&self) -> ferroui_base::platform::PlatformRenderTargetState {
+        if self.target.gl_context.is_lost() {
+            return ferroui_base::platform::PlatformRenderTargetState::CORRUPTED;
+        }
+        if !self.shared.is_ready() {
+            return ferroui_base::platform::PlatformRenderTargetState::NOT_READY_TRY_LATER;
+        }
+        ferroui_base::platform::PlatformRenderTargetState::READY
+    }
+}
 
 impl IGlPlatformSurfaceRenderTarget for GlSurface {
     fn begin_draw(
         &self,
-        _scene_info: &RenderTargetSceneInfo,
+        scene_info: &RenderTargetSceneInfo,
     ) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+        if self.target.gl_context.is_lost() {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
         // The size as the thread of the user interface last wrote it. The
         // canvas is given that size here, by the thread that draws to it:
         // for a canvas that was transferred to a worker no other can.
         let (size, scaling) = self.shared.size();
+        if !self.shared.is_ready() || size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.size.width > 0
+            && scene_info.size.height > 0
+            && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+        {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         self.target.update_size(size);
         let restore_context = self.target.gl_context.ensure_current();
         self.target
             .gl_context
             .gl_interface()
             .bind_framebuffer(gl_consts::GL_FRAMEBUFFER, self.target.gl_info.fbo_id as i32);
-        Rc::new(GlSession {
+        Ok(Rc::new(GlSession {
             js: self.target.js.clone(),
             restore_context: Cell::new(Some(restore_context)),
             context: self.target.gl_context.clone(),
             size,
             scaling,
             shared: self.shared.clone(),
-        })
+        }))
     }
 
     fn dispose(&self) {
