@@ -635,6 +635,19 @@ impl LayerEffects {
         program
     }
 
+    /// Compiles and caches the GPU program of `effect` without issuing any draw calls.
+    /// Returns `true` when the program was newly compiled, `false` when already cached or unsupported.
+    pub(crate) fn prewarm_custom_effect(&self, effect: &ImmutableCustomEffect) -> bool {
+        let key = effect.value_type_id();
+        if self.programs.borrow().contains_key(&key) {
+            return false;
+        }
+        let program = self.make_program(effect).map(Rc::new);
+        let built = program.is_some();
+        self.programs.borrow_mut().insert(key, program);
+        built
+    }
+
     fn make_program(&self, effect: &ImmutableCustomEffect) -> Option<Program> {
         let description = effect.shader()?;
         if let Err(reason) = effect.check_shader_children() {
@@ -686,12 +699,13 @@ impl LayerEffects {
         });
         match texture {
             Some(texture) => {
+                let post_version = image.version();
                 let mut images = self.images.borrow_mut();
                 // A few images per effect: keep the most recent ones.
                 if images.len() >= 64 {
                     images.remove(0);
                 }
-                images.push(ImageTexture { image: id, version, texture: texture.clone() });
+                images.push(ImageTexture { image: id, version: post_version, texture: texture.clone() });
                 texture
             }
             None => self

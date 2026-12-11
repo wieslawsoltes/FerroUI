@@ -76,12 +76,13 @@ impl VulkanKhrRenderTarget {
     }
 
     fn destroy_image(&self) {
-        // Allowed wait (resize and dispose, never a steady frame): the image may be destroyed only when the frames
-        // in flight are done with it.
+        let Some(image) = self.image.borrow_mut().take() else {
+            return;
+        };
+        // Allowed wait (resize and dispose, never a steady frame or first-frame creation):
+        // the image may be destroyed only when the frames in flight are done with it.
         let _ = self.context.device_api().device_wait_idle(self.context.device_handle());
-        if let Some(image) = self.image.borrow_mut().take() {
-            image.dispose();
-        }
+        image.dispose();
     }
 
     fn try_begin_draw(&self, lock: &LockGuard) -> Result<Rc<VulkanImage>, VulkanError> {

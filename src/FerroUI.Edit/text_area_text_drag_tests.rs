@@ -214,29 +214,71 @@ fn apple_keymap_gives_box_word_and_copy_gestures_their_own_modifiers() {
     FerroLocator::current_mutable().bind_to_self(Rc::new(PlatformHotkeyConfiguration::apple()));
     let editor = &scene.editor;
     let button = RawInputModifiers::LEFT_MOUSE_BUTTON;
-    assert_eq!(crate::text_area::box_selection_modifier(), KeyModifiers::CONTROL);
-    assert_eq!(crate::text_area::text_drag_copy_modifier(), KeyModifiers::ALT);
+    assert_eq!(
+        crate::text_area::box_selection_modifier(),
+        KeyModifiers::CONTROL
+    );
+    assert_eq!(
+        crate::text_area::text_drag_copy_modifier(),
+        KeyModifiers::ALT
+    );
 
-    scene.pointer(RawPointerEventType::LeftButtonDown, 7, button | RawInputModifiers::META);
+    scene.pointer(
+        RawPointerEventType::LeftButtonDown,
+        7,
+        button | RawInputModifiers::META,
+    );
     assert_eq!(editor.selected_text().unwrap(), "beta");
-    scene.pointer(RawPointerEventType::LeftButtonUp, 7, RawInputModifiers::META);
+    scene.pointer(
+        RawPointerEventType::LeftButtonUp,
+        7,
+        RawInputModifiers::META,
+    );
 
     editor.set_selection(Selection::empty(0)).unwrap();
     // Control with a click is the secondary click on macOS: Option draws the rectangle.
-    scene.pointer(RawPointerEventType::LeftButtonDown, 1, button | RawInputModifiers::ALT);
-    scene.pointer(RawPointerEventType::Move, 14, button | RawInputModifiers::ALT);
+    scene.pointer(
+        RawPointerEventType::LeftButtonDown,
+        1,
+        button | RawInputModifiers::ALT,
+    );
+    scene.pointer(
+        RawPointerEventType::Move,
+        14,
+        button | RawInputModifiers::ALT,
+    );
     assert!(editor.selection().is_rectangular());
-    scene.pointer(RawPointerEventType::LeftButtonUp, 14, RawInputModifiers::ALT);
+    scene.pointer(
+        RawPointerEventType::LeftButtonUp,
+        14,
+        RawInputModifiers::ALT,
+    );
 
     editor.set_selection(Selection::empty(0)).unwrap();
-    scene.pointer(RawPointerEventType::LeftButtonDown, 1, button | RawInputModifiers::CONTROL);
-    scene.pointer(RawPointerEventType::Move, 14, button | RawInputModifiers::CONTROL);
+    scene.pointer(
+        RawPointerEventType::LeftButtonDown,
+        1,
+        button | RawInputModifiers::CONTROL,
+    );
+    scene.pointer(
+        RawPointerEventType::Move,
+        14,
+        button | RawInputModifiers::CONTROL,
+    );
     assert!(!editor.selection().is_rectangular());
-    scene.pointer(RawPointerEventType::LeftButtonUp, 14, RawInputModifiers::CONTROL);
+    scene.pointer(
+        RawPointerEventType::LeftButtonUp,
+        14,
+        RawInputModifiers::CONTROL,
+    );
 
     // Inside a selection Option is the copy of a text drag, not a new rectangle.
     editor.select(0, 5).unwrap();
-    scene.pointer(RawPointerEventType::LeftButtonDown, 2, button | RawInputModifiers::ALT);
+    scene.pointer(
+        RawPointerEventType::LeftButtonDown,
+        2,
+        button | RawInputModifiers::ALT,
+    );
     assert_eq!(editor.selected_text().unwrap(), "alpha");
     assert!(!editor.selection().is_rectangular());
     scene.pointer(RawPointerEventType::LeftButtonUp, 2, RawInputModifiers::ALT);
@@ -310,7 +352,7 @@ fn a_click_inside_selection_waits_for_release_and_drag_copy_can_be_cancelled() {
     scene.drag(2, 9, RawInputModifiers::NONE);
     assert_eq!(editor.text(), "alpha beta");
     assert_eq!(editor.selected_text().unwrap(), "alpha");
-    drop(cancellation);
+    let _ = cancellation;
 }
 
 #[test]
@@ -387,11 +429,16 @@ fn disabling_default_input_releases_a_pending_selection_gesture() {
     scene.editor.select(0, 5).unwrap();
     scene.pointer(RawPointerEventType::LeftButtonDown, 2, button);
     assert!(area.pointer_selection.borrow().is_some());
-    area.set_active_input_mode(crate::EditorInputMode::Disabled).unwrap();
+    area.set_active_input_mode(crate::EditorInputMode::Disabled)
+        .unwrap();
     assert!(area.pointer_selection.borrow().is_none());
     assert!(!DragDrop::get_allow_drop(&area));
     scene.pointer(RawPointerEventType::Move, 8, button);
-    scene.pointer(RawPointerEventType::LeftButtonUp, 8, RawInputModifiers::NONE);
+    scene.pointer(
+        RawPointerEventType::LeftButtonUp,
+        8,
+        RawInputModifiers::NONE,
+    );
     assert_eq!(scene.editor.selected_text().unwrap(), "alpha");
 }
 

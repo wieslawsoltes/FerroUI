@@ -65,7 +65,8 @@ pub fn text_span_ops() -> &'static dyn TextSpanOps {
     &RangeTextSpanOps
 }
 
-fn offsets_of(range: &dyn ITextRangeProvider) -> Option<Range<usize>> {
+/// The UTF-16 offsets of a range, when its provider reports them.
+pub(super) fn offsets_of(range: &dyn ITextRangeProvider) -> Option<Range<usize>> {
     range.text_offsets().ok()?
 }
 

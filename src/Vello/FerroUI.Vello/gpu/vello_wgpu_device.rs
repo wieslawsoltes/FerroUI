@@ -106,7 +106,14 @@ impl VelloWgpuDevice {
     }
 
     fn create_headless() -> Result<Arc<Self>, VelloWgpuDeviceError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        #[cfg(target_vendor = "apple")]
+        {
+            let _ = ferroui_metal::install_default_metal_libraries();
+        }
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
 
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::default(),
