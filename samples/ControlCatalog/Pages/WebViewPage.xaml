@@ -2,10 +2,23 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Header="WebView2"
              x:Class="ControlCatalog.Pages.WebViewPage">
-  <Grid x:Name="LayoutRoot" RowDefinitions="Auto,Auto,400">
+  <Grid x:Name="LayoutRoot" RowDefinitions="Auto,Auto,Auto,400">
     <TextBlock Margin="0,0,0,8" TextWrapping="Wrap"
-               Text="A document in the web engine of the platform, as a native child view. The document is local: the catalog makes no network requests." />
-    <TextBlock x:Name="Status" Grid.Row="1" Margin="0,0,0,8" TextWrapping="Wrap" Text="Starting the web engine." />
-    <WebView2 x:Name="View" Grid.Row="2" />
+               Text="A document in the web engine of the platform. The document is local: the catalog makes no network requests. Embedded shows the engine's native view; GpuSurface and Offscreen show its frames in FerroUI's scene where the platform has a frame path, so the flyout draws over the page." />
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+      <Button x:Name="EmbeddedButton" Content="Embedded" />
+      <Button x:Name="GpuSurfaceButton" Content="GpuSurface" />
+      <Button x:Name="OffscreenButton" Content="Offscreen" />
+      <Button Content="A flyout over the page">
+        <Button.Flyout>
+          <Flyout Placement="Bottom">
+            <TextBlock Margin="10" Width="240" TextWrapping="Wrap"
+                       Text="FerroUI content over the page: it shows only where the page is in FerroUI's scene." />
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+    </StackPanel>
+    <TextBlock x:Name="Status" Grid.Row="2" Margin="0,0,0,8" TextWrapping="Wrap" Text="Starting the web engine." />
+    <WebView2 x:Name="View" Grid.Row="3" />
   </Grid>
 </ContentPage>

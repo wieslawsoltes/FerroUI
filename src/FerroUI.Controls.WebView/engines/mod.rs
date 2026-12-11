@@ -17,6 +17,8 @@ pub(crate) mod bridge;
 mod apple;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+mod windows_frames;
 #[cfg(target_os = "android")]
 mod android;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
