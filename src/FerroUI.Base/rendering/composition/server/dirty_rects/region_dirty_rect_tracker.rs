@@ -8,6 +8,7 @@ use crate::platform::{
     IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect,
 };
 use crate::Thickness;
+use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -70,8 +71,13 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
 
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
         rects.clear();
-        let added = self.rects.borrow();
-        rects.extend(added.iter().map(|rect| pixel_rect_to_ltrb_rect_unscaled(Self::get_inflated_pixel_rect(*rect))));
+        let region_rects = self.region.rects();
+        if !region_rects.is_empty() {
+            rects.extend(region_rects.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
+        } else {
+            let added = self.rects.borrow();
+            rects.extend(added.iter().map(|rect| pixel_rect_to_ltrb_rect_unscaled(Self::get_inflated_pixel_rect(*rect))));
+        }
         separate_dirty_rects(rects);
     }
 
@@ -103,6 +109,19 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
 
     fn combined_rect(&self) -> LtrbRect {
         self.combined_rect.get()
+    }
+
+    fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
+        out.clear();
+        let region_rects = self.region.rects();
+        if !region_rects.is_empty() {
+            out.extend(region_rects.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
+        } else {
+            let all = self.combined_rect.get();
+            if !all.is_zero_size() {
+                out.push(all);
+            }
+        }
     }
 }
 

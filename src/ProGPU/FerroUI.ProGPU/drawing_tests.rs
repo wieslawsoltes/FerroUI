@@ -33,7 +33,8 @@ fn render(engine: &ProGpuEngine, draw: impl FnOnce(&mut ProGpuDrawingContext)) -
     let (texture, view) = device.create_target(SIZE, SIZE);
     engine.render_scene(scene.scene_id(), scene.generation(), view, SIZE, SIZE, false).expect("the frame");
     let pixels = device.read_rgba8(texture, SIZE, SIZE);
-    device.release_texture(texture, view);
+    // SAFETY: the target made above on this device, not used after.
+    unsafe { device.release_texture(texture, view) };
     pixels
 }
 
