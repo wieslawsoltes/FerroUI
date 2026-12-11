@@ -12,7 +12,7 @@ Edit FerroUI XAML and declarative Rust (`rsx!`) beside a native Vello/HarfBuzz p
 ## Core capabilities
 
 - **Native Design Canvas**: Real FerroUI rendering for XAML and mapped `rsx!`, with Select/Interact modes, canvas guides, grid/object snapping, spacing handles, measured Grid track/cell editors, panel conversion, wrap/unwrap, focus order overlay, and full single-step Undo/Redo.
-- **XAML Language Service (`ferroui-xaml-lsp`)**: Schema-aware completion, live diagnostics, formatting, linked tag editing, binding type inlay hints, Go to Definition into Rust, and reviewed multi-file refactorings (extract resource dictionary, move XAML/asset files, rename resources/registered properties/types).
+- **XAML Language Service (`ferroui-xaml-lsp`)**: Syntax highlighting for XAML markup extensions, attached properties, directives, and color literals; XAML and `rsx!` code snippets; schema-aware completion, live diagnostics, formatting, linked tag editing, binding type inlay hints, Go to Definition into Rust, and reviewed multi-file refactorings (extract resource dictionary, move XAML/asset files, rename resources/registered properties/types).
 - **RSX & Bidirectional Projection**: Inline RSX property editing, completion, hover, inlay hints, and static XAML/RSX alternate-source tabs.
 - **Motion & Visual States**: Dockable **Timeline** panel with keyframe recording, easing presets & cubic Bézier handles, value/velocity curves, clip comparison & sequencing, property transitions, and XAML/Rust visual state authoring.
 - **Stages & Prototyping**: Side-by-side responsive/theme/locale/state comparison cards, breakpoint inspection, variant matrices, PNG export, and interactive navigation/overlay prototypes.
@@ -52,6 +52,6 @@ Set `ferroui.languageServer.path` and `ferroui.preview.path` in VS Code settings
   - `ferroui.types`: Override discovered project XAML schema metadata (`.xamlmeta`).
   - `ferroui.rsx.inlayHints`: Toggle type hints for mapped RSX literal fields.
   - `ferroui.hotReload.targets` / `ferroui.hostedPreview.assembly`: Configure Cargo targets and markup assemblies for hot reload and App Preview.
-- **Troubleshooting**: Click the **FerroUI XAML** status bar item or run **FerroUI: Show XAML Language Server Output** / **FerroUI: Show Designer Output** to inspect helper logs.
+- **Troubleshooting**: Run **FerroUI: Check Extension Health** to verify native helpers, workspace trust, Cargo, and `rust-analyzer`, or click the **FerroUI XAML** status bar item / run **FerroUI: Show XAML Language Server Output** / **FerroUI: Show Designer Output**.
 
 For full workflows, shortcuts, preview modes, and MCP reference, read the [VS Code user guides](../../docs/designer/vscode/README.md).
