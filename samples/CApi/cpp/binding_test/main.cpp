@@ -147,7 +147,7 @@ static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, Ferr
     return 0;
 }
 
-// An asynchronous operation (docs/c-abi.md, section 20): completed by the host here, as a picker
+// An asynchronous operation (docs/c-abi.md, section 21): completed by the host here, as a picker
 // or a read of the clipboard is completed by the platform.
 static void test_operations() {
     std::int64_t operation = ferro_operation_new();

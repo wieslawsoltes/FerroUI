@@ -583,6 +583,116 @@ call is (section 13.1), and the link of the 100-element benchmark took 52 s on 6
 it is an option for an application that wants the last half nanosecond, not the default.
 It does not apply to Osprey, which calls the dynamic library.
 
+### 13.5 The performance gate
+
+The C ABI does not get slower: every pull request that changes the ABI (the hand-written calls
+of #2081, the generator of #2107, the quality guards) runs the C ABI group of the local
+performance gate before it lands, and the published numbers of this section are refreshed when
+the baseline moves. The gate is local, never part of CI: the CI run of the benchmark stays
+informative (a shared runner is not a quiet machine).
+
+```sh
+# The full C ABI gate: the merge-base with main against the working tree, 3 rounds.
+python3 scripts/perf/gate.py --only capi
+# A narrow change: 2 rounds, only the groups it can move.
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
+# With the description of the pull request.
+python3 scripts/perf/gate.py --only capi --markdown target/capi-gate.md
+```
+
+The group `capi` builds both sides without Skia: the benchmark of the crate
+(`cargo bench -p ferroui-capi --no-default-features --bench call_overhead`, the `bench` profile)
+and its C twin (`make -C samples/CApi bench-build`, the library in release with the tables of
+types, in a target folder of its own beside the side's). It then runs them alternately, base and
+candidate, with `CALL_OVERHEAD_GATE=1`, which makes every case print a line for the gate
+(`CAPI {...}`). The statistics and the thresholds are those of the framework micro-benchmarks of
+the gate:
+
+- a metric is the median over the rounds of the median of 9 samples of one operation;
+- the tolerance is 5 % times 2 (times 3 under 100 ns), with a floor of 2 ns;
+- a metric whose change is within the spread of its own rounds is measured again, up to
+  `--max-rounds`;
+- a case that is gone fails the gate, and a new case is reported as new.
+
+The keys are `capi/<group>/<case>` for the Rust benchmark and `capi-c/<group>/<case>` for C; the
+time is the one through the ABI (the Rust column is the framework, which its own benchmarks
+gate). The C twin needs `make` and a C compiler; on Windows the Rust benchmark alone is measured.
+A base whose benchmark does not print the lines of the gate (main before it) is measured with
+the candidate's benchmark code, which the output says. Each side's benchmark and C twin are built
+with the features of the areas it has (the `features` of the areas of its model that
+`ferroui-capi` declares), so the cases of an area behind a feature (`#[cfg(feature = ...)]` in
+`registered.rs`) are measured.
+
+**Groups and cases.** Every case of `benches/call_overhead.rs` belongs to a group
+(`benches/call_overhead/harness.rs`):
+
+| Group | What it measures |
+| --- | --- |
+| `calls` | a write and a read of a number, the check of the thread, the reset of the error |
+| `strings` | writes of text (NUL-terminated and with a length) and reads (into a buffer, as a C string) |
+| `handles` | the handle table (`ferro_retain` and `ferro_release`) |
+| `events` | a dispatch, a raise, the one dispatcher of the frames |
+| `frames` | frames of 1, 100 and 1000 elements, their two halves, memo elements |
+| `signals` | the signal table shared through memory (section 14) |
+| `controls` | controls written through the ABI (section 15) |
+| `pairs` | a generated function against the hand-written function of the same shape |
+
+`CALL_OVERHEAD_FILTER` (the gate's `--capi-filter`) selects cases by parts of `<group>/<case>`,
+separated by commas, in the Rust benchmark and in the C twin alike.
+
+**A new data path registers its cases.** The tickets of the data paths (shared buffers, batched
+writes, columnar data, asynchronous completions) add a group to `Group`, a module of their cases
+beside `benches/call_overhead/registered.rs`, and the cases to its list `DATA_PATHS`: each case
+sets up what it needs, measures the new path against the calls it replaces (a store and an apply
+of a signal is measured against the setter), and returns what it measured. A C caller of the
+path adds a `run(...)` line to `samples/CApi/call_overhead.c`. The first gate of the pull request
+reports the cases as new; the gates after it hold them to the numbers of main.
+
+**Generated against hand-written.** A function the generator emits (#2107) must cost what the
+hand-written function of the same shape costs. A pair (`registered.rs`, `PAIRS`) measures both in
+one run, and the gate reports the generated time over the hand-written one as `pair/<case>`: over
+1 + the tolerance times the factor of the hand-written time, and slower by more than the floor,
+the pair regresses, unless the base is over its limit as well and the candidate is not further
+over it (`over its limit (as the base)`, a finding that is there already). Until the generator
+emits functions of the shapes of the hand-written ABI, the one pair is the type ID of a class
+from its generated entry (`ferro_type_text_block`, section 16) against the hand-written lookup
+by name (`ferro_type_id`); each ticket of the generator adds the pairs of the shapes it emits.
+
+**The first baseline** (2026-12-10, main at `c1839d1226`, the second Mac of the project: Apple
+M1, `vcheck --bench`, 3 rounds; other builds ran on other cores, so the numbers say the size of
+each cost, and the gate compares the two sides measured together, not these numbers). Through
+the ABI, the median of the rounds:
+
+| Case | Rust | C |
+| --- | ---: | ---: |
+| `calls/write FontSize (double)` | 55.9 ns | 54.2 ns |
+| `calls/read FontSize (double)` | 14.0 ns | |
+| `calls/read FontSize with a fallback` | 13.9 ns | 14.3 ns |
+| `calls/check of the thread` | 1.16 ns | |
+| `calls/clear the error` | 0.60 ns | |
+| `strings/write Text (string with a length)` | 104.2 ns | |
+| `strings/read Text into a buffer (ferro_get_str)` | 49.6 ns | |
+| `strings/read Text as a C string (ferro_get_cstr)` | 37.6 ns | |
+| `handles/handle table` | 8.10 ns | |
+| `events/raise Click (ferro_raise, whole call)` | 73.3 ns | |
+| `events/call the frame dispatcher` | 7.72 ns | 8.51 ns |
+| `frames/frame: one text block, its text changes` | 290 ns | |
+| `frames/frame: 100 text blocks, one changes` | 4.47 us | 4.81 us |
+| `frames/frame: 1000 text blocks, one changes` | 42.1 us | |
+| `frames/frame: 100 memo text blocks, one changes` | 2.62 us | 2.66 us |
+| `frames/frame: 1000 memo text blocks, one changes` | 25.3 us | |
+| `signals/signal: a store and an apply (FontSize)` | 91.6 ns | 91.6 ns |
+| `signals/signal: 100 stores and one apply` | 6.97 us | 6.76 us |
+| `signals/signal: a load of a watched value (FontSize)` | 1.17 ns | 1.12 ns |
+| `controls/controls: measure and arrange 1000` | 93.1 us | |
+| `controls/controls: render 1000` | 50.3 us | |
+| `pairs/type ID of TextBlock`: generated entry, hand-written lookup | 50.3 ns, 58.2 ns (0.86 x) | |
+
+**Rules for a pull request of the C ABI.** Run the gate on the top of a stack before it lands
+(the reduced gate on a part that changes one group). A regression is fixed, not accepted; a
+case is not removed to pass. When main's numbers move (a change that makes the ABI faster),
+the tables of this section are measured again on a quiet machine and updated.
+
 ## 14. Signals shared through memory
 
 A signal is a value both sides of the bridge read and write directly: a slot of a table the
@@ -928,10 +1038,10 @@ python3 scripts/capi/app_library.py app/ferroui.json --out app/ferroui-library -
 The manifest names the classes (`classes`) and, optionally, the groups of calls the application uses
 (`abi`: any of `frames`, `signals`, `controls`, which it has when it leaves `abi` out, and the
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
-library of an application that does not use it: `operations` (section 20); the core calls are always
-there). Each of the later groups is also an area: a feature of `ferroui-capi` (`operations`, ...),
-all of them in the feature `areas`, which is on by default; a library built by use names the areas
-it needs, so that a program that does not use one links nothing of it. The generator writes:
+library of an application that does not use it: `operations` (section 21); the core calls are always
+there). Each of the later groups is also an area: a feature of `ferroui-capi` of the same name, all
+of them in the feature `areas`, which is on by default; a library built by use names the areas it
+needs, so that a program that does not use one links nothing of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1003,6 +1113,55 @@ the bindings of a manifest with or without them. The code of a class's propertie
 class, which is what the `classes` of the manifest select.
 
 How to ship the library in each language is docs/c-abi-languages.md, section 8.
+
+### 17.1 Areas
+
+The calls beyond the core form areas an application selects: today the groups `frames`,
+`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
+`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
+`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
+the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
+`ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
+built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
+others, so an application that does not select an area does not compile it.
+
+### 17.2 The size and dependency gate
+
+A C application pays only for what it uses: what the ABI gains must not grow a library or a
+program that does not use it (#2119). The gate has two parts.
+
+**Sizes, on macOS** (`scripts/capi/size_report.py`, the workflow `Performance` with `capi` and a
+`baseline`; `capi_growth` names the manifests and samples that use the change). Each case is
+measured for the ref and the baseline, with the release and the dist profile:
+
+| Case | What | Rule |
+| --- | --- | --- |
+| the per-application libraries | the libraries of the manifests `hello_world`, `gauge`, Osprey `counter` and `temperature_signals`, stripped | +0, unless the manifest uses the change |
+| the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0, unless the sample uses the change |
+| the full library | `libferroui_capi.dylib` with the default features, stripped, and the static `hello_world.c` of the full mode by crate (`size_by_crate.py`) | growth reported |
+| the by-use library | `libferroui_capi.dylib` with `--no-default-features --features desktop`, stripped | growth reported |
+| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds; an area behind features is linked from a by-use archive built with exactly its features, the core row from the plain one | within the budget of the area in the model (`areas[].budget_bytes`; reported while it has none) |
+| the root check | the exported `ferro_` symbols of each per-application library (`nm`) against the export list of its selection, and its link map against the selection | equal, and no call of an unselected area linked |
+
+`size_report.py --compare <ref> <baseline> --gate --allow-growth <names>` holds the ref to these
+rules and exits with 1 when one fails; the comparison job of the workflow fails with it.
+
+**Without a build** (`scripts/capi/size_gate.py`, the required job `C ABI size and dependency
+gate` of `capi.yml`):
+
+- `roots`: a generated Rust file of the C ABI crates (`@generated` in its first line) has no
+  `#[used]`, no `#[link_section]`, no registration (`inventory`, `linkme`, constructors) and no
+  static table of functions: anything that names every generated function keeps all of them;
+- `optional`: every area crate (`ferroui-capi-<area>`, or `areas[].crate` of the model) is an
+  optional dependency of `ferroui-capi`, and every feature an area names is a feature of
+  `ferroui-capi`;
+- `deps`: `cargo tree -p ferroui-capi --target all -e normal` for each feature set of
+  `scripts/capi/allowed-dependencies.json` (`by-use`: `--no-default-features --features desktop`,
+  the feature set of every sample manifest; `headless`: `--no-default-features`) lists exactly the
+  allowed crates. A change of the list states its reason in the pull request.
+
+The rules for a change of the C ABI are in CONTRIBUTING.md ("C ABI: pay only for what you use").
 
 ## 18. Markup through the ABI
 
@@ -1158,7 +1317,82 @@ their sizing and input; the Flutter sample on each; the pump of the X11 loop and
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
 
-## 20. Asynchronous operations
+## 20. The quality guard
+
+The C ABI does not lose quality: every pull request that changes the ABI, the header, the API
+model, the bindings or their generators runs the job `C ABI quality guard` of `capi.yml`, which
+needs no build and is required. Its checks are scripts of the standard library of Python, run the
+same way locally:
+
+```sh
+python3 scripts/release/capi_abi_check.py --git origin/main   # compatibility
+python3 scripts/release/capi_conventions.py                   # conventions and the hand-written core
+python3 scripts/release/capi_conventions.py --list            # every finding, the baseline included
+python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
+```
+
+### 20.1 Compatibility
+
+`capi_abi_check.py` compares every header of the C ABI with main's: `ferroui.h` and the headers
+of the generated areas (`src/FerroUI.CApi*/include/*.h`) on either side, their declarations taken
+as one namespace. Every declaration of main's headers (a function, a constant, a callback type,
+a structure with its fields in order) must be in the new ones unchanged, apart from the names of
+parameters. A header that is new is all additions; a declaration that moves from one header to
+another is no change; the version is the one of `ferroui.h`.
+
+- A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
+  (docs/release-components.md, section 1.4).
+- Additions keep the version: a raise without a break fails, as a break without a raise does.
+- A statement of either header that the checker cannot read as a declaration fails, so a new
+  kind of declaration is compared, not skipped.
+
+### 20.2 Conventions
+
+`capi_conventions.py` lints every declaration of `ferroui.h`, of the headers of the generated
+areas (`src/FerroUI.CApi.<Area>/include/*.h`), and every function of the API model
+(`abi.functions`, and the entries a generator marks `"generated": true`). Hand-written and
+generated functions are held to the same rules:
+
+| Rule | What it asks |
+| --- | --- |
+| `doc` | a documentation comment on every function and callback type |
+| `threading` | the comment says `UI thread only.` or `Any thread.` |
+| `ownership` | a returned handle is `reference counted` (the caller releases it) or `borrowed`; a returned pointer says who owns it and until when |
+| `status` | the function returns `FerroStatus`, or its comment says what a failure returns (a negative status, `0` or `NULL` on a failure, recorded, an error code) or that it never fails |
+| `string-length` | a string or a block of bytes is followed by its length, an `int64_t` |
+| `out-last` | out-parameters (a pointer written through; a buffer of the caller of any element type, with its capacity or length right after its pointer: `float *buffer, int64_t capacity`) come after every other parameter |
+| `callback-user-data` | the first parameter of a callback type is a `void *` or an `int64_t` token or tag |
+| `naming` | `ferro_<area>_<verb>` in lower case, `Ferro<Name>` types, `Ferro<Name>Fn` callback types, `FERRO_<NAME>` constants |
+
+The baseline, `bindings/model/conventions-baseline.json`, lists the findings that are on purpose,
+each with its reason: the single-word verbs of layer 1 (`ferro_create`, `ferro_retain`,
+`ferro_subscribe`, ...), named before the scheme and called by every binding, and the
+NUL-terminated fallback of `ferro_get_cstr_or`. The list only shrinks: an entry that finds nothing
+any more fails the check, and so does an entry without a reason. A new function meets every rule.
+
+### 20.3 The hand-written core
+
+`bindings/model/hand-written.json` lists the functions, types and constants written by hand. A
+generator (#2107) never emits, shadows or changes them, and generated code may call them. The
+check fails when:
+
+- a Rust file of the C ABI crates (`src/FerroUI.CApi*`) whose first line says `@generated` (as
+  `api_types.rs` and `api_ids.rs` do) declares a name of the core, or the model marks an entry of
+  it generated;
+- a name of the core is not in the header, or is defined in no hand-written file;
+- a declaration of a header is neither in the core nor generated. A pull request that adds a
+  hand-written function, type or constant adds its name to the core, also one of an area crate
+  that a generated area header declares (what a generated header alone declares, the constants
+  of its enumerations, is generated);
+- the ABI version of the model is not the header's.
+
+**For the other C ABI stacks.** The parts of #2081 add each new hand-written name to
+`hand-written.json`, write comments that meet the rules (every new function says its thread and,
+when it does not return `FerroStatus`, its failure), and keep `FERRO_ABI_VERSION` unless main's
+declarations change. The generator of #2107 writes its Rust files with `@generated` in their
+first line and marks its model entries `"generated": true`, and its output passes the same lint.
+
+## 21. Asynchronous operations
 
 Every call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
 permission request) follows one pattern (#2073): it returns a positive **operation ID** at once, or

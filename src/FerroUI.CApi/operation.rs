@@ -1,4 +1,4 @@
-//! Asynchronous operations (#2073, docs/c-abi.md, section 20): one completion pattern for every
+//! Asynchronous operations (#2073, docs/c-abi.md, section 21): one completion pattern for every
 //! call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
 //! permission request).
 //!

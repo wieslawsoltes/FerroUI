@@ -1,13 +1,12 @@
 //! The ListView page: the source's ten examples with their code behind (`list_samples.rs`).
 
 use crate::list_samples::{
-    contact_of, insertion_index, selection_mode, Contact, CustomDataObject, GroupInfoList, ListViewPage, Message,
+    contact_of, insertion_index, selection_mode, Contact, CustomDataObject, ListViewPage, Message,
 };
 use crate::{examples, tests::start};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::{BoxedValue, Ref};
-use ferroui_controls::templates::ITemplateOf as _;
 use ferroui_controls::{
     Button, ComboBox, Control, ItemsStackPanel, ItemsUpdatingScrollMode, ListView, ListViewSelectionMode, TextBlock,
     TextBox,
@@ -151,8 +150,9 @@ fn list_view_drop_moves_contacts_between_and_within_the_lists() {
 }
 
 /// The key of a group of the grouped list.
+#[cfg(feature = "theme")]
 fn key_of(group: &Option<BoxedValue>) -> Option<String> {
-    group.as_ref()?.downcast_ref::<Rc<GroupInfoList>>().map(|group| group.key.clone())
+    group.as_ref()?.downcast_ref::<Rc<crate::list_samples::GroupInfoList>>().map(|group| group.key.clone())
 }
 
 #[cfg(feature = "theme")]

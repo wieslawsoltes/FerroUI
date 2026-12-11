@@ -122,7 +122,7 @@ These costs are typical for each FFI, not measurements of FerroUI; each binding'
 measures its own (docs/bindings-design.md, section 2, item 7).
 
 **Asynchronous calls** (pickers, the clipboard, launching, permissions) return an operation ID
-with one completion callback of the same form (docs/c-abi.md, section 20). Wrap the pattern once in
+with one completion callback of the same form (docs/c-abi.md, section 21). Wrap the pattern once in
 the idiom of your language: the start call makes a `Task`, a `Future` or a promise, the completion
 callback resolves it, and its drop or cancellation calls `ferro_operation_release` or
 `ferro_operation_cancel`. A language without closures dispatches on the token, or polls

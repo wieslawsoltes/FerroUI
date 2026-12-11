@@ -38,7 +38,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
 areas = ["operations"]
-# Asynchronous operations (section 20).
+# Asynchronous operations (section 21).
 operations = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
