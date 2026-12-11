@@ -24,7 +24,6 @@
 //! the feature `headless` answers them with [`FERRO_NOT_SUPPORTED`].
 
 use crate::error::{guard, status, Error, Result};
-use crate::handles;
 use crate::thread;
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
 use std::ffi::c_char;
@@ -491,7 +490,6 @@ mod imp {
     use ferroui_fonts_inter::AppBuilderExtension;
     use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
     use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
-    use std::rc::Rc;
 
     /// The builder of a deterministic headless application (docs/c-abi.md, section 25.2): Skia on
     /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
