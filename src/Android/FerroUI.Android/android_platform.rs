@@ -97,7 +97,7 @@ mod imp {
     use crate::ferro_android_application::FerroAndroidApplication;
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
     use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
-    use ferroui_base::input::IKeyboardDevice;
+    use ferroui_base::input::{IKeyboardDevice, PlatformScrolling};
     use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
@@ -106,7 +106,9 @@ mod imp {
     use ferroui_controls::application_lifetimes::IActivatableLifetime;
     use ferroui_controls::platform::{IPlatformIconLoader, IWindowingPlatform};
     use ferroui_controls::AppBuilder;
+    #[cfg(feature = "skia")]
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    #[cfg(feature = "skia")]
     use ferroui_skia::SkiaApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -131,14 +133,21 @@ mod imp {
         /// reports the shortcut the user chooses (#1276). Without this call
         /// `JumpList::is_supported()` is `false`.
         fn use_platform_jump_list(&self) -> AppBuilder;
+
+        /// Registers the spell checker of the system (a `SpellCheckerSession` of its text
+        /// services) as the spell checker of the application once the platform services are set
+        /// up, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words
+        /// (#1261). Where the user turned the spell checker off, nothing is checked.
+        fn use_platform_spell_checker(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
         fn use_android(&self) -> AppBuilder {
-            AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
-                .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
-                .use_harfbuzz()
-                .use_skia()
+            let builder = AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
+                .use_windowing_subsystem(AndroidPlatform::initialize, "Android");
+            #[cfg(feature = "skia")]
+            let builder = builder.use_harfbuzz().use_skia();
+            builder
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {
@@ -147,6 +156,12 @@ mod imp {
 
         fn use_platform_jump_list(&self) -> AppBuilder {
             self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
+        }
+
+        fn use_platform_spell_checker(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| {
+                crate::AndroidSpellChecker::register();
+            })
         }
     }
 
@@ -195,10 +210,11 @@ mod imp {
 
             let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(WindowingPlatformStub);
             let keyboard_device: Rc<dyn IKeyboardDevice> = AndroidKeyboardDevice::new();
-            let platform_settings: Rc<dyn IPlatformSettings> = AndroidPlatformSettings::new(
+            let settings = AndroidPlatformSettings::new(
                 FerroAndroidApplication::try_context()
                     .map(|context| Box::new(ApplicationSettingsContext::new(context)) as Box<_>),
             );
+            let platform_settings: Rc<dyn IPlatformSettings> = settings.clone();
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
             let activatable_lifetime = AndroidActivatableLifetime::new();
@@ -214,6 +230,10 @@ mod imp {
                 .to_constant(keyboard_device)
                 .bind::<dyn IPlatformSettings>()
                 .to_constant(platform_settings)
+                // The scrolling of the device (#1841): the edge effect of its API level and the
+                // fling velocities of its view configuration, read when a scroll viewer asks.
+                .bind::<PlatformScrolling>()
+                .to_func(move || Some(Rc::new(settings.scrolling())))
                 .bind::<dyn IPlatformIconLoader>()
                 .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
                 .bind::<Arc<dyn IRenderLoop>>()
@@ -241,6 +261,12 @@ mod imp {
         }
 
         fn initialize_graphics(opts: &AndroidPlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
+            // Render backends that manage their own GPU device over the native SurfaceView
+            // window (such as ProGPU) do not use platform EGL/Skia-Vulkan graphics; skipping EGL
+            // initialization avoids attaching an unused EGL producer to the ANativeWindow.
+            if !ferroui_base::platform::render_interface_supports_open_gl() {
+                return None;
+            }
             initialize_graphics_core(
                 opts,
                 &mut || AndroidEglPlatformGraphics::try_create().map(|egl| Arc::new(egl) as Arc<dyn IPlatformGraphics>),
