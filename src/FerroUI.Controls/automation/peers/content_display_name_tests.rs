@@ -13,7 +13,7 @@ use crate::{
 };
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::TemplateBinding;
-use ferroui_base::BoxedValue;
+use ferroui_base::{BoxedValue, FerroObject};
 use std::fmt;
 use std::rc::Rc;
 
@@ -71,6 +71,9 @@ fn the_display_name_of_content_skips_visuals_only() {
     }
     assert_eq!(None, content_display_name(&Control::boxed(Grid::new())));
     assert_eq!(None, content_display_name(&Control::boxed(Border::new())));
+    // A control held by another handle than the boxing convention's, as a binding passes it on.
+    let object: BoxedValue = Rc::new(Border::new().upcast::<FerroObject>());
+    assert_eq!(None, content_display_name(&object));
 }
 
 #[test]

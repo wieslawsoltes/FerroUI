@@ -198,16 +198,17 @@ pub use window_base_automation_peer::WindowBaseAutomationPeer;
 
 /// The accessible name a peer takes from untyped content (a content, a header
 /// or an item) when nothing else names it: the display string of text,
-/// numbers and view models, and no name for an element of the visual tree.
-/// The display string of a [`Visual`](ferroui_base::Visual) is its class name
-/// (`FerroUI.Controls.Grid`), which names nothing a reader can use: the peer's
-/// children (the text inside the element) name it instead, or it stays
-/// unnamed (#2214). Not inlined: the peers' name fallbacks share one copy.
-#[inline(never)]
+/// numbers and view models, and no name for an element of the visual tree (a
+/// control, by whatever handle the value holds it). The display string of an
+/// element is its class name (`FerroUI.Controls.Grid`), which names nothing a
+/// reader can use: the peer's children (the text inside the element) name it
+/// instead, or it stays unnamed (#2214). The check is the one the content
+/// presenter makes to show content as a child (`Control::from_boxed`): the
+/// visuals that are not controls are internal to the framework.
 pub(crate) fn content_display_name(content: &ferroui_base::BoxedValue) -> Option<String> {
-    use ferroui_base::data::core::ValueTypes;
-    match ValueTypes::as_object(&**content) {
-        Some(object) if object.is::<ferroui_base::Visual>() => None,
-        _ => Some(ValueTypes::to_display_string(Some(content))),
+    if crate::Control::from_boxed(content).is_some() {
+        None
+    } else {
+        Some(ferroui_base::data::core::ValueTypes::to_display_string(Some(content)))
     }
 }
