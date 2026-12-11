@@ -80,6 +80,10 @@ ferro_class_info!(SettingsPage {
                 |this: &Ref<SettingsPage>, _sender: Option<BoxedValue>, _e: Rc<dyn IRoutedEventArgs>| {
                     this.show_frame_rate_changed()
                 },
+            fn RenderBackend_SelectionChanged(Option<BoxedValue>, Rc<dyn IRoutedEventArgs>) =>
+                |this: &Ref<SettingsPage>, _sender: Option<BoxedValue>, e: Rc<dyn IRoutedEventArgs>| {
+                    this.render_backend_selection_changed(first_added::<String>(&e))
+                },
         ],
     },
 });
@@ -155,6 +159,13 @@ impl SettingsPage {
     fn themes_selection_changed(&self, added: Option<CatalogTheme>) {
         if let Some(theme) = added {
             App::set_catalog_themes(theme);
+        }
+    }
+
+    /// Not in the original: restarts the desktop host with the selected render backend.
+    fn render_backend_selection_changed(&self, added: Option<String>) {
+        if let Some(renderer) = added {
+            App::switch_renderer(&renderer);
         }
     }
 

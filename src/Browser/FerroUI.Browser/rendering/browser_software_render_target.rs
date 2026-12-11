@@ -54,6 +54,9 @@ impl BrowserSoftwareRenderTarget {
 
     fn blit(&self, fb: &RetainedFramebuffer, scaling: f64) {
         let size = fb.size();
+        // Resize the 2D canvas atomically right before writing pixels so resizing does not
+        // clear the canvas prematurely before the frame is ready.
+        update_size(&self.js, size);
         put_pixel_data(&self.js, fb.address() as usize as u32, size.width * size.height * 4, size.width, size.height);
         // The canvas of a render worker hands the frame to the page here.
         present(&self.js, size, scaling);
@@ -84,7 +87,6 @@ impl IFramebufferRenderTarget for FramebufferRenderTarget {
         // canvas is given that size here, by the thread that draws to it:
         // for a canvas that was transferred to a worker no other can.
         let (size, scaling) = self.shared.size();
-        update_size(&self.parent.js, size);
 
         let mut fb = self.fb.borrow_mut();
         if fb.as_ref().is_none_or(|fb| fb.size() != size) {

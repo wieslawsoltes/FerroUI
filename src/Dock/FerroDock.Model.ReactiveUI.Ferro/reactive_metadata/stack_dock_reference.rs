@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockBaseReference;
-use ferrodock_model::core::Orientation;
+use ferroui_base::layout::Orientation;
 use ferrodock_model::{
     controls::IStackDock,
     core::{IDock, IDockable},
@@ -72,7 +72,7 @@ ferroui_base::ferro_markup_type!(class StackDockReference as "StackDock" {
  ],
 });
 pub(crate) fn register() {
-    MarkupType::register_table(&[StackDockReference::MARKUP]);
+    MarkupType::register_all(&[StackDockReference::MARKUP]);
     ValueTypes::register_nullable::<Rc<dyn IStackDock>>();
     ValueTypes::register_cast::<Rc<dyn IStackDock>, Rc<dyn IDockable>>(|model| model.clone());
     ValueTypes::register_cast::<Rc<dyn IStackDock>, Rc<dyn IDock>>(|model| model.clone());

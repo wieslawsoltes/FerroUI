@@ -10,7 +10,7 @@ use crate::interop::{ferro_module, JsObject};
 use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::IconLoaderStub;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, PlatformScrolling};
 use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions};
@@ -76,6 +76,16 @@ impl BrowserWindowingPlatform {
         KEYBOARD.with(|slot| *slot.borrow_mut() = Some(keyboard.clone()));
         let keyboard_device: Rc<dyn IKeyboardDevice> = keyboard;
         let platform_settings = BrowserPlatformSettings::new();
+        #[cfg(target_arch = "wasm32")]
+        let platform = crate::interop::dom_helper::get_navigator_platform(&Self::global_this());
+        #[cfg(not(target_arch = "wasm32"))]
+        let platform: Option<String> = None;
+        let hotkeys = match platform.as_deref() {
+            Some(platform) if platform.starts_with("Mac") || matches!(platform, "iPhone" | "iPad" | "iPod") => {
+                PlatformHotkeyConfiguration::apple()
+            }
+            _ => PlatformHotkeyConfiguration::default(),
+        };
         let activatable_lifetime = BrowserActivatableLifetime::new();
         let system_navigation_manager = Rc::new(BrowserSystemNavigationManagerImpl::default());
         let locator = FerroLocator::current_mutable();
@@ -88,6 +98,13 @@ impl BrowserWindowingPlatform {
             .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings.clone())
+            // The scrolling of the platform of the user agent (#1844), asked when scrolling first
+            // needs it: the target of a browser build does not tell the system.
+            .bind::<PlatformScrolling>()
+            .to_func({
+                let settings = platform_settings.clone();
+                move || Some(Rc::new(settings.scrolling()))
+            })
             // With their concrete types, for the callbacks of the page: they
             // only go to the services of this backend.
             .bind_to_self(platform_settings)
@@ -103,7 +120,7 @@ impl BrowserWindowingPlatform {
             .to_constant(instance)
             .bind::<dyn IPlatformIconLoader>()
             .to_singleton::<IconLoaderStub>(|instance| instance)
-            .bind_to_self_singleton::<PlatformHotkeyConfiguration>()
+            .bind_to_self(Rc::new(hotkeys))
             .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")))
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())

@@ -4,7 +4,7 @@
 use crate::unit_tests::media::CustomFontManagerImpl;
 use crate::unit_tests::mock_platform_render_interface;
 use crate::PlatformRenderInterface;
-use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions, TextLine};
+use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions};
 use ferroui_base::media::{Brushes, Typeface};
 use ferroui_base::Rect;
 use ferroui_controls::testing::{UnitTestApplication, UnitTestApplicationScope};
