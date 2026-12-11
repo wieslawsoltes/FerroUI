@@ -2,7 +2,7 @@
 // Do not edit: regenerate it (see the header of the module that includes this file).
 // The document of `FerroUI.Themes.Simple.SimpleTheme` and the 1 it calls, of a group of 85 documents.
 
-#![allow(dead_code, unused_imports)]
+#![allow(dead_code, unused_imports, clippy::approx_constant)]
 
 use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
@@ -113,7 +113,7 @@ pub fn populate_simpletheme_xaml(
     let value_44 = build_controls_simplecontrols_xaml(rt::cast(service_provider_0.clone(), 13, 17)?)?;
     rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(root.upcast_ref::<::ferroui_base::styling::Styles>(), rt::cast(value_44.clone(), 13, 4)?), 13, 4)?;
     context.pop_parent();
-    rt::complete_root_name_scope(::core::option::Option::None, name_scope.as_ref(), 1, 3)?;
+    rt::complete_root_name_scope(::core::option::Option::None, name_scope.as_ref(), 1, 2)?;
     ::core::result::Result::Ok(())
 }
 

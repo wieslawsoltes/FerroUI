@@ -635,6 +635,7 @@ impl Calendar {
         self.root.borrow().clone()
     }
 
+    #[cfg(test)]
     pub(crate) fn set_root(&self, value: Option<Ref<Panel>>) {
         *self.root.borrow_mut() = value;
     }
