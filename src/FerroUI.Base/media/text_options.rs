@@ -79,6 +79,43 @@ impl TextOptions {
     pub fn set_baseline_pixel_alignment(visual: &Visual, value: BaselinePixelAlignment) {
         visual.set_text_options(TextOptions { baseline_pixel_alignment: value, ..visual.text_options() });
     }
+
+    /// The options text is drawn with under a transform to device pixels whose linear part is
+    /// `m11 m12 / m21 m22` (a FerroUI addition, #2217). Hinting fits the outlines of the glyphs to
+    /// the pixels of the size they are drawn at, and baseline alignment moves a line onto a row of
+    /// pixels. Under a transform that scales by less than one or by a fraction, or that rotates or
+    /// skews, those are not the pixels of the text: a zoomed-out line of 10 to 13 px drawn at 3 to 6
+    /// device pixels has its stems distorted and its counters closed. There an unspecified hinting
+    /// is none and an unspecified baseline is not aligned. Explicit options, and whole scales of one
+    /// and more (1x, 2x, 3x), are kept. The backends resolve the options with this before they draw
+    /// a glyph run.
+    #[inline]
+    pub fn for_device_transform(mut self, m11: f64, m12: f64, m21: f64, m22: f64) -> TextOptions {
+        let hinting = self.text_hinting_mode == TextHintingMode::Unspecified;
+        let baseline = self.baseline_pixel_alignment == BaselinePixelAlignment::Unspecified;
+        if (hinting || baseline) && !is_whole_pixel_scale(m11, m12, m21, m22) {
+            if hinting {
+                self.text_hinting_mode = TextHintingMode::None;
+            }
+            if baseline {
+                self.baseline_pixel_alignment = BaselinePixelAlignment::Unaligned;
+            }
+        }
+        self
+    }
+}
+
+/// Whether a linear transform maps the pixels of text onto whole device pixels, one or more each:
+/// no rotation or skew, and a whole scale of at least one on both axes (a mirror counts as its scale).
+fn is_whole_pixel_scale(m11: f64, m12: f64, m21: f64, m22: f64) -> bool {
+    // A skew or rotation below this is rounding, as is a scale this close to a whole number.
+    const SKEW_TOLERANCE: f64 = 0.001;
+    const SCALE_TOLERANCE: f64 = 0.01;
+    let whole = |scale: f64| {
+        let scale = scale.abs();
+        scale >= 1.0 - SCALE_TOLERANCE && (scale - scale.round()).abs() <= SCALE_TOLERANCE
+    };
+    m12.abs() <= SKEW_TOLERANCE && m21.abs() <= SKEW_TOLERANCE && whole(m11) && whole(m22)
 }
 
 #[cfg(test)]
@@ -99,5 +136,65 @@ mod tests {
         assert_eq!(merged.text_rendering_mode, TextRenderingMode::Antialias);
         assert_eq!(merged.text_hinting_mode, TextHintingMode::Light);
         assert_eq!(merged.baseline_pixel_alignment, BaselinePixelAlignment::Aligned);
+    }
+
+    /// The options of a run drawn with nothing specified under `m11 m12 / m21 m22`.
+    fn unspecified_under(m11: f64, m12: f64, m21: f64, m22: f64) -> (TextHintingMode, BaselinePixelAlignment) {
+        let options = TextOptions::default().for_device_transform(m11, m12, m21, m22);
+        assert_eq!(
+            options.text_rendering_mode,
+            TextRenderingMode::Unspecified,
+            "the rendering mode is not resolved here"
+        );
+        (options.text_hinting_mode, options.baseline_pixel_alignment)
+    }
+
+    const KEPT: (TextHintingMode, BaselinePixelAlignment) =
+        (TextHintingMode::Unspecified, BaselinePixelAlignment::Unspecified);
+    const UNHINTED: (TextHintingMode, BaselinePixelAlignment) =
+        (TextHintingMode::None, BaselinePixelAlignment::Unaligned);
+
+    #[test]
+    fn whole_scales_keep_unspecified_hinting_and_baseline() {
+        assert_eq!(unspecified_under(1.0, 0.0, 0.0, 1.0), KEPT, "identity");
+        assert_eq!(unspecified_under(2.0, 0.0, 0.0, 2.0), KEPT, "2x");
+        assert_eq!(unspecified_under(3.0, 0.0, 0.0, 3.0), KEPT, "3x");
+        // A mirror, and a scale a rounding away from a whole one.
+        assert_eq!(unspecified_under(-1.0, 0.0, 0.0, 1.0), KEPT, "mirrored");
+        assert_eq!(unspecified_under(2.0 + 1e-9, 0.0, 0.0, 2.0 - 1e-9), KEPT, "2x, rounded");
+    }
+
+    #[test]
+    fn downscaled_fractional_and_rotated_transforms_turn_unspecified_hinting_and_baseline_off() {
+        assert_eq!(unspecified_under(0.5, 0.0, 0.0, 0.5), UNHINTED, "0.5x");
+        assert_eq!(unspecified_under(0.3, 0.0, 0.0, 0.3), UNHINTED, "a zoomed-out canvas");
+        assert_eq!(unspecified_under(1.5, 0.0, 0.0, 1.5), UNHINTED, "1.5x");
+        assert_eq!(unspecified_under(2.0, 0.0, 0.0, 1.5), UNHINTED, "one axis fractional");
+        let (sin, cos) = 30f64.to_radians().sin_cos();
+        assert_eq!(unspecified_under(cos, sin, -sin, cos), UNHINTED, "rotated by 30 degrees");
+        assert_eq!(unspecified_under(0.0, 1.0, -1.0, 0.0), UNHINTED, "rotated by 90 degrees");
+        assert_eq!(unspecified_under(1.0, 0.0, 0.2, 1.0), UNHINTED, "skewed");
+    }
+
+    #[test]
+    fn explicit_hinting_and_baseline_are_kept_under_any_transform() {
+        let explicit = TextOptions {
+            text_rendering_mode: TextRenderingMode::Antialias,
+            text_hinting_mode: TextHintingMode::Strong,
+            baseline_pixel_alignment: BaselinePixelAlignment::Aligned,
+        };
+        assert_eq!(explicit.for_device_transform(0.5, 0.0, 0.0, 0.5), explicit);
+        assert_eq!(explicit.for_device_transform(0.0, 1.0, -1.0, 0.0), explicit);
+
+        // Each option on its own: only the unspecified one is resolved.
+        let light = TextOptions { text_hinting_mode: TextHintingMode::Light, ..TextOptions::default() };
+        let resolved = light.for_device_transform(0.5, 0.0, 0.0, 0.5);
+        assert_eq!(resolved.text_hinting_mode, TextHintingMode::Light);
+        assert_eq!(resolved.baseline_pixel_alignment, BaselinePixelAlignment::Unaligned);
+        let aligned =
+            TextOptions { baseline_pixel_alignment: BaselinePixelAlignment::Aligned, ..TextOptions::default() };
+        let resolved = aligned.for_device_transform(1.5, 0.0, 0.0, 1.5);
+        assert_eq!(resolved.text_hinting_mode, TextHintingMode::None);
+        assert_eq!(resolved.baseline_pixel_alignment, BaselinePixelAlignment::Aligned);
     }
 }

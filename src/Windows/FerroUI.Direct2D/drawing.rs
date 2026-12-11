@@ -389,6 +389,17 @@ pub struct DrawingContext {
     pixels: Vec<effects::PixelState>,
 }
 impl DrawingContext {
+    /// Whether the baseline of a run with the text options `text` is moved onto a row of device
+    /// pixels: while the text is upright, unless the options turn it off, and with unspecified
+    /// options not under a scale below one or a fractional one, as in the other backends (#2217).
+    fn snaps_baseline(&self, text: TextOptions) -> bool {
+        let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
+        t.m12 == 0.
+            && t.m21 == 0.
+            && text.for_device_transform(t.m11 * x, t.m12 * y, t.m21 * x, t.m22 * y).baseline_pixel_alignment
+                != BaselinePixelAlignment::Unaligned
+    }
+
     pub fn new(bitmap: Bitmap, scaled: bool, finished: Option<Box<dyn FnOnce()>>) -> Self {
         let dpi = IBitmapImpl::dpi(&bitmap);
         bitmap.context(|c| unsafe { ffi::d2_save(c) });
@@ -950,12 +961,8 @@ impl IDrawingContextImpl for DrawingContext {
                 } else {
                     text.text_rendering_mode
                 };
-                let shift = if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                    && self.transform.m12 == 0.
-                    && self.transform.m21 == 0.
-                {
-                    let baseline =
-                        (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+                let shift = if self.snaps_baseline(text) {
+                    let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                     (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
                 } else {
                     0.
