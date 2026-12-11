@@ -52,6 +52,7 @@ mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
 // The shared-buffer pattern: memory of pixels locked, used in place and released (#2069).
+#[cfg(feature = "buffers")]
 mod buffers;
 mod error;
 mod event_data;
@@ -61,6 +62,7 @@ mod frame;
 mod handles;
 mod ids;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
+#[cfg(feature = "images")]
 mod images;
 mod markup;
 mod signals;
@@ -76,6 +78,7 @@ pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
 };
+#[cfg(feature = "buffers")]
 pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
@@ -88,6 +91,7 @@ pub use frame::{
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
+#[cfg(feature = "images")]
 pub use images::*;
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};

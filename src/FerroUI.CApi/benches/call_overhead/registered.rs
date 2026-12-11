@@ -19,7 +19,9 @@ use std::hint::black_box;
 /// The cases of the data paths, in the order they run.
 pub const DATA_PATHS: &[Case] = &[
     // Shared buffers (#2069).
+    #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "lock and release", measure: crate::buffers::lock_and_release },
+    #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "write 16 x 16 pixels (one copy)", measure: crate::buffers::write_pixels },
 ];
 

@@ -8,7 +8,9 @@ mod foreign_tests;
 mod frame_tests;
 mod header_tests;
 mod hosted_tests;
+#[cfg(feature = "images")]
 mod images_tests;
+#[cfg(feature = "images")]
 mod memory_renderer;
 mod markup_tests;
 mod osprey_tests;

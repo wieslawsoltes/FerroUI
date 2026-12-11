@@ -1394,6 +1394,11 @@ Pixels cross the ABI without a copy: a language writes the rows of a bitmap in t
 renderer draws from, or reads them from there, through one pattern that every part of the ABI that
 shares memory uses (#2069). The headless API of #2042 hands out its frame buffers the same way.
 
+The calls of this section are the area `images` (section 17): the Cargo feature `images` of
+`ferroui-capi`, on by default, with `buffers` (the pattern alone, for a part that shares memory
+without bitmaps). A library built by use names the area (`--features desktop,images`), and a
+manifest names the group (`"abi": [..., "images"]`); a program that does neither links none of it.
+
 ### 21.1 The shared-buffer pattern: lock, use, release
 
 ```c
