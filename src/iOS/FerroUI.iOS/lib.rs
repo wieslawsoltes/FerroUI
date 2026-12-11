@@ -27,6 +27,8 @@ pub mod input_handler;
 pub mod ios_back_gesture;
 pub mod insets_manager;
 pub mod native_control_host_impl;
+#[cfg(feature = "alerts")]
+pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
 pub mod ios_screens;
 pub mod platform;
@@ -64,6 +66,8 @@ pub mod ios_launcher;
 pub mod metal;
 #[cfg(target_os = "ios")]
 pub mod single_view_lifetime;
+#[cfg(target_os = "ios")]
+mod spell_checker;
 
 pub use ferro_app_delegate::{FerroApplicationDelegate, IFerroAppDelegate};
 pub use platform::{IosPlatformOptions, IosRenderingMode};
@@ -83,5 +87,7 @@ pub use ferro_view::FerroView;
 pub use native_control_host_impl::UIViewControlHandle;
 #[cfg(target_os = "ios")]
 pub use platform::{IosApplicationExtensions, Platform};
+#[cfg(target_os = "ios")]
+pub use spell_checker::IosSpellChecker;
 #[cfg(target_os = "ios")]
 pub use view_controller::DefaultFerroViewController;

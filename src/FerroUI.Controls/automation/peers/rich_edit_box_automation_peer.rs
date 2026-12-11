@@ -3,7 +3,7 @@ use super::{
     ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{
-    ITextEditProvider, ITextProvider, ITextProvider2, IValueProvider, ProviderAdapter,
+    install_text_caret_ops, ITextEditProvider, ITextProvider, ITextProvider2, IValueProvider, ProviderAdapter,
     ProviderError, RichTextAutomationHost, RichTextAutomationPeer, RichTextAutomationState,
     TextProviderError,
 };
@@ -65,6 +65,8 @@ impl AutomationPeerImpl for RichEditBoxAutomationPeer {
 impl FerroObjectImpl for RichEditBoxAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
+        // The caret of the editor reaches a native screen reader (#430).
+        install_text_caret_ops();
         this.text_automation.observe(this.to_ref());
         let weak = this.to_ref().downgrade();
         this.owner().property_changed(move |event| {
