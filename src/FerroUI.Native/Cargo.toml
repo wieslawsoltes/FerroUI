@@ -39,6 +39,14 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
+# contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
+# carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band
+# by. Off by default, so an application that does not ask for the elastic edges of a trackpad links
+# none of it; it turns the feature on through the crate it depends on
+# (`ferroui-desktop/trackpad-scroll`, `ferroui/trackpad-scroll`). Without it the wheel events of a
+# trackpad scroll as those of a mouse, as on main.
+trackpad-scroll = ["ferroui-base/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -52,15 +60,16 @@ ferroui-opengl.workspace = true
 # The URLs of the storage and the activation (C5 of #423).
 url.workspace = true
 
-# The notifications of the UserNotifications framework (`app_notification_manager.rs`, #1276,
-# #1868), reached through the Objective-C runtime: the versions the lock file has. The answer of a
-# request for permission comes through a channel of `ferroui-system`.
+# The spell checker of AppKit (`spell_checker.rs`, #1261) and the notifications of the
+# UserNotifications framework (`app_notification_manager.rs`, #1276, #1868), reached through the
+# Objective-C runtime: the versions the lock file has. The answer of a request for permission
+# comes through a channel of `ferroui-system`.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6.5" }
 block2 = { version = "0.6.2" }
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
-    "std", "NSArray", "NSBundle", "NSDictionary", "NSEnumerator", "NSError", "NSObject", "NSProcessInfo", "NSSet",
-    "NSString", "NSURL", "NSUUID", "NSUserDefaults",
+    "std", "NSArray", "NSBundle", "NSDictionary", "NSEnumerator", "NSError", "NSObjCRuntime", "NSObject",
+    "NSProcessInfo", "NSRange", "NSSet", "NSString", "NSURL", "NSUUID", "NSUserDefaults",
 ] }
 ferroui-system.workspace = true
 
@@ -98,6 +107,12 @@ harness = false
 [[test]]
 name = "native_library_path"
 path = "tests/native_library_path.rs"
+harness = false
+
+# The spell checker of AppKit on the main thread (#1261).
+[[test]]
+name = "spell_checker"
+path = "tests/spell_checker.rs"
 harness = false
 
 # The paints of a window that is shown and resized, counted on the real AppKit view

@@ -72,7 +72,7 @@ pub(crate) fn register_value_type_table() {
 impl ferroui_base::data::core::ValueTypeRegistration for RichEditClipboardFormat {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<RichEditClipboardFormat>();
+        ValueTypes::register_nullable_enum::<RichEditClipboardFormat>();
     }
 }
 
@@ -86,7 +86,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for FindOptions {
 impl ferroui_base::data::core::ValueTypeRegistration for RangeGravity {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<RangeGravity>();
+        ValueTypes::register_nullable_enum::<RangeGravity>();
     }
 }
 
@@ -100,7 +100,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for SelectionOptions {
 impl ferroui_base::data::core::ValueTypeRegistration for SelectionType {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<SelectionType>();
+        ValueTypes::register_nullable_enum::<SelectionType>();
     }
 }
 
@@ -121,21 +121,21 @@ impl ferroui_base::data::core::ValueTypeRegistration for TextSetOptions {
 impl ferroui_base::data::core::ValueTypeRegistration for TextStreamEncoding {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<TextStreamEncoding>();
+        ValueTypes::register_nullable_enum::<TextStreamEncoding>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for TextRangeUnit {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<TextRangeUnit>();
+        ValueTypes::register_nullable_enum::<TextRangeUnit>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for LetterCase {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<LetterCase>();
+        ValueTypes::register_nullable_enum::<LetterCase>();
     }
 }
 
