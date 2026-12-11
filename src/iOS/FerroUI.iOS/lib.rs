@@ -59,6 +59,8 @@ pub mod eagl;
 pub mod ferro_scene_delegate;
 #[cfg(target_os = "ios")]
 pub mod ferro_view;
+#[cfg(all(target_os = "ios", feature = "autofill"))]
+mod ios_autofill;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
 // The edit menu calls UIKit only.

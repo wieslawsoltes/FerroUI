@@ -26,6 +26,9 @@ desktop = ["dep:ferroui-desktop", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "d
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; Android and iOS always have theirs. With `desktop`.
 text-menu = ["ferroui-desktop?/text-menu"]
+# The autofill of the platform for the text boxes of a form on the desktop (#1819,
+# `ferroui-desktop/autofill`).
+autofill = ["ferroui-desktop?/autofill"]
 # The themes.
 fluent = ["dep:ferroui-themes-fluent"]
 simple = ["dep:ferroui-themes-simple"]
