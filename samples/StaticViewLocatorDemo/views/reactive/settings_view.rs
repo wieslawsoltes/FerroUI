@@ -1,7 +1,6 @@
 //! Port of `Views/SettingsView` (markup) of the ReactiveUI demo.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::reactive::SettingsViewModel;
 use crate::view_models::ViewModelBase;

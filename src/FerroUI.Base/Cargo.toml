@@ -26,10 +26,18 @@ autotests = false
 path = "lib.rs"
 
 [features]
+# On-demand per-window UI profiling, enabled by the runtime inspector.
+ui-profiling = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
 chromium-clipboard-map = ["dep:serde_json"]
+# The scroll gesture of a trackpad on the wheel events (`PointerWheelEventArgs::gesture`, #1842):
+# the phases of the contact and of the momentum, and `ScrollGestureEnded` at their end, which the
+# scroll viewers rubber-band by. Off by default, so that the wheel events of an application without
+# it carry and do nothing more; `ferroui-native/trackpad-scroll` turns it on with the backend that
+# reports the phases. Without it `gesture()` is always `None`.
+trackpad-scroll = []
 # Development-only tracking of explicit writes to reload-owned root properties.
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates.
@@ -94,6 +102,7 @@ tagged-weak-references = []
 # re-exported here at the paths they had before they moved (`lib.rs`, `utilities`, `data::model`,
 # `threading`, `collections`).
 ferroui-system = { workspace = true, features = ["locale", "url"] }
+ferroui-markup-syntax.workspace = true
 # The hasher of identity-keyed maps on hot paths (the layout queues).
 rustc-hash = { workspace = true }
 smallvec = { workspace = true }
