@@ -14,7 +14,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Android/**'
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
       - 'samples/*.Android/**'
+      - 'samples/GauntletBenchmark/**'
+      - 'tests/FerroUI.FrameBenchmarks.Android/**'
       - 'scripts/android/**'
       - '.github/workflows/android.yml'
   schedule:
@@ -120,6 +124,26 @@ jobs:
         run: |
           . scripts/android/env.sh
           cargo check --locked -p control-catalog-android --target aarch64-linux-android
+          cargo check --locked -p gauntlet-benchmark-android --target aarch64-linux-android
+      - name: ProGPU and ProGPU.Rust hosts for Android arm64 (zero Skia)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . scripts/android/env.sh
+          for pkg in control-catalog-android gauntlet-benchmark-android ferroui-frame-benchmarks-android; do
+            for feat in progpu progpu-rust; do
+              echo "::group::Check $pkg ($feat, Android arm64)"
+              if cargo tree --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-linux-android -e normal -i ferroui-skia > /dev/null 2>&1; then
+                echo "::error::$pkg ($feat) links ferroui-skia"
+                exit 1
+              fi
+              cargo check --locked -p "$pkg" --no-default-features --features "$feat" --target aarch64-linux-android
+              echo "::endgroup::"
+            done
+          done
+          scripts/android/apk.sh package --package gauntlet-benchmark-android --no-default-features --features progpu-rust | tee apk-progpu-rust.out
+          apk="$(sed -n 's/^APK: //p' apk-progpu-rust.out)"
+          "$FERROUI_ANDROID_BUILD_TOOLS/aapt2" dump badging "$apk" | head -n 12
       - name: Material system colors compile against the Android platform
         run: |
           . scripts/android/env.sh

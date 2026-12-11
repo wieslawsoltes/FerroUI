@@ -352,6 +352,7 @@ impl ConnectedAnimation {
     }
 
     // Exposed to the crate so tests can verify the disposal state.
+    #[cfg(test)]
     pub(crate) fn is_disposed(&self) -> bool {
         self.disposed.get()
     }
