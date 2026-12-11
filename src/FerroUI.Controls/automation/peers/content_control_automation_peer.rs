@@ -43,7 +43,7 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
             if !is_null_or_white_space(&child_name) {
                 child_name
             } else {
-                let name = owner.content().and_then(|content| content_display_name(&content));
+                let name = owner.content().and_then(content_display_name);
                 // A presenter that recognizes access keys shows text content through an
                 // `AccessText`, which hides the marker (#1509).
                 if presenter.is_some_and(|presenter| presenter.recognizes_access_key()) {

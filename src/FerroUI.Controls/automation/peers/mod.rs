@@ -204,11 +204,14 @@ pub use window_base_automation_peer::WindowBaseAutomationPeer;
 /// reader can use: the peer's children (the text inside the element) name it
 /// instead, or it stays unnamed (#2214). The check is the one the content
 /// presenter makes to show content as a child (`Control::from_boxed`): the
-/// visuals that are not controls are internal to the framework.
-pub(crate) fn content_display_name(content: &ferroui_base::BoxedValue) -> Option<String> {
-    if crate::Control::from_boxed(content).is_some() {
+/// visuals that are not controls are internal to the framework. It takes the
+/// value and is not inlined: the peers share one copy, and the release of the
+/// value with it.
+#[inline(never)]
+pub(crate) fn content_display_name(content: ferroui_base::BoxedValue) -> Option<String> {
+    if crate::Control::from_boxed(&content).is_some() {
         None
     } else {
-        Some(ferroui_base::data::core::ValueTypes::to_display_string(Some(content)))
+        Some(ferroui_base::data::core::ValueTypes::to_display_string(Some(&content)))
     }
 }

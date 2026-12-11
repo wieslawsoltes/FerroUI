@@ -82,7 +82,7 @@ impl AutomationPeerImpl for PivotItemAutomationPeer {
         // name answers then, as for no header.
         this.item()
             .and_then(|item| item.header())
-            .and_then(|header| content_display_name(&header))
+            .and_then(content_display_name)
             .or_else(|| Self::parent_get_name_core(this))
     }
 
