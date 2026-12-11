@@ -37,6 +37,10 @@ ferroui-printing = { workspace = true, optional = true }
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-mcp = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-view = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 jni-sys.workspace = true
 libc.workspace = true
 
@@ -64,6 +68,8 @@ alerts = []
 # published binary of Skia with both for the Android targets: nothing is compiled from source
 # (docs/porting/vulkan.md, section 2). Without it the mode is passed over with a warning.
 vulkan = ["skia", "ferroui-skia?/vulkan"]
+live-inspector = ["dep:ferroui-mcp", "dep:serde_json"]
+inspector-example = ["skia", "live-inspector", "dep:ferroui-themes-simple", "dep:ferroui-view"]
 
 # Printing (#1890): the `IPrintProvider` of a top level on `PrintManager` with a
 # `PrintDocumentAdapter`, writing the pages with the PDF writer of `ferroui-printing`. An application
@@ -78,6 +84,12 @@ name = "android_smoke"
 path = "examples/android_smoke.rs"
 crate-type = ["cdylib"]
 required-features = ["skia"]
+
+[[example]]
+name = "android_inspector"
+path = "examples/android_inspector.rs"
+crate-type = ["cdylib"]
+required-features = ["inspector-example"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
