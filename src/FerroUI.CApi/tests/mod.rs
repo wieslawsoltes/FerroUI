@@ -3,6 +3,7 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+#[cfg(feature = "collections")]
 mod collections_tests;
 mod events_tests;
 mod foreign_tests;
@@ -10,12 +11,16 @@ mod frame_tests;
 mod header_tests;
 mod hosted_tests;
 mod markup_tests;
+#[cfg(feature = "operations")]
 mod operation_tests;
 mod osprey_tests;
+#[cfg(feature = "services")]
 mod services_tests;
 mod signals_tests;
 mod support;
+#[cfg(feature = "system")]
 mod system_tests;
+#[cfg(feature = "theming")]
 mod theming_tests;
 mod tree_tests;
 mod types_tests;

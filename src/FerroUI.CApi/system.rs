@@ -13,7 +13,7 @@
 //! setters of section 4 write. UI thread only.
 
 use crate::error::{guard, status, status_or_value, Error, Result};
-use crate::transfer::top_level_of;
+use crate::top_level::top_level_of;
 use crate::{handles, thread};
 use crate::{
     FerroEventFn, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
