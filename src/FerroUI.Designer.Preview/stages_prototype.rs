@@ -213,8 +213,10 @@ impl Playback {
             if let Some(player) = &self.player {
                 focus = player.keyboard(PreviewStageKeyboardInput::Focus)?;
             }
-        } else if settle && self.player.as_ref().is_some_and(|player| !player.animating()) {
-            self.player.as_mut().unwrap().present()?;
+        } else if settle {
+            if let Some(player) = self.player.as_mut().filter(|player| !player.animating()) {
+                player.present()?;
+            }
         }
         Ok(InputResult {
             scene: self.scene(),

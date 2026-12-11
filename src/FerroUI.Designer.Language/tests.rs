@@ -1635,3 +1635,36 @@ fn encoded_identifier_references_share_decoded_names_and_exact_lexical_ranges() 
     assert_eq!(rewritten.matches("Copy").count(), 5);
     assert!(!rewritten.contains("A&#66;"));
 }
+
+#[test]
+fn lsp_will_rename_files_returns_error_on_missing_params_and_handles_cancellation() {
+    let mut server = crate::lsp::LspServer::default();
+    let init = server.handle(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {}
+    }));
+    assert!(init[0].get("result").is_some());
+
+    let invalid = server.handle(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "workspace/willRenameFiles",
+        "params": {}
+    }));
+    assert_eq!(invalid[0]["error"]["code"], -32602);
+
+    assert!(server.handle(serde_json::json!({
+        "jsonrpc": "2.0",
+        "method": "$/cancelRequest",
+        "params": { "id": 3 }
+    })).is_empty());
+    let cancelled = server.handle(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "workspace/willRenameFiles",
+        "params": { "files": [] }
+    }));
+    assert_eq!(cancelled[0]["error"]["code"], -32800);
+}
