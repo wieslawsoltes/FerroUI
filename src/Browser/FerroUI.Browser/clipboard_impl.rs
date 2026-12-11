@@ -1,10 +1,12 @@
 use crate::browser_clipboard_data_transfer::BrowserClipboardDataTransfer;
-use crate::browser_data_format_helper::to_browser_format;
+use crate::browser_data_format_helper::{to_browser_format, to_web_clipboard_format};
 use crate::browser_data_transfer_helper::{IReadableDataItems, JsReadableDataItems};
 use crate::interop::completion_helper::PromiseError;
 use crate::interop::input_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::input::platform::{ClipboardError, IClipboardImpl};
+use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl};
+use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::utilities::HandlerList;
 use ferroui_base::input::{
     AsyncDataTransferItemExtensions, DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem,
     LocalBoxFuture,
@@ -46,13 +48,40 @@ pub(crate) trait IClipboardPage {
     fn is_clipboard_format_supported(&self, format: &str) -> bool;
     fn read_clipboard(&self) -> LocalBoxFuture<Result<ClipboardRead, PromiseError>>;
     fn write_clipboard(&self, source: Option<WriteableClipboardSource>) -> LocalBoxFuture<Result<String, PromiseError>>;
+    /// Whether the page has the `clipboardchange` event of the Clipboard API.
+    fn is_change_event_supported(&self) -> bool {
+        false
+    }
+    /// Starts or stops listening to `clipboardchange`.
+    fn listen_to_changes(&self, _listen: bool) {}
 }
 
 struct ClipboardPage;
 
+ferroui_base::ferro_thread_local! {
+    /// The handlers of `clipboardchange` while the page listens.
+    static CONTENT_CHANGED: HandlerList<dyn Fn()> = HandlerList::new();
+}
+
+/// What the page calls for `clipboardchange`.
+pub(crate) fn on_clipboard_change() {
+    let handlers = CONTENT_CHANGED.with(|handlers| handlers.snapshot());
+    for (_, handler) in handlers.iter() {
+        handler();
+    }
+}
+
 impl IClipboardPage for ClipboardPage {
     fn is_clipboard_format_supported(&self, format: &str) -> bool {
         input_helper::is_clipboard_format_supported(format)
+    }
+
+    fn is_change_event_supported(&self) -> bool {
+        input_helper::is_clipboard_change_supported(&BrowserWindowingPlatform::global_this())
+    }
+
+    fn listen_to_changes(&self, listen: bool) {
+        input_helper::listen_to_clipboard_changes(&BrowserWindowingPlatform::global_this(), listen);
     }
 
     fn read_clipboard(&self) -> LocalBoxFuture<Result<ClipboardRead, PromiseError>> {
@@ -137,7 +166,17 @@ impl ClipboardImpl {
             }
 
             let format_string = to_browser_format(format);
-            if !page.is_clipboard_format_supported(&format_string) {
+            let native_supported = page.is_clipboard_format_supported(&format_string);
+            let web_format = |text| {
+                if format.kind() != DataFormatKind::Application {
+                    return None;
+                }
+                let name = to_web_clipboard_format(format.identifier(), text);
+                page.is_clipboard_format_supported(&name).then_some(name)
+            };
+            let web_text = web_format(true);
+            let web_bytes = web_format(false);
+            if !native_supported && web_text.is_none() && web_bytes.is_none() {
                 continue;
             }
 
@@ -174,18 +213,22 @@ impl ClipboardImpl {
                 None => continue,
                 Some(value) => {
                     if let Some(string_value) = value.downcast_ref::<String>() {
-                        writeable_item
-                            .get_or_insert_with(WriteableClipboardItem::default)
-                            .data
-                            .push((format_string, WriteableClipboardValue::String(string_value.clone())));
+                        if let Some(name) = web_text.or_else(|| native_supported.then_some(format_string)) {
+                            writeable_item
+                                .get_or_insert_with(WriteableClipboardItem::default)
+                                .data
+                                .push((name, WriteableClipboardValue::String(string_value.clone())));
+                        }
                         continue;
                     }
 
                     if let Some(bytes) = value.downcast_ref::<Rc<[u8]>>() {
-                        writeable_item
-                            .get_or_insert_with(WriteableClipboardItem::default)
-                            .data
-                            .push((format_string, WriteableClipboardValue::Bytes(bytes.to_vec())));
+                        if let Some(name) = web_bytes.or_else(|| native_supported.then_some(format_string)) {
+                            writeable_item
+                                .get_or_insert_with(WriteableClipboardItem::default)
+                                .data
+                                .push((name, WriteableClipboardValue::Bytes(bytes.to_vec())));
+                        }
                         continue;
                     }
                 }
@@ -209,6 +252,26 @@ impl ClipboardImpl {
 
 fn to_clipboard_error(error: PromiseError) -> ClipboardError {
     ClipboardError::other(error.to_string())
+}
+
+impl IClipboardChangeImpl for ClipboardImpl {
+    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        let first = CONTENT_CHANGED.with(|handlers| handlers.is_empty());
+        let token = CONTENT_CHANGED.with(|handlers| handlers.add(handler));
+        if first {
+            self.page.listen_to_changes(true);
+        }
+        let page = self.page.clone();
+        Subscription::new(Disposable::create(move || {
+            let empty = CONTENT_CHANGED.with(|handlers| {
+                handlers.remove(token);
+                handlers.is_empty()
+            });
+            if empty {
+                page.listen_to_changes(false);
+            }
+        }))
+    }
 }
 
 impl IClipboardImpl for ClipboardImpl {
@@ -245,6 +308,12 @@ impl IClipboardImpl for ClipboardImpl {
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
         let page = self.page.clone();
         Box::pin(async move { Self::write_clipboard_async(&*page, None).await })
+    }
+
+    // The page reports the changes of other applications where it has `clipboardchange` (the
+    // Clipboard API; in Chromium-based browsers, not yet in Firefox or Safari).
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        self.page.is_change_event_supported().then_some(self as &dyn IClipboardChangeImpl)
     }
 }
 
@@ -450,6 +519,49 @@ mod tests {
             }],
         };
         assert_eq!(vec![Some(expected)], *page.written.borrow());
+    }
+
+    #[test]
+    fn web_application_formats_round_trip_case_and_payload_types() {
+        let text_name = "web application/frn-fmt.text.466c6167";
+        let bytes_name = "web application/frn-fmt.bytes.666c6167";
+        let page = Rc::new(FakePage { supported: vec!["text/plain", text_name, bytes_name], ..page() });
+        let text_format = DataFormat::create_string_application_format("Flag");
+        let bytes_format = DataFormat::create_bytes_application_format("flag");
+        let text = "é😀";
+        let bytes = vec![0, 0xff, 0x80];
+        let item = DataTransferItem::create_text(Some("plain"));
+        item.set(&text_format, Some(text.to_string()));
+        item.set(&bytes_format, Some(Rc::<[u8]>::from(bytes.clone())));
+        let data = DataTransfer::new();
+        data.add(item);
+
+        let clipboard = ClipboardImpl::with_page(page.clone());
+        run(clipboard.set_data_async(data)).unwrap();
+        assert_eq!(*page.written.borrow(), vec![Some(WriteableClipboardSource {
+            items: vec![WriteableClipboardItem { data: vec![
+                ("text/plain".into(), string("plain")),
+                (text_name.into(), string(text)),
+                (bytes_name.into(), WriteableClipboardValue::Bytes(bytes.clone())),
+            ] }],
+        })]);
+
+        *page.read_items.borrow_mut() = Some(vec![FakeReadableDataItem::new(
+            &["text/plain", text_name, bytes_name],
+            &[
+                ("text/plain", FakeValue::String("plain")),
+                (text_name, FakeValue::Bytes(text.as_bytes().to_vec())),
+                (bytes_name, FakeValue::Bytes(bytes.clone())),
+            ],
+        )]);
+        let read = run(clipboard.try_get_data_async()).unwrap().unwrap();
+        let formats = read.formats();
+        let item = &read.items()[0];
+        let expected: [DataFormat; 3] = [DataFormat::text().into(), text_format.clone().into(), bytes_format.clone().into()];
+        assert_eq!(formats.as_ref(), &expected);
+        assert_eq!(run(item.try_get_text_async()).unwrap().as_deref(), Some("plain"));
+        assert_eq!(run(item.try_get_value_async(&text_format)).unwrap().as_deref(), Some(text));
+        assert_eq!(run(item.try_get_value_async(&bytes_format)).unwrap().unwrap().as_ref(), bytes);
     }
 
     #[test]

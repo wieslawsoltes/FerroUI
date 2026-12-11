@@ -274,7 +274,7 @@ pub use glyph_run_drawing::GlyphRunDrawing;
 pub use geometry_hit_test_result::GeometryHitTestResult;
 pub use i_affects_render::{affects_render_source, can_value_affect_render, subscribe_invalidated, IAffectsRender};
 pub use i_experimental_acrylic_material::IExperimentalAcrylicMaterial;
-pub use i_image::IImage;
+pub use i_image::{IImage, ImageLoadHandler, ImageLoadResult, ImageScaleVariant, ImageVariantContext};
 pub use i_image_brush::{IImageBrush, IImageBrushSource};
 pub use i_mutable_experimental_acrylic_material::IMutableExperimentalAcrylicMaterial;
 pub use i_scene_brush::{ISceneBrush, ISceneBrushContent, ImmutableSceneBrush};
@@ -339,6 +339,7 @@ mod i_font_memory;
 mod i_glyph_drawing;
 mod i_immutable_glyph_run_reference;
 mod i_platform_typeface;
+mod i_platform_typeface_simulator;
 mod i_text_shaper_typeface;
 mod normalized_variation_position;
 mod text_alignment;
@@ -387,6 +388,9 @@ pub use i_font_memory::IFontMemory;
 pub use i_glyph_drawing::IGlyphDrawing;
 pub use i_immutable_glyph_run_reference::IImmutableGlyphRunReference;
 pub use i_platform_typeface::IPlatformTypeface;
+pub use i_platform_typeface_simulator::{
+    IPlatformTypefaceSimulator, TypefaceSimulatorOf, register_typeface_simulator, typeface_simulator,
+};
 pub use i_text_shaper_typeface::ITextShaperTypeface;
 #[allow(unused_imports)] // used by the variable font support, which is not ported yet
 pub(crate) use normalized_variation_position::{

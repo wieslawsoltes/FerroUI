@@ -81,23 +81,42 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
     /// # Panics
     /// Panics when the context cannot be made current with the window (the
     /// exception of the reference).
-    fn begin_draw(&self, _scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
-        // TODO: use expectedPixelSize
-        let old_context = match self.context.make_current_with(self.hdc.get()) {
-            Ok(old_context) => old_context,
-            Err(error) => panic!("{error}"),
-        };
+    fn begin_draw(&self, scene_info: &RenderTargetSceneInfo) -> Rc<dyn IGlPlatformSurfaceRenderingSession> {
+        self.try_begin_draw(scene_info).unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn try_begin_draw(
+        &self,
+        scene_info: &RenderTargetSceneInfo,
+    ) -> Result<Rc<dyn IGlPlatformSurfaceRenderingSession>, ferroui_base::platform::RenderTargetError> {
+        let size = self.info.size();
+        let scaling = self.info.scaling();
+        if self.hdc.get() == 0 || size.width <= 0 || size.height <= 0 {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+        if scene_info.size.width > 0
+            && scene_info.size.height > 0
+            && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
+        {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
+
+        let old_context = self
+            .context
+            .make_current_with(self.hdc.get())
+            .map_err(|error| ferroui_base::RenderTargetCorruptedError::new_with_message(error.to_string()))?;
 
         // Reset to default FBO first
         self.context.gl_interface().bind_framebuffer(GL_FRAMEBUFFER, 0);
 
-        Rc::new(Session {
+        Ok(Rc::new(Session {
             context: self.context.clone(),
             hdc: self.hdc.get(),
-            info: self.info.clone(),
+            size,
+            scaling,
             clear_context: old_context,
             disposed: Cell::new(false),
-        })
+        }))
     }
 
     fn dispose(&self) {
@@ -112,7 +131,8 @@ impl IGlPlatformSurfaceRenderTarget for RenderTarget {
 struct Session {
     context: Rc<WglContext>,
     hdc: isize,
-    info: Arc<dyn IEglWindowGlPlatformSurfaceInfo>,
+    size: PixelSize,
+    scaling: f64,
     clear_context: Rc<dyn IDisposable>,
     disposed: Cell<bool>,
 }
@@ -123,11 +143,11 @@ impl IGlPlatformSurfaceRenderingSession for Session {
     }
 
     fn size(&self) -> PixelSize {
-        self.info.size()
+        self.size
     }
 
     fn scaling(&self) -> f64 {
-        self.info.scaling()
+        self.scaling
     }
 
     fn is_y_flipped(&self) -> bool {

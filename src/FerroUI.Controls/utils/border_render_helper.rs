@@ -88,9 +88,10 @@ impl BorderRenderHelper {
         self.background_sizing = Some(background_sizing);
         self.initialized = true;
 
-        if border_thickness.is_uniform()
-            && (corner_radius.is_uniform() || backend_supports_individual_corners)
-            && background_sizing == BackgroundSizing::CenterBorder
+        if corner_radius == CornerRadius::default()
+            || (border_thickness.is_uniform()
+                && (corner_radius.is_uniform() || backend_supports_individual_corners)
+                && background_sizing == BackgroundSizing::CenterBorder)
         {
             self.background_geometry_cache = None;
             self.border_geometry_cache = None;
@@ -227,6 +228,59 @@ impl BorderRenderHelper {
 
             if let Some(border_geometry) = &self.border_geometry_cache {
                 context.draw_geometry(border_brush, None, border_geometry);
+            }
+        } else if self.corner_radius == CornerRadius::default()
+            && (!self.border_thickness.is_uniform() || self.background_sizing != Some(BackgroundSizing::CenterBorder))
+        {
+            let bound_rect = Rect::from_size(self.size);
+            if bound_rect.width <= 0.0 || bound_rect.height <= 0.0 {
+                return;
+            }
+            let t = self.border_thickness;
+            let bg_rect = match background_sizing {
+                BackgroundSizing::InnerBorderEdge => bound_rect.deflate_thickness(t),
+                BackgroundSizing::OuterBorderEdge => bound_rect,
+                BackgroundSizing::CenterBorder => bound_rect.deflate_thickness(Thickness::new(
+                    t.left * 0.5,
+                    t.top * 0.5,
+                    t.right * 0.5,
+                    t.bottom * 0.5,
+                )),
+            };
+            if box_shadows.count() > 0 {
+                let rrect = RoundedRect::from_rect(if bg_rect.width > 0.0 && bg_rect.height > 0.0 {
+                    bg_rect
+                } else {
+                    bound_rect
+                });
+                context.draw_rounded_rectangle(background, None, rrect, box_shadows);
+            } else if let Some(bg) = background {
+                if bg_rect.width > 0.0 && bg_rect.height > 0.0 {
+                    context.fill_rectangle(bg, bg_rect, 0.0);
+                }
+            }
+            if let Some(brush) = border_brush {
+                let w = bound_rect.width;
+                let h = bound_rect.height;
+                let top = t.top.clamp(0.0, h);
+                let bottom = t.bottom.clamp(0.0, (h - top).max(0.0));
+                let left = t.left.clamp(0.0, w);
+                let right = t.right.clamp(0.0, (w - left).max(0.0));
+                if top > 0.0 {
+                    context.fill_rectangle(brush, Rect::new(0.0, 0.0, w, top), 0.0);
+                }
+                if bottom > 0.0 {
+                    context.fill_rectangle(brush, Rect::new(0.0, h - bottom, w, bottom), 0.0);
+                }
+                let mid_h = (h - top - bottom).max(0.0);
+                if mid_h > 0.0 {
+                    if left > 0.0 {
+                        context.fill_rectangle(brush, Rect::new(0.0, top, left, mid_h), 0.0);
+                    }
+                    if right > 0.0 {
+                        context.fill_rectangle(brush, Rect::new(w - right, top, right, mid_h), 0.0);
+                    }
+                }
             }
         } else {
             let thickness = self.border_thickness.top;

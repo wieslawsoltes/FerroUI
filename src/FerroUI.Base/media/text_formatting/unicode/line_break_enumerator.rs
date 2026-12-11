@@ -26,7 +26,9 @@ impl<'a> LineBreakEnumerator<'a> {
 
     /// An enumerator that stops at text index `limit`. Whitespace and the break that ends it are
     /// still resolved, as whitespace hangs on the line however long it is.
-    #[inline]
+    // Out of line: the state is large, and a call at each of the many places that make an
+    // enumerator is smaller than a copy of its initialization there.
+    #[inline(never)]
     pub(crate) fn with_limit(text: &'a [u16], limit: usize) -> Self {
         Self { text, state: LineBreakState::new(), limit, after_space: false, limit_reached: false }
     }

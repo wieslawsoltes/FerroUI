@@ -109,6 +109,8 @@ impl StringLogSink {
 }
 
 impl ILogSink for StringLogSink {
+    // Out of line: `log` and `log_with_values` call it instead of each holding a copy.
+    #[inline(never)]
     fn is_enabled(&self, level: LogEventLevel, area: &str) -> bool {
         if let Some(area_verbosity) = &self.area_verbosity {
             return level >= area_verbosity(area);
