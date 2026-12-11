@@ -33,7 +33,7 @@ pub(crate) fn uploaded_image_sweep_due(flush: u64, last_upload_flush: u64) -> bo
 /// second.
 pub(crate) const DEFERRED_CLEANUP_INTERVAL: u64 = 120;
 /// How long a resource has to be unused before the periodic cleanup frees it.
-const DEFERRED_CLEANUP_AGE_MS: i64 = 15_000;
+const DEFERRED_CLEANUP_AGE_MS: i64 = 3_000;
 
 /// The submit info of a flush: a frame boundary with the frame's id (`fMarkBoundary`,
 /// `fFrameID`), so that Graphite knows where a frame ends. skia-safe has no setter, so the
@@ -381,6 +381,7 @@ impl GraphiteGrContext {
         if state.bands.take_unsubmitted() == 0 {
             return;
         }
+        let _pool = super::AutoReleasePool::new();
         let _ = state.context.lock().submit(None);
     }
 

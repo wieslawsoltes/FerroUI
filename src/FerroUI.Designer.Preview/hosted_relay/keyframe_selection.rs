@@ -1,4 +1,4 @@
-use super::{FRAME_TIMEOUT, Relay, hosted_animation, send};
+use super::{Relay, hosted_animation, send};
 use ferroui_designer_animation::{KeyframeLocation, Timeline};
 use ferroui_remote_protocol::designer::DesignKeyframeSelectionRequest;
 use serde_json::{Value, json};
@@ -13,7 +13,7 @@ impl Relay {
         let command = serde_json::to_string(&draft.command).map_err(|error| error.to_string())?;
         let request = self.next_animation_request()?;
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if !state.keyframe_selection || !state.authorable.contains(&draft.program) {
                 return Err(
                     "Choose an editable animation in an app with keyframe selection support".into(),
@@ -32,13 +32,9 @@ impl Relay {
                 projected: self.authored_rsx.is_some(),
             }),
         )?;
-        let (mut state, _) = self
-            .events
-            .1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT, |state| {
-                !state.disconnected && state.keyframe_selection_result.is_none()
-            })
-            .unwrap();
+        let mut state = self.wait_events(|state| {
+            !state.disconnected && state.keyframe_selection_result.is_none()
+        });
         state.animation_request = None;
         let result = state
             .keyframe_selection_result

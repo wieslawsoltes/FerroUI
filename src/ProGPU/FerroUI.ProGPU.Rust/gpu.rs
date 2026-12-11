@@ -233,8 +233,8 @@ impl Recording {
     }
 }
 
-const POOLED_TEXTURES: usize = 96;
-const POOLED_TEXTURE_MAX_BYTES: u64 = 192 * 1024 * 1024;
+const POOLED_TEXTURES: usize = 32;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 const POOLED_SCENES: usize = 16;
 const CACHED_BITMAP_TEXTURES: usize = 128;
 
