@@ -194,6 +194,16 @@ Threads: upstream's multithreaded mode moves the UI to a worker with a blocking 
 | Cursors | Cursor factory producing CSS cursor strings; custom cursors as `url(data:...) x y, fallback`. Set on the host style | 2 |
 | Context menu, browser gestures | `oncontextmenu` returns false; `touch-action: none` | 1 |
 
+**Text menu.** The text controls show the menus of the port in every browser: no browser lets a
+page open its own context menu or its touch selection menu for text drawn on a canvas, and the
+selection mirrored into the hidden element neither shows the handles of Chrome on Android (a
+selection set by script has none) nor the edit menu of Safari on iOS (shown after a tap on the
+focused element itself). Putting the hidden element under the finger would hand the text box's
+pointer to the browser's own layout of the hidden text, and EditContext (Chromium only) gives a
+canvas no selection of the browser to anchor a menu to. Paste from the port's menus goes through
+the Async Clipboard API, which shows Safari's own Paste callout. The investigation, its sources and
+the checks still to run on devices are in `native-text-services.md`, section 9 (#1799).
+
 **Pointer positions.** Not as upstream, which passes `offsetX` and `offsetY` of each event and
 takes them for logical units. Those are relative to the padding corner of the target of the event,
 which is the canvas while the pointer is free and the element of the view while it is captured,
@@ -360,6 +370,7 @@ Reported from a phone: a swipe moved the content only a little. Reproduced in he
 - What default typeface, if any, the SkiaSharp WASM binary embeds, and how upstream apps get text without registering a font.
 - trunk support for `wasm32-unknown-emscripten`.
 - Rust standard-library requirements for WASM threads on either target (not investigated further because threads are rejected).
+- The text menu on phone browsers (#1799, `native-text-services.md` section 9): no browser quick menu, handles or UIKit selection at the hidden input while a text box is selected, in Chrome on Android and Safari on iOS; Safari's Paste callout for Paste from the port's menu.
 - The textarea of a connection client (section 14, R10 of #243) with real input methods and on-screen keyboards: Japanese, Chinese and Korean IMEs on desktop browsers, autocorrect and the `inputmode` keyboards of Chrome on Android and Safari on iOS. Its protocol is tested with node doubles and a RichEditBox in a test application; the headless Chrome job does not type into a RichEditBox.
 
 ## 14. Upstream quirks: do not copy as is
