@@ -119,10 +119,10 @@ EXTERN_TYPES = {
     "callback:FerroEventFn": "fn(int, int, int) -> int",
     "callback:FerroStartFn": "fn(int) -> int",
     "callback:FerroPostFn": "fn(int) -> int",
-    # The completion and progress callbacks of an asynchronous operation (docs/c-abi.md, section 20).
+    # The completion and progress callbacks of an asynchronous operation (docs/c-abi.md, section 21).
     "callback:FerroCompletionFn": "fn(int, int, int32) -> int",
     "callback:FerroProgressFn": "fn(int, int, float) -> int",
-    # The templates and commands of items controls (docs/c-abi.md, section 22).
+    # The templates and commands of items controls (docs/c-abi.md, section 23).
     "callback:FerroTemplateFn": "fn(int, int, int) -> int",
     "callback:FerroChildrenFn": "fn(int, int) -> int",
     "callback:FerroCommandFn": "fn(int, int) -> int",

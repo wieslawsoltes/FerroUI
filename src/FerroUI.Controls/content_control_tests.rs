@@ -445,7 +445,6 @@ impl DemoSource {
 /// binding of the property of the ancestor).
 fn content_bound_to_source(property: &'static ferroui_base::FerroProperty) -> (Ref<TestRoot>, Ref<DemoSource>, Ref<ContentControl>) {
     use ferroui_base::data::{CompiledBinding, CompiledBindingPathBuilder};
-    use ferroui_base::StaticType;
 
     let source = DemoSource::new();
     let target = ContentControl::new();
