@@ -202,7 +202,8 @@ pub use window_base_automation_peer::WindowBaseAutomationPeer;
 /// The display string of a [`Visual`](ferroui_base::Visual) is its class name
 /// (`FerroUI.Controls.Grid`), which names nothing a reader can use: the peer's
 /// children (the text inside the element) name it instead, or it stays
-/// unnamed (#2214).
+/// unnamed (#2214). Not inlined: the peers' name fallbacks share one copy.
+#[inline(never)]
 pub(crate) fn content_display_name(content: &ferroui_base::BoxedValue) -> Option<String> {
     use ferroui_base::data::core::ValueTypes;
     match ValueTypes::as_object(&**content) {
