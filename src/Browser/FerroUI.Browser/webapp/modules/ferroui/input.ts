@@ -796,13 +796,14 @@ export class InputHelper {
         // to the native control, and with the implicit capture of a press, which moves the release
         // to the element of the view so that the native control never gets its click. Events whose
         // target is inside a native control are left to it; while the view captures the pointer the
-        // target is the element of the view.
+        // target is the element of the view. The same holds for the elements of the element bridge
+        // (elementBridge.ts), which take pointer events only while a request is armed.
         const isForNativeControl = (args: Event) => {
             const target = args.target;
             if (!(target instanceof Element) || target === element) {
                 return false;
             }
-            const nativeHost = target.closest(".ferroui-native-host");
+            const nativeHost = target.closest(".ferroui-native-host, .ferroui-element-bridge");
             return nativeHost !== null && nativeHost !== target && element.contains(nativeHost);
         };
 
