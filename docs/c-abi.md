@@ -372,8 +372,8 @@ machine: the numbers say how large the overhead is, not its exact value.
 
 ## 10. What the ABI is not (yet)
 
-- Markup is loaded at run time in a library built with the feature `markup` (section 18); there
-  is no compiled markup through the ABI.
+- Markup is loaded at run time in a library built with the feature `markup` (section 18), or
+  compiled into a library for one application (section 31).
 - No typed per-control functions in C: bindings generate them from the API model (section 12;
   Osprey first), and a selection trims them in phase 2.
 - A batch of writes (`ferro_set_values`, section 27) is there for languages whose calls are
@@ -1092,11 +1092,11 @@ medians; the minimums 200 to 216 ms for all). The groups of calls matter little 
 the controls group alone is 0.06 MB smaller than with all three): the classes and the theme are
 what a library keeps.
 
-**Optional groups.** The hand-written parts of #2081 are groups a manifest has only when it names
-them under `abi` (`values`, section 27): a manifest without `abi` keeps the groups it had before
-(`frames`, `signals`, `controls`) and its fingerprint, and the library for it is the same size as
-before those parts. Each optional group is compiled by a Cargo feature of `ferroui-capi`
-(`ferroui_selection.GROUP_FEATURES`), which the generator turns on only for a manifest that names
+**Optional groups.** The opt-in areas (section 17.1; the hand-written parts of #2081 among them,
+`values`, section 27) are groups a manifest has only when it names them under `abi`: a manifest
+without `abi` keeps the groups it had before (`frames`, `signals`, `controls`) and its fingerprint, and the library for it is the same size as
+before those parts. Each optional group is compiled by a Cargo feature of `ferroui-capi` (the
+`features` of its area, section 17.1), which the generator turns on only for a manifest that names
 the group; the full library has them all (its default features). A binding resolves the calls of
 an optional group on their first use, so it loads a library without them, and a call there fails
 with `FERRO_NOT_SUPPORTED` naming the group (the Python bindings: `set_values`, `get_values`).
@@ -1127,15 +1127,21 @@ How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
 ### 17.1 Areas
 
-The calls beyond the core form areas an application selects: today the groups `frames`,
-`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
-`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
-`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
-the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
-area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
-`ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
-built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
-others, so an application that does not select an area does not compile it.
+The calls beyond the core form areas an application selects, the groups of
+`scripts/ferroui_selection.py`, which the API model carries as `areas`, each with its name, the
+prefixes of its calls, its crate, the Cargo features of `ferroui-capi` it needs (`features`), its
+pay-for-use budget and whether it is a default area (`default`). The default areas (`frames`,
+`signals`, `controls`; `DEFAULT_GROUPS`) are the groups of a manifest without `abi` and are
+compiled in the core crate without features. Every later area is opt-in (`default: false`) and
+behind its features: `operations`, `services`, `collections`, `theming`, `system`, `diagnostics`
+(#2073-#2079), and the hand-written parts of #2081: `values` (feature `values`), `api`
+(`api-table`), `lifetimes` (`lifetimes`), `assets` (`assets`), `host` (`host-frames`) and
+`compiled` (`compiled-markup`). An area behind features (also an area the generator adds in a
+crate of its own, `ferroui-capi-<area>`, an optional dependency of `ferroui-capi`, #2107, #2118)
+is compiled only when they are on: the library of a manifest is built with the features of the
+areas it names (`app_library.py`, `selection.json`), and with no others, so an application that
+does not select an area does not compile it. The full library has every area (the feature
+`areas`, one of its default features).
 
 ### 17.2 The size and dependency gate
 
@@ -2002,7 +2008,7 @@ Measured 2026-12-10 on the M1 of the project with the `bench` profile, the media
 What an application that embeds the framework, or ships its own assets, needs from the host
 (#2113).
 
-### 29.1 Assets of the host
+### 30.1 Assets of the host
 
 Fonts, images, markup and text that the application keeps in an archive, a virtual file system or
 on the network are served under URI schemes of its own (`app://fonts/Inter.ttf`,
@@ -2032,7 +2038,7 @@ on the network are served under URI schemes of its own (`app://fonts/Inter.ttf`,
   dispatcher): once those land, a request is one of their operations.
 - UI thread only. Behind the feature `assets` and the optional group `assets` (section 17).
 
-### 29.2 Frames and the clock of the host
+### 30.2 Frames and the clock of the host
 
 A host that owns the vertical sync of its display (a game loop, an embedding that draws its own
 frames, a display link of its own) paces the frames of the framework:
@@ -2051,7 +2057,7 @@ timer, and a compositor the host's clock. An application that does not enable it
 it. Rendering stays on the GPU of the platform: only who decides when a frame starts changes.
 Behind the feature `host-frames` and the optional group `host`.
 
-### 29.3 iOS and the browser
+### 30.3 iOS and the browser
 
 - **iOS** (the feature `ios`): the application runs `UIApplicationMain` with its own delegate and
   calls `ferro_app_init_hosted` on the main thread; the platform of `ferroui-ios` is set up without
@@ -2074,4 +2080,56 @@ Measured 2026-12-10 on the M1 of the project with the `bench` profile, the media
 | --- | ---: |
 | a load of the framework of a 4 kB asset, from the loader of its scheme (lent, no copy) | 608 ns |
 | the same asset kept by a fetch | 306 ns |
+
+## 31. Compiled markup and the helpers for C
+
+### 31.1 Compiled markup
+
+Section 18 loads markup at run time, with the XAML compiler in the library. A library built for one
+application (section 17) can compile the markup of its manifest at build time instead, so a C
+program gets the start-up and the size of compiled markup (#2114):
+
+```json
+{ "classes": ["Window", "StackPanel", "TextBlock", "Button"], "markup": ["compiled/Main.xaml"] }
+```
+
+- `scripts/capi/app_library.py` writes a crate (`crate/` in its output) that depends on the C ABI
+  and compiles the documents of `markup` with the build script of the framework
+  (`ferroui_build::compile_xaml`), and builds the library from it. The documents are those of the
+  assembly `FerroUIApp`: `ferres://FerroUIApp/compiled/Main.xaml`.
+- `ferroui_app.h` registers them in `ferro_app_register_types()` (`ferro_app_register_markup`, an
+  export of that library) and has, per document, its URI, an index per named element in the order of
+  the document (`x:Name`, `Name`) and a function that creates it:
+
+```c
+FerroHandle elements[FERRO_APP_COMPILED_MAIN_COUNT];
+FerroHandle root = ferro_app_load_compiled_main(elements);
+ferro_set_str(elements[FERRO_APP_COMPILED_MAIN_TITLE], FERRO_PROP("Text"), FERRO_STR("Hello"));
+```
+
+- `ferro_compiled_load(uri, length, names, count, elements)` is the call under it: it creates the
+  root with the compiled code (no parser, no run-time loader) and writes the handle of each named
+  element (`0` for a name the document does not have), each with one reference. `FERRO_INVALID_VALUE`
+  for a URI no registered library compiled. Behind the feature `compiled-markup` and the optional
+  group `compiled`, which a manifest with `markup` has.
+- `samples/CApi/compiled.c` is the sample (`make -C samples/CApi run-compiled`, macOS, run by
+  `capi.yml`); the Rust tests are `tests/compiled_tests.rs`.
+
+### 31.2 `ferroui_helpers.h`
+
+A hand-written header for plain C on top of `ferroui.h` (in the release archives beside it): static
+inline functions and macros that compile to the calls they stand for.
+
+| Helper | What it does |
+| --- | --- |
+| `FERRO_STR("text")` | a literal and its length as two arguments |
+| `FERRO_TYPE`, `FERRO_PROP`, `FERRO_EVENT` | the ID of a name given as a literal |
+| `FERRO_TRY(call)` | returns the status from the enclosing function on a failure |
+| `FERRO_CHECK(call, label)`, `FERRO_CHECK_HANDLE(call, label)` | jumps to `label` on a failure |
+| `FERRO_AUTO FerroHandle x = ...` | releases the handle when the scope ends (the cleanup attribute of GCC and Clang; a plain variable elsewhere); `ferro_take(&x)` moves it out |
+| `ferro_new`, `ferro_new_text_block`, `ferro_new_button`, `ferro_new_panel`, `ferro_new_window` | builders of common trees; a panel and a window take over the references of their children |
+| `ferro_value_*`, `ferro_record` | tagged values and records (section 27) |
+
+`samples/CApi/compiled.c` and `test_helpers` of `abi_test.c` use it. The hello world stays on the
+plain calls, as the smallest program of the ABI.
 

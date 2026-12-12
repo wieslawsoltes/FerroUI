@@ -52,20 +52,29 @@ SCALARS = {
 
 
 def rust_type(text):
-    """The Rust type of a C type of the header (`const char *` is `*const c_char`)."""
-    text = " ".join(text.replace("*", " * ").split())
-    stars = text.count("*")
-    base = text.replace("*", "").split()
-    const = "const" in base
-    base = [word for word in base if word != "const"]
-    if len(base) != 1:
+    """The Rust type of a C type of the header: `const char *` is `*const c_char`, and a `const`
+    after a `*` makes the pointer itself const, which is what the next level points at
+    (`const char *const *` is `*const *const c_char`)."""
+    tokens = text.replace("*", " * ").split()
+    base, base_const, index = None, False, 0
+    while index < len(tokens) and tokens[index] != "*":
+        if tokens[index] == "const":
+            base_const = True
+        else:
+            base = tokens[index]
+        index += 1
+    if base is None:
         raise SystemExit(f"cannot map the C type {text!r}")
-    name = SCALARS.get(base[0], base[0])
+    stars = tokens[index:].count("*")
+    name = SCALARS.get(base, base)
     if name == "()" and stars:
         name = "c_void"
-    for level in range(stars):
-        # `const T *` is a pointer to const T; a second level (`T **`) is mutable.
-        name = ("*const " if const and level == 0 else "*mut ") + name
+    pointee_const = base_const
+    while index < len(tokens):
+        if tokens[index] == "*":
+            name = ("*const " if pointee_const else "*mut ") + name
+            pointee_const = index + 1 < len(tokens) and tokens[index + 1] == "const"
+        index += 1
     return name
 
 

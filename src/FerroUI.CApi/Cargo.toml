@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -97,6 +97,11 @@ assets = ["dep:url"]
 # Frames paced by the host and its clock (#2113, section 30): `ferro_app_frames_from_host`,
 # `ferro_app_frame`, `ferro_app_set_clock`. With the group `host` of a manifest.
 host-frames = ["ferroui-base/host-frames"]
+# Compiled markup through the ABI (#2114, docs/c-abi.md, section 31): `ferro_compiled_load`
+# creates a document compiled into a library for one application (`scripts/capi/app_library.py`,
+# the `markup` of its manifest) with its named elements. With the group `compiled` of a manifest.
+compiled-markup = ["dep:ferroui-markup-xaml"]
+# The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
 # application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
 ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]

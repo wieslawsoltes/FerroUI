@@ -12,6 +12,8 @@ mod diagnostics_tests;
 mod assets_tests;
 #[cfg(feature = "api-table")]
 mod api_tests;
+#[cfg(feature = "compiled-markup")]
+mod compiled_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;

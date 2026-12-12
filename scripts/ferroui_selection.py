@@ -54,6 +54,8 @@ GROUPS = {
     "assets": ("ferro_asset_",),
     # Frames paced by the host and its clock (section 30, #2113).
     "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
+    # Compiled markup (section 31, #2114): a manifest with `markup` has it.
+    "compiled": ("ferro_compiled_load",),
 }
 
 
@@ -118,6 +120,9 @@ AREAS = [
     {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
      "default": False, "budget_bytes": 16384,
      "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
+    {"name": "compiled", "prefixes": list(GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
@@ -181,20 +186,29 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
+        groups = list(manifest.get("abi", sorted(DEFAULT_GROUPS)))
+        # Markup compiled into the library (section 31): the documents of the manifest, which the
+        # call that creates them comes with.
+        self.markup = sorted(manifest.get("markup", []))
+        if self.markup and "compiled" not in groups:
+            groups.append("compiled")
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
         self.groups = sorted(set(groups))
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
-        self.exports = sorted(self.functions + self.entries)
+        # The library registers its compiled documents with this export (`ferroui_app.h`).
+        self.exports = sorted(self.functions + self.entries + (["ferro_app_register_markup"] if self.markup else []))
         # The Cargo features of the areas the selection names: the library is built with them.
         self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
                                 for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
+        # The documents of compiled markup count only for a manifest that has them, so the
+        # fingerprints of the others stay.
+        markup = ["markup", *self.markup] if self.markup else []
         self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,
-                                            "groups", *self.groups]))
+                                            "groups", *self.groups, *markup]))
         if self.fingerprint == 0:
             self.fingerprint = 1  # 0 is the library of every class and call

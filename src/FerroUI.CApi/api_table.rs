@@ -625,12 +625,14 @@ pub struct FerroApi {
     pub app_wants_frame: Option<unsafe extern "C" fn() -> bool>,
     /// [`ferro_app_set_clock`](crate::ferro_app_set_clock).
     pub app_set_clock: Option<unsafe extern "C" fn(clock: FerroClockFn, token: i64) -> FerroStatus>,
+    /// [`ferro_compiled_load`](crate::ferro_compiled_load).
+    pub compiled_load: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, names: *const *const c_char, count: i64, elements: *mut FerroHandle) -> FerroHandle>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 290;
+pub(crate) const ENTRIES: i32 = 291;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1074,4 +1076,6 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, app_wants_frame, ferro_app_wants_frame);
     #[cfg(feature = "host-frames")]
     entry!(table, app_set_clock, ferro_app_set_clock);
+    #[cfg(feature = "compiled-markup")]
+    entry!(table, compiled_load, ferro_compiled_load);
 }

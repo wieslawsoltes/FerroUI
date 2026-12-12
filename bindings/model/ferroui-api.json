@@ -60,6 +60,33 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_compiled_load",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "uri",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "names",
+      "type": "const char* const*"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     },
+     {
+      "name": "elements",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Creates the root of the compiled document `uri` (its absolute URI, `ferres://<assembly>/<path>`, as the generated `ferroui_app.h` names it) and returns its handle with one reference counted, and writes to `elements[i]` the handle of the element named `names[i]` (its `x:Name`), with one reference counted, or `0` when the document has no element of that name (a `NULL` name gives `0`). `count` names and elements (`0`: none, `NULL` arrays). `0` on a failure: [`FERRO_INVALID_VALUE`] when no compiled document of a registered library has the URI (the message of the loader is the last error). UI thread only."
+   },
+   {
     "name": "ferro_asset_scheme",
     "returns": "status",
     "params": [
@@ -5052,6 +5079,11 @@
     "doc": "[`FerroApi::features`]: the host-driven mode in the browser."
    },
    {
+    "name": "FERRO_FEATURE_COMPILED_MARKUP",
+    "value": 2048,
+    "doc": "[`FerroApi::features`]: compiled markup (`ferro_compiled_load`)."
+   },
+   {
     "name": "FERRO_GROUP_FRAMES",
     "value": 1,
     "doc": "[`FerroApi::groups`]: frames (`ferro_frame_*`)."
@@ -5090,6 +5122,11 @@
     "name": "FERRO_GROUP_HOST",
     "value": 128,
     "doc": "[`FerroApi::groups`]: frames paced by the host and its clock."
+   },
+   {
+    "name": "FERRO_GROUP_COMPILED",
+    "value": 256,
+    "doc": "[`FerroApi::groups`]: compiled markup."
    },
    {
     "name": "FERRO_PLATFORM_OTHER",
@@ -5805,6 +5842,19 @@
    "default": false,
    "budget_bytes": 16384,
    "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"
+  },
+  {
+   "name": "compiled",
+   "prefixes": [
+    "ferro_compiled_load"
+   ],
+   "crate": null,
+   "features": [
+    "compiled-markup"
+   ],
+   "default": false,
+   "budget_bytes": 4096,
+   "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

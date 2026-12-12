@@ -46,6 +46,8 @@ pub const FERRO_FEATURE_HOST_FRAMES: u64 = 256;
 pub const FERRO_FEATURE_IOS: u64 = 512;
 /// [`FerroApi::features`]: the host-driven mode in the browser.
 pub const FERRO_FEATURE_BROWSER: u64 = 1024;
+/// [`FerroApi::features`]: compiled markup (`ferro_compiled_load`).
+pub const FERRO_FEATURE_COMPILED_MARKUP: u64 = 2048;
 
 /// [`FerroApi::groups`]: frames (`ferro_frame_*`).
 pub const FERRO_GROUP_FRAMES: u64 = 1;
@@ -63,6 +65,8 @@ pub const FERRO_GROUP_LIFETIMES: u64 = 32;
 pub const FERRO_GROUP_ASSETS: u64 = 64;
 /// [`FerroApi::groups`]: frames paced by the host and its clock.
 pub const FERRO_GROUP_HOST: u64 = 128;
+/// [`FerroApi::groups`]: compiled markup.
+pub const FERRO_GROUP_COMPILED: u64 = 256;
 
 /// [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 pub const FERRO_PLATFORM_OTHER: i32 = 0;
@@ -113,6 +117,9 @@ const fn features() -> u64 {
     if cfg!(feature = "browser") {
         features |= FERRO_FEATURE_BROWSER;
     }
+    if cfg!(feature = "compiled-markup") {
+        features |= FERRO_FEATURE_COMPILED_MARKUP;
+    }
     features
 }
 
@@ -150,6 +157,7 @@ const fn groups() -> u64 {
             b"lifetimes" => FERRO_GROUP_LIFETIMES,
             b"assets" => FERRO_GROUP_ASSETS,
             b"host" => FERRO_GROUP_HOST,
+            b"compiled" => FERRO_GROUP_COMPILED,
             _ => 0,
         }
     }
@@ -176,6 +184,9 @@ const fn groups() -> u64 {
             }
             if cfg!(feature = "host-frames") {
                 groups |= FERRO_GROUP_HOST;
+            }
+            if cfg!(feature = "compiled-markup") {
+                groups |= FERRO_GROUP_COMPILED;
             }
             groups
         }

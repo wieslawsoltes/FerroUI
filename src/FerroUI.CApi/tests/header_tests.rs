@@ -89,6 +89,12 @@ fn the_header_declares_every_export() {
         "ferro_subscribe_values",
         "ferro_get_api",
         "ferro_api_features",
+        "ferro_release_any",
+        "ferro_weak_new",
+        "ferro_wrapper_set",
+        "ferro_asset_scheme",
+        "ferro_app_frame",
+        "ferro_compiled_load",
     ] {
         assert!(header.contains(&format!("{name}(")), "the header declares {name}");
     }
