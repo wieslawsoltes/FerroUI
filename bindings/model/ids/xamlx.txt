@@ -862,3 +862,4 @@
 861	method xamlx::testing::FakeTypeSystem::get
 862	method xamlx::testing::FakeTypeSystem::get_fake_type
 863	method xamlx::testing::FakeTypeSystem::as_type_system
+864	type_alias xamlx::transform::UnresolvedTypeHint

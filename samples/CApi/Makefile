@@ -18,15 +18,16 @@
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
-#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
+#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
 #                                  # builds it without running it: $(CARGO_TARGET_DIR)/capi/call_overhead
 #                                  # (the performance gate, scripts/perf/gate.py --only capi)
 #
 # The library is built with cargo first. CARGO_FLAGS go to that build: `--no-default-features
-# --features type-tables` builds the library without the desktop platform (no renderer) and with
-# the tables of types the tests and the benchmark look classes up in; `--no-default-features
+# --features type-tables,areas` builds the library without the desktop platform (no renderer) and
+# with the tables of types the tests and the benchmark look classes up in, and every area of the ABI
+# (docs/c-abi.md, section 17), which the C tests call; `--no-default-features
 # --features desktop` builds it by use (docs/c-abi.md, section 16), for the samples, which
 # register their classes.
 # CC, CFLAGS, CARGO_TARGET_DIR and PROFILE (the cargo profile directory, `debug` by default) are

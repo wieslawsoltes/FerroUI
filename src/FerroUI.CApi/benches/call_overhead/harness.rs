@@ -31,6 +31,10 @@ pub enum Group {
     Controls,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
+    /// Asynchronous operations (section 21, the area `operations`).
+    Async,
+    /// The lists of items controls (section 23, the area `collections`).
+    Collections,
 }
 
 impl Group {
@@ -45,6 +49,8 @@ impl Group {
             Group::Signals => "signals",
             Group::Controls => "controls",
             Group::Pairs => "pairs",
+            Group::Async => "async",
+            Group::Collections => "collections",
         }
     }
 }

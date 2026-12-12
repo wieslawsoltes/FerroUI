@@ -191,6 +191,8 @@ C_TYPES = {
     "double*": "out_f64",
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
+    "const uint8_t**": "out_bytes",
+    "const int64_t*": "i64_array",
 }
 
 
@@ -263,7 +265,16 @@ def param_of(text):
     kind = found.group(1).strip()
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
             "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
-            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn") else "callback:" + kind}
+            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn")
+            and kind not in CALLBACKS else "callback:" + kind}
+
+
+# The callback types added after the list above: the asynchronous operations (#2073).
+CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
+             # The templates and commands of items controls (#2071).
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn",
+             # The log sink (#2079).
+             "FerroLogFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------

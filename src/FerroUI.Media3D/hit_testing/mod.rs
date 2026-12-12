@@ -33,7 +33,9 @@
 mod bvh;
 mod ray;
 
-pub(crate) use bvh::{hierarchies_built, MeshBvh};
+#[cfg(test)]
+pub(crate) use bvh::hierarchies_built;
+pub(crate) use bvh::MeshBvh;
 
 use crate::transform_3d::value_of;
 use crate::visual_3d::visual_parts;

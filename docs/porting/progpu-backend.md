@@ -728,7 +728,8 @@ numbers are the constants.
 **The coverage transfer.** Greyscale text is drawn with alpha = 1 - (1 - coverage)^e. The exponent
 depends on the lightness of the text colour, in four steps (0.94, 1.16, 1.47, 1.81 from dark to
 light, by a quarter of red and three quarters of green): the reference gets heavier the lighter
-its colour is. The steps were measured on 25 colours.
+its colour is. The steps were measured on 25 colours. With `TextHintingMode::None`, both ProGPU
+backends preserve the font outlines and the original antialias coverage.
 
 **The quality check.** The example `progpu_text_quality` draws one text scene with the Skia
 backend (CPU raster surface) and with this backend into offscreen targets, twice with this
