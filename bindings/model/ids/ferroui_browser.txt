@@ -371,3 +371,4 @@
 370	static_method ferroui_browser::BrowserWindowingPlatform::register
 371	struct ferroui_browser::live_inspector::LiveInspector
 372	function ferroui_browser::live_inspector::install
+373	method ferroui_browser::FerroView::top_level

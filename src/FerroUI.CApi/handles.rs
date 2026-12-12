@@ -186,6 +186,13 @@ pub(crate) fn release(handle: FerroHandle) -> Result<()> {
     }
 }
 
+/// The classes of the objects of the live handles, one per handle (the leak counts of
+/// `lifetimes.rs`). An error off the UI thread.
+#[cfg(feature = "lifetimes")]
+pub(crate) fn live_types() -> Result<Vec<&'static ferroui_base::TypeInfo>> {
+    TABLE.with(|table| table.slots.iter().filter_map(|slot| slot.object.as_ref().map(|object| object.get_type())).collect())
+}
+
 /// Creates an object of the type `type_id` ([`ferro_type_id`](crate::ferro_type_id)) with its
 /// default constructor and returns its handle, with one reference counted. `0` on a failure
 /// ([`ferro_last_error_code`](crate::ferro_last_error_code): [`FERRO_NOT_FOUND`] for an unknown
