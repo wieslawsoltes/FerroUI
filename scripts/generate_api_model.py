@@ -161,6 +161,8 @@ C_TYPES = {
     "double*": "out_f64",
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
+    "const uint8_t**": "out_bytes",
+    "const int64_t*": "i64_array",
 }
 
 
@@ -233,8 +235,18 @@ def param_of(text):
     kind = found.group(1).strip()
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
             "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
-            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn", "FerroInputFn",
-            "FerroAutomationFn", "FerroAnimationFn") else "callback:" + kind}
+            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn")
+            and kind not in CALLBACKS else "callback:" + kind}
+
+
+# The callback types added after the list above: the asynchronous operations (#2073).
+CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
+             # The templates and commands of items controls (#2071).
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn",
+             # The log sink (#2079).
+             "FerroLogFn",
+             # Input, accessibility and animations of classes written in another language (#2070, #2077, #2078).
+             "FerroInputFn", "FerroAutomationFn", "FerroAnimationFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------
@@ -324,7 +336,7 @@ SIGNAL_LAYOUT = {
     "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
 }
 
-# Memory shared with the language (docs/c-abi.md, section 21): the one pattern of the ABI for a
+# Memory shared with the language (docs/c-abi.md, section 28): the one pattern of the ABI for a
 # buffer of pixels. A lock maps the memory of an object and describes it in `FerroBuffer` (the
 # fields below, in this order, with their offsets); the language reads and writes the rows in
 # place and releases the lock. A language that cannot read a structure passes NULL and asks

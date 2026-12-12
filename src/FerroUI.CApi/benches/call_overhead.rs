@@ -61,6 +61,12 @@ mod buffers;
 mod memory_renderer;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "collections")]
+#[path = "call_overhead/collections.rs"]
+mod collections;
+#[cfg(feature = "operations")]
+#[path = "call_overhead/operations.rs"]
+mod operations;
 #[cfg(feature = "drawing")]
 #[path = "call_overhead/text.rs"]
 mod text;

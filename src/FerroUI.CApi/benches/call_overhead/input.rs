@@ -1,4 +1,4 @@
-//! The data path of input events (docs/c-abi.md, section 23; #2070): a `KeyDown` raised to a handler
+//! The data path of input events (docs/c-abi.md, section 30; #2070): a `KeyDown` raised to a handler
 //! subscribed through the ABI that reads the key and the modifiers of the event
 //! (`ferro_event_value`), against the same raise to a Rust handler that reads them from the
 //! arguments.
