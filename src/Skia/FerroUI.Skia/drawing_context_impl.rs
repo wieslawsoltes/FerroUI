@@ -860,6 +860,24 @@ impl DrawingContextImpl {
     /// Skia draws a blurred rounded rectangle from a cached nine-patch on the
     /// CPU and with an analytic shader on the GPU.
     fn create_box_shadow_filter(mut paint: sk::Paint, shadow: &BoxShadow, opacity: f64) -> (sk::Paint, sk::ClipOp) {
+        ferroui_base::ferro_thread_local! {
+            static BLUR_MASK_CACHE: RefCell<Vec<(u32, sk::MaskFilter)>> = const { RefCell::new(Vec::new()) };
+        }
+        let cached_blur_mask_filter = |sigma: f32| -> Option<sk::MaskFilter> {
+            let bits = sigma.to_bits();
+            BLUR_MASK_CACHE.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                if let Some((_, filter)) = cache.iter().find(|(k, _)| *k == bits) {
+                    return Some(filter.clone());
+                }
+                let filter = sk::MaskFilter::blur(sk::BlurStyle::Normal, sigma, true)?;
+                if cache.len() >= 16 {
+                    cache.remove(0);
+                }
+                cache.push((bits, filter.clone()));
+                Some(filter)
+            })
+        };
         let ac = shadow.color;
 
         let sigma = Self::sk_blur_radius_to_sigma(shadow.blur);
@@ -869,7 +887,7 @@ impl DrawingContextImpl {
         paint.set_anti_alias(true);
         paint.set_color(color);
         if sigma > 0.0 {
-            paint.set_mask_filter(sk::MaskFilter::blur(sk::BlurStyle::Normal, sigma, true));
+            paint.set_mask_filter(cached_blur_mask_filter(sigma));
         }
 
         let clip_operation = if shadow.is_inset { sk::ClipOp::Intersect } else { sk::ClipOp::Difference };

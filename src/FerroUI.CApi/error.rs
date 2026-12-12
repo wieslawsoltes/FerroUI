@@ -105,7 +105,7 @@ pub(crate) fn last_message() -> String {
 
 /// The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 /// an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
-/// stays valid until the next failure on the thread. Any thread.
+/// stays valid until the next failure on the thread. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_last_error() -> *const c_char {
     static EMPTY: &[u8] = b"\0";

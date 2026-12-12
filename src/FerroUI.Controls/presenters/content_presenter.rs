@@ -24,13 +24,18 @@ use ferroui_base::{
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+ferroui_base::ferro_thread_local! {
+    static REATTACHING_RECYCLED_CONTAINER: Cell<usize> = const { Cell::new(0) };
+    static CLEARING_RECYCLED_CONTAINER: Cell<usize> = const { Cell::new(0) };
+}
+
 /// Presents a single item of data inside a templated control.
 #[repr(C)]
 pub struct ContentPresenter {
     base: Control,
     child: RefCell<Option<Ref<Control>>>,
     created_child: Cell<bool>,
-    recycling_data_template: OptionCell<Rc<dyn IDataTemplate>>,
+    recycling_data_template: OptionCell<Box<(Rc<dyn IDataTemplate>, Option<Ref<Control>>)>>,
     /// The data context to use for the next child update instead of the one
     /// derived from the content, when set.
     override_data_context: OptionCell<Option<BoxedValue>>,
@@ -116,7 +121,9 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
 impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
-        this.recycling_data_template.set(None);
+        if !Self::is_reattaching_recycled_container() {
+            this.recycling_data_template.set(None);
+        }
         this.created_child.set(false);
         this.invalidate_measure();
     }
@@ -758,6 +765,65 @@ impl ContentPresenter {
         }
     }
 
+    fn is_reattaching_recycled_container() -> bool {
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.get() > 0)
+    }
+
+    fn is_clearing_recycled_container() -> bool {
+        CLEARING_RECYCLED_CONTAINER.with(|depth| depth.get() > 0)
+    }
+
+    pub(crate) fn with_recycled_container_reattach<R>(f: impl FnOnce() -> R) -> R {
+        struct Guard;
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            }
+        }
+        REATTACHING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        f()
+    }
+
+    pub(crate) fn with_recycled_container_clear<R>(f: impl FnOnce() -> R) -> R {
+        struct Guard;
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                CLEARING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get().saturating_sub(1)));
+            }
+        }
+        CLEARING_RECYCLED_CONTAINER.with(|depth| depth.set(depth.get() + 1));
+        let _guard = Guard;
+        f()
+    }
+
+    fn template_supports_recycling(template: &Rc<dyn IDataTemplate>) -> bool {
+        if let Some(any) = template.as_any() {
+            if let Some(func) = any.downcast_ref::<FuncDataTemplate>() {
+                return func.supports_recycling();
+            }
+            if let Some(tree) = any.downcast_ref::<crate::templates::FuncTreeDataTemplate>() {
+                return tree.supports_recycling();
+            }
+        }
+        true
+    }
+
+    fn stash_recycled_child(&self, child: Option<Ref<Control>>) {
+        if Self::is_clearing_recycled_container() {
+            if let Some(mut prev) = self.recycling_data_template.take() {
+                if Self::template_supports_recycling(&prev.0) {
+                    if let Some(child) = child {
+                        prev.1 = Some(child);
+                    }
+                    self.recycling_data_template.set(Some(prev));
+                    return;
+                }
+            }
+        }
+        self.recycling_data_template.set(None);
+    }
+
     fn verify_scale(&self) {
         let current_scale = LayoutHelper::get_layout_scale(self);
         if MathUtilities::are_close(current_scale, self.scale.get()) {
@@ -783,23 +849,45 @@ impl ContentPresenter {
         if (new_child.is_none() && (content.is_some() || template.is_some()))
             || (new_child.is_some() && template.is_some())
         {
-            let data_template: Rc<dyn IDataTemplate> = match self.find_data_template(content, template) {
+            let matched = self.find_data_template(content, template);
+            if content.is_none() && matched.is_none() {
+                // No template explicitly matches `None` (e.g. a recycled container whose
+                // `Content` was cleared while `ContentTemplate` is still set): stash the
+                // recyclable child only while clearing a container into a recycle pool.
+                self.stash_recycled_child(old_child.cloned());
+                return None;
+            }
+            let data_template: Rc<dyn IDataTemplate> = match matched {
                 Some(data_template) => data_template,
                 None if self.recognizes_access_key() => FuncDataTemplate::access(),
                 None => FuncDataTemplate::default_template(),
             };
 
             if let Some(rdt) = data_template.as_recycling_data_template() {
-                let is_same = self.recycling_data_template.with(|current| {
-                    current.is_some_and(|current| std::ptr::addr_eq(Rc::as_ptr(current), Rc::as_ptr(&data_template)))
-                });
-                let to_recycle = if is_same { old_child.cloned() } else { None };
+                let prev = self.recycling_data_template.take();
+                let (to_recycle, reused_box) = match prev {
+                    Some(mut entry) if std::ptr::addr_eq(Rc::as_ptr(&entry.0), Rc::as_ptr(&data_template)) => {
+                        let stashed = entry.1.take();
+                        (old_child.cloned().or(stashed), Some(entry))
+                    }
+                    _ => (None, None),
+                };
                 new_child = rdt.build_with_existing(content, to_recycle);
-                self.recycling_data_template.set(Some(data_template.clone()));
+                if Self::template_supports_recycling(&data_template) {
+                    let next_entry = match reused_box {
+                        Some(entry) => entry,
+                        None => Box::new((data_template.clone(), None)),
+                    };
+                    self.recycling_data_template.set(Some(next_entry));
+                }
             } else {
                 new_child = data_template.build(&content.cloned());
                 self.recycling_data_template.set(None);
             }
+        } else if content.is_none() {
+            // Preserve any recyclable child across `clear_container_for_item_override`
+            // (which clears both `Content` and `ContentTemplate`) when pooling.
+            self.stash_recycled_child(old_child.cloned());
         } else {
             self.recycling_data_template.set(None);
         }
@@ -886,7 +974,11 @@ impl ContentPresenter {
             });
             child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
             self.set_child(None);
-            self.recycling_data_template.set(None);
+            if self.content().is_none() {
+                self.stash_recycled_child(Some(child));
+            } else {
+                self.recycling_data_template.set(None);
+            }
         }
 
         self.update_pseudo_classes();
