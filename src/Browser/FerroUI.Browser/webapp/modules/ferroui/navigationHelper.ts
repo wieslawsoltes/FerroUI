@@ -106,6 +106,30 @@ export class NavigationHelper {
     }
 
     public static openUri(uri?: string, target?: string) {
-        return !!window.open(uri, target);
+        if (target?.toLowerCase() !== "_blank") {
+            return !!window.open(uri, target);
+        }
+
+        // Passing noopener directly makes window.open return null even when a tab opens.
+        // Keep the result of opening a blank tab and detach its opener before navigation.
+        const destination = uri ? new URL(uri, document.baseURI).href : undefined;
+        const tab = window.open("about:blank", "_blank");
+        if (!tab) {
+            return false;
+        }
+        tab.opener = null;
+        if (destination) {
+            const tabDocument = tab.document;
+            if (tabDocument?.body) {
+                const link = tabDocument.createElement("a");
+                link.href = destination;
+                link.referrerPolicy = "no-referrer";
+                tabDocument.body.appendChild(link);
+                link.click();
+            } else if (tab.location) {
+                tab.location.replace(destination);
+            }
+        }
+        return true;
     }
 }

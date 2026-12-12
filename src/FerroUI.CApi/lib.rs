@@ -38,6 +38,27 @@
 //!   (Flutter, a native application) sets the framework up without a loop, pumps it from its own
 //!   loop ([`ferro_app_pump`], [`ferro_app_next_wake`], [`ferro_app_set_wake`]) and shows content
 //!   in views placed in its windows ([`ferro_view_create`]).
+//! - **Asynchronous calls** return an operation ID ([`ferro_operation_status`]) with one completion
+//!   callback on the UI thread ([`ferro_operation_on_complete`]) or polling, cancellation and
+//!   progress, and a result read from the operation until it is released.
+//! - **Platform services**: the clipboard and drag and drop with data in several formats
+//!   ([`ferro_data_new`], [`ferro_clipboard_set`], [`ferro_drag_start`]), the file and folder
+//!   pickers ([`ferro_pick_files`]), the launcher ([`ferro_launch_uri`]) and notifications
+//!   ([`ferro_notification_show`]).
+//! - **Collections**: lists of keys or texts that feed items controls ([`ferro_list_new`],
+//!   [`ferro_items_set_list`]), templates that make the control of a visible item
+//!   ([`ferro_items_set_template`]), selection by index, and commands ([`ferro_command_new`]).
+//! - **Themes and resources**: the theme variant and the accent colour ([`ferro_theme_set_variant`]),
+//!   resources and dictionaries ([`ferro_resource_set_color`], [`ferro_resource_find_color`]),
+//!   style classes and pseudo-classes, styles from markup ([`ferro_styles_add`]) and change
+//!   notifications ([`ferro_theme_on_changed`]).
+//! - **Screens, windows and system settings**: screens and their scaling ([`ferro_screen_rect`]),
+//!   window position, events and close requests ([`ferro_window_on_event`],
+//!   [`ferro_window_on_closing`]), safe areas, and settings such as dark mode and reduced motion
+//!   ([`ferro_system_setting`]).
+//! - **Diagnostics**: the framework's log records through a C sink ([`ferro_log_set_sink`]), where a
+//!   failure was detected ([`ferro_last_error_location`]), DevTools ([`ferro_devtools_attach`]) and
+//!   the layout counters and debug overlays of a window.
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -51,6 +72,12 @@ mod hosted;
 mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
+// Lists, items sources, templates, selection and commands (#2071).
+#[cfg(feature = "collections")]
+mod collections;
+// The log sink, failure locations, DevTools and performance counters (#2079).
+#[cfg(feature = "diagnostics")]
+mod diagnostics;
 mod error;
 mod event_data;
 mod events;
@@ -59,10 +86,27 @@ mod frame;
 mod handles;
 mod ids;
 mod markup;
+// Asynchronous operations: one completion pattern for every asynchronous call (#2073).
+#[cfg(feature = "operations")]
+mod operation;
+#[cfg(feature = "services")]
+mod services;
 mod signals;
 mod strings;
+// Screens, windows and system settings (#2076).
+#[cfg(feature = "system")]
+mod system;
+// Themes, resources and styles at run time (#2075).
+#[cfg(feature = "theming")]
+mod theming;
 mod thread;
 mod timer;
+// The window of an element, for the areas that act on one.
+#[cfg(any(feature = "services", feature = "system", feature = "diagnostics"))]
+mod top_level;
+// Data in several formats: the clipboard, drag and drop (#2072).
+#[cfg(feature = "services")]
+mod transfer;
 mod tree;
 mod types;
 mod values;
@@ -71,6 +115,22 @@ pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
+};
+#[cfg(feature = "collections")]
+pub use collections::{
+    ferro_command_attach, ferro_command_changed, ferro_command_new, ferro_command_release, ferro_items_set_list,
+    ferro_items_set_template, ferro_list_count, ferro_list_insert, ferro_list_insert_key, ferro_list_insert_text,
+    ferro_list_key, ferro_list_move, ferro_list_new, ferro_list_release, ferro_list_remove, ferro_list_replace,
+    ferro_list_replace_text, ferro_list_reset, ferro_list_text, ferro_selection_clear, ferro_selection_count,
+    ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
+    FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
+};
+#[cfg(feature = "diagnostics")]
+pub use diagnostics::{
+    ferro_devtools_attach, ferro_diagnostics_layout, ferro_diagnostics_overlays, ferro_diagnostics_set_overlays,
+    ferro_last_error_location, ferro_log_set_sink, FerroLogFn, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,
+    FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
+    FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
@@ -85,6 +145,14 @@ pub use frame::{
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
+#[cfg(feature = "operations")]
+pub use operation::{
+    ferro_operation_add_bytes, ferro_operation_add_str, ferro_operation_bytes, ferro_operation_cancel,
+    ferro_operation_complete, ferro_operation_count, ferro_operation_cstr, ferro_operation_error, ferro_operation_new,
+    ferro_operation_on_complete, ferro_operation_on_complete_data, ferro_operation_on_progress,
+    ferro_operation_progress, ferro_operation_release, ferro_operation_set_progress, ferro_operation_set_value,
+    ferro_operation_status, ferro_operation_str, ferro_operation_value,
+};
 pub use signals::{
     ferro_signal_bind, ferro_signal_free, ferro_signal_get_bool, ferro_signal_get_cstr, ferro_signal_get_f64,
     ferro_signal_get_i64, ferro_signal_new, ferro_signal_set_bool, ferro_signal_set_f64, ferro_signal_set_handle,
@@ -93,8 +161,43 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+#[cfg(feature = "services")]
+pub use services::{
+    ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
+    ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
+    ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
+    ferro_pick_save_file,
+};
+#[cfg(feature = "system")]
+pub use system::{
+    ferro_screen_count, ferro_screen_of, ferro_screen_primary, ferro_screen_rect, ferro_screen_scaling,
+    ferro_screens_on_changed, ferro_system_on_changed, ferro_system_setting, ferro_window_activate,
+    ferro_window_client_size, ferro_window_on_closing, ferro_window_on_event, ferro_window_position,
+    ferro_window_safe_area, ferro_window_set_position, ferro_window_set_title_bar, FERRO_SCREEN_BOUNDS,
+    FERRO_SCREEN_WORKING_AREA, FERRO_SETTING_ACCENT_COLOR, FERRO_SETTING_DARK_MODE, FERRO_SETTING_ENERGY_SAVER,
+    FERRO_SETTING_HIGH_CONTRAST, FERRO_SETTING_REDUCED_MOTION, FERRO_SETTING_TRANSPARENCY, FERRO_WINDOW_ACTIVATED,
+    FERRO_WINDOW_DEACTIVATED, FERRO_WINDOW_MOVED, FERRO_WINDOW_RESIZED, FERRO_WINDOW_SAFE_AREA, FERRO_WINDOW_SCALING,
+};
+#[cfg(feature = "theming")]
+pub use theming::{
+    ferro_pseudo_class_set, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle,
+    ferro_resource_remove, ferro_resource_set_color, ferro_resource_set_f64, ferro_resource_set_handle,
+    ferro_resource_set_str, ferro_resources_add_dictionary, ferro_resources_remove_dictionary, ferro_style_class_add,
+    ferro_style_class_has, ferro_style_class_remove, ferro_styles_add, ferro_styles_remove, ferro_theme_on_changed,
+    ferro_theme_set_accent, ferro_theme_set_variant, ferro_theme_variant,
+};
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
+#[cfg(feature = "services")]
+pub use transfer::{
+    ferro_clipboard_clear, ferro_clipboard_get_bytes, ferro_clipboard_get_files, ferro_clipboard_get_formats,
+    ferro_clipboard_get_text, ferro_clipboard_set, ferro_clipboard_set_text, ferro_data_add_bytes, ferro_data_add_file,
+    ferro_data_add_text, ferro_data_bytes, ferro_data_contains, ferro_data_file, ferro_data_file_count,
+    ferro_data_format, ferro_data_format_count, ferro_data_format_kind, ferro_data_new, ferro_data_release,
+    ferro_data_text, ferro_drag_allow, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects,
+    ferro_event_set_drag_effects, FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION,
+    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
+};
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
 pub use values::{
@@ -153,6 +256,14 @@ pub const FERRO_BUFFER_TOO_SMALL: FerroStatus = -14;
 pub const FERRO_PANIC: FerroStatus = -15;
 /// The start callback of [`ferro_app_run`] returned a value other than `0`.
 pub const FERRO_START_FAILED: FerroStatus = -16;
+/// The operation was canceled ([`ferro_operation_cancel`]), or the user dismissed what it showed (a
+/// picker closed without a choice).
+pub const FERRO_CANCELED: FerroStatus = -17;
+/// [`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure.
+pub const FERRO_PENDING: FerroStatus = 1;
+/// The platform or the user does not allow the operation (a read of the clipboard, notifications
+/// that are turned off, a file the application may not open).
+pub const FERRO_ACCESS_DENIED: FerroStatus = -18;
 
 /// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
 /// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
@@ -211,6 +322,21 @@ pub type FerroEventDataFn = Option<unsafe extern "C" fn(user_data: *mut c_void, 
 /// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
 /// removed: by [`ferro_unsubscribe`], or when the object goes away.
 pub type FerroReleaseFn = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
+
+/// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
+/// once on the UI thread with its token, the operation ID and the status the operation ended with
+/// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
+pub type FerroCompletionFn = Option<unsafe extern "C" fn(token: i64, operation: i64, status: FerroStatus) -> i64>;
+
+/// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
+/// [`FerroCompletionFn`], with the user data in place of the token.
+pub type FerroCompletionDataFn =
+    Option<unsafe extern "C" fn(user_data: *mut c_void, operation: i64, status: FerroStatus) -> i64>;
+
+/// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
+/// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
+/// ignored.
+pub type FerroProgressFn = Option<unsafe extern "C" fn(token: i64, operation: i64, progress: f64) -> i64>;
 
 /// The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
 /// Never fails. Any thread.
