@@ -3,6 +3,9 @@
 //! (`api_table.rs`) names them in the signatures of its fields. Types cost no code; the
 //! calls that use them are behind the features of their areas.
 
+use crate::{FerroHandle, FerroStatus};
+use std::ffi::c_void;
+
 /// The memory of a locked object (`ferro_buffer_lock`): valid until `ferro_buffer_release`.
 /// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
 /// up to the stride is padding.
@@ -71,3 +74,10 @@ pub struct FerroTextLine {
     /// The distance from the top of the line to its baseline.
     pub baseline: f64,
 }
+
+/// The automation callback of a class: `query` is a `FERRO_AUTOMATION_*` question or action,
+/// `argument` the number of an action that takes one (`FERRO_AUTOMATION_SET_RANGE_VALUE`). A query
+/// answers with `ferro_automation_result*` before it returns; an action returns `0` when it was
+/// done, or a negative status (the screen reader is told it failed).
+pub type FerroAutomationFn =
+    Option<unsafe extern "C" fn(data: *mut c_void, object: FerroHandle, query: i32, argument: f64) -> FerroStatus>;
