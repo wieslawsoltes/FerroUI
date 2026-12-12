@@ -3004,6 +3004,7 @@ dependencies = [
  "ferroui-mcp",
  "ferroui-metal",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-system",
