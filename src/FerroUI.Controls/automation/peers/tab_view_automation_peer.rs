@@ -4,13 +4,12 @@
 //! Microsoft Corporation, see NOTICE.md).
 
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt, ControlAutomationPeer,
-    ControlAutomationPeerImpl, ListViewItemAutomationPeer,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
+    ControlAutomationPeer, ControlAutomationPeerImpl, ListViewItemAutomationPeer,
 };
 use crate::automation::provider::{ISelectionProvider, ProviderAdapter};
 use crate::automation::AutomationProperties;
 use crate::{TabView, TabViewItem};
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{ferro_class, ferro_class_info, instantiate, FerroObjectImpl, Ref};
 use std::rc::Rc;
 
@@ -107,7 +106,7 @@ impl AutomationPeerImpl for TabViewItemAutomationPeer {
         }
         let header = owner.cast::<TabViewItem>().and_then(|tab| tab.header());
         header
-            .map(|header| ValueTypes::to_display_string(Some(&header)))
+            .and_then(|header| content_display_name(&header))
             .filter(|name| !name.is_empty())
             .or_else(|| Self::parent_get_name_core(this))
     }

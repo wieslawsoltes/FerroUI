@@ -1,5 +1,5 @@
 use super::{
-    AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
+    content_display_name, AutomationControlType, AutomationPeer, AutomationPeerImpl, AutomationPeerImplExt,
     ControlAutomationPeer, ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{
@@ -9,7 +9,6 @@ use crate::automation::provider::{
 };
 use crate::automation::{ElementNotEnabledError, ValuePatternIdentifiers};
 use crate::RichEditBox;
-use ferroui_base::data::core::ValueTypes;
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, Ref,
 };
@@ -171,6 +170,6 @@ fn presenter_name(
         .and_then(|presenter| presenter.child())
         .map(|child| ControlAutomationPeer::create_peer_for_element(&child).get_name())
         .filter(|name| !name.trim().is_empty())
-        .or_else(|| content.map(|content| ValueTypes::to_display_string(Some(&content))))
+        .or_else(|| content.and_then(|content| content_display_name(&content)))
         .filter(|name| !name.trim().is_empty())
 }
