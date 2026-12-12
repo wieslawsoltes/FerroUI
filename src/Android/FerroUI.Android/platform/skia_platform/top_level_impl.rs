@@ -29,6 +29,10 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+#[cfg(feature = "system-pickers")]
+use crate::platform::android_platform_pickers::{AndroidPlatformPickers, ViewPickerHost};
+#[cfg(feature = "system-pickers")]
+use ferroui_base::platform::IPlatformPickerImpl;
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -150,7 +154,7 @@ pub struct TopLevelImpl {
     pointer_helper: AndroidMotionEventsHelper,
     insets_manager: Option<Rc<AndroidInsetsManager>>,
     /// The Java view of the top level, for the services created on first use.
-    #[cfg(feature = "alerts")]
+    #[cfg(any(feature = "alerts", feature = "system-pickers"))]
     ferro_view: JavaObject,
     /// The theme variant of the frame the application asked for (`set_frame_theme_variant`);
     /// `None` follows the system.
@@ -158,6 +162,9 @@ pub struct TopLevelImpl {
     /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
     #[cfg(feature = "alerts")]
     platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The pickers of the platform, created on first use (#1853); the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
+    pickers: std::cell::OnceCell<Rc<AndroidPlatformPickers>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -245,11 +252,13 @@ impl TopLevelImpl {
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
                 insets_manager,
-                #[cfg(feature = "alerts")]
+                #[cfg(any(feature = "alerts", feature = "system-pickers"))]
                 ferro_view: ferro_view.clone(),
                 frame_theme_variant: Rc::new(Cell::new(None)),
                 #[cfg(feature = "alerts")]
                 platform_dialog: std::cell::OnceCell::new(),
+                #[cfg(feature = "system-pickers")]
+                pickers: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -562,6 +571,10 @@ impl IDisposable for TopLevelImpl {
         }
         self.system_navigation_manager.dispose();
         self.pointer_helper.dispose();
+        #[cfg(feature = "system-pickers")]
+        if let Some(pickers) = self.pickers.get() {
+            pickers.dismiss();
+        }
         let view = self.view.borrow_mut().take();
         if let Some(view) = view {
             view.dispose();
@@ -630,6 +643,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(dialog));
         }
 
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+                self.pickers.get_or_init(|| self.create_pickers()).clone();
+            return Some(Rc::new(pickers));
+        }
+
         None
     }
 }
@@ -646,9 +668,21 @@ impl TopLevelImpl {
     }
 }
 
+#[cfg(feature = "system-pickers")]
+impl TopLevelImpl {
+    /// The pickers of the platform (#1853), in the theme the frame shows.
+    fn create_pickers(&self) -> Rc<AndroidPlatformPickers> {
+        let theme = self.frame_theme_variant.clone();
+        AndroidPlatformPickers::new(
+            Box::new(ViewPickerHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+        )
+    }
+}
+
 /// Whether the frame shows a dark theme: the variant the application asked for, else the night
 /// mode of the system.
-#[cfg(feature = "alerts")]
+#[cfg(any(feature = "alerts", feature = "system-pickers"))]
 fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
     use ferroui_base::{FerroLocator, LocatorExtensions};
 
