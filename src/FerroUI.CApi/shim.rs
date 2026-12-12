@@ -3,10 +3,13 @@
 //! an object, strings in and out, and out-parameters. The generated functions live in the area
 //! crates (`ferroui-capi-base`, `ferroui-capi-controls`, ...), which depend on this crate; each is
 //! a small non-generic function over these helpers, so the panic boundary, the thread check and
-//! the error messages are compiled once, not once per function (#2118).
+//! the error messages are compiled with the area, not once per function (#2118).
 //!
 //! Nothing here is a root: no table names a generated function, and a library that links no area
-//! crate links none of this beyond what the hand-written calls already use.
+//! crate links none of this beyond what the hand-written calls already use. Every function here is
+//! `#[inline]` or generic, so none is compiled into this crate itself: the core library is the
+//! same code with or without this module (the cold failures are `#[cold]` too, which keeps them
+//! out of line in the area crates).
 
 use crate::error::{status, Error};
 use crate::{handles, strings, thread};
@@ -41,18 +44,21 @@ pub fn run(body: impl FnOnce() -> Outcome<()>) -> FerroStatus {
 
 /// A failure with a status and a fixed message (no text is formatted).
 #[cold]
+#[inline]
 pub fn fault(code: FerroStatus, message: &'static str) -> Fault {
     Fault(Error::new(code, message))
 }
 
 /// A failure of a framework call that returned an error, with the text of the error.
 #[cold]
+#[inline]
 pub fn failed_display(error: &dyn std::fmt::Display) -> Fault {
     Fault(Error::new(FERRO_ERROR, error.to_string()))
 }
 
 /// A failure of a framework call that returned an error that has no text, with its debug form.
 #[cold]
+#[inline]
 pub fn failed_debug(error: &dyn std::fmt::Debug) -> Fault {
     Fault(Error::new(FERRO_ERROR, format!("{error:?}")))
 }
