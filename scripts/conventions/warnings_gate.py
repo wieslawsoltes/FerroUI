@@ -494,6 +494,8 @@ def command_check(arguments):
                   f"{escape(warning['message'])}")
         else:
             print(f"::error title={title}::{escape(place + ': ' + warning['message'])}")
+        # The runner shows an annotation without its place: the place and the lint, plainly.
+        print(f"unlisted: {place} [{warning['lint']}] {warning['message']}")
         print(warning["rendered"].rstrip())
         print()
 
