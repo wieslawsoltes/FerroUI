@@ -196,7 +196,7 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run
-      # A bitmap painted in place through the shared-buffer pattern (docs/c-abi.md, section 21),
+      # A bitmap painted in place through the shared-buffer pattern (docs/c-abi.md, section 28),
       # shown by an image and drawn by a control written in C, on the renderer of the platform.
       - name: The pixels sample for three seconds
         env:

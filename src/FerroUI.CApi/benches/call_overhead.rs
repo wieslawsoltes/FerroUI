@@ -58,6 +58,12 @@ mod buffers;
 mod memory_renderer;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "collections")]
+#[path = "call_overhead/collections.rs"]
+mod collections;
+#[cfg(feature = "operations")]
+#[path = "call_overhead/operations.rs"]
+mod operations;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};

@@ -19,12 +19,32 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
-    # Bitmaps and the shared-buffer pattern (section 21), and drawing a bitmap. Before `controls`,
+    # Bitmaps and the shared-buffer pattern (section 28), and drawing a bitmap. Before `controls`,
     # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
     "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
+    # Asynchronous operations (docs/c-abi.md, section 21).
+    "operations": ("ferro_operation_",),
+    # The platform services (docs/c-abi.md, section 22): data in several formats, the clipboard, drag and drop, the
+    # pickers, the launcher, notifications.
+    "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
+                 "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
+    # Lists, templates, the selection of items and commands (section 23); `ferro_selection_fingerprint` is a core
+    # call.
+    "collections": ("ferro_list_", "ferro_items_", "ferro_selection_count", "ferro_selection_index",
+                    "ferro_selection_select", "ferro_selection_deselect", "ferro_selection_clear", "ferro_command_"),
+    # Themes, resources, style classes and styles at run time (section 24).
+    "theming": ("ferro_theme_", "ferro_resource_", "ferro_resources_", "ferro_style_class_", "ferro_pseudo_class_",
+                "ferro_styles_"),
+    # Screens, windows and system settings (section 25). The window calls are named one by one: other `ferro_window_`
+    # calls belong to other groups.
+    "system": ("ferro_screen_", "ferro_screens_", "ferro_system_", "ferro_window_activate", "ferro_window_client_size",
+               "ferro_window_on_closing", "ferro_window_on_event", "ferro_window_position", "ferro_window_safe_area",
+               "ferro_window_set_position", "ferro_window_set_title_bar"),
+    # The log sink, failure locations, DevTools and the counters of a window (section 26).
+    "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
 }
 
 
@@ -48,11 +68,32 @@ GROUPS = {
 # the Cargo features of the area, so that a program that does not use it links none of them.
 AREAS = [
     {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 65536, "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 65536,
+     "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 16384, "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 16384,
+     "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 98304, "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 98304,
+     "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+    {"name": "operations", "prefixes": list(GROUPS["operations"]), "crate": None, "features": ["operations"],
+     "default": False, "budget_bytes": 28672,
+     "budget_rule": "24,147 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "services", "prefixes": list(GROUPS["services"]), "crate": None, "features": ["services"],
+     "default": False, "budget_bytes": 176128,
+     "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "collections", "prefixes": list(GROUPS["collections"]), "crate": None, "features": ["collections"],
+     "default": False, "budget_bytes": 348160,
+     "budget_rule": "313,633 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "theming", "prefixes": list(GROUPS["theming"]), "crate": None, "features": ["theming"],
+     "default": False, "budget_bytes": 86016,
+     "budget_rule": "75,325 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "system", "prefixes": list(GROUPS["system"]), "crate": None, "features": ["system"],
+     "default": False, "budget_bytes": 28672,
+     "budget_rule": "25,879 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
+     "default": False, "budget_bytes": 12288,
+     "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
      "default": False, "budget_bytes": 45056,
      "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},

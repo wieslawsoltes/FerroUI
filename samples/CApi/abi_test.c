@@ -1,8 +1,10 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14), a control written in C (section 15) and the shared-buffer
- * pattern of images (section 21). No
+ * shared through memory (section 14), a control written in C (section 15), asynchronous
+ * operations (section 21), the platform services (section 22), collections (section 23), themes
+ * and resources (section 24), screens, windows and system settings (section 25), diagnostics
+ * (section 26) and the shared-buffer pattern of images (section 28). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -460,7 +462,252 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
-/* Images and the shared-buffer pattern (docs/c-abi.md, section 21): the layout of FerroBuffer, the
+static int64_t completed_status = 1;
+static int64_t completed_count;
+static double reported_progress = -1;
+
+static int64_t on_completed(int64_t token, int64_t operation, FerroStatus status) {
+    CHECK(ferro_is_ui_thread());
+    CHECK(token == 77);
+    CHECK(operation > 0);
+    completed_status = status;
+    completed_count++;
+    return 0;
+}
+
+static int64_t on_operation_progress(int64_t token, int64_t operation, double progress) {
+    (void)token;
+    (void)operation;
+    reported_progress = progress;
+    return 0;
+}
+
+static void test_operations(void) {
+    /* An operation of the caller: completed from C, its callback from the dispatcher. */
+    int64_t operation = ferro_operation_new();
+    CHECK(operation > 0);
+    CHECK_STATUS(FERRO_PENDING, ferro_operation_status(operation));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_progress(operation, on_operation_progress, 0));
+    CHECK_STATUS(FERRO_OK, ferro_operation_set_progress(operation, 0.5));
+    CHECK(ferro_operation_progress(operation) == 0.5);
+    CHECK_STATUS(FERRO_OK, ferro_operation_add_str(operation, "picked.txt", -1));
+    CHECK_STATUS(FERRO_OK, ferro_operation_set_value(operation, 1));
+    CHECK_STATUS(FERRO_OK, ferro_operation_complete(operation, FERRO_OK, NULL, 0));
+    CHECK(completed_count == 0);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(reported_progress == 0.5);
+    CHECK(completed_count == 1);
+    CHECK(completed_status == FERRO_OK);
+    CHECK(ferro_operation_value(operation) == 1);
+    CHECK(ferro_operation_count(operation) == 1);
+    const char *text = ferro_operation_cstr(operation, 0);
+    CHECK(text != NULL && strcmp(text, "picked.txt") == 0);
+    char buffer[32];
+    int64_t length = 0;
+    CHECK_STATUS(FERRO_OK, ferro_operation_str(operation, 0, buffer, sizeof buffer, &length));
+    CHECK(length == 10 && strcmp(buffer, "picked.txt") == 0);
+    const uint8_t *bytes = NULL;
+    CHECK_STATUS(FERRO_OK, ferro_operation_bytes(operation, 0, &bytes, &length));
+    CHECK(length == 10 && memcmp(bytes, "picked.txt", 10) == 0);
+    CHECK(strcmp(ferro_operation_error(operation), "") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_operation_status(operation));
+
+    /* A cancel: FERRO_CANCELED, also for a callback attached after the end. */
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_cancel(operation));
+    CHECK_STATUS(FERRO_CANCELED, ferro_operation_status(operation));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_operation_cancel(operation));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK(completed_count == 1);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(completed_count == 2);
+    CHECK(completed_status == FERRO_CANCELED);
+    CHECK(ferro_operation_count(operation) == FERRO_CANCELED);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+
+    /* A failure with a message; a release before the end drops the callback. */
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_complete(operation, FERRO_NOT_SUPPORTED, "not here", -1));
+    CHECK(strcmp(ferro_operation_error(operation), "not here") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(completed_count == 2);
+}
+
+static void test_services(void) {
+    /* A data object: text, bytes in a format of the application, a file. */
+    int64_t data = ferro_data_new();
+    CHECK(data > 0);
+    CHECK_STATUS(FERRO_OK, ferro_data_add_text(data, "hello", -1));
+    const uint8_t track[3] = {1, 2, 3};
+    CHECK_STATUS(FERRO_OK, ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, track, 3));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "no spaces", -1, track, 3));
+    CHECK_STATUS(FERRO_OK, ferro_data_add_file(data, "/tmp/track.wav", -1));
+    CHECK(strcmp(ferro_data_text(data), "hello") == 0);
+    CHECK(ferro_data_contains(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1));
+    const uint8_t *bytes = NULL;
+    int64_t length = 0;
+    CHECK_STATUS(FERRO_OK, ferro_data_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, &bytes, &length));
+    CHECK(length == 3 && bytes[2] == 3);
+    CHECK(ferro_data_file_count(data) == 1);
+    CHECK(strstr(ferro_data_file(data, 0), "track.wav") != NULL);
+    CHECK(ferro_data_format_count(data) == 3);
+    CHECK_STATUS(FERRO_OK, ferro_data_release(data));
+
+    /* The services of a window: an element that is in none is refused at once, and the
+     * clipboard takes the data over all the same. */
+    FerroHandle button = create("Button");
+    CHECK(ferro_clipboard_get_text(button) == FERRO_INVALID_STATE);
+    data = ferro_data_new();
+    CHECK(ferro_clipboard_set(button, data) == FERRO_INVALID_STATE);
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_data_release(data));
+    CHECK(ferro_pick_files(button, "Open", -1, "Audio|*.wav;*.flac", -1, true) == FERRO_INVALID_STATE);
+    CHECK(ferro_launch_uri(button, "https://example.com", -1) == FERRO_INVALID_STATE);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+
+    /* A drop target. */
+    FerroHandle target = create("Border");
+    CHECK_STATUS(FERRO_OK, ferro_drag_allow(target, true));
+    CHECK(ferro_subscribe(target, ferro_event_id("DragDrop.Drop", -1), on_click, 0) > 0);
+    CHECK_STATUS(FERRO_OK, ferro_release(target));
+
+    /* A drag starts from the handler of a pointer press only. */
+    data = ferro_data_new();
+    CHECK(ferro_drag_start(data, FERRO_DRAG_COPY) == FERRO_INVALID_STATE);
+    CHECK(ferro_event_drag_data() == FERRO_INVALID_STATE);
+
+    /* Notifications: the library without the desktop platform has no service of its own. */
+    CHECK(!ferro_notifications_supported());
+    CHECK(ferro_notification_show("Title", -1, NULL, 0, NULL, 0) == FERRO_NOT_SUPPORTED);
+    CHECK_STATUS(FERRO_OK, ferro_notification_on_invoked(NULL, 0));
+}
+
+static int64_t executed;
+
+static int64_t on_execute(int64_t token, int64_t parameter) {
+    executed = token + parameter;
+    return 0;
+}
+
+static int64_t never(int64_t token, int64_t parameter) {
+    (void)token;
+    (void)parameter;
+    return 0;
+}
+
+static FerroHandle make_row(int64_t token, int64_t key, FerroHandle existing) {
+    (void)token;
+    (void)key;
+    return existing != 0 ? existing : ferro_create(ferro_type_id("TextBlock", -1));
+}
+
+static void test_collections(void) {
+    /* A list of keys feeds a list box; each change notifies it. */
+    int64_t list = ferro_list_new(FERRO_LIST_KEYS);
+    CHECK(list > 0);
+    const int64_t keys[3] = {10, 20, 30};
+    CHECK_STATUS(FERRO_OK, ferro_list_insert(list, 0, keys, 3));
+    FerroHandle box = create("ListBox");
+    CHECK_STATUS(FERRO_OK, ferro_set_str(box, prop("SelectionMode"), "Multiple", -1));
+    CHECK_STATUS(FERRO_OK, ferro_items_set_list(box, list));
+    CHECK_STATUS(FERRO_OK, ferro_items_set_template(box, make_row, NULL, 0));
+    CHECK_STATUS(FERRO_OK, ferro_list_move(list, 2, 0));
+    CHECK(ferro_list_key(list, 0) == 30);
+    CHECK_STATUS(FERRO_OK, ferro_list_remove(list, 1, 1));
+    CHECK(ferro_list_count(list) == 2);
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_list_remove(list, 1, 5));
+    CHECK_STATUS(FERRO_OK, ferro_selection_select(box, 1));
+    CHECK(ferro_selection_count(box) == 1);
+    CHECK(ferro_list_key(list, ferro_selection_index(box, 0)) == 20);
+    CHECK_STATUS(FERRO_OK, ferro_selection_clear(box));
+    CHECK_STATUS(FERRO_OK, ferro_list_release(list));
+    CHECK_STATUS(FERRO_OK, ferro_release(box));
+
+    /* A list of texts. */
+    list = ferro_list_new(FERRO_LIST_TEXT);
+    CHECK_STATUS(FERRO_OK, ferro_list_insert_text(list, 0, "first", -1));
+    CHECK(strcmp(ferro_list_text(list, 0), "first") == 0);
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_list_insert(list, 0, keys, 1));
+    CHECK_STATUS(FERRO_OK, ferro_list_release(list));
+
+    /* A command on a button. */
+    int64_t command = ferro_command_new(on_execute, never, 40);
+    CHECK(command > 0);
+    FerroHandle button = create("Button");
+    CHECK_STATUS(FERRO_OK, ferro_command_attach(button, prop("Command"), command));
+    CHECK_STATUS(FERRO_OK, ferro_command_changed(command));
+    CHECK_STATUS(FERRO_OK, ferro_command_release(command));
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_command_changed(command));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    CHECK(executed == 0);
+}
+
+static void test_theming(void) {
+    FerroHandle scope = create("ThemeVariantScope");
+    FerroHandle border = create("Border");
+    CHECK_STATUS(FERRO_OK, ferro_add_child(scope, border));
+    CHECK_STATUS(FERRO_OK, ferro_theme_set_variant(scope, "Dark", -1));
+    CHECK(strcmp(ferro_theme_variant(border), "Dark") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_resource_set_color(scope, "TrackColor", -1, 0xFF336699));
+    int64_t argb = 0;
+    CHECK_STATUS(FERRO_OK, ferro_resource_find_color(border, "TrackColor", -1, &argb));
+    CHECK(argb == 0xFF336699);
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_resource_find_color(border, "Missing", -1, &argb));
+    CHECK_STATUS(FERRO_OK, ferro_style_class_add(border, "meter", -1));
+    CHECK(ferro_style_class_has(border, "meter", -1));
+    CHECK_STATUS(FERRO_OK, ferro_pseudo_class_set(border, ":recording", -1, true));
+    CHECK(ferro_style_class_has(border, ":recording", -1));
+    FerroHandle styles = create("Styles");
+    CHECK_STATUS(FERRO_OK, ferro_styles_add(border, styles));
+    CHECK_STATUS(FERRO_OK, ferro_styles_remove(border, styles));
+    CHECK_STATUS(FERRO_OK, ferro_release(styles));
+    CHECK_STATUS(FERRO_OK, ferro_release(border));
+    CHECK_STATUS(FERRO_OK, ferro_release(scope));
+}
+
+static void test_system(void) {
+    FerroHandle button = create("Button");
+    int64_t x = 0, y = 0;
+    double width = 0, height = 0;
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_window_position(button, &x, &y));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_window_client_size(button, &width, &height, NULL));
+    CHECK(ferro_screen_count(button) == FERRO_INVALID_STATE);
+    CHECK(ferro_window_on_closing(button, on_click, 0) == FERRO_TYPE_MISMATCH);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    int64_t dark = ferro_system_setting(FERRO_SETTING_DARK_MODE);
+    CHECK(dark == 0 || dark == 1 || dark == FERRO_NOT_SUPPORTED);
+    CHECK(ferro_system_setting(99) == FERRO_INVALID_ARGUMENT || ferro_system_setting(99) == FERRO_NOT_SUPPORTED);
+}
+
+static int64_t log_records;
+
+static int64_t on_log(int64_t token, int64_t level, const char *area, const char *message) {
+    (void)token;
+    (void)level;
+    (void)area;
+    (void)message;
+    log_records++;
+    return 0;
+}
+
+static void test_diagnostics(void) {
+    CHECK_STATUS(FERRO_OK, ferro_log_set_sink(on_log, 0, FERRO_LOG_WARNING));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_log_set_sink(on_log, 0, 9));
+    CHECK_STATUS(FERRO_OK, ferro_log_set_sink(NULL, 0, FERRO_LOG_VERBOSE));
+    CHECK_STATUS(FERRO_BAD_HANDLE, ferro_release(0));
+    CHECK(ferro_last_error_location() != NULL);
+    FerroHandle button = create("Button");
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_diagnostics_set_overlays(button, FERRO_OVERLAY_FPS));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_devtools_attach(button, NULL, 0));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    CHECK(log_records >= 0);
+
+/* Images and the shared-buffer pattern (docs/c-abi.md, section 28): the layout of FerroBuffer, the
  * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
  * a bitmap is FERRO_NOT_SUPPORTED, never a crash). */
 static void *lock_on_other_thread(void *argument) {
@@ -525,6 +772,12 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_operations();
+    test_services();
+    test_collections();
+    test_theming();
+    test_system();
+    test_diagnostics();
     test_images();
 
     if (failures != 0) {

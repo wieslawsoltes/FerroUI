@@ -382,10 +382,10 @@ def strings(names):
     return "&.{" + ", ".join(f'"{name}"' for name in names) + "}"
 
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 28): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
-/// The memory of a lock (docs/c-abi.md, section 21), as the C ABI describes it.
+/// The memory of a lock (docs/c-abi.md, section 28), as the C ABI describes it.
 pub const Buffer = extern struct {
     layout: u32,
     format: i32,
@@ -433,7 +433,7 @@ fn imageValue(result: i64) Error!i64 {
     return result;
 }
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through `lock`.
 pub const Bitmap = struct {
     handle: Handle,
@@ -490,7 +490,7 @@ pub const Bitmap = struct {
     }
 };
 
-/// The memory of an object locked (docs/c-abi.md, section 21): `memory()` is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 28): `memory()` is its bytes, the memory
 /// itself, rows `buffer.stride` bytes apart, valid until `release`, which raises the generation of
 /// the content after a write and shows the new pixels.
 pub const BufferLock = struct {

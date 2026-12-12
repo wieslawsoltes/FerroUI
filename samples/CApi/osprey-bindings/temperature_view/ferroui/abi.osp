@@ -330,30 +330,6 @@ extern fn ferro_view_set_bounds(view: int, x: float, y: float, width: float, hei
 // library held for it. The handle stays valid until it is released
 // ([`ferro_release`](crate::ferro_release)). UI thread only.
 extern fn ferro_view_close(view: int) -> int32
-// Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or
-// [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When
-// `buffer` is not `NULL`, the memory is described there (a language that cannot read a
-// structure passes `NULL` and asks [`ferro_buffer_field`]). The memory stays mapped and valid
-// until [`ferro_buffer_release`]: the language reads and writes it in place, from any thread,
-// as long as it is done before the release. An object has one lock at a time
-// ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted reference to it. A
-// bitmap that is not writeable is locked for reading only ([`FERRO_NOT_SUPPORTED`] for a
-// write). UI thread only.
-extern fn ferro_buffer_lock(object: int, access: int32, buffer: Ptr) -> int
-// One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read
-// a [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that
-// was released or a field that does not exist. UI thread only.
-extern fn ferro_buffer_field(lock: int, field: int32) -> int
-// Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer
-// valid), and after a lock that could write the generation is raised and what shows the
-// content is invalidated, so the next frame draws the new pixels. The token is not valid
-// afterwards ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with
-// [`ferro_post`](crate::ferro_post).
-extern fn ferro_buffer_release(lock: int) -> int32
-// The generation of the content of `object`, without a lock: raised by every release of a lock
-// that wrote, starting at `1` (a negative status for an object without memory). A reader that
-// kept the generation of what it read knows whether anything changed. UI thread only.
-extern fn ferro_buffer_generation(object: int) -> int
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Never fails. Any thread.
@@ -644,29 +620,6 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A
 // negative status for a name that is `NULL` or not UTF-8. Any thread.
 extern fn ferro_event_id(name: string, length: int) -> int
-// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
-// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
-// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]
-// without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write
-// its pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without
-// a conversion. UI thread only.
-extern fn ferro_bitmap_create(width: int32, height: int32, format: int32, alpha: int32) -> int
-// The width of a bitmap in pixels, or a negative status. UI thread only.
-extern fn ferro_bitmap_pixel_width(bitmap: int) -> int
-// The height of a bitmap in pixels, or a negative status. UI thread only.
-extern fn ferro_bitmap_pixel_height(bitmap: int) -> int
-// The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion:
-// a writeable bitmap of it is written in place and drawn with no copy on the way; another
-// format is converted when the lock is released. A negative status without a renderer. UI
-// thread only.
-extern fn ferro_bitmap_native_format() -> int
-// Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap,
-// or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the
-// interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is
-// not positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded
-// into the retained scene; the instance that draws it is invalidated when its pixels change.
-// UI thread only, in a render callback.
-extern fn ferro_draw_image(context: int, image: int, sourceX: float, sourceY: float, sourceWidth: float, sourceHeight: float, x: float, y: float, width: float, height: float, interpolation: int32) -> int32
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
 // NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
@@ -824,7 +777,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

@@ -383,7 +383,7 @@ def _value(result):
 
 
 class BufferLock:
-    """The memory of an object locked for `access` (docs/c-abi.md, section 21): `memory` is its
+    """The memory of an object locked for `access` (docs/c-abi.md, section 28): `memory` is its
     bytes (a ctypes array over the memory itself: no copy), `address` their address, rows `stride`
     bytes apart. Valid until `release`, or the end of a `with` block, which raises the generation of
     the content after a write and shows the new pixels."""
@@ -413,7 +413,7 @@ class BufferLock:
 
 
 class Bitmap(FerroObject):
-    """A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
+    """A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A
     writeable one is written in place through `lock()`."""
 
     __slots__ = ()
