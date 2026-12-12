@@ -1,8 +1,12 @@
 using System;
+using System.Buffers;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -44,9 +48,6 @@ public readonly struct FerroHandleRef : IEquatable<FerroHandleRef>
     public static implicit operator FerroHandleRef(ulong h) => new(h);
 }
 
-/// <summary>
-/// Exact C layout mirror of `FerroSignalTable` (`src/FerroUI.CApi/signals.rs`).
-/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroSignalTableNative
 {
@@ -59,9 +60,6 @@ public unsafe struct FerroSignalTableNative
     public uint* Kinds;
 }
 
-/// <summary>
-/// Exact C layout mirror of `FerroAvaloniaRing` (`bindings/avalonia/native/src/ring.rs`).
-/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroAvaloniaRingNative
 {
@@ -74,9 +72,6 @@ public unsafe struct FerroAvaloniaRingNative
     public int* LastStatus;
 }
 
-/// <summary>
-/// Exact C layout mirror of `FerroAvaloniaFramebuffer` (`bindings/avalonia/native/src/backend.rs`).
-/// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroAvaloniaFramebufferNative
 {
@@ -98,10 +93,9 @@ public unsafe struct FerroAvaloniaFramebufferNative
 }
 
 /// <summary>
-/// Versioned C ABI function-pointer table mirroring `FerroAvaloniaApiTable` in Rust.
-/// Leaf non-reentrant functions use `[SuppressGCTransition]` via `CallConvSuppressGCTransition`;
-/// all write / callback-capable functions preserve standard GC transitions to prevent CoreCLR
-/// re-entry aborts on `[UnmanagedCallersOnly]` callbacks (#2232 invariant).
+/// Versioned C ABI function-pointer table mirroring `FerroAvaloniaApiTable` (v2) in Rust.
+/// Leaf non-reentrant functions use `[SuppressGCTransition]`; callback-capable functions
+/// preserve standard GC transitions (#2232 invariant).
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroAvaloniaApiTableNative
@@ -247,6 +241,37 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<long*, long, ulong*, long> BatchCreate;
     public delegate* unmanaged[Cdecl]<byte*, long, ulong> CreateByName;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<long> RegisteredTypeCount;
+
+    // v2: Desktop run loop, animation frames, custom fonts, zero-parse native setters
+    public delegate* unmanaged[Cdecl]<ulong, int> RunLoop;
+    public delegate* unmanaged[Cdecl]<int> StopLoop;
+    public delegate* unmanaged[Cdecl]<ulong, void*, long, int> RequestAnimationFrame;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double> RenderScaling;
+    public delegate* unmanaged[Cdecl]<byte*, long, byte*, long, int> AddFontBytes;
+    public delegate* unmanaged[Cdecl]<ulong, int, uint, byte, int> SetSolidBrush;
+    public delegate* unmanaged[Cdecl]<ulong, int, double, double, byte, double, double, byte, int, double*, uint*, int, int> SetLinearGradient;
+    public delegate* unmanaged[Cdecl]<ulong, int, double, double, double, double, int> SetThickness;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> SetCornerRadius;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, uint, byte, int> SetBoxShadow;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, double, int> SetTransform;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void> ReleaseTransformCache;
+    public delegate* unmanaged[Cdecl]<ulong, byte, byte*, long, int> GridSetDefs;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, int, int, int> GridSetCell;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, int> CanvasSetPos;
+    public delegate* unmanaged[Cdecl]<ulong, int, ulong, int> PanelInsertChild;
+    public delegate* unmanaged[Cdecl]<ulong, int, int, int> PanelMoveChild;
+    public delegate* unmanaged[Cdecl]<ulong, int> PanelClear;
+    public delegate* unmanaged[Cdecl]<ulong, int, int> SetTextTrimming;
+    public delegate* unmanaged[Cdecl]<int, int, int, byte*, long, byte, ulong> BitmapCreateRgba;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, void> BitmapRelease;
+    public delegate* unmanaged[Cdecl]<ulong, ulong, int> ImageSetBitmap;
+    public delegate* unmanaged[Cdecl]<ulong, ulong*, int, int> TextBlockSetInlines;
+    public delegate* unmanaged[Cdecl]<ulong, byte*, long, int, int> PathSetData;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, int> ScrollSetOffset;
+    public delegate* unmanaged[Cdecl]<ulong, int> ScrollToEnd;
+    public delegate* unmanaged[Cdecl]<ulong, void*, long, int> ScrollOnChanged;
+    public delegate* unmanaged[Cdecl]<ulong, int, int> Invalidate;
+    public delegate* unmanaged[Cdecl]<ulong, FerroAvaloniaFramebufferNative*, int> WindowRenderFast;
 }
 
 /// <summary>
@@ -258,9 +283,28 @@ public static unsafe partial class FerroNative
     public const int FerroOk = 0;
     public const int FerroBufferTooSmall = -14;
 
+    public const int BrushBackground = 0;
+    public const int BrushForeground = 1;
+    public const int BrushBorder = 2;
+    public const int BrushStroke = 3;
+    public const int BrushFill = 4;
+
+    public const int ThicknessMargin = 0;
+    public const int ThicknessPadding = 1;
+    public const int ThicknessBorder = 2;
+
+    private static readonly Lock s_loadLock = new();
     private static FerroAvaloniaApiTableNative* _api;
-    private static bool _attemptedLoad;
+    private static volatile bool _attemptedLoad;
     private static string? _loadedLibraryPath;
+
+    // Single-trampoline callback tables for RequestAnimationFrame, ScrollChanged, and Post
+    private static readonly ConcurrentDictionary<long, Action<TimeSpan>> s_animCallbacks = new();
+    private static long s_nextAnimToken;
+    private static readonly ConcurrentDictionary<long, Action<double, double, double, double, double, double>> s_scrollCallbacks = new();
+    private static long s_nextScrollToken;
+    private static readonly ConcurrentDictionary<long, Action> s_postCallbacks = new();
+    private static long s_nextPostToken;
 
     [LibraryImport(LibraryName, EntryPoint = "ferro_avalonia_api_table")]
     private static partial FerroAvaloniaApiTableNative* ferro_avalonia_api_table();
@@ -272,6 +316,59 @@ public static unsafe partial class FerroNative
         NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, ResolveLibrary);
     }
 #pragma warning restore CA2255
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnAnimFrameTrampoline(long token, long ticks)
+    {
+        try
+        {
+            FerroHandleRegistry.DrainPendingReleases();
+            if (s_animCallbacks.TryRemove(token, out var cb))
+            {
+                cb(TimeSpan.FromTicks(ticks));
+            }
+            if (FerroSharedRing.TryGetExisting() is { } ring && !ring.IsBatching)
+            {
+                ring.Flush();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"FerroUI.Avalonia animation frame error: {ex}");
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnScrollChangedTrampoline(long token, double dx, double dy, double dex, double dey, double dvx, double dvy)
+    {
+        try
+        {
+            if (s_scrollCallbacks.TryGetValue(token, out var cb))
+            {
+                cb(dx, dy, dex, dey, dvx, dvy);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"FerroUI.Avalonia scroll callback error: {ex}");
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnPostTrampoline(long token)
+    {
+        try
+        {
+            if (s_postCallbacks.TryRemove(token, out var cb))
+            {
+                cb();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"FerroUI.Avalonia post callback error: {ex}");
+        }
+    }
 
     private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
@@ -326,7 +423,6 @@ public static unsafe partial class FerroNative
             }
         }
 
-        // Walk upward to locate workspace target/release or target/debug during local dev/tests.
         var dir = new DirectoryInfo(baseDir);
         for (int depth = 0; depth < 10 && dir != null; depth++, dir = dir.Parent)
         {
@@ -368,7 +464,8 @@ public static unsafe partial class FerroNative
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (_api != null) return _api;
+            var api = _api;
+            if (api != null) return api;
             EnsureLoaded();
             return _api;
         }
@@ -377,17 +474,27 @@ public static unsafe partial class FerroNative
     public static bool TryEnsureLoaded()
     {
         if (_api != null) return true;
-        _attemptedLoad = true;
-        try
+        lock (s_loadLock)
         {
-            var table = ferro_avalonia_api_table();
-            if (table == null || table->Version != 1)
-                return false;
-            _api = table;
-            return true;
-        }
-        catch
-        {
+            if (_api != null) return true;
+            if (_attemptedLoad) return false;
+            try
+            {
+                var table = ferro_avalonia_api_table();
+                if (table != null && table->Version >= 2 && table->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative))
+                {
+                    Thread.MemoryBarrier();
+                    _api = table;
+                    Thread.MemoryBarrier();
+                    _attemptedLoad = true;
+                    return true;
+                }
+            }
+            catch
+            {
+                // Native library not present in compile/metadata-only contexts
+            }
+            _attemptedLoad = true;
             return false;
         }
     }
@@ -395,7 +502,7 @@ public static unsafe partial class FerroNative
     public static void EnsureLoaded()
     {
         if (!TryEnsureLoaded())
-            throw new DllNotFoundException($"Failed to load native FerroUI library '{LibraryName}'. Set FERROUI_AVALONIA_LIBRARY or install FerroUI.Avalonia.Native.<rid>.");
+            throw new DllNotFoundException($"Failed to load native FerroUI library '{LibraryName}' (ABI table v2 required). Set FERROUI_AVALONIA_LIBRARY or install FerroUI.Avalonia.Native.<rid>.");
     }
 
     public static bool IsUiThread => IsAvailable && _api->IsUiThread() != 0;
@@ -424,6 +531,36 @@ public static unsafe partial class FerroNative
         throw new FerroInteropException(status, msg ?? $"FerroUI C ABI error ({status})");
     }
 
+    private delegate TResult Utf8SpanCallback<TResult>(byte* ptr, int len);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static TResult WithUtf8<TResult>(string s, Utf8SpanCallback<TResult> cb)
+    {
+        int maxBytes = Encoding.UTF8.GetMaxByteCount(s.Length);
+        if (maxBytes <= 256)
+        {
+            Span<byte> buf = stackalloc byte[256];
+            int len = Encoding.UTF8.GetBytes(s, buf);
+            fixed (byte* ptr = buf)
+            {
+                return cb(ptr, len);
+            }
+        }
+        var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
+        try
+        {
+            int len = Encoding.UTF8.GetBytes(s, rented);
+            fixed (byte* ptr = rented)
+            {
+                return cb(ptr, len);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetString16(ulong handle, long propertyId, string? value)
     {
@@ -442,55 +579,27 @@ public static unsafe partial class FerroNative
         var st = api->GetStr(handle, propertyId, stack, 256, &len);
         if (st == FerroBufferTooSmall && len > 0)
         {
-            var rented = new byte[len + 1];
-            fixed (byte* ptr = rented)
+            var rented = ArrayPool<byte>.Shared.Rent((int)len + 1);
+            try
             {
-                st = api->GetStr(handle, propertyId, ptr, rented.Length, &len);
-                return st == FerroOk ? System.Text.Encoding.UTF8.GetString(ptr, (int)len) : string.Empty;
+                fixed (byte* ptr = rented)
+                {
+                    st = api->GetStr(handle, propertyId, ptr, rented.Length, &len);
+                    return st == FerroOk ? Encoding.UTF8.GetString(ptr, (int)len) : string.Empty;
+                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rented);
             }
         }
-        return st == FerroOk ? System.Text.Encoding.UTF8.GetString(stack, (int)len) : string.Empty;
+        return st == FerroOk ? Encoding.UTF8.GetString(stack, (int)len) : string.Empty;
     }
 
-    public static long ResolveTypeId(string name)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(name, utf8);
-        fixed (byte* ptr = utf8)
-        {
-            return Api->TypeId(ptr, len);
-        }
-    }
-
-    public static long ResolvePropertyId(string name)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(name, utf8);
-        fixed (byte* ptr = utf8)
-        {
-            return Api->PropertyId(ptr, len);
-        }
-    }
-
-    public static long ResolveEventId(string name)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(name, utf8);
-        fixed (byte* ptr = utf8)
-        {
-            return Api->EventId(ptr, len);
-        }
-    }
-
-    public static ulong CreateByName(string typeName)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(typeName, utf8);
-        fixed (byte* ptr = utf8)
-        {
-            return Api->CreateByName(ptr, len);
-        }
-    }
+    public static long ResolveTypeId(string name) => WithUtf8(name, static (ptr, len) => Api->TypeId(ptr, len));
+    public static long ResolvePropertyId(string name) => WithUtf8(name, static (ptr, len) => Api->PropertyId(ptr, len));
+    public static long ResolveEventId(string name) => WithUtf8(name, static (ptr, len) => Api->EventId(ptr, len));
+    public static ulong CreateByName(string typeName) => WithUtf8(typeName, static (ptr, len) => Api->CreateByName(ptr, len));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ulong Create(long typeId) => Api->Create(typeId);
@@ -527,50 +636,299 @@ public static unsafe partial class FerroNative
     public static void RemoveChild(ulong parent, ulong child) => Api->RemoveChild(parent, child);
 
     public static void StyleClassAdd(ulong handle, string className)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(className, utf8);
-        fixed (byte* ptr = utf8) Api->StyleClassAdd(handle, ptr, len);
-    }
+        => WithUtf8(className, (ptr, len) => Api->StyleClassAdd(handle, ptr, len));
 
     public static void StyleClassRemove(ulong handle, string className)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(className, utf8);
-        fixed (byte* ptr = utf8) Api->StyleClassRemove(handle, ptr, len);
-    }
+        => WithUtf8(className, (ptr, len) => Api->StyleClassRemove(handle, ptr, len));
 
     public static void SetPseudoClass(ulong handle, string pseudoClass, bool active)
-    {
-        Span<byte> utf8 = stackalloc byte[256];
-        int len = System.Text.Encoding.UTF8.GetBytes(pseudoClass, utf8);
-        fixed (byte* ptr = utf8) Api->PseudoClassSet(handle, ptr, len, active ? (byte)1 : (byte)0);
-    }
+        => WithUtf8(pseudoClass, (ptr, len) => Api->PseudoClassSet(handle, ptr, len, active ? (byte)1 : (byte)0));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InvalidateVisual(ulong handle)
     {
-        var ring = FerroSharedRing.GetOrInit();
-        ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateVisual);
-        if (!ring.IsBatching) ring.Flush();
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateVisual);
+        else
+            Api->Invalidate(handle, 0);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InvalidateMeasure(ulong handle)
     {
-        var ring = FerroSharedRing.GetOrInit();
-        ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateMeasure);
-        if (!ring.IsBatching) ring.Flush();
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateMeasure);
+        else
+            Api->Invalidate(handle, 1);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InvalidateArrange(ulong handle)
     {
-        var ring = FerroSharedRing.GetOrInit();
-        ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateArrange);
-        if (!ring.IsBatching) ring.Flush();
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueInvalidate(handle, FerroSharedRing.OpInvalidateArrange);
+        else
+            Api->Invalidate(handle, 2);
     }
 
+    // --- v2 fast-path wrappers ---
+
+    public static void RunLoop(ulong windowHandle)
+    {
+        if (!IsAvailable) return;
+        FerroSharedRing.TryGetExisting()?.Flush();
+        Check(Api->RunLoop(windowHandle));
+    }
+
+    public static void StopLoop()
+    {
+        if (IsAvailable) Api->StopLoop();
+    }
+
+    public static void RequestAnimationFrame(ulong topLevelHandle, Action<TimeSpan> callback)
+    {
+        if (topLevelHandle == 0 || callback is null || !IsAvailable) return;
+        var token = Interlocked.Increment(ref s_nextAnimToken);
+        s_animCallbacks[token] = callback;
+        var st = Api->RequestAnimationFrame(
+            topLevelHandle,
+            (void*)(delegate* unmanaged[Cdecl]<long, long, void>)&OnAnimFrameTrampoline,
+            token);
+        if (st != FerroOk)
+            s_animCallbacks.TryRemove(token, out _);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static double GetRenderScaling(ulong topLevelHandle)
+        => topLevelHandle != 0 && IsAvailable ? Api->RenderScaling(topLevelHandle) : 1.0;
+
+    public static void PostToUiThread(Action callback)
+    {
+        if (callback is null || !IsAvailable) return;
+        var token = Interlocked.Increment(ref s_nextPostToken);
+        s_postCallbacks[token] = callback;
+        var st = Api->Post((void*)(delegate* unmanaged[Cdecl]<long, void>)&OnPostTrampoline, token);
+        if (st != FerroOk)
+            s_postCallbacks.TryRemove(token, out _);
+    }
+
+    public static bool AddFontBytes(string uri, ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.IsEmpty || !IsAvailable) return false;
+        fixed (byte* dataPtr = bytes)
+        {
+            byte* capturedData = dataPtr;
+            int dataLen = bytes.Length;
+            return WithUtf8(uri, (uptr, ulen) => Api->AddFontBytes(uptr, ulen, capturedData, dataLen)) == FerroOk;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetSolidBrush(ulong handle, int propSlot, uint argb, bool isNull = false)
+    {
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueSetSolidBrush(handle, propSlot, argb, isNull);
+        else
+            Api->SetSolidBrush(handle, propSlot, argb, isNull ? (byte)1 : (byte)0);
+    }
+
+    public static void SetLinearGradient(
+        ulong handle,
+        int propSlot,
+        double sx, double sy, bool startAbs,
+        double ex, double ey, bool endAbs,
+        int spreadMethod,
+        ReadOnlySpan<double> offsets,
+        ReadOnlySpan<uint> argbColors)
+    {
+        if (handle == 0 || !IsAvailable) return;
+        int count = Math.Min(offsets.Length, argbColors.Length);
+        fixed (double* oPtr = offsets)
+        fixed (uint* cPtr = argbColors)
+        {
+            Api->SetLinearGradient(
+                handle, propSlot,
+                sx, sy, startAbs ? (byte)1 : (byte)0,
+                ex, ey, endAbs ? (byte)1 : (byte)0,
+                spreadMethod, oPtr, cPtr, count);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetThickness(ulong handle, int propSlot, double l, double t, double r, double b)
+    {
+        if (handle != 0 && IsAvailable)
+            Api->SetThickness(handle, propSlot, l, t, r, b);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetCornerRadius(ulong handle, double tl, double tr, double br, double bl)
+    {
+        if (handle != 0 && IsAvailable)
+            Api->SetCornerRadius(handle, tl, tr, br, bl);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetBoxShadow(ulong handle, double ox, double oy, double blur, double spread, uint argb, bool isInset)
+    {
+        if (handle != 0 && IsAvailable)
+            Api->SetBoxShadow(handle, ox, oy, blur, spread, argb, isInset ? (byte)1 : (byte)0);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetTransform(ulong handle, double tx, double ty, double angleDeg, double sx, double sy)
+    {
+        if (handle == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueSetTransform(handle, tx, ty, angleDeg, sx, sy);
+        else
+            Api->SetTransform(handle, tx, ty, angleDeg, sx, sy);
+    }
+
+    public static void GridSetDefs(ulong handle, bool isRows, string spec)
+    {
+        if (handle == 0 || string.IsNullOrEmpty(spec) || !IsAvailable) return;
+        byte rows = isRows ? (byte)1 : (byte)0;
+        WithUtf8(spec, (ptr, len) => Api->GridSetDefs(handle, rows, ptr, len));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void GridSetCell(ulong child, int row, int col, int rowSpan = -1, int colSpan = -1)
+    {
+        if (child == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueGridSetCell(child, row, col, rowSpan, colSpan);
+        else
+            Api->GridSetCell(child, row, col, rowSpan, colSpan);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void CanvasSetPos(ulong child, double left, double top)
+    {
+        if (child == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueCanvasSetPos(child, left, top);
+        else
+            Api->CanvasSetPos(child, left, top);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void PanelInsertChild(ulong parent, int index, ulong child)
+    {
+        if (parent == 0 || child == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueuePanelInsertChild(parent, index, child);
+        else
+            Api->PanelInsertChild(parent, index, child);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void PanelMoveChild(ulong parent, int oldIndex, int newIndex)
+    {
+        if (parent == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueuePanelMoveChild(parent, oldIndex, newIndex);
+        else
+            Api->PanelMoveChild(parent, oldIndex, newIndex);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void PanelClear(ulong parent)
+    {
+        if (parent == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueuePanelClear(parent);
+        else
+            Api->PanelClear(parent);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetTextTrimming(ulong handle, int mode)
+    {
+        if (handle != 0 && IsAvailable)
+            Api->SetTextTrimming(handle, mode);
+    }
+
+    public static ulong BitmapCreateRgba(int width, int height, int stride, ReadOnlySpan<byte> rgba, bool isOpaque)
+    {
+        if (width <= 0 || height <= 0 || rgba.IsEmpty || !IsAvailable) return 0;
+        fixed (byte* ptr = rgba)
+        {
+            return Api->BitmapCreateRgba(width, height, stride, ptr, rgba.Length, isOpaque ? (byte)1 : (byte)0);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void BitmapRelease(ulong bitmapId)
+    {
+        if (bitmapId != 0 && IsAvailable)
+            Api->BitmapRelease(bitmapId);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void ImageSetBitmap(ulong imageHandle, ulong bitmapId)
+    {
+        if (imageHandle != 0 && IsAvailable)
+            Api->ImageSetBitmap(imageHandle, bitmapId);
+    }
+
+    public static void TextBlockSetInlines(ulong tbHandle, ReadOnlySpan<ulong> runHandles)
+    {
+        if (tbHandle == 0 || !IsAvailable) return;
+        if (runHandles.IsEmpty)
+        {
+            Api->TextBlockSetInlines(tbHandle, null, 0);
+            return;
+        }
+        fixed (ulong* ptr = runHandles)
+        {
+            Api->TextBlockSetInlines(tbHandle, ptr, runHandles.Length);
+        }
+    }
+
+    public static void PathSetData(ulong pathHandle, string svgData, int strokeLineCap = -1)
+    {
+        if (pathHandle == 0 || string.IsNullOrEmpty(svgData) || !IsAvailable) return;
+        WithUtf8(svgData, (ptr, len) => Api->PathSetData(pathHandle, ptr, len, strokeLineCap));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void ScrollSetOffset(ulong scroller, double x, double y)
+    {
+        if (scroller == 0 || !IsAvailable) return;
+        if (FerroSharedRing.TryGetExisting() is { IsBatching: true } ring)
+            ring.EnqueueSetScrollOffset(scroller, x, y);
+        else
+            Api->ScrollSetOffset(scroller, x, y);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void ScrollToEnd(ulong scroller)
+    {
+        if (scroller != 0 && IsAvailable)
+            Api->ScrollToEnd(scroller);
+    }
+
+    public static void ScrollOnChanged(ulong scroller, Action<double, double, double, double, double, double> callback)
+    {
+        if (scroller == 0 || callback is null || !IsAvailable) return;
+        var token = Interlocked.Increment(ref s_nextScrollToken);
+        s_scrollCallbacks[token] = callback;
+        var st = Api->ScrollOnChanged(
+            scroller,
+            (void*)(delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, void>)&OnScrollChangedTrampoline,
+            token);
+        if (st != FerroOk)
+            s_scrollCallbacks.TryRemove(token, out _);
+    }
+
+    // --- Drawing helpers ---
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawRect(long ctx, double x, double y, double w, double h, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
     {
         var api = Api;
@@ -579,6 +937,7 @@ public static unsafe partial class FerroNative
         api->DrawRect(ctx, x, y, w, h, rx, ry, brush, pen);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawEllipse(long ctx, double cx, double cy, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
     {
         var api = Api;
@@ -587,6 +946,7 @@ public static unsafe partial class FerroNative
         api->DrawEllipse(ctx, cx, cy, rx, ry, brush, pen);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawLine(long ctx, double x1, double y1, double x2, double y2, uint strokeArgb, double thickness)
     {
         var api = Api;
@@ -599,7 +959,19 @@ public static unsafe partial class FerroNative
         var api = Api;
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        var bytes = System.Text.Encoding.UTF8.GetBytes(pathData);
-        fixed (byte* ptr = bytes) api->DrawPath(ctx, ptr, bytes.Length, brush, pen);
+        WithUtf8(pathData, (ptr, len) => api->DrawPath(ctx, ptr, len, brush, pen));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void DrawPathUtf8(long ctx, ReadOnlySpan<byte> utf8Path, uint fillArgb, uint strokeArgb, double thickness)
+    {
+        if (utf8Path.IsEmpty) return;
+        var api = Api;
+        long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
+        long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
+        fixed (byte* ptr = utf8Path)
+        {
+            api->DrawPath(ctx, ptr, utf8Path.Length, brush, pen);
+        }
     }
 }

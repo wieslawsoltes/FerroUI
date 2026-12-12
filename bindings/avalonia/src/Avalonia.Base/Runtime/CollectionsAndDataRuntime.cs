@@ -612,7 +612,8 @@ namespace Avalonia.Data
         private readonly AvaloniaObject _target;
         private readonly MultiBinding _multi;
         private readonly List<object?> _values;
-        private readonly List<IDisposable> _subs = new();
+        private readonly HashSet<INotifyPropertyChanged> _inpcSubs = new();
+        private bool _disposed;
 
         public FerroMultiBindingExpression(AvaloniaObject target, AvaloniaProperty targetProperty, MultiBinding multi)
         {
@@ -623,20 +624,40 @@ namespace Avalonia.Data
             _values = new List<object?>(new object?[multi.Bindings.Count]);
 
             if (target is StyledElement se)
-                se.DataContextChanged += (_, _) => UpdateTarget();
+                se.DataContextChanged += OnDataContextChanged;
             UpdateTarget();
+        }
+
+        private void OnDataContextChanged(object? sender, EventArgs e) => UpdateTarget();
+        private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs e) => UpdateTarget();
+
+        private void SubscribeIfInpc(object? src)
+        {
+            if (src is INotifyPropertyChanged inpc && _inpcSubs.Add(inpc))
+                inpc.PropertyChanged += OnSourcePropertyChanged;
         }
 
         public override void UpdateTarget()
         {
+            if (_disposed) return;
             var dc = (_target as StyledElement)?.DataContext;
+            SubscribeIfInpc(dc);
             for (int i = 0; i < _multi.Bindings.Count; i++)
             {
                 var b = _multi.Bindings[i];
-                if (b is ReflectionBinding rb && FerroBindingExpression.TryReadPath(rb.Source ?? dc, rb.Path, null, out var rv))
-                    _values[i] = rv;
+                if (b is ReflectionBinding rb)
+                {
+                    var src = rb.Source ?? dc;
+                    SubscribeIfInpc(src);
+                    if (FerroBindingExpression.TryReadPath(src, rb.Path, null, out var rv))
+                        _values[i] = rv;
+                    else
+                        _values[i] = AvaloniaProperty.UnsetValue;
+                }
                 else
+                {
                     _values[i] = AvaloniaProperty.UnsetValue;
+                }
             }
             object? result = _multi.Converter != null
                 ? _multi.Converter.Convert(_values, _targetProperty!.PropertyType, _multi.ConverterParameter, CultureInfo.CurrentCulture)
@@ -647,8 +668,13 @@ namespace Avalonia.Data
 
         public override void Dispose()
         {
-            foreach (var s in _subs) s.Dispose();
-            _subs.Clear();
+            if (_disposed) return;
+            _disposed = true;
+            if (_target is StyledElement se)
+                se.DataContextChanged -= OnDataContextChanged;
+            foreach (var inpc in _inpcSubs)
+                inpc.PropertyChanged -= OnSourcePropertyChanged;
+            _inpcSubs.Clear();
         }
     }
 }

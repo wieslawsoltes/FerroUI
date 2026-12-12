@@ -16,8 +16,57 @@ namespace Avalonia.Media.Imaging
         internal Vector _dpi = new(96, 96);
         internal PixelFormat _format = PixelFormats.Rgba8888;
         internal AlphaFormat _alphaFormat = Platform.AlphaFormat.Unpremul;
+        internal ulong _nativeBitmapId;
+        internal bool _nativeDirty = true;
 
         protected internal Bitmap() { }
+
+        ~Bitmap()
+        {
+            var id = _nativeBitmapId;
+            _nativeBitmapId = 0;
+            if (id != 0 && FerroNative.IsAvailable)
+            {
+                if (FerroNative.IsUiThread)
+                    FerroNative.BitmapRelease(id);
+                else
+                    FerroNative.PostToUiThread(() => FerroNative.BitmapRelease(id));
+            }
+        }
+
+        internal ulong EnsureNativeBitmapId()
+        {
+            if (!_nativeDirty && _nativeBitmapId != 0)
+                return _nativeBitmapId;
+            if (!FerroNative.IsAvailable || _pixelSize.Width <= 0 || _pixelSize.Height <= 0)
+                return 0;
+
+            if (_nativeBitmapId != 0)
+            {
+                FerroNative.BitmapRelease(_nativeBitmapId);
+                _nativeBitmapId = 0;
+            }
+
+            bool isOpaque = _alphaFormat == Platform.AlphaFormat.Opaque;
+            if (_ownedPixels != null && _ownedPixels.Length > 0)
+            {
+                _nativeBitmapId = FerroNative.BitmapCreateRgba(
+                    _pixelSize.Width, _pixelSize.Height, _stride, _ownedPixels, isOpaque);
+                _nativeDirty = false;
+            }
+            else if (_externalPtr != 0 && _stride > 0)
+            {
+                int len = _stride * _pixelSize.Height;
+                unsafe
+                {
+                    var span = new ReadOnlySpan<byte>((void*)_externalPtr, len);
+                    _nativeBitmapId = FerroNative.BitmapCreateRgba(
+                        _pixelSize.Width, _pixelSize.Height, _stride, span, isOpaque);
+                    _nativeDirty = false;
+                }
+            }
+            return _nativeBitmapId;
+        }
 
         public Bitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
         {
@@ -91,12 +140,18 @@ namespace Avalonia.Media.Imaging
 
         public void Save(Stream stream, int? quality = null)
         {
-            // Minimal uncompressed fallback payload if native PNG capture is unavailable
             if (_ownedPixels != null)
                 stream.Write(_ownedPixels, 0, _ownedPixels.Length);
         }
 
-        public virtual void Dispose() { }
+        public virtual void Dispose()
+        {
+            var id = _nativeBitmapId;
+            _nativeBitmapId = 0;
+            if (id != 0 && FerroNative.IsAvailable)
+                FerroNative.BitmapRelease(id);
+            GC.SuppressFinalize(this);
+        }
     }
 
     public partial class WriteableBitmap
@@ -109,11 +164,13 @@ namespace Avalonia.Media.Imaging
             _alphaFormat = alphaFormat ?? Platform.AlphaFormat.Unpremul;
             _stride = Math.Max(4, size.Width * 4);
             _ownedPixels = new byte[_stride * Math.Max(1, size.Height)];
+            _nativeDirty = true;
         }
 
         public WriteableBitmap(PixelFormat format, AlphaFormat alphaFormat, nint data, PixelSize size, Vector dpi, int stride)
             : base(format, alphaFormat, data, size, dpi, stride)
         {
+            _nativeDirty = true;
         }
 
         public override PixelFormat? Format => _format;
@@ -121,13 +178,13 @@ namespace Avalonia.Media.Imaging
         public ILockedFramebuffer Lock()
         {
             if (_externalPtr != 0)
-                return new FerroLockedFramebuffer(_externalPtr, _pixelSize, _stride, _dpi, _format, _alphaFormat, default);
+                return new FerroLockedFramebuffer(this, _externalPtr, _pixelSize, _stride, _dpi, _format, _alphaFormat, default);
             _ownedPixels ??= new byte[Math.Max(4, _stride * Math.Max(1, _pixelSize.Height))];
             var handle = GCHandle.Alloc(_ownedPixels, GCHandleType.Pinned);
-            return new FerroLockedFramebuffer(handle.AddrOfPinnedObject(), _pixelSize, _stride, _dpi, _format, _alphaFormat, handle);
+            return new FerroLockedFramebuffer(this, handle.AddrOfPinnedObject(), _pixelSize, _stride, _dpi, _format, _alphaFormat, handle);
         }
 
-        private sealed class FerroLockedFramebuffer(nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, GCHandle pin) : ILockedFramebuffer
+        private sealed class FerroLockedFramebuffer(Bitmap owner, nint address, PixelSize size, int rowBytes, Vector dpi, PixelFormat format, AlphaFormat alphaFormat, GCHandle pin) : ILockedFramebuffer
         {
             private GCHandle _pin = pin;
             public nint Address => address;
@@ -139,6 +196,7 @@ namespace Avalonia.Media.Imaging
             public void Dispose()
             {
                 if (_pin.IsAllocated) _pin.Free();
+                owner._nativeDirty = true;
             }
         }
     }

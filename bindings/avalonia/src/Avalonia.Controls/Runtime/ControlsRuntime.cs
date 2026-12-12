@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
@@ -8,6 +9,8 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Input;
 using Avalonia.Collections;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
@@ -17,20 +20,25 @@ using FerroUI.Avalonia.Interop;
 namespace Avalonia.Controls
 {
     /// <summary>
-    /// Base Control runtime: automatically registers custom C# user subclasses overriding
-    /// Render/MeasureOverride/ArrangeOverride with FerroUI's native foreign-class bridge
-    /// (`ferro_class_register`) so custom Avalonia controls render natively in FerroUI.
+    /// Base Control runtime: caches custom-override reflection metadata once per Type and
+    /// registers custom C# user subclasses overriding Render/MeasureOverride/ArrangeOverride
+    /// with FerroUI's native foreign-class bridge (`ferro_class_register`).
+    /// The adapter is held by a strong field on Control and a weak GCHandle in native,
+    /// eliminating managed&lt;-&gt;native GC reference cycles while keeping 100% ApiCompat.
     /// </summary>
     public partial class Control
     {
+        private static readonly ConcurrentDictionary<Type, (bool IsCustom, bool HasMeasure, bool HasArrange, bool HasRender)> s_overrideCache = new();
+        private ForeignControlAdapter? _foreignAdapter;
         private bool _isLoaded;
+
         public bool IsLoaded => _isLoaded;
 
         protected override ulong CreateNativeFerroHandle()
         {
             if (!FerroNative.IsAvailable) return 0;
             var t = GetType();
-            var (isCustom, hasMeasure, hasArrange, hasRender) = InspectCustomOverrides(t);
+            var (isCustom, hasMeasure, hasArrange, hasRender) = s_overrideCache.GetOrAdd(t, InspectCustomOverrides);
             if (isCustom)
             {
                 FerroNative.EnsureUiInitialized();
@@ -45,7 +53,8 @@ namespace Avalonia.Controls
                     var h = FerroNative.Create(foreignTypeId);
                     if (h != 0)
                     {
-                        FerroForeignClassBridge.AttachInstance(h, new ForeignControlAdapter(this));
+                        _foreignAdapter = new ForeignControlAdapter(this);
+                        FerroForeignClassBridge.AttachInstance(h, _foreignAdapter);
                         return h;
                     }
                 }
@@ -65,7 +74,18 @@ namespace Avalonia.Controls
                 var sz = owner.ArrangeOverride(new Size(fw, fh));
                 return (sz.Width, sz.Height);
             }
-            public void OnNativeRender(long drawContext) => owner.Render(new FerroDrawingContext(drawContext));
+            public void OnNativeRender(long drawContext)
+            {
+                var ctx = FerroDrawingContext.Rent(drawContext);
+                try
+                {
+                    owner.Render(ctx);
+                }
+                finally
+                {
+                    FerroDrawingContext.Return(ctx);
+                }
+            }
         }
 
         private static (bool IsCustom, bool HasMeasure, bool HasArrange, bool HasRender) InspectCustomOverrides(Type t)
@@ -106,6 +126,20 @@ namespace Avalonia.Controls
             _isLoaded = true;
             RaiseEvent(new RoutedEventArgs(LoadedEvent, this));
         }
+
+        internal override void NotifyVisualTreeAttached()
+        {
+            MarkLoaded();
+        }
+
+        internal override void NotifyVisualTreeDetached()
+        {
+            if (_isLoaded)
+            {
+                _isLoaded = false;
+                RaiseEvent(new RoutedEventArgs(UnloadedEvent, this));
+            }
+        }
     }
 
     public partial class Decorator
@@ -126,6 +160,10 @@ namespace Avalonia.Controls
                     AttachVisualChild(newC);
                     SyncChildToNative(newC);
                 }
+                else
+                {
+                    ClearNativeChild();
+                }
             }
         }
 
@@ -134,11 +172,46 @@ namespace Avalonia.Controls
             var ph = FerroHandle;
             var ch = child.FerroHandle;
             if (ph == 0 || ch == 0 || !FerroNative.IsAvailable) return;
-            if (FerroIds.PropertyByName.TryGetValue("Child", out var prop))
+            var ring = FerroSharedRing.GetOrInit();
+            if (ring.IsBatching) ring.EnqueueSetHandle(ph, FerroIds.Properties.Child, ch);
+            else FerroNative.SetHandle(ph, FerroIds.Properties.Child, ch);
+        }
+
+        private void ClearNativeChild()
+        {
+            var ph = FerroHandle;
+            if (ph != 0 && FerroNative.IsAvailable)
+                FerroNative.Clear(ph, FerroIds.Properties.Child);
+        }
+    }
+
+    public partial class Viewbox
+    {
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ChildProperty)
             {
-                var ring = FerroSharedRing.GetOrInit();
-                if (ring.IsBatching) ring.EnqueueSetHandle(ph, prop.Id, ch);
-                else FerroNative.SetHandle(ph, prop.Id, ch);
+                if (change.OldValue is Control oldC)
+                {
+                    LogicalChildren.Remove(oldC);
+                    DetachVisualChild(oldC);
+                }
+                if (change.NewValue is Control newC)
+                {
+                    LogicalChildren.Add(newC);
+                    AttachVisualChild(newC);
+                    var ph = FerroHandle;
+                    var ch = newC.FerroHandle;
+                    if (ph != 0 && ch != 0 && FerroNative.IsAvailable)
+                        FerroNative.SetHandle(ph, FerroIds.Properties.Child, ch);
+                }
+                else
+                {
+                    var ph = FerroHandle;
+                    if (ph != 0 && FerroNative.IsAvailable)
+                        FerroNative.Clear(ph, FerroIds.Properties.Child);
+                }
             }
         }
     }
@@ -173,6 +246,7 @@ namespace Avalonia.Controls
     public abstract partial class Panel
     {
         private readonly Controls _children;
+        private List<Control>? _attachedSnapshot;
 
         protected Panel()
         {
@@ -188,12 +262,98 @@ namespace Avalonia.Controls
             var ring = FerroNative.IsAvailable ? FerroSharedRing.GetOrInit() : null;
             bool useRing = ring != null && ring.IsBatching;
 
-            if (e.OldItems != null)
+            switch (e.Action)
             {
-                foreach (var obj in e.OldItems)
+                case NotifyCollectionChangedAction.Reset:
                 {
-                    if (obj is Control c)
+                    if (_attachedSnapshot != null)
                     {
+                        for (int i = 0; i < _attachedSnapshot.Count; i++)
+                        {
+                            var old = _attachedSnapshot[i];
+                            LogicalChildren.Remove(old);
+                            DetachVisualChild(old);
+                        }
+                        _attachedSnapshot.Clear();
+                    }
+                    if (ph != 0 && FerroNative.IsAvailable)
+                    {
+                        if (useRing) ring!.EnqueuePanelClear(ph);
+                        else FerroNative.PanelClear(ph);
+                    }
+                    if (_children.Count > 0)
+                    {
+                        _attachedSnapshot ??= new List<Control>(_children.Count);
+                        for (int i = 0; i < _children.Count; i++)
+                        {
+                            var c = _children[i];
+                            _attachedSnapshot.Add(c);
+                            LogicalChildren.Add(c);
+                            AttachVisualChild(c);
+                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                            {
+                                if (useRing) ring!.EnqueueAddChild(ph, c.FerroHandle);
+                                else FerroNative.AddChild(ph, c.FerroHandle);
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                case NotifyCollectionChangedAction.Move:
+                {
+                    if (_attachedSnapshot != null && e.OldStartingIndex >= 0 && e.OldStartingIndex < _attachedSnapshot.Count)
+                    {
+                        var moved = _attachedSnapshot[e.OldStartingIndex];
+                        _attachedSnapshot.RemoveAt(e.OldStartingIndex);
+                        int dst = Math.Clamp(e.NewStartingIndex, 0, _attachedSnapshot.Count);
+                        _attachedSnapshot.Insert(dst, moved);
+                    }
+                    if (ph != 0 && FerroNative.IsAvailable && e.OldStartingIndex >= 0 && e.NewStartingIndex >= 0)
+                    {
+                        if (useRing) ring!.EnqueuePanelMoveChild(ph, e.OldStartingIndex, e.NewStartingIndex);
+                        else FerroNative.PanelMoveChild(ph, e.OldStartingIndex, e.NewStartingIndex);
+                    }
+                    return;
+                }
+
+                case NotifyCollectionChangedAction.Add:
+                {
+                    if (e.NewItems == null) return;
+                    _attachedSnapshot ??= new List<Control>(_children.Count);
+                    int baseIdx = e.NewStartingIndex;
+                    bool isAppend = baseIdx < 0 || baseIdx >= _children.Count - e.NewItems.Count;
+                    for (int i = 0; i < e.NewItems.Count; i++)
+                    {
+                        if (e.NewItems[i] is not Control c) continue;
+                        int idx = isAppend ? _attachedSnapshot.Count : Math.Clamp(baseIdx + i, 0, _attachedSnapshot.Count);
+                        _attachedSnapshot.Insert(idx, c);
+                        LogicalChildren.Add(c);
+                        AttachVisualChild(c);
+                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                        {
+                            if (isAppend)
+                            {
+                                if (useRing) ring!.EnqueueAddChild(ph, c.FerroHandle);
+                                else FerroNative.AddChild(ph, c.FerroHandle);
+                            }
+                            else
+                            {
+                                if (useRing) ring!.EnqueuePanelInsertChild(ph, baseIdx + i, c.FerroHandle);
+                                else FerroNative.PanelInsertChild(ph, baseIdx + i, c.FerroHandle);
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                case NotifyCollectionChangedAction.Remove:
+                {
+                    if (e.OldItems == null) return;
+                    foreach (var obj in e.OldItems)
+                    {
+                        if (obj is not Control c) continue;
+                        _attachedSnapshot?.Remove(c);
                         LogicalChildren.Remove(c);
                         DetachVisualChild(c);
                         if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
@@ -202,22 +362,45 @@ namespace Avalonia.Controls
                             else FerroNative.RemoveChild(ph, c.FerroHandle);
                         }
                     }
+                    return;
                 }
-            }
-            if (e.NewItems != null)
-            {
-                foreach (var obj in e.NewItems)
+
+                case NotifyCollectionChangedAction.Replace:
                 {
-                    if (obj is Control c)
+                    if (e.OldItems != null)
                     {
-                        LogicalChildren.Add(c);
-                        AttachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                        foreach (var obj in e.OldItems)
                         {
-                            if (useRing) ring!.EnqueueAddChild(ph, c.FerroHandle);
-                            else FerroNative.AddChild(ph, c.FerroHandle);
+                            if (obj is not Control c) continue;
+                            _attachedSnapshot?.Remove(c);
+                            LogicalChildren.Remove(c);
+                            DetachVisualChild(c);
+                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                            {
+                                if (useRing) ring!.EnqueueRemoveChild(ph, c.FerroHandle);
+                                else FerroNative.RemoveChild(ph, c.FerroHandle);
+                            }
                         }
                     }
+                    if (e.NewItems != null)
+                    {
+                        _attachedSnapshot ??= new List<Control>(_children.Count);
+                        int baseIdx = Math.Max(0, e.NewStartingIndex);
+                        for (int i = 0; i < e.NewItems.Count; i++)
+                        {
+                            if (e.NewItems[i] is not Control c) continue;
+                            int idx = Math.Clamp(baseIdx + i, 0, _attachedSnapshot.Count);
+                            _attachedSnapshot.Insert(idx, c);
+                            LogicalChildren.Add(c);
+                            AttachVisualChild(c);
+                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                            {
+                                if (useRing) ring!.EnqueuePanelInsertChild(ph, baseIdx + i, c.FerroHandle);
+                                else FerroNative.PanelInsertChild(ph, baseIdx + i, c.FerroHandle);
+                            }
+                        }
+                    }
+                    return;
                 }
             }
         }
@@ -302,35 +485,52 @@ namespace Avalonia.Controls
         public ColumnDefinitions ColumnDefinitions
         {
             get => _colDefs ??= CreateColumnDefs();
-            set { _colDefs = value; SyncGridDefs("ColumnDefinitions", value?.ToString()); }
+            set
+            {
+                if (_colDefs != null) _colDefs.CollectionChanged -= OnColumnDefsChanged;
+                _colDefs = value;
+                if (_colDefs != null) _colDefs.CollectionChanged += OnColumnDefsChanged;
+                SyncGridDefs(isRows: false, value?.ToString());
+            }
         }
 
         public RowDefinitions RowDefinitions
         {
             get => _rowDefs ??= CreateRowDefs();
-            set { _rowDefs = value; SyncGridDefs("RowDefinitions", value?.ToString()); }
+            set
+            {
+                if (_rowDefs != null) _rowDefs.CollectionChanged -= OnRowDefsChanged;
+                _rowDefs = value;
+                if (_rowDefs != null) _rowDefs.CollectionChanged += OnRowDefsChanged;
+                SyncGridDefs(isRows: true, value?.ToString());
+            }
         }
 
         private ColumnDefinitions CreateColumnDefs()
         {
             var d = new ColumnDefinitions();
-            d.CollectionChanged += (_, _) => SyncGridDefs("ColumnDefinitions", d.ToString());
+            d.CollectionChanged += OnColumnDefsChanged;
             return d;
         }
 
         private RowDefinitions CreateRowDefs()
         {
             var d = new RowDefinitions();
-            d.CollectionChanged += (_, _) => SyncGridDefs("RowDefinitions", d.ToString());
+            d.CollectionChanged += OnRowDefsChanged;
             return d;
         }
 
-        private void SyncGridDefs(string propName, string? spec)
+        private void OnColumnDefsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+            => SyncGridDefs(isRows: false, _colDefs?.ToString());
+
+        private void OnRowDefsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+            => SyncGridDefs(isRows: true, _rowDefs?.ToString());
+
+        private void SyncGridDefs(bool isRows, string? spec)
         {
             var h = FerroHandle;
             if (h == 0 || string.IsNullOrEmpty(spec) || !FerroNative.IsAvailable) return;
-            if (FerroIds.PropertyByName.TryGetValue(propName, out var prop))
-                FerroNative.SetStr16(h, prop.Id, spec);
+            FerroNative.GridSetDefs(h, isRows, spec);
         }
 
         public static int GetColumn(Control element) => element.GetValue(ColumnProperty);
@@ -376,11 +576,202 @@ namespace Avalonia.Controls
         internal void PerformClick() => OnClick();
     }
 
+    public partial class ScrollChangedEventArgs
+    {
+        public ScrollChangedEventArgs(Vector extentDelta, Vector offsetDelta, Vector viewportDelta)
+            : base(ScrollViewer.ScrollChangedEvent)
+        {
+            ExtentDelta = extentDelta;
+            OffsetDelta = offsetDelta;
+            ViewportDelta = viewportDelta;
+        }
+
+        public ScrollChangedEventArgs(RoutedEvent routedEvent, Vector extentDelta, Vector offsetDelta, Vector viewportDelta)
+            : base(routedEvent)
+        {
+            ExtentDelta = extentDelta;
+            OffsetDelta = offsetDelta;
+            ViewportDelta = viewportDelta;
+        }
+
+        public Vector ExtentDelta { get; }
+        public Vector OffsetDelta { get; }
+        public Vector ViewportDelta { get; }
+    }
+
+    public partial class ScrollViewer
+    {
+        private bool _nativeScrollHooked;
+        private bool _inScrollChanged;
+        private Size _extent;
+        private Size _viewport;
+        private double _lastOffsetY;
+
+        protected override void OnNativeHandleCreated(ulong handle)
+        {
+            base.OnNativeHandleCreated(handle);
+            if (handle != 0 && FerroNative.IsAvailable && !_nativeScrollHooked)
+            {
+                _nativeScrollHooked = true;
+                FerroNative.ScrollOnChanged(handle, OnNativeScrollChanged);
+            }
+        }
+
+        private void OnNativeScrollChanged(double dx, double dy, double dex, double dey, double dvx, double dvy)
+        {
+            if (Math.Abs(dex) > 0.001 || Math.Abs(dey) > 0.001)
+                _extent = new Size(Math.Max(0, _extent.Width + dex), Math.Max(0, _extent.Height + dey));
+            if (Math.Abs(dvx) > 0.001 || Math.Abs(dvy) > 0.001)
+                _viewport = new Size(Math.Max(0, _viewport.Width + dvx), Math.Max(0, _viewport.Height + dvy));
+
+            if (_inScrollChanged) return;
+            _inScrollChanged = true;
+            try
+            {
+                var args = new ScrollChangedEventArgs(ScrollChangedEvent, new Vector(dex, dey), new Vector(dx, dy), new Vector(dvx, dvy));
+                OnScrollChanged(args);
+                RaiseEvent(args);
+            }
+            finally
+            {
+                _inScrollChanged = false;
+            }
+        }
+
+        internal double GetEffectiveViewportHeight()
+        {
+            var b = Bounds;
+            if (b.Height > 0) return b.Height;
+            if (!double.IsNaN(Height) && Height > 0) return Height;
+            if (_viewport.Height > 0) return _viewport.Height;
+            return 760.0;
+        }
+
+        internal void NotifyManagedExtentChanged(double deltaY)
+        {
+            if (Math.Abs(deltaY) < 0.001 || _inScrollChanged) return;
+            _extent = new Size(_extent.Width, Math.Max(0, _extent.Height + deltaY));
+            _inScrollChanged = true;
+            try
+            {
+                var args = new ScrollChangedEventArgs(ScrollChangedEvent, new Vector(0, deltaY), default, default);
+                OnScrollChanged(args);
+                RaiseEvent(args);
+            }
+            finally
+            {
+                _inScrollChanged = false;
+            }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ContentProperty)
+            {
+                if (change.OldValue is ItemsControl oldIc) oldIc.HostScrollViewer = null;
+                if (change.NewValue is ItemsControl newIc)
+                {
+                    newIc.HostScrollViewer = this;
+                    newIc.UpdateVirtualizationViewport(_lastOffsetY, GetEffectiveViewportHeight());
+                }
+            }
+            else if (change.Property == OffsetProperty && change.NewValue is Vector off)
+            {
+                _lastOffsetY = off.Y;
+                if (Content is ItemsControl ic)
+                    ic.UpdateVirtualizationViewport(off.Y, GetEffectiveViewportHeight());
+            }
+        }
+
+        public void ScrollToEnd()
+        {
+            if (Content is ItemsControl ic && !ic.IsTailRealized)
+                ic.ScrollToEndViewport(GetEffectiveViewportHeight());
+            var h = FerroHandle;
+            if (h != 0 && FerroNative.IsAvailable)
+                FerroNative.ScrollToEnd(h);
+        }
+
+        public void ScrollToHome()
+        {
+            Offset = default;
+        }
+
+        public Size Extent => _extent;
+        public Size Viewport => _viewport;
+    }
+
     public partial class ItemsControl
     {
+        private static readonly object s_defaultRecycleKey = new();
         private ItemCollection? _items;
+        private IList? _sourceList;
+        private INotifyCollectionChanged? _sourceNotify;
+
+        // Pure ItemsControl virtualization host: native Border -> native StackPanel [TopSpacer, ...Realized..., BottomSpacer]
+        private bool _isVirtualHost;
+        private ulong _hostStackHandle;
+        private ulong _topSpacerHandle;
+        private ulong _bottomSpacerHandle;
+        private double _topSpacerHeight;
+        private double _bottomSpacerHeight;
+        private double _estimatedItemHeight = 64.0;
+        private bool _hasMeasuredHeight;
+        private int _firstRealized = -1;
+        private int _lastRealized = -1;
+        private double _lastScrollY;
+        private double _lastViewportH = 760.0;
+
+        private readonly Dictionary<int, (Control Container, object RecycleKey)> _realized = new();
+        private readonly Dictionary<object, Stack<Control>> _recyclePool = new();
+        private readonly Dictionary<int, double> _knownHeights = new();
+
+        internal ScrollViewer? HostScrollViewer { get; set; }
+
+        protected static object DefaultRecycleKey => s_defaultRecycleKey;
+
+        ~ItemsControl()
+        {
+            if (_topSpacerHandle != 0) FerroHandleRegistry.ScheduleRelease(_topSpacerHandle);
+            if (_bottomSpacerHandle != 0) FerroHandleRegistry.ScheduleRelease(_bottomSpacerHandle);
+            if (_hostStackHandle != 0) FerroHandleRegistry.ScheduleRelease(_hostStackHandle);
+        }
+
+        protected override ulong CreateNativeFerroHandle()
+        {
+            if (!FerroNative.IsAvailable) return 0;
+            // Pure ItemsControl & user subclasses (like Gauntlet Rows, Patchwork TileRows, Chat Blocks)
+            // use a native Border (for Padding/Background) wrapping a native StackPanel so managed
+            // container virtualization & recycling map 1:1 to FerroUI's native layout & rendering tree!
+            // Built-in subclasses (ListBox, ComboBox, TabControl, Menu, TreeView) keep their own native type.
+            if (FerroTypeId == FerroIds.Types.ItemsControl)
+            {
+                FerroNative.EnsureUiInitialized();
+                var borderH = FerroNative.Create(FerroIds.Types.Border);
+                var stackH = FerroNative.Create(FerroIds.Types.StackPanel);
+                var topH = FerroNative.Create(FerroIds.Types.Border);
+                var botH = FerroNative.Create(FerroIds.Types.Border);
+                if (borderH != 0 && stackH != 0 && topH != 0 && botH != 0)
+                {
+                    _isVirtualHost = true;
+                    _hostStackHandle = stackH;
+                    _topSpacerHandle = topH;
+                    _bottomSpacerHandle = botH;
+                    FerroNative.SetF64(topH, FerroIds.Properties.Height, 0.0);
+                    FerroNative.SetF64(botH, FerroIds.Properties.Height, 0.0);
+                    FerroNative.AddChild(stackH, topH);
+                    FerroNative.AddChild(stackH, botH);
+                    FerroNative.SetHandle(borderH, FerroIds.Properties.Child, stackH);
+                    return borderH;
+                }
+            }
+            return base.CreateNativeFerroHandle();
+        }
 
         public ItemCollection Items => _items ??= CreateItems();
+
+        public int ItemCount => _sourceList != null ? _sourceList.Count : (_items?.Count ?? 0);
 
         private ItemCollection CreateItems()
         {
@@ -389,9 +780,414 @@ namespace Avalonia.Controls
             return ic;
         }
 
+        protected internal virtual bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            recycleKey = s_defaultRecycleKey;
+            return item is not Control;
+        }
+
+        protected internal virtual Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+        {
+            return new ContentPresenter();
+        }
+
+        protected internal virtual void PrepareContainerForItemOverride(Control container, object? item, int index)
+        {
+            if (container is ContentPresenter cp)
+                cp.Content = item;
+            else if (container is ContentControl cc && item is not Control)
+                cc.Content = item;
+        }
+
+        protected internal virtual void ClearContainerForItemOverride(Control container) { }
+
+        public Control? ContainerFromIndex(int index)
+            => _realized.TryGetValue(index, out var entry) ? entry.Container : null;
+
+        public Control? ContainerFromItem(object item)
+        {
+            foreach (var kv in _realized)
+            {
+                if (_sourceList != null && kv.Key < _sourceList.Count && Equals(_sourceList[kv.Key], item))
+                    return kv.Value.Container;
+            }
+            return null;
+        }
+
+        public int IndexFromContainer(Control container)
+        {
+            foreach (var kv in _realized)
+                if (ReferenceEquals(kv.Value.Container, container)) return kv.Key;
+            return -1;
+        }
+
+        public object? ItemFromContainer(Control container)
+        {
+            var idx = IndexFromContainer(container);
+            return idx >= 0 && _sourceList != null && idx < _sourceList.Count ? _sourceList[idx] : null;
+        }
+
+        public IEnumerable<Control> GetRealizedContainers() => _realized.Values.Select(v => v.Container);
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ItemsSourceProperty)
+            {
+                AttachItemsSource(change.NewValue as IEnumerable);
+            }
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            if (_isVirtualHost && _sourceList != null && _sourceList.Count > 0)
+            {
+                var vh = HostScrollViewer?.GetEffectiveViewportHeight() ?? _lastViewportH;
+                UpdateVirtualizationViewport(_lastScrollY, vh);
+            }
+        }
+
+        private void AttachItemsSource(IEnumerable? source)
+        {
+            if (_sourceNotify != null)
+            {
+                _sourceNotify.CollectionChanged -= OnSourceCollectionChanged;
+                _sourceNotify = null;
+            }
+            RecycleAllRealized();
+            _knownHeights.Clear();
+            _hasMeasuredHeight = false;
+
+            if (source == null)
+            {
+                _sourceList = null;
+                UpdateSpacers(0, 0);
+                return;
+            }
+
+            if (source is IList list)
+            {
+                _sourceList = list;
+            }
+            else
+            {
+                var copy = new List<object?>();
+                foreach (var it in source) copy.Add(it);
+                _sourceList = copy;
+            }
+
+            if (source is INotifyCollectionChanged ncc)
+            {
+                _sourceNotify = ncc;
+                ncc.CollectionChanged += OnSourceCollectionChanged;
+            }
+
+            if (_isVirtualHost && _sourceList.Count > 0)
+            {
+                var vh = HostScrollViewer?.GetEffectiveViewportHeight() ?? _lastViewportH;
+                UpdateVirtualizationViewport(_lastScrollY, vh);
+            }
+        }
+
+        private void OnSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (!_isVirtualHost || _sourceList == null) return;
+            int count = _sourceList.Count;
+            if (e.Action == NotifyCollectionChangedAction.Add && e.NewItems != null && e.NewItems.Count > 0)
+            {
+                int added = e.NewItems.Count;
+                int startIdx = e.NewStartingIndex >= 0 ? e.NewStartingIndex : count - added;
+                // Keep a sliding realized tail window (up to 28 containers) so Chat streams smoothly and recycles!
+                int maxWindow = 28;
+                int targetLast = count - 1;
+                int targetFirst = Math.Max(0, targetLast - maxWindow + 1);
+                if (_firstRealized < 0)
+                {
+                    RealizeRange(targetFirst, targetLast);
+                }
+                else
+                {
+                    // Recycle oldest head items if window exceeded maxWindow
+                    while (_firstRealized < targetFirst && _firstRealized <= _lastRealized)
+                    {
+                        RecycleIndex(_firstRealized, fromFront: true);
+                        _firstRealized++;
+                    }
+                    // Append new tail items
+                    for (int i = Math.Max(startIdx, _lastRealized + 1); i <= targetLast; i++)
+                    {
+                        RealizeAndInsert(i, atEnd: true);
+                        _lastRealized = i;
+                    }
+                    if (_firstRealized > _lastRealized) { _firstRealized = targetFirst; _lastRealized = targetLast; }
+                    RecalculateSpacers();
+                }
+                HostScrollViewer?.NotifyManagedExtentChanged(added * _estimatedItemHeight);
+                return;
+            }
+
+            // General fallback: refresh viewport
+            var vh = HostScrollViewer?.GetEffectiveViewportHeight() ?? _lastViewportH;
+            UpdateVirtualizationViewport(_lastScrollY, vh);
+        }
+
+        private double GetItemHeight(int index)
+            => _knownHeights.TryGetValue(index, out var h) && h > 0 ? h : _estimatedItemHeight;
+
+        private void SampleRealizedHeights()
+        {
+            if (_realized.Count == 0 || !FerroNative.IsAvailable) return;
+            double sum = 0;
+            int measured = 0;
+            foreach (var kv in _realized)
+            {
+                var ch = kv.Value.Container.FerroHandle;
+                if (ch == 0) continue;
+                var (_, _, _, bh) = FerroBackendHost.GetElementBounds(ch);
+                if (bh <= 0.5)
+                {
+                    var (_, dh) = FerroBackendHost.GetElementDesiredSize(ch);
+                    bh = dh;
+                }
+                if (bh > 0.5)
+                {
+                    var m = kv.Value.Container.Margin;
+                    double total = bh + m.Top + m.Bottom;
+                    _knownHeights[kv.Key] = total;
+                    sum += total;
+                    measured++;
+                }
+            }
+            if (measured > 0)
+            {
+                _estimatedItemHeight = Math.Max(4.0, sum / measured);
+                _hasMeasuredHeight = true;
+            }
+        }
+
+        internal void UpdateVirtualizationViewport(double scrollY, double viewportH)
+        {
+            if (!_isVirtualHost || _sourceList == null) return;
+            _lastScrollY = Math.Max(0, scrollY);
+            if (viewportH > 10) _lastViewportH = viewportH;
+
+            int count = _sourceList.Count;
+            if (count == 0)
+            {
+                RecycleAllRealized();
+                UpdateSpacers(0, 0);
+                return;
+            }
+
+            SampleRealizedHeights();
+
+            // Estimate first & last visible indices covering [scrollY - buffer, scrollY + viewportH + buffer]
+            double itemH = Math.Max(4.0, _estimatedItemHeight);
+            double buffer = Math.Max(itemH * 2.0, 48.0);
+            double viewTop = Math.Max(0, _lastScrollY - buffer);
+            double viewBottom = _lastScrollY + _lastViewportH + buffer;
+
+            int newFirst;
+            int newLast;
+
+            if (_hasMeasuredHeight)
+            {
+                // Walk cumulative heights if near start or use O(1) division for large offsets
+                newFirst = Math.Clamp((int)Math.Floor(viewTop / itemH), 0, count - 1);
+                int visibleCount = Math.Max(4, (int)Math.Ceiling((viewBottom - viewTop) / itemH) + 2);
+                // Cap to a reasonable maximum window even at micro tile sizes
+                visibleCount = Math.Min(visibleCount, 96);
+                newLast = Math.Clamp(newFirst + visibleCount - 1, newFirst, count - 1);
+            }
+            else
+            {
+                // Initial realization before first native layout pass
+                int initialCount = Math.Clamp((int)Math.Ceiling((_lastViewportH + 128.0) / itemH) + 2, 12, 32);
+                newFirst = Math.Clamp((int)Math.Floor(viewTop / itemH), 0, count - 1);
+                newLast = Math.Clamp(newFirst + initialCount - 1, newFirst, count - 1);
+            }
+
+            RealizeRange(newFirst, newLast);
+        }
+
+        internal bool IsTailRealized =>
+            _sourceList != null && _sourceList.Count > 0 && _lastRealized >= _sourceList.Count - 1;
+
+        internal void ScrollToEndViewport(double viewportH)
+        {
+            if (!_isVirtualHost || _sourceList == null || _sourceList.Count == 0) return;
+            if (IsTailRealized) return;
+            if (viewportH > 10) _lastViewportH = viewportH;
+            SampleRealizedHeights();
+            int count = _sourceList.Count;
+            int visibleCount = Math.Clamp((int)Math.Ceiling(_lastViewportH / Math.Max(8.0, _estimatedItemHeight)) + 4, 8, 28);
+            int newLast = count - 1;
+            int newFirst = Math.Max(0, newLast - visibleCount + 1);
+            RealizeRange(newFirst, newLast);
+        }
+
+        private void RealizeRange(int newFirst, int newLast)
+        {
+            if (_firstRealized == newFirst && _lastRealized == newLast && _realized.Count > 0)
+            {
+                RecalculateSpacers();
+                return;
+            }
+
+            // If disjoint or empty, recycle everything and build fresh from pool
+            if (_realized.Count == 0 || newLast < _firstRealized || newFirst > _lastRealized)
+            {
+                RecycleAllRealized();
+                _firstRealized = newFirst;
+                _lastRealized = newLast;
+                for (int i = newFirst; i <= newLast; i++)
+                    RealizeAndInsert(i, atEnd: true);
+                RecalculateSpacers();
+                return;
+            }
+
+            // Recycle off-screen top containers
+            while (_firstRealized < newFirst)
+            {
+                RecycleIndex(_firstRealized, fromFront: true);
+                _firstRealized++;
+            }
+            // Recycle off-screen bottom containers
+            while (_lastRealized > newLast)
+            {
+                RecycleIndex(_lastRealized, fromFront: false);
+                _lastRealized--;
+            }
+            // Prepend newly visible top containers
+            while (_firstRealized > newFirst)
+            {
+                _firstRealized--;
+                RealizeAndInsert(_firstRealized, atEnd: false);
+            }
+            // Append newly visible bottom containers
+            while (_lastRealized < newLast)
+            {
+                _lastRealized++;
+                RealizeAndInsert(_lastRealized, atEnd: true);
+            }
+
+            RecalculateSpacers();
+        }
+
+        private void RealizeAndInsert(int index, bool atEnd)
+        {
+            if (_sourceList == null || index < 0 || index >= _sourceList.Count) return;
+            var item = _sourceList[index];
+            Control container;
+            object recycleKey;
+            if (NeedsContainerOverride(item, index, out var key))
+            {
+                recycleKey = key ?? s_defaultRecycleKey;
+                if (_recyclePool.TryGetValue(recycleKey, out var stack) && stack.Count > 0)
+                {
+                    container = stack.Pop();
+                }
+                else
+                {
+                    container = CreateContainerForItemOverride(item, index, key);
+                }
+                PrepareContainerForItemOverride(container, item, index);
+            }
+            else
+            {
+                recycleKey = s_defaultRecycleKey;
+                container = item as Control ?? new ContentPresenter { Content = item };
+            }
+
+            _realized[index] = (container, recycleKey);
+            LogicalChildren.Add(container);
+            AttachVisualChild(container);
+
+            if (_hostStackHandle != 0 && container.FerroHandle != 0 && FerroNative.IsAvailable)
+            {
+                // StackPanel layout: [0: TopSpacer, 1..N: realized containers, N+1: BottomSpacer]
+                int insertPos = atEnd ? _realized.Count : 1;
+                FerroNative.PanelInsertChild(_hostStackHandle, insertPos, container.FerroHandle);
+            }
+        }
+
+        private void RecycleIndex(int index, bool fromFront)
+        {
+            if (!_realized.Remove(index, out var entry)) return;
+            var (container, recycleKey) = entry;
+            ClearContainerForItemOverride(container);
+            LogicalChildren.Remove(container);
+            DetachVisualChild(container);
+            if (_hostStackHandle != 0 && container.FerroHandle != 0 && FerroNative.IsAvailable)
+                FerroNative.RemoveChild(_hostStackHandle, container.FerroHandle);
+
+            if (!_recyclePool.TryGetValue(recycleKey, out var stack))
+            {
+                stack = new Stack<Control>(8);
+                _recyclePool[recycleKey] = stack;
+            }
+            if (stack.Count < 64)
+                stack.Push(container);
+        }
+
+        private void RecycleAllRealized()
+        {
+            if (_realized.Count == 0) return;
+            foreach (var kv in _realized)
+            {
+                var (container, recycleKey) = kv.Value;
+                ClearContainerForItemOverride(container);
+                LogicalChildren.Remove(container);
+                DetachVisualChild(container);
+                if (_hostStackHandle != 0 && container.FerroHandle != 0 && FerroNative.IsAvailable)
+                    FerroNative.RemoveChild(_hostStackHandle, container.FerroHandle);
+                if (!_recyclePool.TryGetValue(recycleKey, out var stack))
+                {
+                    stack = new Stack<Control>(8);
+                    _recyclePool[recycleKey] = stack;
+                }
+                if (stack.Count < 64)
+                    stack.Push(container);
+            }
+            _realized.Clear();
+            _firstRealized = -1;
+            _lastRealized = -1;
+        }
+
+        private void RecalculateSpacers()
+        {
+            if (_sourceList == null || _firstRealized < 0)
+            {
+                UpdateSpacers(0, 0);
+                return;
+            }
+            int count = _sourceList.Count;
+            double itemH = Math.Max(4.0, _estimatedItemHeight);
+            double topH = _firstRealized * itemH;
+            int remainingBelow = Math.Max(0, count - 1 - _lastRealized);
+            double botH = remainingBelow * itemH;
+            UpdateSpacers(topH, botH);
+        }
+
+        private void UpdateSpacers(double topH, double botH)
+        {
+            if (!_isVirtualHost || !FerroNative.IsAvailable) return;
+            if (Math.Abs(topH - _topSpacerHeight) > 0.25 && _topSpacerHandle != 0)
+            {
+                _topSpacerHeight = topH;
+                FerroNative.SetF64(_topSpacerHandle, FerroIds.Properties.Height, topH);
+            }
+            if (Math.Abs(botH - _bottomSpacerHeight) > 0.25 && _bottomSpacerHandle != 0)
+            {
+                _bottomSpacerHeight = botH;
+                FerroNative.SetF64(_bottomSpacerHandle, FerroIds.Properties.Height, botH);
+            }
+        }
+
         private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            var ph = FerroHandle;
+            var ph = _isVirtualHost ? _hostStackHandle : FerroHandle;
             if (e.NewItems != null)
             {
                 foreach (var obj in e.NewItems)
@@ -401,7 +1197,10 @@ namespace Avalonia.Controls
                         LogicalChildren.Add(c);
                         AttachVisualChild(c);
                         if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            FerroNative.AddChild(ph, c.FerroHandle);
+                        {
+                            if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _items!.Count), c.FerroHandle);
+                            else FerroNative.AddChild(ph, c.FerroHandle);
+                        }
                     }
                 }
             }
@@ -453,6 +1252,28 @@ namespace Avalonia.Controls
             protected set => _clientSize = value;
         }
 
+        public double RenderScaling
+        {
+            get
+            {
+                var h = FerroHandle;
+                if (h != 0 && FerroNative.IsAvailable)
+                    return FerroNative.GetRenderScaling(h);
+                return 1.0;
+            }
+        }
+
+        public void RequestAnimationFrame(Action<TimeSpan> action)
+        {
+            if (action is null) return;
+            var h = FerroHandle;
+            if (h != 0 && FerroNative.IsAvailable)
+            {
+                FerroSharedRing.GetOrInit().Flush();
+                FerroNative.RequestAnimationFrame(h, action);
+            }
+        }
+
         public static TopLevel? GetTopLevel(Visual? visual)
         {
             for (StyledElement? cur = visual; cur != null; cur = cur.Parent)
@@ -467,7 +1288,7 @@ namespace Avalonia.Controls
     {
         public bool IsShown { get; private set; }
 
-        public override void Show()
+        internal void PrepareForDisplay(bool showWindowNow)
         {
             IsShown = true;
             var h = FerroHandle;
@@ -476,17 +1297,26 @@ namespace Avalonia.Controls
                 FerroSharedRing.GetOrInit().Flush();
                 double w = double.IsNaN(Width) || Width <= 0 ? 800 : Width;
                 double hgt = double.IsNaN(Height) || Height <= 0 ? 600 : Height;
-                FerroBackendHost.ShowWindow(h);
+                ClientSize = new Size(w, hgt);
+                if (showWindowNow)
+                    FerroBackendHost.ShowWindow(h);
                 FerroBackendHost.LayoutWindow(h, w, hgt);
             }
+            // Attach visual root AFTER initial measure/arrange so OnAttachedToVisualTree sees valid Bounds
+            // and can schedule RequestAnimationFrame(OnFrame).
+            AttachAsVisualRoot();
             MarkLoaded();
-            RaiseEvent(new RoutedEventArgs(LoadedEvent, this));
         }
+
+        public override void Show() => PrepareForDisplay(showWindowNow: true);
 
         public void Close()
         {
             IsShown = false;
+            DetachAsVisualRoot();
             RaiseClosed();
+            if (FerroNative.IsAvailable)
+                FerroBackendHost.StopDesktopLoop();
         }
 
         public override void Hide()
@@ -509,6 +1339,155 @@ namespace Avalonia.Controls
 
     public partial class TextBlock
     {
+        private InlineCollection? _inlines;
+
         public TextBlock() { }
+
+        public InlineCollection? Inlines
+        {
+            get => _inlines ??= CreateInlines();
+            set
+            {
+                if (_inlines != null) _inlines.Owner = null;
+                _inlines = value;
+                if (_inlines != null)
+                {
+                    _inlines.Owner = this;
+                    foreach (var inl in _inlines) inl.OwnerTextBlock = this;
+                }
+                SetDirectStoreValue(InlinesProperty, value);
+                SyncInlinesToNative();
+            }
+        }
+
+        private InlineCollection CreateInlines()
+        {
+            var col = new InlineCollection { Owner = this };
+            SetDirectStoreValue(InlinesProperty, col);
+            return col;
+        }
+
+        internal void SyncInlinesToNative()
+        {
+            var h = FerroHandle;
+            if (h == 0 || !FerroNative.IsAvailable) return;
+            var col = _inlines;
+            if (col == null || col.Count == 0)
+            {
+                FerroNative.TextBlockSetInlines(h, ReadOnlySpan<ulong>.Empty);
+                return;
+            }
+            int n = col.Count;
+            Span<ulong> handles = n <= 64 ? stackalloc ulong[n] : new ulong[n];
+            int count = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var inl = col[i];
+                inl.OwnerTextBlock = this;
+                var ih = inl.FerroHandle;
+                if (ih != 0) handles[count++] = ih;
+            }
+            FerroNative.TextBlockSetInlines(h, handles[..count]);
+        }
+
+        internal void NotifyInlineMutated()
+        {
+            var h = FerroHandle;
+            if (h != 0 && FerroNative.IsAvailable)
+            {
+                FerroNative.InvalidateMeasure(h);
+                FerroNative.InvalidateVisual(h);
+            }
+        }
+    }
+}
+
+namespace Avalonia.Controls.Documents
+{
+    public abstract partial class TextElement
+    {
+        public static FontFamily GetFontFamily(Control control) => control.GetValue(FontFamilyProperty);
+        public static void SetFontFamily(Control control, FontFamily value) => control.SetValue(FontFamilyProperty, value);
+        public static FontFeatureCollection GetFontFeatures(Control control) => control.GetValue(FontFeaturesProperty);
+        public static void SetFontFeatures(Control control, FontFeatureCollection value) => control.SetValue(FontFeaturesProperty, value);
+        public static double GetFontSize(Control control) => control.GetValue(FontSizeProperty);
+        public static void SetFontSize(Control control, double value) => control.SetValue(FontSizeProperty, value);
+        public static FontStretch GetFontStretch(Control control) => control.GetValue(FontStretchProperty);
+        public static void SetFontStretch(Control control, FontStretch value) => control.SetValue(FontStretchProperty, value);
+        public static FontStyle GetFontStyle(Control control) => control.GetValue(FontStyleProperty);
+        public static void SetFontStyle(Control control, FontStyle value) => control.SetValue(FontStyleProperty, value);
+        public static FontVariationSettings GetFontVariations(Control control) => control.GetValue(FontVariationsProperty);
+        public static void SetFontVariations(Control control, FontVariationSettings value) => control.SetValue(FontVariationsProperty, value);
+        public static FontWeight GetFontWeight(Control control) => control.GetValue(FontWeightProperty);
+        public static void SetFontWeight(Control control, FontWeight value) => control.SetValue(FontWeightProperty, value);
+        public static IBrush GetForeground(Control control) => control.GetValue(ForegroundProperty);
+        public static void SetForeground(Control control, IBrush value) => control.SetValue(ForegroundProperty, value);
+        public static double GetLetterSpacing(Control control) => control.GetValue(LetterSpacingProperty);
+        public static void SetLetterSpacing(Control control, double value) => control.SetValue(LetterSpacingProperty, value);
+    }
+
+    public abstract partial class Inline
+    {
+        internal TextBlock? OwnerTextBlock { get; set; }
+    }
+
+    public partial class InlineCollection
+    {
+        internal TextBlock? Owner { get; set; }
+
+        public InlineCollection()
+        {
+            CollectionChanged += OnInlinesChanged;
+        }
+
+        private void OnInlinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null)
+                foreach (var o in e.OldItems)
+                    if (o is Inline inl) inl.OwnerTextBlock = null;
+            if (e.NewItems != null)
+                foreach (var o in e.NewItems)
+                    if (o is Inline inl) inl.OwnerTextBlock = Owner;
+            Owner?.SyncInlinesToNative();
+        }
+    }
+
+    public partial class Run
+    {
+        public Run() { }
+        public Run(string? text) { Text = text!; }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (OwnerTextBlock != null && (change.Property == TextProperty || change.Property == ForegroundProperty || change.Property == FontWeightProperty || change.Property == FontSizeProperty))
+                OwnerTextBlock.NotifyInlineMutated();
+        }
+    }
+}
+
+namespace Avalonia.Controls.Shapes
+{
+    public partial class Path
+    {
+        internal override int GetPathStrokeLineCap() => (int)StrokeLineCap;
+    }
+}
+
+namespace Avalonia.Controls.Templates
+{
+    public partial class FuncTemplate<TControl>
+    {
+        private readonly Func<TControl>? _func;
+        public FuncTemplate(Func<TControl> func) { _func = func; }
+        public TControl Build() => _func != null ? _func() : default!;
+        object Avalonia.Styling.ITemplate.Build() => Build()!;
+    }
+
+    public partial class FuncTemplate<TParam, TControl>
+    {
+        private readonly Func<TParam, INameScope, TControl>? _func;
+        public FuncTemplate(Func<TParam, INameScope, TControl> func) { _func = func; }
+        public TControl Build(TParam param) => _func != null ? _func(param, new NameScope()) : default!;
     }
 }

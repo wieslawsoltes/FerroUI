@@ -36,6 +36,27 @@ namespace Avalonia
         }
     }
 
+    internal enum FerroFastSyncKind : byte
+    {
+        Generic = 0,
+        Brush = 1,
+        Thickness = 2,
+        CornerRadius = 3,
+        BoxShadow = 4,
+        RenderTransform = 5,
+        TextTrimming = 6,
+        GridRow = 7,
+        GridColumn = 8,
+        GridRowSpan = 9,
+        GridColumnSpan = 10,
+        CanvasLeft = 11,
+        CanvasTop = 12,
+        ImageSource = 13,
+        ScrollOffset = 14,
+        PathData = 15,
+        StrokeLineCap = 16,
+    }
+
     public abstract partial class AvaloniaProperty
     {
         private static int s_nextId;
@@ -44,6 +65,8 @@ namespace Avalonia
         internal int Id { get; private set; }
         internal long FerroPropertyId { get; private set; }
         internal FerroPropKind FerroKind { get; private set; }
+        internal FerroFastSyncKind FastSyncKind { get; private set; }
+        internal int FastSlot { get; private set; }
         internal string _name = string.Empty;
         internal Type _ownerType = typeof(AvaloniaObject);
         internal Type _propertyType = typeof(object);
@@ -62,10 +85,13 @@ namespace Avalonia
             _ownerType = ownerType;
             _propertyType = propertyType;
             _defaultMetadata = metadata;
-            _inherits = inherits;
+            _inherits = inherits || IsAuthenticInheritedProperty(name);
             _isAttached = isAttached;
             _isDirect = isDirect;
             _isReadOnly = isReadOnly;
+
+            // Precompute fast native sync route once per static property registration (zero per-SetValue string checks)
+            (FastSyncKind, FastSlot) = ResolveFastSync(ownerType.Name, name, propertyType);
 
             // Automatically bind this AvaloniaProperty to FerroUI's C ABI property ID & kind
             if (FerroIds.PropertyByName.TryGetValue($"{ownerType.Name}.{name}", out var entry)
@@ -74,6 +100,145 @@ namespace Avalonia
                 FerroPropertyId = entry.Id;
                 FerroKind = entry.Kind;
             }
+        }
+
+        private static bool IsAuthenticInheritedProperty(string name) => name switch
+        {
+            "FontFamily" or "FontSize" or "FontWeight" or "FontStyle" or "FontStretch"
+                or "Foreground" or "FlowDirection" or "DataContext"
+                or "LetterSpacing" or "LineHeight" => true,
+            _ => false,
+        };
+
+        private static (FerroFastSyncKind Kind, int Slot) ResolveFastSync(string ownerName, string name, Type propType)
+        {
+            return name switch
+            {
+                "Background" => (FerroFastSyncKind.Brush, FerroNative.BrushBackground),
+                "Foreground" => (FerroFastSyncKind.Brush, FerroNative.BrushForeground),
+                "BorderBrush" => (FerroFastSyncKind.Brush, FerroNative.BrushBorder),
+                "Stroke" => (FerroFastSyncKind.Brush, FerroNative.BrushStroke),
+                "Fill" => (FerroFastSyncKind.Brush, FerroNative.BrushFill),
+                "Margin" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessMargin),
+                "Padding" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessPadding),
+                "BorderThickness" => (FerroFastSyncKind.Thickness, FerroNative.ThicknessBorder),
+                "CornerRadius" => (FerroFastSyncKind.CornerRadius, 0),
+                "BoxShadow" => (FerroFastSyncKind.BoxShadow, 0),
+                "RenderTransform" => (FerroFastSyncKind.RenderTransform, 0),
+                "TextTrimming" => (FerroFastSyncKind.TextTrimming, 0),
+                "Row" when ownerName == "Grid" => (FerroFastSyncKind.GridRow, 0),
+                "Column" when ownerName == "Grid" => (FerroFastSyncKind.GridColumn, 0),
+                "RowSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridRowSpan, 0),
+                "ColumnSpan" when ownerName == "Grid" => (FerroFastSyncKind.GridColumnSpan, 0),
+                "Left" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasLeft, 0),
+                "Top" when ownerName == "Canvas" => (FerroFastSyncKind.CanvasTop, 0),
+                "Source" when ownerName == "Image" => (FerroFastSyncKind.ImageSource, 0),
+                "Offset" when ownerName == "ScrollViewer" => (FerroFastSyncKind.ScrollOffset, 0),
+                "Data" when ownerName == "Path" => (FerroFastSyncKind.PathData, 0),
+                "StrokeLineCap" => (FerroFastSyncKind.StrokeLineCap, 0),
+                _ => (FerroFastSyncKind.Generic, 0),
+            };
+        }
+
+        internal static bool TryGetAuthenticDefault<TValue>(Type ownerType, string name, out TValue value)
+        {
+            if (typeof(TValue) == typeof(bool))
+            {
+                if (name is "IsVisible" or "IsEnabled" or "IsHitTestVisible" or "CanResize" or "ShowInTaskbar" or "IsTabStop" or "LastChildFill")
+                {
+                    bool b = true;
+                    value = System.Runtime.CompilerServices.Unsafe.As<bool, TValue>(ref b);
+                    return true;
+                }
+            }
+            else if (typeof(TValue) == typeof(Layout.Orientation) && name == "Orientation")
+            {
+                if (ownerType.Name is "StackPanel" or "VirtualizingStackPanel" or "ReversibleStackPanel" or "ScrollBar")
+                {
+                    var o = Layout.Orientation.Vertical;
+                    value = System.Runtime.CompilerServices.Unsafe.As<Layout.Orientation, TValue>(ref o);
+                    return true;
+                }
+            }
+            else if (typeof(TValue) == typeof(double))
+            {
+                double d;
+                switch (name)
+                {
+                    case "Opacity":
+                    case "ScaleX":
+                    case "ScaleY":
+                        d = 1.0;
+                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
+                        return true;
+                    case "Width":
+                    case "Height":
+                    case "LineHeight":
+                    case "BaselineOffset":
+                    case "Left":
+                    case "Top":
+                    case "Right":
+                    case "Bottom":
+                        d = double.NaN;
+                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
+                        return true;
+                    case "MaxWidth":
+                    case "MaxHeight":
+                        d = double.PositiveInfinity;
+                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
+                        return true;
+                    case "FontSize":
+                        d = 12.0;
+                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
+                        return true;
+                    case "StrokeThickness":
+                        d = 0.0;
+                        value = System.Runtime.CompilerServices.Unsafe.As<double, TValue>(ref d);
+                        return true;
+                }
+            }
+            else if (typeof(TValue) == typeof(int))
+            {
+                if (name is "RowSpan" or "ColumnSpan")
+                {
+                    int one = 1;
+                    value = System.Runtime.CompilerServices.Unsafe.As<int, TValue>(ref one);
+                    return true;
+                }
+            }
+            else if (typeof(TValue) == typeof(Media.FontWeight) && name == "FontWeight")
+            {
+                var fw = Media.FontWeight.Normal;
+                value = System.Runtime.CompilerServices.Unsafe.As<Media.FontWeight, TValue>(ref fw);
+                return true;
+            }
+            else if (typeof(TValue) == typeof(Media.FontFamily) && name == "FontFamily")
+            {
+                object ff = Media.FontFamily.Default;
+                value = (TValue)ff;
+                return true;
+            }
+            else if (typeof(TValue) == typeof(RelativePoint) && name == "RenderTransformOrigin")
+            {
+                var rp = RelativePoint.Center;
+                value = System.Runtime.CompilerServices.Unsafe.As<RelativePoint, TValue>(ref rp);
+                return true;
+            }
+            else if (typeof(TValue) == typeof(Media.TextTrimming) && name == "TextTrimming")
+            {
+                object tt = Media.TextTrimming.None;
+                value = (TValue)tt;
+                return true;
+            }
+            else if (typeof(TValue) == typeof(Media.Stretch) && name == "Stretch"
+                && (ownerType.Name == "Image" || ownerType.Name == "Viewbox"))
+            {
+                var st = Media.Stretch.Uniform;
+                value = System.Runtime.CompilerServices.Unsafe.As<Media.Stretch, TValue>(ref st);
+                return true;
+            }
+            value = default!;
+            return false;
         }
 
         public string Name => _name;
@@ -95,6 +260,7 @@ namespace Avalonia
         public AvaloniaPropertyMetadata GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
         public AvaloniaPropertyMetadata GetMetadata(Type type)
         {
+            if (_metadataByType.IsEmpty) return _defaultMetadata;
             for (var t = type; t != null; t = t.BaseType)
             {
                 if (_metadataByType.TryGetValue(t, out var m))
@@ -123,6 +289,11 @@ namespace Avalonia
             bool enableDataValidation = false)
             where TOwner : AvaloniaObject
         {
+            if (EqualityComparer<TValue>.Default.Equals(defaultValue, default!)
+                && TryGetAuthenticDefault<TValue>(typeof(TOwner), name, out var authentic))
+            {
+                defaultValue = authentic;
+            }
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, enableDataValidation);
             var prop = new StyledProperty<TValue>();
             prop.InitStyled(name, typeof(TOwner), meta, inherits, isAttached: false, validate);
@@ -152,6 +323,11 @@ namespace Avalonia
             Func<AvaloniaObject, TValue, TValue>? coerce = null)
             where THost : AvaloniaObject
         {
+            if (EqualityComparer<TValue>.Default.Equals(defaultValue, default!)
+                && TryGetAuthenticDefault<TValue>(ownerType, name, out var authentic))
+            {
+                defaultValue = authentic;
+            }
             var meta = new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue), defaultBindingMode, coerce, false);
             var prop = new AttachedProperty<TValue>();
             prop.InitStyled(name, ownerType, meta, inherits, isAttached: true, validate);

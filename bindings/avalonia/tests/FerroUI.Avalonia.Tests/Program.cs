@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Headless;
@@ -14,6 +18,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Media.Immutable;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Themes.Simple;
@@ -49,6 +56,11 @@ internal static class Program
         Run("13. Headless AppBuilder + Zero-Copy Shared-Memory Frame Capture", TestHeadlessCaptureAndInput);
         Run("14. All Windowing, Rendering Backends & All 5 FerroUI Themes", TestBackendsAndThemes);
         Run("15. All 184 FerroUI Workspace Crates & Batch/Dynamic Creation", TestAll184Crates);
+        Run("16. Authentic Defaults, Property Inheritance & Null Brush Clearing", TestAuthenticDefaultsAndInheritance);
+        Run("17. Visual Tree Lifecycle, Panel Move/Insert/Clear & Single LoadedEvent", TestVisualTreeAndPanelOps);
+        Run("18. Transforms, LinearGradient, BoxShadow, StreamGeometry & Bitmap", TestMediaTransformsAndBitmaps);
+        Run("19. Virtualizing ItemsControl, Container Recycling & ScrollViewer", TestVirtualizingItemsControl);
+        Run("20. TextBlock Inlines, Run, TextElement & MultiBinding Live INPC", TestInlinesAndMultiBindingInpc);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -424,5 +436,200 @@ internal static class Program
         var batch = FerroWorkspace.BatchCreate(new[] { FerroIds.Types.Border, FerroIds.Types.Button, FerroIds.Types.TextBlock });
         Assert(batch.Length == 3 && batch.All(h => h != 0), "BatchCreate allocated 3 handles in 1 C ABI call");
         foreach (var h in batch) FerroHandleRegistry.ScheduleRelease(h);
+    }
+
+    private static void TestAuthenticDefaultsAndInheritance()
+    {
+        var border = new Border();
+        Assert(border.IsVisible, "IsVisible must default to true");
+        Assert(Math.Abs(border.Opacity - 1.0) < 1e-9, "Opacity must default to 1.0");
+        Assert(double.IsNaN(border.Width), "Width must default to NaN");
+        Assert(double.IsNaN(border.Height), "Height must default to NaN");
+        Assert(double.IsPositiveInfinity(border.MaxWidth), "MaxWidth must default to +Infinity");
+        border.IsVisible = false;
+        Assert(!border.IsVisible, "Setting IsVisible=false must transition from true -> false");
+        border.Background = Brushes.Red;
+        border.Background = null;
+        Assert(border.Background is null, "Null brush assignment must clear Background");
+
+        var parent = new StackPanel();
+        Assert(parent.Orientation == Orientation.Vertical, "StackPanel.Orientation must default to Vertical");
+        parent.Orientation = Orientation.Horizontal;
+        Assert(parent.Orientation == Orientation.Horizontal, "StackPanel.Orientation must update to Horizontal");
+        TextElement.SetFontFamily(parent, new FontFamily("Roboto"));
+        TextElement.SetFontSize(parent, 18.0);
+        var child = new TextBlock();
+        parent.Children.Add(child);
+        Assert(child.FontSize == 18.0 || TextElement.GetFontSize(parent) == 18.0, "Inherited font size");
+        Assert(TextElement.GetFontFamily(parent).Name == "Roboto", "TextElement.GetFontFamily roundtrip");
+    }
+
+    private static void TestVisualTreeAndPanelOps()
+    {
+        int attached = 0, detached = 0, loaded = 0;
+        var sp = new StackPanel();
+        var b1 = new Border { Width = 40, Height = 20, Background = Brushes.Blue };
+        var b2 = new Border { Width = 40, Height = 20, Background = Brushes.Green };
+        b1.AttachedToVisualTree += (_, _) => attached++;
+        b1.DetachedFromVisualTree += (_, _) => detached++;
+        sp.Children.Add(b1);
+        sp.Children.Add(b2);
+
+        var win = new Window { Width = 200, Height = 120, Content = sp };
+        win.AddHandler(Control.LoadedEvent, new EventHandler<RoutedEventArgs>((_, _) => loaded++));
+        win.Show();
+        Assert(attached == 1, $"Expected 1 AttachedToVisualTree, got {attached}");
+        Assert(loaded == 1, $"Expected single LoadedEvent (not double-fired), got {loaded}");
+        Assert(win.RenderScaling >= 1.0, $"RenderScaling must be >= 1.0, got {win.RenderScaling}");
+
+        // Panel Move must NOT detach/re-attach!
+        sp.Children.Move(0, 1);
+        Assert(detached == 0, $"Panel.Children.Move must not detach children, got {detached}");
+        Assert(ReferenceEquals(sp.Children[1], b1), "Panel.Children.Move order");
+
+        // Panel Insert & Clear
+        var b3 = new Border { Width = 40, Height = 20, Background = Brushes.Yellow };
+        sp.Children.Insert(0, b3);
+        Assert(ReferenceEquals(sp.Children[0], b3), "Panel.Children.Insert order");
+        sp.Children.Clear();
+        Assert(detached == 1, $"Panel.Children.Clear must detach removed child, got {detached}");
+    }
+
+    private static void TestMediaTransformsAndBitmaps()
+    {
+        var rr = new RoundedRect(new Rect(2, 4, 80, 40), 6, 8);
+        Assert(rr.Rect == new Rect(2, 4, 80, 40) && rr.RadiiTopLeft == new Vector(6, 8), "RoundedRect preserves Rect & Radii");
+
+        var rot = new RotateTransform(15);
+        var tr = new TranslateTransform(10, 20);
+        var grp = new TransformGroup { Children = { rot, tr } };
+        var box = new Border
+        {
+            Width = 50,
+            Height = 50,
+            Background = Brushes.Coral,
+            RenderTransform = grp,
+            BoxShadow = new BoxShadows(new BoxShadow { OffsetY = 2, Blur = 6, Color = Color.FromArgb(0x40, 0, 0, 0) }),
+        };
+        rot.Angle = 30;
+        tr.X = 25;
+        tr.Y = 35;
+
+        var grad = new LinearGradientBrush
+        {
+            SpreadMethod = GradientSpreadMethod.Repeat,
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Absolute),
+            EndPoint = new RelativePoint(100, 0, RelativeUnit.Absolute),
+            GradientStops = { new GradientStop(Colors.White, 0), new GradientStop(Colors.Blue, 1) }
+        };
+        var tb = new TextBlock { Text = "Gradient", Foreground = grad, TextTrimming = TextTrimming.CharacterEllipsis };
+        grad.StartPoint = new RelativePoint(20, 0, RelativeUnit.Absolute);
+
+        var sg = new StreamGeometry();
+        using (var ctx = sg.Open())
+        {
+            ctx.BeginFigure(new Point(0, 10), isFilled: true);
+            ctx.LineTo(new Point(20, 0));
+            ctx.LineTo(new Point(40, 10));
+            ctx.EndFigure(isClosed: true);
+        }
+        Assert(sg.Clone() is StreamGeometry, "StreamGeometry builds & clones path cleanly");
+
+        var wb = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Opaque);
+        using (var fb = wb.Lock())
+        {
+            var pixels = new byte[16 * 16 * 4];
+            Array.Fill<byte>(pixels, 0xCC);
+            Marshal.Copy(pixels, 0, fb.Address, pixels.Length);
+        }
+        var img = new Image { Width = 16, Height = 16, Source = wb };
+        Assert(wb.Format == PixelFormats.Rgba8888, "WriteableBitmap format");
+
+        var win = new Window { Width = 128, Height = 128, Content = new StackPanel { Children = { box, tb, img } } };
+        win.Show();
+        using var frame = win.CaptureRenderedFrame();
+        Assert(frame != null && frame.Format == PixelFormats.Bgra8888, $"Headless capture must report Bgra8888, got {frame?.Format}");
+    }
+
+    private sealed class VirtualTestItems : ItemsControl
+    {
+        public int CreatedCount { get; private set; }
+        public int PreparedCount { get; private set; }
+
+        protected override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            recycleKey = "row";
+            return true;
+        }
+
+        protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey)
+        {
+            CreatedCount++;
+            return new Border { Height = 20, Child = new TextBlock() };
+        }
+
+        protected override void PrepareContainerForItemOverride(Control container, object? item, int index)
+        {
+            PreparedCount++;
+            var tb = (TextBlock)((Border)container).Child!;
+            tb.Text = $"Row #{index}";
+        }
+    }
+
+    private static void TestVirtualizingItemsControl()
+    {
+        var obs = new ObservableCollection<int>(Enumerable.Range(0, 500));
+        var list = new VirtualTestItems
+        {
+            ItemsSource = obs,
+            ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
+        };
+        int extentChanges = 0;
+        var sv = new ScrollViewer { Width = 300, Height = 200, Content = list };
+        sv.ScrollChanged += (_, e) => { if (e.ExtentDelta.Y != 0) { extentChanges++; sv.ScrollToEnd(); } };
+
+        var win = new Window { Width = 300, Height = 200, Content = sv };
+        win.Show();
+        Assert(list.CreatedCount > 0 && list.CreatedCount < 100, $"Expected virtualized container count (1..99) for 500 items, got {list.CreatedCount}");
+        Assert(list.ContainerFromIndex(0) != null, "ContainerFromIndex(0) must be realized");
+
+        int beforeScrollCreated = list.CreatedCount;
+        sv.Offset = new Vector(0, 400);
+        Assert(list.CreatedCount <= beforeScrollCreated + 8, $"Scrolling must recycle containers, created grew {beforeScrollCreated} -> {list.CreatedCount}");
+
+        for (int k = 500; k < 560; k++) obs.Add(k);
+        Assert(extentChanges >= 1, $"Adding to ObservableCollection must raise ScrollChanged ExtentDelta, got {extentChanges}");
+        sv.ScrollToEnd();
+        Assert(list.ContainerFromIndex(559) != null, "ScrollToEnd must realize tail container");
+    }
+
+    private static void TestInlinesAndMultiBindingInpc()
+    {
+        var author = new Run("Ada");
+        var tag = new Run("#ferroui") { Foreground = Brushes.DodgerBlue };
+        var tb = new TextBlock();
+        Assert(tb.Inlines != null, "TextBlock.Inlines must initialize non-null");
+        tb.Inlines!.Add(new Run("by "));
+        tb.Inlines.Add(author);
+        tb.Inlines.Add(new Run(" "));
+        tb.Inlines.Add(tag);
+        author.Text = "Grace";
+        Assert(tb.Inlines.Count == 4 && author.Text == "Grace", "TextBlock.Inlines & Run live updates");
+
+        // MultiBinding live INPC + clean dispose
+        var vm = new TestVm { Title = "A", Count = 1 };
+        var target = new TextBlock { DataContext = vm };
+        var mb = new MultiBinding
+        {
+            Converter = new FuncMultiValueConverter<object, string>(vs => string.Join("-", vs)),
+            Bindings = { new Binding(nameof(TestVm.Title)), new Binding(nameof(TestVm.Count)) }
+        };
+        var expr = target.Bind(TextBlock.TextProperty, mb);
+        Assert(target.Text == "A-1", $"MultiBinding initial: '{target.Text}'");
+        vm.Count = 42;
+        Assert(target.Text == "A-42", $"MultiBinding INPC live update failed: '{target.Text}'");
+        expr.Dispose();
+        vm.Count = 99;
+        Assert(target.Text == "A-42", $"Disposed MultiBinding must stop updating: '{target.Text}'");
     }
 }

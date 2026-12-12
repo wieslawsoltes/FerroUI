@@ -118,7 +118,7 @@ namespace Avalonia.Markup.Xaml
     internal static class FerroXamlEngine
     {
         private static readonly XNamespace XamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";
-        private static readonly Dictionary<string, Type?> s_typeCache = new(StringComparer.Ordinal);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Type?> s_typeCache = new(StringComparer.Ordinal);
 
         public static object? Parse(string xaml, IServiceProvider? sp = null, Uri? baseUri = null, Assembly? localAsm = null)
         {

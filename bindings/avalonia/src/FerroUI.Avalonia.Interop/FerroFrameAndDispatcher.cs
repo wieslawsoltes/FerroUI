@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace FerroUI.Avalonia.Interop;
 
@@ -187,15 +188,16 @@ public sealed unsafe class FerroSharedFrameBuffer
 
 /// <summary>
 /// Single `[UnmanagedCallersOnly]` event dispatcher trampoline backed by a flat managed
-/// slot table (zero per-subscription `GCHandle` allocation).
+/// slot table (zero per-subscription `GCHandle` allocation, thread-safe, double-dispose safe).
 /// </summary>
 public static unsafe class FerroDispatcher
 {
+    private static readonly Lock s_lock = new();
     private static Action<ulong, long>?[] _handlers = new Action<ulong, long>?[256];
     private static int[] _freeSlots = new int[256];
     private static int _freeCount;
     private static int _nextSlot = 1;
-    private static bool _installed;
+    private static volatile bool _installed;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static long OnNativeEvent(long token, ulong sender, long arg)
@@ -203,9 +205,10 @@ public static unsafe class FerroDispatcher
         try
         {
             int idx = (int)token;
-            if ((uint)idx < (uint)_handlers.Length)
+            var arr = Volatile.Read(ref _handlers);
+            if ((uint)idx < (uint)arr.Length)
             {
-                _handlers[idx]?.Invoke(sender, arg);
+                arr[idx]?.Invoke(sender, arg);
             }
         }
         catch (Exception ex)
@@ -218,31 +221,45 @@ public static unsafe class FerroDispatcher
     public static void EnsureInstalled()
     {
         if (_installed || !FerroNative.IsAvailable) return;
-        FerroNative.EnsureUiInitialized();
-        FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
-        _installed = true;
+        lock (s_lock)
+        {
+            if (_installed) return;
+            FerroNative.EnsureUiInitialized();
+            FerroNative.Check(FerroNative.Api->FrameDispatcher((void*)(delegate* unmanaged[Cdecl]<long, ulong, long, long>)&OnNativeEvent));
+            _installed = true;
+        }
     }
 
     public static FerroEventSubscription Subscribe(ulong handle, long eventId, Action<ulong, long> handler)
     {
         EnsureInstalled();
         int slot;
-        if (_freeCount > 0)
+        lock (s_lock)
         {
-            slot = _freeSlots[--_freeCount];
+            if (_freeCount > 0)
+            {
+                slot = _freeSlots[--_freeCount];
+            }
+            else
+            {
+                slot = _nextSlot++;
+                if (slot >= _handlers.Length)
+                {
+                    var grown = new Action<ulong, long>?[_handlers.Length * 2];
+                    Array.Copy(_handlers, grown, _handlers.Length);
+                    Volatile.Write(ref _handlers, grown);
+                }
+            }
+            _handlers[slot] = handler;
         }
-        else
-        {
-            slot = _nextSlot++;
-            if (slot >= _handlers.Length)
-                Array.Resize(ref _handlers, _handlers.Length * 2);
-        }
-        _handlers[slot] = handler;
         var subId = FerroNative.Api->SubscribeDispatch(handle, eventId, slot);
         if (subId <= 0)
         {
-            _handlers[slot] = null;
-            ReleaseSlot(slot);
+            lock (s_lock)
+            {
+                _handlers[slot] = null;
+                ReleaseSlotLocked(slot);
+            }
             FerroNative.Check((int)subId);
         }
         return new FerroEventSubscription(subId, slot);
@@ -250,18 +267,23 @@ public static unsafe class FerroDispatcher
 
     internal static void Unsubscribe(long subId, int slot)
     {
-        if (subId > 0 && FerroNative.IsAvailable)
+        bool shouldUnsub;
+        lock (s_lock)
+        {
+            shouldUnsub = (uint)slot < (uint)_handlers.Length && _handlers[slot] != null;
+            if (shouldUnsub)
+            {
+                _handlers[slot] = null;
+                ReleaseSlotLocked(slot);
+            }
+        }
+        if (shouldUnsub && subId > 0 && FerroNative.IsAvailable)
         {
             FerroNative.Api->Unsubscribe(subId);
         }
-        if ((uint)slot < (uint)_handlers.Length)
-        {
-            _handlers[slot] = null;
-            ReleaseSlot(slot);
-        }
     }
 
-    private static void ReleaseSlot(int slot)
+    private static void ReleaseSlotLocked(int slot)
     {
         if (_freeCount >= _freeSlots.Length)
             Array.Resize(ref _freeSlots, _freeSlots.Length * 2);
@@ -313,7 +335,9 @@ public static unsafe class FerroHandleRegistry
         s_live.TryRemove(handle, out _);
         if (FerroNative.IsAvailable && FerroNative.Api->IsUiThread() != 0)
         {
-            FerroNative.Api->Release(handle);
+            var api = FerroNative.Api;
+            api->ReleaseTransformCache(handle);
+            api->Release(handle);
         }
         else
         {
@@ -323,12 +347,13 @@ public static unsafe class FerroHandleRegistry
 
     public static int DrainPendingReleases()
     {
-        if (!FerroNative.IsAvailable || FerroNative.Api->IsUiThread() == 0)
+        if (s_pendingRelease.IsEmpty || !FerroNative.IsAvailable || FerroNative.Api->IsUiThread() == 0)
             return 0;
         int count = 0;
         var api = FerroNative.Api;
         while (s_pendingRelease.TryDequeue(out var h))
         {
+            api->ReleaseTransformCache(h);
             api->Release(h);
             count++;
         }

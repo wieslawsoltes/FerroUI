@@ -223,14 +223,27 @@ namespace Avalonia.Controls.ApplicationLifetimes
             }
         }
 
+        private int _exitCode;
+
         public int Start() => Start(Args ?? Array.Empty<string>());
 
         public int Start(string[] args)
         {
             Args = args;
             Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
-            _mainWindow?.Show();
-            return 0;
+            if (_mainWindow != null)
+            {
+                if (FerroNative.IsAvailable && FerroBackendHost.ActiveWindowing != FerroWindowingBackend.Headless)
+                {
+                    _mainWindow.PrepareForDisplay(showWindowNow: false);
+                    FerroBackendHost.RunDesktopLoop(_mainWindow.FerroHandle);
+                }
+                else
+                {
+                    _mainWindow.Show();
+                }
+            }
+            return _exitCode;
         }
 
         public void Shutdown(int exitCode = 0) => TryShutdown(exitCode);
@@ -240,6 +253,9 @@ namespace Avalonia.Controls.ApplicationLifetimes
             var req = new ShutdownRequestedEventArgs();
             ShutdownRequested?.Invoke(this, req);
             if (req.Cancel) return false;
+            _exitCode = exitCode;
+            if (FerroNative.IsAvailable)
+                FerroBackendHost.StopDesktopLoop();
             Exit?.Invoke(this, new ControlledApplicationLifetimeExitEventArgs(exitCode));
             return true;
         }

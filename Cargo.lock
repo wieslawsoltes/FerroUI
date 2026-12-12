@@ -2021,6 +2021,7 @@ dependencies = [
  "ferroui-win32",
  "ferroui-x11",
  "png",
+ "url",
 ]
 
 [[package]]

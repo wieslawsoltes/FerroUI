@@ -48,7 +48,7 @@ namespace Avalonia.Headless
             {
                 // Zero-copy WriteableBitmap directly wrapping FerroUI's shared-memory framebuffer pointer!
                 return new WriteableBitmap(
-                    PixelFormats.Rgba8888,
+                    PixelFormats.Bgra8888,
                     AlphaFormat.Unpremul,
                     (nint)fb.Data,
                     new PixelSize((int)fb.Width, (int)fb.Height),

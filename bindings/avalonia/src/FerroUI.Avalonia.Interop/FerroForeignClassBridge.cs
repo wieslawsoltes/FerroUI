@@ -29,8 +29,8 @@ public enum FerroForeignBase : int
 
 /// <summary>
 /// Single set of `[UnmanagedCallersOnly]` static trampolines registering custom C#
-/// control types with FerroUI's native `ferro_class_register` mechanism. Only callbacks
-/// that a subclass actually overrides are attached, keeping unoverridden controls at 0 overhead.
+/// control types with FerroUI's native `ferro_class_register` mechanism.
+/// Uses weak GCHandles to prevent managed<->native GC reference cycles.
 /// </summary>
 public static unsafe class FerroForeignClassBridge
 {
@@ -167,7 +167,8 @@ public static unsafe class FerroForeignClassBridge
     public static void AttachInstance(ulong handle, IFerroForeignCallbacks instance)
     {
         if (handle == 0 || !FerroNative.IsAvailable) return;
-        var gch = GCHandle.Alloc(instance);
+        // Weak GCHandle breaks the managed Control <-> native FerroHandle reference cycle!
+        var gch = GCHandle.Alloc(instance, GCHandleType.Weak);
         FerroNative.Api->ObjectSetData(
             handle,
             (void*)GCHandle.ToIntPtr(gch),

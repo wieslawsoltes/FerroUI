@@ -120,6 +120,49 @@ mod tests {
         let read_back = (t.get_f64_or)(tb, fs_prop, -1.0);
         assert!((read_back - 28.5).abs() < 1e-9);
         assert_eq!((t.release)(tb), ferroui_capi::FERRO_OK);
+
+        // v2 native setters, in-place compositor transforms, panel move/insert/clear, and bitmap safety
+        let panel_name = CString::new("StackPanel").unwrap();
+        let border_name = CString::new("Border").unwrap();
+        let panel = unsafe { (t.create_by_name)(panel_name.as_ptr(), -1) };
+        let b1 = unsafe { (t.create_by_name)(border_name.as_ptr(), -1) };
+        let b2 = unsafe { (t.create_by_name)(border_name.as_ptr(), -1) };
+        assert_ne!(panel, 0);
+        assert_ne!(b1, 0);
+        assert_ne!(b2, 0);
+
+        // Solid brush set + null clear
+        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0xFF112233, false), ferroui_capi::FERRO_OK);
+        assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0, true), ferroui_capi::FERRO_OK);
+
+        // In-place cached transform updates + release
+        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
+        assert_eq!((t.set_transform)(b1, 30.0, 40.0, -5.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
+        (t.release_transform_cache)(b1);
+
+        // Panel insert, move, clear
+        assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
+        assert_eq!((t.panel_insert_child)(panel, 1, b2), ferroui_capi::FERRO_OK);
+        assert_eq!((t.panel_move_child)(panel, 0, 1), ferroui_capi::FERRO_OK);
+        assert_eq!((t.panel_clear)(panel), ferroui_capi::FERRO_OK);
+
+        // Before backend init, bitmap_create_rgba must return 0 cleanly (never panic across FFI)
+        let pixels = [255u8; 4 * 4 * 4];
+        let pre_bmp = unsafe { (t.bitmap_create_rgba)(4, 4, 16, pixels.as_ptr(), pixels.len() as i64, true) };
+        assert_eq!(pre_bmp, 0);
+
+        // After headless Skia backend init, bitmap_create_rgba uploads RGBA pixels cleanly
+        assert_eq!(
+            (t.init_backend)(FERRO_WINDOWING_HEADLESS, FERRO_RENDERER_SKIA, FERRO_THEME_FLUENT, 0),
+            ferroui_capi::FERRO_OK
+        );
+        let bmp_id = unsafe { (t.bitmap_create_rgba)(4, 4, 16, pixels.as_ptr(), pixels.len() as i64, true) };
+        assert_ne!(bmp_id, 0);
+        (t.bitmap_release)(bmp_id);
+
+        assert_eq!((t.release)(b2), ferroui_capi::FERRO_OK);
+        assert_eq!((t.release)(b1), ferroui_capi::FERRO_OK);
+        assert_eq!((t.release)(panel), ferroui_capi::FERRO_OK);
     }
 
     #[test]

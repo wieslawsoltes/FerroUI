@@ -127,14 +127,14 @@ public sealed class FerroXamlSourceGenerator : IIncrementalGenerator
         var nsUri = elem.Name.NamespaceName;
         if (nsUri.StartsWith("using:", StringComparison.Ordinal))
         {
-            var clrNs = nsUri.Substring("using:".Length);
+            var clrNs = nsUri.Substring("using:".Length).Trim();
             return $"global::{clrNs}.{local}";
         }
         if (nsUri.StartsWith("clr-namespace:", StringComparison.Ordinal))
         {
             var rest = nsUri.Substring("clr-namespace:".Length);
             var semi = rest.IndexOf(';');
-            var clrNs = semi >= 0 ? rest.Substring(0, semi) : rest;
+            var clrNs = (semi >= 0 ? rest.Substring(0, semi) : rest).Trim();
             return $"global::{clrNs}.{local}";
         }
         // Standard Avalonia namespaces

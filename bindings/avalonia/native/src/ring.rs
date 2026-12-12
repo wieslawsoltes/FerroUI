@@ -1,20 +1,34 @@
 //! Shared-memory command ring (`FerroAvaloniaRing`) for zero-copy, single-flush
-//! batching of property writes, tree edits, style/pseudo classes, layout
-//! invalidations, and custom drawing commands from .NET 11 into FerroUI.
+//! batching of property writes, tree edits, style/pseudo classes, brushes,
+//! transforms, layout/grid/canvas ops, and custom drawing commands from .NET 11
+//! into FerroUI.
+//!
+//! Safety & re-entrancy:
+//! - The ring holds raw pointers (`*mut u8`) instead of aliased `&'static mut [u8]`.
+//! - `ferro_avalonia_ring_flush` snapshots the queued byte span into a reusable
+//!   thread-local scratch buffer before executing records, so any re-entrant managed
+//!   callback invoked during property/tree/render dispatch can safely enqueue new
+//!   commands into `ring.buffer[0..]` without clobbering the in-flight batch.
 
+use crate::backend::{
+    ferro_avalonia_canvas_set_pos, ferro_avalonia_grid_set_cell, ferro_avalonia_invalidate,
+    ferro_avalonia_panel_clear, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child,
+    ferro_avalonia_scroll_set_offset, ferro_avalonia_set_solid_brush, ferro_avalonia_set_transform,
+};
 use ferroui_capi::{
     ferro_add_child, ferro_clear, ferro_draw_brush, ferro_draw_ellipse, ferro_draw_line, ferro_draw_path,
     ferro_draw_pen, ferro_draw_pop, ferro_draw_push_clip, ferro_draw_push_opacity, ferro_draw_push_transform,
     ferro_draw_rect, ferro_draw_text, ferro_pseudo_class_set, ferro_remove_child, ferro_set_bool, ferro_set_f64,
-    ferro_set_handle, ferro_set_i64, ferro_set_str16, ferro_style_class_add, ferro_style_class_remove, object_of,
+    ferro_set_handle, ferro_set_i64, ferro_set_str16, ferro_style_class_add, ferro_style_class_remove,
     FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_OK,
 };
+use std::cell::RefCell;
 use std::ffi::c_char;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 /// Version of the `FerroAvaloniaRing` memory layout.
-pub const FERRO_RING_LAYOUT: u32 = 1;
+pub const FERRO_RING_LAYOUT: u32 = 2;
 
 /// Ring command opcodes (every record starts with `[op: u16, flags: u16, size: u32]`, 8-byte aligned).
 pub const FERRO_RING_OP_SET_F64: u16 = 1;
@@ -28,6 +42,14 @@ pub const FERRO_RING_OP_REMOVE_CHILD: u16 = 8;
 pub const FERRO_RING_OP_STYLE_CLASS_ADD: u16 = 9;
 pub const FERRO_RING_OP_STYLE_CLASS_REMOVE: u16 = 10;
 pub const FERRO_RING_OP_PSEUDO_CLASS_SET: u16 = 11;
+pub const FERRO_RING_OP_SET_SOLID_BRUSH: u16 = 12;
+pub const FERRO_RING_OP_SET_TRANSFORM: u16 = 13;
+pub const FERRO_RING_OP_PANEL_INSERT_CHILD: u16 = 14;
+pub const FERRO_RING_OP_PANEL_MOVE_CHILD: u16 = 15;
+pub const FERRO_RING_OP_PANEL_CLEAR: u16 = 16;
+pub const FERRO_RING_OP_CANVAS_SET_POS: u16 = 17;
+pub const FERRO_RING_OP_GRID_SET_CELL: u16 = 18;
+pub const FERRO_RING_OP_SET_SCROLL_OFFSET: u16 = 19;
 pub const FERRO_RING_OP_DRAW_RECT: u16 = 20;
 pub const FERRO_RING_OP_DRAW_ROUNDED_RECT: u16 = 21;
 pub const FERRO_RING_OP_DRAW_ELLIPSE: u16 = 22;
@@ -65,19 +87,25 @@ pub struct FerroAvaloniaRing {
 
 struct SharedRing {
     header: FerroAvaloniaRing,
-    buffer: &'static mut [u8],
+    buffer_ptr: *mut u8,
+    capacity: usize,
     write_pos: &'static AtomicU32,
     applied_count: &'static AtomicU64,
     error_count: &'static AtomicU64,
     last_status: &'static AtomicI32,
 }
 
-// SAFETY: The ring is allocated once and leaked for the process lifetime; mutation of `buffer`
+// SAFETY: The ring is allocated once and leaked for the process lifetime; mutation of `buffer_ptr`
 // happens strictly on the UI thread between flush boundaries with Release/Acquire fences on `write_pos`.
 unsafe impl Send for SharedRing {}
 unsafe impl Sync for SharedRing {}
 
 static RING: OnceLock<SharedRing> = OnceLock::new();
+
+ferroui_base::ferro_thread_local! {
+    /// Pool of reusable aligned scratch buffers to support nested/re-entrant flushes cleanly.
+    static SCRATCH_POOL: RefCell<Vec<Vec<u64>>> = const { RefCell::new(Vec::new()) };
+}
 
 #[inline]
 fn read_u16(buf: &[u8], off: usize) -> u16 {
@@ -155,9 +183,7 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
         let cap = (capacity.clamp(4096, 16 * 1024 * 1024) as usize).div_ceil(64) * 64;
         // Allocate as u64 vector first to guarantee >= 8-byte alignment for all records.
         let words = vec![0u64; cap / 8].into_boxed_slice();
-        let leaked_words: &'static mut [u64] = Box::leak(words);
-        let buffer: &'static mut [u8] =
-            unsafe { std::slice::from_raw_parts_mut(leaked_words.as_mut_ptr().cast::<u8>(), cap) };
+        let leaked_ptr: *mut u8 = Box::into_raw(words).cast::<u8>();
         let write_pos: &'static AtomicU32 = Box::leak(Box::new(AtomicU32::new(0)));
         let applied_count: &'static AtomicU64 = Box::leak(Box::new(AtomicU64::new(0)));
         let error_count: &'static AtomicU64 = Box::leak(Box::new(AtomicU64::new(0)));
@@ -165,20 +191,21 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
         let header = FerroAvaloniaRing {
             layout: FERRO_RING_LAYOUT,
             capacity: cap as u32,
-            buffer: buffer.as_mut_ptr(),
+            buffer: leaked_ptr,
             write_pos: (write_pos as *const AtomicU32).cast_mut().cast::<u32>(),
             applied_count: (applied_count as *const AtomicU64).cast_mut().cast::<u64>(),
             error_count: (error_count as *const AtomicU64).cast_mut().cast::<u64>(),
             last_status: (last_status as *const AtomicI32).cast_mut().cast::<i32>(),
         };
-        SharedRing { header, buffer, write_pos, applied_count, error_count, last_status }
+        SharedRing { header, buffer_ptr: leaked_ptr, capacity: cap, write_pos, applied_count, error_count, last_status }
     });
     &shared.header
 }
 
 /// Flushes and executes all commands currently queued in the shared-memory command ring
-/// in a single C ABI call. Returns the number of commands executed (non-negative), or a
-/// negative status code on failure. UI thread only.
+/// in a single C ABI call. Safe against re-entrant managed callbacks enqueuing further
+/// commands during execution. Returns the number of commands executed (non-negative),
+/// or a negative status code on failure. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
     let Some(ring) = RING.get() else {
@@ -188,10 +215,20 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
     if end == 0 {
         return 0;
     }
-    let end = end.min(ring.buffer.len());
-    // SAFETY: Caller synchronized via `write_pos` swap(0, Acquire) on the UI thread;
-    // slice is read-only for the duration of this flush.
-    let buf: &[u8] = unsafe { std::slice::from_raw_parts(ring.header.buffer, end) };
+    let end = end.min(ring.capacity);
+    let word_len = end.div_ceil(8);
+
+    // Pop (or allocate) an 8-byte aligned scratch buffer and snapshot the ring bytes
+    // before executing any command that could re-enter managed code.
+    let mut scratch = SCRATCH_POOL.with(|pool| pool.borrow_mut().pop()).unwrap_or_default();
+    if scratch.len() < word_len {
+        scratch.resize(word_len, 0);
+    }
+    unsafe {
+        std::ptr::copy_nonoverlapping(ring.buffer_ptr, scratch.as_mut_ptr().cast::<u8>(), end);
+    }
+
+    let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
 
     let mut pos = 0usize;
     let mut applied = 0u64;
@@ -216,6 +253,13 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         }
         pos += size;
     }
+
+    SCRATCH_POOL.with(|pool| {
+        let mut p = pool.borrow_mut();
+        if p.len() < 4 {
+            p.push(scratch);
+        }
+    });
 
     ring.applied_count.fetch_add(applied, Ordering::Relaxed);
     if errors > 0 {
@@ -260,7 +304,7 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             if 32 + byte_len > rec.len() {
                 return FERRO_INVALID_ARGUMENT;
             }
-            // SAFETY: `rec` is 8-byte aligned and offset 32 is 8-byte aligned (>= 2-byte aligned for u16).
+            // SAFETY: `scratch` is 8-byte aligned and offset 32 is 8-byte aligned (>= 2-byte aligned for u16).
             let ptr = unsafe { rec.as_ptr().add(32).cast::<u16>() };
             unsafe { ferro_set_str16(handle, prop, ptr, units as i64) }
         }
@@ -302,6 +346,57 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let ptr = unsafe { rec.as_ptr().add(24).cast::<c_char>() };
             unsafe { ferro_pseudo_class_set(handle, ptr, byte_len as i64, active) }
         }
+        FERRO_RING_OP_SET_SOLID_BRUSH if rec.len() >= 24 => {
+            let handle: FerroHandle = read_u64(rec, 8);
+            let prop_slot = read_i32(rec, 16);
+            let argb = read_u32(rec, 20);
+            ferro_avalonia_set_solid_brush(handle, prop_slot, argb, flags != 0)
+        }
+        FERRO_RING_OP_SET_TRANSFORM if rec.len() >= 56 => {
+            let handle: FerroHandle = read_u64(rec, 8);
+            let tx = read_f64(rec, 16);
+            let ty = read_f64(rec, 24);
+            let angle_deg = read_f64(rec, 32);
+            let sx = read_f64(rec, 40);
+            let sy = read_f64(rec, 48);
+            ferro_avalonia_set_transform(handle, tx, ty, angle_deg, sx, sy)
+        }
+        FERRO_RING_OP_PANEL_INSERT_CHILD if rec.len() >= 32 => {
+            let parent: FerroHandle = read_u64(rec, 8);
+            let child: FerroHandle = read_u64(rec, 16);
+            let index = read_i32(rec, 24);
+            ferro_avalonia_panel_insert_child(parent, index, child)
+        }
+        FERRO_RING_OP_PANEL_MOVE_CHILD if rec.len() >= 24 => {
+            let parent: FerroHandle = read_u64(rec, 8);
+            let old_idx = read_i32(rec, 16);
+            let new_idx = read_i32(rec, 20);
+            ferro_avalonia_panel_move_child(parent, old_idx, new_idx)
+        }
+        FERRO_RING_OP_PANEL_CLEAR if rec.len() >= 16 => {
+            let parent: FerroHandle = read_u64(rec, 8);
+            ferro_avalonia_panel_clear(parent)
+        }
+        FERRO_RING_OP_CANVAS_SET_POS if rec.len() >= 32 => {
+            let child: FerroHandle = read_u64(rec, 8);
+            let left = read_f64(rec, 16);
+            let top = read_f64(rec, 24);
+            ferro_avalonia_canvas_set_pos(child, left, top)
+        }
+        FERRO_RING_OP_GRID_SET_CELL if rec.len() >= 32 => {
+            let child: FerroHandle = read_u64(rec, 8);
+            let row = read_i32(rec, 16);
+            let col = read_i32(rec, 20);
+            let row_span = read_i32(rec, 24);
+            let col_span = read_i32(rec, 28);
+            ferro_avalonia_grid_set_cell(child, row, col, row_span, col_span)
+        }
+        FERRO_RING_OP_SET_SCROLL_OFFSET if rec.len() >= 32 => {
+            let scroller: FerroHandle = read_u64(rec, 8);
+            let x = read_f64(rec, 16);
+            let y = read_f64(rec, 24);
+            ferro_avalonia_scroll_set_offset(scroller, x, y)
+        }
         FERRO_RING_OP_DRAW_RECT if rec.len() >= 64 => {
             let ctx = read_i64(rec, 8);
             let x = read_f64(rec, 16);
@@ -312,16 +407,17 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let pen = pen_or_zero(read_u32(rec, 52), read_f64(rec, 56));
             ferro_draw_rect(ctx, x, y, w, h, 0.0, 0.0, fill, pen)
         }
-        FERRO_RING_OP_DRAW_ROUNDED_RECT if rec.len() >= 72 => {
+        FERRO_RING_OP_DRAW_ROUNDED_RECT if rec.len() >= 80 => {
             let ctx = read_i64(rec, 8);
             let x = read_f64(rec, 16);
             let y = read_f64(rec, 24);
             let w = read_f64(rec, 32);
             let h = read_f64(rec, 40);
-            let r = read_f64(rec, 48);
-            let fill = brush_or_zero(read_u32(rec, 56));
-            let pen = pen_or_zero(read_u32(rec, 60), read_f64(rec, 64));
-            ferro_draw_rect(ctx, x, y, w, h, r, r, fill, pen)
+            let rx = read_f64(rec, 48);
+            let ry = read_f64(rec, 56);
+            let fill = brush_or_zero(read_u32(rec, 64));
+            let pen = pen_or_zero(read_u32(rec, 68), read_f64(rec, 72));
+            ferro_draw_rect(ctx, x, y, w, h, rx, ry, fill, pen)
         }
         FERRO_RING_OP_DRAW_ELLIPSE if rec.len() >= 64 => {
             let ctx = read_i64(rec, 8);
@@ -355,17 +451,17 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let ptr = unsafe { rec.as_ptr().add(48).cast::<c_char>() };
             unsafe { ferro_draw_text(ctx, ptr, byte_len as i64, x, y, font_size, brush) }
         }
-        FERRO_RING_OP_DRAW_PATH if rec.len() >= 32 => {
+        FERRO_RING_OP_DRAW_PATH if rec.len() >= 40 => {
             let ctx = read_i64(rec, 8);
             let fill = brush_or_zero(read_u32(rec, 16));
             let stroke_argb = read_u32(rec, 20);
-            let byte_len = read_u32(rec, 24) as usize;
-            let thickness = f64::from(read_u32(rec, 28)) / 100.0;
+            let thickness = read_f64(rec, 24);
+            let byte_len = read_u32(rec, 32) as usize;
             let pen = pen_or_zero(stroke_argb, thickness);
-            if 32 + byte_len > rec.len() {
+            if 40 + byte_len > rec.len() {
                 return FERRO_INVALID_ARGUMENT;
             }
-            let ptr = unsafe { rec.as_ptr().add(32).cast::<c_char>() };
+            let ptr = unsafe { rec.as_ptr().add(40).cast::<c_char>() };
             unsafe { ferro_draw_path(ctx, ptr, byte_len as i64, fill, pen) }
         }
         FERRO_RING_OP_DRAW_PUSH_OPACITY if rec.len() >= 24 => {
@@ -402,25 +498,14 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             }
             FERRO_OK
         }
-        FERRO_RING_OP_INVALIDATE_VISUAL | FERRO_RING_OP_INVALIDATE_MEASURE | FERRO_RING_OP_INVALIDATE_ARRANGE
-            if rec.len() >= 16 =>
-        {
-            let handle: FerroHandle = read_u64(rec, 8);
-            let Some(obj) = object_of(handle) else {
-                return ferroui_capi::FERRO_BAD_HANDLE;
-            };
-            if op == FERRO_RING_OP_INVALIDATE_VISUAL {
-                if let Some(vis) = obj.cast::<ferroui_base::Visual>() {
-                    vis.invalidate_visual();
-                }
-            } else if op == FERRO_RING_OP_INVALIDATE_MEASURE {
-                if let Some(lay) = obj.cast::<ferroui_base::layout::Layoutable>() {
-                    lay.invalidate_measure();
-                }
-            } else if let Some(lay) = obj.cast::<ferroui_base::layout::Layoutable>() {
-                lay.invalidate_arrange();
-            }
-            FERRO_OK
+        FERRO_RING_OP_INVALIDATE_VISUAL if rec.len() >= 16 => {
+            ferro_avalonia_invalidate(read_u64(rec, 8), 0)
+        }
+        FERRO_RING_OP_INVALIDATE_MEASURE if rec.len() >= 16 => {
+            ferro_avalonia_invalidate(read_u64(rec, 8), 1)
+        }
+        FERRO_RING_OP_INVALIDATE_ARRANGE if rec.len() >= 16 => {
+            ferro_avalonia_invalidate(read_u64(rec, 8), 2)
         }
         _ => FERRO_INVALID_ARGUMENT,
     }

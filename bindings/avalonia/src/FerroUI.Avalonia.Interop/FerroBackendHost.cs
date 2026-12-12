@@ -78,8 +78,8 @@ public enum FerroCapabilities : ulong
 
 /// <summary>
 /// High-level .NET 11 host interface for selecting FerroUI windowing & rendering backends,
-/// switching native themes, inspecting layout bounds, injecting headless input, and capturing
-/// zero-copy shared-memory framebuffers.
+/// switching native themes, running the desktop event loop, inspecting layout bounds,
+/// injecting headless input, and capturing zero-copy shared-memory framebuffers.
 /// </summary>
 public static unsafe class FerroBackendHost
 {
@@ -119,6 +119,9 @@ public static unsafe class FerroBackendHost
             flags));
         FerroDispatcher.EnsureInstalled();
     }
+
+    public static void RunDesktopLoop(ulong windowHandle) => FerroNative.RunLoop(windowHandle);
+    public static void StopDesktopLoop() => FerroNative.StopLoop();
 
     public static void SetTheme(FerroThemeKind theme)
     {
@@ -171,9 +174,21 @@ public static unsafe class FerroBackendHost
     {
         framebuffer = default;
         if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
+        FerroHandleRegistry.DrainPendingReleases();
         fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
         {
             return FerroNative.Api->WindowRenderCapture(windowHandle, ptr) == 0;
+        }
+    }
+
+    public static bool TryCaptureFramebufferFast(ulong windowHandle, out FerroAvaloniaFramebufferNative framebuffer)
+    {
+        framebuffer = default;
+        if (windowHandle == 0 || !FerroNative.IsAvailable) return false;
+        FerroHandleRegistry.DrainPendingReleases();
+        fixed (FerroAvaloniaFramebufferNative* ptr = &framebuffer)
+        {
+            return FerroNative.Api->WindowRenderFast(windowHandle, ptr) == 0;
         }
     }
 

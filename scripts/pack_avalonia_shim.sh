@@ -66,7 +66,7 @@ cat > "$WORK_DIR/FerroUI.Avalonia.Native.linux-x64.nuspec" <<EOF
     <version>$VERSION</version>
     <authors>FerroUI Contributors</authors>
     <license type="expression">MIT</license>
-    <description>Native FerroUI shared-memory C ABI runtime (Vello, Headless, Fluent/Simple themes, Inter fonts, ColorPicker) for linux-x64.</description>
+    <description>Native FerroUI shared-memory C ABI runtime (Skia, Vello, X11 Desktop, Headless, Fluent/Simple themes, Inter fonts, ColorPicker) for linux-x64.</description>
     <repository type="git" url="https://github.com/wieslawsoltes/FerroUI" />
   </metadata>
   <files>
