@@ -16,5 +16,5 @@ path = "lib.rs"
 
 [dependencies]
 # By path: a dependency of the workspace keeps its default features (the desktop platform).
-ferroui-capi = { path = "../FerroUI.CApi", default-features = false }
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false, features = ["shim"] }
 ferroui-base = { workspace = true }

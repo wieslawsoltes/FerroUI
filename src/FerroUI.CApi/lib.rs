@@ -60,7 +60,9 @@ mod handles;
 mod ids;
 mod markup;
 mod signals;
-// What the generated functions of the area crates share (docs/c-abi-generator.md, #2096).
+// What the generated functions of the area crates share (docs/c-abi-generator.md, #2096); only
+// with the feature `shim`, which the area crates turn on.
+#[cfg(feature = "shim")]
 pub mod shim;
 mod strings;
 mod thread;
