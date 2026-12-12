@@ -102,4 +102,3 @@
 101	VerticalSnapPointsChanged
 102	WindowClosed
 103	WindowOpened
-104	TextInputMethodClientRequeryRequested
