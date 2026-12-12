@@ -64,6 +64,9 @@ mod collections;
 #[cfg(feature = "operations")]
 #[path = "call_overhead/operations.rs"]
 mod operations;
+#[cfg(feature = "drawing")]
+#[path = "call_overhead/text.rs"]
+mod text;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};

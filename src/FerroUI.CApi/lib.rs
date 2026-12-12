@@ -86,6 +86,9 @@ mod event_data;
 mod events;
 mod foreign;
 mod frame;
+// Paths, geometries, gradients, strokes and effects for custom drawing (#2074).
+#[cfg(feature = "drawing")]
+mod geometry;
 mod handles;
 mod ids;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
@@ -105,6 +108,9 @@ mod system;
 // Themes, resources and styles at run time (#2075).
 #[cfg(feature = "theming")]
 mod theming;
+// Text layouts for custom drawing: measure, lines, hit testing (#2074).
+#[cfg(feature = "drawing")]
+mod text;
 mod thread;
 mod timer;
 // The window of an element, for the areas that act on one.
@@ -144,6 +150,8 @@ pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+#[cfg(feature = "drawing")]
+pub use geometry::*;
 pub use frame::{
     ferro_frame_begin, ferro_frame_bind, ferro_frame_bool, ferro_frame_clear, ferro_frame_close, ferro_frame_commit,
     ferro_frame_commit_bytes, ferro_frame_dispatch, ferro_frame_dispatcher, ferro_frame_event_f64,
@@ -196,6 +204,8 @@ pub use theming::{
     ferro_style_class_has, ferro_style_class_remove, ferro_styles_add, ferro_styles_remove, ferro_theme_on_changed,
     ferro_theme_set_accent, ferro_theme_set_variant, ferro_theme_variant,
 };
+#[cfg(feature = "drawing")]
+pub use text::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]

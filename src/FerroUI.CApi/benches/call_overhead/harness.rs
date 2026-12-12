@@ -38,6 +38,9 @@ pub enum Group {
     /// Shared buffers (section 28): a lock, a release and a copy of pixels.
     #[cfg(feature = "images")]
     Buffers,
+    /// Text measurement for custom drawing (section 29).
+    #[cfg(feature = "drawing")]
+    Text,
 }
 
 impl Group {
@@ -56,6 +59,8 @@ impl Group {
             Group::Collections => "collections",
             #[cfg(feature = "images")]
             Group::Buffers => "buffers",
+            #[cfg(feature = "drawing")]
+            Group::Text => "text",
         }
     }
 }

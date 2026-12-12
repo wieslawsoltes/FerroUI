@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "images"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "images", "drawing"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -56,6 +56,9 @@ images = ["buffers"]
 # The shared-buffer pattern (section 28.1): the memory of an object locked, used in place and
 # released, for every part of the ABI that shares memory.
 buffers = []
+# Text layouts and measurement, gradients, strokes, paths and geometries, shadows and effects for
+# the render callbacks of controls written in another language (section 29).
+drawing = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
@@ -125,8 +128,9 @@ cbindgen = { version = "0.28", default-features = false }
 # (docs/release.md, section 1.3).
 ferroui-build = { path = "../FerroUI.Build.Tasks" }
 serde_json = { workspace = true }
-# The unit tests look types up by name, as the full mode does.
-ferroui-base = { workspace = true, features = ["full-reflection"] }
+# The unit tests look types up by name, as the full mode does, and measure text and build geometries
+# with the test fonts and the render interface of the framework's tests (`testing`).
+ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
 
 # The cost of a call through the ABI against the same operation in Rust (docs/c-abi.md, section 8).
 [[bench]]

@@ -36,6 +36,11 @@ pub const DATA_PATHS: &[Case] = &[
     Case { group: Group::Buffers, name: "lock and release", measure: crate::buffers::lock_and_release },
     #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "write 16 x 16 pixels (one copy)", measure: crate::buffers::write_pixels },
+    // Text measurement for custom drawing (#2074).
+    #[cfg(feature = "drawing")]
+    Case { group: Group::Text, name: "measure a line (ferro_text_measure)", measure: crate::text::measure_a_line },
+    #[cfg(feature = "drawing")]
+    Case { group: Group::Text, name: "a layout, its size and its release", measure: crate::text::a_layout },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.
