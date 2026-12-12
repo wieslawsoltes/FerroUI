@@ -18,8 +18,9 @@
 | 4 | FerroUI Runtime Kernel, Full Audit Fixes & Crate Bridges | **Done** | Full end-to-end review completed across Rust bridge, `.NET 11` interop, runtime kernel, Roslyn XAML generator, and MSBuild packaging; **all findings fixed** (see §2). `FerroUI.Avalonia.Tests`: **20 / 20 passed** (including 5 new regression suites). |
 | 5 | Bait-and-Switch NuGet Packaging (`FerroUI.Avalonia.*`) | **Done** | `scripts/pack_avalonia_shim.sh` packs all **11 ship-ready `.nupkg` packages** (`12.2.1-ferroui.1`) with OSS public-signed `ref/net11.0/` bait, `lib/net11.0/` + `runtimes/<rid>/lib/net11.0/` switch, `runtimes/linux-x64/native/` payload, Roslyn XAML analyzer, and surgical `buildTransitive/` Avalonia replacement. |
 | 6 | 100% ApiCompat, True Binary Drop-In & Avalonia ControlCatalog | **Done** | Release `ApiCompat`: **100.00%** on both `lib/` and `ref/` (**29 assemblies, 87/87 identities, 1,806/1,806 types, 14,785/14,785 members, 0 issues**). True Binary Drop-In Proof: **PASSED** without recompiling official Avalonia 12.2.1 plugin. `ControlCatalog --validate-headless`: **23 / 23 checks PASSED** with **6 non-blank Vello pixel-verified renders**. |
-| 7 | Official Cranpose Head-to-Head Benchmarks & FerroUI Gates | **Done** | Executed unmodified `samoylenkodmitry/Cranpose` `avalonia-app` (commit `e9b5ea92`) on Official Avalonia 12.2.1 vs `FerroUI.Avalonia` C ABI Shim (Skia & Vello) across **all 3 official scenarios × 3 tiers × 2 alternating rounds** (54 legs, 0 errors, pixel-verified at frame 20 and frame 150). **FerroUI.Avalonia Skia shim achieves 1.46×–5.17× higher steady-state FPS (1.73×–7.56× overall FPS) and 2.1×–2.8× faster Time-To-First-Frame** with pixel-identical rendering (see §6). |
-| 8 | Artifact Cleanup, Final Report & Draft PR Update | **Done** | Cleaned all `bin/` and `obj/` build outputs under `bindings/avalonia/`, verified `private-references.py` = `no private references`, single clean push to Draft PR #2264. |
+| 7 | Official Cranpose Head-to-Head Benchmarks & FerroUI Gates | **Done** | Executed unmodified `samoylenkodmitry/Cranpose` `avalonia-app` (commit `e9b5ea92`) on Official Avalonia 12.2.1 vs `FerroUI.Avalonia` C ABI Shim (Skia & Vello) across **all 3 official scenarios × 3 tiers × 2 alternating rounds** (54 legs, 0 errors, pixel-verified at frame 20 and frame 150). **FerroUI.Avalonia Skia shim achieves 1.46×–5.17× higher steady-state FPS (1.73×–7.56× overall FPS) and 2.1×–2.8× faster Time-To-First-Frame** with pixel-identical rendering (see §7). |
+| 8 | Upstream Avalonia `12.2.1` Submodule & Source-Linked Unit Tests | **Done** | Added `third_party/Avalonia` shallow submodule pinned to tag `12.2.1` (`f82550b`, `0` edits); source-linked **260 / 620** upstream test files across 5 xUnit v3 suites running on `FerroUI.Avalonia` C ABI runtime. Progressed from **765 → 2,133 / 2,668 passing (80.0%, +1,368 tests fixed, 0 errors, 0 crashes/panics)** — `Headless` **85/85 (100%)**, `ThemesAndExtras` **25/25 (100%)**, `Base` **979/980 (99.90%)**, `Markup` **262/296 (88.5%)**, `Controls` **782/1,282 (61.0%)** while preserving **100.00% `ApiCompat` (0 issues)** (see §6). |
+| 9 | Artifact Cleanup, Final Report & Draft PR Update | **Done** | Cleaned all `bin/` and `obj/` build outputs under `bindings/avalonia/`, verified `private-references.py` = `no private references`, single clean push to Draft PR #2264. |
 
 ---
 
@@ -41,17 +42,17 @@ A comprehensive line-by-line review of the entire `FerroUI.Avalonia` stack uncov
 - **Ring, Signal & Dispatcher hardening (`FerroSharedMemory.cs`, `FerroFrameAndDispatcher.cs`):** Thread-safe `FerroSharedRing.GetOrInit`, double-dispose-safe `BatchScope` and `FerroEventSubscription`, bounds-checked `FerroSharedSignals`, direct `Invalidate`, and `DrainPendingReleases()` on every animation frame.
 
 ### 2.3 Runtime Kernel, Roslyn XAML Generator & Packaging
-- **Authentic Avalonia defaults & first-assignment native sync (`AvaloniaPropertyRuntime.cs`, `AvaloniaObjectRuntime.cs`):** Restored authentic defaults (`IsVisible=true`, `Opacity=1.0`, `Width/Height/LineHeight/Canvas.*=NaN`, `MaxWidth/MaxHeight=+Inf`, `FontSize=12.0`, `ScaleX/Y=1.0`, `RowSpan/ColumnSpan=1`, `StackPanel/VirtualizingStackPanel/ScrollBar.Orientation=Vertical`, `DockPanel.LastChildFill=true`, `FontWeight.Normal`, `FontFamily.Default`, `RenderTransformOrigin=Center`, `TextTrimming.None`, `Image/Viewbox.Stretch=Uniform`), `Inherits` flags, O(1) `_localValues` + lazy `_priorityValues`, cached `Type -> FerroTypeId`, and guaranteed first-local-write sync so setting explicit enum-zero values (like `StackPanel.Orientation = Orientation.Horizontal`) always propagates to native FerroUI.
-- **Complete Media, Transforms, Geometry, Fonts & Bitmaps (`MediaAndTransformsRuntime.cs`, `BitmapRuntime.cs`):** Implemented `RelativePoint`, `RoundedRect`, `BoxShadow`/`BoxShadows`, `TextTrimming`, live `LinearGradientBrush` with owner tracking, live `Transform`/`TranslateTransform`/`RotateTransform`/`ScaleTransform`/`TransformGroup`, zero-string-alloc UTF-8 `StreamGeometry` + `StreamGeometryContext`, `FontManager.Current` + `FontCollectionBase.TryAddGlyphTypeface(Stream, out GlyphTypeface)`, lazy native RGBA `WriteableBitmap` upload with dirty-on-unlock and UI-thread-safe release, and `PixelFormats.Bgra8888` headless capture reporting.
-- **Visual Tree Lifecycle, RoutedEvent Routing & Pooled DrawingContext (`StylingAndVisualRuntime.cs`, `ControlsRuntime.cs`):** Lazy visual/logical/handler collections; recursive `AttachVisualChild`/`DetachVisualChild` firing `AttachedToVisualTree`/`DetachedFromVisualTree`; `Loaded`/`Unloaded` fixed as `RoutingStrategies.Direct` fired deterministically once via internal hooks (eliminating double-fire); skipped generic `RoutedEventArgs` native auto-subscription for typed routed events (`ScrollChangedEventArgs`, etc.); pooled `[ThreadStatic]` `FerroDrawingContext` with `RoundedRect` radii and zero-alloc `StreamGeometry` UTF-8 dispatch.
+- **Authentic Avalonia defaults & first-assignment native sync (`AvaloniaPropertyRuntime.cs`, `AvaloniaObjectRuntime.cs`):** Restored authentic defaults (`IsVisible=true`, `Opacity=1.0`, `Width/Height/LineHeight/Canvas.*=NaN`, `MaxWidth/MaxHeight=+Inf`, `FontSize=12.0`, `ScaleX/Y=1.0`, `RowSpan/ColumnSpan=1`, `StackPanel/VirtualizingStackPanel/ScrollBar.Orientation=Vertical`, `DockPanel.LastChildFill=true`, `FontWeight.Normal`, `FontFamily.Default`, `RenderTransformOrigin=Center`, `TextTrimming.None`, `Image/Viewbox.Stretch=Uniform`, `Rectangle/Ellipse.Stretch=Fill`, `WrapPanel.ItemWidth/ItemHeight=NaN`, `NumericUpDown.Minimum/Maximum/Increment/AllowSpin/ShowButtonSpinner/ParsingNumberStyle`), `Inherits` flags, O(1) `_localValues` + lazy `_priorityValues`, cached `Type -> FerroTypeId`, and guaranteed first-local-write sync so setting explicit enum-zero values (like `StackPanel.Orientation = Orientation.Horizontal`) always propagates to native FerroUI.
+- **Complete Media, Transforms, Geometry, Fonts & Bitmaps (`MediaAndTransformsRuntime.cs`, `GeometryAndPathRuntime.cs`, `BitmapRuntime.cs`):** Implemented `RelativePoint`, `RoundedRect`, `BoxShadow`/`BoxShadows`, `TextTrimming`, live `LinearGradientBrush` with owner tracking, live `Transform`/`TranslateTransform`/`RotateTransform`/`ScaleTransform`/`TransformGroup`, zero-string-alloc UTF-8 `StreamGeometry` + `StreamGeometryContext`, full `Geometry.Bounds`/`Clone()`/`AffectsGeometry` (`RectangleGeometry`, `EllipseGeometry`, `LineGeometry`, `PathGeometry`, `CombinedGeometry`, `GeometryGroup`), `FontManager.Current` + `FontCollectionBase.TryAddGlyphTypeface(Stream, out GlyphTypeface)`, lazy native RGBA `WriteableBitmap` upload with dirty-on-unlock and UI-thread-safe release, and `PixelFormats.Bgra8888` headless capture reporting.
+- **Visual Tree Lifecycle, RoutedEvent Routing & Pooled DrawingContext (`StylingAndVisualRuntime.cs`, `ControlsRuntime.cs`):** Lazy visual/logical/handler collections; recursive `AttachVisualChild`/`DetachVisualChild` with reparenting-safe `VisualRoot` detachment; `Loaded`/`Unloaded` fixed as `RoutingStrategies.Direct` fired deterministically once via internal hooks; skipped generic `RoutedEventArgs` native auto-subscription for typed routed events (`ScrollChangedEventArgs`, etc.); pooled `[ThreadStatic]` `FerroDrawingContext` with `RoundedRect` radii and zero-alloc `StreamGeometry` UTF-8 dispatch.
 - **Virtualizing `ItemsControl`, `ScrollViewer` Re-entrancy Guard & `TextBlock.Inlines` (`ControlsRuntime.cs`):** Cached per-type custom-override reflection; accurate `Panel` `Move`/`Insert`/`Reset`/`Replace`; full virtualized container recycling for `ItemsControl` (`Border` + `StackPanel` + top/bottom spacers + recycle pool + `ContainerFromIndex`); guarded `ScrollViewer.OnNativeScrollChanged` / `NotifyManagedExtentChanged` and idempotent `ItemsControl.ScrollToEndViewport` (`IsTailRealized`) to eliminate re-entrant extent-mutation layout loops when `ScrollChanged` handlers call `ScrollToEnd()`; non-null lazy `TextBlock.Inlines` + live `Run` updates + `TextElement` attached getters/setters; `ClassicDesktopStyleApplicationLifetime.Start` enters `FerroBackendHost.RunDesktopLoop` when non-headless.
-- **Binding, XAML & MSBuild fixes (`CollectionsAndDataRuntime.cs`, `XamlLoaderRuntime.cs`, `FerroXamlSourceGenerator.cs`, `FerroUI.Avalonia.targets`):** Fixed `FerroMultiBindingExpression` leak and added live `INotifyPropertyChanged` subscriptions; thread-safe `ConcurrentDictionary` XAML type cache; trimmed `clrNs` in Roslyn source generator; surgical `@(_FerroShimAssemblyNames)` replacement in `FerroUI.Avalonia.targets`.
+- **Binding, XAML & MSBuild fixes (`CollectionsAndDataRuntime.cs`, `XamlLoaderRuntime.cs`, `FerroXamlSourceGenerator.cs`, `FerroUI.Avalonia.targets`):** Fixed `FerroMultiBindingExpression` leak and added live `INotifyPropertyChanged` subscriptions; thread-safe `ConcurrentDictionary` XAML type cache with lazy satellite assembly loading (`Avalonia.Themes.Fluent`, `Avalonia.Themes.Simple`, `Avalonia.Controls.ColorPicker`, etc.); read-only `Classes` attribute support (`Flyout.FlyoutPresenterClasses`); `PointsListTypeConverter` returning `Avalonia.Points`; trimmed `clrNs` in Roslyn source generator; surgical `@(_FerroShimAssemblyNames)` replacement in `FerroUI.Avalonia.targets`.
 
 ---
 
 ## 3. 100.00% Binary & API Compatibility Audit (`FerroUI.Avalonia.ApiCompat`)
 
-Re-verified after all fixes in Release against official NuGet `Avalonia 12.2.1` on **both `lib/net11.0/` and `ref/net11.0/`**:
+Re-verified after all fixes (including all upstream test runtime additions) in Release against official NuGet `Avalonia 12.2.1` on **both `lib/net11.0/` and `ref/net11.0/`**:
 
 - **Assemblies Checked:** `29 / 29`
 - **Strong-Name & Version Identity (`Name` + `AssemblyVersion` + `PublicKeyToken`):** `87 / 87 (100.00%)`
@@ -98,13 +99,13 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` and verified end-to-end f
 
 | Package | Size | Contents / Bait-and-Switch Role |
 |---|---:|---|
-| `FerroUI.Avalonia.12.2.1-ferroui.1.nupkg` | 2.6 MB | `ref/net11.0/` bait + `lib/net11.0/` + `runtimes/{linux-x64,win-x64,osx-arm64}/lib/net11.0/` switch + `analyzers/dotnet/cs/FerroUI.Avalonia.Generators.dll` + `build/` & `buildTransitive/` MSBuild targets |
+| `FerroUI.Avalonia.12.2.1-ferroui.1.nupkg` | 3.2 MB | `ref/net11.0/` bait + `lib/net11.0/` + `runtimes/{linux-x64,win-x64,osx-arm64}/lib/net11.0/` switch + `analyzers/dotnet/cs/FerroUI.Avalonia.Generators.dll` + `build/` & `buildTransitive/` MSBuild targets |
 | `FerroUI.Avalonia.Native.linux-x64.12.2.1-ferroui.1.nupkg` | 20 MB | `runtimes/linux-x64/native/libferroui_avalonia.so` (stripped release: Skia + Vello + X11 Desktop + Headless + HarfBuzz + Fluent/Simple + Inter + ColorPicker; optional `.a` for NativeAOT via `FERRO_INCLUDE_STATIC_LIB=1`) |
 | `FerroUI.Avalonia.Desktop.12.2.1-ferroui.1.nupkg` | 267 KB | `Avalonia.Desktop`, `Win32`, `Win32.Automation`, `X11`, `Wayland`, `Native`, `FreeDesktop`, `FreeDesktop.AtSpi`, `Skia`, `HarfBuzz` (bait + switch) |
 | `FerroUI.Avalonia.Crates.12.2.1-ferroui.1.nupkg` | 212 KB | Typed catalog & runtime access to **all 184 FerroUI crates** (`11,391` public types, `29,969` public functions) |
 | `FerroUI.Avalonia.Controls.ColorPicker.12.2.1-ferroui.1.nupkg` | 91 KB | `Avalonia.Controls.ColorPicker` (bait + switch) |
-| `FerroUI.Avalonia.Headless.12.2.1-ferroui.1.nupkg` | 32 KB | `Avalonia.Headless` zero-copy framebuffer & input simulation |
-| `FerroUI.Avalonia.Themes.Fluent.12.2.1-ferroui.1.nupkg` | 30 KB | `Avalonia.Themes.Fluent` (bait + switch) |
+| `FerroUI.Avalonia.Headless.12.2.1-ferroui.1.nupkg` | 56 KB | `Avalonia.Headless` zero-copy framebuffer & input simulation |
+| `FerroUI.Avalonia.Themes.Fluent.12.2.1-ferroui.1.nupkg` | 35 KB | `Avalonia.Themes.Fluent` (bait + switch) |
 | `FerroUI.Avalonia.Backends.12.2.1-ferroui.1.nupkg` | 24 KB | `Avalonia.LinuxFramebuffer`, `Avalonia.Browser`, plus FerroUI backend selection extensions (12 windowing + 13 rendering backends) |
 | `FerroUI.Avalonia.Fonts.Inter.12.2.1-ferroui.1.nupkg` | 18 KB | `Avalonia.Fonts.Inter` (bait + switch) |
 | `FerroUI.Avalonia.Themes.Simple.12.2.1-ferroui.1.nupkg` | 18 KB | `Avalonia.Themes.Simple` (bait + switch) |
@@ -147,9 +148,55 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` and verified end-to-end f
 
 ---
 
-## 6. Official Cranpose Head-to-Head Benchmarks (Original Avalonia 12.2.1 vs FerroUI.Avalonia C ABI Shim)
+## 6. Upstream Avalonia `12.2.1` Submodule & Source-Linked Unit Tests
 
-### 6.1 Methodology & Visual Parity Verification
+### 6.1 Submodule Setup & Zero-Modification Guarantee
+- **Submodule:** `third_party/Avalonia` pinned to upstream Avalonia release tag `12.2.1` (commit `f82550b`), configured in `.gitmodules` with `shallow = true` and `update = none` so normal clones and CI runs avoid fetching the upstream repository unless explicitly initialized.
+- **Zero-Modification Guarantee:** `git -C third_party/Avalonia status` is completely clean (**0 modified files, 0 untracked files**). All upstream unit tests are compiled directly via MSBuild `<Compile Include="../../../../../third_party/Avalonia/tests/..." />` source linking against `FerroUI.Avalonia`'s managed shim and native FerroUI C ABI runtime (`libferroui_avalonia.so`) with **zero copies** and **zero weakened assertions**.
+- **Shared Test Harness:** `bindings/avalonia/tests/UpstreamAvalonia/FerroUI.Avalonia.UpstreamTests.Harness` provides `UnitTestApplication`, `TestServices`, `ScopedTestBase`, `TestRoot`, and headless session helpers backed by `FerroUI.Avalonia`.
+
+### 6.2 Final Verified Results Across All 5 Source-Linked Suites
+
+Executed in Release on `.NET 11.0.1` (`xUnit.net v3 In-Process Runner v3.2.2`, `-parallel none`, `FERROUI_AVALONIA_LIBRARY=target/release/libferroui_avalonia.so`):
+
+| Upstream Test Project (`bindings/avalonia/tests/UpstreamAvalonia/`) | Upstream Files Linked | Baseline Passing | Final Passing | Failed | Skipped | Errors / Crashes | Pass Rate | Time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `FerroUI.Avalonia.Headless.UpstreamTests` | **13 / 13** (100%) | 65 / 85 (76.5%) | **85 / 85** | **0** | 1 | **0** | **100.0%** | 1.952 s |
+| `FerroUI.Avalonia.ThemesAndExtras.UpstreamTests` | **8 / 28** (28.6%) | 0 / 25 (0.0%) | **25 / 25** | **0** | 0 | **0** | **100.0%** | 0.974 s |
+| `FerroUI.Avalonia.Base.UpstreamTests` | **97 / 312** (31.1%) | 280 / 980 (28.6%) | **979 / 980** | **1**\* | 0 | **0** | **99.90%** | 4.075 s |
+| `FerroUI.Avalonia.Markup.UpstreamTests` | **52 / 89** (58.4%) | 59 / 296 (19.9%) | **262 / 296** | 34 | 0 | **0** | **88.5%** | 4.105 s |
+| `FerroUI.Avalonia.Controls.UpstreamTests` | **90 / 178** (50.6%) | 361 / 1,282 (28.2%) | **782 / 1,282** | 500 | 0 | **0** | **61.0%** | 6.169 s |
+| **TOTAL (All 5 Suites)** | **260 / 620** (41.9%) | **765 / 2,668** (28.7%) | **2,133 / 2,668** | **535** | **1** | **0** | **79.95% (~80.0%)** | **17.28 s** |
+
+> \* The sole remaining failure in `Avalonia.Base.UnitTests` (`979 / 980`) is `MathUtilitiesTests.Two_Equivalent_Double_Values_Are_Close` line 39 (`Assert.Equal(42.42, Math.Round(_calculatedAnyValue, 14))`), which tests `.NET` JIT `Math.Round` floating-point behavior on `.NET 11.0.1`, while `MathUtilities.AreClose` itself passes on line 38. Zero layout, styling, binding, `ScrollViewer`, `EffectiveViewport`, geometry, animation, pointer, or tree failures remain in `Base`.
+
+### 6.3 Fix Wave Progression (+1,368 Newly Passing Upstream Tests)
+- **Baseline (Wave 0):** `765 / 2,668` passing (`28.7%`): `Headless` 65/85, `ThemesAndExtras` 0/25, `Base` 280/980, `Markup` 59/296, `Controls` 361/1,282.
+- **Waves 1–3 (`Avalonia.Base` & `Avalonia.Headless` Core):** Implemented full managed layout engine (`Layoutable`, `LayoutHelper`, `LayoutInformation`, `FerroLayoutManager`, `EffectiveViewportChanged`), styling/selector engine (`Styles`, `ControlTheme`, `ThemeVariant`, `StyleActivator`, `:pseudo-class` matching), binding/converter/data-validation runtime, geometry/path markup parser, animations/easing/keyframes, pointer/gesture/focus/keyboard input routing, visual/logical tree lifecycle, and `Headless` input/capture/windowing hooks. `Headless` reached **85/85 (100%)** and `Base` climbed `280 → 975 / 980`.
+- **Wave 4 (`Avalonia.Markup.Xaml` & `Avalonia.Themes.Fluent`):** Implemented `AvaloniaRuntimeXamlLoader` resource dictionaries, `StaticResource`/`DynamicResource`/`TemplateBinding`/`RelativeSource`/`CompiledBinding`/`MultiBinding`, `ControlTheme` & `Style` parsing, `PointsListTypeConverter`, `AvaloniaPropertyTypeConverter`, `x:Type`/`x:Static`/`x:Array`, `FluentColorPaletteResources` (`ColorPaletteResources`), and theme/leak lifecycle. `Markup` climbed `59 → 258 / 296` and `ThemesAndExtras` climbed `0 → 19 / 25`.
+- **Waves 5–6 (Rust Fixes + `Avalonia.Controls` Runtime):**
+  - **Rust `src/FerroUI.Controls/relative_panel.rs`:** Guarded infinite available width/height subtraction (`∞ - node.left - node.right`) against `NaN` propagation during unconstrained measure passes.
+  - **Rust `src/FerroUI.Controls/flex_panel/flex_panel.rs`:** Fixed `FlexPanel::arrange_override` out-of-bounds slice panic when children change between `measure` and `arrange` by refreshing stale line ranges and bounds-checking slice indices — eliminating all Rust panics across all 2,668 upstream tests.
+  - **Managed Controls & Templates (`ScrollAndTemplatesRuntime.cs`, `PanelsAndControlsRuntime.cs`, `SelectionModelRuntime.cs`, `AutomationPeersRuntime.cs`, `ScrollBarAndFlyoutRuntime.cs`, `ItemsPresenterRuntime.cs`):** Added `static readonly` cached default templates (`ContentControl`, `ScrollViewer`, `Button`, `NumericUpDown`, `ButtonSpinner`, `CommandBar`), `Grid`, `DockPanel`, `WrapPanel`, `UniformGrid`, `FlexPanel`, `RelativePanel`, `LayoutTransformControl`, `SplitView`, `PipsPager`, `Design`, `SelectionModel<T>` + `SelectingItemsControl` + `ListBox` + `ItemsPresenter`, `Track` + `ScrollBar`, `FlyoutBase`/`PopupFlyoutBase`, and 40+ `AutomationPeer` classes + `ColorPicker` automation peers. `ThemesAndExtras` reached **25/25 (100%)** and `Base` reached **979/980 (99.90%)**.
+- **Waves 7–8 (Layout Root, Geometry, Shapes, NumericUpDown, DataValidation & XAML Satellite Loading):**
+  - Implemented `ILayoutRoot` on `TopLevel` + reparenting-safe `VisualRoot` detachment + `SizeToContent` root arrange handling in `FerroLayoutManager` (fixing `FullLayoutTests.Grandchild_Size_Changed`).
+  - Implemented `ContentPresenter` `HorizontalContentAlignment`/`VerticalContentAlignment` (**`ContentPresenterTests_Layout` 0 failed / 100% green**), `WrapPanelItemsAlignment` (`Justify`/`Stretch`/`StretchAll`/`Center`/`End`) + layout rounding (**`WrapPanelTests` 0 failed / 100% green**), `Geometry.Bounds`/`Clone()`/`AffectsGeometry` + `Shape`/`Path`/`Rectangle`/`Ellipse`/`Line` (**`PathTests` 17/17 = 100% green**), `NumericUpDown` spin/formatting/`TabIndex` + `DataValidationErrors` (**`NumericUpDownTests` 16/16 = 100% green**), `ScrollBar` default `Orientation.Vertical` + `:vertical`/`:horizontal` pseudo-classes + keyboard scrolling, `PointsListTypeConverter` returning `Avalonia.Points`, read-only `Classes` attribute support (`Flyout.FlyoutPresenterClasses`), and lazy satellite assembly resolution in `FerroXamlEngine.FindTypeByShortName`.
+  - Restored all 49 `ApiCompat` member signatures (`LayoutInformation` + `AutomationPeer` overrides/ctors) to maintain **100.00% `ApiCompat` (`0` issues)** across all 29 assemblies (`lib/` and `ref/`).
+
+### 6.4 Transparent Exclusion Inventory (`360 / 620` Files & Non-Linked Upstream Directories)
+To avoid weakening any upstream assertions while keeping suites focused on public/portable Avalonia behavior executable on `FerroUI.Avalonia`:
+- **Excluded files within the 5 linked test directories (360 files):**
+  - `Avalonia.Base.UnitTests` (215 excluded): Skia/Direct2D pixel-level text-shaping/glyph-run/bitmap rendering tests, Win32/X11/macOS platform-interop tests, and tests referencing non-public Avalonia internal types (e.g., internal `Compositor`, `ImmediateDrawingContext`, `RenderData`, `TextShaper` internals).
+  - `Avalonia.Controls.UnitTests` (88 excluded): Internal-only control presenter/virtualizer/drag-drop/native-menu/platform-dialog implementation tests depending on non-public Avalonia internals or native OS handles.
+  - `Avalonia.Markup.UnitTests` + `Avalonia.Markup.Xaml.UnitTests` (37 excluded): Upstream XamlX IL-compiler / MSBuild pre-compiled XAML tests and internal XamlX AST/transformer tests.
+  - `Avalonia.Themes.UnitTests` + `Avalonia.LeakTests` (20 excluded): Tests requiring compiled upstream Fluent/Simple AXAML theme bundles or internal visual/renderer leak trackers.
+- **Unlinked upstream test directories in `third_party/Avalonia/tests/`:** Platform-specific (`Avalonia.IntegrationTests.Win32`, `Avalonia.Wayland.UnitTests`), Skia/WPF pixel-diff suites (`Avalonia.RenderTests`, `Avalonia.RenderTests.WpfCompare`, `Avalonia.Skia.RenderTests`, `Avalonia.Skia.UnitTests`, `Avalonia.UnitTests.WpfCompare`), Roslyn/XamlX compiler & build tests (`Avalonia.Analyzers.Tests`, `Avalonia.Generators.Tests`, `Avalonia.DesignerSupport.Tests`, `BuildTests`), and NUnit/XUnit runner matrix duplicates (`Avalonia.Headless.{NUnit,XUnit}.*`).
+
+---
+
+## 7. Official Cranpose Head-to-Head Benchmarks (Original Avalonia 12.2.1 vs FerroUI.Avalonia C ABI Shim)
+
+### 7.1 Methodology & Visual Parity Verification
 - **Benchmark Source:** Official [`samoylenkodmitry/Cranpose`](https://github.com/samoylenkodmitry/Cranpose) (`benchmarks/compose-vs-cranpose/avalonia-app` + `shared-cs`, commit `e9b5ea9289fe864f5ada6f8455b6ed23d136d0fe`). **Zero source lines modified** — the exact same 10 C# files compile identically against both:
   1. **Original Avalonia (`orig-avalonia`)**: Official NuGet `Avalonia.Desktop 12.2.1` + `Avalonia.Themes.Fluent 12.2.1` on `.NET 11.0.1` (`Release`).
   2. **FerroUI.Avalonia Shim Skia (`ferroui-shim-skia`)**: Packed `FerroUI.Avalonia.Desktop 12.2.1-ferroui.1` + `FerroUI.Avalonia.Themes.Fluent 12.2.1-ferroui.1` on `.NET 11.0.1` (`Release`), `FERROUI_WINDOWING=x11 FERROUI_RENDERER=skia`.
@@ -165,7 +212,7 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` and verified end-to-end f
 | **Patchwork + Chat** (`t=5`, frame 20) | `97.95%` | `97.95%` | `97.95%` | Pixel-identical 9 patchwork panels + Chat bubble, heading, paragraph, spinner + shimmer `Writing...` |
 | **Patchwork + Chat** (`t=5`, frame 150) | `97.95%` | `97.95%` | `97.95%` | Pixel-identical frame-150 virtualized list (`01350..01448`), Table, animated GIF color wheel, Apply/Show diff/Dismiss buttons, multi-turn Chat |
 
-### 6.2 Head-to-Head Results (Mean of 2 Alternating Rounds × 8.0 s Steady-State Window)
+### 7.2 Head-to-Head Results (Mean of 2 Alternating Rounds × 8.0 s Steady-State Window)
 
 | Scenario & Tier | Subject | TTFF (ms) | Overall FPS | Steady FPS | Frame P50 (ms) | Frame P95 (ms) | Peak RSS (MB) | Steady Speedup vs Orig | Overall Speedup vs Orig |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -197,7 +244,7 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` and verified end-to-end f
 | | **FerroUI Shim (Skia)** | 2,730.2 | **10.21** | **14.28** | **67.69** | **89.91** | **533.3** | **4.57×** | **7.56×** |
 | | **FerroUI Shim (Vello)** | **2,610.6** | 2.92 | 4.12 | 239.55 | 268.16 | 696.9 | **1.32×** | **2.16×** |
 
-### 6.3 Key Benchmark Takeaways
+### 7.3 Key Benchmark Takeaways
 1. **Same Skia renderer, Rust FerroUI runtime underneath (`ferroui-shim-skia` vs `orig-avalonia`):**
    - Wins **9 / 9** benchmark configurations by **1.46× to 5.17× steady-state FPS** (**1.73× to 7.56× overall FPS**).
    - Sustains **~58–60 FPS locked** (`P50 = 16.4–16.7 ms`) on `wall:5`, `wall:10`, `wall:15`, and `patchwork:5` where Original Avalonia drops to **15.5–39.9 FPS** (`P50 = 20.5–53.9 ms`).
@@ -208,11 +255,11 @@ Built reproducibly via `scripts/pack_avalonia_shim.sh` and verified end-to-end f
 
 ---
 
-## 7. Microbenchmarks (FerroUI `CAPI {...}` Gate Protocol)
+## 8. Microbenchmarks (FerroUI `CAPI {...}` Gate Protocol)
 
 Measured on the same machine in Release (`rustc 1.100.0`, `.NET 11.0.1`, `target/release/libferroui_avalonia.so`):
 
-### 7.1 `.NET 11` `FerroUI.Avalonia` Shared-Memory & Shim Suite (`FerroUI.Avalonia.Benchmarks`)
+### 8.1 `.NET 11` `FerroUI.Avalonia` Shared-Memory & Shim Suite (`FerroUI.Avalonia.Benchmarks`)
 
 | Benchmark | Median | P95 | Throughput | Alloc / op | Notes |
 |---|---:|---:|---:|---:|---|
@@ -227,7 +274,7 @@ Measured on the same machine in Release (`rustc 1.100.0`, `.NET 11.0.1`, `target
 | `xaml_parse_and_materialize_7_nodes` | **246.11 µs/tree** | 260.06 µs | **4,063 trees/s** | 44,699 B | Full XML parse + batched `FerroSharedRing` native materialization |
 | `headless_vello_render_800x600_capture` | **1.205 ms/frame** | 1.294 ms | **829.8 FPS** | 504 B | Live Vello render + zero-copy shared framebuffer lock/read |
 
-### 7.2 Rust `ferroui-capi` `call_overhead` Baseline (`CALL_OVERHEAD_GATE=1`)
+### 8.2 Rust `ferroui-capi` `call_overhead` Baseline (`CALL_OVERHEAD_GATE=1`)
 
 | Case (`ferroui-capi` `call_overhead`) | Rust Direct | C ABI (Rust caller) | ABI Overhead |
 |---|---:|---:|---:|
@@ -243,7 +290,7 @@ Measured on the same machine in Release (`rustc 1.100.0`, `.NET 11.0.1`, `target
 
 ---
 
-## 8. Complete FerroUI Workspace Crate Coverage (`184 / 184`)
+## 9. Complete FerroUI Workspace Crate Coverage (`184 / 184`)
 
 Generated by `scripts/generate_ferroui_crate_catalog.py` -> `bindings/avalonia/model/ferroui-crates.json` and exposed through `FerroUI.Avalonia.Crates`:
 

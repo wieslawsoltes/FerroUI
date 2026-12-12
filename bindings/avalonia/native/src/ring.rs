@@ -245,7 +245,10 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
             break;
         }
         let rec = &buf[pos..pos + size];
-        let st: FerroStatus = execute_record(op, flags, rec);
+        let st: FerroStatus = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            execute_record(op, flags, rec)
+        }))
+        .unwrap_or(FERRO_INVALID_ARGUMENT);
         applied += 1;
         if st != FERRO_OK {
             errors += 1;

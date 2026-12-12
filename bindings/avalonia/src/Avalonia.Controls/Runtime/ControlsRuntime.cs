@@ -11,6 +11,8 @@ using System.Windows.Input;
 using Avalonia.Collections;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
@@ -140,6 +142,8 @@ namespace Avalonia.Controls
                 RaiseEvent(new RoutedEventArgs(UnloadedEvent, this));
             }
         }
+
+        internal override void ApplyTemplateForLayout() => ApplyTemplate();
     }
 
     public partial class Decorator
@@ -183,6 +187,21 @@ namespace Avalonia.Controls
             if (ph != 0 && FerroNative.IsAvailable)
                 FerroNative.Clear(ph, FerroIds.Properties.Child);
         }
+
+        protected override Size MeasureOverride(Size availableSize)
+            => LayoutHelper.MeasureChild(Child, availableSize, Padding);
+
+        protected override Size ArrangeOverride(Size finalSize)
+            => LayoutHelper.ArrangeChild(Child, finalSize, Padding);
+    }
+
+    public partial class Border
+    {
+        protected override Size MeasureOverride(Size availableSize)
+            => LayoutHelper.MeasureChild(Child, availableSize, Padding, BorderThickness);
+
+        protected override Size ArrangeOverride(Size finalSize)
+            => LayoutHelper.ArrangeChild(Child, finalSize, Padding, BorderThickness);
     }
 
     public partial class Viewbox
@@ -218,6 +237,46 @@ namespace Avalonia.Controls
 
     public partial class ContentControl
     {
+        private ContentPresenter? _presenter;
+
+        public ContentPresenter? Presenter => _presenter;
+
+        protected virtual bool RegisterContentPresenter(ContentPresenter presenter)
+        {
+            if (presenter != null && presenter.Name == "PART_ContentPresenter")
+            {
+                _presenter = presenter;
+                return true;
+            }
+            return false;
+        }
+
+        private static readonly Templates.IControlTemplate s_defaultTemplate =
+            new Templates.FuncControlTemplate<ContentControl>((parent, scope) =>
+            {
+                var cp = new ContentPresenter
+                {
+                    Name = "PART_ContentPresenter",
+                    [!ContentPresenter.ContentProperty] = new TemplateBinding(ContentProperty),
+                    [!ContentPresenter.ContentTemplateProperty] = new TemplateBinding(ContentTemplateProperty),
+                };
+                scope.Register("PART_ContentPresenter", cp);
+                return cp;
+            });
+
+        internal override Templates.IControlTemplate? GetDefaultControlTemplate() => s_defaultTemplate;
+
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            if (e.NameScope.Find<ContentPresenter>("PART_ContentPresenter") is { } cp)
+            {
+                if (Content is Control c && VisualChildren.Contains(c) && !ReferenceEquals(c, cp))
+                    VisualChildren.Remove(c);
+                RegisterContentPresenter(cp);
+            }
+        }
+
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -226,12 +285,14 @@ namespace Avalonia.Controls
                 if (change.OldValue is Control oldC)
                 {
                     LogicalChildren.Remove(oldC);
-                    DetachVisualChild(oldC);
+                    if (_presenter == null)
+                        DetachVisualChild(oldC);
                 }
                 if (change.NewValue is Control newC)
                 {
                     LogicalChildren.Add(newC);
-                    AttachVisualChild(newC);
+                    if (_presenter == null)
+                        AttachVisualChild(newC);
                 }
             }
         }
@@ -243,12 +304,12 @@ namespace Avalonia.Controls
         public Controls(IEnumerable<Control> items) : base(items) { }
     }
 
-    public abstract partial class Panel
+    public partial class Panel
     {
         private readonly Controls _children;
         private List<Control>? _attachedSnapshot;
 
-        protected Panel()
+        public Panel()
         {
             _children = new Controls();
             _children.CollectionChanged += OnChildrenChanged;
@@ -431,8 +492,12 @@ namespace Avalonia.Controls
             return new(double.Parse(s, CultureInfo.InvariantCulture), GridUnitType.Pixel);
         }
 
-        public static IEnumerable<GridLength> ParseLengths(string s) =>
-            s.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Parse);
+        public static IEnumerable<GridLength> ParseLengths(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return Array.Empty<GridLength>();
+            var seps = s.Contains(',') ? new[] { ',' } : new[] { ' ', '\t', '\r', '\n' };
+            return s.Split(seps, StringSplitOptions.RemoveEmptyEntries).Select(Parse);
+        }
 
         public bool Equals(GridLength other) => _value.Equals(other._value) && _type == other._type;
         public override bool Equals(object? obj) => obj is GridLength gl && Equals(gl);
@@ -606,6 +671,10 @@ namespace Avalonia.Controls
         private Size _extent;
         private Size _viewport;
         private double _lastOffsetY;
+        private ScrollContentPresenter? _scrollPresenter;
+        private ScrollBar? _hScrollBar;
+        private ScrollBar? _vScrollBar;
+        private bool _syncingOffset;
 
         protected override void OnNativeHandleCreated(ulong handle)
         {
@@ -637,6 +706,196 @@ namespace Avalonia.Controls
                 _inScrollChanged = false;
             }
         }
+
+        private static readonly Templates.IControlTemplate s_defaultTemplate =
+            new Templates.FuncControlTemplate<ScrollViewer>((control, scope) =>
+            {
+                var grid = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions
+                    {
+                        new ColumnDefinition(1, GridUnitType.Star),
+                        new ColumnDefinition(GridLength.Auto),
+                    },
+                    RowDefinitions = new RowDefinitions
+                    {
+                        new RowDefinition(1, GridUnitType.Star),
+                        new RowDefinition(GridLength.Auto),
+                    },
+                };
+
+                var presenter = new ScrollContentPresenter
+                {
+                    Name = "PART_ContentPresenter",
+                    [!ContentPresenter.ContentProperty] = new TemplateBinding(ContentProperty),
+                    [!ContentPresenter.ContentTemplateProperty] = new TemplateBinding(ContentTemplateProperty),
+                };
+                scope.Register("PART_ContentPresenter", presenter);
+
+                var hBar = new ScrollBar
+                {
+                    Name = "PART_HorizontalScrollBar",
+                    Orientation = Orientation.Horizontal,
+                };
+                Grid.SetRow(hBar, 1);
+                scope.Register("PART_HorizontalScrollBar", hBar);
+
+                var vBar = new ScrollBar
+                {
+                    Name = "PART_VerticalScrollBar",
+                    Orientation = Orientation.Vertical,
+                };
+                Grid.SetColumn(vBar, 1);
+                scope.Register("PART_VerticalScrollBar", vBar);
+
+                grid.Children.Add(presenter);
+                grid.Children.Add(hBar);
+                grid.Children.Add(vBar);
+                return grid;
+            });
+
+        internal override Templates.IControlTemplate? GetDefaultControlTemplate() => s_defaultTemplate;
+
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            _hScrollBar = e.NameScope.Find<ScrollBar>("PART_HorizontalScrollBar")
+                ?? e.NameScope.Find<ScrollBar>("horizontalScrollBar");
+            _vScrollBar = e.NameScope.Find<ScrollBar>("PART_VerticalScrollBar")
+                ?? e.NameScope.Find<ScrollBar>("verticalScrollBar");
+            if (_scrollPresenter == null && e.NameScope.Find<ScrollContentPresenter>("PART_ContentPresenter") is { } scp)
+                RegisterContentPresenter(scp);
+            if (_scrollPresenter != null)
+            {
+                SyncScrollCapabilitiesToPresenter(_scrollPresenter);
+                _scrollPresenter.SetOffsetFromOwner(Offset);
+            }
+            UpdateScrollBars();
+        }
+
+        protected override bool RegisterContentPresenter(ContentPresenter presenter)
+        {
+            if (base.RegisterContentPresenter(presenter))
+            {
+                if (presenter is ScrollContentPresenter scp)
+                {
+                    _scrollPresenter = scp;
+                    if (!scp.IsSet(ContentPresenter.ContentProperty))
+                        scp.Bind(ContentPresenter.ContentProperty, new TemplateBinding(ContentProperty));
+                    if (!scp.IsSet(ContentPresenter.ContentTemplateProperty))
+                        scp.Bind(ContentPresenter.ContentTemplateProperty, new TemplateBinding(ContentTemplateProperty));
+                    SyncScrollCapabilitiesToPresenter(scp);
+                    scp.SetOffsetFromOwner(Offset);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        internal void SyncScrollCapabilitiesToPresenter(ScrollContentPresenter scp)
+        {
+            bool canH = CanHorizontallyScroll;
+            bool canV = CanVerticallyScroll;
+            if (scp.CanHorizontallyScroll != canH) scp.CanHorizontallyScroll = canH;
+            if (scp.CanVerticallyScroll != canV) scp.CanVerticallyScroll = canV;
+        }
+
+        internal void SyncFromPresenter(Size extent, Size viewport, Vector offset)
+        {
+            var oldExtent = _extent;
+            var oldViewport = _viewport;
+            if (oldExtent != extent)
+            {
+                _extent = extent;
+                SetDirectStoreValue(ExtentProperty, extent);
+                RaisePropertyChanged(ExtentProperty, oldExtent, extent);
+            }
+            if (oldViewport != viewport)
+            {
+                _viewport = viewport;
+                SetDirectStoreValue(ViewportProperty, viewport);
+                RaisePropertyChanged(ViewportProperty, oldViewport, viewport);
+            }
+            UpdateScrollBars();
+        }
+
+        internal void SyncOffsetFromPresenter(Vector offset)
+        {
+            if (_syncingOffset) return;
+            _syncingOffset = true;
+            try
+            {
+                if (Offset != offset)
+                    Offset = offset;
+            }
+            finally
+            {
+                _syncingOffset = false;
+            }
+        }
+
+        private void UpdateScrollBars()
+        {
+            bool changed = false;
+            if (_hScrollBar != null)
+            {
+                bool showH = HorizontalScrollBarVisibility switch
+                {
+                    ScrollBarVisibility.Visible => true,
+                    ScrollBarVisibility.Auto => _extent.Width > _viewport.Width + 0.001,
+                    _ => false,
+                };
+                if (_hScrollBar.IsVisible != showH)
+                {
+                    _hScrollBar.IsVisible = showH;
+                    changed = true;
+                }
+            }
+            if (_vScrollBar != null)
+            {
+                bool showV = VerticalScrollBarVisibility switch
+                {
+                    ScrollBarVisibility.Visible => true,
+                    ScrollBarVisibility.Auto => _extent.Height > _viewport.Height + 0.001,
+                    _ => false,
+                };
+                if (_vScrollBar.IsVisible != showV)
+                {
+                    _vScrollBar.IsVisible = showV;
+                    changed = true;
+                }
+            }
+            if (changed)
+                InvalidateMeasure();
+        }
+
+        protected bool CanHorizontallyScroll => HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled;
+        protected bool CanVerticallyScroll => VerticalScrollBarVisibility != ScrollBarVisibility.Disabled;
+        bool IScrollable.CanHorizontallyScroll => CanHorizontallyScroll;
+        bool IScrollable.CanVerticallyScroll => CanVerticallyScroll;
+
+        public static bool GetAllowAutoHide(Control control) => control.GetValue(AllowAutoHideProperty);
+        public static void SetAllowAutoHide(Control control, bool value) => control.SetValue(AllowAutoHideProperty, value);
+        public static bool GetBringIntoViewOnFocusChange(Control control) => control.GetValue(BringIntoViewOnFocusChangeProperty);
+        public static void SetBringIntoViewOnFocusChange(Control control, bool value) => control.SetValue(BringIntoViewOnFocusChangeProperty, value);
+        public static ScrollBarVisibility GetHorizontalScrollBarVisibility(Control control) => control.GetValue(HorizontalScrollBarVisibilityProperty);
+        public static void SetHorizontalScrollBarVisibility(Control control, ScrollBarVisibility value) => control.SetValue(HorizontalScrollBarVisibilityProperty, value);
+        public static SnapPointsAlignment GetHorizontalSnapPointsAlignment(Control control) => control.GetValue(HorizontalSnapPointsAlignmentProperty);
+        public static void SetHorizontalSnapPointsAlignment(Control control, SnapPointsAlignment value) => control.SetValue(HorizontalSnapPointsAlignmentProperty, value);
+        public static SnapPointsType GetHorizontalSnapPointsType(Control control) => control.GetValue(HorizontalSnapPointsTypeProperty);
+        public static void SetHorizontalSnapPointsType(Control control, SnapPointsType value) => control.SetValue(HorizontalSnapPointsTypeProperty, value);
+        public static bool GetIsDeferredScrollingEnabled(Control control) => control.GetValue(IsDeferredScrollingEnabledProperty);
+        public static void SetIsDeferredScrollingEnabled(Control control, bool value) => control.SetValue(IsDeferredScrollingEnabledProperty, value);
+        public static bool GetIsScrollChainingEnabled(Control control) => control.GetValue(IsScrollChainingEnabledProperty);
+        public static void SetIsScrollChainingEnabled(Control control, bool value) => control.SetValue(IsScrollChainingEnabledProperty, value);
+        public static bool GetIsScrollInertiaEnabled(Control control) => control.GetValue(IsScrollInertiaEnabledProperty);
+        public static void SetIsScrollInertiaEnabled(Control control, bool value) => control.SetValue(IsScrollInertiaEnabledProperty, value);
+        public static ScrollBarVisibility GetVerticalScrollBarVisibility(Control control) => control.GetValue(VerticalScrollBarVisibilityProperty);
+        public static void SetVerticalScrollBarVisibility(Control control, ScrollBarVisibility value) => control.SetValue(VerticalScrollBarVisibilityProperty, value);
+        public static SnapPointsAlignment GetVerticalSnapPointsAlignment(Control control) => control.GetValue(VerticalSnapPointsAlignmentProperty);
+        public static void SetVerticalSnapPointsAlignment(Control control, SnapPointsAlignment value) => control.SetValue(VerticalSnapPointsAlignmentProperty, value);
+        public static SnapPointsType GetVerticalSnapPointsType(Control control) => control.GetValue(VerticalSnapPointsTypeProperty);
+        public static void SetVerticalSnapPointsType(Control control, SnapPointsType value) => control.SetValue(VerticalSnapPointsTypeProperty, value);
 
         internal double GetEffectiveViewportHeight()
         {
@@ -679,8 +938,17 @@ namespace Avalonia.Controls
             else if (change.Property == OffsetProperty && change.NewValue is Vector off)
             {
                 _lastOffsetY = off.Y;
+                if (!_syncingOffset)
+                    _scrollPresenter?.SetOffsetFromOwner(off);
+                InvalidateArrange();
                 if (Content is ItemsControl ic)
                     ic.UpdateVirtualizationViewport(off.Y, GetEffectiveViewportHeight());
+            }
+            else if (change.Property == HorizontalScrollBarVisibilityProperty || change.Property == VerticalScrollBarVisibilityProperty)
+            {
+                if (_scrollPresenter != null)
+                    SyncScrollCapabilitiesToPresenter(_scrollPresenter);
+                UpdateScrollBars();
             }
         }
 
@@ -802,10 +1070,20 @@ namespace Avalonia.Controls
         protected internal virtual void ClearContainerForItemOverride(Control container) { }
 
         public Control? ContainerFromIndex(int index)
-            => _realized.TryGetValue(index, out var entry) ? entry.Container : null;
+        {
+            if (_presenter?.Panel is { } panel && index >= 0 && index < panel.Children.Count)
+                return panel.Children[index];
+            return _realized.TryGetValue(index, out var entry) ? entry.Container : null;
+        }
 
         public Control? ContainerFromItem(object item)
         {
+            if (_presenter?.Panel is { } panel)
+            {
+                int idx = ItemsView.IndexOf(item);
+                if (idx >= 0 && idx < panel.Children.Count)
+                    return panel.Children[idx];
+            }
             foreach (var kv in _realized)
             {
                 if (_sourceList != null && kv.Key < _sourceList.Count && Equals(_sourceList[kv.Key], item))
@@ -816,6 +1094,11 @@ namespace Avalonia.Controls
 
         public int IndexFromContainer(Control container)
         {
+            if (_presenter?.Panel is { } panel)
+            {
+                int idx = panel.Children.IndexOf(container);
+                if (idx >= 0) return idx;
+            }
             foreach (var kv in _realized)
                 if (ReferenceEquals(kv.Value.Container, container)) return kv.Key;
             return -1;
@@ -824,10 +1107,13 @@ namespace Avalonia.Controls
         public object? ItemFromContainer(Control container)
         {
             var idx = IndexFromContainer(container);
+            if (idx >= 0 && idx < ItemsView.Count)
+                return ItemsView[idx];
             return idx >= 0 && _sourceList != null && idx < _sourceList.Count ? _sourceList[idx] : null;
         }
 
-        public IEnumerable<Control> GetRealizedContainers() => _realized.Values.Select(v => v.Container);
+        public IEnumerable<Control> GetRealizedContainers()
+            => _presenter?.Panel != null ? _presenter.Panel.Children : _realized.Values.Select(v => v.Container);
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -1185,31 +1471,55 @@ namespace Avalonia.Controls
             }
         }
 
+        private List<Control>? _attachedItemControls;
+
         private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            var ph = _isVirtualHost ? _hostStackHandle : FerroHandle;
-            if (e.NewItems != null)
+            var fh = FerroHandle;
+            var ph = _isVirtualHost ? _hostStackHandle : fh;
+            if (e.Action == NotifyCollectionChangedAction.Reset)
             {
-                foreach (var obj in e.NewItems)
+                if (_attachedItemControls != null)
                 {
-                    if (obj is Control c)
+                    for (int i = 0; i < _attachedItemControls.Count; i++)
                     {
-                        LogicalChildren.Add(c);
-                        AttachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                        var oldC = _attachedItemControls[i];
+                        LogicalChildren.Remove(oldC);
+                        DetachVisualChild(oldC);
+                        if (ph != 0 && oldC.FerroHandle != 0 && FerroNative.IsAvailable)
+                            FerroNative.RemoveChild(ph, oldC.FerroHandle);
+                    }
+                    _attachedItemControls.Clear();
+                }
+                if (_items != null && _items.Count > 0)
+                {
+                    _attachedItemControls ??= new List<Control>(_items.Count);
+                    for (int i = 0; i < _items.Count; i++)
+                    {
+                        if (_items[i] is Control c && !_attachedItemControls.Contains(c))
                         {
-                            if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _items!.Count), c.FerroHandle);
-                            else FerroNative.AddChild(ph, c.FerroHandle);
+                            _attachedItemControls.Add(c);
+                            LogicalChildren.Add(c);
+                            AttachVisualChild(c);
+                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                            {
+                                if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _attachedItemControls.Count), c.FerroHandle);
+                                else FerroNative.AddChild(ph, c.FerroHandle);
+                            }
                         }
                     }
                 }
+                InvalidateMeasure();
+                return;
             }
+
             if (e.OldItems != null)
             {
                 foreach (var obj in e.OldItems)
                 {
                     if (obj is Control c)
                     {
+                        _attachedItemControls?.Remove(c);
                         LogicalChildren.Remove(c);
                         DetachVisualChild(c);
                         if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
@@ -1217,6 +1527,25 @@ namespace Avalonia.Controls
                     }
                 }
             }
+            if (e.NewItems != null)
+            {
+                _attachedItemControls ??= new List<Control>();
+                foreach (var obj in e.NewItems)
+                {
+                    if (obj is Control c && !_attachedItemControls.Contains(c))
+                    {
+                        _attachedItemControls.Add(c);
+                        LogicalChildren.Add(c);
+                        AttachVisualChild(c);
+                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
+                        {
+                            if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _attachedItemControls.Count), c.FerroHandle);
+                            else FerroNative.AddChild(ph, c.FerroHandle);
+                        }
+                    }
+                }
+            }
+            InvalidateMeasure();
         }
     }
 
@@ -1240,9 +1569,40 @@ namespace Avalonia.Controls
         }
     }
 
-    public partial class TopLevel
+    public partial class TopLevel : Avalonia.Layout.ILayoutRoot
     {
         private Size _clientSize;
+        private Avalonia.Layout.ILayoutManager? _layoutManager;
+        internal double? OverrideRenderScaling;
+        internal readonly List<Avalonia.Controls.Primitives.Popup> _openedPopups = new();
+        private Screens? _screens;
+
+        internal static Func<bool>? SupportsWindowPositioningProvider;
+        internal static Func<bool>? UseLogicalDesktopCoordinatesProvider;
+
+        double Avalonia.Layout.ILayoutRoot.LayoutScaling => RenderScaling;
+        Avalonia.Layout.ILayoutManager Avalonia.Layout.ILayoutRoot.LayoutManager => LayoutManager;
+        Avalonia.Layout.Layoutable? Avalonia.Layout.ILayoutRoot.RootVisual => this;
+
+        internal Avalonia.Layout.ILayoutManager LayoutManager =>
+            _layoutManager ??= new Avalonia.Layout.FerroLayoutManager(this, () =>
+            {
+                if (this is Window win && win.SizeToContent != SizeToContent.Manual)
+                {
+                    return win.SizeToContent switch
+                    {
+                        SizeToContent.WidthAndHeight => Size.Infinity,
+                        SizeToContent.Width => new Size(double.PositiveInfinity, ClientSize.Height),
+                        SizeToContent.Height => new Size(ClientSize.Width, double.PositiveInfinity),
+                        _ => ClientSize,
+                    };
+                }
+                return ClientSize;
+            });
+
+        public virtual IReadOnlyList<Avalonia.Controls.Primitives.Popup> OpenedPopups => _openedPopups;
+
+        public Screens Screens => _screens ??= new Screens();
 
         public Size ClientSize
         {
@@ -1256,11 +1616,23 @@ namespace Avalonia.Controls
         {
             get
             {
+                if (OverrideRenderScaling.HasValue)
+                    return OverrideRenderScaling.Value;
                 var h = FerroHandle;
                 if (h != 0 && FerroNative.IsAvailable)
                     return FerroNative.GetRenderScaling(h);
                 return 1.0;
             }
+        }
+
+        internal void SetRenderScalingInternal(double scaling)
+        {
+            if (scaling <= 0 || double.IsNaN(scaling) || double.IsInfinity(scaling))
+                return;
+            OverrideRenderScaling = scaling;
+            ScalingChanged?.Invoke(this, EventArgs.Empty);
+            foreach (var p in _openedPopups.ToArray())
+                p.UpdatePositionAndScaling();
         }
 
         public void RequestAnimationFrame(Action<TimeSpan> action)
@@ -1276,7 +1648,7 @@ namespace Avalonia.Controls
 
         public static TopLevel? GetTopLevel(Visual? visual)
         {
-            for (StyledElement? cur = visual; cur != null; cur = cur.Parent)
+            for (Visual? cur = visual; cur != null; cur = cur.VisualParent ?? (cur.Parent as Visual))
                 if (cur is TopLevel tl) return tl;
             return null;
         }
@@ -1286,18 +1658,58 @@ namespace Avalonia.Controls
 
     public partial class Window
     {
+        static Window()
+        {
+            IsVisibleProperty.OverrideDefaultValue<Window>(false);
+        }
+
         public bool IsShown { get; private set; }
+
+        public PixelPoint Position
+        {
+            get => EffectivePosition;
+            set
+            {
+                if (SupportsWindowPositioningProvider?.Invoke() == false)
+                {
+                    PositionInternal = PixelPoint.Origin;
+                    return;
+                }
+                if (PositionInternal == value) return;
+                PositionInternal = value;
+                RaisePositionChanged(value);
+                foreach (var p in _openedPopups.ToArray())
+                    p.UpdatePositionAndScaling();
+            }
+        }
 
         internal void PrepareForDisplay(bool showWindowNow)
         {
             IsShown = true;
+            if (showWindowNow)
+                SetCurrentValue(IsVisibleProperty, true);
+            double w = Width;
+            double hgt = Height;
+            if (SizeToContent != SizeToContent.Manual && Content is Layoutable contentLay)
+            {
+                if (SizeToContent is SizeToContent.Width or SizeToContent.WidthAndHeight)
+                {
+                    if (!double.IsNaN(contentLay.Width) && contentLay.Width > 0) w = contentLay.Width;
+                }
+                if (SizeToContent is SizeToContent.Height or SizeToContent.WidthAndHeight)
+                {
+                    if (!double.IsNaN(contentLay.Height) && contentLay.Height > 0) hgt = contentLay.Height;
+                }
+            }
+            if (double.IsNaN(w) || w <= 0) w = 800;
+            if (double.IsNaN(hgt) || hgt <= 0) hgt = 600;
+            ClientSize = new Size(w, hgt);
+            Bounds = new Rect(0, 0, w, hgt);
+
             var h = FerroHandle;
             if (h != 0 && FerroNative.IsAvailable)
             {
                 FerroSharedRing.GetOrInit().Flush();
-                double w = double.IsNaN(Width) || Width <= 0 ? 800 : Width;
-                double hgt = double.IsNaN(Height) || Height <= 0 ? 600 : Height;
-                ClientSize = new Size(w, hgt);
                 if (showWindowNow)
                     FerroBackendHost.ShowWindow(h);
                 FerroBackendHost.LayoutWindow(h, w, hgt);
@@ -1305,7 +1717,30 @@ namespace Avalonia.Controls
             // Attach visual root AFTER initial measure/arrange so OnAttachedToVisualTree sees valid Bounds
             // and can schedule RequestAnimationFrame(OnFrame).
             AttachAsVisualRoot();
+            ApplyStylingAndTemplatesRecursive(this);
+            LayoutManager.ExecuteInitialLayoutPass();
+            if (SizeToContent != SizeToContent.Manual && DesiredSize.Width > 0 && DesiredSize.Height > 0)
+                ClientSize = DesiredSize;
             MarkLoaded();
+        }
+
+        private static void ApplyStylingAndTemplatesRecursive(Visual root)
+        {
+            if (root is StyledElement se)
+                se.ApplyStyling();
+            if (root is TemplatedControl tc)
+                tc.ApplyTemplate();
+            var children = root.VisualChildren;
+            for (int i = 0; i < children.Count; i++)
+                ApplyStylingAndTemplatesRecursive(children[i]);
+            if (root is ContentControl cc && cc.Content is Visual cv && !children.Contains(cv))
+                ApplyStylingAndTemplatesRecursive(cv);
+        }
+
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            AttachAsVisualRoot();
         }
 
         public override void Show() => PrepareForDisplay(showWindowNow: true);
@@ -1313,6 +1748,8 @@ namespace Avalonia.Controls
         public void Close()
         {
             IsShown = false;
+            foreach (var p in _openedPopups.ToArray())
+                p.Close();
             DetachAsVisualRoot();
             RaiseClosed();
             if (FerroNative.IsAvailable)
@@ -1330,8 +1767,10 @@ namespace Avalonia.Controls
             if (h != 0 && FerroNative.IsAvailable)
             {
                 FerroSharedRing.GetOrInit().Flush();
-                double w = double.IsNaN(Width) || Width <= 0 ? 800 : Width;
-                double hgt = double.IsNaN(Height) || Height <= 0 ? 600 : Height;
+                double w = double.IsNaN(Width) || Width <= 0 ? ClientSize.Width : Width;
+                double hgt = double.IsNaN(Height) || Height <= 0 ? ClientSize.Height : Height;
+                if (w <= 0) w = 800;
+                if (hgt <= 0) hgt = 600;
                 FerroBackendHost.LayoutWindow(h, w, hgt);
             }
         }
@@ -1489,5 +1928,438 @@ namespace Avalonia.Controls.Templates
         private readonly Func<TParam, INameScope, TControl>? _func;
         public FuncTemplate(Func<TParam, INameScope, TControl> func) { _func = func; }
         public TControl Build(TParam param) => _func != null ? _func(param, new NameScope()) : default!;
+
+        protected (TControl, INameScope) BuildWithNameScope(TParam param)
+        {
+            var scope = new NameScope();
+            var result = _func != null ? _func(param, scope) : default!;
+            scope.Complete();
+            return (result, scope);
+        }
+    }
+
+    public partial class FuncControlTemplate
+    {
+        public FuncControlTemplate(Func<Primitives.TemplatedControl, INameScope, Control> build) : base(build) { }
+        protected internal FuncControlTemplate() : base((_, _) => null!) { }
+
+        public new TemplateResult<Control>? Build(Primitives.TemplatedControl param)
+        {
+            var (control, scope) = BuildWithNameScope(param);
+            return control != null ? new TemplateResult<Control>(control, scope) : null;
+        }
+    }
+
+    public partial class FuncControlTemplate<T>
+    {
+        public FuncControlTemplate(Func<T, INameScope, Control> build)
+            : base((ctrl, scope) => build((T)ctrl, scope)) { }
+        protected internal FuncControlTemplate() : base((_, _) => null!) { }
+    }
+
+    public static partial class FuncTemplateNameScopeExtensions
+    {
+        public static T RegisterInNameScope<T>(this T control, INameScope scope) where T : StyledElement
+        {
+            if (control != null && scope != null && !string.IsNullOrEmpty(control.Name))
+                scope.Register(control.Name, control);
+            return control!;
+        }
+    }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public partial class TemplateAppliedEventArgs
+    {
+        public TemplateAppliedEventArgs(INameScope nameScope)
+            : base(TemplatedControl.TemplateAppliedEvent)
+        {
+            NameScope = nameScope;
+        }
+
+        protected internal TemplateAppliedEventArgs()
+            : base(TemplatedControl.TemplateAppliedEvent)
+        {
+            NameScope = new NameScope();
+        }
+
+        public INameScope NameScope { get; }
+    }
+
+    public partial class TemplatedControl
+    {
+        private bool _templateApplied;
+        private Templates.IControlTemplate? _appliedTemplate;
+        private Control? _templateChild;
+
+        internal virtual Templates.IControlTemplate? GetDefaultControlTemplate() => null;
+
+        public sealed override void ApplyTemplate()
+        {
+            EnsureStylingUpToDate();
+            var tpl = Template ?? GetDefaultControlTemplate();
+            if (_templateApplied && ReferenceEquals(_appliedTemplate, tpl))
+                return;
+
+            if (_templateChild != null)
+            {
+                ClearTemplatedParentRecursive(_templateChild, this);
+                ((ISetLogicalParent)_templateChild).SetParent(null);
+                VisualChildren.Remove(_templateChild);
+                _templateChild = null;
+            }
+
+            _appliedTemplate = tpl;
+            _templateApplied = true;
+
+            if (tpl != null)
+            {
+                var result = tpl.Build(this);
+                if (result?.Result != null)
+                {
+                    var child = result.Result;
+                    _templateChild = child;
+                    AssignTemplatedParentRecursive(child, this);
+                    ((ISetLogicalParent)child).SetParent(this);
+                    VisualChildren.Add(child);
+                    StyleTemplateSubtreeRecursive(child);
+                    var args = new TemplateAppliedEventArgs(result.NameScope);
+                    OnApplyTemplate(args);
+                    RaiseEvent(args);
+                }
+            }
+        }
+
+        private static void ClearTemplatedParentRecursive(StyledElement element, TemplatedControl owner)
+        {
+            if (ReferenceEquals(element.TemplatedParent, owner))
+                element.TemplatedParent = null;
+
+            var lc = ((ILogical)element).LogicalChildren;
+            for (int i = 0; i < lc.Count; i++)
+            {
+                if (lc[i] is StyledElement child)
+                    ClearTemplatedParentRecursive(child, owner);
+            }
+            if (element is Visual v)
+            {
+                var vc = v.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                    ClearTemplatedParentRecursive(vc[i], owner);
+            }
+        }
+
+        protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToLogicalTree(e);
+            if (_templateChild is ILogical logical)
+                logical.NotifyAttachedToLogicalTree(e);
+        }
+
+        protected override void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromLogicalTree(e);
+            if (_templateChild is ILogical logical)
+                logical.NotifyDetachedFromLogicalTree(e);
+        }
+
+        private static void AssignTemplatedParentRecursive(StyledElement element, TemplatedControl owner)
+        {
+            if (element.TemplatedParent == null)
+                element.TemplatedParent = owner;
+
+            var lc = ((ILogical)element).LogicalChildren;
+            for (int i = 0; i < lc.Count; i++)
+            {
+                if (lc[i] is StyledElement child)
+                    AssignTemplatedParentRecursive(child, owner);
+            }
+            if (element is Visual v)
+            {
+                var vc = v.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                    AssignTemplatedParentRecursive(vc[i], owner);
+            }
+        }
+
+        private static void StyleTemplateSubtreeRecursive(StyledElement element)
+        {
+            element.EnsureStylingUpToDate();
+            var lc = ((ILogical)element).LogicalChildren;
+            for (int i = 0; i < lc.Count; i++)
+            {
+                if (lc[i] is StyledElement child)
+                    StyleTemplateSubtreeRecursive(child);
+            }
+            if (element is Visual v)
+            {
+                var vc = v.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                    StyleTemplateSubtreeRecursive(vc[i]);
+            }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == TemplateProperty)
+            {
+                _templateApplied = false;
+                OnTemplateChanged(change);
+                InvalidateMeasure();
+            }
+        }
+
+        protected virtual void OnTemplateChanged(AvaloniaPropertyChangedEventArgs e) { }
+        protected virtual void OnApplyTemplate(TemplateAppliedEventArgs e) { }
+    }
+}
+
+namespace Avalonia.Controls.Presenters
+{
+    public partial class ContentPresenter
+    {
+        private Control? _presentedChild;
+        internal Control? PresentedChild => _presentedChild;
+
+        public sealed override void ApplyTemplate()
+        {
+            UpdateChild();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ContentProperty || change.Property == ContentTemplateProperty)
+                UpdateChild();
+        }
+
+        public void UpdateChild()
+        {
+            Control? next = Content as Control;
+            if (next == null && Content != null)
+            {
+                var tpl = ContentTemplate;
+                if (tpl != null)
+                {
+                    next = tpl.Build(Content);
+                    if (next != null) next.DataContext = Content;
+                }
+            }
+            if (ReferenceEquals(_presentedChild, next)) return;
+            var oldChild = _presentedChild;
+            if (_presentedChild != null)
+            {
+                VisualChildren.Remove(_presentedChild);
+                _presentedChild = null;
+            }
+            if (next != null)
+            {
+                _presentedChild = next;
+                if (!VisualChildren.Contains(next))
+                    VisualChildren.Add(next);
+            }
+            SetDirectStoreValue(ChildProperty, _presentedChild);
+            if (!ReferenceEquals(oldChild, _presentedChild))
+                RaisePropertyChanged(ChildProperty, oldChild!, _presentedChild!);
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+            => LayoutHelper.MeasureChild(_presentedChild, availableSize, Padding, BorderThickness);
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            if (_presentedChild == null)
+                return finalSize;
+
+            var padding = Padding;
+            var border = BorderThickness;
+            if (UseLayoutRounding)
+            {
+                double scale = LayoutHelper.GetLayoutScale(this);
+                padding = LayoutHelper.RoundLayoutThickness(padding, scale);
+                border = LayoutHelper.RoundLayoutThickness(border, scale);
+            }
+
+            var total = padding + border;
+            var inner = new Rect(finalSize).Deflate(total);
+            var desired = _presentedChild.DesiredSize;
+
+            double x = inner.X;
+            double w = inner.Width;
+            switch (HorizontalContentAlignment)
+            {
+                case HorizontalAlignment.Left:
+                    w = Math.Min(inner.Width, desired.Width);
+                    break;
+                case HorizontalAlignment.Center:
+                    w = Math.Min(inner.Width, desired.Width);
+                    x = inner.X + (inner.Width - w) / 2.0;
+                    break;
+                case HorizontalAlignment.Right:
+                    w = Math.Min(inner.Width, desired.Width);
+                    x = inner.Right - w;
+                    break;
+            }
+
+            double y = inner.Y;
+            double h = inner.Height;
+            switch (VerticalContentAlignment)
+            {
+                case VerticalAlignment.Top:
+                    h = Math.Min(inner.Height, desired.Height);
+                    break;
+                case VerticalAlignment.Center:
+                    h = Math.Min(inner.Height, desired.Height);
+                    y = inner.Y + (inner.Height - h) / 2.0;
+                    break;
+                case VerticalAlignment.Bottom:
+                    h = Math.Min(inner.Height, desired.Height);
+                    y = inner.Bottom - h;
+                    break;
+            }
+
+            _presentedChild.Arrange(new Rect(x, y, Math.Max(0, w), Math.Max(0, h)));
+            return finalSize;
+        }
+    }
+}
+
+namespace Avalonia.Controls
+{
+    public partial class StackPanel
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var orientation = Orientation;
+            var spacing = Spacing;
+            double totalW = 0, totalH = 0;
+            var childConstraint = orientation == Orientation.Horizontal
+                ? new Size(double.PositiveInfinity, availableSize.Height)
+                : new Size(availableSize.Width, double.PositiveInfinity);
+
+            bool anyVisible = false;
+            var children = Children;
+            for (int i = 0; i < children.Count; i++)
+            {
+                var c = children[i];
+                c.Measure(childConstraint);
+                if (!c.IsVisible) continue;
+                var d = c.DesiredSize;
+                if (orientation == Orientation.Horizontal)
+                {
+                    if (anyVisible) totalW += spacing;
+                    totalW += d.Width;
+                    totalH = Math.Max(totalH, d.Height);
+                }
+                else
+                {
+                    if (anyVisible) totalH += spacing;
+                    totalH += d.Height;
+                    totalW = Math.Max(totalW, d.Width);
+                }
+                anyVisible = true;
+            }
+            return new Size(totalW, totalH);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            var orientation = Orientation;
+            var spacing = Spacing;
+            double offset = 0;
+            var children = Children;
+            for (int i = 0; i < children.Count; i++)
+            {
+                var c = children[i];
+                if (!c.IsVisible) continue;
+                var d = c.DesiredSize;
+                if (orientation == Orientation.Horizontal)
+                {
+                    c.Arrange(new Rect(offset, 0, d.Width, Math.Max(finalSize.Height, d.Height)));
+                    offset += d.Width + spacing;
+                }
+                else
+                {
+                    c.Arrange(new Rect(0, offset, Math.Max(finalSize.Width, d.Width), d.Height));
+                    offset += d.Height + spacing;
+                }
+            }
+            return finalSize;
+        }
+    }
+
+    public partial class Canvas
+    {
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            var children = Children;
+            for (int i = 0; i < children.Count; i++)
+                children[i].Measure(inf);
+            return default;
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            var children = Children;
+            for (int i = 0; i < children.Count; i++)
+            {
+                var c = children[i];
+                double x = 0, y = 0;
+                double left = GetLeft(c);
+                double right = GetRight(c);
+                double top = GetTop(c);
+                double bottom = GetBottom(c);
+                if (!double.IsNaN(left)) x = left;
+                else if (!double.IsNaN(right)) x = finalSize.Width - c.DesiredSize.Width - right;
+                if (!double.IsNaN(top)) y = top;
+                else if (!double.IsNaN(bottom)) y = finalSize.Height - c.DesiredSize.Height - bottom;
+                c.Arrange(new Rect(new Point(x, y), c.DesiredSize));
+            }
+            return finalSize;
+        }
+    }
+
+    public static partial class ControlExtensions
+    {
+        public static T? FindControl<T>(this Control control, string name) where T : Control
+        {
+            if (control is null) throw new ArgumentNullException(nameof(control));
+            if (name is null) throw new ArgumentNullException(nameof(name));
+            var found = control.FindNameScope()?.Find(name);
+            if (found is T typed) return typed;
+            return FindDescendantByName<T>(control, name);
+        }
+
+        public static T GetControl<T>(this Control control, string name) where T : Control
+            => control.FindControl<T>(name) ?? throw new KeyNotFoundException($"Could not find control with Name='{name}' of type {typeof(T).Name}.");
+
+        private static T? FindDescendantByName<T>(Control root, string name) where T : Control
+        {
+            if (root is T self && string.Equals(self.Name, name, StringComparison.Ordinal))
+                return self;
+            if (root is ILogical logical)
+            {
+                foreach (var child in logical.LogicalChildren)
+                {
+                    if (child is Control cc)
+                    {
+                        var found = FindDescendantByName<T>(cc, name);
+                        if (found != null) return found;
+                    }
+                }
+            }
+            foreach (var vchild in root.VisualChildren)
+            {
+                if (vchild is Control vc)
+                {
+                    var found = FindDescendantByName<T>(vc, name);
+                    if (found != null) return found;
+                }
+            }
+            return null;
+        }
     }
 }

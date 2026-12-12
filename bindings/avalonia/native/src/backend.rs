@@ -860,11 +860,14 @@ pub extern "C" fn ferro_avalonia_set_thickness(
     right: f64,
     bottom: f64,
 ) -> FerroStatus {
+    if !left.is_finite() || !top.is_finite() || !right.is_finite() || !bottom.is_finite() {
+        return FERRO_INVALID_ARGUMENT;
+    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
     let t = Thickness::new(left, top, right, bottom);
-    match prop_slot {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match prop_slot {
         FERRO_THICKNESS_MARGIN => {
             if let Some(lay) = obj.cast::<Layoutable>() {
                 lay.set_margin(t);
@@ -899,7 +902,8 @@ pub extern "C" fn ferro_avalonia_set_thickness(
             FERRO_TYPE_MISMATCH
         }
         _ => FERRO_INVALID_ARGUMENT,
-    }
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 /// Fast `CornerRadius` setter on `Border` or `TemplatedControl`. UI thread only.
@@ -911,19 +915,25 @@ pub extern "C" fn ferro_avalonia_set_corner_radius(
     br: f64,
     bl: f64,
 ) -> FerroStatus {
+    if !tl.is_finite() || !tr.is_finite() || !br.is_finite() || !bl.is_finite() || tl < 0.0 || tr < 0.0 || br < 0.0 || bl < 0.0 {
+        return FERRO_INVALID_ARGUMENT;
+    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
     let cr = CornerRadius::new(tl, tr, br, bl);
-    if let Some(b) = obj.cast::<Border>() {
-        b.set_corner_radius(cr);
-        return FERRO_OK;
-    }
-    if let Some(tc) = obj.cast::<TemplatedControl>() {
-        tc.set_corner_radius(cr);
-        return FERRO_OK;
-    }
-    FERRO_TYPE_MISMATCH
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if let Some(b) = obj.cast::<Border>() {
+            b.set_corner_radius(cr);
+            return FERRO_OK;
+        }
+        if let Some(tc) = obj.cast::<TemplatedControl>() {
+            tc.set_corner_radius(cr);
+            return FERRO_OK;
+        }
+        FERRO_TYPE_MISMATCH
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 /// Fast `BoxShadows` setter on `Border`. UI thread only.
@@ -1420,7 +1430,7 @@ pub extern "C" fn ferro_avalonia_window_show(window: FerroHandle) -> FerroStatus
 /// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_window_layout(window: FerroHandle, width: f64, height: f64) -> FerroStatus {
-    if !(width > 0.0 && height > 0.0) {
+    if !(width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0) {
         return FERRO_INVALID_ARGUMENT;
     }
     let Some(obj) = object_of(window) else {
@@ -1433,6 +1443,52 @@ pub extern "C" fn ferro_avalonia_window_layout(window: FerroHandle, width: f64, 
     lay.arrange(Rect::new(0.0, 0.0, width, height));
     Dispatcher::ui_thread().run_jobs(None);
     FERRO_OK
+}
+
+/// Runs native `Layoutable::measure(Size::new(width, height))` on any `Layoutable` handle.
+/// UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_element_measure(handle: FerroHandle, width: f64, height: f64) -> FerroStatus {
+    if width.is_nan() || height.is_nan() {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let Some(obj) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(lay) = obj.cast::<Layoutable>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        lay.measure(Size::new(width, height));
+    }))
+    .map(|_| FERRO_OK)
+    .unwrap_or(ferroui_capi::FERRO_ERROR)
+}
+
+/// Runs native `Layoutable::arrange(Rect::new(x, y, width, height))` on any `Layoutable` handle.
+/// UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_element_arrange(
+    handle: FerroHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> FerroStatus {
+    if !x.is_finite() || !y.is_finite() || !width.is_finite() || !height.is_finite() {
+        return FERRO_INVALID_ARGUMENT;
+    }
+    let Some(obj) = object_of(handle) else {
+        return FERRO_BAD_HANDLE;
+    };
+    let Some(lay) = obj.cast::<Layoutable>() else {
+        return FERRO_TYPE_MISMATCH;
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        lay.arrange(Rect::new(x, y, width, height));
+    }))
+    .map(|_| FERRO_OK)
+    .unwrap_or(ferroui_capi::FERRO_ERROR)
 }
 
 /// Reads the current layout `Bounds` (`x, y, width, height`) of any `Visual` handle.

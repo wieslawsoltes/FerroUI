@@ -5,8 +5,9 @@
 use crate::backend::{
     ferro_avalonia_active_renderer, ferro_avalonia_active_theme, ferro_avalonia_active_windowing,
     ferro_avalonia_add_font_bytes, ferro_avalonia_bitmap_create_rgba, ferro_avalonia_bitmap_release,
-    ferro_avalonia_canvas_set_pos, ferro_avalonia_capabilities, ferro_avalonia_element_bounds,
-    ferro_avalonia_element_desired_size, ferro_avalonia_grid_set_cell, ferro_avalonia_grid_set_defs,
+    ferro_avalonia_canvas_set_pos, ferro_avalonia_capabilities, ferro_avalonia_element_arrange,
+    ferro_avalonia_element_bounds, ferro_avalonia_element_desired_size, ferro_avalonia_element_measure,
+    ferro_avalonia_grid_set_cell, ferro_avalonia_grid_set_defs,
     ferro_avalonia_headless_mouse, ferro_avalonia_headless_text_input, ferro_avalonia_headless_tick,
     ferro_avalonia_image_set_bitmap, ferro_avalonia_init_backend, ferro_avalonia_invalidate,
     ferro_avalonia_panel_clear, ferro_avalonia_panel_insert_child, ferro_avalonia_panel_move_child,
@@ -216,6 +217,8 @@ pub struct FerroAvaloniaApiTable {
     pub scroll_on_changed: extern "C" fn(FerroHandle, FerroScrollChangedFn, i64) -> FerroStatus,
     pub invalidate: extern "C" fn(FerroHandle, i32) -> FerroStatus,
     pub window_render_fast: unsafe extern "C" fn(FerroHandle, *mut FerroAvaloniaFramebuffer) -> FerroStatus,
+    pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
+    pub element_arrange: extern "C" fn(FerroHandle, f64, f64, f64, f64) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -363,6 +366,8 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     scroll_on_changed: ferro_avalonia_scroll_on_changed,
     invalidate: ferro_avalonia_invalidate,
     window_render_fast: ferro_avalonia_window_render_fast,
+    element_measure: ferro_avalonia_element_measure,
+    element_arrange: ferro_avalonia_element_arrange,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the

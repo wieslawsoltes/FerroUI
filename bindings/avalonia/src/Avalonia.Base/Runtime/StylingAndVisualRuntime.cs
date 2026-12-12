@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -92,6 +93,21 @@ namespace Avalonia
         }
     }
 
+    public static partial class LocatorExtensions
+    {
+        public static T? GetService<T>(this IAvaloniaDependencyResolver resolver)
+            => resolver is null ? default : (T?)resolver.GetService(typeof(T));
+
+        public static object GetRequiredService(this IAvaloniaDependencyResolver resolver, Type t)
+        {
+            if (resolver is null) throw new ArgumentNullException(nameof(resolver));
+            return resolver.GetService(t) ?? throw new InvalidOperationException($"Unable to locate '{t}'.");
+        }
+
+        public static T GetRequiredService<T>(this IAvaloniaDependencyResolver resolver)
+            => (T)GetRequiredService(resolver, typeof(T));
+    }
+
     public partial class StyledElement
     {
         private static readonly AvaloniaList<ILogical> s_emptyLogical = new();
@@ -101,34 +117,124 @@ namespace Avalonia
         private Styles? _styles;
         private StyledElement? _parent;
         private AvaloniaObject? _templatedParent;
+        private ILogicalRoot? _logicalRoot;
+        private int _initCount;
+        private bool _isInitialized;
+        private bool _applyingStyling;
+        private bool _stylesApplied;
+        private bool _themeDirty;
+        private ControlTheme? _appliedTheme;
+        private bool _appliedThemeIsImplicit;
+        private ControlTheme? _appliedTemplatedParentTheme;
+        private List<StyleAttachment>? _primaryThemeAttachments;
+        private List<StyleAttachment>? _templatedParentThemeAttachments;
+        private List<StyleAttachment>? _styleAttachments;
+        private string? _name;
 
-        public StyledElement() { }
+        public StyledElement()
+        {
+            if (this is ILogicalRoot lr)
+                _logicalRoot = lr;
+        }
 
         public Classes Classes => _classes ??= new Classes { Owner = this };
-        public string? Name { get => GetValue(NameProperty); set => SetValue(NameProperty, value); }
+        protected IPseudoClasses PseudoClasses => Classes;
+
+        public string? Name
+        {
+            get => _name;
+            set
+            {
+                if (string.Equals(_name, value, StringComparison.Ordinal)) return;
+                if (((ILogical)this).IsAttachedToLogicalTree && _initCount == 0)
+                    throw new InvalidOperationException("Cannot set Name after control has been added to logical tree.");
+                var old = _name;
+                _name = value;
+                SetDirectStoreValue(NameProperty, value);
+                RaisePropertyChanged(NameProperty, old!, value!);
+            }
+        }
+
         public object? DataContext
         {
             get
             {
                 if (IsSet(DataContextProperty)) return GetValue(DataContextProperty);
-                return _parent?.DataContext;
+                if (_parent != null) return _parent.DataContext;
+                if (this is Visual v && v.VisualParent is StyledElement vp) return vp.DataContext;
+                return null;
             }
-            set
-            {
-                var old = DataContext;
-                SetValue(DataContextProperty, value);
-                if (!Equals(old, value))
-                    RaiseDataContextChanged();
-            }
+            set => SetValue(DataContextProperty, value);
         }
 
         public StyledElement? Parent => _parent;
         ILogical? ILogical.LogicalParent => _parent;
         IAvaloniaReadOnlyList<ILogical> ILogical.LogicalChildren => _logicalChildren ?? s_emptyLogical;
-        protected IAvaloniaList<ILogical> LogicalChildren => _logicalChildren ??= new AvaloniaList<ILogical>(2);
-        public AvaloniaObject? TemplatedParent { get => _templatedParent; internal set => _templatedParent = value; }
-        public IResourceDictionary Resources { get => _resources ??= new ResourceDictionary(); set => _resources = value; }
-        public Styles Styles => _styles ??= new Styles();
+        protected internal IAvaloniaList<ILogical> LogicalChildren => _logicalChildren ??= CreateLogicalChildren();
+
+        public AvaloniaObject? TemplatedParent
+        {
+            get => _templatedParent;
+            internal set
+            {
+                if (ReferenceEquals(_templatedParent, value)) return;
+                var old = _templatedParent;
+                _templatedParent = value;
+                SetDirectStoreValue(TemplatedParentProperty, value);
+                RaisePropertyChanged(TemplatedParentProperty, old!, value!);
+            }
+        }
+
+        public bool IsInitialized => _isInitialized;
+        public Type StyleKey => StyleKeyOverride;
+        protected virtual Type StyleKeyOverride => GetType();
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, StyledProperty<bool>> s_classProperties = new(StringComparer.Ordinal);
+
+        internal static StyledProperty<bool> GetOrCreateClassProperty(string className)
+        {
+            return s_classProperties.GetOrAdd(className, static name =>
+            {
+                var prop = AvaloniaProperty.Register<StyledElement, bool>("Classes." + name);
+                prop.Changed.AddClassHandler<StyledElement>((se, e) =>
+                {
+                    if (e.NewValue is true)
+                    {
+                        if (!se.Classes.Contains(name))
+                            se.Classes.Add(name);
+                    }
+                    else
+                    {
+                        se.Classes.Remove(name);
+                    }
+                });
+                return prop;
+            });
+        }
+
+        public IResourceDictionary Resources
+        {
+            get => _resources ??= new ResourceDictionary(this);
+            set
+            {
+                if (ReferenceEquals(_resources, value)) return;
+                _resources?.RemoveOwner(this);
+                _resources = value;
+                _resources?.AddOwner(this);
+            }
+        }
+
+        public Styles Styles => _styles ??= new Styles(this);
+        bool IStyleHost.IsStylesInitialized => _styles != null;
+        IStyleHost? IStyleHost.StylingParent => GetStylingParentCore();
+
+        internal virtual IStyleHost? GetStylingParentCore()
+        {
+            if (_parent != null) return _parent;
+            if (this is Visual v && v.VisualParent is IStyleHost vh) return vh;
+            return null;
+        }
+
         public ControlTheme? Theme { get => GetValue(ThemeProperty); set => SetValue(ThemeProperty, value); }
         private ThemeVariant? _localThemeVariant;
         public ThemeVariant ActualThemeVariant => _localThemeVariant ?? _parent?.ActualThemeVariant ?? ThemeVariant.Default;
@@ -137,26 +243,208 @@ namespace Avalonia
         public event EventHandler? DataContextChanged;
         public event EventHandler? ActualThemeVariantChanged;
         public event EventHandler? Initialized;
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? AttachedToLogicalTree;
+        public event EventHandler<LogicalTreeAttachmentEventArgs>? DetachedFromLogicalTree;
+        public event EventHandler<ResourcesChangedEventArgs>? ResourcesChanged;
+
+        private AvaloniaList<ILogical> CreateLogicalChildren()
+        {
+            var list = new AvaloniaList<ILogical>(2) { ResetBehavior = ResetBehavior.Remove };
+            list.CollectionChanged += LogicalChildrenCollectionChanged;
+            return list;
+        }
+
+        protected virtual void LogicalChildrenCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null)
+            {
+                foreach (var item in e.OldItems)
+                {
+                    if (item is StyledElement oldSe)
+                    {
+                        if (ReferenceEquals(oldSe._parent, this))
+                            oldSe.SetLogicalParent(null);
+                        else if (oldSe._logicalRoot != null && oldSe is not ILogicalRoot)
+                            ((ILogical)oldSe).NotifyDetachedFromLogicalTree(new LogicalTreeAttachmentEventArgs(oldSe._logicalRoot, oldSe, this));
+                    }
+                    else if (item is ISetLogicalParent slp && ReferenceEquals(((ILogical)item).LogicalParent, this))
+                    {
+                        slp.SetParent(null);
+                    }
+                }
+            }
+            if (e.NewItems != null)
+            {
+                var myRoot = GetLogicalRoot();
+                foreach (var item in e.NewItems)
+                {
+                    if (item is StyledElement newSe)
+                    {
+                        if (newSe._parent == null)
+                            newSe.SetLogicalParent(this);
+                        else if (myRoot != null && !((ILogical)newSe).IsAttachedToLogicalTree)
+                            ((ILogical)newSe).NotifyAttachedToLogicalTree(new LogicalTreeAttachmentEventArgs(myRoot, newSe, this));
+                    }
+                    else if (item is ISetLogicalParent slp)
+                    {
+                        if (((ILogical)item).LogicalParent == null)
+                            slp.SetParent(this);
+                    }
+                }
+            }
+        }
+
+        internal ILogicalRoot? GetLogicalRoot()
+        {
+            if (_logicalRoot != null) return _logicalRoot;
+            if (this is ILogicalRoot selfRoot) return selfRoot;
+            return _parent?.GetLogicalRoot();
+        }
+
+        bool ILogical.IsAttachedToLogicalTree => _logicalRoot != null || this is ILogicalRoot;
+
+        void ILogical.NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+        {
+            if (this is not ILogicalRoot && _parent == null)
+                throw new InvalidOperationException($"Cannot attach element '{GetType().Name}' with null LogicalParent to logical tree.");
+            if (_logicalRoot != null && this is not ILogicalRoot) return;
+            _logicalRoot = e.Root;
+
+            if (_initCount == 0)
+            {
+                ApplyStyling();
+                InitializeIfNeeded();
+            }
+
+            OnAttachedToLogicalTree(e);
+            AttachedToLogicalTree?.Invoke(this, e);
+
+            if (_logicalChildren != null && _logicalChildren.Count > 0)
+            {
+                var snapshot = _logicalChildren.ToArray();
+                for (int i = 0; i < snapshot.Length; i++)
+                {
+                    var child = snapshot[i];
+                    if (!_logicalChildren.Contains(child)) continue;
+                    if (!child.IsAttachedToLogicalTree)
+                        child.NotifyAttachedToLogicalTree(e);
+                }
+            }
+        }
+
+        void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e)
+        {
+            if (_logicalRoot == null) return;
+            if (this is not ILogicalRoot)
+                _logicalRoot = null;
+
+            DetachStylesOnly();
+
+            OnDetachedFromLogicalTree(e);
+            DetachedFromLogicalTree?.Invoke(this, e);
+
+            if (_logicalChildren != null && _logicalChildren.Count > 0)
+            {
+                var snapshot = _logicalChildren.ToArray();
+                for (int i = 0; i < snapshot.Length; i++)
+                {
+                    var child = snapshot[i];
+                    if (child.IsAttachedToLogicalTree)
+                        child.NotifyDetachedFromLogicalTree(e);
+                }
+            }
+        }
+
+        protected virtual void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) { }
+        protected virtual void OnDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) { }
 
         internal void SetLogicalParent(StyledElement? parent)
         {
             if (ReferenceEquals(_parent, parent)) return;
+            var oldParent = _parent;
+            bool hasOwnDc = IsSet(DataContextProperty);
+            object? oldDc = hasOwnDc ? null : DataContext;
+
+            if (parent == null)
+            {
+                var prevRoot = _logicalRoot;
+                _parent = null;
+                SetDirectStoreValue<StyledElement?>(ParentProperty, null);
+                InheritanceParent = null;
+
+                if (prevRoot != null && this is not ILogicalRoot)
+                {
+                    var args = new LogicalTreeAttachmentEventArgs(prevRoot, this, oldParent);
+                    ((ILogical)this).NotifyDetachedFromLogicalTree(args);
+                }
+
+                RaisePropertyChanged(ParentProperty, oldParent!, null!);
+
+                if (!hasOwnDc && !Equals(oldDc, DataContext))
+                    RaiseDataContext3Phase();
+                return;
+            }
+
             _parent = parent;
+            SetDirectStoreValue(ParentProperty, parent);
             InheritanceParent = parent;
-            if (!IsSet(DataContextProperty) && DataContextChanged != null)
-                RaiseDataContextChanged();
+
+            var root = parent.GetLogicalRoot();
+            if (root != null && this is not ILogicalRoot)
+            {
+                var args = new LogicalTreeAttachmentEventArgs(root, this, parent);
+                ((ILogical)this).NotifyAttachedToLogicalTree(args);
+            }
+
+            RaisePropertyChanged(ParentProperty, oldParent!, parent);
+
+            if (HasAnyAncestorResources(parent))
+                ((ILogical)this).NotifyResourcesChanged(ResourcesChangedEventArgs.Create());
+
+            if (!hasOwnDc && !Equals(oldDc, DataContext))
+                RaiseDataContext3Phase();
         }
 
-        internal void RaiseDataContextChanged()
+        private static bool HasAnyAncestorResources(StyledElement? node)
         {
-            DataContextChanged?.Invoke(this, EventArgs.Empty);
-            if (_logicalChildren == null) return;
-            for (int i = 0; i < _logicalChildren.Count; i++)
+            for (var cur = node; cur != null; cur = cur._parent)
             {
-                if (_logicalChildren[i] is StyledElement se && !se.IsSet(DataContextProperty))
-                    se.RaiseDataContextChanged();
+                if (((IResourceNode)cur).HasResources) return true;
+                if (((IStyleHost)cur).StylingParent is IResourceNode sp && sp.HasResources) return true;
+            }
+            return false;
+        }
+
+        protected virtual void OnDataContextBeginUpdate() { }
+        protected virtual void OnDataContextChanged(EventArgs e) => DataContextChanged?.Invoke(this, e);
+        protected virtual void OnDataContextEndUpdate() { }
+
+        internal void RaiseDataContext3Phase()
+        {
+            var targets = new List<StyledElement>(4);
+            CollectDataContextTargets(this, targets, isRoot: true);
+
+            for (int i = 0; i < targets.Count; i++)
+                targets[i].OnDataContextBeginUpdate();
+            for (int i = 0; i < targets.Count; i++)
+                targets[i].OnDataContextChanged(EventArgs.Empty);
+            for (int i = targets.Count - 1; i >= 0; i--)
+                targets[i].OnDataContextEndUpdate();
+        }
+
+        private static void CollectDataContextTargets(StyledElement node, List<StyledElement> targets, bool isRoot)
+        {
+            if (!isRoot && node.IsSet(DataContextProperty)) return;
+            targets.Add(node);
+            if (node._logicalChildren == null) return;
+            for (int i = 0; i < node._logicalChildren.Count; i++)
+            {
+                if (node._logicalChildren[i] is StyledElement child)
+                    CollectDataContextTargets(child, targets, isRoot: false);
             }
         }
+
+        internal void RaiseDataContextChanged() => RaiseDataContext3Phase();
 
         internal void RaiseActualThemeVariantChanged()
         {
@@ -167,6 +455,294 @@ namespace Avalonia
                 if (_logicalChildren[i] is StyledElement se)
                     se.RaiseActualThemeVariantChanged();
             }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == DataContextProperty && change.Priority != BindingPriority.Inherited)
+            {
+                RaiseDataContext3Phase();
+            }
+            else if (change.Property == ThemeProperty)
+            {
+                if (!_applyingStyling)
+                {
+                    DetachPrimaryThemeAndNotifyTemplateChildren();
+                    _themeDirty = true;
+                    if (this is Layoutable layoutable)
+                        layoutable.InvalidateMeasure();
+                }
+            }
+            else if (change.Property.Name.StartsWith("Classes.", StringComparison.Ordinal))
+            {
+                var clsName = change.Property.Name["Classes.".Length..];
+                if (change.NewValue is true)
+                {
+                    if (!Classes.Contains(clsName))
+                        Classes.Add(clsName);
+                }
+                else
+                {
+                    Classes.Remove(clsName);
+                }
+            }
+        }
+
+        public bool ApplyStyling()
+        {
+            if (_initCount > 0) return false;
+            if (_applyingStyling) return true;
+            _applyingStyling = true;
+            try
+            {
+                ApplyPrimaryThemeIfNeeded();
+                ApplyTemplatedParentThemeIfNeeded();
+
+                if (!_stylesApplied)
+                {
+                    _stylesApplied = true;
+                    AttachAncestorStyles();
+                    // A style may have set ThemeProperty — immediately apply it during initial styling pass!
+                    if (!ReferenceEquals(Theme, _appliedTheme))
+                        ApplyPrimaryThemeIfNeeded();
+                }
+                else if (_themeDirty)
+                {
+                    ApplyPrimaryThemeIfNeeded();
+                }
+
+                return true;
+            }
+            finally
+            {
+                _applyingStyling = false;
+            }
+        }
+
+        internal void EnsureStylingUpToDate()
+        {
+            if (_initCount > 0) return;
+            if (!_stylesApplied || _themeDirty || !ReferenceEquals(GetExpectedTemplatedParentTheme(), _appliedTemplatedParentTheme))
+                ApplyStyling();
+        }
+
+        private ControlTheme? GetExpectedTemplatedParentTheme()
+            => _templatedParent is StyledElement tp ? tp._appliedTheme : null;
+
+        private void ApplyPrimaryThemeIfNeeded()
+        {
+            ControlTheme? desired = Theme;
+            bool isImplicit = false;
+            if (desired == null)
+            {
+                if (TryFindResource(StyleKey, ActualThemeVariant, out var res) && res is ControlTheme ct)
+                {
+                    desired = ct;
+                    isImplicit = true;
+                }
+            }
+
+            if (ReferenceEquals(desired, _appliedTheme) && !_themeDirty)
+                return;
+
+            DetachPrimaryThemeAndNotifyTemplateChildren();
+            _appliedTheme = desired;
+            _appliedThemeIsImplicit = isImplicit;
+            _themeDirty = false;
+
+            if (_appliedTheme != null)
+            {
+                _primaryThemeAttachments ??= new List<StyleAttachment>(4);
+                _appliedTheme.AttachPrimaryTo(this, _primaryThemeAttachments);
+            }
+
+            RefreshTemplatedChildrenTheme();
+        }
+
+        private void ApplyTemplatedParentThemeIfNeeded()
+        {
+            var expected = GetExpectedTemplatedParentTheme();
+            if (ReferenceEquals(expected, _appliedTemplatedParentTheme))
+                return;
+
+            DetachAttachments(_templatedParentThemeAttachments);
+            _appliedTemplatedParentTheme = expected;
+            if (expected != null)
+            {
+                _templatedParentThemeAttachments ??= new List<StyleAttachment>(4);
+                expected.AttachChildStylesToTemplateChild(this, _templatedParentThemeAttachments);
+            }
+        }
+
+        private void DetachPrimaryThemeAndNotifyTemplateChildren()
+        {
+            DetachAttachments(_primaryThemeAttachments);
+            _appliedTheme = null;
+            _appliedThemeIsImplicit = false;
+            DetachTemplatedChildrenTheme();
+        }
+
+        private void DetachTemplatedChildrenTheme()
+        {
+            if (this is not Visual v) return;
+            VisitTemplateDescendants(v, this, static child =>
+            {
+                DetachAttachments(child._templatedParentThemeAttachments);
+                child._appliedTemplatedParentTheme = null;
+            });
+        }
+
+        private void RefreshTemplatedChildrenTheme()
+        {
+            if (this is not Visual v) return;
+            VisitTemplateDescendants(v, this, static child =>
+            {
+                child.ApplyTemplatedParentThemeIfNeeded();
+            });
+        }
+
+        private static void VisitTemplateDescendants(Visual root, StyledElement owner, Action<StyledElement> action)
+        {
+            var children = root.VisualChildren;
+            for (int i = 0; i < children.Count; i++)
+            {
+                var c = children[i];
+                if (ReferenceEquals(c.TemplatedParent, owner))
+                    action(c);
+                VisitTemplateDescendants(c, owner, action);
+            }
+        }
+
+        private void AttachAncestorStyles()
+        {
+            var hosts = new List<IStyleHost>(6);
+            IStyleHost? cur = this;
+            while (cur != null)
+            {
+                hosts.Add(cur);
+                cur = cur.StylingParent;
+            }
+            // Attach from root-most host down to self so nearer/later styles win
+            _styleAttachments ??= new List<StyleAttachment>(4);
+            for (int i = hosts.Count - 1; i >= 0; i--)
+            {
+                var h = hosts[i];
+                if (h.IsStylesInitialized)
+                    h.Styles.TryAttachAll(this, _styleAttachments);
+            }
+        }
+
+        internal void AttachAdditionalStyles(IReadOnlyList<IStyle> styles)
+        {
+            if (_initCount > 0 || !_stylesApplied) return;
+            _styleAttachments ??= new List<StyleAttachment>(4);
+            for (int i = 0; i < styles.Count; i++)
+                Styles.AttachGenericIStyle(styles[i], this, _styleAttachments);
+
+            // Propagate to logical and visual children
+            var visited = new HashSet<StyledElement>();
+            if (_logicalChildren != null)
+            {
+                for (int i = 0; i < _logicalChildren.Count; i++)
+                {
+                    if (_logicalChildren[i] is StyledElement child && visited.Add(child))
+                        child.AttachAdditionalStyles(styles);
+                }
+            }
+            if (this is Visual v)
+            {
+                var vc = v.VisualChildren;
+                for (int i = 0; i < vc.Count; i++)
+                {
+                    if (vc[i] is StyledElement child && visited.Add(child))
+                        child.AttachAdditionalStyles(styles);
+                }
+            }
+        }
+
+        internal void DetachStylesOnly()
+        {
+            DetachAttachments(_styleAttachments);
+            _stylesApplied = false;
+        }
+
+        internal void AttachStyleForTest(Style style)
+        {
+            _styleAttachments ??= new List<StyleAttachment>(2);
+            style.TryAttach(this, StyleFrameKind.Style, _styleAttachments);
+        }
+
+        private static void DetachAttachments(List<StyleAttachment>? list)
+        {
+            if (list == null || list.Count == 0) return;
+            var snapshot = list.ToArray();
+            list.Clear();
+            for (int i = 0; i < snapshot.Length; i++)
+                snapshot[i].Detach();
+        }
+
+        void IStyleHost.StylesAdded(IReadOnlyList<IStyle> styles)
+        {
+            if (styles == null || styles.Count == 0) return;
+            if (_stylesApplied)
+                AttachAdditionalStyles(styles);
+            else
+            {
+                var visited = new HashSet<StyledElement>();
+                if (_logicalChildren != null)
+                {
+                    for (int i = 0; i < _logicalChildren.Count; i++)
+                    {
+                        if (_logicalChildren[i] is StyledElement child && visited.Add(child))
+                            child.AttachAdditionalStyles(styles);
+                    }
+                }
+                if (this is Visual v)
+                {
+                    var vc = v.VisualChildren;
+                    for (int i = 0; i < vc.Count; i++)
+                    {
+                        if (vc[i] is StyledElement child && visited.Add(child))
+                            child.AttachAdditionalStyles(styles);
+                    }
+                }
+            }
+        }
+
+        void IStyleHost.StylesRemoved(IReadOnlyList<IStyle> styles)
+        {
+            // Re-evaluate styles on subtree if needed
+            InvalidateSubtreeStyles();
+        }
+
+        private void InvalidateSubtreeStyles()
+        {
+            if (_stylesApplied)
+            {
+                DetachStylesOnly();
+                ApplyStyling();
+            }
+            if (_logicalChildren != null)
+            {
+                for (int i = 0; i < _logicalChildren.Count; i++)
+                    if (_logicalChildren[i] is StyledElement child)
+                        child.InvalidateSubtreeStyles();
+            }
+        }
+
+        bool IResourceNode.HasResources
+            => (_resources != null && _resources.HasResources) || (_styles != null && ((IResourceNode)_styles).HasResources);
+
+        void IResourceHost.NotifyHostedResourcesChanged(ResourcesChangedEventArgs e)
+            => ((ILogical)this).NotifyResourcesChanged(e);
+
+        void ILogical.NotifyResourcesChanged(ResourcesChangedEventArgs e)
+        {
+            ResourcesChanged?.Invoke(this, e);
+            if (_logicalChildren == null) return;
+            for (int i = 0; i < _logicalChildren.Count; i++)
+                _logicalChildren[i].NotifyResourcesChanged(e);
         }
 
         public INameScope? FindNameScope()
@@ -181,13 +757,16 @@ namespace Avalonia
 
         public bool TryFindResource(object key, ThemeVariant? theme, out object? value)
         {
-            if (_resources != null && _resources.TryGetResource(key, theme ?? ActualThemeVariant, out value))
+            var effectiveTheme = theme ?? ActualThemeVariant;
+            if (TryGetResource(key, effectiveTheme, out value))
                 return true;
-            if (_styles != null && _styles.TryGetResource(key, theme ?? ActualThemeVariant, out value))
+            if (_parent != null && _parent.TryFindResource(key, effectiveTheme, out value))
                 return true;
-            if (_parent != null && _parent.TryFindResource(key, theme ?? ActualThemeVariant, out value))
+            if (this is Visual v && v.VisualParent is StyledElement vp && !ReferenceEquals(vp, _parent) && vp.TryFindResource(key, effectiveTheme, out value))
                 return true;
-            if (FerroAppResourceRegistry.TryGetGlobalResource(key, theme ?? ActualThemeVariant, out value))
+            if (((IStyleHost)this).StylingParent is IResourceNode sp && !ReferenceEquals(sp, _parent) && sp.TryGetResource(key, effectiveTheme, out value))
+                return true;
+            if (FerroAppResourceRegistry.TryGetGlobalResource(key, effectiveTheme, out value))
                 return true;
             value = null;
             return false;
@@ -195,16 +774,41 @@ namespace Avalonia
 
         public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
         {
-            if (_resources != null && _resources.TryGetResource(key, theme ?? ActualThemeVariant, out value))
+            var effectiveTheme = theme ?? ActualThemeVariant;
+            if (_resources != null && _resources.TryGetResource(key, effectiveTheme, out value))
                 return true;
-            if (_styles != null && _styles.TryGetResource(key, theme ?? ActualThemeVariant, out value))
+            if (_styles != null && _styles.TryGetResource(key, effectiveTheme, out value))
                 return true;
             value = null;
             return false;
         }
 
-        public virtual void BeginInit() { }
-        public virtual void EndInit() => Initialized?.Invoke(this, EventArgs.Empty);
+        public virtual void BeginInit() => _initCount++;
+
+        public virtual void EndInit()
+        {
+            if (_initCount == 0)
+                throw new InvalidOperationException("EndInit called without matching BeginInit.");
+            _initCount--;
+            if (_initCount == 0)
+            {
+                if (((ILogical)this).IsAttachedToLogicalTree)
+                    ApplyStyling();
+                InitializeIfNeeded();
+            }
+        }
+
+        protected void InitializeIfNeeded()
+        {
+            if (_initCount == 0 && !_isInitialized)
+            {
+                _isInitialized = true;
+                OnInitialized();
+            }
+        }
+
+        protected virtual void OnInitialized() => Initialized?.Invoke(this, EventArgs.Empty);
+
         void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ISetInheritanceParent.SetParent(AvaloniaObject? parent) => InheritanceParent = parent;
     }
@@ -231,28 +835,88 @@ namespace Avalonia
         private Visual? _visualRoot;
         private Rect _bounds;
 
-        protected IAvaloniaList<Visual> VisualChildren => _visualChildren ??= new AvaloniaList<Visual>(2);
-        protected Visual? VisualParent => _visualParent;
+        protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
+        protected internal Visual? VisualParent => _visualParent;
         protected internal Visual? VisualRoot => _visualRoot;
         public bool IsEffectivelyVisible => IsVisible && (_visualParent == null || _visualParent.IsEffectivelyVisible);
 
+        private AvaloniaList<Visual> CreateVisualChildren()
+        {
+            var list = new AvaloniaList<Visual>(2) { ResetBehavior = ResetBehavior.Remove };
+            list.CollectionChanged += OnVisualChildrenChanged;
+            return list;
+        }
+
+        private void OnVisualChildrenChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.OldItems != null)
+            {
+                foreach (var item in e.OldItems)
+                {
+                    if (item is Visual child)
+                    {
+                        if (ReferenceEquals(child._visualParent, this))
+                        {
+                            if (child._visualRoot != null)
+                                child.DetachSubtreeFromVisualRoot(new VisualTreeAttachmentEventArgs(this, child._visualRoot));
+                            child._visualParent = null;
+                            child.OnVisualParentChanged(this, null!);
+                        }
+                    }
+                }
+            }
+            if (e.NewItems != null)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    if (item is Visual child)
+                    {
+                        var oldParent = child._visualParent;
+                        if (!ReferenceEquals(oldParent, this))
+                        {
+                            child._visualParent = this;
+                            if (child.Parent == null && child.InheritanceParent == null)
+                                child.InheritanceParent = this;
+                            child.OnVisualParentChanged(oldParent!, this);
+                        }
+                        if (_visualRoot != null && !ReferenceEquals(child._visualRoot, _visualRoot))
+                            child.AttachSubtreeToVisualRoot(_visualRoot, new VisualTreeAttachmentEventArgs(this, _visualRoot));
+                        if (child.TemplatedParent != null)
+                            child.EnsureStylingUpToDate();
+                    }
+                }
+            }
+        }
+
         public event EventHandler<VisualTreeAttachmentEventArgs>? AttachedToVisualTree;
         public event EventHandler<VisualTreeAttachmentEventArgs>? DetachedFromVisualTree;
+
+        private bool _hasManagedBounds;
 
         public Rect Bounds
         {
             get
             {
+                if (_hasManagedBounds)
+                    return _bounds;
                 var h = FerroHandle;
                 if (h != 0 && FerroNative.IsAvailable)
                 {
                     var (x, y, w, hgt) = FerroBackendHost.GetElementBounds(h);
-                    if (w > 0 || hgt > 0)
+                    if (x != 0 || y != 0 || w != 0 || hgt != 0)
                         return new Rect(x, y, w, hgt);
                 }
                 return _bounds;
             }
-            protected set => _bounds = value;
+            protected set
+            {
+                _hasManagedBounds = true;
+                var old = _bounds;
+                _bounds = value;
+                SetDirectStoreValue(BoundsProperty, value);
+                if (old != value)
+                    RaisePropertyChanged(BoundsProperty, old, value);
+            }
         }
 
         public virtual void Render(DrawingContext context) { }
@@ -298,6 +962,8 @@ namespace Avalonia
         {
             if (ReferenceEquals(_visualRoot, root)) return;
             _visualRoot = root;
+            EnsureStylingUpToDate();
+            InitializeIfNeeded();
             OnAttachedToVisualTreeCore(args);
             NotifyVisualTreeAttached();
             if (_visualChildren != null)
@@ -325,25 +991,83 @@ namespace Avalonia
             var list = VisualChildren;
             if (!list.Contains(child))
                 list.Add(child);
-            var oldParent = child._visualParent;
-            child._visualParent = this;
-            child.SetLogicalParent(this);
-            if (!ReferenceEquals(oldParent, this))
-                child.OnVisualParentChanged(oldParent!, this);
-            if (_visualRoot != null && !ReferenceEquals(child._visualRoot, _visualRoot))
-                child.AttachSubtreeToVisualRoot(_visualRoot, new VisualTreeAttachmentEventArgs(this, _visualRoot));
+            if (!ReferenceEquals(child.Parent, this) && child.Parent == null)
+                child.SetLogicalParent(this);
         }
 
         internal void DetachVisualChild(Visual child)
         {
-            if (child._visualRoot != null)
-                child.DetachSubtreeFromVisualRoot(new VisualTreeAttachmentEventArgs(this, child._visualRoot));
             _visualChildren?.Remove(child);
-            if (ReferenceEquals(child._visualParent, this))
+            if (ReferenceEquals(child.Parent, this))
+                child.SetLogicalParent(null);
+        }
+
+        private bool _hasMirrorTransform;
+
+        public bool HasMirrorTransform
+        {
+            get => _hasMirrorTransform;
+            protected set => SetAndRaise(HasMirrorTransformProperty, ref _hasMirrorTransform, value);
+        }
+
+        public static FlowDirection GetFlowDirection(Visual visual)
+        {
+            if (visual is null) throw new ArgumentNullException(nameof(visual));
+            return visual.FlowDirection;
+        }
+
+        public static void SetFlowDirection(Visual visual, FlowDirection value)
+        {
+            if (visual is null) throw new ArgumentNullException(nameof(visual));
+            visual.FlowDirection = value;
+        }
+
+        protected internal virtual void InvalidateMirrorTransform()
+        {
+            bool parentRtl = _visualParent != null && _visualParent.FlowDirection == FlowDirection.RightToLeft;
+            bool selfRtl = FlowDirection == FlowDirection.RightToLeft;
+            bool mirror = !BypassFlowDirectionPolicies && (selfRtl != parentRtl);
+            if (_hasMirrorTransform != mirror)
+                HasMirrorTransform = mirror;
+        }
+
+        protected virtual void OnVisualParentChanged(Visual oldParent, Visual newParent)
+        {
+            InvalidateMirrorTransform();
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == FlowDirectionProperty)
             {
-                child._visualParent = null;
-                child.OnVisualParentChanged(this, null!);
+                InvalidateMirrorTransform();
+                if (_visualChildren != null)
+                {
+                    for (int i = 0; i < _visualChildren.Count; i++)
+                        _visualChildren[i].InvalidateMirrorTransform();
+                }
             }
+        }
+
+        internal Matrix GetVisualTransformOnlyMatrix()
+        {
+            var rt = RenderTransform;
+            if (rt == null) return Matrix.Identity;
+            var value = rt.Value;
+            if (value.IsIdentity) return Matrix.Identity;
+            var origin = RenderTransformOrigin.ToPixels(Bounds.Size);
+            if (origin == default) return value;
+            return Matrix.CreateTranslation(-origin) * value * Matrix.CreateTranslation(origin);
+        }
+
+        internal Matrix GetVisualMatrixToParent()
+        {
+            var b = Bounds;
+            var m = GetVisualTransformOnlyMatrix();
+            if (b.X != 0 || b.Y != 0)
+                m = m * Matrix.CreateTranslation(b.X, b.Y);
+            return m;
         }
 
         internal void OnRenderTransformChanged(Transform? oldTransform, Transform? newTransform)
@@ -383,87 +1107,87 @@ namespace Avalonia
     }
 }
 
-namespace Avalonia.Layout
+namespace Avalonia.Interactivity
 {
-    public partial class Layoutable
+    internal sealed class SimpleSubject<T> : IObservable<T>
     {
-        private Size _desiredSize;
-        private bool _isMeasureValid;
-        private bool _isArrangeValid;
-
-        public Size DesiredSize
+        private readonly List<IObserver<T>> _observers = new();
+        public bool HasObservers => _observers.Count > 0;
+        public IDisposable Subscribe(IObserver<T> observer)
         {
-            get
+            if (observer is null) throw new ArgumentNullException(nameof(observer));
+            lock (_observers) _observers.Add(observer);
+            return new Sub(this, observer);
+        }
+        public void OnNext(T value)
+        {
+            IObserver<T>[] snapshot;
+            lock (_observers)
             {
-                var h = FerroHandle;
-                if (h != 0 && FerroNative.IsAvailable)
+                if (_observers.Count == 0) return;
+                snapshot = _observers.ToArray();
+            }
+            for (int i = 0; i < snapshot.Length; i++)
+                snapshot[i].OnNext(value);
+        }
+        private sealed class Sub(SimpleSubject<T> owner, IObserver<T> obs) : IDisposable
+        {
+            public void Dispose() { lock (owner._observers) owner._observers.Remove(obs); }
+        }
+    }
+
+    public partial class RoutedEventRegistry
+    {
+        private readonly Dictionary<Type, List<RoutedEvent>> _registered = new();
+        private readonly List<RoutedEvent> _all = new();
+
+        public static RoutedEventRegistry Instance { get; } = new();
+        public RoutedEventRegistry() { }
+
+        public void Register(Type type, RoutedEvent @event)
+        {
+            if (type is null || @event is null) return;
+            lock (_registered)
+            {
+                if (!_registered.TryGetValue(type, out var list))
                 {
-                    var (w, hgt) = FerroBackendHost.GetElementDesiredSize(h);
-                    if (w > 0 || hgt > 0)
-                        return new Size(w, hgt);
+                    list = new List<RoutedEvent>();
+                    _registered[type] = list;
                 }
-                return _desiredSize;
+                if (!list.Contains(@event)) list.Add(@event);
+                if (!_all.Contains(@event)) _all.Add(@event);
             }
         }
 
-        public bool IsMeasureValid => _isMeasureValid;
-        public bool IsArrangeValid => _isArrangeValid;
-
-        public void InvalidateMeasure()
+        public IEnumerable<RoutedEvent> GetAllRegistered()
         {
-            _isMeasureValid = false;
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroNative.InvalidateMeasure(h);
+            lock (_registered) return _all.ToArray();
         }
 
-        public void InvalidateArrange()
+        public IReadOnlyList<RoutedEvent> GetRegistered(Type type)
         {
-            _isArrangeValid = false;
-            var h = FerroHandle;
-            if (h != 0 && FerroNative.IsAvailable) FerroNative.InvalidateArrange(h);
+            lock (_registered)
+            {
+                if (_registered.TryGetValue(type, out var list))
+                    return list.ToArray();
+            }
+            return Array.Empty<RoutedEvent>();
         }
 
-        public void Measure(Size availableSize)
-        {
-            _desiredSize = MeasureCore(availableSize);
-            _isMeasureValid = true;
-        }
-
-        public void Arrange(Rect rect)
-        {
-            ArrangeCore(rect);
-            _isArrangeValid = true;
-        }
-
-        protected virtual Size MeasureCore(Size availableSize)
-        {
-            var w = Width;
-            var h = Height;
-            var mw = double.IsNaN(w) ? availableSize.Width : w;
-            var mh = double.IsNaN(h) ? availableSize.Height : h;
-            return MeasureOverride(new Size(mw, mh));
-        }
-
-        protected virtual Size MeasureOverride(Size availableSize) =>
-            new(double.IsNaN(Width) ? 0 : Width, double.IsNaN(Height) ? 0 : Height);
-
-        protected virtual void ArrangeCore(Rect finalRect)
-        {
-            var finalSize = ArrangeOverride(finalRect.Size);
-            Bounds = new Rect(finalRect.Position, finalSize);
-        }
-        protected virtual Size ArrangeOverride(Size finalSize) => finalSize;
+        public IReadOnlyList<RoutedEvent> GetRegistered<TOwner>() => GetRegistered(typeof(TOwner));
     }
-}
 
-namespace Avalonia.Interactivity
-{
     public partial class RoutedEvent
     {
+        internal readonly record struct ClassHandlerEntry(Type TargetType, Delegate Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter);
+
         private readonly string _name;
         private readonly RoutingStrategies _routingStrategies;
         private readonly Type _eventArgsType;
         private readonly Type _ownerType;
+        private readonly SimpleSubject<ValueTuple<object, RoutedEventArgs>> _raised = new();
+        private readonly SimpleSubject<RoutedEventArgs> _routeFinished = new();
+        internal readonly List<ClassHandlerEntry> _classHandlers = new();
         internal long FerroEventId { get; }
 
         public RoutedEvent(string name, RoutingStrategies routingStrategies, Type eventArgsType, Type ownerType)
@@ -474,12 +1198,43 @@ namespace Avalonia.Interactivity
             _ownerType = ownerType;
             if (FerroIds.EventIdByName.TryGetValue(name, out var eid))
                 FerroEventId = eid;
+            RoutedEventRegistry.Instance.Register(ownerType, this);
         }
 
         public string Name => _name;
         public RoutingStrategies RoutingStrategies => _routingStrategies;
         public Type EventArgsType => _eventArgsType;
         public Type OwnerType => _ownerType;
+        public bool HasRaisedSubscriptions => _raised.HasObservers;
+        public IObservable<ValueTuple<object, RoutedEventArgs>> Raised => _raised;
+        public IObservable<RoutedEventArgs> RouteFinished => _routeFinished;
+
+        internal void InvokeRaised(object sender, RoutedEventArgs e) => _raised.OnNext((sender, e));
+        internal void InvokeRouteFinished(RoutedEventArgs e) => _routeFinished.OnNext(e);
+
+        public IDisposable AddClassHandler(
+            Type targetType,
+            EventHandler<RoutedEventArgs> handler,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
+            bool handledEventsToo = false)
+        {
+            var entry = new ClassHandlerEntry(targetType, handler, routes, handledEventsToo, null);
+            lock (_classHandlers) _classHandlers.Add(entry);
+            return new ClassHandlerDisp(this, entry);
+        }
+
+        internal IDisposable AddClassHandlerInternal(ClassHandlerEntry entry)
+        {
+            lock (_classHandlers) _classHandlers.Add(entry);
+            return new ClassHandlerDisp(this, entry);
+        }
+
+        private sealed class ClassHandlerDisp(RoutedEvent owner, ClassHandlerEntry entry) : IDisposable
+        {
+            public void Dispose() { lock (owner._classHandlers) owner._classHandlers.Remove(entry); }
+        }
+
+        public override string ToString() => $"{_ownerType.Name}.{_name}";
 
         public static RoutedEvent<TEventArgs> Register<TOwner, TEventArgs>(string name, RoutingStrategies routingStrategy)
             where TEventArgs : RoutedEventArgs
@@ -494,6 +1249,24 @@ namespace Avalonia.Interactivity
     {
         public RoutedEvent(string name, RoutingStrategies routingStrategies, Type ownerType)
             : base(name, routingStrategies, typeof(TEventArgs), ownerType) { }
+
+        public IDisposable AddClassHandler<TTarget>(
+            Action<TTarget, TEventArgs> handler,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
+            bool handledEventsToo = false) where TTarget : Interactive
+        {
+            var entry = new ClassHandlerEntry(
+                typeof(TTarget),
+                handler,
+                routes,
+                handledEventsToo,
+                static (del, sender, args) =>
+                {
+                    if (sender is TTarget t && args is TEventArgs typed)
+                        ((Action<TTarget, TEventArgs>)del)(t, typed);
+                });
+            return AddClassHandlerInternal(entry);
+        }
     }
 
     public partial class RoutedEventArgs
@@ -505,6 +1278,114 @@ namespace Avalonia.Interactivity
         public RoutingStrategies Route { get; set; }
         public RoutedEvent? RoutedEvent { get; set; }
         public object? Source { get; set; }
+    }
+
+    public partial class EventRoute
+    {
+        private readonly record struct RouteItem(Interactive Target, Delegate? Handler, RoutingStrategies Routes, bool HandledToo, Action<Delegate, object, RoutedEventArgs>? Adapter, bool IsClassMarker);
+        private readonly RoutedEvent _event = null!;
+        private readonly List<RouteItem> _route = new();
+
+        public EventRoute(RoutedEvent e) { _event = e ?? throw new ArgumentNullException(nameof(e)); }
+        protected internal EventRoute() { }
+
+        public bool HasHandlers => _route.Count > 0;
+
+        public void Add(
+            Interactive target,
+            Delegate handler,
+            RoutingStrategies routes,
+            bool handledEventsToo = false,
+            Action<Delegate, object, RoutedEventArgs>? adapter = null)
+        {
+            _route.Add(new RouteItem(target, handler, routes, handledEventsToo, adapter, false));
+        }
+
+        public void AddClassHandler(Interactive target)
+        {
+            _route.Add(new RouteItem(target, null, RoutingStrategies.Direct | RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true, null, true));
+        }
+
+        public void RaiseEvent(Interactive source, RoutedEventArgs e)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            e.Source ??= source;
+            e.RoutedEvent ??= _event;
+            var strategies = _event.RoutingStrategies;
+
+            if ((strategies & RoutingStrategies.Direct) != 0 && (strategies & (RoutingStrategies.Tunnel | RoutingStrategies.Bubble)) == 0)
+            {
+                e.Route = RoutingStrategies.Direct;
+                InvokeTargets(RoutingStrategies.Direct, reverse: false, source, e);
+            }
+            else
+            {
+                if ((strategies & RoutingStrategies.Tunnel) != 0)
+                {
+                    e.Route = RoutingStrategies.Tunnel;
+                    InvokeTargets(RoutingStrategies.Tunnel, reverse: true, source, e);
+                }
+                if ((strategies & RoutingStrategies.Bubble) != 0)
+                {
+                    e.Route = RoutingStrategies.Bubble;
+                    InvokeTargets(RoutingStrategies.Bubble, reverse: false, source, e);
+                }
+                else if ((strategies & RoutingStrategies.Direct) != 0)
+                {
+                    e.Route = RoutingStrategies.Direct;
+                    InvokeTargets(RoutingStrategies.Direct, reverse: false, source, e);
+                }
+            }
+
+            _event.InvokeRouteFinished(e);
+        }
+
+        private void InvokeTargets(RoutingStrategies phase, bool reverse, Interactive source, RoutedEventArgs e)
+        {
+            // Group items by target in route order (source -> root for Bubble/Direct, root -> source for Tunnel).
+            var targets = new List<Interactive>();
+            var seen = new HashSet<Interactive>();
+            for (int i = 0; i < _route.Count; i++)
+            {
+                var t = _route[i].Target;
+                if (phase == RoutingStrategies.Direct && !ReferenceEquals(t, source)) continue;
+                if (seen.Add(t)) targets.Add(t);
+            }
+            if (reverse) targets.Reverse();
+
+            RoutedEvent.ClassHandlerEntry[] classHandlers;
+            lock (_event._classHandlers)
+                classHandlers = _event._classHandlers.Count > 0 ? _event._classHandlers.ToArray() : Array.Empty<RoutedEvent.ClassHandlerEntry>();
+
+            foreach (var target in targets)
+            {
+                // 1. Class handlers & Raised observable for this target
+                for (int c = 0; c < classHandlers.Length; c++)
+                {
+                    var ch = classHandlers[c];
+                    if ((ch.Routes & phase) == 0) continue;
+                    if (e.Handled && !ch.HandledToo) continue;
+                    if (!ch.TargetType.IsInstanceOfType(target)) continue;
+                    if (ch.Adapter != null) ch.Adapter(ch.Handler, target, e);
+                    else ch.Handler.DynamicInvoke(target, e);
+                }
+                if (_event.HasRaisedSubscriptions)
+                    _event.InvokeRaised(target, e);
+
+                // 2. Instance handlers registered on this target (in registration order)
+                for (int i = 0; i < _route.Count; i++)
+                {
+                    var item = _route[i];
+                    if (item.IsClassMarker || !ReferenceEquals(item.Target, target)) continue;
+                    if ((item.Routes & phase) == 0) continue;
+                    if (e.Handled && !item.HandledToo) continue;
+                    if (item.Adapter != null) item.Adapter(item.Handler!, target, e);
+                    else item.Handler?.DynamicInvoke(target, e);
+                }
+            }
+        }
+
+        public void Dispose() => _route.Clear();
     }
 
     public partial class Interactive
@@ -523,9 +1404,6 @@ namespace Avalonia.Interactivity
             }
             list.Add((handler, routes, handledEventsToo));
 
-            // Bridge native FerroUI event dispatch through the single [UnmanagedCallersOnly] FerroDispatcher
-            // for plain RoutedEventArgs events. Typed events (e.g. ScrollChangedEventArgs) bind dedicated
-            // native callbacks, and Loaded/Unloaded are dispatched deterministically on visual-tree attachment.
             var handle = FerroHandle;
             if (handle != 0
                 && routedEvent.FerroEventId > 0
@@ -537,10 +1415,17 @@ namespace Avalonia.Interactivity
                 if (!_nativeSubs.ContainsKey(routedEvent.FerroEventId))
                 {
                     var ev = routedEvent;
-                    _nativeSubs[ev.FerroEventId] = FerroDispatcher.Subscribe(handle, ev.FerroEventId, (_, _) =>
+                    try
                     {
-                        RaiseEvent(new RoutedEventArgs(ev, this));
-                    });
+                        _nativeSubs[ev.FerroEventId] = FerroDispatcher.Subscribe(handle, ev.FerroEventId, (_, _) =>
+                        {
+                            RaiseEvent(new RoutedEventArgs(ev, this));
+                        });
+                    }
+                    catch (FerroInteropException)
+                    {
+                        // Attached routed event on an ancestor class (e.g., Button.Click on Panel): managed bubbling handles it.
+                    }
                 }
             }
         }
@@ -562,24 +1447,78 @@ namespace Avalonia.Interactivity
             where TEventArgs : RoutedEventArgs
             => RemoveHandler((RoutedEvent)routedEvent, (Delegate)handler);
 
+        protected EventRoute BuildEventRoute(RoutedEvent e)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            var route = new EventRoute(e);
+            bool walkUp = (e.RoutingStrategies & (RoutingStrategies.Bubble | RoutingStrategies.Tunnel)) != 0;
+
+            Interactive? cur = this;
+            while (cur != null)
+            {
+                route.AddClassHandler(cur);
+                if (cur._handlers != null && cur._handlers.TryGetValue(e, out var list))
+                {
+                    foreach (var entry in list.ToArray())
+                        route.Add(cur, entry.Handler, entry.Routes, entry.HandledToo);
+                }
+                if (!walkUp) break;
+                cur = cur.GetInteractiveParent();
+            }
+            return route;
+        }
+
         public void RaiseEvent(RoutedEventArgs e)
         {
             if (e?.RoutedEvent is null) return;
             e.Source ??= this;
-            var routedEvent = e.RoutedEvent;
-            // Direct / Bubble walk up the logical tree
-            for (StyledElement? cur = this; cur != null; cur = cur.Parent)
+            using var route = BuildEventRoute(e.RoutedEvent);
+            route.RaiseEvent(this, e);
+        }
+    }
+
+    public static partial class InteractiveExtensions
+    {
+        public static Interactive? GetInteractiveParent(this Interactive o)
+        {
+            if (o is null) throw new ArgumentNullException(nameof(o));
+            for (Visual? cur = o.VisualParent; cur != null; cur = cur.VisualParent)
+                if (cur is Interactive i) return i;
+            for (StyledElement? cur = o.Parent; cur != null; cur = cur.Parent)
+                if (cur is Interactive i) return i;
+            return null;
+        }
+
+        public static IDisposable AddDisposableHandler<TEventArgs>(
+            this Interactive o,
+            RoutedEvent<TEventArgs> routedEvent,
+            EventHandler<TEventArgs> handler,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
+            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+        {
+            o.AddHandler(routedEvent, handler, routes, handledEventsToo);
+            return new HandlerDisp(o, routedEvent, handler);
+        }
+
+        public static IObservable<TEventArgs> GetObservable<TEventArgs>(
+            this Interactive o,
+            RoutedEvent<TEventArgs> routedEvent,
+            RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble,
+            bool handledEventsToo = false) where TEventArgs : RoutedEventArgs
+            => new EventObs<TEventArgs>(o, routedEvent, routes, handledEventsToo);
+
+        private sealed class HandlerDisp(Interactive target, RoutedEvent ev, Delegate handler) : IDisposable
+        {
+            public void Dispose() => target.RemoveHandler(ev, handler);
+        }
+
+        private sealed class EventObs<TEventArgs>(Interactive target, RoutedEvent<TEventArgs> ev, RoutingStrategies routes, bool handledToo)
+            : IObservable<TEventArgs> where TEventArgs : RoutedEventArgs
+        {
+            public IDisposable Subscribe(IObserver<TEventArgs> observer)
             {
-                if (cur is Interactive interactive && interactive._handlers != null && interactive._handlers.TryGetValue(routedEvent, out var list))
-                {
-                    foreach (var entry in list.ToArray())
-                    {
-                        if (e.Handled && !entry.HandledToo) continue;
-                        entry.Handler.DynamicInvoke(interactive, e);
-                    }
-                }
-                if ((routedEvent.RoutingStrategies & RoutingStrategies.Bubble) == 0)
-                    break;
+                EventHandler<TEventArgs> h = (_, e) => observer.OnNext(e);
+                return target.AddDisposableHandler(ev, h, routes, handledToo);
             }
         }
     }
@@ -611,112 +1550,10 @@ namespace Avalonia.Styling
         public static bool operator ==(ThemeVariant? left, ThemeVariant? right) => Equals(left, right);
         public static bool operator !=(ThemeVariant? left, ThemeVariant? right) => !Equals(left, right);
     }
-
-    public partial class Setter
-    {
-        public Setter() { }
-        public Setter(AvaloniaProperty property, object? value) { Property = property; Value = value; }
-        public AvaloniaProperty? Property { get; set; }
-        public object? Value { get; set; }
-    }
-
-    public partial class Style
-    {
-        public Style() { }
-        public Style(Func<Selector?, Selector> selector) { }
-    }
-
-    public partial class ControlTheme
-    {
-        public ControlTheme() { }
-        public ControlTheme(Type targetType) { TargetType = targetType; }
-        public Type? TargetType { get; set; }
-        public ControlTheme? BasedOn { get; set; }
-    }
-
-    public partial class Styles
-    {
-        private readonly AvaloniaList<IStyle> _items = new();
-        private IResourceDictionary? _resources;
-
-        public Styles() { }
-        public Styles(IResourceHost? owner) { }
-
-        public int Count => _items.Count;
-        public IResourceDictionary Resources { get => _resources ??= new ResourceDictionary(); set => _resources = value; }
-        public IStyle this[int index] { get => _items[index]; set => _items[index] = value; }
-        public void Add(IStyle item) => _items.Add(item);
-        public void AddRange(IEnumerable<IStyle> items) => _items.AddRange(items);
-        public void Clear() => _items.Clear();
-        public bool Contains(IStyle item) => _items.Contains(item);
-        public void CopyTo(IStyle[] array, int arrayIndex) => _items.CopyTo(array, arrayIndex);
-        public int IndexOf(IStyle item) => _items.IndexOf(item);
-        public void Insert(int index, IStyle item) => _items.Insert(index, item);
-        public bool Remove(IStyle item) => _items.Remove(item);
-        public void RemoveAt(int index) => _items.RemoveAt(index);
-        public AvaloniaList<IStyle>.Enumerator GetEnumerator() => _items.GetEnumerator();
-        IEnumerator<IStyle> IEnumerable<IStyle>.GetEnumerator() => _items.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => _items.GetEnumerator();
-
-        public bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            if (_resources != null && _resources.TryGetResource(key, theme, out value))
-                return true;
-            for (int i = _items.Count - 1; i >= 0; i--)
-            {
-                if (_items[i] is IResourceNode rn && rn.TryGetResource(key, theme, out value))
-                    return true;
-            }
-            value = null;
-            return false;
-        }
-    }
 }
 
 namespace Avalonia.Controls
 {
-    public partial class ResourceDictionary
-    {
-        private readonly Dictionary<object, object?> _inner = new();
-        private readonly AvaloniaList<IResourceProvider> _merged = new();
-        private readonly Dictionary<ThemeVariant, IThemeVariantProvider> _themeDicts = new();
-
-        public ResourceDictionary() { }
-        public ResourceDictionary(IResourceHost? owner) { }
-
-        public int Count => _inner.Count;
-        public ICollection<object> Keys => _inner.Keys;
-        public ICollection<object?> Values => _inner.Values;
-        public IList<IResourceProvider> MergedDictionaries => _merged;
-        public IDictionary<ThemeVariant, IThemeVariantProvider> ThemeDictionaries => _themeDicts;
-        public object? this[object key] { get => _inner.TryGetValue(key, out var v) ? v : null; set => _inner[key] = value; }
-
-        public void Add(object key, object? value) => _inner[key] = value;
-        public void Clear() => _inner.Clear();
-        public bool ContainsKey(object key) => _inner.ContainsKey(key);
-        public bool Remove(object key) => _inner.Remove(key);
-        public bool TryGetValue(object key, out object? value) => _inner.TryGetValue(key, out value);
-        public IEnumerator<KeyValuePair<object, object?>> GetEnumerator() => _inner.GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => _inner.GetEnumerator();
-
-        public override bool TryGetResource(object key, ThemeVariant? theme, out object? value)
-        {
-            if (theme != null && _themeDicts.TryGetValue(theme, out var tvp) && tvp.TryGetResource(key, theme, out value))
-                return true;
-            if (theme?.InheritVariant != null && _themeDicts.TryGetValue(theme.InheritVariant, out var itvp) && itvp.TryGetResource(key, theme, out value))
-                return true;
-            if (_inner.TryGetValue(key, out value))
-                return true;
-            for (int i = _merged.Count - 1; i >= 0; i--)
-            {
-                if (_merged[i].TryGetResource(key, theme, out value))
-                    return true;
-            }
-            value = null;
-            return false;
-        }
-    }
-
     public partial class NameScope
     {
         private readonly Dictionary<string, object> _names = new(StringComparer.Ordinal);
@@ -927,79 +1764,402 @@ namespace Avalonia.Media
 
 namespace Avalonia.Threading
 {
+    public readonly partial struct DispatcherPriority
+    {
+        public int Value { get; }
+        private DispatcherPriority(int value) => Value = value;
+
+        public static readonly DispatcherPriority Default = new(0);
+        internal static readonly DispatcherPriority MinimumForegroundPriority = Default;
+        public static readonly DispatcherPriority Input = new(-1);
+        public static readonly DispatcherPriority Background = new(-2);
+        public static readonly DispatcherPriority ContextIdle = new(-3);
+        public static readonly DispatcherPriority ApplicationIdle = new(-4);
+        public static readonly DispatcherPriority SystemIdle = new(-5);
+        internal static readonly DispatcherPriority MinimumActiveValue = SystemIdle;
+        public static readonly DispatcherPriority Inactive = new(-6);
+        internal static readonly DispatcherPriority MinValue = Inactive;
+        public static readonly DispatcherPriority Invalid = new(-7);
+        public static readonly DispatcherPriority Loaded = new(1);
+        public static readonly DispatcherPriority UiThreadRender = new(2);
+        internal static readonly DispatcherPriority AfterRender = new(3);
+        public static readonly DispatcherPriority Render = new(4);
+        public static readonly DispatcherPriority BeforeRender = new(5);
+        public static readonly DispatcherPriority AsyncRenderTargetResize = new(6);
+        public static readonly DispatcherPriority DataBind = new(7);
+        public static readonly DispatcherPriority Normal = new(8);
+        public static readonly DispatcherPriority Send = new(9);
+        public static readonly DispatcherPriority MaxValue = Send;
+
+        public static DispatcherPriority FromValue(int value)
+        {
+            if (value < MinValue.Value || value > MaxValue.Value)
+                throw new ArgumentOutOfRangeException(nameof(value));
+            return new DispatcherPriority(value);
+        }
+
+        public static implicit operator int(DispatcherPriority priority) => priority.Value;
+        public static implicit operator DispatcherPriority(int value) => FromValue(value);
+        public bool Equals(DispatcherPriority other) => Value == other.Value;
+        public override bool Equals(object? obj) => obj is DispatcherPriority other && Equals(other);
+        public override int GetHashCode() => Value.GetHashCode();
+        public static bool operator ==(DispatcherPriority left, DispatcherPriority right) => left.Value == right.Value;
+        public static bool operator !=(DispatcherPriority left, DispatcherPriority right) => left.Value != right.Value;
+        public static bool operator <(DispatcherPriority left, DispatcherPriority right) => left.Value < right.Value;
+        public static bool operator >(DispatcherPriority left, DispatcherPriority right) => left.Value > right.Value;
+        public static bool operator <=(DispatcherPriority left, DispatcherPriority right) => left.Value <= right.Value;
+        public static bool operator >=(DispatcherPriority left, DispatcherPriority right) => left.Value >= right.Value;
+        public int CompareTo(DispatcherPriority other) => Value.CompareTo(other.Value);
+        public static void Validate(DispatcherPriority priority, string parameterName)
+        {
+            if (priority < Inactive || priority > MaxValue)
+                throw new ArgumentException("Invalid DispatcherPriority value", parameterName);
+        }
+        public override string ToString() => Value switch
+        {
+            -7 => nameof(Invalid),
+            -6 => nameof(Inactive),
+            -5 => nameof(SystemIdle),
+            -4 => nameof(ApplicationIdle),
+            -3 => nameof(ContextIdle),
+            -2 => nameof(Background),
+            -1 => nameof(Input),
+            0 => nameof(Default),
+            1 => nameof(Loaded),
+            2 => nameof(UiThreadRender),
+            3 => nameof(AfterRender),
+            4 => nameof(Render),
+            5 => nameof(BeforeRender),
+            6 => nameof(AsyncRenderTargetResize),
+            7 => nameof(DataBind),
+            8 => nameof(Normal),
+            9 => nameof(Send),
+            _ => Value.ToString(),
+        };
+    }
+
+    public partial class DispatcherFrame
+    {
+        private readonly Dispatcher _dispatcher;
+        private readonly bool _exitWhenRequested;
+        private volatile bool _continue = true;
+
+        public DispatcherFrame() : this(true) { }
+
+        public DispatcherFrame(bool exitWhenRequested)
+        {
+            _exitWhenRequested = exitWhenRequested;
+            _dispatcher = Dispatcher.CurrentDispatcher;
+        }
+
+        public bool Continue
+        {
+            get => _continue;
+            set
+            {
+                _continue = value;
+                if (!value)
+                    _dispatcher.SignalWakeup();
+            }
+        }
+
+        public Dispatcher Dispatcher => _dispatcher;
+        internal bool ExitWhenRequested => _exitWhenRequested;
+    }
+
     public partial class Dispatcher
     {
+        private sealed class QueuedJob
+        {
+            public readonly int Priority;
+            public readonly long Sequence;
+            public readonly Action Work;
+            public readonly ExecutionContext? Context;
+
+            public QueuedJob(int priority, long sequence, Action work, ExecutionContext? context)
+            {
+                Priority = priority;
+                Sequence = sequence;
+                Work = work;
+                Context = context;
+            }
+        }
+
         private static readonly Dispatcher s_ui = new(Thread.CurrentThread);
+        [ThreadStatic] private static Dispatcher? t_current;
         private readonly Thread _thread;
+        private Thread? _testUiThread;
+        private Thread? _pumpingThread;
+        private readonly object _queueLock = new();
+        private readonly List<QueuedJob> _queue = new();
+        private long _nextSeq;
+        internal static Action<Action>? UiPostBridge;
 
         private Dispatcher(Thread thread) { _thread = thread; }
         static Dispatcher() { UIThread = s_ui; }
 
-        public static Dispatcher CurrentDispatcher => s_ui;
-        public Thread Thread => _thread;
-        public bool CheckAccess() => !FerroNative.IsAvailable || FerroNative.IsUiThread || Thread.CurrentThread == _thread;
+        public static Dispatcher CurrentDispatcher
+        {
+            get
+            {
+                if (s_ui.CheckAccess()) return s_ui;
+                return t_current ??= new Dispatcher(Thread.CurrentThread);
+            }
+        }
+
+        public Thread Thread => _pumpingThread ?? _testUiThread ?? _thread;
+        internal bool HasStrictThreadAffinity => _testUiThread != null;
+
+        internal Thread? SetUiThreadForTest(Thread? thread)
+        {
+            var prev = _testUiThread;
+            _testUiThread = thread;
+            return prev;
+        }
+
+        internal void SignalWakeup()
+        {
+            lock (_queueLock)
+                Monitor.PulseAll(_queueLock);
+        }
+
+        public bool CheckAccess()
+        {
+            if (_pumpingThread != null) return Thread.CurrentThread == _pumpingThread;
+            if (_testUiThread != null) return Thread.CurrentThread == _testUiThread;
+            if (!ReferenceEquals(this, s_ui)) return Thread.CurrentThread == _thread;
+            return FerroNative.IsAvailable ? FerroNative.IsUiThread : Thread.CurrentThread == _thread;
+        }
+
         public void VerifyAccess() { if (!CheckAccess()) throw new InvalidOperationException("Call from invalid thread."); }
 
-        public void Invoke(Action callback)
+        private void EnqueueJob(DispatcherPriority priority, Action work, bool captureExecutionContext)
         {
-            if (CheckAccess() || !FerroNative.IsAvailable)
+            var ec = captureExecutionContext ? ExecutionContext.Capture() : null;
+            bool shouldNotifyBridge;
+            lock (_queueLock)
+            {
+                _queue.Add(new QueuedJob(priority.Value, ++_nextSeq, work, ec));
+                Monitor.PulseAll(_queueLock);
+                shouldNotifyBridge = ReferenceEquals(this, s_ui) && _pumpingThread == null;
+            }
+
+            if (shouldNotifyBridge && !CheckAccess())
+            {
+                if (UiPostBridge != null)
+                    UiPostBridge(() => RunJobs());
+                else if (FerroNative.IsAvailable)
+                    FerroNative.PostToUiThread(() => RunJobs());
+            }
+        }
+
+        private QueuedJob? TryDequeueJob(int minPriority)
+        {
+            lock (_queueLock)
+            {
+                int bestIdx = -1;
+                QueuedJob? best = null;
+                for (int i = 0; i < _queue.Count; i++)
+                {
+                    var item = _queue[i];
+                    if (item.Priority < minPriority) continue;
+                    if (best == null || item.Priority > best.Priority || (item.Priority == best.Priority && item.Sequence < best.Sequence))
+                    {
+                        best = item;
+                        bestIdx = i;
+                    }
+                }
+                if (bestIdx >= 0)
+                    _queue.RemoveAt(bestIdx);
+                return best;
+            }
+        }
+
+        private static void InvokeWithLiveUiCulture(Action callback, ExecutionContext? capturedEc)
+        {
+            if (capturedEc == null)
             {
                 callback();
                 return;
             }
-            InvokeAsync(callback).Wait();
+
+            var thread = Thread.CurrentThread;
+            var liveCulture = thread.CurrentCulture;
+            var liveUiCulture = thread.CurrentUICulture;
+            CultureInfo afterCulture = liveCulture;
+            CultureInfo afterUiCulture = liveUiCulture;
+
+            ExecutionContext.Run(capturedEc, static state =>
+            {
+                var (cb, c, uic, setAfter) = ((Action, CultureInfo, CultureInfo, Action<CultureInfo, CultureInfo>))state!;
+                var t = Thread.CurrentThread;
+                t.CurrentCulture = c;
+                t.CurrentUICulture = uic;
+                try
+                {
+                    cb();
+                }
+                finally
+                {
+                    setAfter(t.CurrentCulture, t.CurrentUICulture);
+                }
+            }, (callback, liveCulture, liveUiCulture, (Action<CultureInfo, CultureInfo>)((c, uic) =>
+            {
+                afterCulture = c;
+                afterUiCulture = uic;
+            })));
+
+            thread.CurrentCulture = afterCulture;
+            thread.CurrentUICulture = afterUiCulture;
         }
 
-        public TResult Invoke<TResult>(Func<TResult> callback)
+        public void PushFrame(DispatcherFrame frame)
         {
-            if (CheckAccess() || !FerroNative.IsAvailable)
+            if (frame is null) throw new ArgumentNullException(nameof(frame));
+            var prevPump = _pumpingThread;
+            _pumpingThread = Thread.CurrentThread;
+            try
+            {
+                while (frame.Continue)
+                {
+                    var job = TryDequeueJob(DispatcherPriority.MinValue.Value);
+                    if (job != null)
+                    {
+                        InvokeWithLiveUiCulture(job.Work, job.Context);
+                        continue;
+                    }
+
+                    lock (_queueLock)
+                    {
+                        if (frame.Continue && _queue.Count == 0)
+                            Monitor.Wait(_queueLock, 5);
+                    }
+                }
+            }
+            finally
+            {
+                _pumpingThread = prevPump;
+            }
+        }
+
+        public void RunJobs(DispatcherPriority? priority = null)
+            => RunJobs(priority, CancellationToken.None);
+
+        internal void RunJobs(DispatcherPriority? priority, CancellationToken cancellationToken)
+        {
+            int minPrio = priority?.Value ?? DispatcherPriority.MinValue.Value;
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var job = TryDequeueJob(minPrio);
+                if (job == null) break;
+                InvokeWithLiveUiCulture(job.Work, job.Context);
+            }
+            if (FerroNative.IsAvailable && FerroNative.IsUiThread)
+            {
+                FerroSharedRing.GetOrInit().Flush();
+                FerroNative.RunNativeJobs();
+            }
+        }
+
+        public void Invoke(Action callback) => Invoke(callback, DispatcherPriority.Send);
+
+        public void Invoke(Action callback, DispatcherPriority priority)
+        {
+            if (callback is null) throw new ArgumentNullException(nameof(callback));
+            if (CheckAccess())
+            {
+                callback();
+                return;
+            }
+            InvokeAsync(callback, priority).Wait();
+        }
+
+        public TResult Invoke<TResult>(Func<TResult> callback) => Invoke(callback, DispatcherPriority.Send);
+
+        public TResult Invoke<TResult>(Func<TResult> callback, DispatcherPriority priority)
+        {
+            if (callback is null) throw new ArgumentNullException(nameof(callback));
+            if (CheckAccess())
                 return callback();
-            var op = InvokeAsync(callback);
+            var op = InvokeAsync(callback, priority);
             op.Wait();
             return op.Result;
         }
 
-        public void Invoke(Action callback, DispatcherPriority priority) => Invoke(callback);
+        public DispatcherOperation InvokeAsync(Action callback)
+            => InvokeAsync(callback, DispatcherPriority.Normal);
 
-        public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority = default)
+        public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority)
         {
-            if (CheckAccess() || !FerroNative.IsAvailable)
-            {
-                callback();
-                return new DispatcherOperation(this, priority, Task.CompletedTask);
-            }
+            if (callback is null) throw new ArgumentNullException(nameof(callback));
             var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            FerroNative.PostToUiThread(() =>
+            Action work = () =>
             {
                 try { callback(); tcs.TrySetResult(); }
                 catch (Exception ex) { tcs.TrySetException(ex); }
-            });
+            };
+            EnqueueJob(priority, work, captureExecutionContext: true);
             return new DispatcherOperation(this, priority, tcs.Task);
         }
 
-        public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority = default)
+        public DispatcherOperation InvokeAsync(Action callback, DispatcherPriority priority, CancellationToken cancellationToken)
         {
-            if (CheckAccess() || !FerroNative.IsAvailable)
-            {
-                var res = callback();
-                return new DispatcherOperation<TResult>(this, priority, res);
-            }
+            if (cancellationToken.IsCancellationRequested)
+                return new DispatcherOperation(this, priority, Task.FromCanceled(cancellationToken));
+            return InvokeAsync(callback, priority);
+        }
+
+        public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback)
+            => InvokeAsync(callback, DispatcherPriority.Normal);
+
+        public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority)
+        {
+            if (callback is null) throw new ArgumentNullException(nameof(callback));
             var tcs = new TaskCompletionSource<TResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-            FerroNative.PostToUiThread(() =>
+            Action work = () =>
             {
                 try { tcs.TrySetResult(callback()); }
                 catch (Exception ex) { tcs.TrySetException(ex); }
-            });
+            };
+            EnqueueJob(priority, work, captureExecutionContext: true);
             return new DispatcherOperation<TResult>(this, priority, tcs.Task);
+        }
+
+        public DispatcherOperation<TResult> InvokeAsync<TResult>(Func<TResult> callback, DispatcherPriority priority, CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return new DispatcherOperation<TResult>(this, priority, Task.FromCanceled<TResult>(cancellationToken));
+            return InvokeAsync(callback, priority);
+        }
+
+        public Task InvokeAsync(Func<Task> callback)
+            => InvokeAsync(callback, DispatcherPriority.Normal);
+
+        public Task InvokeAsync(Func<Task> callback, DispatcherPriority priority)
+        {
+            if (callback is null) throw new ArgumentNullException(nameof(callback));
+            return InvokeAsync<Task>(callback, priority).GetTask().Unwrap();
+        }
+
+        public Task<TResult> InvokeAsync<TResult>(Func<Task<TResult>> action)
+            => InvokeAsync(action, DispatcherPriority.Normal);
+
+        public Task<TResult> InvokeAsync<TResult>(Func<Task<TResult>> action, DispatcherPriority priority)
+        {
+            if (action is null) throw new ArgumentNullException(nameof(action));
+            return InvokeAsync<Task<TResult>>(action, priority).GetTask().Unwrap();
         }
 
         public void Post(Action action, DispatcherPriority priority = default)
         {
             if (action is null) return;
-            if (CheckAccess() || !FerroNative.IsAvailable)
-                action();
-            else
-                FerroNative.PostToUiThread(action);
+            EnqueueJob(priority, action, captureExecutionContext: true);
+        }
+
+        public void Post(SendOrPostCallback action, object? arg, DispatcherPriority priority = default)
+        {
+            if (action is null) return;
+            EnqueueJob(priority, () => action(arg), captureExecutionContext: true);
         }
     }
 

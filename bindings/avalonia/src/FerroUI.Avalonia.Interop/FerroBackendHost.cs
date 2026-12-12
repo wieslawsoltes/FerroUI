@@ -102,6 +102,9 @@ public static unsafe class FerroBackendHost
     public static long RegisteredTypeCount =>
         FerroNative.IsAvailable ? FerroNative.Api->RegisteredTypeCount() : 0;
 
+    private static int s_initialized;
+    public static bool IsInitialized => System.Threading.Volatile.Read(ref s_initialized) != 0;
+
     public static void Initialize(
         FerroWindowingBackend? windowing = null,
         FerroRenderingBackend? renderer = null,
@@ -112,11 +115,14 @@ public static unsafe class FerroBackendHost
         if (renderer.HasValue) ConfiguredRenderer = renderer.Value;
         if (theme.HasValue) ConfiguredTheme = theme.Value;
         if (!FerroNative.IsAvailable) return;
+        if (System.Threading.Volatile.Read(ref s_initialized) != 0 && !FerroNative.IsUiThread)
+            return;
         FerroNative.Check(FerroNative.Api->InitBackend(
             (int)ConfiguredWindowing,
             (int)ConfiguredRenderer,
             (int)ConfiguredTheme,
             flags));
+        System.Threading.Volatile.Write(ref s_initialized, 1);
         FerroDispatcher.EnsureInstalled();
     }
 

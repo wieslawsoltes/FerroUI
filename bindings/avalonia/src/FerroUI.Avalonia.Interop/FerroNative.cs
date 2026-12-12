@@ -272,6 +272,8 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, void*, long, int> ScrollOnChanged;
     public delegate* unmanaged[Cdecl]<ulong, int, int> Invalidate;
     public delegate* unmanaged[Cdecl]<ulong, FerroAvaloniaFramebufferNative*, int> WindowRenderFast;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, int> ElementMeasure;
+    public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> ElementArrange;
 }
 
 /// <summary>
@@ -715,6 +717,13 @@ public static unsafe partial class FerroNative
             s_postCallbacks.TryRemove(token, out _);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void RunNativeJobs()
+    {
+        if (IsAvailable && Api->IsUiThread() != 0)
+            Api->RunJobs();
+    }
+
     public static bool AddFontBytes(string uri, ReadOnlySpan<byte> bytes)
     {
         if (bytes.IsEmpty || !IsAvailable) return false;
@@ -973,5 +982,19 @@ public static unsafe partial class FerroNative
         {
             api->DrawPath(ctx, ptr, utf8Path.Length, brush, pen);
         }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int ElementMeasure(ulong handle, double availableWidth, double availableHeight)
+    {
+        if (handle == 0 || !IsAvailable) return FerroOk;
+        return Api->ElementMeasure(handle, availableWidth, availableHeight);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int ElementArrange(ulong handle, double x, double y, double width, double height)
+    {
+        if (handle == 0 || !IsAvailable) return FerroOk;
+        return Api->ElementArrange(handle, x, y, width, height);
     }
 }

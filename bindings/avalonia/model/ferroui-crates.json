@@ -1780,7 +1780,7 @@
         "testing"
       ],
       "rs_files": 1224,
-      "source_lines": 431518,
+      "source_lines": 431541,
       "public_type_count": 1130,
       "public_fn_count": 4870,
       "sample_types": [
@@ -10644,5 +10644,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "7b084ff906fa0078"
+  "catalog_fingerprint": "d527368b2324f2c4"
 }

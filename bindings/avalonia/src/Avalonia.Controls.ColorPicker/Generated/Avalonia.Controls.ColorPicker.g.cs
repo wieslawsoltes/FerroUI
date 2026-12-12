@@ -8,14 +8,6 @@ namespace Avalonia.Automation.Peers
 {
     public partial class ColorSpectrumAutomationPeer : global::Avalonia.Automation.Peers.ControlAutomationPeer, global::Avalonia.Automation.Provider.IValueProvider
     {
-        public ColorSpectrumAutomationPeer(global::Avalonia.Controls.Primitives.ColorSpectrum owner) : base((global::Avalonia.Controls.Control)default!) { }
-        protected internal ColorSpectrumAutomationPeer() : base((global::Avalonia.Controls.Control)default!) { }
-        public bool IsReadOnly { get => default!; }
-        public global::Avalonia.Controls.Primitives.ColorSpectrum Owner { get => default!; }
-        public string Value { get => default!; }
-        protected override global::Avalonia.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() { return base.GetAutomationControlTypeCore(); }
-        protected override string GetClassNameCore() { return base.GetClassNameCore(); }
-        public void SetValue(string value) { }
     }
 }
 
@@ -824,7 +816,6 @@ namespace Avalonia.Controls.Primitives
         public event global::System.EventHandler<global::Avalonia.Controls.ColorChangedEventArgs> ColorChanged;
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
         protected override void OnAttachedToVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); }
-        protected override global::Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() { return base.OnCreateAutomationPeer(); }
         protected override void OnDetachedFromVisualTree(global::Avalonia.VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); }
         protected override void OnGotFocus(global::Avalonia.Input.FocusChangedEventArgs e) { base.OnGotFocus(e); }
         protected override void OnKeyDown(global::Avalonia.Input.KeyEventArgs e) { base.OnKeyDown(e); }

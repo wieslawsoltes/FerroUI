@@ -101,7 +101,44 @@ namespace Avalonia
         public bool IsRounded => _tl != default || _tr != default || _br != default || _bl != default;
         public bool IsUniform => _tl == _tr && _tl == _br && _tl == _bl;
 
-        public bool ContainsExclusive(Point p) => _rect.ContainsExclusive(p);
+        private static bool IsOutsideCorner(double dx, double dy, double radius)
+            => dx < 0 && dy < 0 && (dx * dx + dy * dy > radius * radius);
+
+        public bool ContainsExclusive(Point p)
+        {
+            if (!_rect.ContainsExclusive(p))
+                return false;
+
+            double scaleFactor = 1.0;
+            if (_rect.Width > 0)
+            {
+                double radiiWidth = Math.Max(_tl.X + _tr.X, _bl.X + _br.X);
+                if (radiiWidth > _rect.Width)
+                    scaleFactor = Math.Min(scaleFactor, _rect.Width / radiiWidth);
+            }
+            if (_rect.Height > 0)
+            {
+                double radiiHeight = Math.Max(_tl.Y + _bl.Y, _tr.Y + _br.Y);
+                if (radiiHeight > _rect.Height)
+                    scaleFactor = Math.Min(scaleFactor, _rect.Height / radiiHeight);
+            }
+
+            p = new Point(p.X - _rect.X, p.Y - _rect.Y);
+
+            double radius = Math.Min(_tl.X, _tl.Y) * scaleFactor;
+            if (IsOutsideCorner(p.X - radius, p.Y - radius, radius)) return false;
+
+            radius = Math.Min(_tr.X, _tr.Y) * scaleFactor;
+            if (IsOutsideCorner(_rect.Width - radius - p.X, p.Y - radius, radius)) return false;
+
+            radius = Math.Min(_br.X, _br.Y) * scaleFactor;
+            if (IsOutsideCorner(_rect.Width - radius - p.X, _rect.Height - radius - p.Y, radius)) return false;
+
+            radius = Math.Min(_bl.X, _bl.Y) * scaleFactor;
+            if (IsOutsideCorner(p.X - radius, _rect.Height - radius - p.Y, radius)) return false;
+
+            return true;
+        }
         public RoundedRect Deflate(double dx, double dy) => new(
             _rect.Deflate(new Thickness(dx, dy)),
             new Vector(Math.Max(0, _tl.X - dx), Math.Max(0, _tl.Y - dy)),
@@ -246,7 +283,9 @@ namespace Avalonia.Media
 
         public static BoxShadow Parse(string s)
         {
-            var parts = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (string.IsNullOrWhiteSpace(s))
+                throw new FormatException("Invalid BoxShadow string.");
+            var parts = SplitOutsideParens(s, ' ');
             var bs = new BoxShadow();
             var nums = new List<double>(4);
             foreach (var p in parts)
@@ -254,18 +293,72 @@ namespace Avalonia.Media
                 if (p.Equals("inset", StringComparison.OrdinalIgnoreCase)) bs.IsInset = true;
                 else if (double.TryParse(p, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) nums.Add(d);
                 else if (Color.TryParse(p, out var c)) bs.Color = c;
+                else throw new FormatException($"Invalid BoxShadow token '{p}'.");
             }
-            if (nums.Count > 0) bs.OffsetX = nums[0];
-            if (nums.Count > 1) bs.OffsetY = nums[1];
+            if (nums.Count < 2)
+                throw new FormatException($"BoxShadow requires at least OffsetX and OffsetY: '{s}'.");
+            bs.OffsetX = nums[0];
+            bs.OffsetY = nums[1];
             if (nums.Count > 2) bs.Blur = nums[2];
             if (nums.Count > 3) bs.Spread = nums[3];
             return bs;
         }
 
-        public override string ToString() => string.Format(
-            CultureInfo.InvariantCulture,
-            "{0}{1} {2} {3} {4} {5}",
-            IsInset ? "inset " : "", OffsetX, OffsetY, Blur, Spread, Color);
+        internal static List<string> SplitOutsideParens(string s, char separator)
+        {
+            var result = new List<string>();
+            int depth = 0;
+            int start = -1;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char ch = s[i];
+                if (ch == '(')
+                {
+                    if (start < 0) start = i;
+                    depth++;
+                }
+                else if (ch == ')')
+                {
+                    if (depth > 0) depth--;
+                }
+                else if (depth == 0 && (separator == ' ' ? char.IsWhiteSpace(ch) : ch == separator))
+                {
+                    if (start >= 0)
+                    {
+                        var seg = s.Substring(start, i - start).Trim();
+                        if (seg.Length > 0) result.Add(seg);
+                        start = -1;
+                    }
+                }
+                else if (!char.IsWhiteSpace(ch) || start >= 0)
+                {
+                    if (start < 0) start = i;
+                }
+            }
+            if (start >= 0)
+            {
+                var seg = s.Substring(start).Trim();
+                if (seg.Length > 0) result.Add(seg);
+            }
+            return result;
+        }
+
+        public override string ToString()
+        {
+            if (this == default) return "none";
+            var sb = new StringBuilder();
+            if (IsInset) sb.Append("inset ");
+            sb.AppendFormat(CultureInfo.InvariantCulture, "{0} {1} ", OffsetX, OffsetY);
+            if (Blur != 0.0 || Spread != 0.0)
+                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} ", Blur);
+            if (Spread != 0.0)
+                sb.AppendFormat(CultureInfo.InvariantCulture, "{0} ", Spread);
+            if (Colors.TryGetName(Color, out var colorName))
+                sb.Append(colorName.ToLowerInvariant());
+            else
+                sb.AppendFormat(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}{3:X2}", Color.A, Color.R, Color.G, Color.B);
+            return sb.ToString();
+        }
 
         public static bool operator ==(BoxShadow left, BoxShadow right) => left.Equals(in right);
         public static bool operator !=(BoxShadow left, BoxShadow right) => !left.Equals(in right);
@@ -344,11 +437,12 @@ namespace Avalonia.Media
         {
             if (string.IsNullOrWhiteSpace(s) || s.Trim().Equals("none", StringComparison.OrdinalIgnoreCase))
                 return default;
-            var parts = s.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 1) return new BoxShadows(BoxShadow.Parse(parts[0]));
+            var parts = BoxShadow.SplitOutsideParens(s, ',');
+            if (parts.Count == 0) return default;
+            if (parts.Count == 1) return new BoxShadows(BoxShadow.Parse(parts[0]));
             var first = BoxShadow.Parse(parts[0]);
-            var rest = new BoxShadow[parts.Length - 1];
-            for (int i = 1; i < parts.Length; i++) rest[i - 1] = BoxShadow.Parse(parts[i]);
+            var rest = new BoxShadow[parts.Count - 1];
+            for (int i = 1; i < parts.Count; i++) rest[i - 1] = BoxShadow.Parse(parts[i]);
             return new BoxShadows(first, rest);
         }
 
@@ -663,6 +757,55 @@ namespace Avalonia.Media
         }
     }
 
+    public sealed partial class MatrixTransform
+    {
+        public MatrixTransform()
+        {
+            SetValue(MatrixProperty, Matrix.Identity);
+        }
+
+        public MatrixTransform(Matrix matrix)
+        {
+            SetValue(MatrixProperty, matrix);
+        }
+
+        public override Matrix Value => Matrix;
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == MatrixProperty)
+                RaiseChanged();
+        }
+
+        internal override void AccumulateInto(ref double tx, ref double ty, ref double angleDeg, ref double sx, ref double sy)
+        {
+            var m = Matrix;
+            tx += m.M31;
+            ty += m.M32;
+            var msx = double.Hypot(m.M11, m.M12);
+            var msy = double.Hypot(m.M21, m.M22);
+            if (msx != 0) sx *= msx;
+            if (msy != 0) sy *= msy;
+            angleDeg += Math.Atan2(m.M12, m.M11) * (180.0 / Math.PI);
+        }
+    }
+
+    public partial class GeometryTypeConverter
+    {
+        public GeometryTypeConverter() { }
+
+        public override bool CanConvertFrom(System.ComponentModel.ITypeDescriptorContext? context, Type sourceType)
+            => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+
+        public override object? ConvertFrom(System.ComponentModel.ITypeDescriptorContext? context, CultureInfo? culture, object value)
+        {
+            if (value is string s)
+                return Geometry.Parse(s);
+            return base.ConvertFrom(context, culture, value);
+        }
+    }
+
     public sealed partial class TransformGroup
     {
         private Transforms? _children;
@@ -798,12 +941,15 @@ namespace Avalonia.Media
     public partial class StreamGeometryContext
     {
         private readonly StreamGeometry? _owner;
+        private readonly Avalonia.Visuals.Platform.PathGeometryContext? _pathContext;
         private byte[] _buf;
         private int _pos;
 
         internal StreamGeometryContext(StreamGeometry owner)
         {
             _owner = owner;
+            if (owner is PathGeometry pg)
+                _pathContext = new Avalonia.Visuals.Platform.PathGeometryContext(pg);
             _buf = owner.Utf8PathBuffer != null && owner.Utf8PathBuffer.Length >= 512
                 ? owner.Utf8PathBuffer
                 : new byte[1024];
@@ -833,7 +979,6 @@ namespace Avalonia.Media
         {
             if (!double.IsFinite(v)) v = 0;
             Ensure(32);
-            // Round to 2 decimal places when fractional to keep SVG compact and fast to parse
             if (Utf8Formatter.TryFormat(Math.Round(v, 2), _buf.AsSpan(_pos), out int written))
             {
                 _pos += written;
@@ -849,6 +994,7 @@ namespace Avalonia.Media
 
         public void BeginFigure(Point startPoint, bool isFilled = true)
         {
+            _pathContext?.BeginFigure(startPoint, isFilled);
             if (_pos > 0) WriteByte((byte)' ');
             WriteByte((byte)'M');
             WriteByte((byte)' ');
@@ -857,6 +1003,7 @@ namespace Avalonia.Media
 
         public void LineTo(Point point, bool isStroked = true)
         {
+            _pathContext?.LineTo(point, isStroked);
             WriteByte((byte)' ');
             WriteByte((byte)'L');
             WriteByte((byte)' ');
@@ -865,6 +1012,7 @@ namespace Avalonia.Media
 
         public void CubicBezierTo(Point controlPoint1, Point controlPoint2, Point endPoint, bool isStroked = true)
         {
+            _pathContext?.CubicBezierTo(controlPoint1, controlPoint2, endPoint, isStroked);
             WriteByte((byte)' ');
             WriteByte((byte)'C');
             WriteByte((byte)' ');
@@ -877,6 +1025,7 @@ namespace Avalonia.Media
 
         public void QuadraticBezierTo(Point controlPoint, Point endPoint, bool isStroked = true)
         {
+            _pathContext?.QuadraticBezierTo(controlPoint, endPoint, isStroked);
             WriteByte((byte)' ');
             WriteByte((byte)'Q');
             WriteByte((byte)' ');
@@ -887,6 +1036,7 @@ namespace Avalonia.Media
 
         public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc, SweepDirection sweepDirection, bool isStroked = true)
         {
+            _pathContext?.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection, isStroked);
             WriteByte((byte)' ');
             WriteByte((byte)'A');
             WriteByte((byte)' ');
@@ -908,6 +1058,7 @@ namespace Avalonia.Media
 
         public void EndFigure(bool isClosed)
         {
+            _pathContext?.EndFigure(isClosed);
             if (isClosed)
             {
                 WriteByte((byte)' ');
@@ -915,15 +1066,20 @@ namespace Avalonia.Media
             }
         }
 
-        public void SetFillRule(FillRule fillRule) { }
+        public void SetFillRule(FillRule fillRule)
+        {
+            _pathContext?.SetFillRule(fillRule);
+        }
 
         public void Dispose()
         {
+            _pathContext?.Dispose();
             if (_owner != null)
             {
                 _owner.Utf8PathBuffer = _buf;
                 _owner.Utf8PathLength = _pos;
                 _owner.PathData = null;
+                _owner.InvalidateGeometryInternal();
             }
         }
     }

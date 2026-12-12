@@ -8,7 +8,7 @@ namespace Avalonia
 {
     public static partial class HarfBuzzApplicationExtensions
     {
-        public static global::Avalonia.AppBuilder UseHarfBuzz(this global::Avalonia.AppBuilder builder) { return default!; }
+        public static global::Avalonia.AppBuilder UseHarfBuzz(this global::Avalonia.AppBuilder builder) { return builder; }
     }
 }
 

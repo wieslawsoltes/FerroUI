@@ -277,6 +277,7 @@ namespace Avalonia
         }
 
         internal virtual object? GetDefaultValueUntyped(Type type) => _propertyType.IsValueType ? Activator.CreateInstance(_propertyType) : null;
+        internal virtual object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value) => value;
         internal virtual void NotifyChanged(AvaloniaPropertyChangedEventArgs e) => _changed.OnNext(e);
 
         public static StyledProperty<TValue> Register<TOwner, TValue>(
@@ -385,18 +386,36 @@ namespace Avalonia
         }
         public BindingMode DefaultBindingMode => _defaultBindingMode;
         public bool? EnableDataValidation => _enableDataValidation;
+
+        public virtual void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
+        {
+            if (_defaultBindingMode == BindingMode.Default)
+                _defaultBindingMode = baseMetadata._defaultBindingMode;
+            if (_enableDataValidation is null)
+                _enableDataValidation = baseMetadata._enableDataValidation;
+        }
     }
 
     public partial class StyledPropertyMetadata<TValue>
     {
-        private readonly Optional<TValue> _defaultValue;
-        private readonly Func<AvaloniaObject, TValue, TValue>? _coerce;
+        private Optional<TValue> _defaultValue;
+        private Func<AvaloniaObject, TValue, TValue>? _coerce;
 
         public StyledPropertyMetadata(
             Optional<TValue> defaultValue = default,
             BindingMode defaultBindingMode = BindingMode.Default,
             Func<AvaloniaObject, TValue, TValue>? coerce = null,
-            bool enableDataValidation = false) : base(defaultBindingMode, enableDataValidation)
+            bool? enableDataValidation = null) : base(defaultBindingMode, enableDataValidation)
+        {
+            _defaultValue = defaultValue;
+            _coerce = coerce;
+        }
+
+        public StyledPropertyMetadata(
+            Optional<TValue> defaultValue,
+            BindingMode defaultBindingMode,
+            Func<AvaloniaObject, TValue, TValue>? coerce,
+            bool enableDataValidation) : base(defaultBindingMode, enableDataValidation)
         {
             _defaultValue = defaultValue;
             _coerce = coerce;
@@ -405,6 +424,49 @@ namespace Avalonia
         public TValue DefaultValue => _defaultValue.GetValueOrDefault();
         public Func<AvaloniaObject, TValue, TValue>? CoerceValue => _coerce;
         object? IStyledPropertyMetadata.DefaultValue => DefaultValue;
+
+        public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
+        {
+            base.Merge(baseMetadata, property);
+            if (baseMetadata is StyledPropertyMetadata<TValue> bm)
+            {
+                if (!_defaultValue.HasValue)
+                    _defaultValue = bm._defaultValue;
+                if (_coerce is null)
+                    _coerce = bm._coerce;
+            }
+        }
+    }
+
+    public partial class DirectPropertyMetadata<TValue>
+    {
+        private TValue _unsetValue;
+        private readonly bool _hasUnsetValue;
+
+        public DirectPropertyMetadata(TValue unsetValue = default!, BindingMode defaultBindingMode = BindingMode.Default, bool? enableDataValidation = null)
+            : base(defaultBindingMode, enableDataValidation)
+        {
+            _unsetValue = unsetValue;
+            _hasUnsetValue = !EqualityComparer<TValue>.Default.Equals(unsetValue, default!);
+        }
+
+        protected internal DirectPropertyMetadata() : base(BindingMode.Default, null)
+        {
+            _unsetValue = default!;
+        }
+
+        public TValue UnsetValue => _unsetValue;
+        object? IDirectPropertyMetadata.UnsetValue => _unsetValue;
+
+        public override AvaloniaPropertyMetadata GenerateTypeSafeMetadata()
+            => new DirectPropertyMetadata<TValue>(_unsetValue, DefaultBindingMode, EnableDataValidation);
+
+        public override void Merge(AvaloniaPropertyMetadata baseMetadata, AvaloniaProperty property)
+        {
+            base.Merge(baseMetadata, property);
+            if (baseMetadata is DirectPropertyMetadata<TValue> bm && !_hasUnsetValue)
+                _unsetValue = bm._unsetValue;
+        }
     }
 
     public partial class StyledProperty<TValue>
@@ -427,13 +489,26 @@ namespace Avalonia
             var coerce = GetMetadata(instance).CoerceValue;
             return coerce != null ? coerce(instance, baseValue) : baseValue;
         }
+        internal override object? CoerceAndValidateUntyped(AvaloniaObject instance, object? value)
+        {
+            var typed = value is TValue tv ? tv : default!;
+            var coerced = CoerceValue(instance, typed);
+            if (_validate != null && !_validate(coerced))
+                throw new ArgumentException($"Invalid value '{coerced}' for property {Name}.");
+            return coerced;
+        }
         public void OverrideDefaultValue<T>(TValue defaultValue) where T : AvaloniaObject => OverrideDefaultValue(typeof(T), defaultValue);
         public void OverrideDefaultValue(Type type, TValue defaultValue) => OverrideMetadata(type, new StyledPropertyMetadata<TValue>(new Optional<TValue>(defaultValue)));
         public void OverrideMetadata<T>(StyledPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
-        public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata) => _metadataByType[type] = metadata;
+        public void OverrideMetadata(Type type, StyledPropertyMetadata<TValue> metadata)
+        {
+            var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
+            metadata.Merge(baseMeta, this);
+            _metadataByType[type] = metadata;
+        }
         public StyledProperty<TValue> AddOwner<TOwner>(StyledPropertyMetadata<TValue>? metadata = null) where TOwner : AvaloniaObject
         {
-            if (metadata != null) _metadataByType[typeof(TOwner)] = metadata;
+            if (metadata != null) OverrideMetadata(typeof(TOwner), metadata);
             AvaloniaPropertyRegistry.Instance.Register(typeof(TOwner), this);
             return this;
         }
@@ -455,11 +530,24 @@ namespace Avalonia
         internal Type _directOwner = typeof(AvaloniaObject);
         internal TValue _unsetValue = default!;
         public Type Owner => _directOwner;
-        public TValue GetUnsetValue(Type type) => _unsetValue;
-        public TValue GetUnsetValue(AvaloniaObject owner) => _unsetValue;
+        public TValue GetUnsetValue(Type type) => GetMetadata(type).UnsetValue;
+        public TValue GetUnsetValue(AvaloniaObject owner) => GetMetadata(owner).UnsetValue;
+        public new DirectPropertyMetadata<TValue> GetMetadata(AvaloniaObject owner) => GetMetadata(owner.GetType());
+        public new DirectPropertyMetadata<TValue> GetMetadata(Type type) => base.GetMetadata(type) as DirectPropertyMetadata<TValue> ?? (DirectPropertyMetadata<TValue>)_defaultMetadata;
+        public void OverrideMetadata<T>(DirectPropertyMetadata<TValue> metadata) where T : AvaloniaObject => OverrideMetadata(typeof(T), metadata);
+        public void OverrideMetadata(Type type, DirectPropertyMetadata<TValue> metadata)
+        {
+            if (metadata is null) throw new ArgumentNullException(nameof(metadata));
+            if (type is null) throw new ArgumentNullException(nameof(type));
+            if (_metadataByType.ContainsKey(type))
+                throw new InvalidOperationException($"Metadata is already set for {Name} on {type}.");
+            var baseMeta = GetMetadata(type.BaseType ?? typeof(AvaloniaObject));
+            metadata.Merge(baseMeta, this);
+            _metadataByType[type] = metadata;
+        }
         internal abstract TValue InvokeGetter(AvaloniaObject instance);
         internal abstract void InvokeSetter(AvaloniaObject instance, TValue value);
-        internal override object? GetDefaultValueUntyped(Type type) => _unsetValue;
+        internal override object? GetDefaultValueUntyped(Type type) => GetUnsetValue(type);
     }
 
     public partial class DirectProperty<TOwner, TValue>
@@ -481,18 +569,23 @@ namespace Avalonia
 
         internal override TValue InvokeGetter(AvaloniaObject instance)
         {
+            if (_setter != null && _getter != null && instance is TOwner owned)
+                return _getter(owned);
             if (instance.TryGetDirectStoreValue<TValue>(this, out var stored))
                 return stored;
             if (_getter != null && instance is TOwner o)
                 return _getter(o);
-            return _unsetValue;
+            return GetUnsetValue(instance);
         }
 
         internal override void InvokeSetter(AvaloniaObject instance, TValue value)
         {
-            instance.SetDirectStoreValue(this, value);
             if (_setter != null && instance is TOwner o)
+            {
                 _setter(o, value);
+                return;
+            }
+            instance.SetDirectStoreValue(this, value);
         }
 
         public DirectProperty<TNewOwner, TValue> AddOwner<TNewOwner>(
@@ -515,8 +608,11 @@ namespace Avalonia
         private readonly ConcurrentDictionary<Type, List<AvaloniaProperty>> _attached = new();
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byOwnerAndName = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, AvaloniaProperty> _byName = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<int, AvaloniaProperty> _allInherited = new();
 
         public static AvaloniaPropertyRegistry Instance => s_instance;
+
+        internal ICollection<AvaloniaProperty> GetAllInheritedProperties() => _allInherited.Values;
 
         public void Register(Type type, AvaloniaProperty property)
         {
@@ -527,6 +623,7 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{type.FullName}.{property.Name}"] = property;
             _byName.TryAdd(property.Name, property);
+            if (property.Inherits) _allInherited.TryAdd(property.Id, property);
         }
 
         public void RegisterAttached(Type type, AvaloniaProperty property)
@@ -538,6 +635,7 @@ namespace Avalonia
             }
             _byOwnerAndName[$"{property.OwnerType.FullName}.{property.Name}"] = property;
             _byName.TryAdd($"{property.OwnerType.Name}.{property.Name}", property);
+            if (property.Inherits) _allInherited.TryAdd(property.Id, property);
         }
 
         public AvaloniaProperty? FindRegistered(AvaloniaObject o, string name) => FindRegistered(o.GetType(), name);

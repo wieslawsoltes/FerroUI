@@ -25,11 +25,15 @@ namespace Avalonia
         private ulong _ferroHandle;
         private bool _handleInitialized;
         private Dictionary<int, object?>? _localValues;
-        private Dictionary<int, SortedDictionary<int, object?>>? _priorityValues;
+        private Dictionary<int, SortedDictionary<int, List<(object? Value, PriorityLease? Lease)>>>? _priorityValues;
+        private Dictionary<int, (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority)>? _overriddenCurrentValues;
+        private Dictionary<int, (object? Value, BindingPriority Priority, StyleValueFrame Frame, StyleSetterEntry Entry)>? _styleValues;
+        private List<StyleValueFrame>? _styleFrames;
         private Dictionary<int, object?>? _directStore;
         private Dictionary<int, IDisposable>? _bindings;
         private Dictionary<int, (int Slot, long BindId)>? _signalBindings;
         private AvaloniaObject? _inheritanceParent;
+        private List<WeakReference<AvaloniaObject>>? _inheritanceChildren;
         private PropertyChangedEventHandler? _inpcHandler;
 
         public AvaloniaObject()
@@ -84,7 +88,6 @@ namespace Avalonia
                 typeId = ResolveCachedTypeId(t);
                 if (typeId == 0)
                 {
-                    // Dynamic native registry fallback (covers ColorPicker, TreeDataGrid, Dock, and extension crates)
                     var dyn = FerroNative.CreateByName(t.Name);
                     if (dyn != 0) return dyn;
                     return 0;
@@ -110,7 +113,6 @@ namespace Avalonia
             }
             catch
             {
-                // Native library optional in pure metadata/compile-only contexts
             }
         }
 
@@ -118,14 +120,108 @@ namespace Avalonia
 
         public Dispatcher Dispatcher => Dispatcher.UIThread;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void VerifyAccessIfStrict()
+        {
+            if (Dispatcher.UIThread.HasStrictThreadAffinity)
+                VerifyAccess();
+        }
+
         protected internal AvaloniaObject? InheritanceParent
         {
             get => _inheritanceParent;
             set
             {
                 if (ReferenceEquals(_inheritanceParent, value)) return;
+                var oldParent = _inheritanceParent;
+                List<(AvaloniaProperty Prop, object? OldVal)>? inheritedSnapshot = null;
+                if (oldParent != null || value != null)
+                {
+                    var inheritedProps = AvaloniaPropertyRegistry.Instance.GetAllInheritedProperties();
+                    foreach (var p in inheritedProps)
+                    {
+                        if (!HasOwnValue(p.Id))
+                        {
+                            inheritedSnapshot ??= new List<(AvaloniaProperty, object?)>();
+                            inheritedSnapshot.Add((p, GetValueInternal(p)));
+                        }
+                    }
+                }
+
+                oldParent?.RemoveInheritanceChild(this);
                 _inheritanceParent = value;
+                value?.AddInheritanceChild(this);
                 OnInheritanceParentChanged();
+
+                if (inheritedSnapshot != null)
+                {
+                    for (int i = 0; i < inheritedSnapshot.Count; i++)
+                    {
+                        var (prop, oldVal) = inheritedSnapshot[i];
+                        if (HasOwnValue(prop.Id)) continue;
+                        var newVal = GetValueInternal(prop);
+                        if (!Equals(oldVal, newVal))
+                        {
+                            SyncPropertyToFerro(prop, oldVal, newVal);
+                            RaiseUntypedChanged(prop, oldVal, newVal, BindingPriority.Inherited);
+                            PropagateInheritedPropertyChanged(prop, oldVal, newVal);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AddInheritanceChild(AvaloniaObject child)
+        {
+            _inheritanceChildren ??= new List<WeakReference<AvaloniaObject>>(2);
+            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            {
+                if (!_inheritanceChildren[i].TryGetTarget(out var existing))
+                    _inheritanceChildren.RemoveAt(i);
+                else if (ReferenceEquals(existing, child))
+                    return;
+            }
+            _inheritanceChildren.Add(new WeakReference<AvaloniaObject>(child));
+        }
+
+        private void RemoveInheritanceChild(AvaloniaObject child)
+        {
+            if (_inheritanceChildren is null) return;
+            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            {
+                if (!_inheritanceChildren[i].TryGetTarget(out var existing) || ReferenceEquals(existing, child))
+                    _inheritanceChildren.RemoveAt(i);
+            }
+        }
+
+        private void PropagateInheritedPropertyChanged(AvaloniaProperty property, object? oldValue, object? newValue)
+        {
+            if (!property.Inherits || _inheritanceChildren is null || _inheritanceChildren.Count == 0) return;
+            List<AvaloniaObject>? live = null;
+            for (int i = _inheritanceChildren.Count - 1; i >= 0; i--)
+            {
+                if (_inheritanceChildren[i].TryGetTarget(out var child))
+                {
+                    live ??= new List<AvaloniaObject>(_inheritanceChildren.Count);
+                    live.Add(child);
+                }
+                else
+                {
+                    _inheritanceChildren.RemoveAt(i);
+                }
+            }
+            if (live is null) return;
+            for (int i = live.Count - 1; i >= 0; i--)
+            {
+                var child = live[i];
+                if (child.HasOwnValue(property.Id)) continue;
+                var childNewVal = child.GetValueInternal(property);
+                if (!Equals(oldValue, childNewVal))
+                {
+                    child.SyncPropertyToFerro(property, oldValue, childNewVal);
+                    child.RaiseUntypedChanged(property, oldValue, childNewVal, BindingPriority.Inherited);
+                    child.PropagateInheritedPropertyChanged(property, oldValue, childNewVal);
+                }
             }
         }
 
@@ -139,10 +235,15 @@ namespace Avalonia
 
         public BindingBase this[IndexerDescriptor binding]
         {
-            get => new ReflectionBinding(binding.Property?.Name ?? string.Empty);
+            get => new ReflectionBinding(binding?.Property?.Name ?? string.Empty)
+            {
+                Source = this,
+                Mode = binding?.Mode ?? BindingMode.Default,
+                Priority = binding?.Priority ?? BindingPriority.LocalValue,
+            };
             set
             {
-                if (binding.Property != null && value != null)
+                if (binding?.Property != null && value != null)
                     Bind(binding.Property, value);
             }
         }
@@ -178,65 +279,159 @@ namespace Avalonia
             _directStore[prop.Id] = value;
         }
 
+        private bool HasOwnValue(int propId)
+        {
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.ContainsKey(propId)) return true;
+            if (_localValues != null && _localValues.TryGetValue(propId, out var lv) && !ReferenceEquals(lv, AvaloniaProperty.UnsetValue)) return true;
+            if (_styleValues != null && _styleValues.TryGetValue(propId, out var sv) && !ReferenceEquals(sv.Value, AvaloniaProperty.UnsetValue)) return true;
+            if (_priorityValues != null && _priorityValues.TryGetValue(propId, out var slots))
+            {
+                foreach (var kv in slots)
+                {
+                    if (kv.Value.Count > 0 && !ReferenceEquals(kv.Value[^1].Value, AvaloniaProperty.UnsetValue))
+                        return true;
+                }
+            }
+            return false;
+        }
+
         public bool IsSet(AvaloniaProperty property)
         {
+            VerifyAccessIfStrict();
             if (property is null) return false;
             if (property.IsDirect) return _directStore != null && _directStore.ContainsKey(property.Id);
-            if (_localValues != null && _localValues.ContainsKey(property.Id)) return true;
-            return _priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots) && slots.Count > 0;
+            return HasOwnValue(property.Id);
         }
 
         public bool IsAnimating(AvaloniaProperty property)
         {
-            return _priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots) && slots.ContainsKey((int)BindingPriority.Animation);
+            return _priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots)
+                && slots.TryGetValue((int)BindingPriority.Animation, out var list) && list.Count > 0;
         }
 
-        private bool TryGetEffectiveStoredValue(int propId, out object? value)
+        private bool TryGetEffectiveSlot(int propId, out object? value, out BindingPriority priority)
         {
-            // Fast path: no non-local priorities exist on this object (99%+ of controls)
-            if (_priorityValues == null)
+            bool found = false;
+            object? bestVal = null;
+            int bestPrio = int.MaxValue;
+
+            if (_localValues != null && _localValues.TryGetValue(propId, out var lv) && !ReferenceEquals(lv, AvaloniaProperty.UnsetValue))
             {
-                if (_localValues != null && _localValues.TryGetValue(propId, out value) && !ReferenceEquals(value, AvaloniaProperty.UnsetValue))
-                    return true;
-                value = null;
-                return false;
+                found = true;
+                bestVal = lv;
+                bestPrio = (int)BindingPriority.LocalValue;
             }
 
-            if (_priorityValues.TryGetValue(propId, out var slots) && slots.Count > 0)
+            if (_priorityValues != null && _priorityValues.TryGetValue(propId, out var slots) && slots.Count > 0)
             {
-                object? localVal = null;
-                bool hasLocal = _localValues != null && _localValues.TryGetValue(propId, out localVal) && !ReferenceEquals(localVal, AvaloniaProperty.UnsetValue);
                 foreach (var kv in slots)
                 {
-                    if (ReferenceEquals(kv.Value, AvaloniaProperty.UnsetValue)) continue;
-                    if (hasLocal && kv.Key > (int)BindingPriority.LocalValue)
+                    if (kv.Value.Count == 0) continue;
+                    var topVal = kv.Value[^1].Value;
+                    if (ReferenceEquals(topVal, AvaloniaProperty.UnsetValue)) continue;
+                    if (!found || kv.Key < bestPrio)
                     {
-                        value = localVal;
-                        return true;
+                        found = true;
+                        bestVal = topVal;
+                        bestPrio = kv.Key;
                     }
-                    value = kv.Value;
-                    return true;
-                }
-                if (hasLocal)
-                {
-                    value = localVal;
-                    return true;
+                    break;
                 }
             }
-            else if (_localValues != null && _localValues.TryGetValue(propId, out value) && !ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+
+            if (_styleValues != null && _styleValues.TryGetValue(propId, out var sv) && !ReferenceEquals(sv.Value, AvaloniaProperty.UnsetValue))
             {
+                int sp = (int)sv.Priority;
+                if (!found || sp < bestPrio)
+                {
+                    found = true;
+                    bestVal = sv.Value;
+                    bestPrio = sp;
+                }
+            }
+
+            if (found)
+            {
+                value = bestVal;
+                priority = (BindingPriority)bestPrio;
                 return true;
             }
 
             value = null;
+            priority = BindingPriority.Unset;
             return false;
         }
 
-        public object? GetValue(AvaloniaProperty property)
+        private bool TryGetEffectiveStoredValue(int propId, out object? value)
         {
-            if (property is null) throw new ArgumentNullException(nameof(property));
+            bool hasSlot = TryGetEffectiveSlot(propId, out var slotVal, out var slotPrio);
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(propId, out var cur))
+            {
+                if (hasSlot && (int)slotPrio < (int)cur.AttachedPriority)
+                {
+                    value = slotVal;
+                    return true;
+                }
+                value = cur.CoercedValue;
+                return true;
+            }
+            if (hasSlot)
+            {
+                value = slotVal;
+                return true;
+            }
+            value = null;
+            return false;
+        }
+
+        private bool HasInheritedValueFromAncestor(AvaloniaProperty property, out object? value)
+        {
+            for (var p = _inheritanceParent; p != null; p = p._inheritanceParent)
+            {
+                if (p.TryGetEffectiveStoredValue(property.Id, out value))
+                    return true;
+            }
+            value = null;
+            return false;
+        }
+
+        internal Diagnostics.AvaloniaPropertyValue GetDiagnosticCore(AvaloniaProperty property)
+        {
             if (property.IsDirect)
             {
+                var dv = GetValueInternal(property);
+                return new Diagnostics.AvaloniaPropertyValue(property, dv, BindingPriority.LocalValue, null, false);
+            }
+            bool hasSlot = TryGetEffectiveSlot(property.Id, out var slotVal, out var slotPrio);
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var cur))
+            {
+                if (hasSlot && (int)slotPrio < (int)cur.AttachedPriority)
+                    return new Diagnostics.AvaloniaPropertyValue(property, slotVal, slotPrio, null, false);
+                return new Diagnostics.AvaloniaPropertyValue(property, cur.CoercedValue, hasSlot ? slotPrio : BindingPriority.Unset, null, true);
+            }
+            if (hasSlot)
+                return new Diagnostics.AvaloniaPropertyValue(property, slotVal, slotPrio, null, false);
+            if (property.Inherits && HasInheritedValueFromAncestor(property, out var inhVal))
+                return new Diagnostics.AvaloniaPropertyValue(property, inhVal, BindingPriority.Inherited, null, false);
+            return new Diagnostics.AvaloniaPropertyValue(property, property.GetDefaultValueUntyped(GetType()), BindingPriority.Unset, null, false);
+        }
+
+        internal BindingPriority GetEffectivePriority(AvaloniaProperty property)
+        {
+            if (TryGetEffectiveSlot(property.Id, out _, out var prio))
+                return prio;
+            if (property.Inherits && HasInheritedValueFromAncestor(property, out _))
+                return BindingPriority.Inherited;
+            return BindingPriority.Unset;
+        }
+
+        private object? GetValueInternal(AvaloniaProperty property)
+        {
+            if (property.IsDirect)
+            {
+                if (property is DirectPropertyBase<object?> dpObj) return dpObj.InvokeGetter(this);
+                var getMethod = property.GetType().GetMethod("InvokeGetter", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (getMethod != null) return getMethod.Invoke(property, new object[] { this });
                 if (_directStore != null && _directStore.TryGetValue(property.Id, out var dv))
                     return dv;
                 return property.GetDefaultValueUntyped(GetType());
@@ -246,13 +441,22 @@ namespace Avalonia
                 return found;
 
             if (property.Inherits && _inheritanceParent != null)
-                return _inheritanceParent.GetValue(property);
+                return _inheritanceParent.GetValueInternal(property);
 
             return property.GetDefaultValueUntyped(GetType());
         }
 
+        public object? GetValue(AvaloniaProperty property)
+        {
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            return GetValueInternal(property);
+        }
+
         public T GetValue<T>(StyledProperty<T> property)
         {
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
             if (TryGetEffectiveStoredValue(property.Id, out var raw))
             {
                 if (raw is T tv) return tv;
@@ -261,31 +465,41 @@ namespace Avalonia
             }
             if (property.Inherits && _inheritanceParent != null)
             {
-                var inherited = _inheritanceParent.GetValue((AvaloniaProperty)property);
+                var inherited = _inheritanceParent.GetValueInternal(property);
                 if (inherited is T itv) return itv;
                 if (inherited is null) return default!;
             }
             return property.GetDefaultValue(this);
         }
 
-        public T GetValue<T>(DirectPropertyBase<T> property) => property.InvokeGetter(this);
+        public T GetValue<T>(DirectPropertyBase<T> property)
+        {
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            return property.InvokeGetter(this);
+        }
 
         public Optional<T> GetBaseValue<T>(StyledProperty<T> property)
         {
+            VerifyAccessIfStrict();
             if (_localValues != null && _localValues.TryGetValue(property.Id, out var lv) && !ReferenceEquals(lv, AvaloniaProperty.UnsetValue))
                 return lv is T ltv ? new Optional<T>(ltv) : default;
             if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots))
             {
                 foreach (var kv in slots)
                 {
-                    if (kv.Key >= (int)BindingPriority.LocalValue && !ReferenceEquals(kv.Value, AvaloniaProperty.UnsetValue))
-                        return kv.Value is T tv ? new Optional<T>(tv) : default;
+                    if (kv.Key >= (int)BindingPriority.LocalValue && kv.Value.Count > 0)
+                    {
+                        var topVal = kv.Value[^1].Value;
+                        if (!ReferenceEquals(topVal, AvaloniaProperty.UnsetValue))
+                            return topVal is T tv ? new Optional<T>(tv) : default;
+                    }
                 }
             }
             return default;
         }
 
-        private void StoreValue(int propId, object? value, BindingPriority priority)
+        private void StoreValue(int propId, object? value, BindingPriority priority, PriorityLease? lease = null)
         {
             if (priority == BindingPriority.LocalValue)
             {
@@ -293,17 +507,104 @@ namespace Avalonia
                 _localValues[propId] = value;
                 return;
             }
-            _priorityValues ??= new Dictionary<int, SortedDictionary<int, object?>>(2);
+            _priorityValues ??= new Dictionary<int, SortedDictionary<int, List<(object? Value, PriorityLease? Lease)>>>(2);
             if (!_priorityValues.TryGetValue(propId, out var slots))
             {
-                slots = new SortedDictionary<int, object?>();
+                slots = new SortedDictionary<int, List<(object? Value, PriorityLease? Lease)>>();
                 _priorityValues[propId] = slots;
             }
-            slots[(int)priority] = value;
+            if (!slots.TryGetValue((int)priority, out var list))
+            {
+                list = new List<(object? Value, PriorityLease? Lease)>(1);
+                slots[(int)priority] = list;
+            }
+            if (lease != null)
+            {
+                list.Add((value, lease));
+            }
+            else if (list.Count > 0)
+            {
+                list[^1] = (value, list[^1].Lease);
+            }
+            else
+            {
+                list.Add((value, null));
+            }
+        }
+
+        private static bool TryConvertForSetValue(object? value, Type targetType, out object? converted)
+        {
+            if (value is null)
+            {
+                converted = null;
+                return !targetType.IsValueType || Nullable.GetUnderlyingType(targetType) != null;
+            }
+            if (targetType.IsInstanceOfType(value))
+            {
+                converted = value;
+                return true;
+            }
+            var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
+            if (underlying.IsInstanceOfType(value))
+            {
+                converted = value;
+                return true;
+            }
+            var srcType = value.GetType();
+            if (TryImplicitNumericConversion(value, srcType, underlying, out converted))
+                return true;
+            // Check user-defined op_Implicit on source or target type
+            foreach (var candidateType in new[] { srcType, underlying })
+            {
+                foreach (var m in candidateType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                {
+                    if (m.Name != "op_Implicit") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length == 1 && ps[0].ParameterType.IsAssignableFrom(srcType) && underlying.IsAssignableFrom(m.ReturnType))
+                    {
+                        converted = m.Invoke(null, new[] { value });
+                        return true;
+                    }
+                }
+            }
+            converted = null;
+            return false;
+        }
+
+        private static bool TryImplicitNumericConversion(object value, Type src, Type dst, out object? converted)
+        {
+            converted = null;
+            if (dst == typeof(double) && src is { } && (src == typeof(float) || src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
+            {
+                converted = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (dst == typeof(float) && (src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
+            {
+                converted = Convert.ToSingle(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (dst == typeof(decimal) && (src == typeof(int) || src == typeof(uint) || src == typeof(long) || src == typeof(ulong) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
+            {
+                converted = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (dst == typeof(long) && (src == typeof(int) || src == typeof(uint) || src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
+            {
+                converted = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (dst == typeof(int) && (src == typeof(short) || src == typeof(ushort) || src == typeof(byte) || src == typeof(sbyte)))
+            {
+                converted = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+                return true;
+            }
+            return false;
         }
 
         public IDisposable? SetValue(AvaloniaProperty property, object? value, BindingPriority priority = BindingPriority.LocalValue)
         {
+            VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             if (ReferenceEquals(value, BindingOperations.DoNothing)) return null;
             if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
@@ -313,48 +614,74 @@ namespace Avalonia
             }
 
             if (!property.IsValidValue(value))
-                value = FerroTypeConverter.Convert(value, property.PropertyType);
-
-            bool hadLocal = priority == BindingPriority.LocalValue
-                && _localValues != null && _localValues.ContainsKey(property.Id);
-            var oldValue = GetValue(property);
+            {
+                if (!TryConvertForSetValue(value, property.PropertyType, out value))
+                    throw new ArgumentException($"Invalid value for Property '{property.Name}': '{value}' ({value?.GetType().FullName ?? "null"})");
+            }
 
             if (property.IsDirect)
             {
-                bool hadDirect = _directStore != null && _directStore.ContainsKey(property.Id);
-                _directStore ??= new Dictionary<int, object?>(4);
-                _directStore[property.Id] = value;
-                if (!Equals(oldValue, value))
+                var oldDirect = GetValueInternal(property);
+                var setMethod = property.GetType().GetMethod("InvokeSetter", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (setMethod != null) setMethod.Invoke(property, new[] { this, value });
+                else
                 {
-                    SyncPropertyToFerro(property, oldValue, value);
-                    RaiseUntypedChanged(property, oldValue, value, priority);
+                    _directStore ??= new Dictionary<int, object?>(4);
+                    _directStore[property.Id] = value;
                 }
-                else if (!hadDirect)
+                if (!Equals(oldDirect, value))
                 {
-                    SyncPropertyToFerro(property, oldValue, value);
+                    SyncPropertyToFerro(property, oldDirect, value);
+                    RaiseUntypedChanged(property, oldDirect, value, BindingPriority.LocalValue);
                 }
                 return null;
             }
 
-            StoreValue(property.Id, value, priority);
+            value = property.CoerceAndValidateUntyped(this, value);
 
-            var effective = _priorityValues == null ? value : GetValue(property);
+            bool hadLocal = priority == BindingPriority.LocalValue
+                && _localValues != null && _localValues.ContainsKey(property.Id);
+            var oldValue = GetValueInternal(property);
+
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+            {
+                bool shouldClear = curOv.AttachedPriority == BindingPriority.Unset
+                    || priority == curOv.AttachedPriority
+                    || (priority != BindingPriority.Animation && (int)priority < (int)curOv.AttachedPriority);
+                if (shouldClear)
+                    _overriddenCurrentValues.Remove(property.Id);
+            }
+
+            PriorityLease? lease = priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
+            StoreValue(property.Id, value, priority, lease);
+
+            var effective = GetValueInternal(property);
+            var effPrio = GetEffectivePriority(property);
             if (!Equals(oldValue, effective))
             {
                 SyncPropertyToFerro(property, oldValue, effective);
-                RaiseUntypedChanged(property, oldValue, effective, priority);
+                RaiseUntypedChanged(property, oldValue, effective, effPrio);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, effective);
             }
             else if (!hadLocal && priority == BindingPriority.LocalValue)
             {
                 SyncPropertyToFerro(property, oldValue, effective);
             }
 
-            return priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
+            return lease;
         }
 
         public IDisposable? SetValue<T>(StyledProperty<T> property, T value, BindingPriority priority = BindingPriority.LocalValue)
         {
+            VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return null;
+            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            {
+                ClearPriority(property, priority);
+                return null;
+            }
             var coerced = property.CoerceValue(this, value);
             if (property.ValidateValue != null && !property.ValidateValue(coerced))
                 throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
@@ -362,25 +689,40 @@ namespace Avalonia
             bool hadLocal = priority == BindingPriority.LocalValue
                 && _localValues != null && _localValues.ContainsKey(property.Id);
             var oldValue = GetValue(property);
-            StoreValue(property.Id, coerced, priority);
 
-            var effective = _priorityValues == null ? coerced : GetValue(property);
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+            {
+                bool shouldClear = curOv.AttachedPriority == BindingPriority.Unset
+                    || priority == curOv.AttachedPriority
+                    || (priority != BindingPriority.Animation && (int)priority < (int)curOv.AttachedPriority);
+                if (shouldClear)
+                    _overriddenCurrentValues.Remove(property.Id);
+            }
+
+            PriorityLease? lease = priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
+            StoreValue(property.Id, coerced, priority, lease);
+
+            var effective = (_priorityValues == null && _overriddenCurrentValues == null && _styleValues == null) ? coerced : GetValue(property);
+            var effPrio = GetEffectivePriority(property);
             if (!EqualityComparer<T>.Default.Equals(oldValue, effective))
             {
                 SyncPropertyToFerroTyped(property, oldValue, effective);
-                var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(effective), priority);
+                var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(effective), effPrio);
                 RaiseChanged(property, args);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, effective);
             }
             else if (!hadLocal && priority == BindingPriority.LocalValue)
             {
                 SyncPropertyToFerroTyped(property, oldValue, effective);
             }
 
-            return priority == BindingPriority.LocalValue ? null : new PriorityLease(this, property, priority);
+            return lease;
         }
 
         public void SetValue<T>(DirectPropertyBase<T> property, T value)
         {
+            VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             var oldValue = property.InvokeGetter(this);
             property.InvokeSetter(this, value);
@@ -391,19 +733,87 @@ namespace Avalonia
             }
         }
 
-        public void SetCurrentValue(AvaloniaProperty property, object? value) => SetValue(property, value, BindingPriority.LocalValue);
-        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => SetValue(property, value, BindingPriority.LocalValue);
+        public void SetCurrentValue(AvaloniaProperty property, object? value)
+        {
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            {
+                ClearValue(property);
+                return;
+            }
+            if (property.IsDirect)
+            {
+                SetValue(property, value);
+                return;
+            }
+            if (!property.IsValidValue(value))
+            {
+                if (!TryConvertForSetValue(value, property.PropertyType, out value))
+                    throw new ArgumentException($"Invalid value for Property '{property.Name}': '{value}'");
+            }
+            var uncoerced = value;
+            var coerced = property.CoerceAndValidateUntyped(this, value);
+            var oldValue = GetValueInternal(property);
+            var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
+            _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
+            _overriddenCurrentValues[property.Id] = (uncoerced, coerced, prio);
+            if (!Equals(oldValue, coerced))
+            {
+                SyncPropertyToFerro(property, oldValue, coerced);
+                RaiseUntypedChanged(property, oldValue, coerced, prio);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, coerced);
+            }
+        }
+
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value)
+        {
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            {
+                ClearValue(property);
+                return;
+            }
+            var coerced = property.CoerceValue(this, value);
+            if (property.ValidateValue != null && !property.ValidateValue(coerced))
+                throw new ArgumentException($"Invalid value '{coerced}' for property {property.Name}.");
+            var oldValue = GetValue(property);
+            var prio = TryGetEffectiveSlot(property.Id, out _, out var sp) ? sp : BindingPriority.Unset;
+            _overriddenCurrentValues ??= new Dictionary<int, (object?, object?, BindingPriority)>(2);
+            _overriddenCurrentValues[property.Id] = (value, coerced, prio);
+            if (!EqualityComparer<T>.Default.Equals(oldValue, coerced))
+            {
+                SyncPropertyToFerroTyped(property, oldValue, coerced);
+                var args = new AvaloniaPropertyChangedEventArgs<T>(this, property, new Optional<T>(oldValue), new BindingValue<T>(coerced), prio);
+                RaiseChanged(property, args);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, coerced);
+            }
+        }
 
         public void ClearValue(AvaloniaProperty property)
         {
+            VerifyAccessIfStrict();
             if (property is null) return;
-            var oldValue = GetValue(property);
+            var oldValue = GetValueInternal(property);
             if (_bindings != null && _bindings.Remove(property.Id, out var sub))
                 sub.Dispose();
+            _overriddenCurrentValues?.Remove(property.Id);
             _localValues?.Remove(property.Id);
             _directStore?.Remove(property.Id);
 
-            var newValue = GetValue(property);
+            if (property.IsDirect)
+            {
+                var defVal = property.GetDefaultValueUntyped(GetType());
+                var setMethod = property.GetType().GetMethod("InvokeSetter", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                if (setMethod != null) setMethod.Invoke(property, new[] { this, defVal });
+            }
+
+            var newValue = GetValueInternal(property);
             if (_ferroHandle != 0 && FerroNative.IsAvailable)
             {
                 if (property.FastSyncKind != FerroFastSyncKind.Generic)
@@ -413,7 +823,12 @@ namespace Avalonia
             }
 
             if (!Equals(oldValue, newValue))
-                RaiseUntypedChanged(property, oldValue, newValue, BindingPriority.LocalValue);
+            {
+                var effPrio = GetEffectivePriority(property);
+                RaiseUntypedChanged(property, oldValue, newValue, effPrio);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, newValue);
+            }
         }
 
         public void ClearValue<T>(AvaloniaProperty<T> property) => ClearValue((AvaloniaProperty)property);
@@ -422,24 +837,266 @@ namespace Avalonia
 
         public void CoerceValue(AvaloniaProperty property)
         {
-            var cur = GetValue(property);
-            if (!ReferenceEquals(cur, AvaloniaProperty.UnsetValue))
-                SyncPropertyToFerro(property, null, cur);
+            VerifyAccessIfStrict();
+            if (property is null || property.IsDirect) return;
+            var oldValue = GetValueInternal(property);
+            object? baseValue = oldValue;
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+                baseValue = curOv.UncoercedValue;
+            var coerced = property.CoerceAndValidateUntyped(this, baseValue);
+            if (!Equals(oldValue, coerced))
+            {
+                if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out curOv))
+                    _overriddenCurrentValues[property.Id] = (curOv.UncoercedValue, coerced, curOv.AttachedPriority);
+                else if (TryGetEffectiveSlot(property.Id, out _, out var sp))
+                    StoreValue(property.Id, coerced, sp);
+                SyncPropertyToFerro(property, oldValue, coerced);
+                RaiseUntypedChanged(property, oldValue, coerced, GetEffectivePriority(property));
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, coerced);
+            }
+            else if (!ReferenceEquals(oldValue, AvaloniaProperty.UnsetValue))
+            {
+                SyncPropertyToFerro(property, null, oldValue);
+            }
+        }
+
+        private void ReleasePriorityLease(AvaloniaProperty property, BindingPriority priority, PriorityLease lease)
+        {
+            var oldValue = GetValueInternal(property);
+            if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots)
+                && slots.TryGetValue((int)priority, out var list))
+            {
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    if (ReferenceEquals(list[i].Lease, lease))
+                    {
+                        list.RemoveAt(i);
+                        break;
+                    }
+                }
+                if (list.Count == 0)
+                    slots.Remove((int)priority);
+            }
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+            {
+                if (curOv.AttachedPriority == priority || curOv.AttachedPriority == BindingPriority.Unset)
+                    _overriddenCurrentValues.Remove(property.Id);
+            }
+            var newValue = GetValueInternal(property);
+            if (!Equals(oldValue, newValue))
+            {
+                SyncPropertyToFerro(property, oldValue, newValue);
+                RaiseUntypedChanged(property, oldValue, newValue, GetEffectivePriority(property));
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, newValue);
+            }
         }
 
         private void ClearPriority(AvaloniaProperty property, BindingPriority priority)
         {
-            var oldValue = GetValue(property);
+            var oldValue = GetValueInternal(property);
             if (priority == BindingPriority.LocalValue)
                 _localValues?.Remove(property.Id);
             else if (_priorityValues != null && _priorityValues.TryGetValue(property.Id, out var slots))
                 slots.Remove((int)priority);
-            var newValue = GetValue(property);
+            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+            {
+                if (curOv.AttachedPriority == priority || curOv.AttachedPriority == BindingPriority.Unset)
+                    _overriddenCurrentValues.Remove(property.Id);
+            }
+            var newValue = GetValueInternal(property);
             if (!Equals(oldValue, newValue))
             {
                 SyncPropertyToFerro(property, oldValue, newValue);
-                RaiseUntypedChanged(property, oldValue, newValue, priority);
+                RaiseUntypedChanged(property, oldValue, newValue, GetEffectivePriority(property));
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, newValue);
             }
+        }
+
+        internal void AddStyleFrame(StyleValueFrame frame)
+        {
+            _styleFrames ??= new List<StyleValueFrame>(4);
+            _styleFrames.Add(frame);
+            if (frame.IsActive)
+                ReevaluateFrameProperties(frame);
+        }
+
+        internal void RemoveStyleFrame(StyleValueFrame frame)
+        {
+            if (_styleFrames is null || !_styleFrames.Remove(frame))
+                return;
+            bool wasActive = frame.IsActive;
+            frame.IsActive = false;
+            frame.DeactivateAllBindings();
+            if (wasActive)
+                ReevaluateFrameProperties(frame);
+        }
+
+        internal void UpdateStyleFrameActive(StyleValueFrame frame, bool active)
+        {
+            if (frame.IsActive == active) return;
+            frame.IsActive = active;
+            if (!active)
+                frame.DeactivateAllBindings();
+            ReevaluateFrameProperties(frame);
+        }
+
+        private void ReevaluateFrameProperties(StyleValueFrame frame)
+        {
+            for (int i = 0; i < frame.Entries.Count; i++)
+                ReevaluateStyledProperty(frame.Entries[i].Property);
+        }
+
+        private void ReevaluateStyledProperty(AvaloniaProperty property)
+        {
+            StyleValueFrame? bestFrame = null;
+            StyleSetterEntry? bestEntry = null;
+
+            if (_styleFrames != null)
+            {
+                for (int f = 0; f < _styleFrames.Count; f++)
+                {
+                    var frame = _styleFrames[f];
+                    if (!frame.IsActive) continue;
+                    for (int e = 0; e < frame.Entries.Count; e++)
+                    {
+                        var entry = frame.Entries[e];
+                        if (entry.Property != property) continue;
+                        if (bestFrame is null || IsHigherStyleFrame(frame, bestFrame))
+                        {
+                            bestFrame = frame;
+                            bestEntry = entry;
+                        }
+                    }
+                }
+            }
+
+            (object? Value, BindingPriority Priority, StyleValueFrame Frame, StyleSetterEntry Entry) prevSlot = default;
+            bool hadPrev = _styleValues != null && _styleValues.TryGetValue(property.Id, out prevSlot);
+            var prevEntry = hadPrev ? prevSlot.Entry : null;
+
+            if (ReferenceEquals(prevEntry, bestEntry))
+                return;
+
+            // Deactivate outgoing binding entry BEFORE applying incoming value so outgoing TwoWay bindings
+            // never write back the incoming style's value and immediately drop INPC subscriptions!
+            prevEntry?.Deactivate();
+
+            if (bestEntry is null || bestFrame is null)
+            {
+                var oldValue = GetValueInternal(property);
+                _styleValues?.Remove(property.Id);
+                if (_overriddenCurrentValues != null && hadPrev && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv)
+                    && curOv.AttachedPriority == prevSlot.Priority)
+                {
+                    _overriddenCurrentValues.Remove(property.Id);
+                }
+                var newValue = GetValueInternal(property);
+                if (!Equals(oldValue, newValue))
+                {
+                    SyncPropertyToFerro(property, oldValue, newValue);
+                    RaiseUntypedChanged(property, oldValue, newValue, GetEffectivePriority(property));
+                    if (property.Inherits)
+                        PropagateInheritedPropertyChanged(property, oldValue, newValue);
+                }
+                return;
+            }
+
+            if (bestEntry.RawValue is BindingBase bb)
+            {
+                _styleValues ??= new Dictionary<int, (object?, BindingPriority, StyleValueFrame, StyleSetterEntry)>(4);
+                _styleValues[property.Id] = (AvaloniaProperty.UnsetValue, bestFrame.Priority, bestFrame, bestEntry);
+                var capturedFrame = bestFrame;
+                var capturedEntry = bestEntry;
+                bestEntry.ActiveBinding = bb.CreateExpression(
+                    this,
+                    property,
+                    bestFrame.Priority,
+                    val => OnStyleBindingValue(property, capturedFrame, capturedEntry, val));
+                return;
+            }
+
+            object? resolved = bestEntry.ResolveStaticValue(property);
+            ApplyResolvedStyleValue(property, bestFrame, bestEntry, resolved);
+        }
+
+        private void OnStyleBindingValue(AvaloniaProperty property, StyleValueFrame frame, StyleSetterEntry entry, object? value)
+        {
+            if (!frame.IsActive) return;
+            if (_styleValues == null || !_styleValues.TryGetValue(property.Id, out var cur) || !ReferenceEquals(cur.Entry, entry))
+                return;
+            if (ReferenceEquals(value, BindingOperations.DoNothing)) return;
+            if (value is BindingNotification bn)
+            {
+                if (!bn.HasValue)
+                {
+                    ApplyResolvedStyleValue(property, frame, entry, AvaloniaProperty.UnsetValue);
+                    return;
+                }
+                value = bn.Value;
+            }
+            ApplyResolvedStyleValue(property, frame, entry, value);
+        }
+
+        private void ApplyResolvedStyleValue(AvaloniaProperty property, StyleValueFrame frame, StyleSetterEntry entry, object? value)
+        {
+            if (property.IsDirect)
+            {
+                if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+                    value = property.GetDefaultValueUntyped(GetType());
+                SetValue(property, value);
+                return;
+            }
+
+            var oldValue = GetValueInternal(property);
+
+            if (ReferenceEquals(value, AvaloniaProperty.UnsetValue))
+            {
+                _styleValues ??= new Dictionary<int, (object?, BindingPriority, StyleValueFrame, StyleSetterEntry)>(4);
+                _styleValues[property.Id] = (AvaloniaProperty.UnsetValue, frame.Priority, frame, entry);
+            }
+            else
+            {
+                if (!property.IsValidValue(value))
+                {
+                    if (!TryConvertForSetValue(value, property.PropertyType, out value))
+                        return;
+                }
+                value = property.CoerceAndValidateUntyped(this, value);
+
+                if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+                {
+                    if (curOv.AttachedPriority == BindingPriority.Unset || (int)frame.Priority <= (int)curOv.AttachedPriority)
+                        _overriddenCurrentValues.Remove(property.Id);
+                }
+
+                _styleValues ??= new Dictionary<int, (object?, BindingPriority, StyleValueFrame, StyleSetterEntry)>(4);
+                _styleValues[property.Id] = (value, frame.Priority, frame, entry);
+            }
+
+            var effective = GetValueInternal(property);
+            var effPrio = GetEffectivePriority(property);
+            if (!Equals(oldValue, effective))
+            {
+                SyncPropertyToFerro(property, oldValue, effective);
+                RaiseUntypedChanged(property, oldValue, effective, effPrio);
+                if (property.Inherits)
+                    PropagateInheritedPropertyChanged(property, oldValue, effective);
+            }
+        }
+
+        private static bool IsHigherStyleFrame(StyleValueFrame candidate, StyleValueFrame current)
+        {
+            // Smaller BindingPriority integer wins (StyleTrigger = 1 beats Style = 3)
+            int cmp = ((int)candidate.Priority).CompareTo((int)current.Priority);
+            if (cmp != 0) return cmp < 0;
+            // Higher StyleFrameKind wins (Style = 2 beats TemplatedParentTheme = 1 beats Theme = 0)
+            cmp = ((int)candidate.Kind).CompareTo((int)current.Kind);
+            if (cmp != 0) return cmp > 0;
+            // Later Order wins
+            return candidate.Order >= current.Order;
         }
 
         protected void RaisePropertyChanged<T>(DirectPropertyBase<T> property, T oldValue, T newValue)
@@ -830,8 +1487,18 @@ namespace Avalonia
 
         internal virtual int GetPathStrokeLineCap() => -1;
 
+        private bool IsDataValidationEnabled(AvaloniaProperty property)
+            => property.GetMetadata(GetType()).EnableDataValidation == true;
+
+        private void NotifyDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
+        {
+            if (IsDataValidationEnabled(property))
+                UpdateDataValidation(property, state, error);
+        }
+
         public BindingExpressionBase Bind(AvaloniaProperty property, BindingBase binding)
         {
+            VerifyAccessIfStrict();
             if (property is null) throw new ArgumentNullException(nameof(property));
             if (binding is null) throw new ArgumentNullException(nameof(binding));
             var expr = binding.CreateExpression(this, property);
@@ -841,55 +1508,281 @@ namespace Avalonia
 
         public IDisposable Bind(AvaloniaProperty property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
         {
-            var sub = source.Subscribe(new AnonymousObserver<object?>(v => SetValue(property, v, priority)));
-            AttachBinding(property, sub);
-            return sub;
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            return BindUntypedObservable(property, source, priority);
         }
 
         public IDisposable Bind<T>(StyledProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
         {
-            var sub = source.Subscribe(new AnonymousObserver<T>(v => SetValue(property, v, priority)));
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            var sub = new BindingSubscription(this, property, priority);
+            var weakSub = new WeakReference<BindingSubscription>(sub);
+            var inner = source.Subscribe(new WeakTargetObserver<T>(
+                new WeakReference<AvaloniaObject>(this),
+                weakSub,
+                static (owner, v, prop, prio) =>
+                {
+                    owner.SetValue((StyledProperty<T>)prop, v, prio);
+                    owner.NotifyDataValidation(prop, BindingValueType.Value, null);
+                },
+                property,
+                priority));
+            sub.SetInner(inner);
             AttachBinding(property, sub);
             return sub;
         }
 
         public IDisposable Bind<T>(StyledProperty<T> property, IObservable<object?> source, BindingPriority priority = BindingPriority.LocalValue)
         {
-            var sub = source.Subscribe(new AnonymousObserver<object?>(v => SetValue((AvaloniaProperty)property, v, priority)));
-            AttachBinding(property, sub);
-            return sub;
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            return BindUntypedObservable(property, source, priority);
         }
 
         public IDisposable Bind<T>(StyledProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
         {
-            var sub = source.Subscribe(new AnonymousObserver<BindingValue<T>>(v =>
-            {
-                if (v.HasValue) SetValue(property, v.Value, priority);
-                else if (v.Type == BindingValueType.UnsetValue) ClearPriority(property, priority);
-            }));
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            var sub = new BindingSubscription(this, property, priority);
+            var weakSub = new WeakReference<BindingSubscription>(sub);
+            var inner = source.Subscribe(new WeakTargetObserver<BindingValue<T>>(
+                new WeakReference<AvaloniaObject>(this),
+                weakSub,
+                static (owner, v, prop, prio) => owner.ApplyBindingValue((StyledProperty<T>)prop, v, prio),
+                property,
+                priority));
+            sub.SetInner(inner);
             AttachBinding(property, sub);
             return sub;
         }
 
         public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<T> source)
         {
-            var sub = source.Subscribe(new AnonymousObserver<T>(v => SetValue(property, v)));
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            var sub = new BindingSubscription(this, property, BindingPriority.LocalValue);
+            var weakSub = new WeakReference<BindingSubscription>(sub);
+            var inner = source.Subscribe(new WeakTargetObserver<T>(
+                new WeakReference<AvaloniaObject>(this),
+                weakSub,
+                static (owner, v, prop, _) =>
+                {
+                    owner.SetValue((DirectPropertyBase<T>)prop, v);
+                    owner.NotifyDataValidation(prop, BindingValueType.Value, null);
+                },
+                property,
+                BindingPriority.LocalValue));
+            sub.SetInner(inner);
             AttachBinding(property, sub);
             return sub;
         }
 
         public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<object?> source)
         {
-            var sub = source.Subscribe(new AnonymousObserver<object?>(v => SetValue((AvaloniaProperty)property, v)));
-            AttachBinding(property, sub);
-            return sub;
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            return BindUntypedObservable(property, source, BindingPriority.LocalValue);
         }
 
         public IDisposable Bind<T>(DirectPropertyBase<T> property, IObservable<BindingValue<T>> source)
         {
-            var sub = source.Subscribe(new AnonymousObserver<BindingValue<T>>(v => { if (v.HasValue) SetValue(property, v.Value); }));
+            VerifyAccessIfStrict();
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            var sub = new BindingSubscription(this, property, BindingPriority.LocalValue);
+            var weakSub = new WeakReference<BindingSubscription>(sub);
+            var inner = source.Subscribe(new WeakTargetObserver<BindingValue<T>>(
+                new WeakReference<AvaloniaObject>(this),
+                weakSub,
+                static (owner, v, prop, _) => owner.ApplyDirectBindingValue((DirectPropertyBase<T>)prop, v),
+                property,
+                BindingPriority.LocalValue));
+            sub.SetInner(inner);
             AttachBinding(property, sub);
             return sub;
+        }
+
+        private IDisposable BindUntypedObservable(AvaloniaProperty property, IObservable<object?> source, BindingPriority priority)
+        {
+            var sub = new BindingSubscription(this, property, priority);
+            var weakSub = new WeakReference<BindingSubscription>(sub);
+            var inner = source.Subscribe(new WeakTargetObserver<object?>(
+                new WeakReference<AvaloniaObject>(this),
+                weakSub,
+                static (owner, v, prop, prio) => owner.ApplyUntypedBindingValue(prop, v, prio),
+                property,
+                priority));
+            sub.SetInner(inner);
+            AttachBinding(property, sub);
+            return sub;
+        }
+
+        private void ApplyBindingValue<T>(StyledProperty<T> property, BindingValue<T> v, BindingPriority priority)
+        {
+            switch (v.Type)
+            {
+                case BindingValueType.DoNothing:
+                    return;
+                case BindingValueType.UnsetValue:
+                    ClearPriority(property, priority);
+                    NotifyDataValidation(property, BindingValueType.UnsetValue, null);
+                    return;
+                case BindingValueType.Value:
+                    SetValue(property, v.Value, priority);
+                    NotifyDataValidation(property, BindingValueType.Value, null);
+                    return;
+                case BindingValueType.BindingError:
+                case BindingValueType.BindingErrorWithFallback:
+                    if (v.HasValue) SetValue(property, v.Value, priority);
+                    else ClearPriority(property, priority);
+                    NotifyDataValidation(property, BindingValueType.BindingError, v.Error);
+                    return;
+                case BindingValueType.DataValidationError:
+                case BindingValueType.DataValidationErrorWithFallback:
+                    if (v.HasValue) SetValue(property, v.Value, priority);
+                    NotifyDataValidation(property, BindingValueType.DataValidationError, v.Error);
+                    return;
+            }
+        }
+
+        private void ApplyDirectBindingValue<T>(DirectPropertyBase<T> property, BindingValue<T> v)
+        {
+            switch (v.Type)
+            {
+                case BindingValueType.DoNothing:
+                    return;
+                case BindingValueType.UnsetValue:
+                    SetValue(property, property.GetUnsetValue(this));
+                    NotifyDataValidation(property, BindingValueType.UnsetValue, null);
+                    return;
+                case BindingValueType.Value:
+                    SetValue(property, v.Value);
+                    NotifyDataValidation(property, BindingValueType.Value, null);
+                    return;
+                case BindingValueType.BindingError:
+                case BindingValueType.BindingErrorWithFallback:
+                    SetValue(property, v.HasValue ? v.Value : property.GetUnsetValue(this));
+                    NotifyDataValidation(property, BindingValueType.BindingError, v.Error);
+                    return;
+                case BindingValueType.DataValidationError:
+                case BindingValueType.DataValidationErrorWithFallback:
+                    if (v.HasValue) SetValue(property, v.Value);
+                    NotifyDataValidation(property, BindingValueType.DataValidationError, v.Error);
+                    return;
+            }
+        }
+
+        internal void ApplyUntypedBindingValueInternal(AvaloniaProperty property, object? v, BindingPriority priority)
+            => ApplyUntypedBindingValue(property, v, priority);
+
+        private void ApplyUntypedBindingValue(AvaloniaProperty property, object? v, BindingPriority priority)
+        {
+            if (ReferenceEquals(v, BindingOperations.DoNothing)) return;
+            if (v is BindingNotification bn)
+            {
+                if (bn.ErrorType == BindingErrorType.DataValidationError)
+                {
+                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, cv, priority);
+                    NotifyDataValidation(property, BindingValueType.DataValidationError, bn.Error);
+                    return;
+                }
+                if (bn.ErrorType == BindingErrorType.Error)
+                {
+                    if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var cv)) SetValue(property, cv, priority);
+                    else if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
+                    else ClearPriority(property, priority);
+                    NotifyDataValidation(property, BindingValueType.BindingError, bn.Error);
+                    return;
+                }
+                if (bn.HasValue && TryConvertForBinding(bn.Value, property, out var okv)) SetValue(property, okv, priority);
+                else ClearPriority(property, priority);
+                NotifyDataValidation(property, BindingValueType.Value, null);
+                return;
+            }
+
+            if (ReferenceEquals(v, AvaloniaProperty.UnsetValue))
+            {
+                if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
+                else ClearPriority(property, priority);
+                NotifyDataValidation(property, BindingValueType.UnsetValue, null);
+                return;
+            }
+
+            if (!property.IsValidValue(v))
+            {
+                if (!TryConvertForBinding(v, property, out var converted))
+                {
+                    if (property.IsDirect) SetValue(property, property.GetDefaultValueUntyped(GetType()), priority);
+                    else ClearPriority(property, priority);
+                    NotifyDataValidation(property, BindingValueType.BindingError,
+                        new InvalidCastException($"Unable to convert '{v ?? "(null)"}' to '{property.PropertyType.Name}'."));
+                    return;
+                }
+                v = converted;
+            }
+
+            SetValue(property, v, priority);
+            NotifyDataValidation(property, BindingValueType.Value, null);
+        }
+
+        private static bool TryConvertForBinding(object? value, AvaloniaProperty property, out object? converted)
+        {
+            if (property.IsValidValue(value))
+            {
+                converted = value;
+                return true;
+            }
+            if (TryConvertForSetValue(value, property.PropertyType, out converted) && property.IsValidValue(converted))
+                return true;
+            if (value is null)
+            {
+                converted = null;
+                return false;
+            }
+            var targetType = property.PropertyType;
+            var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
+            try
+            {
+                var tc = System.ComponentModel.TypeDescriptor.GetConverter(underlying);
+                if (tc != null && tc.CanConvertFrom(value.GetType()))
+                {
+                    var res = tc.ConvertFrom(null, System.Globalization.CultureInfo.InvariantCulture, value);
+                    if (property.IsValidValue(res))
+                    {
+                        converted = res;
+                        return true;
+                    }
+                }
+                var srcTc = System.ComponentModel.TypeDescriptor.GetConverter(value.GetType());
+                if (srcTc != null && srcTc.CanConvertTo(underlying))
+                {
+                    var res = srcTc.ConvertTo(null, System.Globalization.CultureInfo.InvariantCulture, value, underlying);
+                    if (property.IsValidValue(res))
+                    {
+                        converted = res;
+                        return true;
+                    }
+                }
+                var fc = FerroTypeConverter.Convert(value, targetType);
+                if (property.IsValidValue(fc))
+                {
+                    converted = fc;
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            converted = null;
+            return false;
         }
 
         private void AttachBinding(AvaloniaProperty property, IDisposable sub)
@@ -899,9 +1792,93 @@ namespace Avalonia
             _bindings[property.Id] = sub;
         }
 
+        private sealed class BindingSubscription(AvaloniaObject owner, AvaloniaProperty prop, BindingPriority priority) : IDisposable
+        {
+            private readonly WeakReference<AvaloniaObject> _weakOwner = new(owner);
+            private IDisposable? _inner;
+            private int _completed;
+            private int _disposed;
+
+            public void SetInner(IDisposable inner)
+            {
+                if (System.Threading.Volatile.Read(ref _disposed) != 0)
+                    inner.Dispose();
+                else
+                    _inner = inner;
+            }
+
+            public void Complete()
+            {
+                if (System.Threading.Interlocked.Exchange(ref _completed, 1) == 0)
+                {
+                    _inner = null;
+                    if (_weakOwner.TryGetTarget(out var target))
+                        target.NotifyDataValidation(prop, BindingValueType.UnsetValue, null);
+                }
+            }
+
+            public void Dispose()
+            {
+                if (System.Threading.Interlocked.Exchange(ref _disposed, 1) == 0)
+                {
+                    var inner = System.Threading.Interlocked.Exchange(ref _inner, null);
+                    inner?.Dispose();
+                    if (_weakOwner.TryGetTarget(out var target))
+                    {
+                        if (System.Threading.Interlocked.Exchange(ref _completed, 1) == 0)
+                            target.NotifyDataValidation(prop, BindingValueType.UnsetValue, null);
+                        if (!prop.IsDirect)
+                            target.ClearPriority(prop, priority);
+                    }
+                }
+            }
+        }
+
+        private sealed class WeakTargetObserver<T>(
+            WeakReference<AvaloniaObject> weakOwner,
+            WeakReference<BindingSubscription> weakSub,
+            Action<AvaloniaObject, T, AvaloniaProperty, BindingPriority> onNext,
+            AvaloniaProperty property,
+            BindingPriority priority) : IObserver<T>
+        {
+            public void OnCompleted()
+            {
+                if (weakSub.TryGetTarget(out var sub))
+                    sub.Complete();
+            }
+
+            public void OnError(Exception error)
+            {
+                if (weakSub.TryGetTarget(out var sub))
+                    sub.Complete();
+            }
+
+            public void OnNext(T value)
+            {
+                if (weakOwner.TryGetTarget(out var owner))
+                    onNext(owner, value, property, priority);
+                else if (weakSub.TryGetTarget(out var sub))
+                    sub.Dispose();
+            }
+        }
+
+        internal Data.BindingExpressionBase? GetBindingExpressionBaseInternal(AvaloniaProperty property)
+        {
+            if (_bindings != null && _bindings.TryGetValue(property.Id, out var b) && b is Data.BindingExpressionBase beb)
+                return beb;
+            if (_styleValues != null && _styleValues.TryGetValue(property.Id, out var sv) && sv.Entry.ActiveBinding is Data.BindingExpressionBase sbeb)
+                return sbeb;
+            return null;
+        }
+
         private sealed class PriorityLease(AvaloniaObject owner, AvaloniaProperty prop, BindingPriority priority) : IDisposable
         {
-            public void Dispose() => owner.ClearPriority(prop, priority);
+            private int _disposed;
+            public void Dispose()
+            {
+                if (System.Threading.Interlocked.Exchange(ref _disposed, 1) == 0)
+                    owner.ReleasePriorityLease(prop, priority, this);
+            }
         }
 
         private sealed class UntypedPropertyChangedEventArgs(AvaloniaObject sender, AvaloniaProperty prop, object? oldVal, object? newVal, BindingPriority prio)
@@ -917,6 +1894,74 @@ namespace Avalonia
             public void OnCompleted() { }
             public void OnError(Exception error) { }
             public void OnNext(T value) => onNext(value);
+        }
+    }
+
+    internal enum StyleFrameKind
+    {
+        Theme = 0,
+        TemplatedParentTheme = 1,
+        Style = 2,
+    }
+
+    internal sealed class StyleSetterEntry(AvaloniaProperty property, object? rawValue)
+    {
+        public AvaloniaProperty Property { get; } = property;
+        public object? RawValue { get; } = rawValue;
+        public IDisposable? ActiveBinding { get; set; }
+        private object? _materialized;
+        private bool _hasMaterialized;
+
+        public object? ResolveStaticValue(AvaloniaProperty property)
+        {
+            if (RawValue is Styling.ITemplate tpl && (property.PropertyType == typeof(object) || !property.PropertyType.IsAssignableFrom(tpl.GetType())))
+            {
+                if (!_hasMaterialized)
+                {
+                    _materialized = tpl.Build();
+                    _hasMaterialized = true;
+                }
+                return _materialized;
+            }
+            return RawValue;
+        }
+
+        public void Deactivate()
+        {
+            if (ActiveBinding != null)
+            {
+                var b = ActiveBinding;
+                ActiveBinding = null;
+                b.Dispose();
+            }
+            _materialized = null;
+            _hasMaterialized = false;
+        }
+    }
+
+    internal sealed class StyleValueFrame
+    {
+        private static long s_nextOrder;
+
+        public StyleValueFrame(BindingPriority priority, StyleFrameKind kind, List<StyleSetterEntry> entries, bool isActive)
+        {
+            Priority = priority;
+            Kind = kind;
+            Entries = entries;
+            IsActive = isActive;
+            Order = System.Threading.Interlocked.Increment(ref s_nextOrder);
+        }
+
+        public BindingPriority Priority { get; }
+        public StyleFrameKind Kind { get; }
+        public long Order { get; }
+        public bool IsActive { get; set; }
+        public List<StyleSetterEntry> Entries { get; }
+
+        public void DeactivateAllBindings()
+        {
+            for (int i = 0; i < Entries.Count; i++)
+                Entries[i].Deactivate();
         }
     }
 
@@ -961,6 +2006,32 @@ namespace Avalonia
 
     public static partial class AvaloniaObjectExtensions
     {
+        public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<BindingValue<T>> source, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            if (target is null) throw new ArgumentNullException(nameof(target));
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            if (property is StyledProperty<T> styled) return target.Bind(styled, source, priority);
+            if (property is DirectPropertyBase<T> direct) return target.Bind(direct, source);
+            throw new NotSupportedException($"Unsupported property type '{property.GetType()}'.");
+        }
+
+        public static IDisposable Bind<T>(this AvaloniaObject target, AvaloniaProperty<T> property, IObservable<T> source, BindingPriority priority = BindingPriority.LocalValue)
+        {
+            if (target is null) throw new ArgumentNullException(nameof(target));
+            if (property is null) throw new ArgumentNullException(nameof(property));
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            if (property is StyledProperty<T> styled) return target.Bind(styled, source, priority);
+            if (property is DirectPropertyBase<T> direct) return target.Bind(direct, source);
+            throw new NotSupportedException($"Unsupported property type '{property.GetType()}'.");
+        }
+
+        public static BindingBase ToBinding<T>(this IObservable<T> source)
+        {
+            if (source is null) throw new ArgumentNullException(nameof(source));
+            return new ObservableBinding<T>(source);
+        }
+
         public static T GetValue<T>(this AvaloniaObject target, AvaloniaProperty<T> property)
         {
             var v = target.GetValue((AvaloniaProperty)property);
