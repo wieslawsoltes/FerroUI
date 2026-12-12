@@ -11,9 +11,12 @@
 | **Shipped Production Submodules (Proven)** | 671 | 671 | **100.0%** | `[##################]` |
 | **Shipped Production Source Files (Proven)** | 9359 | 9359 | **100.0%** | `[##################]` |
 | **Public Symbols in Proven Files** | 74651 | 74651 | **100.0%** | `[##################]` |
+| **All Units Combined Submodules (Shipped + Dev)** | 672 | 672 | **100.0%** | `[##################]` |
+| **All Units Combined Files (Shipped + Dev)** | 9361 | 9361 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 74652 | 74652 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9510` registered (`11259` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9388`
-- **Proof Module Hygiene**: `1433` proof modules (`1561` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.4` lines, median `29.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
+- **Kernel-Audited Laws**: `9521` registered (`11270` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9399`
+- **Proof Module Hygiene**: `1436` proof modules (`1565` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.4` lines, median `29.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
 
@@ -22,7 +25,7 @@
 | `controlsAndThemes` | 41 | 231 / 231 | **100.0%** | 2479 / 2479 (100.0%) | 2502 | 2484 |
 | `coreFramework` | 9 | 38 / 38 | **100.0%** | 1627 / 1627 (100.0%) | 1711 | 1639 |
 | `dataReactiveDi` | 11 | 53 / 53 | **100.0%** | 1094 / 1094 (100.0%) | 1097 | 1094 |
-| `designerAndDevTools` | 19 | 73 / 73 | **100.0%** | 1029 / 1029 (100.0%) | 1031 | 1032 |
+| `designerAndDevTools` | 19 | 73 / 73 | **100.0%** | 1029 / 1029 (100.0%) | 1033 | 1034 |
 | `dockAndGrid` | 25 | 70 / 70 | **100.0%** | 868 / 868 (100.0%) | 869 | 868 |
 | `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 554 | 549 |
 | `markupAndReload` | 18 | 45 / 45 | **100.0%** | 435 / 435 (100.0%) | 447 | 439 |
@@ -247,7 +250,7 @@
 | `src/Windows/FerroUI.WinUI` | `platformOs` | yes | 3/3 (100%) | 32/32 | 32 | 32 | 6 |
 | `src/iOS/FerroUI.iOS` | `platformOs` | yes | 5/5 (100%) | 48/48 | 48 | 48 | 10 |
 | `src/tools/MicroCom.CodeGenerator` | `designerAndDevTools` | yes | 1/1 (100%) | 6/6 | 6 | 6 | 2 |
-| `src/tools/RichTextOracle` | `designerAndDevTools` | dev | 1/1 (100%) | 1/2 | 1 | 1 | 1 |
+| `src/tools/RichTextOracle` | `designerAndDevTools` | dev | 1/1 (100%) | 2/2 | 3 | 3 | 2 |
 
 ## Uncovered Shipped Production Submodules (0)
 

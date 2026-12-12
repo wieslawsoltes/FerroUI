@@ -18,12 +18,22 @@
     "symbolsTotal": 74651,
     "symbolsInProvenFiles": 74651,
     "symbolFileDensityPct": 100.0,
-    "registeredLaws": 9510,
-    "totalKernelTheorems": 11259,
-    "liveContracts": 9388,
+    "allUnitsSubmodulesTotal": 672,
+    "allUnitsSubmodulesProven": 672,
+    "allUnitsSubmoduleCoveragePct": 100.0,
+    "allUnitsProdFilesTotal": 9361,
+    "allUnitsProdFilesProven": 9361,
+    "allUnitsProdFilesContracted": 9361,
+    "allUnitsFileCoveragePct": 100.0,
+    "allUnitsSymbolsTotal": 74652,
+    "allUnitsSymbolsInProvenFiles": 74652,
+    "allUnitsSymbolCoveragePct": 100.0,
+    "registeredLaws": 9521,
+    "totalKernelTheorems": 11270,
+    "liveContracts": 9399,
     "hygiene": {
-      "totalLeanFiles": 1561,
-      "proofFiles": 1433,
+      "totalLeanFiles": 1565,
+      "proofFiles": 1436,
       "maxProofLinesBudget": 300,
       "maxProofFileLines": 233,
       "avgProofFileLines": 61.4,
@@ -96,8 +106,8 @@
       "provenFiles": 1029,
       "contractedFiles": 1029,
       "coveredFiles": 1029,
-      "laws": 1031,
-      "contracts": 1032,
+      "laws": 1033,
+      "contracts": 1034,
       "symbolsTotal": 7255,
       "symbolsInProvenFiles": 7255,
       "submoduleCoveragePct": 100.0,
@@ -17711,36 +17721,38 @@
       "shipped": false,
       "liveFiles": 2,
       "prodFiles": 2,
-      "provenFiles": 1,
-      "contractedFiles": 1,
-      "coveredFiles": 1,
-      "fileCoveragePct": 50.0,
+      "provenFiles": 2,
+      "contractedFiles": 2,
+      "coveredFiles": 2,
+      "fileCoveragePct": 100.0,
       "submodulesTotal": 1,
       "submodulesProven": 1,
       "submodulesContracted": 1,
       "submoduleCoveragePct": 100.0,
-      "totalLaws": 1,
-      "totalContracts": 1,
+      "totalLaws": 3,
+      "totalContracts": 3,
       "symbolsTotal": 1,
       "symbolsInProvenFiles": 1,
       "primaryLaw": "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered",
       "leanModules": [
-        "FerroLean.Src.Tools.RichTextOracle"
+        "FerroLean.Src.Tools.RichTextOracle",
+        "FerroLean.Src.Tools.RichTextOracle.Probes"
       ],
       "submodules": [
         {
           "submodule": "(root)",
           "prodFiles": 2,
-          "provenFiles": 1,
-          "contractedFiles": 1,
-          "coveredFiles": 1,
-          "fileCoveragePct": 50.0,
-          "laws": 1,
-          "contracts": 1,
+          "provenFiles": 2,
+          "contractedFiles": 2,
+          "coveredFiles": 2,
+          "fileCoveragePct": 100.0,
+          "laws": 3,
+          "contracts": 3,
           "symbolsTotal": 1,
           "symbolsInProvenFiles": 1,
           "leanModules": [
-            "FerroLean.Src.Tools.RichTextOracle"
+            "FerroLean.Src.Tools.RichTextOracle",
+            "FerroLean.Src.Tools.RichTextOracle.Probes"
           ],
           "status": "covered"
         }
@@ -17754,6 +17766,16 @@
     "unalignedProofFiles": [],
     "multiUnitDumpFiles": [],
     "leanFiles": [
+      {
+        "file": "formal/FerroLean/Bindings/CrossLanguageAbi.lean",
+        "module": "FerroLean.Bindings.CrossLanguageAbi",
+        "kind": "proof",
+        "lines": 69,
+        "theorems": 7,
+        "registeredLaws": 7,
+        "anchoredUnits": [],
+        "codebaseAligned": true
+      },
       {
         "file": "formal/FerroLean/Catalogs/ShaderCatalog.lean",
         "module": "FerroLean.Catalogs.ShaderCatalog",
@@ -19507,6 +19529,16 @@
         "codebaseAligned": true
       },
       {
+        "file": "formal/FerroLean/Registry/Phase10ToolsAndBindings.lean",
+        "module": "FerroLean.Registry.Phase10ToolsAndBindings",
+        "kind": "registry",
+        "lines": 19,
+        "theorems": 0,
+        "registeredLaws": 0,
+        "anchoredUnits": [],
+        "codebaseAligned": true
+      },
+      {
         "file": "formal/FerroLean/Registry/Phase8S5aCoreFramework.lean",
         "module": "FerroLean.Registry.Phase8S5aCoreFramework",
         "kind": "registry",
@@ -20070,7 +20102,7 @@
         "file": "formal/FerroLean/Registry.lean",
         "module": "FerroLean.Registry",
         "kind": "registry",
-        "lines": 147,
+        "lines": 149,
         "theorems": 0,
         "registeredLaws": 0,
         "anchoredUnits": [],
@@ -35411,6 +35443,18 @@
         "codebaseAligned": true
       },
       {
+        "file": "formal/FerroLean/Src/Tools/RichTextOracle/Probes.lean",
+        "module": "FerroLean.Src.Tools.RichTextOracle.Probes",
+        "kind": "proof",
+        "lines": 49,
+        "theorems": 2,
+        "registeredLaws": 2,
+        "anchoredUnits": [
+          "src/tools/RichTextOracle"
+        ],
+        "codebaseAligned": true
+      },
+      {
         "file": "formal/FerroLean/Src/Tools/RichTextOracle.lean",
         "module": "FerroLean.Src.Tools.RichTextOracle",
         "kind": "proof",
@@ -36227,6 +36271,16 @@
         "lines": 14,
         "theorems": 0,
         "registeredLaws": 0,
+        "anchoredUnits": [],
+        "codebaseAligned": true
+      },
+      {
+        "file": "formal/FerroLean/Tools/LlvmSizePass.lean",
+        "module": "FerroLean.Tools.LlvmSizePass",
+        "kind": "proof",
+        "lines": 58,
+        "theorems": 2,
+        "registeredLaws": 2,
         "anchoredUnits": [],
         "codebaseAligned": true
       }

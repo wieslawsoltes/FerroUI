@@ -12,6 +12,7 @@ import FerroLean.Registry.DockAndGrid
 import FerroLean.Registry.GraphicsAndGpu
 import FerroLean.Registry.MarkupAndReload
 import FerroLean.Registry.MediaAndCamera
+import FerroLean.Registry.Phase10ToolsAndBindings
 import FerroLean.Registry.Phase8S5aCoreFramework
 import FerroLean.Registry.Phase8S5aMarkupAndReload
 import FerroLean.Registry.Phase8S5aTextAndEdit
@@ -86,6 +87,7 @@ def allLaws : List LawEntry := List.flatten [
   lawsGraphicsAndGpu,
   lawsMarkupAndReload,
   lawsMediaAndCamera,
+  lawsPhase10ToolsAndBindings,
   lawsPhase8S5aCoreFramework,
   lawsPhase8S5aMarkupAndReload,
   lawsPhase8S5aTextAndEdit,

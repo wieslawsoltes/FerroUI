@@ -30,3 +30,6 @@ import FerroLean.Catalogs.TextStackCatalog
 import FerroLean.CodebaseCatalog
 import FerroLean.Registry
 import FerroLean.Src.CoverageP9
+import FerroLean.Src.Tools.RichTextOracle.Probes
+import FerroLean.Tools.LlvmSizePass
+import FerroLean.Bindings.CrossLanguageAbi
