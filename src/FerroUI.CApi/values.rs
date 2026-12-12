@@ -289,6 +289,7 @@ pub extern "C" fn ferro_set_handle(object: FerroHandle, property: i64, value: Fe
 }
 
 /// [`ferro_set_handle`] on an object and a property resolved already (a batch of values).
+#[inline]
 pub(crate) fn set_object_to(object: &Ref<FerroObject>, property: Property, value: FerroHandle) -> Result<()> {
     let value = match value {
         0 => None,
@@ -314,6 +315,7 @@ pub extern "C" fn ferro_clear(object: FerroHandle, property: i64) -> FerroStatus
 }
 
 /// [`ferro_clear`] on an object and a property resolved already (a batch of values).
+#[inline]
 pub(crate) fn clear_to(object: &Ref<FerroObject>, property: Property) -> Result<()> {
     match property {
         Property::Registered(property) => {
@@ -600,6 +602,7 @@ pub unsafe extern "C" fn ferro_get_handle(object: FerroHandle, property: i64, re
 
 /// [`ferro_get_handle`] on an object and a property resolved already (a batch of values): the
 /// handle with one more reference counted, or `0` for null.
+#[inline]
 pub(crate) fn read_handle(object: &Ref<FerroObject>, property: Property) -> Result<FerroHandle> {
     Ok(match get_untyped(object, property)? {
         None => 0,
