@@ -712,6 +712,31 @@ typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, Fer
 // ignored.
 typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
+// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
+// up to the stride is padding.
+typedef struct {
+    // [`FERRO_BUFFER_LAYOUT`].
+    uint32_t layout;
+    // The pixel format (`FERRO_PIXEL_*`).
+    int32_t format;
+    // The alpha format (`FERRO_ALPHA_*`).
+    int32_t alpha;
+    // The width in pixels.
+    int32_t width;
+    // The height in pixels.
+    int32_t height;
+    // The bytes from the start of one row to the start of the next.
+    int32_t stride;
+    // The first byte of the first row.
+    uint8_t *data;
+    // The length of the memory in bytes: `stride * height`.
+    int64_t length;
+    // The generation of the content: raised by every release of a lock that wrote, starting at
+    // `1`. A reader that kept the generation of what it read knows whether anything changed.
+    uint64_t generation;
+} FerroBuffer;
+
 // The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
 // grows. An entry is null when the library does not have the call (a call of an optional group
 // the library was built without, a call a library for one application does not export). A
@@ -1485,32 +1510,63 @@ typedef struct {
                                  const char *const *names,
                                  int64_t count,
                                  FerroHandle *elements);
+    // [`ferro_buffer_lock`](crate::ferro_buffer_lock).
+    int64_t (*buffer_lock)(FerroHandle object, int32_t access, FerroBuffer *buffer);
+    // [`ferro_buffer_field`](crate::ferro_buffer_field).
+    int64_t (*buffer_field)(int64_t lock, int32_t field);
+    // [`ferro_buffer_release`](crate::ferro_buffer_release).
+    FerroStatus (*buffer_release)(int64_t lock);
+    // [`ferro_buffer_generation`](crate::ferro_buffer_generation).
+    int64_t (*buffer_generation)(FerroHandle object);
+    // [`ferro_buffer_read`](crate::ferro_buffer_read).
+    FerroStatus (*buffer_read)(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               int32_t stride,
+                               uint8_t *pixels,
+                               int64_t capacity);
+    // [`ferro_buffer_write`](crate::ferro_buffer_write).
+    FerroStatus (*buffer_write)(FerroHandle object,
+                                int32_t x,
+                                int32_t y,
+                                int32_t width,
+                                int32_t height,
+                                int32_t stride,
+                                const uint8_t *pixels,
+                                int64_t length);
+    // [`ferro_bitmap_create`](crate::ferro_bitmap_create).
+    FerroHandle (*bitmap_create)(int32_t width, int32_t height, int32_t format, int32_t alpha);
+    // [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels).
+    FerroHandle (*bitmap_from_pixels)(int32_t width,
+                                      int32_t height,
+                                      int32_t format,
+                                      int32_t alpha,
+                                      int32_t stride,
+                                      const uint8_t *pixels,
+                                      int64_t length);
+    // [`ferro_bitmap_decode`](crate::ferro_bitmap_decode).
+    FerroHandle (*bitmap_decode)(const uint8_t *data, int64_t length, int32_t flags);
+    // [`ferro_bitmap_pixel_width`](crate::ferro_bitmap_pixel_width).
+    int64_t (*bitmap_pixel_width)(FerroHandle bitmap);
+    // [`ferro_bitmap_pixel_height`](crate::ferro_bitmap_pixel_height).
+    int64_t (*bitmap_pixel_height)(FerroHandle bitmap);
+    // [`ferro_bitmap_native_format`](crate::ferro_bitmap_native_format).
+    int64_t (*bitmap_native_format)(void);
+    // [`ferro_draw_image`](crate::ferro_draw_image).
+    FerroStatus (*draw_image)(int64_t context,
+                              FerroHandle image,
+                              double source_x,
+                              double source_y,
+                              double source_width,
+                              double source_height,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              int32_t interpolation);
 } FerroApi;
-
-// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
-// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
-// up to the stride is padding.
-typedef struct {
-    // [`FERRO_BUFFER_LAYOUT`].
-    uint32_t layout;
-    // The pixel format (`FERRO_PIXEL_*`).
-    int32_t format;
-    // The alpha format (`FERRO_ALPHA_*`).
-    int32_t alpha;
-    // The width in pixels.
-    int32_t width;
-    // The height in pixels.
-    int32_t height;
-    // The bytes from the start of one row to the start of the next.
-    int32_t stride;
-    // The first byte of the first row.
-    uint8_t *data;
-    // The length of the memory in bytes: `stride * height`.
-    int64_t length;
-    // The generation of the content: raised by every release of a lock that wrote, starting at
-    // `1`. A reader that kept the generation of what it read knows whether anything changed.
-    uint64_t generation;
-} FerroBuffer;
 
 // The call succeeded.
 #define FERRO_OK 0
