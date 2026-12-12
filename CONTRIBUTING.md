@@ -89,6 +89,27 @@ The rules, with their reasons and the measured cases, are in
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
 
+## C ABI: pay only for what you use
+
+A C application links the part of the ABI it uses, and nothing else may grow its library. The
+gate is docs/c-abi.md, section 17.2; the design is #2118.
+
+1. Put a new area of the C ABI in a crate of its own (`ferroui-capi-<area>`), an optional
+   dependency of `ferroui-capi` behind the feature of the area, listed in the `areas` of the API
+   model with its pay-for-use budget. The core crate keeps its dependencies.
+2. Add no global roots: no `#[used]`, no link-section registries, no constructors and no static
+   tables that name generated functions. A table of functions is generated per selection.
+3. Write thin shims: a small, non-generic function per call that calls a non-generic core, with
+   the panic boundary, the check of the thread and the error reporting in shared helpers.
+4. Resolve symbols lazily in the bindings, so a library built for a selection loads and an absent
+   call reports `FERRO_NOT_SUPPORTED`.
+5. Put the rows of the size gate in the pull request: the Performance workflow with `capi` and a
+   `baseline` (`capi_growth` names the manifests that use the change). The per-application
+   libraries and the static programs of the manifests that do not use the change stay at +0.
+6. Give a reason in the pull request for a new dependency of the core
+   (`scripts/capi/allowed-dependencies.json`, checked by `python3 scripts/capi/size_gate.py
+   deps`).
+
 ## Performance benchmark gates: frame-time-over-time rule
 
 Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and

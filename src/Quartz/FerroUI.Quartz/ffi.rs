@@ -214,6 +214,7 @@ extern "C" {
     );
     pub fn qm_configure(device: Ptr) -> u64;
     pub fn qm_attach_queue(queue: Ptr) -> i32;
+    #[allow(dead_code)]
     pub fn qm_surface_external(texture: Ptr) -> Ptr;
     pub fn qm_validate_texture(texture: Ptr, width: i32, height: i32, bgra: i32) -> i32;
     pub fn qm_reset_effect_input_clip(surface: Ptr);
