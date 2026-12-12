@@ -66,6 +66,7 @@ pub(crate) fn with_current_args(read: impl FnOnce(&dyn IRoutedEventArgs)) {
 }
 
 /// The button a pointer event is about, as [`ferro_event_button`] gives it.
+#[inline]
 pub(crate) fn button_of(pointer: &PointerEventArgs) -> i64 {
     match pointer.properties().pointer_update_kind {
         PointerUpdateKind::LeftButtonPressed | PointerUpdateKind::LeftButtonReleased => 1,
