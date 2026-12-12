@@ -39,6 +39,11 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# Printing (#1888): the `IPrintProvider` of a top level on `NSPrintOperation`, `NSPrintPanel` and
+# `NSPageLayout`, with the pages written by the PDF writer of `ferroui-printing`. An application that
+# prints turns it on beside its dependency on `ferroui-printing`; without it the managed print provider
+# of that crate prints to PDF files (docs/porting/printing.md).
+printing = ["dep:ferroui-printing"]
 # The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
 # contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
 # carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band
@@ -59,6 +64,9 @@ ferroui-metal.workspace = true
 ferroui-opengl.workspace = true
 # The URLs of the storage and the activation (C5 of #423).
 url.workspace = true
+# Printing through the print panel of AppKit (`printing`, #1888): the print provider of a top level
+# and the PDF writer of its pages. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
 
 # The spell checker of AppKit (`spell_checker.rs`, #1261) and the notifications of the
 # UserNotifications framework (`app_notification_manager.rs`, #1276), reached through the

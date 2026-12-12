@@ -3508,6 +3508,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-microcom",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "microcom-codegen",
  "objc2",
