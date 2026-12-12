@@ -141,8 +141,8 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
         .map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))
 }
 
-/// Without the feature `headless` no application runs on the headless platform: [`ferro_app_run`] refuses
-/// `FERROUI_HEADLESS=1`.
+/// Without the feature `headless` no application runs on the headless platform: [`ferro_app_run`] does not
+/// read `FERROUI_HEADLESS`, and every capture is refused.
 #[cfg(not(feature = "headless"))]
 fn capture(_: &Ref<Window>, _: &str) -> Result<()> {
     Err(Error::new(crate::FERRO_NOT_SUPPORTED, "this library is built without the feature `headless`"))
@@ -281,11 +281,10 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     } else {
         builder.use_platform_detect()
     };
+    // Without the feature no platform is the headless one: `FERROUI_HEADLESS` is not read, and
+    // `ferro_window_capture_png` refuses every window.
     #[cfg(not(feature = "headless"))]
-    let builder = {
-        refuse_headless()?;
-        builder.use_platform_detect()
-    };
+    let builder = builder.use_platform_detect();
     builder.start(
         |app, _| {
             app.styles().add(theme().as_style());
@@ -310,7 +309,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 }
 
 /// Whether the environment asks for the headless platform: `FERROUI_HEADLESS=1`.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
+#[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_requested() -> bool {
     std::env::var_os("FERROUI_HEADLESS").is_some_and(|value| value == "1")
 }
@@ -332,22 +331,6 @@ fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls
             default_family_name: Some("fonts:Inter#Inter".into()),
             ..FontManagerOptions::default()
         }))
-}
-
-/// `FERROUI_HEADLESS=1` with a library built without the feature `headless`: an error rather than a
-/// window on the platform of the machine, whose pixels a test would compare by mistake. Out
-/// of line, so that [`run`] only calls it.
-#[cfg(all(feature = "desktop", not(feature = "headless"), not(target_os = "android")))]
-#[inline(never)]
-fn refuse_headless() -> Result<()> {
-    if !headless_requested() {
-        return Ok(());
-    }
-    APP.with(|app| app.started.set(false));
-    Err(Error::new(
-        crate::FERRO_NOT_SUPPORTED,
-        "FERROUI_HEADLESS=1: this library is built without the feature `headless`",
-    ))
 }
 
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop

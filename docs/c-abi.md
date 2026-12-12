@@ -1392,8 +1392,8 @@ first line and marks its model entries `"generated": true`, and its output passe
 ## 21. Headless capture
 
 A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
-committed golden. With the environment variable `FERROUI_HEADLESS=1`, `ferro_app_run` sets the
-application up on the headless platform (`ferroui-headless`) instead of the platform of the
+committed golden. With the environment variable `FERROUI_HEADLESS=1` (read only by a library built
+with the feature `headless`, below), `ferro_app_run` sets the application up on the headless platform (`ferroui-headless`) instead of the platform of the
 operating system. It draws with Skia on the CPU at one pixel per unit, and the embedded Inter family
 (`ferroui-fonts-inter`) is the default font, so neither a graphics device nor a font of the machine
 reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
@@ -1401,9 +1401,11 @@ start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
 
 The headless platform and the fonts are in the library built with the feature `headless`, which the
 full library has (a default feature). The by-use and per-application libraries (sections 16 and 17)
-leave it out, so an application that never captures does not carry them; there `FERROUI_HEADLESS=1`
-makes `ferro_app_run` return `FERRO_NOT_SUPPORTED` rather than open a window on the platform of the
-machine, and so does the capture.
+leave it out, so an application that never captures does not carry them. There `ferro_app_run`
+does not read `FERROUI_HEADLESS` and runs on the platform of the operating system, and every
+`ferro_window_capture_png` returns `FERRO_NOT_SUPPORTED` ("this library is built without the
+feature `headless`"), so a test that captures fails at its first capture, not with pixels of the
+machine.
 
 | Function | What it does |
 | --- | --- |
