@@ -29,6 +29,8 @@ pub mod native_control_host_impl;
 #[cfg(feature = "alerts")]
 pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
+#[cfg(feature = "system-pickers")]
+pub mod ios_platform_picker;
 pub mod ios_screens;
 pub mod platform;
 pub mod platform_settings;

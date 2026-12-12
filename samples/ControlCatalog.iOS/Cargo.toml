@@ -28,9 +28,9 @@ progpu-rust = ["dep:ferroui-progpu-rust"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-# The alerts of the platform (`alerts`), which the platform has by default; the workspace turns
-# default features off.
-ferroui-ios = { workspace = true, default-features = false, features = ["alerts"] }
+# The alerts of the platform (`alerts`) and the UIKit pickers (`system-pickers`), which the
+# platform has by default; the workspace turns default features off.
+ferroui-ios = { workspace = true, default-features = false, features = ["alerts", "system-pickers"] }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-quartz = { workspace = true, optional = true }
