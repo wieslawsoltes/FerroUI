@@ -633,15 +633,51 @@ check("the details of all screens are requested through the permission of the pa
 });
 
 check("the launcher opens absolute URIs in a new browsing context", async (page) => {
-    await page.evaluate(`(globalThis.opened = [], window.open = (uri, target) => (opened.push([uri, target]), {}), true)`);
+    await page.evaluate(`(() => {
+        globalThis.opened = [];
+        globalThis.navigated = [];
+        window.open = (uri, target) => {
+            const tab = {
+                opener: window,
+                document: {
+                    createElement: (tag) => ({
+                        tag,
+                        href: "",
+                        referrerPolicy: "",
+                        click() {
+                            globalThis.navigated.push({
+                                openerDetached: tab.opener === null,
+                                tag: this.tag,
+                                href: this.href,
+                                referrerPolicy: this.referrerPolicy,
+                            });
+                        },
+                    }),
+                    body: { appendChild() {} },
+                },
+            };
+            globalThis.opened.push([uri, target]);
+            return tab;
+        };
+        return true;
+    })()`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/a?b=c")`);
     await page.waitForService("launched", "Some(true)");
-    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["https://example.com/a?b=c", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["about:blank", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(
+        await page.evaluate("JSON.stringify(navigated)") === JSON.stringify([{
+            openerDetached: true,
+            tag: "a",
+            href: "https://example.com/a?b=c",
+            referrerPolicy: "no-referrer",
+        }]),
+        await page.evaluate("JSON.stringify(navigated)"),
+    );
 
     // A relative URI is not opened; a blocked pop-up is reported.
     await page.evaluate(`themedView.themedViewLaunch("docs/index.html")`);
     await page.waitForService("launched", "Some(false)");
-    await page.evaluate(`(window.open = () => null, opened.length = 0, true)`);
+    await page.evaluate(`(window.open = () => null, opened.length = 0, navigated.length = 0, true)`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/b")`);
     await page.waitForService("launched", "Some(false)");
 });

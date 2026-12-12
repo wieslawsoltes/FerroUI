@@ -243,6 +243,7 @@ impl TargetState {
     }
 }
 
+const XK_ESCAPE: c_ulong = 0xff1b;
 const XK_SHIFT_L: c_ulong = 0xffe1;
 const XK_SHIFT_R: c_ulong = 0xffe2;
 const XK_CONTROL_L: c_ulong = 0xffe3;
@@ -530,14 +531,33 @@ impl Handler {
 
     fn on_key(&self, key: &XKeyEvent) {
         let state = self.state();
-        let Some(target) = state.target else {
-            return;
-        };
         if state.pending_drop.is_some() {
             return;
         }
 
         let key_sym = self.host.lookup_keysym(key);
+        if key_sym == XK_ESCAPE && key.type_ == XEventName::KeyPress as i32 {
+            if let Some(target) = state.target {
+                if target.in_process {
+                    self.process_raw_drag_event(
+                        target.target_window,
+                        RawDragEventType::DragLeave,
+                        PixelPoint::new(key.x_root, key.y_root),
+                        XModifierMask::from_bits_retain(key.state as i32).to_raw_input_modifiers(),
+                    );
+                } else {
+                    self.send_xdnd_leave(&target);
+                }
+            }
+            // End the grab synchronously. A queued button release must not deliver a drop.
+            self.target_state.set(TargetState::default());
+            self.ungrab_pointer();
+            self.complete(DragDropEffects::NONE);
+            return;
+        }
+        let Some(target) = state.target else {
+            return;
+        };
 
         // If Shift/Ctrl/Alt are pressed/released, effective effects might change: update the target.
         let interesting_modifiers = match key_sym {
