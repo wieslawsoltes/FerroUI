@@ -541,6 +541,44 @@ typedef void (*FerroPostDataFn)(void *user_data);
 // on ticking; any other value stops the timer.
 typedef int64_t (*FerroTimerFn)(int64_t token, int64_t elapsed);
 
+// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
+// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
+// make a new control, or a control this template made before, given back for another item (its
+// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
+// new control.
+typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
+
+// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
+// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
+// caller keeps its ID), or `0` for an item without children.
+typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
+
+// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
+// command and its parameter (the `CommandParameter` of the control when it is an integer, else
+// `0`). For can-execute a result other than `0` means the command can run; for execute the result
+// is ignored.
+typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
+
+// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
+// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
+// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
+// be any thread. The result is ignored.
+typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
+
+// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
+// once on the UI thread with its token, the operation ID and the status the operation ended with
+// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
+typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
+
+// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
+// [`FerroCompletionFn`], with the user data in place of the token.
+typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
+
+// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
+// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
+// ignored.
+typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
+
 // The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
 // grows. An entry is null when the library does not have the call (a call of an optional group
 // the library was built without, a call a library for one application does not export). A
@@ -918,45 +956,347 @@ typedef struct {
                              int64_t property,
                              const uint16_t *text,
                              int64_t units);
+    // [`ferro_list_new`](crate::ferro_list_new).
+    int64_t (*list_new)(int64_t kind);
+    // [`ferro_list_release`](crate::ferro_list_release).
+    FerroStatus (*list_release)(int64_t list);
+    // [`ferro_list_count`](crate::ferro_list_count).
+    int64_t (*list_count)(int64_t list);
+    // [`ferro_list_key`](crate::ferro_list_key).
+    int64_t (*list_key)(int64_t list, int64_t index);
+    // [`ferro_list_text`](crate::ferro_list_text).
+    const char *(*list_text)(int64_t list, int64_t index);
+    // [`ferro_list_insert`](crate::ferro_list_insert).
+    FerroStatus (*list_insert)(int64_t list, int64_t index, const int64_t *keys, int64_t count);
+    // [`ferro_list_insert_key`](crate::ferro_list_insert_key).
+    FerroStatus (*list_insert_key)(int64_t list, int64_t index, int64_t key);
+    // [`ferro_list_insert_text`](crate::ferro_list_insert_text).
+    FerroStatus (*list_insert_text)(int64_t list, int64_t index, const char *text, int64_t length);
+    // [`ferro_list_remove`](crate::ferro_list_remove).
+    FerroStatus (*list_remove)(int64_t list, int64_t index, int64_t count);
+    // [`ferro_list_replace`](crate::ferro_list_replace).
+    FerroStatus (*list_replace)(int64_t list, int64_t index, int64_t key);
+    // [`ferro_list_replace_text`](crate::ferro_list_replace_text).
+    FerroStatus (*list_replace_text)(int64_t list, int64_t index, const char *text, int64_t length);
+    // [`ferro_list_move`](crate::ferro_list_move).
+    FerroStatus (*list_move)(int64_t list, int64_t from, int64_t to);
+    // [`ferro_list_reset`](crate::ferro_list_reset).
+    FerroStatus (*list_reset)(int64_t list, const int64_t *keys, int64_t count);
+    // [`ferro_items_set_list`](crate::ferro_items_set_list).
+    FerroStatus (*items_set_list)(FerroHandle control, int64_t list);
+    // [`ferro_items_set_template`](crate::ferro_items_set_template).
+    FerroStatus (*items_set_template)(FerroHandle control,
+                                      FerroTemplateFn build,
+                                      FerroChildrenFn children,
+                                      int64_t token);
+    // [`ferro_selection_count`](crate::ferro_selection_count).
+    int64_t (*selection_count)(FerroHandle control);
+    // [`ferro_selection_index`](crate::ferro_selection_index).
+    int64_t (*selection_index)(FerroHandle control, int64_t n);
+    // [`ferro_selection_select`](crate::ferro_selection_select).
+    FerroStatus (*selection_select)(FerroHandle control, int64_t index);
+    // [`ferro_selection_deselect`](crate::ferro_selection_deselect).
+    FerroStatus (*selection_deselect)(FerroHandle control, int64_t index);
+    // [`ferro_selection_clear`](crate::ferro_selection_clear).
+    FerroStatus (*selection_clear)(FerroHandle control);
+    // [`ferro_command_new`](crate::ferro_command_new).
+    int64_t (*command_new)(FerroCommandFn execute, FerroCommandFn can_execute, int64_t token);
+    // [`ferro_command_attach`](crate::ferro_command_attach).
+    FerroStatus (*command_attach)(FerroHandle object, int64_t property, int64_t command);
+    // [`ferro_command_changed`](crate::ferro_command_changed).
+    FerroStatus (*command_changed)(int64_t command);
+    // [`ferro_command_release`](crate::ferro_command_release).
+    FerroStatus (*command_release)(int64_t command);
+    // [`ferro_log_set_sink`](crate::ferro_log_set_sink).
+    FerroStatus (*log_set_sink)(FerroLogFn function, int64_t token, int64_t minimum_level);
+    // [`ferro_last_error_location`](crate::ferro_last_error_location).
+    const char *(*last_error_location)(void);
+    // [`ferro_devtools_attach`](crate::ferro_devtools_attach).
+    FerroStatus (*devtools_attach)(FerroHandle element, const char *gesture, int64_t length);
+    // [`ferro_diagnostics_layout`](crate::ferro_diagnostics_layout).
+    FerroStatus (*diagnostics_layout)(FerroHandle element, int64_t *passes, double *last_ms);
+    // [`ferro_diagnostics_set_overlays`](crate::ferro_diagnostics_set_overlays).
+    FerroStatus (*diagnostics_set_overlays)(FerroHandle element, int64_t overlays);
+    // [`ferro_diagnostics_overlays`](crate::ferro_diagnostics_overlays).
+    int64_t (*diagnostics_overlays)(FerroHandle element);
+    // [`ferro_operation_status`](crate::ferro_operation_status).
+    FerroStatus (*operation_status)(int64_t operation);
+    // [`ferro_operation_on_complete`](crate::ferro_operation_on_complete).
+    FerroStatus (*operation_on_complete)(int64_t operation,
+                                         FerroCompletionFn function,
+                                         int64_t token);
+    // [`ferro_operation_on_complete_data`](crate::ferro_operation_on_complete_data).
+    FerroStatus (*operation_on_complete_data)(int64_t operation,
+                                              FerroCompletionDataFn function,
+                                              void *user_data,
+                                              FerroReleaseFn release);
+    // [`ferro_operation_on_progress`](crate::ferro_operation_on_progress).
+    FerroStatus (*operation_on_progress)(int64_t operation, FerroProgressFn function, int64_t token);
+    // [`ferro_operation_progress`](crate::ferro_operation_progress).
+    double (*operation_progress)(int64_t operation);
+    // [`ferro_operation_cancel`](crate::ferro_operation_cancel).
+    FerroStatus (*operation_cancel)(int64_t operation);
+    // [`ferro_operation_release`](crate::ferro_operation_release).
+    FerroStatus (*operation_release)(int64_t operation);
+    // [`ferro_operation_error`](crate::ferro_operation_error).
+    const char *(*operation_error)(int64_t operation);
+    // [`ferro_operation_value`](crate::ferro_operation_value).
+    int64_t (*operation_value)(int64_t operation);
+    // [`ferro_operation_count`](crate::ferro_operation_count).
+    int64_t (*operation_count)(int64_t operation);
+    // [`ferro_operation_str`](crate::ferro_operation_str).
+    FerroStatus (*operation_str)(int64_t operation,
+                                 int64_t index,
+                                 char *buffer,
+                                 int64_t capacity,
+                                 int64_t *length);
+    // [`ferro_operation_cstr`](crate::ferro_operation_cstr).
+    const char *(*operation_cstr)(int64_t operation, int64_t index);
+    // [`ferro_operation_bytes`](crate::ferro_operation_bytes).
+    FerroStatus (*operation_bytes)(int64_t operation,
+                                   int64_t index,
+                                   const uint8_t **data,
+                                   int64_t *length);
+    // [`ferro_operation_new`](crate::ferro_operation_new).
+    int64_t (*operation_new)(void);
+    // [`ferro_operation_set_progress`](crate::ferro_operation_set_progress).
+    FerroStatus (*operation_set_progress)(int64_t operation, double progress);
+    // [`ferro_operation_set_value`](crate::ferro_operation_set_value).
+    FerroStatus (*operation_set_value)(int64_t operation, int64_t value);
+    // [`ferro_operation_add_str`](crate::ferro_operation_add_str).
+    FerroStatus (*operation_add_str)(int64_t operation, const char *text, int64_t length);
+    // [`ferro_operation_add_bytes`](crate::ferro_operation_add_bytes).
+    FerroStatus (*operation_add_bytes)(int64_t operation, const uint8_t *data, int64_t length);
+    // [`ferro_operation_complete`](crate::ferro_operation_complete).
+    FerroStatus (*operation_complete)(int64_t operation,
+                                      FerroStatus code,
+                                      const char *message,
+                                      int64_t length);
+    // [`ferro_pick_files`](crate::ferro_pick_files).
+    int64_t (*pick_files)(FerroHandle element,
+                          const char *title,
+                          int64_t title_length,
+                          const char *filter,
+                          int64_t filter_length,
+                          bool multiple);
+    // [`ferro_pick_save_file`](crate::ferro_pick_save_file).
+    int64_t (*pick_save_file)(FerroHandle element,
+                              const char *title,
+                              int64_t title_length,
+                              const char *filter,
+                              int64_t filter_length,
+                              const char *suggested_name,
+                              int64_t suggested_name_length);
+    // [`ferro_pick_folders`](crate::ferro_pick_folders).
+    int64_t (*pick_folders)(FerroHandle element,
+                            const char *title,
+                            int64_t title_length,
+                            bool multiple);
+    // [`ferro_launch_uri`](crate::ferro_launch_uri).
+    int64_t (*launch_uri)(FerroHandle element, const char *uri, int64_t length);
+    // [`ferro_launch_file`](crate::ferro_launch_file).
+    int64_t (*launch_file)(FerroHandle element, const char *path, int64_t length);
+    // [`ferro_notifications_supported`](crate::ferro_notifications_supported).
+    bool (*notifications_supported)(void);
+    // [`ferro_notifications_register`](crate::ferro_notifications_register).
+    FerroStatus (*notifications_register)(void);
+    // [`ferro_notification_show`](crate::ferro_notification_show).
+    int64_t (*notification_show)(const char *title,
+                                 int64_t title_length,
+                                 const char *body,
+                                 int64_t body_length,
+                                 const char *arguments_text,
+                                 int64_t arguments_length);
+    // [`ferro_notification_remove`](crate::ferro_notification_remove).
+    FerroStatus (*notification_remove)(int64_t notification);
+    // [`ferro_notification_remove_all`](crate::ferro_notification_remove_all).
+    FerroStatus (*notification_remove_all)(void);
+    // [`ferro_notification_on_invoked`](crate::ferro_notification_on_invoked).
+    FerroStatus (*notification_on_invoked)(FerroPostFn function, int64_t token);
+    // [`ferro_notification_argument`](crate::ferro_notification_argument).
+    const char *(*notification_argument)(void);
+    // [`ferro_notification_input`](crate::ferro_notification_input).
+    const char *(*notification_input)(const char *key, int64_t length);
+    // [`ferro_screen_count`](crate::ferro_screen_count).
+    int64_t (*screen_count)(FerroHandle element);
+    // [`ferro_screen_primary`](crate::ferro_screen_primary).
+    int64_t (*screen_primary)(FerroHandle element);
+    // [`ferro_screen_of`](crate::ferro_screen_of).
+    int64_t (*screen_of)(FerroHandle element);
+    // [`ferro_screen_rect`](crate::ferro_screen_rect).
+    FerroStatus (*screen_rect)(FerroHandle element,
+                               int64_t index,
+                               int64_t kind,
+                               int64_t *x,
+                               int64_t *y,
+                               int64_t *width,
+                               int64_t *height);
+    // [`ferro_screen_scaling`](crate::ferro_screen_scaling).
+    double (*screen_scaling)(FerroHandle element, int64_t index);
+    // [`ferro_screens_on_changed`](crate::ferro_screens_on_changed).
+    int64_t (*screens_on_changed)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_window_position`](crate::ferro_window_position).
+    FerroStatus (*window_position)(FerroHandle window, int64_t *x, int64_t *y);
+    // [`ferro_window_set_position`](crate::ferro_window_set_position).
+    FerroStatus (*window_set_position)(FerroHandle window, int64_t x, int64_t y);
+    // [`ferro_window_client_size`](crate::ferro_window_client_size).
+    FerroStatus (*window_client_size)(FerroHandle element,
+                                      double *width,
+                                      double *height,
+                                      double *scaling);
+    // [`ferro_window_activate`](crate::ferro_window_activate).
+    FerroStatus (*window_activate)(FerroHandle window);
+    // [`ferro_window_on_event`](crate::ferro_window_on_event).
+    int64_t (*window_on_event)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_window_on_closing`](crate::ferro_window_on_closing).
+    int64_t (*window_on_closing)(FerroHandle window, FerroEventFn function, int64_t token);
+    // [`ferro_window_safe_area`](crate::ferro_window_safe_area).
+    FerroStatus (*window_safe_area)(FerroHandle element,
+                                    double *left,
+                                    double *top,
+                                    double *right,
+                                    double *bottom);
+    // [`ferro_window_set_title_bar`](crate::ferro_window_set_title_bar).
+    FerroStatus (*window_set_title_bar)(FerroHandle window, bool extend, double title_bar_height);
+    // [`ferro_system_setting`](crate::ferro_system_setting).
+    int64_t (*system_setting)(int64_t setting);
+    // [`ferro_system_on_changed`](crate::ferro_system_on_changed).
+    int64_t (*system_on_changed)(FerroEventFn function, int64_t token);
+    // [`ferro_theme_set_variant`](crate::ferro_theme_set_variant).
+    FerroStatus (*theme_set_variant)(FerroHandle target, const char *variant, int64_t length);
+    // [`ferro_theme_variant`](crate::ferro_theme_variant).
+    const char *(*theme_variant)(FerroHandle target);
+    // [`ferro_theme_set_accent`](crate::ferro_theme_set_accent).
+    FerroStatus (*theme_set_accent)(int64_t argb);
+    // [`ferro_resource_set_color`](crate::ferro_resource_set_color).
+    FerroStatus (*resource_set_color)(FerroHandle target,
+                                      const char *key,
+                                      int64_t length,
+                                      int64_t argb);
+    // [`ferro_resource_set_f64`](crate::ferro_resource_set_f64).
+    FerroStatus (*resource_set_f64)(FerroHandle target,
+                                    const char *key,
+                                    int64_t length,
+                                    double value);
+    // [`ferro_resource_set_str`](crate::ferro_resource_set_str).
+    FerroStatus (*resource_set_str)(FerroHandle target,
+                                    const char *key,
+                                    int64_t length,
+                                    const char *value,
+                                    int64_t value_length);
+    // [`ferro_resource_set_handle`](crate::ferro_resource_set_handle).
+    FerroStatus (*resource_set_handle)(FerroHandle target,
+                                       const char *key,
+                                       int64_t length,
+                                       FerroHandle object);
+    // [`ferro_resource_remove`](crate::ferro_resource_remove).
+    FerroStatus (*resource_remove)(FerroHandle target, const char *key, int64_t length);
+    // [`ferro_resources_add_dictionary`](crate::ferro_resources_add_dictionary).
+    FerroStatus (*resources_add_dictionary)(FerroHandle target,
+                                            FerroHandle dictionary,
+                                            const char *variant,
+                                            int64_t variant_length);
+    // [`ferro_resources_remove_dictionary`](crate::ferro_resources_remove_dictionary).
+    FerroStatus (*resources_remove_dictionary)(FerroHandle target,
+                                               FerroHandle dictionary,
+                                               const char *variant,
+                                               int64_t variant_length);
+    // [`ferro_resource_find_color`](crate::ferro_resource_find_color).
+    FerroStatus (*resource_find_color)(FerroHandle element,
+                                       const char *key,
+                                       int64_t length,
+                                       int64_t *argb);
+    // [`ferro_resource_find_f64`](crate::ferro_resource_find_f64).
+    FerroStatus (*resource_find_f64)(FerroHandle element,
+                                     const char *key,
+                                     int64_t length,
+                                     double *value);
+    // [`ferro_resource_find_handle`](crate::ferro_resource_find_handle).
+    FerroStatus (*resource_find_handle)(FerroHandle element,
+                                        const char *key,
+                                        int64_t length,
+                                        FerroHandle *object);
+    // [`ferro_theme_on_changed`](crate::ferro_theme_on_changed).
+    int64_t (*theme_on_changed)(FerroHandle element, FerroEventFn function, int64_t token);
+    // [`ferro_style_class_add`](crate::ferro_style_class_add).
+    FerroStatus (*style_class_add)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_style_class_remove`](crate::ferro_style_class_remove).
+    FerroStatus (*style_class_remove)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_style_class_has`](crate::ferro_style_class_has).
+    bool (*style_class_has)(FerroHandle element, const char *name, int64_t length);
+    // [`ferro_pseudo_class_set`](crate::ferro_pseudo_class_set).
+    FerroStatus (*pseudo_class_set)(FerroHandle element,
+                                    const char *name,
+                                    int64_t length,
+                                    bool value);
+    // [`ferro_styles_add`](crate::ferro_styles_add).
+    FerroStatus (*styles_add)(FerroHandle target, FerroHandle styles);
+    // [`ferro_styles_remove`](crate::ferro_styles_remove).
+    FerroStatus (*styles_remove)(FerroHandle target, FerroHandle styles);
+    // [`ferro_data_new`](crate::ferro_data_new).
+    int64_t (*data_new)(void);
+    // [`ferro_data_add_text`](crate::ferro_data_add_text).
+    FerroStatus (*data_add_text)(int64_t data, const char *text, int64_t length);
+    // [`ferro_data_add_bytes`](crate::ferro_data_add_bytes).
+    FerroStatus (*data_add_bytes)(int64_t data,
+                                  int64_t kind,
+                                  const char *name,
+                                  int64_t name_length,
+                                  const uint8_t *bytes,
+                                  int64_t length);
+    // [`ferro_data_add_file`](crate::ferro_data_add_file).
+    FerroStatus (*data_add_file)(int64_t data, const char *path, int64_t length);
+    // [`ferro_data_format_count`](crate::ferro_data_format_count).
+    int64_t (*data_format_count)(int64_t data);
+    // [`ferro_data_format`](crate::ferro_data_format).
+    const char *(*data_format)(int64_t data, int64_t index);
+    // [`ferro_data_format_kind`](crate::ferro_data_format_kind).
+    int64_t (*data_format_kind)(int64_t data, int64_t index);
+    // [`ferro_data_contains`](crate::ferro_data_contains).
+    bool (*data_contains)(int64_t data, int64_t kind, const char *name, int64_t length);
+    // [`ferro_data_text`](crate::ferro_data_text).
+    const char *(*data_text)(int64_t data);
+    // [`ferro_data_bytes`](crate::ferro_data_bytes).
+    FerroStatus (*data_bytes)(int64_t data,
+                              int64_t kind,
+                              const char *name,
+                              int64_t name_length,
+                              const uint8_t **bytes,
+                              int64_t *length);
+    // [`ferro_data_file_count`](crate::ferro_data_file_count).
+    int64_t (*data_file_count)(int64_t data);
+    // [`ferro_data_file`](crate::ferro_data_file).
+    const char *(*data_file)(int64_t data, int64_t index);
+    // [`ferro_data_release`](crate::ferro_data_release).
+    FerroStatus (*data_release)(int64_t data);
+    // [`ferro_clipboard_get_text`](crate::ferro_clipboard_get_text).
+    int64_t (*clipboard_get_text)(FerroHandle element);
+    // [`ferro_clipboard_get_bytes`](crate::ferro_clipboard_get_bytes).
+    int64_t (*clipboard_get_bytes)(FerroHandle element,
+                                   int64_t kind,
+                                   const char *name,
+                                   int64_t length);
+    // [`ferro_clipboard_get_files`](crate::ferro_clipboard_get_files).
+    int64_t (*clipboard_get_files)(FerroHandle element);
+    // [`ferro_clipboard_get_formats`](crate::ferro_clipboard_get_formats).
+    int64_t (*clipboard_get_formats)(FerroHandle element);
+    // [`ferro_clipboard_set`](crate::ferro_clipboard_set).
+    int64_t (*clipboard_set)(FerroHandle element, int64_t data);
+    // [`ferro_clipboard_set_text`](crate::ferro_clipboard_set_text).
+    int64_t (*clipboard_set_text)(FerroHandle element, const char *text, int64_t length);
+    // [`ferro_clipboard_clear`](crate::ferro_clipboard_clear).
+    int64_t (*clipboard_clear)(FerroHandle element);
+    // [`ferro_drag_start`](crate::ferro_drag_start).
+    int64_t (*drag_start)(int64_t data, int64_t allowed_effects);
+    // [`ferro_drag_allow`](crate::ferro_drag_allow).
+    FerroStatus (*drag_allow)(FerroHandle element, bool allow);
+    // [`ferro_event_drag_data`](crate::ferro_event_drag_data).
+    int64_t (*event_drag_data)(void);
+    // [`ferro_event_drag_effects`](crate::ferro_event_drag_effects).
+    int64_t (*event_drag_effects)(void);
+    // [`ferro_event_set_drag_effects`](crate::ferro_event_set_drag_effects).
+    FerroStatus (*event_set_drag_effects)(int64_t effects);
 } FerroApi;
-
-// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
-// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
-// make a new control, or a control this template made before, given back for another item (its
-// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
-// new control.
-typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
-
-// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
-// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
-// caller keeps its ID), or `0` for an item without children.
-typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
-
-// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
-// command and its parameter (the `CommandParameter` of the control when it is an integer, else
-// `0`). For can-execute a result other than `0` means the command can run; for execute the result
-// is ignored.
-typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
-
-// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
-// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
-// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
-// be any thread. The result is ignored.
-typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
-
-// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
-// once on the UI thread with its token, the operation ID and the status the operation ended with
-// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
-typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
-
-// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
-// [`FerroCompletionFn`], with the user data in place of the token.
-typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
-
-// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
-// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
-// ignored.
-typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
 // The call succeeded.
 #define FERRO_OK 0
