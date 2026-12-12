@@ -354,18 +354,21 @@ impl TextPresenterImpl for TextPresenter {
         let preedit_text = this.preedit_text().filter(|preedit_text| !preedit_text.is_empty());
         let preedit_text = preedit_text.map(|preedit_text| ReadOnlyMemory::<u16>::from_str(&preedit_text));
         let text = Self::get_combined_text(this.utf16_text(), caret_index, preedit_text.as_ref());
-        let typeface =
-            Typeface::with_style(this.font_family(), this.font_style(), this.font_weight(), this.font_stretch());
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let environment = DesignTextEnvironment::get(this);
+        let font_size = this.font_size();
+        let font_size = environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size));
+        let (font_size, font_weight) = crate::text_scaling::apply(this, font_size, this.font_weight());
+        let typeface = Typeface::with_style(this.font_family(), this.font_style(), font_weight, this.font_stretch());
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
         let start = selection_start.min(selection_end);
         let length = selection_start.max(selection_end) - start;
 
-        let environment = DesignTextEnvironment::get(this);
-        let font_size = this.font_size();
         let defaults: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            environment.as_ref().map_or(font_size, |settings| settings.scale_font(font_size)),
+            font_size,
             None, this.foreground(), None, BaselineAlignment::Baseline,
             environment.as_ref().and_then(DesignTextEnvironment::locale).cloned(),
             Typography::effective_font_features(this),

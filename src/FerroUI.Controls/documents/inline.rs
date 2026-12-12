@@ -205,16 +205,18 @@ impl Inline {
     pub fn create_text_run_properties(&self) -> Rc<dyn TextRunProperties> {
         let parent_or_self_background = self.background().or_else(|| self.find_parent_background());
 
-        let typeface = Typeface::with_style(
-            self.font_family(),
-            self.font_style(),
+        // The scale of a design preview first, then the text size and bold text settings of the
+        // system (#1829).
+        let (font_size, font_weight) = crate::text_scaling::apply(
+            self,
+            DesignTextEnvironment::font_size(self, self.font_size()),
             self.font_weight(),
-            self.font_stretch(),
         );
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
 
         Rc::new(GenericTextRunProperties::with_all(
             typeface,
-            DesignTextEnvironment::font_size(self, self.font_size()),
+            font_size,
             self.text_decorations(),
             self.foreground(),
             parent_or_self_background,

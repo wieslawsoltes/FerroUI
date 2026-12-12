@@ -545,7 +545,13 @@ impl VisualImpl for SymbolIcon {
 impl TemplatedControlImpl for SymbolIcon {
     fn on_apply_template(this: &Self, args: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, args);
-        *this.text.borrow_mut() = args.name_scope().find_as::<TextBlock>("PART_Text");
+        let text = args.name_scope().find_as::<TextBlock>("PART_Text");
+        // CSymbolIcon::ApplyTemplate: the symbol is not scaled with the text of the system
+        // (#1829).
+        if let Some(text) = &text {
+            text.set_is_text_scale_factor_enabled(false);
+        }
+        *this.text.borrow_mut() = text;
         this.update_child_text_block();
     }
 }

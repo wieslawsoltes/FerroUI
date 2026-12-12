@@ -376,6 +376,8 @@ impl TextBlockImpl for SelectableTextBlock {
                 let selection_properties = |typeface: Typeface, font_features| -> Rc<dyn TextRunProperties> {
                     Rc::new(GenericTextRunProperties::with_all(
                         typeface,
+                        // The block's size as its text is drawn, with the text size of the
+                        // system (#1829).
                         default_properties.font_rendering_em_size(),
                         None,
                         Some(selection_foreground_brush.clone()),
