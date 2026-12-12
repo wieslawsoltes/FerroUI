@@ -753,12 +753,26 @@ pub struct FerroApi {
     pub event_capture: Option<unsafe extern "C" fn(object: FerroHandle) -> FerroStatus>,
     /// [`ferro_focus_move`](crate::ferro_focus_move).
     pub focus_move: Option<unsafe extern "C" fn(from: FerroHandle, direction: i32) -> FerroStatus>,
+    /// [`ferro_automation_result`](crate::ferro_automation_result).
+    pub automation_result: Option<unsafe extern "C" fn(value: f64) -> FerroStatus>,
+    /// [`ferro_automation_result_text`](crate::ferro_automation_result_text).
+    pub automation_result_text: Option<unsafe extern "C" fn(text: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_automation_result_rect`](crate::ferro_automation_result_rect).
+    pub automation_result_rect: Option<unsafe extern "C" fn(x: f64, y: f64, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_automation_text`](crate::ferro_automation_text).
+    pub automation_text: Option<unsafe extern "C" fn() -> *const c_char>,
+    /// [`ferro_class_set_automation`](crate::ferro_class_set_automation).
+    pub class_set_automation: Option<unsafe extern "C" fn(class_id: i64, control_type: i32, patterns: i64, callback: FerroAutomationFn) -> FerroStatus>,
+    /// [`ferro_automation_changed`](crate::ferro_automation_changed).
+    pub automation_changed: Option<unsafe extern "C" fn(object: FerroHandle, query: i32) -> FerroStatus>,
+    /// [`ferro_automation_announce`](crate::ferro_automation_announce).
+    pub automation_announce: Option<unsafe extern "C" fn(object: FerroHandle, text: *const c_char, length: i64, politeness: i32) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 354;
+pub(crate) const ENTRIES: i32 = 361;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1330,4 +1344,18 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, event_capture, ferro_event_capture);
     #[cfg(feature = "input")]
     entry!(table, focus_move, ferro_focus_move);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_result, ferro_automation_result);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_result_text, ferro_automation_result_text);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_result_rect, ferro_automation_result_rect);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_text, ferro_automation_text);
+    #[cfg(feature = "accessibility")]
+    entry!(table, class_set_automation, ferro_class_set_automation);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_changed, ferro_automation_changed);
+    #[cfg(feature = "accessibility")]
+    entry!(table, automation_announce, ferro_automation_announce);
 }
