@@ -142,7 +142,8 @@
     "ferro_view_close",
     "ferro_view_create",
     "ferro_view_native_handle",
-    "ferro_view_set_bounds"
+    "ferro_view_set_bounds",
+    "ferro_window_capture_png"
   ],
   "types": [
     "FerroCreateFn",
