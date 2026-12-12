@@ -428,11 +428,59 @@ pub fn orders(count: usize) -> Vec<Order> {
 }
 
 pub fn list_order(count: usize, sorted: bool) -> Vec<u32> {
-    let mut indices: Vec<u32> = (0..count as u32).collect();
-    if sorted {
-        indices.sort_by_key(|i| std::cmp::Reverse(cents(*i as usize)));
+    if !sorted {
+        return (0..count as u32).collect();
     }
-    indices
+    if count <= 1 {
+        return (0..count as u32).collect();
+    }
+    // `cents(i)` lies in `1_000..=500_999` (< 2^19). Sort descending by `cents(i)` (breaking ties
+    // by ascending original index `i`, matching `sort_by_key(|i| Reverse(cents(i)))`) using a
+    // stable 2-pass LSD radix sort (10-bit low + 9-bit high = 6 KiB stack counts) in O(N).
+    const LOW_BITS: u32 = 10;
+    const LOW_RADIX: usize = 1 << LOW_BITS;
+    const LOW_MASK: usize = LOW_RADIX - 1;
+    const HIGH_RADIX: usize = 512;
+    const MAX_KEY: u32 = 500_000 - 1;
+
+    let mut counts_lo = [0u32; LOW_RADIX];
+    let mut counts_hi = [0u32; HIGH_RADIX];
+    for i in 0..count {
+        let key = MAX_KEY - ((i as u64 * 7919) % 500_000) as u32;
+        counts_lo[(key as usize) & LOW_MASK] += 1;
+        counts_hi[(key as usize) >> LOW_BITS] += 1;
+    }
+
+    let mut sum = 0u32;
+    for c in &mut counts_lo {
+        let n = *c;
+        *c = sum;
+        sum += n;
+    }
+    let mut tmp = vec![0u32; count];
+    for i in 0..count {
+        let key = MAX_KEY - ((i as u64 * 7919) % 500_000) as u32;
+        let b = (key as usize) & LOW_MASK;
+        let pos = counts_lo[b] as usize;
+        counts_lo[b] = (pos + 1) as u32;
+        tmp[pos] = i as u32;
+    }
+
+    let mut sum = 0u32;
+    for c in &mut counts_hi {
+        let n = *c;
+        *c = sum;
+        sum += n;
+    }
+    let mut out = vec![0u32; count];
+    for &idx in &tmp {
+        let key = MAX_KEY - ((idx as u64 * 7919) % 500_000) as u32;
+        let b = (key as usize) >> LOW_BITS;
+        let pos = counts_hi[b] as usize;
+        counts_hi[b] = (pos + 1) as u32;
+        out[pos] = idx;
+    }
+    out
 }
 
 pub fn visible(order: &Order, shown: &[bool; 4], search_lower: &str) -> bool {
