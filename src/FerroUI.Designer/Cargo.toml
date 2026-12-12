@@ -49,7 +49,7 @@ ferroui-treedatagrid-core.workspace = true
 ferroui-inspect.workspace = true
 ferroui-hot-reload.workspace = true
 ferroui-markup-xaml = { workspace = true, features = ["source-overlays"] }
-ferroui-markup-xaml-loader = { workspace = true, features = ["source-overlays"] }
+ferroui-markup-xaml-loader = { workspace = true, features = ["source-overlays", "built-in-type-hints"] }
 ferroui-designer-core = { workspace = true }
 ferroui-designer-animation = { workspace = true, features = ["native-preview"] }
 ferroui-motion.workspace = true

@@ -17,8 +17,11 @@ export class RuntimePanels implements vscode.Disposable {
         if (runtime && !this.connections.targets().some(target => target.runtime === runtime)) throw new Error('Select a current FerroUI app session.');
         let panel = this.panels.get(runtime);
         if (!panel) {
+            const existingColumn = [...this.panels.values()].map(item => item.viewColumn).find(column => column !== undefined);
             panel = new RuntimePanel(this.context, this.connections, this.reload, this.source, runtime, () => this.panels.delete(runtime));
             this.panels.set(runtime, panel);
+            panel.show(existingColumn);
+            return;
         }
         panel.show();
     }
