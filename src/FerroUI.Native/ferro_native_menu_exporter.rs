@@ -130,24 +130,46 @@ impl FerroNativeMenuExporter {
         }
     }
 
-    /// The application menu of an application that sets none: "About FerroUI", which shows the
-    /// standard About panel of the system with the name and version of the framework (#612: a
-    /// dialog written in markup here linked the dialogs, their markup and the controls they use
-    /// into every application).
+    /// The name of the application in its menu ("About", "Hide" and "Quit"): the name of the
+    /// current application (`Application::name`, `ferro_app_set_name` in the C ABI), else
+    /// "FerroUI" (#2168).
+    fn application_name() -> String {
+        Application::current().and_then(|app| app.name()).unwrap_or_else(|| "FerroUI".to_string())
+    }
+
+    /// An item of the application menu that runs a command of the system (About, Hide, Hide
+    /// Others, Show All) when the system gives the application its commands. One closure type for
+    /// every such item.
+    fn command_item(
+        header: &str,
+        gesture: Option<KeyGesture>,
+        commands: Option<ComPtr<IFrnApplicationCommands>>,
+        run: fn(&ComPtr<IFrnApplicationCommands>),
+    ) -> Ref<NativeMenuItem> {
+        let item = NativeMenuItem::with_header(header);
+        if gesture.is_some() {
+            item.set_gesture(gesture);
+        }
+        // The subscription lives as long as the item.
+        item.click(move |_| {
+            if let Some(commands) = &commands {
+                run(commands);
+            }
+        })
+        .detach();
+        item
+    }
+
+    /// The application menu of an application that sets none: "About {name}", which shows the
+    /// standard About panel of the system with the name of the application and the version of its
+    /// bundle (`CFBundleShortVersionString` of its `Info.plist`, which the system reads when no
+    /// version is given; #2168) (#612: a dialog written in markup here linked the dialogs, their
+    /// markup and the controls they use into every application).
     fn create_default_app_menu(commands: Option<ComPtr<IFrnApplicationCommands>>) -> Ref<NativeMenu> {
         let result = NativeMenu::new();
-
-        let about_item = NativeMenuItem::with_header("About FerroUI");
-
-        // The subscription lives as long as the item.
-        about_item.click(move |_| {
-            if let Some(commands) = &commands {
-                commands.show_about_panel(Some(c"FerroUI"), Some(&to_c_string(env!("CARGO_PKG_VERSION")))).check();
-            }
-        }).detach();
-
-        result.add(about_item);
-
+        result.add(Self::command_item(&format!("About {}", Self::application_name()), None, commands, |commands| {
+            commands.show_about_panel(Some(&to_c_string(&Self::application_name())), None).check();
+        }));
         result
     }
 
@@ -163,43 +185,25 @@ impl FerroNativeMenuExporter {
 
         app_menu.add(NativeMenuItemSeparator::new());
 
-        let application_name =
-            Application::current().and_then(|app| app.name()).unwrap_or_else(|| "Application".to_string());
-        let hide_item = NativeMenuItem::with_header(&format!("Hide {application_name}"));
-        hide_item.set_gesture(Some(KeyGesture::new(Key::H, KeyModifiers::META)));
-
-        let commands = self.application_commands.clone();
-        hide_item.click(move |_| {
-            if let Some(commands) = &commands {
-                commands.hide_app().check();
-            }
-        }).detach();
-
-        app_menu.add(hide_item);
-
-        let hide_others_item = NativeMenuItem::with_header("Hide Others");
-        hide_others_item.set_gesture(Some(KeyGesture::new(Key::Q, KeyModifiers::META | KeyModifiers::ALT)));
-        let commands = self.application_commands.clone();
-        hide_others_item.click(move |_| {
-            if let Some(commands) = &commands {
-                commands.hide_others().check();
-            }
-        }).detach();
-        app_menu.add(hide_others_item);
-
-        let show_all_item = NativeMenuItem::with_header("Show All");
-        let commands = self.application_commands.clone();
-        show_all_item.click(move |_| {
-            if let Some(commands) = &commands {
-                commands.show_all().check();
-            }
-        }).detach();
-
-        app_menu.add(show_all_item);
+        let application_name = Self::application_name();
+        let commands = &self.application_commands;
+        app_menu.add(Self::command_item(
+            &format!("Hide {application_name}"),
+            Some(KeyGesture::new(Key::H, KeyModifiers::META)),
+            commands.clone(),
+            |commands| commands.hide_app().check(),
+        ));
+        app_menu.add(Self::command_item(
+            "Hide Others",
+            Some(KeyGesture::new(Key::Q, KeyModifiers::META | KeyModifiers::ALT)),
+            commands.clone(),
+            |commands| commands.hide_others().check(),
+        ));
+        app_menu.add(Self::command_item("Show All", None, commands.clone(), |commands| commands.show_all().check()));
 
         app_menu.add(NativeMenuItemSeparator::new());
 
-        let quit_item = NativeMenuItem::with_header("Quit");
+        let quit_item = NativeMenuItem::with_header(&format!("Quit {application_name}"));
         quit_item.set_gesture(Some(KeyGesture::new(Key::Q, KeyModifiers::META)));
         quit_item.click(|_| {
             let lifetime = Application::current().and_then(|app| app.application_lifetime());
@@ -246,29 +250,20 @@ impl FerroNativeMenuExporter {
                 }
 
                 MenuTarget::Window(native_window) => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            native_window.set_main_menu(Some(native_menu.native())).check();
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        native_window.set_main_menu(Some(native_menu.native())).check();
                     }
                 }
 
                 MenuTarget::TrayIcon(tray_icon) => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            tray_icon.set_menu(Some(native_menu.native())).check();
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        tray_icon.set_menu(Some(native_menu.native())).check();
                     }
                 }
 
                 MenuTarget::Dock => {
-                    if let Some(menu) = menu {
-                        if self.ensure_native_menu(&menu) {
-                            let native_menu = self.native_menu.borrow().clone().expect("just created");
-                            self.factory.set_dock_menu(native_menu.native());
-                        }
+                    if let Some(native_menu) = menu.and_then(|menu| self.ensure_native_menu(&menu)) {
+                        self.factory.set_dock_menu(native_menu.native());
                     }
                 }
             }
@@ -297,29 +292,34 @@ impl FerroNativeMenuExporter {
         self.weak_self.upgrade().expect("the exporter is alive while it is borrowed")
     }
 
-    /// Creates the native menu for `menu` on first use and updates it;
-    /// returns whether it was just created (and still has to be handed to
-    /// its target).
-    fn ensure_native_menu(&self, menu: &Ref<NativeMenu>) -> bool {
-        let mut set_menu = false;
-
-        let native_menu = self.native_menu.borrow().clone();
-        let native_menu = match native_menu {
-            Some(native_menu) => native_menu,
-            None => {
-                let native_menu = FrnMenu::create(&*self.factory);
-
-                native_menu.initialize(&self.this(), menu, Some(""));
-                *self.native_menu.borrow_mut() = Some(native_menu.clone());
-
-                set_menu = true;
-                native_menu
+    /// The native menu that mirrors `menu`, and whether it was just created.
+    /// The native menu of a menu that `menu` replaced (#2041) is detached from
+    /// that menu and released: its items and its changes no longer reach the
+    /// native side.
+    fn mirror(&self, menu: &Ref<NativeMenu>) -> (Rc<FrnMenu>, bool) {
+        let current = self.native_menu.borrow().clone();
+        if let Some(current) = current {
+            if current.mirrors(menu) {
+                return (current, false);
             }
-        };
+            current.deinitialise();
+        }
+
+        let native_menu = FrnMenu::create(&*self.factory);
+        native_menu.initialize(&self.this(), menu, Some(""));
+        *self.native_menu.borrow_mut() = Some(native_menu.clone());
+        (native_menu, true)
+    }
+
+    /// Updates the native menu of `menu`, which is created on first use and
+    /// when `menu` replaced the exported menu; returns it when it was just
+    /// created and still has to be handed to its target.
+    fn ensure_native_menu(&self, menu: &Ref<NativeMenu>) -> Option<Rc<FrnMenu>> {
+        let (native_menu, created) = self.mirror(menu);
 
         native_menu.update(&*self.factory, menu);
 
-        set_menu
+        created.then_some(native_menu)
     }
 
     /// Exports the application menu: `menu` becomes the submenu of the
@@ -328,6 +328,7 @@ impl FerroNativeMenuExporter {
         let menu_item = menu.parent();
 
         let app_menu_holder = menu_item.as_ref().and_then(|menu_item| menu_item.parent());
+        let had_holder = app_menu_holder.is_some();
 
         let menu_item = menu_item.unwrap_or_else(NativeMenuItem::new);
 
@@ -340,29 +341,17 @@ impl FerroNativeMenuExporter {
 
         menu_item.set_menu(Some(menu.clone()));
 
-        let mut set_menu = false;
+        let (native_menu, created) = self.mirror(&app_menu_holder);
 
-        let native_menu = self.native_menu.borrow().clone();
-        let native_menu = match native_menu {
-            Some(native_menu) => native_menu,
-            None => {
-                let native_menu = FrnMenu::create(&*self.factory);
-
-                native_menu.initialize(&self.this(), &app_menu_holder, Some(""));
-                *self.native_menu.borrow_mut() = Some(native_menu.clone());
-
-                if !mac_options().disable_default_application_menu_items {
-                    self.populate_standard_osx_menu_items(menu);
-                }
-
-                set_menu = true;
-                native_menu
-            }
-        };
+        // The standard items are added once to a menu: on the first export, and to a menu that
+        // replaced the application menu and was not exported before.
+        if created && (!self.exported.get() || !had_holder) && !mac_options().disable_default_application_menu_items {
+            self.populate_standard_osx_menu_items(menu);
+        }
 
         native_menu.update(&*self.factory, &app_menu_holder);
 
-        if set_menu {
+        if created {
             self.factory.set_app_menu(native_menu.native());
         }
     }
@@ -373,8 +362,26 @@ impl FerroNativeMenuExporter {
     }
 
     #[cfg(test)]
+    pub(crate) fn for_tray_icon_with(
+        tray_icon: ComPtr<IFrnTrayIcon>,
+        factory: Rc<dyn IMenuFactory>,
+    ) -> Rc<FerroNativeMenuExporter> {
+        let this = Self::new(factory, MenuTarget::TrayIcon(tray_icon), true, None);
+        this.do_layout_reset(false);
+        this
+    }
+
+    #[cfg(test)]
     pub(crate) fn for_application_with(factory: Rc<dyn IMenuFactory>) -> Rc<FerroNativeMenuExporter> {
-        let this = Self::new(factory, MenuTarget::Application, true, None);
+        Self::for_application_with_commands(factory, None)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_application_with_commands(
+        factory: Rc<dyn IMenuFactory>,
+        commands: Option<ComPtr<IFrnApplicationCommands>>,
+    ) -> Rc<FerroNativeMenuExporter> {
+        let this = Self::new(factory, MenuTarget::Application, true, commands);
         this.do_layout_reset(false);
         this
     }
