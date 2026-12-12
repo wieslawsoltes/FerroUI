@@ -1364,6 +1364,36 @@ typedef struct {
     int64_t (*handle_count)(void);
     // [`ferro_handle_counts`](crate::ferro_handle_counts).
     int64_t (*handle_counts)(int64_t capacity, int64_t *types, int64_t *counts);
+    // [`ferro_asset_scheme`](crate::ferro_asset_scheme).
+    FerroStatus (*asset_scheme)(const char *scheme,
+                                int64_t length,
+                                FerroAssetFn loader,
+                                int64_t token);
+    // [`ferro_asset_add_bytes`](crate::ferro_asset_add_bytes).
+    FerroStatus (*asset_add_bytes)(int64_t request, const uint8_t *data, int64_t length);
+    // [`ferro_asset_add_borrowed`](crate::ferro_asset_add_borrowed).
+    FerroStatus (*asset_add_borrowed)(int64_t request,
+                                      const uint8_t *data,
+                                      int64_t length,
+                                      FerroReleaseFn release,
+                                      void *user_data);
+    // [`ferro_asset_complete`](crate::ferro_asset_complete).
+    FerroStatus (*asset_complete)(int64_t request,
+                                  FerroStatus code,
+                                  const char *message,
+                                  int64_t length);
+    // [`ferro_asset_fetch`](crate::ferro_asset_fetch).
+    int64_t (*asset_fetch)(const char *uri, int64_t length, FerroAssetDoneFn done, int64_t token);
+    // [`ferro_asset_evict`](crate::ferro_asset_evict).
+    FerroStatus (*asset_evict)(const char *uri, int64_t length);
+    // [`ferro_app_frames_from_host`](crate::ferro_app_frames_from_host).
+    FerroStatus (*app_frames_from_host)(FerroWakeFn request, int64_t token);
+    // [`ferro_app_frame`](crate::ferro_app_frame).
+    int64_t (*app_frame)(int64_t time_us);
+    // [`ferro_app_wants_frame`](crate::ferro_app_wants_frame).
+    bool (*app_wants_frame)(void);
+    // [`ferro_app_set_clock`](crate::ferro_app_set_clock).
+    FerroStatus (*app_set_clock)(FerroClockFn clock, int64_t token);
 } FerroApi;
 
 // The call succeeded.
