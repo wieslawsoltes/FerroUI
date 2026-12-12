@@ -46,6 +46,10 @@ ferro_class! {
         /// Destroys the native control. The default destroys a handle that
         /// can be destroyed.
         fn destroy_native_control_core(this, control: Rc<dyn IPlatformHandle>);
+        /// Whether the native control is shown in the bounds of the host. A host that draws the
+        /// content of the native control itself (the frame modes of a web view) keeps it attached
+        /// and hidden. The default shows it.
+        fn is_native_control_shown(this) -> bool;
     }
 }
 ferro_class_info!(NativeControlHost { new: NativeControlHost::new });
@@ -94,6 +98,10 @@ impl NativeControlHostImpl for NativeControlHost {
             panic!("Operation is not valid due to the current state of the object.");
         };
         current_host.create_default_child(parent)
+    }
+
+    fn is_native_control_shown(_this: &Self) -> bool {
+        true
     }
 
     fn destroy_native_control_core(_this: &Self, control: Rc<dyn IPlatformHandle>) {
@@ -371,7 +379,7 @@ impl NativeControlHost {
         let attachment = self.attachment.borrow().clone();
 
         match bounds {
-            Some(bounds) if self.is_effectively_visible() => {
+            Some(bounds) if self.is_effectively_visible() && self.is_native_control_shown() => {
                 if bounds.width == 0.0 && bounds.height == 0.0 {
                     return false;
                 }

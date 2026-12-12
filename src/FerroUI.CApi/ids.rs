@@ -170,8 +170,8 @@ pub(crate) fn type_info(id: i64) -> Result<&'static TypeInfo> {
 
 /// The fingerprint of the stable IDs of this library: the one of the API model it was built with
 /// (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its
-/// own at start; a different value means its ID constants are not the IDs of this library. Any
-/// thread.
+/// own at start; a different value means its ID constants are not the IDs of this library. Never
+/// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_api_fingerprint() -> i64 {
     api_ids::API_FINGERPRINT
@@ -182,7 +182,7 @@ pub extern "C" fn ferro_api_fingerprint() -> i64 {
 /// and call (the full and the by-use builds of the crate). A binding generated from the same
 /// selection has the same value (`selectionFingerprint()` of the Osprey bindings,
 /// `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a
-/// library whose value is `0` or its own. Any thread.
+/// library whose value is `0` or its own. Never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_selection_fingerprint() -> i64 {
     SELECTION_FINGERPRINT
@@ -265,7 +265,8 @@ pub unsafe extern "C" fn ferro_property_id(name: *const c_char, length: i64) -> 
 /// The event ID of the name `name` (`Click`): a routed event of the class of the object or of a
 /// base class, or an event its metadata declares; `Button.Click` is the routed event a class owns,
 /// for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the
-/// name, checked when it is first used with a class. Any thread.
+/// name, checked when it is first used with a class. A negative status for a name that is `NULL`
+/// or not UTF-8. Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_event_id(name: *const c_char, length: i64) -> i64 {
     status_or_value(|| {
