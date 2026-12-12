@@ -69,13 +69,17 @@ AREAS = [
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
      "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
-     "default": False, "budget_bytes": None, "budget_rule": None},
+     "default": False, "budget_bytes": 57344,
+     "budget_rule": "50,528 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "drawing", "prefixes": list(GROUPS["drawing"]), "crate": None, "features": ["drawing"],
-     "default": False, "budget_bytes": None, "budget_rule": None},
+     "default": False, "budget_bytes": 77824,
+     "budget_rule": "68,928 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
-     "default": False, "budget_bytes": None, "budget_rule": None},
+     "default": False, "budget_bytes": 73728,
+     "budget_rule": "66,832 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
-     "features": ["accessibility"], "default": False, "budget_bytes": None, "budget_rule": None},
+     "features": ["accessibility"], "default": False, "budget_bytes": 40960,
+     "budget_rule": "33,520 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
