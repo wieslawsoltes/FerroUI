@@ -1138,15 +1138,24 @@ program that does not use it (#2119). The gate has two parts.
 
 **Sizes, on macOS** (`scripts/capi/size_report.py`, the workflow `Performance` with `capi` and a
 `baseline`; `capi_growth` names the manifests and samples that use the change). Each case is
-measured for the ref and the baseline, with the release and the dist profile:
+measured for the ref and the baseline, with the release and the dist profile.
+
+A binary is measured by the bytes of its sections (`section_bytes`: on Mach-O the sections of
+every segment, `__TEXT`, `__DATA_CONST`, `__DATA`; on ELF the allocated sections), not by its file
+size. The segments of a Mach-O file on arm64 are padded to pages of 16 KiB, so the file size moves
+in whole pages: a few bytes that cross a page boundary showed as 16 KiB of growth (the `frames`
+row of main measured +83,840 or +67,344 bytes of file for the same 58,520 bytes of sections,
+depending on where the core ended in its last page), and growth inside the slack of a page showed
+as none. The file size of every binary stays in the report, beside the change of the sections
+(`file +16,384`), as information.
 
 | Case | What | Rule |
 | --- | --- | --- |
-| the per-application libraries | the libraries of the manifests `hello_world`, `gauge`, Osprey `counter` and `temperature_signals`, stripped | +0, unless the manifest uses the change |
-| the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0, unless the sample uses the change |
+| the per-application libraries | the libraries of the manifests `hello_world`, `gauge`, Osprey `counter` and `temperature_signals`, stripped | +0 bytes of sections, unless the manifest uses the change |
+| the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0 bytes of sections, unless the sample uses the change |
 | the full library | `libferroui_capi.dylib` with the default features, stripped, and the static `hello_world.c` of the full mode by crate (`size_by_crate.py`) | growth reported |
 | the by-use library | `libferroui_capi.dylib` with `--no-default-features --features desktop`, stripped | growth reported |
-| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds; an area behind features is linked from a by-use archive built with exactly its features, the core row from the plain one | within the budget of the area in the model (`areas[].budget_bytes`; reported while it has none) |
+| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds; an area behind features is linked from a by-use archive built with exactly its features, the core row from the plain one | the growth of the bytes of the sections within the budget of the area in the model (`areas[].budget_bytes`, the growth measured when the area was first gated + 10 %, rounded up to 4 KiB; reported while it has none) |
 | the root check | the exported `ferro_` symbols of each per-application library (`nm`) against the export list of its selection, and its link map against the selection | equal, and no call of an unselected area linked |
 
 `size_report.py --compare <ref> <baseline> --gate --allow-growth <names>` holds the ref to these
