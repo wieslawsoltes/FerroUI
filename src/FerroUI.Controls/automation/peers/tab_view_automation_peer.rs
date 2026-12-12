@@ -106,7 +106,7 @@ impl AutomationPeerImpl for TabViewItemAutomationPeer {
         }
         let header = owner.cast::<TabViewItem>().and_then(|tab| tab.header());
         header
-            .and_then(content_display_name)
+            .and_then(|header| content_display_name(&header))
             .filter(|name| !name.is_empty())
             .or_else(|| Self::parent_get_name_core(this))
     }

@@ -26,7 +26,7 @@ impl AutomationPeerImpl for ContentPageAutomationPeer {
         let mut result = Self::parent_get_name_core(this);
 
         if result.as_deref().is_none_or(str::is_empty) {
-            result = this.owner().header().and_then(content_display_name);
+            result = this.owner().header().and_then(|header| content_display_name(&header));
         }
 
         result

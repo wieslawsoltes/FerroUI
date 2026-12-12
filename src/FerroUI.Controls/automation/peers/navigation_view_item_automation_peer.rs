@@ -87,7 +87,12 @@ impl AutomationPeerImpl for NavigationViewItemAutomationPeer {
     fn get_name_core(this: &Self) -> Option<String> {
         Self::parent_get_name_core(this)
             .filter(|name| !name.is_empty())
-            .or_else(|| this.owner().content().and_then(content_display_name).filter(|name| !name.is_empty()))
+            .or_else(|| {
+                this.owner()
+                    .content()
+                    .and_then(|content| content_display_name(&content))
+                    .filter(|name| !name.is_empty())
+            })
             .or_else(|| Some(NAVIGATION_ITEM_NAME.into()))
     }
     fn get_provider_core(this: &Self, provider_type: ValueType) -> Option<BoxedValue> {

@@ -67,13 +67,13 @@ fn cases() -> [(BoxedValue, Option<&'static str>); 4] {
 fn the_display_name_of_content_skips_visuals_only() {
     let _scope = test_scope();
     for (value, expected) in cases() {
-        assert_eq!(expected.map(str::to_owned), content_display_name(value));
+        assert_eq!(expected.map(str::to_owned), content_display_name(&value));
     }
-    assert_eq!(None, content_display_name(Control::boxed(Grid::new())));
-    assert_eq!(None, content_display_name(Control::boxed(Border::new())));
+    assert_eq!(None, content_display_name(&Control::boxed(Grid::new())));
+    assert_eq!(None, content_display_name(&Control::boxed(Border::new())));
     // A control held by another handle than the boxing convention's, as a binding passes it on.
     let object: BoxedValue = Rc::new(Border::new().upcast::<FerroObject>());
-    assert_eq!(None, content_display_name(object));
+    assert_eq!(None, content_display_name(&object));
 }
 
 #[test]

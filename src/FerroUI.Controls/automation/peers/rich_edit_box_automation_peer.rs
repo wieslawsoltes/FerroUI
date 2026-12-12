@@ -170,6 +170,6 @@ fn presenter_name(
         .and_then(|presenter| presenter.child())
         .map(|child| ControlAutomationPeer::create_peer_for_element(&child).get_name())
         .filter(|name| !name.trim().is_empty())
-        .or_else(|| content.and_then(content_display_name))
+        .or_else(|| content.and_then(|content| content_display_name(&content)))
         .filter(|name| !name.trim().is_empty())
 }

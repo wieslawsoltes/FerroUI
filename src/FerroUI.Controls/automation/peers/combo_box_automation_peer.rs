@@ -280,13 +280,14 @@ impl AutomationPeerImpl for UnrealizedSelectionPeer {
             }
 
             if result.is_none() {
-                result = c.get_value(ContentControl::content_property()).and_then(content_display_name);
+                result =
+                    c.get_value(ContentControl::content_property()).and_then(|content| content_display_name(&content));
             }
 
             return result;
         }
 
-        item.and_then(content_display_name)
+        item.and_then(|item| content_display_name(&item))
     }
 }
 
