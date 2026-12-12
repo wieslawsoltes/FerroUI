@@ -27,10 +27,12 @@ export class RsxLanguage implements vscode.Disposable {
                 if (helperChanged) this.reset();
                 if (helperChanged || change.affectsConfiguration('ferroui.rsx.inlayHints')) this.inlayChanges.fire();
             }),
+            vscode.workspace.onDidGrantWorkspaceTrust(() => this.inlayChanges.fire()),
         ];
     }
 
     private async analyze(document: vscode.TextDocument, token: vscode.CancellationToken) {
+        if (!vscode.workspace.isTrusted) return;
         const version = document.version;
         const project = this.projects.forDocument(document.uri);
         let draft = this.drafts.get(document);
