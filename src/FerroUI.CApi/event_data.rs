@@ -174,6 +174,7 @@ pub extern "C" fn ferro_focus(object: FerroHandle) -> crate::FerroStatus {
 
 /// Calls `read` with the arguments of the current event as a `T`: the accessors of the generated
 /// ABI read the typed arguments of the event being handled (`ferroui_capi::shim::event_args`).
+#[cfg(feature = "shim")]
 pub(crate) fn with_args<T: 'static, R>(read: impl FnOnce(&T) -> R) -> Result<R> {
     with_current(|args| {
         args_of::<T>(args)
