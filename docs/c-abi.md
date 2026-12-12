@@ -1066,13 +1066,13 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26), `images` (section 32), `drawing` (section 33), `input` (section 34); the core calls are always
-there). Each of the later groups is also an area: a feature of `ferroui-capi` of the same name, all
-of them in the feature `areas`, which is on by default; a library built by use names the areas it
-needs, so that a program that does not use one links nothing of it. It can also list the generated
-functions it calls (`functions`: then the library is `ferroui-capi-app` with the generated areas of
-those functions and no other, and exactly those functions are exported; docs/c-abi-generator.md,
-section 7). The generator writes:
+26), `images` (section 32), `drawing` (section 33), `input` (section 34), `accessibility` (section
+35); the core calls are always there). Each of the later groups is also an area: a feature of
+`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
+library built by use names the areas it needs, so that a program that does not use one links nothing
+of it. It can also list the generated functions it calls (`functions`: then the library is
+`ferroui-capi-app` with the generated areas of those functions and no other, and exactly those
+functions are exported; docs/c-abi-generator.md, section 7). The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
