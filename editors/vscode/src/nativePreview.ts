@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createMessageConnection, StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { BuiltProject } from './builtProjects';
 import type { CanvasSnapAdjustment, CanvasSnapGesture, GuideCatalog, GuideEdit, GuideSettings, GuideUpdate } from './canvasGuidesProtocol';
 import type { TokenPlan, TokenRequest } from './designTokenProtocol';
@@ -106,6 +106,9 @@ export class NativePreview implements vscode.Disposable {
     }
 
     static async start(context: Pick<vscode.ExtensionContext, 'extensionPath'>, channel: vscode.OutputChannel): Promise<NativePreview> {
+        if (!vscode.workspace.isTrusted) {
+            throw new Error('FerroUI Designer native preview requires a trusted workspace.');
+        }
         const command = await commandFor('preview', context);
         const client = new NativePreview(command, channel);
         try {
