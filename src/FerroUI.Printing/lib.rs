@@ -38,7 +38,9 @@
 //! - Managed spooling ([`IPrintSpooler`]): the managed provider prints to the printers of the
 //!   system; on Windows through the print spooler as XPS documents ([`XpsDocumentWriter`], with
 //!   the ticket in the Print Schema, [`to_print_schema`]) or, for drivers that do not take XPS,
-//!   through a printer device context with the pages drawn on the GPU.
+//!   through a printer device context with the pages drawn on the GPU; on macOS and Linux over
+//!   IPP to the local CUPS server and the printers it has, driverless IPP Everywhere printers
+//!   among them, as PDF or PWG raster drawn on the GPU.
 //! - [`PrintPreview`]: a document as it prints with a ticket, with zoom, page navigation, one
 //!   or two pages or a grid, and thumbnails; [`render_page_image`] prints a page to an image.
 //!
@@ -73,6 +75,7 @@ mod assets;
 mod dialog_host;
 mod document_paginator;
 mod i_print_provider;
+mod ipp;
 mod managed_output;
 mod managed_print_dialog;
 mod managed_print_provider;
