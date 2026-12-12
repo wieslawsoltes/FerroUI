@@ -48,6 +48,12 @@ interface NodeChange {
     ci?: string;
 }
 
+/** What the frames of the mirror cost, when a probe asks for it: their number and their time. */
+interface AccessibilityWork {
+    frames: number;
+    ms: number;
+}
+
 interface Batch {
     // The changes in tree order: a parent comes before its children.
     c: NodeChange[];
@@ -117,7 +123,15 @@ export class FerroAccessibility {
         }
         state.frame = requestAnimationFrame(() => {
             state.frame = 0;
+            // A probe of the page's tests (scripts/browser/navigation-cost.mjs) counts the frames of
+            // the mirror and the time the framework takes for them; nothing is counted without one.
+            const work = (globalThis as { __ferroAccessibilityWork?: AccessibilityWork }).__ferroAccessibilityWork;
+            const start = work ? performance.now() : 0;
             FerroExports.AccessibilityHelper?.OnFrame(state.topLevelId);
+            if (work) {
+                work.frames += 1;
+                work.ms += performance.now() - start;
+            }
         });
     }
 
