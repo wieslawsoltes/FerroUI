@@ -8818,3 +8818,23 @@ To validate interactive scaling on realistic applications (33,228 real retained 
 *\*`quartz-metal` final fat-LTO sweep ran under concurrent 4–8 core background `clang++` load (quiet `quartz-metal` `hover-nav` was `1.42 ms` and `live` `0.98 ms` prior to the CoreText fix).*
 
 **Tests.** Unit tests passed across every modified crate (`ferroui-base`: 271/271 targeted + 11/11 `text_layout_cache_tests`, `ferroui-controls`: 906/906 targeted including `element_size_tests`, `loaded_queue_tests`, `border_render_helper`, and `text_block_tests`, `ferroui-progpu`: 103/103, `ferroui-progpu-rust`: 94/94, `ferroui-quartz --features metal`: 70/70, `ferroui-vello --features gpu`: 620/620); all CI source convention and codegen checks (`private-references.py`, `size-rules.py --check --duplicates`, `convert-thread-locals.py --check`, `generate_composition.py --check`, `generate_view_builders.py --check`, `generate_api_model.py --check`, `idioms/inventory.py --check`) pass.
+
+### 9.110 LLVM IRPGO and hybrid thin-LTO + PGO release pipeline (#2235)
+
+Memory-map profiling (`vmmap`) of `ferroui-gui-bench` (`app:3000`, macOS arm64) showed that only
+**14.3 / 36.7 MB (39.0 %)** of `__TEXT` becomes resident during a full interactive session, while a
+cold launch faults **1,098** pages (`+260 ms`). Combined with the `llvm-profdata` function census
+(`86.1 %` cold at startup `app:30`; `69.1 %` cold across `app:30+300+3000+list:1M`), profile-guided
+compilation is the primary native lever for shrinking hot code footprint without paying fat-LTO
+build times (`1,204 s`):
+
+- `scripts/perf/pgo_build.py` automates Stage 1 (`-C profile-generate`), Stage 2 two-tier training
+  (`startup.profdata` + `full.profdata` with automatic cold-function census), and Stage 3
+  (`-C profile-use` with optional `--hybrid-cold-crates` `opt-level="z"` on cold theme crates and
+  `--cargo` wrapper support), cleaning temporary `.profraw` and Stage 1 target directories as soon
+  as Stage 2 completes.
+- Measured on `ferroui-gui-bench` (`quartz` raster): `pgo_thin_lto` shrinks `__text` from
+  `15.18 MB -> 13.56 MB` (`-10.7 %`), and `hybrid_pgo_order` reaches `13.15 MB` (`-13.4 %`),
+  matching `fat_lto_dist` (`13.15 MB`) in `3.0×–7.8×` less build time (`docs/binary-size.md`,
+  section 4.37).
+- `.github/workflows/perf.yml` exposes an opt-in `pgo` `workflow_dispatch` job on `macos-15`.

@@ -72,18 +72,20 @@ The rules, with their reasons and the measured cases, are in
    (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
    with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
    above about 50 kB in the size report.
-8. State the reason next to each per-package `opt-level` of the browser and `dist` profiles.
+8. State the reason next to each per-package `opt-level` of the `browser`, `dist`, and `dist-pgo` profiles.
 9. Record the size before and after in every pull request that changes it
    (`scripts/browser/module-sizes.mjs`, `scripts/browser/wasm-size-report.py --map`, the input
    `samples` of the Performance workflow); start-up, gated on the first frame, does not get
    slower.
 10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
     trait and lazy state (docs/binary-size.md, section 10, rule 10).
-11. Use compiler and toolchain features for OOP trimming before adding invasive manual boilerplate:
-    constant-fold type checks with `TypeId::of::<T>()`, keep optional dialog/subsystem metadata
-    lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping
-    builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64) and
-    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`).
+11. Use compiler and toolchain features for OOP trimming and profile-guided layout before adding
+    invasive manual boilerplate: constant-fold type checks with `TypeId::of::<T>()`, keep optional
+    dialog/subsystem metadata lazy, support `--cfg ferroui_no_reflection` for compiled-only builds,
+    and validate shipping builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64),
+    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`, optionally with `--pgo-profile`),
+    LLVM IRPGO (`--profile dist-pgo`, `scripts/perf/pgo_build.py`), and startup symbol ordering
+    (`scripts/perf/gen_order_file.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
