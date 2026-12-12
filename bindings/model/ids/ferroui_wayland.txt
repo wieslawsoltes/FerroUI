@@ -702,3 +702,8 @@
 701	method ferroui_wayland::xkb_compose_state::XkbComposeState::reset
 702	constructor ferroui_wayland::xkb_compose_table::XkbComposeTable::try_create
 703	constructor ferroui_wayland::xkb_context::XkbContext::new
+704	const ferroui_wayland::wayland_native_control_host::FRAME_HOST_DESCRIPTOR
+705	const ferroui_wayland::wayland_native_control_host::FRAME_ONLY_DESCRIPTOR
+706	function ferroui_wayland::wayland_native_control_host::is_frame_only
+707	struct ferroui_wayland::wayland_native_control_host::WaylandNativeControlHost
+708	constructor ferroui_wayland::wayland_native_control_host::WaylandNativeControlHost::new
