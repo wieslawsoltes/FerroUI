@@ -116,9 +116,12 @@ jobs:
         run: |
           sudo sh scripts/linuxfb/smoke.sh target/debug/examples/linuxfb_smoke "$RUNNER_TEMP/linuxfb-smoke" "$RUNNER_TEMP/linuxfb-devices"
       # The catalog on the virtual framebuffer: the content of the device per page, as pictures
-      # (the memory of the framebuffer device, read from its node).
+      # (the memory of the framebuffer device, read from its node). Built with the Skia backend, as
+      # the catalog smoke runs of ci.yml and wayland.yml: the default backend of the catalog
+      # (ProGPU) draws no OpenGL surface, the only surface of the DRM output, and on this runner it
+      # renders on the software Vulkan device, whose first frames take seconds.
       - name: Build the ControlCatalog
-        run: cargo build --locked -p control-catalog-desktop --features mcp,cdp
+        run: cargo build --locked -p control-catalog-desktop --no-default-features --features skia,mcp,cdp
       - name: Inspect and drive the headless ControlCatalog over MCP
         timeout-minutes: 5
         run: python3 scripts/test-mcp.py
