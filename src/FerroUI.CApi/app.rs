@@ -14,7 +14,9 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_base::Ref;
 use ferroui_controls::Window;
 use std::cell::{Cell, RefCell};
-use std::ffi::{c_char, c_void};
+#[cfg(feature = "headless")]
+use std::ffi::c_char;
+use std::ffi::c_void;
 
 /// The state of the application of the UI thread.
 #[derive(Default)]
@@ -101,10 +103,12 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
 /// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same on
 /// every machine: [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
 /// [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
-/// file cannot be written. UI thread only.
+/// file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
+/// UI thread only.
 ///
 /// # Safety
 /// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+#[cfg(feature = "headless")]
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus {
     status(|| {
@@ -139,13 +143,6 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     frame
         .save_to_file(path, &PngBitmapEncoderOptions::default().into())
         .map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))
-}
-
-/// Without the feature `headless` no application runs on the headless platform: [`ferro_app_run`] does not
-/// read `FERROUI_HEADLESS`, and every capture is refused.
-#[cfg(not(feature = "headless"))]
-fn capture(_: &Ref<Window>, _: &str) -> Result<()> {
-    Err(Error::new(crate::FERRO_NOT_SUPPORTED, "this library is built without the feature `headless`"))
 }
 
 /// Closes the window `window`, as its close button does. UI thread only.
@@ -269,23 +266,12 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 #[cfg(all(feature = "desktop", not(target_os = "android")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
+    #[cfg(not(feature = "headless"))]
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
-    let builder = AppBuilder::configure::<Application>();
-    #[cfg(feature = "headless")]
-    let builder = if headless_requested() {
-        APP.with(|app| app.headless.set(true));
-        headless_platform(&builder)
-    } else {
-        builder.use_platform_detect()
-    };
-    // Without the feature no platform is the headless one: `FERROUI_HEADLESS` is not read, and
-    // `ferro_window_capture_png` refuses every window.
-    #[cfg(not(feature = "headless"))]
-    let builder = builder.use_platform_detect();
-    builder.start(
+    app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
@@ -306,6 +292,23 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     );
     APP.with(|state| state.stop.borrow_mut().take());
     result
+}
+
+/// The platform [`ferro_app_run`] sets the application of `builder` up on: the platform of the
+/// operating system, or the headless one with `FERROUI_HEADLESS=1`. Only with the feature
+/// `headless`: without it the variable is not read and the library has no
+/// `ferro_window_capture_png`.
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+#[inline(always)]
+pub(crate) fn platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
+    use ferroui_desktop::AppBuilderDesktopExtensions;
+
+    if headless_requested() {
+        APP.with(|app| app.headless.set(true));
+        headless_platform(builder)
+    } else {
+        builder.use_platform_detect()
+    }
 }
 
 /// Whether the environment asks for the headless platform: `FERROUI_HEADLESS=1`.

@@ -198,8 +198,9 @@ extern fn ferro_show(window: int) -> int32
 // (`FERROUI_HEADLESS=1`), whose pixels are the same on every machine:
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
 // [`FERRO_INVALID_STATE`] for a window that is not shown and
-// [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. UI thread only. #
-// Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+// [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. Only in a library built
+// with the feature `headless` (the area `headless`). UI thread only. # Safety `path` points to
+// `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
 extern fn ferro_window_capture_png(window: int, path: string, length: int) -> int32
 // Closes the window `window`, as its close button does. UI thread only.
 extern fn ferro_close(window: int) -> int32

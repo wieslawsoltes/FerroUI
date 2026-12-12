@@ -1040,10 +1040,11 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26); the core calls are always there). Each of the later groups is also an area: a feature of
-`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
-library built by use names the areas it needs, so that a program that does not use one links nothing
-of it. The generator writes:
+26), `headless` (section 27); the core calls are always there). Each of the later groups is also an
+area: a feature of `ferroui-capi` of the same name, all of them but `headless` in the feature
+`areas`, which is on by default (`headless`, which brings the headless platform and its renderer,
+is a default feature of its own); a library built by use names the areas it needs, so that a
+program that does not use one links nothing of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1816,19 +1817,23 @@ tests the same from C.
 
 A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
 committed golden. With the environment variable `FERROUI_HEADLESS=1` (read only by a library built
-with the feature `headless`, below), `ferro_app_run` sets the application up on the headless platform (`ferroui-headless`) instead of the platform of the
-operating system. It draws with Skia on the CPU at one pixel per unit, and the embedded Inter family
-(`ferroui-fonts-inter`) is the default font, so neither a graphics device nor a font of the machine
-reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
-start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+with the feature `headless`, below), `ferro_app_run` sets the application up on the headless
+platform (`ferroui-headless`) instead of the platform of the operating system. It draws with Skia on
+the CPU at one pixel per unit, and the embedded Inter family (`ferroui-fonts-inter`) is the default
+font, so neither a graphics device nor a font of the machine reaches the pixels and no display is
+needed. Everything else runs as it does on the desktop: the start callback, `ferro_show`, timers,
+`ferro_close` and `ferro_quit`.
 
 The headless platform and the fonts are in the library built with the feature `headless`, which the
-full library has (a default feature). The by-use and per-application libraries (sections 16 and 17)
-leave it out, so an application that never captures does not carry them. There `ferro_app_run`
-does not read `FERROUI_HEADLESS` and runs on the platform of the operating system, and every
-`ferro_window_capture_png` returns `FERRO_NOT_SUPPORTED` ("this library is built without the
-feature `headless`"), so a test that captures fails at its first capture, not with pixels of the
-machine.
+full library has (a default feature). The capture is the area `headless` (section 17.1): the library
+of a manifest that names it (`"abi": ["headless"]`) is built with the feature and exports the call.
+The by-use library and the libraries of the other manifests (sections 16 and 17) leave it out, so an
+application that never captures does not carry them. `ferro_window_capture_png` exists only in a
+library built with the feature `headless`, as the calls of every area exist only with its feature: a
+program that calls it links against such a library, or fails to link (or, loading a library at run
+time, does not find the symbol) rather than capturing the pixels of the machine. A library without
+the feature does not read `FERROUI_HEADLESS`, and `ferro_app_run` runs on the platform of the
+operating system.
 
 | Function | What it does |
 | --- | --- |
