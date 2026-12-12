@@ -112,6 +112,9 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
     subscribe_routes(object, event, callback, Interactive::DEFAULT_ROUTES, false)
 }
 
+// Without the area `input` it has one caller, with the routes of `ferro_subscribe`: inlined there,
+// the code is the one of `subscribe` before the routes were a parameter.
+#[cfg_attr(not(feature = "input"), inline(always))]
 fn subscribe_routes(
     object: FerroHandle,
     event: i64,
