@@ -130,9 +130,10 @@ fn load_fast_candidate_faces(family: &'static str, paths: &'static [&'static str
     let mut loaded = Vec::new();
     for path in paths {
         let Ok(bytes) = std::fs::read(path) else { continue };
+        let shared: Arc<[u8]> = Arc::from(bytes);
         let max_faces: u32 = if path.ends_with(".ttc") || path.ends_with(".otc") { 16 } else { 1 };
         for index in 0..max_faces {
-            match FontFace::from_bytes(&bytes, index) {
+            match FontFace::from_shared_bytes(shared.clone(), index) {
                 Some(face) => loaded.push(face),
                 None => break,
             }
