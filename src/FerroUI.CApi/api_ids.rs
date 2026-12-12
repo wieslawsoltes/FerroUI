@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 7731964353206764782;
+pub(crate) const API_FINGERPRINT: i64 = -7961116197746311916;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 543] = [
+pub(crate) static TYPE_NAMES: [&str; 544] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -31,6 +31,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
     "BezierSegment",
     "BindingEvaluator",
     "BitmapCache",
+    "BitmapImage",
     "Block",
     "BlurEffect",
     "Bold",
@@ -555,7 +556,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1158] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -757,6 +758,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "ContextFlyout",
     "ContextMenu",
     "CornerRadius",
+    "CreateOptions",
     "Culture",
     "CurrentPage",
     "CurrentSourcePageType",
@@ -775,6 +777,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "DayFormat",
     "DayTitleTemplate",
     "DayVisible",
+    "DecodePixelHeight",
+    "DecodePixelType",
+    "DecodePixelWidth",
     "DecreaseButton",
     "DefaultButton",
     "DefaultFocusAdorner",
@@ -1644,6 +1649,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "UnsetGlyph",
     "UnsetImage",
     "UpdateTextOnSelect",
+    "UriSource",
     "UseFloatingPlaceholder",
     "UseLayoutRounding",
     "UseLightDismissOverlayMode",
