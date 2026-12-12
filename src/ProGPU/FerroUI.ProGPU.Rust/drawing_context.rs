@@ -26,7 +26,7 @@ use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
 use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
@@ -116,6 +116,8 @@ const PATH_SAMPLE_GRID: u32 = 8;
 /// colour is, in four steps; the exponents are measured against it
 /// (docs/porting/progpu-backend.md, the text quality check).
 const TEXT_COVERAGE_TRANSFERS: [u32; 4] = [28, 35, 45, 56];
+/// The identity transfer has exponent 1, encoded as 14 + (1 - 0.5) * 32.
+const LINEAR_TEXT_COVERAGE_TRANSFER: u32 = 30;
 
 /// The coverage transfer of greyscale text of a colour: by a quarter of its red and three
 /// quarters of its green, in four steps of 64 (measured on 25 colours; blue did not count).
@@ -420,7 +422,7 @@ pub struct ProGpuDrawingContext {
     /// consecutive draws within the same dirty slice: `(clip, state, state_unmasked, glyph, glyph_unmasked)`.
     override_clip_cache: Option<(Rect, Option<u32>, Option<u32>, Option<u32>, Option<u32>)>,
     /// The text styles of the scene, by colour and mode.
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
@@ -636,7 +638,7 @@ struct OpenFragment {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     /// The mask of the state in the frame's scene.
     mask: u32,
@@ -1483,15 +1485,15 @@ impl ProGpuDrawingContext {
     }
 
     /// The text style of a colour, added to the scene once.
-    fn text_style(&mut self, color: progpu_native_color, aliased: bool) -> Option<u32> {
-        let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased);
+    fn text_style(&mut self, color: progpu_native_color, aliased: bool, coverage_transfer: u32) -> Option<u32> {
+        let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased, coverage_transfer);
         if let Some(index) = self.text_styles.get(&key) {
             return Some(index);
         }
         let style = progpu_native_scene_text_style {
             color,
             text_rendering_mode: if aliased { PROGPU_NATIVE_SCENE_TEXT_ALIASED } else { PROGPU_NATIVE_SCENE_TEXT_GRAYSCALE } as u32,
-            coverage_transfer: if aliased { 0 } else { text_coverage_transfer(color) },
+            coverage_transfer,
             reserved1: 0,
             reserved2: 0,
         };
@@ -1588,6 +1590,13 @@ impl ProGpuDrawingContext {
         let transform = self.current.transform;
         let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
         let aliased = self.aliased_text();
+        let hinting = self.text_options.last().map(|options| options.text_hinting_mode);
+        let calibrated = !aliased && hinting != Some(TextHintingMode::None);
+        let coverage_transfer = if aliased { 0 } else if calibrated {
+            text_coverage_transfer(color)
+        } else {
+            LINEAR_TEXT_COVERAGE_TRANSFER
+        };
         let upright = axis_aligned(&transform) && transform.m11 > 0.0 && (transform.m11 - transform.m22).abs() <= 1e-6 * transform.m11;
         let snapped_upright = upright && is_snapped_ui_scale(transform.m11);
         let (placement, base, atlas_to_logical_scale) = if snapped_upright {
@@ -1604,7 +1613,7 @@ impl ProGpuDrawingContext {
                 return;
             }
             let placement =
-                Placement::Snapped { scale: transform.m11 as f32, fraction_x: (device.x - base_x) as f32, fraction_y, aliased };
+                Placement::Snapped { scale: transform.m11 as f32, fraction_x: (device.x - base_x) as f32, fraction_y, aliased, calibrated };
             (placement, base, 1.0)
         } else {
             let scale = transform.get_determinant().abs().sqrt();
@@ -1616,7 +1625,7 @@ impl ProGpuDrawingContext {
             let step = (target_px.log2() * FREE_MIP_STEPS_PER_OCTAVE - 1e-6).ceil();
             let pixels_per_em = (2f64.powf(step / FREE_MIP_STEPS_PER_OCTAVE)
                 .clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX)) as f32;
-            (Placement::Free { pixels_per_em }, origin, (em_size / f64::from(pixels_per_em)) as f32)
+            (Placement::Free { pixels_per_em, calibrated }, origin, (em_size / f64::from(pixels_per_em)) as f32)
         };
         let tight_bounds = transform_bounds(ferroui_base::platform::IGlyphRunImpl::bounds(run), &transform);
         let bounds = tight_bounds.inflate(1.0);
@@ -1628,7 +1637,7 @@ impl ProGpuDrawingContext {
             return;
         }
         if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
-            if self.draw_lcd_run(run, placement, base, color) {
+            if self.draw_lcd_run(run, placement, base, color, coverage_transfer) {
                 return;
             }
         }
@@ -1651,7 +1660,7 @@ impl ProGpuDrawingContext {
         }) else {
             return;
         };
-        let Some(style) = self.text_style(color, aliased) else { return };
+        let Some(style) = self.text_style(color, aliased, coverage_transfer) else { return };
         let mut remap = std::mem::take(&mut self.glyph_remap);
         run.with_raster(placement, |raster| {
             if raster.glyphs.is_empty() {
@@ -3797,7 +3806,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn push_text_options(&mut self, text_options: TextOptions) {
-        self.text_options.push(text_options);
+        let resolved = self.text_options.last().map_or(text_options, |parent| text_options.merge_with(*parent));
+        self.text_options.push(resolved);
     }
 
     fn pop_text_options(&mut self) {
@@ -4077,7 +4087,7 @@ struct SavedRecording {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     clip_region: Option<Vec<Rect>>,
