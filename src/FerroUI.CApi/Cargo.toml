@@ -83,6 +83,10 @@ error-locations = []
 # `ferro_devtools_attach` (#2079): the developer tools of FerroUI (`ferroui-diagnostics`) for the
 # windows of a C application. Off by default: without it the call returns `FERRO_NOT_SUPPORTED`.
 devtools = ["desktop", "diagnostics", "dep:ferroui-diagnostics"]
+# The helpers of the generated functions (`ferroui_capi::shim`, docs/c-abi-generator.md, section 7):
+# the area crates turn it on. A library without an area compiles none of it, so the core is the
+# same code as without the generated ABI (#2118; the C ABI size gate of #2121).
+shim = []
 
 [dependencies]
 ferroui-base = { workspace = true }

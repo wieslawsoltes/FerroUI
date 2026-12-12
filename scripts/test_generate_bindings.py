@@ -95,6 +95,17 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(items["ferroui_controls::Button"]["kind"], "class")
         self.assertEqual(items["ferroui_controls::Button"]["abi"], "covered")
 
+    def test_the_areas_list_their_generated_functions(self):
+        areas = {area["name"]: area for area in self.document["generated_areas"]}
+        self.assertEqual(areas["controls"]["crate"], "ferroui-capi-controls")
+        self.assertEqual(areas["controls"]["feature"], "area-controls")
+        self.assertEqual(areas["controls"]["uses"], ["base"])
+        self.assertIn("ferro_border_set_border_thickness", areas["controls"]["functions"])
+        self.assertIn("FerroBaseThickness", areas["base"]["structs"])
+        header = {f["name"] for f in self.document["abi"]["functions"]}
+        # The generated functions are in the headers of their areas, not in ferroui.h.
+        self.assertNotIn("ferro_border_set_border_thickness", header)
+
     def test_the_model_knows_the_controls_of_the_samples(self):
         classes = {c["name"]: c for c in self.document["classes"]}
         self.assertTrue(classes["Button"]["creatable"])
@@ -530,6 +541,31 @@ class ManifestTests(unittest.TestCase):
             ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "properties": ["NoSuchProperty"]})
         with self.assertRaises(SystemExit):
             ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "events": ["NoSuchEvent"]})
+
+    def test_generated_functions_are_selected_one_by_one(self):
+        found = self.collect("app.c", """
+            FerroHandle border = 0;
+            ferro_border_new(&border);
+            ferro_border_set_border_thickness(border, thickness);
+        """)
+        self.assertEqual(found["functions"], ["ferro_border_new", "ferro_border_set_border_thickness"])
+        selection = ferroui_selection.AppSelection(self.model, {"classes": ["Border"], "functions": found["functions"]})
+        # The area of the functions and the area it uses; the exports are the core and the two.
+        self.assertEqual(selection.generated_areas, ["base", "controls"])
+        self.assertIn("ferro_border_new", selection.exports)
+        self.assertNotIn("ferro_border_border_thickness", selection.exports)
+        plain = ferroui_selection.AppSelection(self.model, {"classes": ["Border"]})
+        self.assertEqual(plain.generated_areas, [])
+        self.assertNotEqual(plain.fingerprint, selection.fingerprint)
+        self.assertEqual(len(selection.exports), len(plain.exports) + 2)
+        with self.assertRaises(SystemExit):
+            ferroui_selection.AppSelection(self.model, {"classes": [], "functions": ["ferro_no_such_function"]})
+
+    def test_a_manifest_without_generated_functions_is_unchanged(self):
+        found = self.collect("app.c", "int64_t t = ferro_type_button();")
+        self.assertNotIn("functions", found)
+        self.assertEqual(COLLECT.missing({"classes": ["Button"], "functions": ["ferro_border_new"]},
+                                         {"classes": ["Button"]}), [("functions", ["ferro_border_new"])])
 
     def test_c_sources(self):
         found = self.collect("app.c", """

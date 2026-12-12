@@ -628,6 +628,9 @@ def build(summary=None):
         # Format 2: the crates of the workspace (each public one with the file of its items), the
         # coverage of their items by the ABI, and the fingerprint of the ID tables of the items.
         "model_fingerprint": summary["model_fingerprint"],
+        # The generated areas of the ABI (docs/c-abi-generator.md, section 7): each one's crate,
+        # Cargo feature, header, C structs and functions.
+        "generated_areas": summary.get("areas", []),
         "coverage": summary["coverage"],
         "crates": summary["crates"],
     }

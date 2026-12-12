@@ -2101,6 +2101,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-capi-app"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+]
+
+[[package]]
+name = "ferroui-capi-base"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+]
+
+[[package]]
+name = "ferroui-capi-controls"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-controls",
+]
+
+[[package]]
 name = "ferroui-capi-gen"
 version = "0.7.0-preview.1"
 dependencies = [

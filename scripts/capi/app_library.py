@@ -4,7 +4,8 @@
     python3 scripts/capi/app_library.py <ferroui.json> [--out <dir>] [--build] [--profile release]
 
 Reads the manifest of an application (the `ferroui.json` of its bindings: the `classes` it uses
-and, optionally, the groups of calls `abi`; scripts/ferroui_selection.py) and writes, in `--out`
+and, optionally, the groups of calls `abi` and the generated functions `functions`;
+scripts/ferroui_selection.py) and writes, in `--out`
 (default: `ferroui-library/` beside the manifest):
 
 - `exports.txt`: the exported symbols list of macOS (`-Wl,-exported_symbols_list,exports.txt`);
@@ -97,8 +98,8 @@ def write(path, text):
 
 
 def features_of(selection):
-    """The Cargo flags of the library of a selection: the by-use mode with the features of the
-    areas it names (`areas[].features` of the model), and of no other area."""
+    """The Cargo flags of the core library of a selection: the by-use mode with the features of the
+    areas of calls it names (`areas[].features` of the model), and of no other area."""
     flags = list(FEATURES)
     extra = getattr(selection, "features", [])
     if extra:
@@ -106,9 +107,22 @@ def features_of(selection):
     return flags
 
 
+def package_of(selection):
+    """The package of the library and its Cargo flags: `ferroui-capi` (the core, `features_of`) for
+    a selection without generated functions, `ferroui-capi-app` with the generated areas of the
+    selection otherwise, and the features of its areas of calls on the core it links
+    (docs/c-abi-generator.md, section 7; #2118)."""
+    if not getattr(selection, "generated_areas", []):
+        return "ferroui-capi", "libferroui_capi.a", features_of(selection)
+    features = ["desktop"] + [f"area-{area}" for area in selection.generated_areas]
+    features += [f"ferroui-capi/{feature}" for feature in getattr(selection, "features", [])]
+    return "ferroui-capi-app", "libferroui_capi_app.a", ["--no-default-features", "--features", ",".join(features)]
+
+
 def cargo_command(profile, options, selection=None):
-    command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi",
-               "--lib", "--crate-type", "staticlib", *(features_of(selection) if selection else FEATURES)]
+    package, _, features = package_of(selection) if selection else ("ferroui-capi", None, FEATURES)
+    command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", package,
+               "--lib", "--crate-type", "staticlib", *features]
     for value in options.cargo_config:
         command += ["--config", value]
     return command + ["--", "--print", "native-static-libs"]
@@ -132,7 +146,7 @@ def build(selection, out, options):
     native = found[-1].split()
     target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(ROOT, "target")
     archive = os.path.join(out, "libferroui_capi.a")
-    shutil.copy(os.path.join(target, options.profile, "libferroui_capi.a"), archive)
+    shutil.copy(os.path.join(target, options.profile, package_of(selection)[1]), archive)
     dylib = os.path.join(out, "libferroui_capi.dylib")
     # Each export is also an undefined symbol of the link, so that the members of the archive that
     # define it are loaded; the list then keeps only those exported.
@@ -182,12 +196,15 @@ def main():
         "classes": selection.classes,
         "entries": selection.entries,
         "groups": selection.groups,
+        "functions": selection.generated,
+        "generated_areas": selection.generated_areas,
         # What the manifest lists for its bindings; the library keeps the names of the model.
         "properties": None if selection.properties is None else sorted(selection.properties),
         "events": None if selection.events is None else sorted(selection.events),
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
-        "cargo_features": features_of(selection),
+        "package": package_of(selection)[0],
+        "cargo_features": package_of(selection)[2],
         "environment": {"FERROUI_CAPI_SELECTION": str(selection.fingerprint)},
         "commands": {
             "static library": " ".join(cargo_command(options.profile, options, selection)),

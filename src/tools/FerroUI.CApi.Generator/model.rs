@@ -6,10 +6,13 @@
 use crate::api::Workspace;
 use crate::facts::Facts;
 use crate::ids::{item_id, IdTable};
+use crate::items::HAND_WRITTEN_CRATE;
 use crate::items::{crate_items, value_structs, ApiItem, Status};
 use crate::json::Json;
+use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
 use std::collections::BTreeMap;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// Counts by name (of a status or a kind).
@@ -28,6 +31,8 @@ pub struct Extraction {
     /// The files to write: path relative to the root, and text.
     pub files: Vec<(String, String)>,
     pub notes: Vec<String>,
+    /// The generated functions of the areas.
+    pub generated: Generated,
 }
 
 fn read_optional(path: &Path) -> Option<String> {
@@ -77,9 +82,14 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         "bindings/model/ids/crates.txt".to_string(),
         crate_table.text(),
     ));
+    // The typed functions of the areas (#2096): their files, and the status of what they cover.
+    let hand_written = hand_written_names(root, &workspace, &items);
+    let generated = generate(&workspace, &mut items, &values, &hand_written);
+    files.extend(generated.files.iter().cloned());
     let mut extraction = Extraction {
         members,
         workspace,
+        generated,
         items,
         crate_ids,
         files,
@@ -209,6 +219,7 @@ impl Extraction {
             .map(|(_, text)| text.as_str())
             .collect();
         Json::object()
+            .with("areas", areas_json(&self.generated))
             .with("crates", Json::Array(crates))
             .with("coverage", coverage)
             .with("model_fingerprint", fnv1a(&tables))
@@ -261,6 +272,40 @@ impl Extraction {
         }
         Ok(changed)
     }
+}
+
+/// The names the generator never emits: the functions, types and constants of the hand-written
+/// ABI (`ferroui-capi`), and those `bindings/model/hand-written.json` lists (#2109).
+fn hand_written_names(
+    root: &Path,
+    workspace: &Workspace,
+    items: &[Vec<(i64, ApiItem)>],
+) -> HashSet<String> {
+    let mut names = HashSet::new();
+    if let Some(krate) = workspace.crate_index(HAND_WRITTEN_CRATE) {
+        for (_, item) in &items[krate] {
+            if item.name.starts_with("ferro_")
+                || item.name.starts_with("Ferro")
+                || item.name.starts_with("FERRO_")
+            {
+                names.insert(item.name.clone());
+            }
+        }
+    }
+    if let Some(text) = read_optional(&root.join("bindings/model/hand-written.json")) {
+        for part in text.split('"') {
+            if (part.starts_with("ferro_")
+                || part.starts_with("Ferro")
+                || part.starts_with("FERRO_"))
+                && part
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            {
+                names.insert(part.to_string());
+            }
+        }
+    }
+    names
 }
 
 /// The FNV-1a hash of `text` as a signed 64-bit integer (the fingerprints of the model).

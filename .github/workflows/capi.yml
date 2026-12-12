@@ -15,6 +15,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.CApi/**'
+      # The generated areas and the library of an application (#2096, #2118).
+      - 'src/FerroUI.CApi.*/**'
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'docs/c-abi.md'
@@ -30,6 +32,7 @@ on:
     branches: [main]
     paths:
       - 'src/FerroUI.CApi/**'
+      - 'src/FerroUI.CApi.*/**'
       - 'samples/CApi/**'
       - 'bindings/**'
       - 'scripts/release/capi_*.py'
@@ -145,6 +148,10 @@ jobs:
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
+      # The generated areas (docs/c-abi-generator.md, section 7): a test of every generated
+      # function, the mapping of each shape on a UI thread, and the headers of the areas.
+      - name: Tests of the generated C ABI
+        run: cargo test --locked -p ferroui-capi-base -p ferroui-capi-controls
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,areas"
       - name: Tests of the C++ bindings
@@ -166,6 +173,9 @@ jobs:
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
         run: cargo bench --locked -p ferroui-capi --no-default-features --features areas --bench call_overhead
+      # Generated functions against the hand-written calls of the same shape (#2108).
+      - name: Generated against hand-written calls (informative)
+        run: cargo bench --locked -p ferroui-capi-controls --bench generated_pairs
 
   # The C hello world on the desktop platform: the library with Skia, the sample compiled and
   # linked against it, and a smoke run of three seconds (FERROUI_SMOKE_EXIT_MS); on macOS also the

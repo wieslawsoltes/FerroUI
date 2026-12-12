@@ -1,0 +1,20 @@
+[package]
+name = "ferroui-capi-base"
+description = "The generated C ABI of ferroui-base: typed functions, C structs and the constants of enumerations, over the core of ferroui-capi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Built into a library of the C ABI by ferroui-capi-app when an application selects one of its
+# functions (docs/c-abi-generator.md, section 7; #2118). Published with the release of the
+# generated ABI.
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+# By path: a dependency of the workspace keeps its default features (the desktop platform).
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false, features = ["shim"] }
+ferroui-base = { workspace = true }

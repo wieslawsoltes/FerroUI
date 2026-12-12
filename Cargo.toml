@@ -216,6 +216,10 @@ members = [
     "src/tools/RichTextOracle",
     # The generator of the C ABI: the API model format 2 and the typed functions (#2107).
     "src/tools/FerroUI.CApi.Generator",
+    # The generated areas of the C ABI and the library of an application (#2096, #2118).
+    "src/FerroUI.CApi.Base",
+    "src/FerroUI.CApi.Controls",
+    "src/FerroUI.CApi.App",
     "external/XamlX/src/XamlX",
     "tests/FerroUI.Markup.Xaml.UnitTests",
     "tests/FerroUI.Reactive.Tests",

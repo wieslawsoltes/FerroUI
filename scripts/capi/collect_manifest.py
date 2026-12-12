@@ -6,7 +6,8 @@
 
 Reads C and C++ (`.c .h .cc .cpp .cxx .hpp`), Go (`.go`), Dart (`.dart`), C# (`.cs`) and Osprey (`.osp`) and writes the `ferroui.json` the
 generators of the bindings and of the library take: the `classes`, `properties` and `events` the
-sources name and the groups of calls (`abi`) they use. With `--check` it writes nothing and fails
+sources name, the groups of calls (`abi`) they use, and the generated functions they call
+(`functions`, docs/c-abi-generator.md, section 7). With `--check` it writes nothing and fails
 when a manifest leaves out a class, a property, an event or a group the sources use.
 
 **Conservative.** A name counts when a token of the source can be that name, in the spelling of
@@ -69,6 +70,8 @@ class Spellings:
         self.property_names = {prop["name"] for prop in model["properties"]}
         self.event_names = {event["name"] for event in model["events"]}
         self.entries = {cls["entry"]: cls["name"] for cls in model["classes"] if cls.get("entry")}
+        # The generated functions of the areas (docs/c-abi-generator.md, section 7).
+        self.generated = {name for area in model.get("generated_areas", []) for name in area["functions"]}
         self.cpp_properties, self.cpp_attached, self.cpp_events = {}, {}, {}
         self.osprey_classes, self.osprey_properties, self.osprey_events = {}, {}, {}
         self.go_properties, self.go_attached, self.go_events = {}, {}, {}
@@ -121,6 +124,7 @@ class Spellings:
 class Usage:
     def __init__(self):
         self.classes, self.properties, self.events, self.groups = set(), set(), set(), set()
+        self.functions = set()
         self.osprey = False
 
     def manifest(self):
@@ -128,6 +132,9 @@ class Usage:
                   "events": sorted(self.events)}
         if not self.osprey:
             result["abi"] = sorted(self.groups)
+        # Only when there are any: a manifest without generated functions is the one of before.
+        if self.functions:
+            result["functions"] = sorted(self.functions)
         return result
 
 
@@ -136,6 +143,9 @@ def read_c(text, spellings, usage):
     for call in ABI_CALL.findall(text):
         if call in spellings.entries:
             usage.classes.add(spellings.entries[call])
+        if call in spellings.generated:
+            usage.functions.add(call)
+            continue
         group = group_of(call)
         if group != "core":
             usage.groups.add(group)
@@ -268,8 +278,8 @@ def missing(collected, manifest):
     """What the sources use and `manifest` leaves out: [(key, names)]. A manifest without a list
     of properties, events or groups has all of them."""
     gaps = []
-    for key in ("classes", "properties", "events", "abi"):
-        if key == "classes" or key in manifest:
+    for key in ("classes", "properties", "events", "abi", "functions"):
+        if key in ("classes", "functions") or key in manifest:
             left_out = sorted(set(collected.get(key, [])) - set(manifest.get(key, [])))
             if left_out:
                 gaps.append((key, left_out))

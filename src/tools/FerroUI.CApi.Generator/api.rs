@@ -78,6 +78,9 @@ pub struct Def {
     pub public_paths: Vec<String>,
     /// The base class of a class.
     pub base: Option<String>,
+    /// The `cfg` conditions of the modules and `pub use` declarations its first public path
+    /// goes through: the path exists only when they hold.
+    pub path_cfg: Vec<String>,
 }
 
 impl Def {
@@ -99,8 +102,8 @@ impl Def {
 enum Binding {
     Def(usize),
     Module(usize),
-    /// A `use` declaration: the path it names, and whether it is `pub`.
-    Use(Vec<String>, bool),
+    /// A `use` declaration: the path it names, whether it is `pub`, and its `cfg` conditions.
+    Use(Vec<String>, bool, Vec<String>),
 }
 
 #[derive(Default)]
@@ -268,7 +271,7 @@ impl Workspace {
                 let target = match binding {
                     Binding::Def(def) => Some(Target::Def(krate, *def)),
                     Binding::Module(child) => Some(Target::Module(krate, *child)),
-                    Binding::Use(path, _) => self.resolve_use(krate, module, path, depth + 1),
+                    Binding::Use(path, _, _) => self.resolve_use(krate, module, path, depth + 1),
                 };
                 match target {
                     Some(Target::Def(k, d)) if !self.crates[k].defs[d].kind.is_type() => {
@@ -400,9 +403,11 @@ impl Workspace {
 
     fn public_paths(&mut self, krate: usize) {
         let ident = self.crates[krate].info.ident.clone();
-        let mut queue = VecDeque::from([(0usize, ident)]);
+        // (module, path prefix, the conditions of the way there)
+        let mut queue: VecDeque<(usize, String, Vec<String>)> =
+            VecDeque::from([(0usize, ident, Vec::new())]);
         let mut seen = HashSet::new();
-        let mut found: Vec<(usize, String)> = Vec::new();
+        let mut found: Vec<(usize, String, Vec<String>)> = Vec::new();
         let mut reexports = Vec::new();
         let mut defs_by_module: Vec<Vec<usize>> =
             vec![Vec::new(); self.crates[krate].code.modules.len()];
@@ -411,7 +416,16 @@ impl Workspace {
                 list.push(index);
             }
         }
-        while let Some((module, prefix)) = queue.pop_front() {
+        let with = |base: &[String], more: &[String]| -> Vec<String> {
+            let mut all = base.to_vec();
+            for condition in more {
+                if !all.contains(condition) {
+                    all.push(condition.clone());
+                }
+            }
+            all
+        };
+        while let Some((module, prefix, conditions)) = queue.pop_front() {
             if prefix.matches("::").count() > 12 || !seen.insert((module, prefix.clone())) {
                 continue;
             }
@@ -420,10 +434,11 @@ impl Workspace {
             if current.hidden && module != 0 {
                 continue;
             }
+            let conditions = with(&conditions, &current.cfg);
             for (name, child) in &current.children {
                 let child_module = &api.code.modules[*child];
                 if child_module.declared_pub && !child_module.hidden {
-                    queue.push_back((*child, format!("{prefix}::{name}")));
+                    queue.push_back((*child, format!("{prefix}::{name}"), conditions.clone()));
                 }
             }
             for &index in defs_by_module
@@ -433,7 +448,7 @@ impl Workspace {
             {
                 let def = &api.defs[index];
                 if def.declared_pub && !def.hidden && def.kind != DefKind::Macro {
-                    found.push((index, format!("{prefix}::{}", def.name)));
+                    found.push((index, format!("{prefix}::{}", def.name), conditions.clone()));
                 }
             }
             let Some(scope) = api.scopes.get(module) else {
@@ -441,19 +456,20 @@ impl Workspace {
             };
             for (name, bindings) in &scope.names {
                 for binding in bindings {
-                    let Binding::Use(path, true) = binding else {
+                    let Binding::Use(path, true, use_cfg) = binding else {
                         continue;
                     };
+                    let conditions = with(&conditions, use_cfg);
                     match self.resolve_use(krate, module, path, 0) {
                         Some(Target::Def(k, d)) if k == krate => {
-                            found.push((d, format!("{prefix}::{name}")))
+                            found.push((d, format!("{prefix}::{name}"), conditions))
                         }
                         Some(Target::Def(k, d)) => reexports.push((
                             format!("{prefix}::{name}"),
                             self.crates[k].defs[d].def_path.clone(),
                         )),
                         Some(Target::Module(k, m)) if k == krate => {
-                            queue.push_back((m, format!("{prefix}::{name}")))
+                            queue.push_back((m, format!("{prefix}::{name}"), conditions))
                         }
                         Some(Target::Module(k, m)) => {
                             let target = &self.crates[k];
@@ -473,7 +489,7 @@ impl Workspace {
                 }
                 match self.resolve_use(krate, module, path, 0) {
                     Some(Target::Module(k, m)) if k == krate && m != module => {
-                        queue.push_back((m, prefix.clone()))
+                        queue.push_back((m, prefix.clone(), conditions.clone()))
                     }
                     Some(Target::Module(k, m)) if k != krate => {
                         let target = &self.crates[k];
@@ -488,20 +504,28 @@ impl Workspace {
             }
         }
         let api = &mut self.crates[krate];
-        for (def, path) in found {
-            let paths = &mut api.defs[def].public_paths;
-            if !paths.contains(&path) {
-                paths.push(path);
+        let mut by_def: HashMap<usize, Vec<(String, Vec<String>)>> = HashMap::new();
+        for (def, path, conditions) in found {
+            let paths = by_def.entry(def).or_default();
+            if !paths.iter().any(|(known, _)| *known == path) {
+                paths.push((path, conditions));
             }
         }
-        for def in &mut api.defs {
-            def.public_paths.sort_by(|a, b| {
-                a.matches("::")
-                    .count()
-                    .cmp(&b.matches("::").count())
-                    .then_with(|| a.cmp(b))
+        for (def, mut paths) in by_def {
+            // A path without conditions first, then the shortest.
+            paths.sort_by(|a, b| {
+                (!a.1.is_empty())
+                    .cmp(&!b.1.is_empty())
+                    .then_with(|| a.0.matches("::").count().cmp(&b.0.matches("::").count()))
+                    .then_with(|| a.0.cmp(&b.0))
             });
-            def.public_paths.truncate(8);
+            paths.truncate(8);
+            let entry = &mut api.defs[def];
+            entry.path_cfg = paths
+                .first()
+                .map(|(_, conditions)| conditions.clone())
+                .unwrap_or_default();
+            entry.public_paths = paths.into_iter().map(|(path, _)| path).collect();
         }
         reexports.sort();
         reexports.dedup();
@@ -1018,6 +1042,16 @@ impl TypeContext {
     }
 }
 
+/// Whether `text` names `word` as a whole word.
+fn mentions_word(text: &str, word: &str) -> bool {
+    text.match_indices(word).any(|(at, _)| {
+        let before = text[..at].chars().last();
+        let after = text[at + word.len()..].chars().next();
+        !before.is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+            && !after.is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+    })
+}
+
 /// The type of an associated type binding (`Item = T`) of a trait bound.
 fn assoc_type<'a>(segment: &'a syn::PathSegment, name: &str) -> Option<&'a Type> {
     match &segment.arguments {
@@ -1109,6 +1143,7 @@ fn index_crate(api: &mut CrateApi) {
     let mut defs = Vec::new();
     let mut scopes = Vec::new();
     for (module_index, module) in api.code.modules.iter().enumerate() {
+        let module_file = &api.code.files[module.file];
         let mut scope = Scope::default();
         for (name, child) in &module.children {
             scope
@@ -1134,17 +1169,18 @@ fn index_crate(api: &mut CrateApi) {
                 Item::Static(item) => (DefKind::Static, &item.ident, &item.vis, &item.attrs),
                 Item::Use(declared) => {
                     let public = matches!(declared.vis, Visibility::Public(_));
+                    let use_cfg = cfgs_of(module_file, &declared.attrs);
                     let mut flat = Vec::new();
                     flatten_use(&declared.tree, &mut Vec::new(), &mut flat);
                     for (path, name, glob) in flat {
                         if glob {
                             scope.globs.push((path, public));
                         } else if let Some(name) = name {
-                            scope
-                                .names
-                                .entry(name)
-                                .or_default()
-                                .push(Binding::Use(path, public));
+                            scope.names.entry(name).or_default().push(Binding::Use(
+                                path,
+                                public,
+                                use_cfg.clone(),
+                            ));
                         }
                     }
                     continue;
@@ -1157,11 +1193,11 @@ fn index_crate(api: &mut CrateApi) {
                         .unwrap_or_else(|| ident_name(&declared.ident));
                     let target = ident_name(&declared.ident);
                     if target != "self" {
-                        scope
-                            .names
-                            .entry(name)
-                            .or_default()
-                            .push(Binding::Use(vec![String::new(), target], false));
+                        scope.names.entry(name).or_default().push(Binding::Use(
+                            vec![String::new(), target],
+                            false,
+                            Vec::new(),
+                        ));
                     }
                     continue;
                 }
@@ -1187,6 +1223,7 @@ fn index_crate(api: &mut CrateApi) {
                                     Vec::new()
                                 },
                                 base: None,
+                                path_cfg: Vec::new(),
                             });
                         }
                     } else if macro_kind == "ferro_class" {
@@ -1206,6 +1243,7 @@ fn index_crate(api: &mut CrateApi) {
                                 hidden: module.hidden || is_hidden(&invocation.attrs),
                                 public_paths: Vec::new(),
                                 base: Some(base),
+                                path_cfg: Vec::new(),
                             });
                         }
                     }
@@ -1232,6 +1270,7 @@ fn index_crate(api: &mut CrateApi) {
                 hidden: module.hidden || is_hidden(attrs),
                 public_paths: Vec::new(),
                 base: None,
+                path_cfg: Vec::new(),
             });
         }
         // A class whose struct is written out (`pub struct Visual { .. }` beside
@@ -1378,22 +1417,19 @@ impl Workspace {
                 shape: self.shape(&context, ty),
             },
         };
-        // A generic parameter that is a closure or a conversion is not generic at the boundary.
+        // A type parameter that only stands for a closure or a conversion of a parameter (`T:
+        // Into<String>`) is not generic at the boundary: the argument's type fixes it. Any other
+        // (one only the result names, or one nothing names) stays generic.
         let generics = generics
             .into_iter()
             .filter(|name| {
-                params
-                    .iter()
-                    .chain(std::iter::once(&output))
-                    .any(|param| param.shape.mentions_generic(name))
-                    || !params
+                let erased = params.iter().any(|param| mentions_word(&param.ty, name))
+                    && !params
                         .iter()
                         .chain(std::iter::once(&output))
-                        .any(|param| param.ty.contains(name.as_str()))
-                        && context
-                            .generics
-                            .get(name)
-                            .is_some_and(|bounds| bounds.is_none())
+                        .any(|param| param.shape.mentions_generic(name))
+                    && !mentions_word(&output.ty, name);
+                !erased
             })
             .collect();
         Signature {

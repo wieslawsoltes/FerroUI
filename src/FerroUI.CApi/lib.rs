@@ -92,6 +92,10 @@ mod operation;
 #[cfg(feature = "services")]
 mod services;
 mod signals;
+// What the generated functions of the area crates share (docs/c-abi-generator.md, #2096); only
+// with the feature `shim`, which the area crates turn on.
+#[cfg(feature = "shim")]
+pub mod shim;
 mod strings;
 // Screens, windows and system settings (#2076).
 #[cfg(feature = "system")]
