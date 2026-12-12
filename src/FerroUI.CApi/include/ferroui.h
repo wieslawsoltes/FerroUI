@@ -45,6 +45,30 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// [`ferro_animation_set_timing`]: from the first key frame to the last.
+#define FERRO_DIRECTION_NORMAL 0
+
+// [`ferro_animation_set_timing`]: from the last key frame to the first.
+#define FERRO_DIRECTION_REVERSE 1
+
+// [`ferro_animation_set_timing`]: forward, then back, every other iteration.
+#define FERRO_DIRECTION_ALTERNATE 2
+
+// [`ferro_animation_set_timing`]: back, then forward.
+#define FERRO_DIRECTION_ALTERNATE_REVERSE 3
+
+// [`ferro_animation_set_timing`]: the values are the element's own before and after the run.
+#define FERRO_ANIMATION_FILL_NONE 0
+
+// [`ferro_animation_set_timing`]: the last values stay after the run.
+#define FERRO_ANIMATION_FILL_FORWARD 1
+
+// [`ferro_animation_set_timing`]: the first values apply during the delay.
+#define FERRO_ANIMATION_FILL_BACKWARD 2
+
+// [`ferro_animation_set_timing`]: both.
+#define FERRO_ANIMATION_FILL_BOTH 3
+
 // The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`].
 #define FERRO_PATTERN_INVOKE 1
 
@@ -730,11 +754,15 @@
 // The data is linked to the target.
 #define FERRO_DRAG_LINK 4
 
+// An object of the UI thread: a slot of the handle table and its generation. `0` is no object.
+typedef uint64_t FerroHandle;
+
 // The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
 typedef int32_t FerroStatus;
 
-// An object of the UI thread: a slot of the handle table and its generation. `0` is no object.
-typedef uint64_t FerroHandle;
+// The completion callback of a run ([`ferro_animation_start`]): called on the UI thread with the
+// token and the run when the animation ended by itself (not when it was stopped).
+typedef int64_t (*FerroAnimationFn)(int64_t token, int64_t run);
 
 // The start callback of [`ferro_app_run`]: called on the UI thread once the application is set
 // up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other
@@ -1030,6 +1058,117 @@ extern "C" {
 // The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
 // Never fails. Any thread.
 int32_t ferro_abi_version(void);
+
+// An animation of `duration` seconds without key frames, linear, once, forward, filling nothing:
+// its handle with one reference counted, or `0` (recorded). Key frames are added with
+// [`ferro_animation_key_frame`]. UI thread only.
+FerroHandle ferro_animation_create(double duration);
+
+// A key frame: at `cue` (from `0`, the start, to `1`, the end of an iteration) the property
+// `property` (an ID of `ferro_property_id`) is `value`, converted to its type as `ferro_set_f64`
+// converts. Frames between are interpolated with the easing. UI thread only.
+FerroStatus ferro_animation_key_frame(FerroHandle animation,
+                                      double cue,
+                                      int64_t property,
+                                      double value);
+
+// A key frame of a value written as text (UTF-8, `length` bytes, negative for NUL-terminated), as
+// `ferro_set_str` converts it: a colour (`#FF336699`), a thickness (`4,2`), a point. UI thread
+// only.
+FerroStatus ferro_animation_key_frame_str(FerroHandle animation,
+                                          double cue,
+                                          int64_t property,
+                                          const char *text,
+                                          int64_t length);
+
+// Sets the easing of an animation: the name of an easing of the framework (`LinearEasing`,
+// `CubicEaseOut`, `BounceEaseOut`, `ElasticEaseInOut`, `SpringEasing` ...) or the four control
+// points of a cubic Bezier spline (`0.25,0.1,0.25,1`); `NULL` or empty: linear. UI thread only.
+FerroStatus ferro_animation_set_easing(FerroHandle animation, const char *easing, int64_t length);
+
+// Sets the timing of an animation: a delay before the first iteration in seconds, the number of
+// iterations (`0`: until it is stopped), the direction (`FERRO_DIRECTION_*`), the fill
+// (`FERRO_ANIMATION_FILL_*`) and the speed (`1` normal, `2` twice as fast). UI thread only.
+FerroStatus ferro_animation_set_timing(FerroHandle animation,
+                                       double delay,
+                                       int64_t iterations,
+                                       int32_t direction,
+                                       int32_t fill,
+                                       double speed);
+
+// Starts an animation on the element `target`: a positive run ID for
+// [`ferro_animation_pause`], [`ferro_animation_resume`], [`ferro_animation_seek`] and
+// [`ferro_animation_stop`], or a negative status. `on_complete` (`NULL` for none) is called with
+// `token` and the run when the animation ends by itself; the run is gone then. The animation can
+// be changed and started again; a run keeps what it was started with. UI thread only.
+int64_t ferro_animation_start(FerroHandle animation,
+                              FerroHandle target,
+                              FerroAnimationFn on_complete,
+                              int64_t token);
+
+// Pauses a run: its time stands still until [`ferro_animation_resume`]. UI thread only.
+FerroStatus ferro_animation_pause(int64_t run);
+
+// Resumes a paused run. UI thread only.
+FerroStatus ferro_animation_resume(int64_t run);
+
+// Moves a run to `position` seconds from its start (the delay included); the values of that time
+// apply at once, also while it is paused. UI thread only.
+FerroStatus ferro_animation_seek(int64_t run, double position);
+
+// Stops a run: it is removed, the element has its own values again (whatever the fill), and its
+// completion callback is not called. UI thread only.
+FerroStatus ferro_animation_stop(int64_t run);
+
+// Turns the manual clock on (`true`) or off: runs started while it is on follow the time the
+// language gives with [`ferro_animation_clock_advance`] instead of the frames of the platform (for
+// tests, and for a host that renders at times of its own). Runs keep the clock they started with.
+// UI thread only.
+FerroStatus ferro_animation_clock_manual(bool enabled);
+
+// Advances the manual clock by `seconds` and ticks every run on it, which apply their values of
+// the new time. [`FERRO_INVALID_STATE`] while the manual clock is off. UI thread only.
+FerroStatus ferro_animation_clock_advance(double seconds);
+
+// Makes the manual clock the clock of an element and its descendants (`attach`), or gives them
+// their own again: their transitions and the animations of their styles follow it too. UI thread
+// only.
+FerroStatus ferro_animation_clock_attach(FerroHandle object, bool attach);
+
+// Makes the changes of `property` of the element `object` animate instead of jumping: over
+// `duration` seconds after `delay`, with the easing `easing` (as [`ferro_animation_set_easing`]),
+// whoever sets the value (the language, a style, a binding). Numbers, colours, brushes,
+// thicknesses, corner radii, points, sizes and shadows have transitions. UI thread only.
+FerroStatus ferro_transition_add(FerroHandle object,
+                                 int64_t property,
+                                 double duration,
+                                 double delay,
+                                 const char *easing,
+                                 int64_t easing_length);
+
+// Removes every transition of an element. UI thread only.
+FerroStatus ferro_transition_clear(FerroHandle object);
+
+// Animates a property of the composition visual of an element (`Opacity`, `Offset.X`, `Scale.X`,
+// `RotationAngleInDegrees`, `CenterPoint.X` ...: UTF-8, `length` bytes) through `count` key frames
+// (`keys` from 0 to 1, `values` the scalars), over `duration` seconds, `iterations` times (`0`:
+// forever), with an easing: run by the compositor on the render thread, with no work of the UI
+// thread per frame (a meter, a spinner). [`FERRO_INVALID_STATE`] while the element is not in a
+// shown window. UI thread only.
+FerroStatus ferro_composition_animate(FerroHandle object,
+                                      const char *property,
+                                      int64_t length,
+                                      const double *keys,
+                                      const double *values,
+                                      int32_t count,
+                                      double duration,
+                                      int32_t iterations,
+                                      const char *easing,
+                                      int64_t easing_length);
+
+// Stops the composition animation of a property of the composition visual of an element. UI
+// thread only.
+FerroStatus ferro_composition_stop(FerroHandle object, const char *property, int64_t length);
 
 // Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While
 // it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last

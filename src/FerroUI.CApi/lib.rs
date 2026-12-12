@@ -65,6 +65,18 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+// Times and easings the animation areas share (#2078).
+#[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
+mod animation_values;
+// Animations: key frames, runs and the manual clock (#2078).
+#[cfg(feature = "animations")]
+mod animations;
+// Transitions on property changes (#2078).
+#[cfg(feature = "transitions")]
+mod transitions;
+// Animations of the composition visual, run by the compositor (#2078).
+#[cfg(feature = "composition-animations")]
+mod composition_animations;
 mod app;
 // Automation peers of classes written in another language (#2077).
 #[cfg(feature = "accessibility")]
@@ -150,6 +162,12 @@ pub use diagnostics::{
     FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
     FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
+#[cfg(feature = "animations")]
+pub use animations::*;
+#[cfg(feature = "composition-animations")]
+pub use composition_animations::*;
+#[cfg(feature = "transitions")]
+pub use transitions::*;
 #[cfg(feature = "accessibility")]
 pub use automation::*;
 #[cfg(feature = "buffers")]

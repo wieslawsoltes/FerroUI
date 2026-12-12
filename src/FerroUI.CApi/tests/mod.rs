@@ -8,6 +8,8 @@ mod abi_tests;
 mod collections_tests;
 #[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
+#[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
+mod animations_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;
 mod events_tests;

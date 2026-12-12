@@ -61,6 +61,12 @@ GROUPS = {
                "ferro_window_set_position", "ferro_window_set_title_bar"),
     # The log sink, failure locations, DevTools and the counters of a window (section 26).
     "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
+    # Key-frame animations of properties, their runs and the manual clock (section 32).
+    "animations": ("ferro_animation_",),
+    # Transitions on the changes of properties (section 32).
+    "transitions": ("ferro_transition_",),
+    # Animations of the composition visual, run by the compositor (section 32).
+    "composition-animations": ("ferro_composition_",),
 }
 
 
@@ -122,6 +128,15 @@ AREAS = [
     {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
      "features": ["accessibility"], "default": False, "budget_bytes": 16384,
      "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "animations", "prefixes": list(GROUPS["animations"]), "crate": None, "features": ["animations"],
+     "default": False, "budget_bytes": 1241088,
+     "budget_rule": "1,128,077 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "transitions", "prefixes": list(GROUPS["transitions"]), "crate": None, "features": ["transitions"],
+     "default": False, "budget_bytes": 278528,
+     "budget_rule": "251,304 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
+     "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
+     "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
