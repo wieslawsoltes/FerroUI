@@ -183,6 +183,487 @@
     "doc": "Closes the view: takes it out of its parent, stops its rendering and releases what the library held for it. The handle stays valid until it is released ([`ferro_release`](crate::ferro_release)). UI thread only."
    },
    {
+    "name": "ferro_list_new",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "kind",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the controls that show the list keep it alive. UI thread only."
+   },
+   {
+    "name": "ferro_list_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases the ID `list`; the controls that show the list keep showing it. UI thread only."
+   },
+   {
+    "name": "ferro_list_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of items of `list`, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_list_key",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The key of the item `index` of the list of keys `list`; `0` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_list_text",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The text of the item `index` of the list of texts `list`, NUL-terminated and owned by the library until the next `ferro_list_text` on the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_list_insert",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "keys",
+      "type": "i64_array"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts `count` keys at `keys` into the list of keys `list` at `index` (`0` to its count): one insert notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_insert_key",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts one key into the list of keys `list` at `index`: [`ferro_list_insert`] for a language that cannot pass an array (Osprey). UI thread only."
+   },
+   {
+    "name": "ferro_list_insert_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts a text (UTF-8, `length` bytes, negative for NUL-terminated) into the list of texts `list` at `index` (`0` to its count). UI thread only."
+   },
+   {
+    "name": "ferro_list_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes `count` items of `list` from `index`: one remove notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_replace",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces the key of the item `index` of the list of keys `list` with `key`: a replace notification, and the control of the item is made again (or given back to the template). UI thread only."
+   },
+   {
+    "name": "ferro_list_replace_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces the text of the item `index` of the list of texts `list`. UI thread only."
+   },
+   {
+    "name": "ferro_list_move",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "from",
+      "type": "i64"
+     },
+     {
+      "name": "to",
+      "type": "i64"
+     }
+    ],
+    "doc": "Moves the item `from` of `list` to `to` (positions before the move): a move notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_reset",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "keys",
+      "type": "i64_array"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces every item of the list of keys `list` with the `count` keys at `keys`: a reset notification (when the list had items) and an insert, for a change too large to describe. For a list of texts, `keys` must be `NULL` with a `count` of `0`: the list is emptied. UI thread only."
+   },
+   {
+    "name": "ferro_items_set_list",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "Shows `list` in the items control `control` (`ItemsSource`: a list box, a combo box, a tree view, any `ItemsControl`); `0` clears it. The control holds the list: its ID may be released. UI thread only."
+   },
+   {
+    "name": "ferro_items_set_template",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "build",
+      "type": "callback:FerroTemplateFn"
+     },
+     {
+      "name": "children",
+      "type": "callback:FerroChildrenFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the template of the items of `control`: `build(token, key, existing)` makes or updates the control of an item (see [`FerroTemplateFn`]); it is called only for the items the control shows, and a recycled control comes back with the key of its new item. With `children` (which may be `NULL`) it is a tree template: `children(token, key)` gives the list of the children of an item of a tree view. The callbacks run on the UI thread during layout: they create and set controls and must not change the list being shown. UI thread only."
+   },
+   {
+    "name": "ferro_selection_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "The number of selected items of the selecting items control `control` (a list box, a combo box), or a negative status. The selection changes raise `SelectionChanged`. UI thread only."
+   },
+   {
+    "name": "ferro_selection_index",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "n",
+      "type": "i64"
+     }
+    ],
+    "doc": "The index of the selected item `n` (`0` to [`ferro_selection_count`]) of `control`, in the order of the indexes, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_selection_select",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "Selects the item `index` of `control` (in a control of single selection, in place of the selected one). UI thread only."
+   },
+   {
+    "name": "ferro_selection_deselect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "Deselects the item `index` of `control`. UI thread only."
+   },
+   {
+    "name": "ferro_selection_clear",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "Clears the selection of `control`. UI thread only."
+   },
+   {
+    "name": "ferro_command_new",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "execute",
+      "type": "callback:FerroCommandFn"
+     },
+     {
+      "name": "can_execute",
+      "type": "callback:FerroCommandFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes a command (`ICommand`) whose execute is `execute(token, parameter)` and whose can-execute is `can_execute(token, parameter)` (`NULL`: it can always run); see [`FerroCommandFn`]. Returns its positive ID for [`ferro_command_attach`], or a negative status. [`ferro_command_release`] gives the ID back; the controls the command is attached to keep it. UI thread only."
+   },
+   {
+    "name": "ferro_command_attach",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "property",
+      "type": "i64"
+     },
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the command `command` as the value of `property` (a property ID: `Command` of a button, a menu item, a hyperlink button, any property of the type `ICommand`) of `object`; `0` clears it. The control then runs the command when it is invoked, and is enabled as its can-execute says. UI thread only."
+   },
+   {
+    "name": "ferro_command_changed",
+    "returns": "status",
+    "params": [
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Raises `CanExecuteChanged` of `command`: the controls it is attached to ask its can-execute again. UI thread only."
+   },
+   {
+    "name": "ferro_command_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases the ID `command`; the controls it is attached to keep it. UI thread only."
+   },
+   {
+    "name": "ferro_log_set_sink",
+    "returns": "status",
+    "params": [
+     {
+      "name": "function",
+      "type": "callback:FerroLogFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "minimum_level",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sends the log records of the framework from `minimum_level` up (`FERRO_LOG_VERBOSE` to `FERRO_LOG_FATAL`) to `function(token, level, area, message)` (see [`FerroLogFn`]); a sink the application set before keeps receiving them. A second call replaces the function; `NULL` takes it out. Records are logged on any thread, so the function is called on any thread. Any thread."
+   },
+   {
+    "name": "ferro_last_error_location",
+    "returns": "utf8",
+    "params": [],
+    "doc": "Where the library detected the last failure of the calling thread: the file and line of the check in the sources of the library (`values.rs:52`), beside its code ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on the thread. An empty string in a library built without the feature `error-locations` (which costs nothing then), and for a failure that was a panic. It never fails. Any thread."
+   },
+   {
+    "name": "ferro_devtools_attach",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "gesture",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the developer tools to the window of `element`: they open on `gesture` (UTF-8, `length` bytes, negative for NUL-terminated: `F12`, `Ctrl+Shift+D`; `NULL` with `0` for `F12`) and show the logical and visual trees, the properties and their value sources, the routed events and the layout. [`crate::FERRO_NOT_SUPPORTED`] in a library built without the feature `devtools`. UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_layout",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "passes",
+      "type": "out_i64"
+     },
+     {
+      "name": "last_ms",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the layout passes the window of `element` has run to `*passes` and the time of the last one in milliseconds to `*last_ms`. UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_set_overlays",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "overlays",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the debug overlays the renderer of the window of `element` draws: `FERRO_OVERLAY_FPS`, `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`, `FERRO_OVERLAY_RENDER_TIME`, combined (`0`: none). UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_overlays",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The debug overlays the renderer of the window of `element` draws, or a negative status. UI thread only."
+   },
+   {
     "name": "ferro_buffer_lock",
     "returns": "i64",
     "params": [
@@ -2419,6 +2900,529 @@
     "doc": "The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`, an object [`ferro_markup_load`] made, with one reference counted. `length` as for [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name, [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only."
    },
    {
+    "name": "ferro_operation_status",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The status of the operation `operation`: [`FERRO_PENDING`] while it runs, [`FERRO_OK`] once it succeeded, [`FERRO_CANCELED`] once it was canceled, or the negative status it failed with. A negative status is also returned for an ID that is not an operation ([`FERRO_NOT_FOUND`]) or a call off the UI thread; the error of the thread ([`ferro_last_error_code`](crate::ferro_last_error_code)) is set only then, not for an operation that failed. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_complete",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroCompletionFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the completion callback of `operation`: `function(token, operation, status)` is called once on the UI thread when the operation ends, with the status it ended with (see [`ferro_operation_status`]). On an operation that has ended it is called from the next round of the dispatcher. An operation has one completion callback: a second call replaces the first (which is then not called). The callback may release the operation. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_complete_data",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroCompletionDataFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "[`ferro_operation_on_complete`] with a `void *` in place of the token: `function(user_data, operation, status)` is called once, and `release` (which may be `NULL`) is called with `user_data` after it, or when the callback is replaced, or when the operation is released before it ends. If the call fails, `release` is called before it returns. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_progress",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroProgressFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the progress callback of `operation`: `function(token, operation, progress)` is called on the UI thread with each progress the work reports, in `0..=1`, until the operation ends. Work that reports no progress never calls it. A second call replaces the first. UI thread only."
+   },
+   {
+    "name": "ferro_operation_progress",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The last progress `operation` reported, in `0..=1`; NaN when it reported none (work that has no progress, or none yet) and on a failure (the error of the thread is set then). UI thread only."
+   },
+   {
+    "name": "ferro_operation_cancel",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "Cancels `operation`: its work stops (a dialog of the platform closes where the platform can close it), and it ends with [`FERRO_CANCELED`], which the completion callback is called with. [`FERRO_INVALID_STATE`] when it has ended already (its result stands). UI thread only."
+   },
+   {
+    "name": "ferro_operation_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases `operation` and its result: the ID is no longer valid, and text and bytes read from its result are freed. An operation that has not ended is canceled first; its completion callback is then not called, and its user data is released. It may be called from the completion callback of the operation itself. UI thread only."
+   },
+   {
+    "name": "ferro_operation_error",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The message of the failure `operation` ended with, NUL-terminated and owned by the operation until its release; an empty string while it runs or when it succeeded. Never `NULL`: an ID that is not an operation gives an empty string too, and the failure is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_operation_value",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The integer result of `operation` once it succeeded (a flag, a count, a state: the call that started it says which; for a result of items, their number). `0` on a failure, which is recorded ([`FERRO_INVALID_STATE`] while it runs, the status it failed with after a failure). UI thread only."
+   },
+   {
+    "name": "ferro_operation_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of items of the result of `operation` once it succeeded, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_operation_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "buffer",
+      "type": "utf8_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Copies the text item `index` of the result of `operation` into `buffer`, as [`ferro_get_str`](crate::ferro_get_str) does: the text and a NUL when they fit in `capacity` bytes, and the length in bytes (without the NUL) in `length` in any case; [`FERRO_BUFFER_TOO_SMALL`] when they do not fit. [`FERRO_TYPE_MISMATCH`] for an item of bytes. UI thread only."
+   },
+   {
+    "name": "ferro_operation_cstr",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The text item `index` of the result of `operation`, NUL-terminated and owned by the operation until its release (no later call overwrites it). Never `NULL`: on a failure it gives an empty string and records the failure. UI thread only."
+   },
+   {
+    "name": "ferro_operation_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "out_bytes"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Lends the item `index` of the result of `operation` as bytes: `*data` points at `*length` bytes owned by the operation, which stay valid and unchanged until [`ferro_operation_release`]; no copy is made. A text item is lent as its UTF-8 bytes without the NUL. UI thread only."
+   },
+   {
+    "name": "ferro_operation_new",
+    "returns": "i64",
+    "params": [],
+    "doc": "Makes an operation that the caller completes itself ([`ferro_operation_complete`]): for work of the host handed to other code in the pattern of the asynchronous calls of the ABI. Returns its positive ID, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_operation_set_progress",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "progress",
+      "type": "f64"
+     }
+    ],
+    "doc": "Reports the progress of an operation of the caller ([`ferro_operation_new`]), in `0..=1` (a value outside is clamped; NaN says the progress is not known): read by [`ferro_operation_progress`], and the progress callback is called with it from the dispatcher. UI thread only."
+   },
+   {
+    "name": "ferro_operation_set_value",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the integer result of an operation of the caller that has not ended. UI thread only."
+   },
+   {
+    "name": "ferro_operation_add_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds a text item (UTF-8, `length` bytes, negative for NUL-terminated) to the result of an operation of the caller that has not ended; the text is copied. UI thread only."
+   },
+   {
+    "name": "ferro_operation_add_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds an item of `length` bytes to the result of an operation of the caller that has not ended; the bytes are copied. `NULL` with a length of `0` adds an empty item. UI thread only."
+   },
+   {
+    "name": "ferro_operation_complete",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "code",
+      "type": "status"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Ends an operation of the caller ([`ferro_operation_new`]) with `code`: [`FERRO_OK`] with the result set before, [`FERRO_CANCELED`], or a negative status with `message` (UTF-8, `length` bytes, negative for NUL-terminated; `NULL` with `0` for none) for [`ferro_operation_error`]. The completion callback is called from the dispatcher. [`FERRO_INVALID_ARGUMENT`] for a positive code. UI thread only."
+   },
+   {
+    "name": "ferro_pick_files",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "title",
+      "type": "utf8"
+     },
+     {
+      "name": "title_length",
+      "type": "i64"
+     },
+     {
+      "name": "filter",
+      "type": "utf8"
+     },
+     {
+      "name": "filter_length",
+      "type": "i64"
+     },
+     {
+      "name": "multiple",
+      "type": "bool"
+     }
+    ],
+    "doc": "Opens the file picker of the platform over the window of `element`: an asynchronous operation (docs/c-abi.md, section 21) whose result is one text item per chosen file, its local path (its URI where it has none). `title` and `filter` are UTF-8 with lengths (negative for NUL-terminated; `NULL` or empty for none). A filter is one line per file type, `Name|*.png;*.jpg`. `multiple` lets the user choose several files. It ends with [`FERRO_CANCELED`] when the user closes the picker without a choice and [`FERRO_NOT_SUPPORTED`] where the platform has no picker. A negative status at once for an element that is not in a window. UI thread only."
+   },
+   {
+    "name": "ferro_pick_save_file",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "title",
+      "type": "utf8"
+     },
+     {
+      "name": "title_length",
+      "type": "i64"
+     },
+     {
+      "name": "filter",
+      "type": "utf8"
+     },
+     {
+      "name": "filter_length",
+      "type": "i64"
+     },
+     {
+      "name": "suggested_name",
+      "type": "utf8"
+     },
+     {
+      "name": "suggested_name_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Opens the save picker of the platform over the window of `element`: an asynchronous operation whose result is one text item, the path of the file to write (the file is not written). `title`, `filter` (as [`ferro_pick_files`] takes it) and `suggested_name` are optional. It ends with [`FERRO_CANCELED`] when the user closes the picker without a choice. UI thread only."
+   },
+   {
+    "name": "ferro_pick_folders",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "title",
+      "type": "utf8"
+     },
+     {
+      "name": "title_length",
+      "type": "i64"
+     },
+     {
+      "name": "multiple",
+      "type": "bool"
+     }
+    ],
+    "doc": "Opens the folder picker of the platform over the window of `element`: an asynchronous operation whose result is one text item per chosen folder, its local path. `title` is optional; `multiple` lets the user choose several folders. It ends with [`FERRO_CANCELED`] when the user closes the picker without a choice. UI thread only."
+   },
+   {
+    "name": "ferro_launch_uri",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "uri",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Opens `uri` (UTF-8, `length` bytes, negative for NUL-terminated; an absolute URI: `https:`, `mailto:`, a scheme of an application) with the application the platform associates with it, from the window of `element`: an asynchronous operation whose integer result is `1` when the platform launched it and `0` when it did not (no application for it, no launcher on the platform). [`FERRO_INVALID_ARGUMENT`] at once for a text that is not an absolute URI. UI thread only."
+   },
+   {
+    "name": "ferro_launch_file",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "path",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Opens the file or folder at `path` (UTF-8, `length` bytes, negative for NUL-terminated) with the application the platform associates with it, from the window of `element`: an asynchronous operation whose integer result is `1` when the platform opened it and `0` when it did not (also when nothing is at the path). [`FERRO_NOT_SUPPORTED`] in the browser, which has no files of its own. UI thread only."
+   },
+   {
+    "name": "ferro_notifications_supported",
+    "returns": "bool",
+    "params": [],
+    "doc": "Whether the application can show notifications: the notification service of the platform is registered ([`ferro_notifications_register`]) and can show them for this application. It never fails: `false` off the UI thread. UI thread only."
+   },
+   {
+    "name": "ferro_notifications_register",
+    "returns": "status",
+    "params": [],
+    "doc": "Sets the notifications of the application up: registers the notification service of the platform (where the library has the desktop platform and none is registered), asks the user to allow the notifications where the platform asks (the permission request of notifications), and starts reporting clicks ([`ferro_notification_on_invoked`]). [`FERRO_NOT_SUPPORTED`] where the platform cannot show notifications for this application (on macOS, an application without a bundle). UI thread only."
+   },
+   {
+    "name": "ferro_notification_show",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "title",
+      "type": "utf8"
+     },
+     {
+      "name": "title_length",
+      "type": "i64"
+     },
+     {
+      "name": "body",
+      "type": "utf8"
+     },
+     {
+      "name": "body_length",
+      "type": "i64"
+     },
+     {
+      "name": "arguments_text",
+      "type": "utf8"
+     },
+     {
+      "name": "arguments_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Shows a notification of the application with `title` and `body` (UTF-8 with lengths, negative for NUL-terminated; `body` may be `NULL` or empty), and `arguments` (`key=value` pairs separated by `;`, optional) that a click on it reports ([`ferro_notification_argument`]). Returns the positive ID of the notification for [`ferro_notification_remove`], or a negative status: [`FERRO_NOT_SUPPORTED`] where notifications are not set up ([`ferro_notifications_register`]), [`FERRO_ACCESS_DENIED`] when the user or a policy does not allow them. UI thread only."
+   },
+   {
+    "name": "ferro_notification_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "notification",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes the shown notification `notification` ([`ferro_notification_show`]). UI thread only."
+   },
+   {
+    "name": "ferro_notification_remove_all",
+    "returns": "status",
+    "params": [],
+    "doc": "Removes every shown notification of the application. UI thread only."
+   },
+   {
+    "name": "ferro_notification_on_invoked",
+    "returns": "status",
+    "params": [
+     {
+      "name": "function",
+      "type": "callback:FerroPostFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the handler of clicks on the notifications of the application: `function(token)` is called on the UI thread when the user clicks a notification or one of its buttons, and reads what the click carries with [`ferro_notification_argument`] and [`ferro_notification_input`] while it runs. One handler: a second call replaces the first, and `NULL` removes it. UI thread only."
+   },
+   {
+    "name": "ferro_notification_argument",
+    "returns": "utf8",
+    "params": [],
+    "doc": "The argument string of the click being handled ([`ferro_notification_on_invoked`]): the `key=value` pairs of the notification, and those of the button clicked. NUL-terminated and owned by the library while the handler runs. Never `NULL`: an empty string outside the handler ([`FERRO_INVALID_STATE`] is recorded). UI thread only."
+   },
+   {
+    "name": "ferro_notification_input",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "What the user entered in the input `key` (UTF-8, `length` bytes, negative for NUL-terminated) of the notification whose click is being handled, NUL-terminated and owned by the library until the next call. Never `NULL`: an empty string when the input is not there ([`FERRO_NOT_FOUND`] is recorded) or outside the handler. UI thread only."
+   },
+   {
     "name": "ferro_signal_table",
     "returns": "const FerroSignalTable*",
     "params": [
@@ -2661,6 +3665,690 @@
      }
     ],
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set; `false` for a slot that is not in the table (recorded). Any thread."
+   },
+   {
+    "name": "ferro_screen_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The number of screens, as the window of `element` sees them, or a negative status ([`FERRO_NOT_SUPPORTED`] where the platform does not tell them, as on a phone). UI thread only."
+   },
+   {
+    "name": "ferro_screen_primary",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The index of the primary screen, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_screen_of",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The index of the screen the window of `element` is on (the one with most of it), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_screen_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "out_i64"
+     },
+     {
+      "name": "y",
+      "type": "out_i64"
+     },
+     {
+      "name": "width",
+      "type": "out_i64"
+     },
+     {
+      "name": "height",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Writes a rectangle of the screen `index` of the window of `element` in physical pixels: [`FERRO_SCREEN_BOUNDS`] or [`FERRO_SCREEN_WORKING_AREA`]. UI thread only."
+   },
+   {
+    "name": "ferro_screen_scaling",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The scaling of the screen `index` of the window of `element` (`1.0` at 96 DPI, `2.0` on a display of double density); NaN on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_screens_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, 0, 0)` on the UI thread when the screens change (one is added, removed, or changes its bounds or scaling). Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_position",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "out_i64"
+     },
+     {
+      "name": "y",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Writes the position of the window `window` (its top left corner, in physical pixels of the desktop) to `*x` and `*y`. UI thread only."
+   },
+   {
+    "name": "ferro_window_set_position",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i64"
+     },
+     {
+      "name": "y",
+      "type": "i64"
+     }
+    ],
+    "doc": "Moves the window `window` to `x`, `y` (physical pixels of the desktop). UI thread only."
+   },
+   {
+    "name": "ferro_window_client_size",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "width",
+      "type": "out_f64"
+     },
+     {
+      "name": "height",
+      "type": "out_f64"
+     },
+     {
+      "name": "scaling",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the size of the client area of the window of `element` (device-independent pixels) to `*width` and `*height`, and its scaling (physical pixels per device-independent pixel) to `*scaling` when it is not `NULL`. UI thread only."
+   },
+   {
+    "name": "ferro_window_activate",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     }
+    ],
+    "doc": "Activates the window `window`: brings it to the front and gives it the keyboard focus, where the platform lets an application do that. UI thread only."
+   },
+   {
+    "name": "ferro_window_on_event",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, window, event)` on the UI thread for the events of the window of `element`: [`FERRO_WINDOW_ACTIVATED`], [`FERRO_WINDOW_DEACTIVATED`], [`FERRO_WINDOW_MOVED`], [`FERRO_WINDOW_RESIZED`], [`FERRO_WINDOW_SCALING`], [`FERRO_WINDOW_SAFE_AREA`]. The window's handle is borrowed for the call. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_on_closing",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, window, reason)` on the UI thread when the window `window` is asked to close (by the user, by its owner, by the end of the application: `reason` is `1`, `2`, `3`, `0` when the platform does not tell, plus `256` when the application itself asked); a result other than `0` keeps the window open. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_window_safe_area",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "left",
+      "type": "out_f64"
+     },
+     {
+      "name": "top",
+      "type": "out_f64"
+     },
+     {
+      "name": "right",
+      "type": "out_f64"
+     },
+     {
+      "name": "bottom",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the safe area padding of the window of `element` (device-independent pixels the content keeps clear of a notch, rounded corners, system bars) to the four pointers; zeros where the platform has no insets. UI thread only."
+   },
+   {
+    "name": "ferro_window_set_title_bar",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "extend",
+      "type": "bool"
+     },
+     {
+      "name": "title_bar_height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Extends the client area of the window `window` into its title bar (`extend` true): the content draws under the title bar, whose buttons stay, `title_bar_height` device-independent pixels high (negative for the platform's height). `false` gives the title bar back. UI thread only."
+   },
+   {
+    "name": "ferro_system_setting",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "setting",
+      "type": "i64"
+     }
+    ],
+    "doc": "The system setting `setting`: [`FERRO_SETTING_DARK_MODE`], [`FERRO_SETTING_HIGH_CONTRAST`], [`FERRO_SETTING_REDUCED_MOTION`], [`FERRO_SETTING_TRANSPARENCY`], [`FERRO_SETTING_ENERGY_SAVER`] (each `1` or `0`) or [`FERRO_SETTING_ACCENT_COLOR`] (`0xAARRGGBB`); a negative status where no platform is set up. UI thread only."
+   },
+   {
+    "name": "ferro_system_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, 0, kind)` on the UI thread when system settings change: `kind` is `1` for the colours (dark mode, high contrast, the accent colour), `2` for the accessibility settings (reduced motion, transparency), `3` for the energy saver. Read the settings again with [`ferro_system_setting`]. Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_theme_set_variant",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Requests the theme variant `variant` (UTF-8, `length` bytes, negative for NUL-terminated): `Default` (the platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has one, else [`FERRO_NOT_SUPPORTED`]) or the key of a variant of the application's theme dictionaries. `target` is `0` for the application, or a theme variant root, where the variant takes effect for what it holds: a window, a `ThemeVariantScope` ([`FERRO_NOT_FOUND`] for an object without the property). UI thread only."
+   },
+   {
+    "name": "ferro_theme_variant",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     }
+    ],
+    "doc": "The theme variant `target` is in (`0`: the application): `Light`, `Dark`, or the key of another variant. NUL-terminated, owned by the library until the next `ferro_theme_variant` on the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_theme_set_accent",
+    "returns": "status",
+    "params": [
+     {
+      "name": "argb",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the accent colour of the Fluent theme of the application to `argb` (`0xAARRGGBB`; its lighter and darker shades follow), for the light and the dark variant; a negative value gives the accent back to the platform. [`FERRO_NOT_SUPPORTED`] where the application has no Fluent theme (a library without the desktop platform). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_color",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) of `target` (`0`: the application; a resource dictionary, a style or a styled element) to the colour `argb` (`0xAARRGGBB`). Elements that use the resource follow. UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_f64",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "f64"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the number `value` (a `double`). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "utf8"
+     },
+     {
+      "name": "value_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the text `value` (UTF-8, `value_length` bytes, negative for NUL-terminated). UI thread only."
+   },
+   {
+    "name": "ferro_resource_set_handle",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "Sets the resource `key` of `target` to the object `object` (a brush, a style, a control theme, any object of the UI thread); the dictionary holds it. UI thread only."
+   },
+   {
+    "name": "ferro_resource_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes the resource `key` from `target`; [`FERRO_NOT_FOUND`] when it has none. UI thread only."
+   },
+   {
+    "name": "ferro_resources_add_dictionary",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "dictionary",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "variant_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Merges the resource dictionary `dictionary` (an object: made with `ferro_create`, or loaded from markup) into the resources of `target` (`0`: the application): its resources are found as the target's, after the target's own. With a variant (UTF-8, `variant_length` bytes; `NULL` with `0` for none) it is the theme dictionary of that variant (`Light`, `Dark`, the key of a custom variant), used only while the variant is in effect. UI thread only."
+   },
+   {
+    "name": "ferro_resources_remove_dictionary",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "dictionary",
+      "type": "handle"
+     },
+     {
+      "name": "variant",
+      "type": "utf8"
+     },
+     {
+      "name": "variant_length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Takes the merged dictionary `dictionary` (or, with a variant, the theme dictionary of that variant) out of the resources of `target`; [`FERRO_NOT_FOUND`] when it is not there. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_color",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Finds the resource `key` (UTF-8, `length` bytes, negative for NUL-terminated) for `element` (`0`: the application) in the theme variant it is in, and writes it as a colour `0xAARRGGBB` to `*argb`: a colour, or the colour of a solid colour brush. [`FERRO_NOT_FOUND`] when there is no such resource, [`FERRO_TYPE_MISMATCH`] when it is not a colour. For custom drawing: read it again when [`ferro_theme_on_changed`] reports a change. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_f64",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes it as a number to `*value`. UI thread only."
+   },
+   {
+    "name": "ferro_resource_find_handle",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "key",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "object",
+      "type": "out_handle"
+     }
+    ],
+    "doc": "Finds the resource `key` for `element` as [`ferro_resource_find_color`] does, and writes the handle of the object it is (a brush, a style) to `*object`, with one reference counted. [`FERRO_TYPE_MISMATCH`] for a value that is not an object. UI thread only."
+   },
+   {
+    "name": "ferro_theme_on_changed",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Calls `function(token, sender, arg)` on the UI thread when what custom drawing reads for `element` (`0`: the application) changes: `arg` is `1` when the theme variant it is in changed, `2` when its resources or an ancestor's changed. The sender is the element's handle, borrowed for the call (`0` for the application). Returns a subscription ID for [`ferro_unsubscribe`](crate::ferro_unsubscribe), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_add",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds the style class `name` (UTF-8, `length` bytes, negative for NUL-terminated) to `element`: styles with the selector `.name` apply to it. A name that starts with `:` is a pseudo-class, which [`ferro_pseudo_class_set`] sets. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes the style class `name` from `element`; [`FERRO_NOT_FOUND`] when it does not have it. UI thread only."
+   },
+   {
+    "name": "ferro_style_class_has",
+    "returns": "bool",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Whether `element` has the style class or pseudo-class `name`; `false` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_pseudo_class_set",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "bool"
+     }
+    ],
+    "doc": "Sets (`value` true) or clears the pseudo-class `name` (with its `:`, such as `:recording`) of `element`: what a control written in C sets for its states, which styles select with `:recording`. UI thread only."
+   },
+   {
+    "name": "ferro_styles_add",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "styles",
+      "type": "handle"
+     }
+    ],
+    "doc": "Adds `styles` (a `Styles` or a `Style` object: loaded from markup with [`ferro_markup_load`](crate::ferro_markup_load), or made with `ferro_create`) to the styles of `target` (`0`: the application, a styled element): they apply at once to the target and what it holds. UI thread only."
+   },
+   {
+    "name": "ferro_styles_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "target",
+      "type": "handle"
+     },
+     {
+      "name": "styles",
+      "type": "handle"
+     }
+    ],
+    "doc": "Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`] when it is not there. UI thread only."
    },
    {
     "name": "ferro_text_layout_create",
@@ -3049,6 +4737,378 @@
     "doc": "Stops the timer `timer` ([`ferro_timer_start`]): its function is not called again. [`FERRO_NOT_FOUND`] for an ID that is not a running timer (one that stopped itself is gone after its last tick). It may be called from the function of the timer itself. UI thread only."
    },
    {
+    "name": "ferro_data_new",
+    "returns": "i64",
+    "params": [],
+    "doc": "Makes an empty data object for the clipboard ([`ferro_clipboard_set`]) or a drag ([`ferro_drag_start`]); its text, bytes and files are added with [`ferro_data_add_text`], [`ferro_data_add_bytes`] and [`ferro_data_add_file`]. Returns its positive ID, or a negative status; [`ferro_data_release`] frees it unless it was handed over. UI thread only."
+   },
+   {
+    "name": "ferro_data_add_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds text (UTF-8, `length` bytes, negative for NUL-terminated) to the data object `data` in the format `Text`, replacing the text it held; the text is copied. UI thread only."
+   },
+   {
+    "name": "ferro_data_add_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "name_length",
+      "type": "i64"
+     },
+     {
+      "name": "bytes",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds `length` bytes to the data object `data` in the format `kind` and `name` (UTF-8, `name_length` bytes, negative for NUL-terminated): [`FERRO_FORMAT_APPLICATION`] or [`FERRO_FORMAT_PLATFORM`]. The bytes are copied; bytes the data held in the format are replaced. UI thread only."
+   },
+   {
+    "name": "ferro_data_add_file",
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "path",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds a file or a folder (its path, UTF-8, `length` bytes, negative for NUL-terminated) to the data object `data`, in the format `File`: each file is an item of its own. The path is not checked. [`FERRO_NOT_SUPPORTED`] where the platform has no files of its own (the browser). UI thread only."
+   },
+   {
+    "name": "ferro_data_format_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of formats of the data object `data`, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_data_format",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The identifier of the format `index` of the data object `data` (`Text`, an identifier of the application, a name of the platform), NUL-terminated and owned by the data object until its release. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_data_format_kind",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The kind of the format `index` of the data object `data` ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], [`FERRO_FORMAT_UNIVERSAL`], [`FERRO_FORMAT_IN_PROCESS`]), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_data_contains",
+    "returns": "bool",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Whether the data object `data` holds the format `kind` and `name`; `false` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_data_text",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     }
+    ],
+    "doc": "The text of the data object `data` (its first item in the format `Text`), NUL-terminated and owned by the data object until its release. Never `NULL`: an empty string when it holds no text ([`FERRO_NOT_FOUND`] is recorded then) or on a failure. UI thread only."
+   },
+   {
+    "name": "ferro_data_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "name_length",
+      "type": "i64"
+     },
+     {
+      "name": "bytes",
+      "type": "out_bytes"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Lends the bytes of the data object `data` in the format `kind` and `name`: `*bytes` points at `*length` bytes owned by the data object, valid and unchanged until [`ferro_data_release`], with no copy of a value already in memory. Text (`Text`, and formats of the platform that hold text) is lent as UTF-8. [`FERRO_NOT_FOUND`] when the data has no such format. UI thread only."
+   },
+   {
+    "name": "ferro_data_file_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of files and folders of the data object `data` (format `File`), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_data_file",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The path of the file or folder `index` of the data object `data` (its URI when it has no local path), NUL-terminated and owned by the data object until its release. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_data_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases the data object `data` and what its readers returned. UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_get_text",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "Reads the text on the clipboard of the window of `element`: an asynchronous operation (docs/c-abi.md, section 21) whose result is one text item, or no item when the clipboard holds no text ([`ferro_operation_count`](crate::ferro_operation_count)). It ends with [`FERRO_NOT_SUPPORTED`] where the platform has no clipboard and [`FERRO_ACCESS_DENIED`] where the platform refuses the read. A negative status at once for an element that is not in a window ([`FERRO_INVALID_STATE`]). UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_get_bytes",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "kind",
+      "type": "i64"
+     },
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name` ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`] as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the clipboard has nothing in the format. A negative status at once for an element that is not in a window or a format the kind does not take. UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_get_files",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "Reads the files and folders on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per file, its local path (its URI when it has none). A negative status at once for an element that is not in a window. UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_get_formats",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per format, its identifier (`Text`, `File`, an identifier of an application, a name of the platform). A negative status at once for an element that is not in a window. UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_set",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "data",
+      "type": "i64"
+     }
+    ],
+    "doc": "Places the data object `data` ([`ferro_data_new`]) on the clipboard of the window of `element`: an asynchronous operation that ends once the platform has it. The clipboard takes the data over: its ID is no longer valid after the call, whether the call succeeds or not (data received from a drop is refused, [`FERRO_INVALID_ARGUMENT`], and stays the caller's). UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_set_text",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window of `element`: [`ferro_clipboard_set`] with a data object of that text. A negative status at once for an element that is not in a window. UI thread only."
+   },
+   {
+    "name": "ferro_clipboard_clear",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "Clears the clipboard of the window of `element`: an asynchronous operation, or a negative status at once for an element that is not in a window. UI thread only."
+   },
+   {
+    "name": "ferro_drag_start",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "data",
+      "type": "i64"
+     },
+     {
+      "name": "allowed_effects",
+      "type": "i64"
+     }
+    ],
+    "doc": "Starts a drag of the data object `data` from the handler of a `PointerPressed` event (the event that starts the drag), with the effects it allows (`FERRO_DRAG_COPY`, `_MOVE`, `_LINK`, combined): an asynchronous operation whose integer result is the effect the target performed (`0`: the drop was refused or canceled). The drag takes the data over: its ID is no longer valid after the call. [`FERRO_INVALID_STATE`] outside the handler of a pointer press; the operation ends with `0` where the platform has no drag and drop. UI thread only."
+   },
+   {
+    "name": "ferro_drag_allow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "allow",
+      "type": "bool"
+     }
+    ],
+    "doc": "Makes `element` a drop target (`allow` true) or not: sets its `DragDrop.AllowDrop`, and registers the routed events of drag and drop (`DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave`, `DragDrop.Drop`), which [`ferro_event_id`](crate::ferro_event_id) and [`ferro_subscribe`](crate::ferro_subscribe) then find on any element. Call it before subscribing to those events. UI thread only."
+   },
+   {
+    "name": "ferro_event_drag_data",
+    "returns": "i64",
+    "params": [],
+    "doc": "The data of the drag event being handled (`DragEnter`, `DragOver`, `Drop` of `DragDrop`, on an element with `DragDrop.AllowDrop`) as a data object, read with the readers of data objects within the handler; the caller releases it ([`ferro_data_release`]). Returns its positive ID, or a negative status ([`FERRO_INVALID_STATE`] outside the handler of a drag event). UI thread only."
+   },
+   {
+    "name": "ferro_event_drag_effects",
+    "returns": "i64",
+    "params": [],
+    "doc": "The effects of the drag event being handled: those the dragging side allows when the handler starts, and what the target sets ([`ferro_event_set_drag_effects`]). A negative status outside the handler of a drag event. UI thread only."
+   },
+   {
+    "name": "ferro_event_set_drag_effects",
+    "returns": "status",
+    "params": [
+     {
+      "name": "effects",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the effects of the drag event being handled: in `DragEnter` and `DragOver` what a drop would do (`0` refuses it), in `Drop` what the drop did, which the dragging side receives. UI thread only."
+   },
+   {
     "name": "ferro_add_child",
     "returns": "status",
     "params": [
@@ -3431,6 +5491,74 @@
     ],
     "doc": "The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a language can make it a message to its event loop (a listener of Dart)."
    },
+   "FerroTemplateFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     },
+     {
+      "name": "existing",
+      "type": "handle"
+     }
+    ],
+    "doc": "The callback of a template ([`ferro_items_set_template`]): returns the control for the item `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to make a new control, or a control this template made before, given back for another item (its handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a new control."
+   },
+   "FerroChildrenFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "The children callback of a tree template ([`ferro_items_set_template`]): the list of the children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the caller keeps its ID), or `0` for an item without children."
+   },
+   "FerroCommandFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "parameter",
+      "type": "i64"
+     }
+    ],
+    "doc": "The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the command and its parameter (the `CommandParameter` of the control when it is an integer, else `0`). For can-execute a result other than `0` means the command can run; for execute the result is ignored."
+   },
+   "FerroLogFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "level",
+      "type": "i64"
+     },
+     {
+      "name": "area",
+      "type": "utf8"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     }
+    ],
+    "doc": "The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message, both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may be any thread. The result is ignored."
+   },
    "FerroEventFn": {
     "returns": "i64",
     "params": [
@@ -3537,6 +5665,60 @@
     ],
     "doc": "Called when an instance goes away, with its data, so that the language releases it."
    },
+   "FerroCompletionFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "status",
+      "type": "status"
+     }
+    ],
+    "doc": "The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called once on the UI thread with its token, the operation ID and the status the operation ended with ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored."
+   },
+   "FerroCompletionDataFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "status",
+      "type": "status"
+     }
+    ],
+    "doc": "The completion callback with user data ([`ferro_operation_on_complete_data`]): as [`FerroCompletionFn`], with the user data in place of the token."
+   },
+   "FerroProgressFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "progress",
+      "type": "f64"
+     }
+    ],
+    "doc": "The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on the UI thread with its token, the operation ID and the progress in `0..=1`. The result is ignored."
+   },
    "FerroPostFn": {
     "returns": "i64",
     "params": [
@@ -3617,6 +5799,66 @@
     "name": "FERRO_VIEW_ANDROID",
     "value": 4,
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
+   },
+   {
+    "name": "FERRO_LIST_KEYS",
+    "value": 0,
+    "doc": "[`ferro_list_new`]: a list of integer keys."
+   },
+   {
+    "name": "FERRO_LIST_TEXT",
+    "value": 1,
+    "doc": "[`ferro_list_new`]: a list of texts."
+   },
+   {
+    "name": "FERRO_LOG_VERBOSE",
+    "value": 0,
+    "doc": "[`ferro_log_set_sink`]: every record."
+   },
+   {
+    "name": "FERRO_LOG_DEBUG",
+    "value": 1,
+    "doc": "Records for debugging."
+   },
+   {
+    "name": "FERRO_LOG_INFORMATION",
+    "value": 2,
+    "doc": "Information."
+   },
+   {
+    "name": "FERRO_LOG_WARNING",
+    "value": 3,
+    "doc": "Warnings: something the application should look at (a binding that failed)."
+   },
+   {
+    "name": "FERRO_LOG_ERROR",
+    "value": 4,
+    "doc": "Errors."
+   },
+   {
+    "name": "FERRO_LOG_FATAL",
+    "value": 5,
+    "doc": "Failures the framework cannot go on after."
+   },
+   {
+    "name": "FERRO_OVERLAY_FPS",
+    "value": 1,
+    "doc": "[`ferro_diagnostics_set_overlays`]: a frames-per-second counter."
+   },
+   {
+    "name": "FERRO_OVERLAY_DIRTY_RECTS",
+    "value": 2,
+    "doc": "The rectangles drawn again in each frame."
+   },
+   {
+    "name": "FERRO_OVERLAY_LAYOUT_TIME",
+    "value": 4,
+    "doc": "A graph of the time of the layout passes."
+   },
+   {
+    "name": "FERRO_OVERLAY_RENDER_TIME",
+    "value": 8,
+    "doc": "A graph of the time of the render passes."
    },
    {
     "name": "FERRO_BUFFER_LAYOUT",
@@ -3929,6 +6171,76 @@
     "doc": "The version of the layout of [`FerroSignalTable`]."
    },
    {
+    "name": "FERRO_SCREEN_BOUNDS",
+    "value": 0,
+    "doc": "[`ferro_screen_rect`]: the bounds of the screen."
+   },
+   {
+    "name": "FERRO_SCREEN_WORKING_AREA",
+    "value": 1,
+    "doc": "[`ferro_screen_rect`]: the working area of the screen (without the task bar, the dock, the menu bar)."
+   },
+   {
+    "name": "FERRO_WINDOW_ACTIVATED",
+    "value": 1,
+    "doc": "[`ferro_window_on_event`]: the window became the active window."
+   },
+   {
+    "name": "FERRO_WINDOW_DEACTIVATED",
+    "value": 2,
+    "doc": "The window stopped being the active window."
+   },
+   {
+    "name": "FERRO_WINDOW_MOVED",
+    "value": 3,
+    "doc": "The window moved ([`ferro_window_position`])."
+   },
+   {
+    "name": "FERRO_WINDOW_RESIZED",
+    "value": 4,
+    "doc": "The window was resized ([`ferro_window_client_size`]), also by a change of its state."
+   },
+   {
+    "name": "FERRO_WINDOW_SCALING",
+    "value": 5,
+    "doc": "The scaling of the window changed (it moved to a screen of another scaling)."
+   },
+   {
+    "name": "FERRO_WINDOW_SAFE_AREA",
+    "value": 6,
+    "doc": "The safe area of the window changed ([`ferro_window_safe_area`])."
+   },
+   {
+    "name": "FERRO_SETTING_DARK_MODE",
+    "value": 1,
+    "doc": "[`ferro_system_setting`]: `1` when the platform is in dark mode."
+   },
+   {
+    "name": "FERRO_SETTING_HIGH_CONTRAST",
+    "value": 2,
+    "doc": "`1` when the platform asks for high contrast."
+   },
+   {
+    "name": "FERRO_SETTING_REDUCED_MOTION",
+    "value": 3,
+    "doc": "`1` when the user asked for reduced motion (animations off)."
+   },
+   {
+    "name": "FERRO_SETTING_TRANSPARENCY",
+    "value": 4,
+    "doc": "`1` when the platform draws transparency effects."
+   },
+   {
+    "name": "FERRO_SETTING_ENERGY_SAVER",
+    "value": 5,
+    "doc": "`1` when the energy saver is on."
+   },
+   {
+    "name": "FERRO_SETTING_ACCENT_COLOR",
+    "value": 6,
+    "doc": "The accent colour of the platform, `0xAARRGGBB`."
+   },
+   {
     "name": "FERRO_TEXT_WRAP_NONE",
     "value": 0,
     "doc": "[`ferro_text_layout_set_wrapping`]: one line, cut at the maximum width."
@@ -4002,6 +6314,41 @@
     "name": "FERRO_HIT_TRAILING",
     "value": 2,
     "doc": "[`ferro_text_layout_hit_test`]: the point is on the trailing half of the character."
+   },
+   {
+    "name": "FERRO_FORMAT_APPLICATION",
+    "value": 0,
+    "doc": "A format of the application: an identifier of ASCII letters, digits, dots and hyphens, which other applications that use the same identifier read."
+   },
+   {
+    "name": "FERRO_FORMAT_PLATFORM",
+    "value": 1,
+    "doc": "A format of the platform: a name the platform knows (a MIME type, a uniform type identifier on macOS), passed to it as it is."
+   },
+   {
+    "name": "FERRO_FORMAT_UNIVERSAL",
+    "value": 2,
+    "doc": "A format of the framework on every platform: `Text`, `File` (files and folders) or `Bitmap`."
+   },
+   {
+    "name": "FERRO_FORMAT_IN_PROCESS",
+    "value": 3,
+    "doc": "A format that stays in the process ([`ferro_data_format_kind`] only: the ABI does not write it)."
+   },
+   {
+    "name": "FERRO_DRAG_COPY",
+    "value": 1,
+    "doc": "[`ferro_drag_start`] and the drag events: the data is copied to the target."
+   },
+   {
+    "name": "FERRO_DRAG_MOVE",
+    "value": 2,
+    "doc": "The data is moved to the target."
+   },
+   {
+    "name": "FERRO_DRAG_LINK",
+    "value": 4,
+    "doc": "The data is linked to the target."
    },
    {
     "name": "FERRO_OK",
@@ -4087,6 +6434,21 @@
     "name": "FERRO_START_FAILED",
     "value": -16,
     "doc": "The start callback of [`ferro_app_run`] returned a value other than `0`."
+   },
+   {
+    "name": "FERRO_CANCELED",
+    "value": -17,
+    "doc": "The operation was canceled ([`ferro_operation_cancel`]), or the user dismissed what it showed (a picker closed without a choice)."
+   },
+   {
+    "name": "FERRO_PENDING",
+    "value": 1,
+    "doc": "[`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure."
+   },
+   {
+    "name": "FERRO_ACCESS_DENIED",
+    "value": -18,
+    "doc": "The platform or the user does not allow the operation (a read of the clipboard, notifications that are turned off, a file the application may not open)."
    }
   ]
  },
@@ -4132,6 +6494,117 @@
    "default": true,
    "budget_bytes": 98304,
    "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "operations",
+   "prefixes": [
+    "ferro_operation_"
+   ],
+   "crate": null,
+   "features": [
+    "operations"
+   ],
+   "default": false,
+   "budget_bytes": 28672,
+   "budget_rule": "24,147 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "services",
+   "prefixes": [
+    "ferro_data_",
+    "ferro_clipboard_",
+    "ferro_drag_",
+    "ferro_event_drag_",
+    "ferro_event_set_drag_effects",
+    "ferro_pick_",
+    "ferro_launch_",
+    "ferro_notification_",
+    "ferro_notifications_"
+   ],
+   "crate": null,
+   "features": [
+    "services"
+   ],
+   "default": false,
+   "budget_bytes": 176128,
+   "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "collections",
+   "prefixes": [
+    "ferro_list_",
+    "ferro_items_",
+    "ferro_selection_count",
+    "ferro_selection_index",
+    "ferro_selection_select",
+    "ferro_selection_deselect",
+    "ferro_selection_clear",
+    "ferro_command_"
+   ],
+   "crate": null,
+   "features": [
+    "collections"
+   ],
+   "default": false,
+   "budget_bytes": 348160,
+   "budget_rule": "313,633 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "theming",
+   "prefixes": [
+    "ferro_theme_",
+    "ferro_resource_",
+    "ferro_resources_",
+    "ferro_style_class_",
+    "ferro_pseudo_class_",
+    "ferro_styles_"
+   ],
+   "crate": null,
+   "features": [
+    "theming"
+   ],
+   "default": false,
+   "budget_bytes": 86016,
+   "budget_rule": "75,325 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "system",
+   "prefixes": [
+    "ferro_screen_",
+    "ferro_screens_",
+    "ferro_system_",
+    "ferro_window_activate",
+    "ferro_window_client_size",
+    "ferro_window_on_closing",
+    "ferro_window_on_event",
+    "ferro_window_position",
+    "ferro_window_safe_area",
+    "ferro_window_set_position",
+    "ferro_window_set_title_bar"
+   ],
+   "crate": null,
+   "features": [
+    "system"
+   ],
+   "default": false,
+   "budget_bytes": 28672,
+   "budget_rule": "25,879 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "diagnostics",
+   "prefixes": [
+    "ferro_log_",
+    "ferro_last_error_location",
+    "ferro_devtools_",
+    "ferro_diagnostics_"
+   ],
+   "crate": null,
+   "features": [
+    "diagnostics"
+   ],
+   "default": false,
+   "budget_bytes": 12288,
+   "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "images",

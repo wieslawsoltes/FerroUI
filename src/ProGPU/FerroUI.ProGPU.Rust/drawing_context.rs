@@ -26,8 +26,8 @@ use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextOptions, TextRenderingMode};
-use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
+use ferroui_base::media::{BoxShadows, Color, EdgeMode, GeometryCombineMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode};
+use ferroui_base::media::effects::{IEffect, ImmutableBlurEffect, ImmutableCustomEffect};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
     AcrylicBackgroundSource, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, IExperimentalAcrylicMaterial,
@@ -116,6 +116,8 @@ const PATH_SAMPLE_GRID: u32 = 8;
 /// colour is, in four steps; the exponents are measured against it
 /// (docs/porting/progpu-backend.md, the text quality check).
 const TEXT_COVERAGE_TRANSFERS: [u32; 4] = [28, 35, 45, 56];
+/// The identity transfer has exponent 1, encoded as 14 + (1 - 0.5) * 32.
+const LINEAR_TEXT_COVERAGE_TRANSFER: u32 = 30;
 
 /// The coverage transfer of greyscale text of a colour: by a quarter of its red and three
 /// quarters of its green, in four steps of 64 (measured on 25 colours; blue did not count).
@@ -420,7 +422,7 @@ pub struct ProGpuDrawingContext {
     /// consecutive draws within the same dirty slice: `(clip, state, state_unmasked, glyph, glyph_unmasked)`.
     override_clip_cache: Option<(Rect, Option<u32>, Option<u32>, Option<u32>, Option<u32>)>,
     /// The text styles of the scene, by colour and mode.
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
@@ -636,7 +638,7 @@ struct OpenFragment {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     /// The mask of the state in the frame's scene.
     mask: u32,
@@ -1483,15 +1485,15 @@ impl ProGpuDrawingContext {
     }
 
     /// The text style of a colour, added to the scene once.
-    fn text_style(&mut self, color: progpu_native_color, aliased: bool) -> Option<u32> {
-        let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased);
+    fn text_style(&mut self, color: progpu_native_color, aliased: bool, coverage_transfer: u32) -> Option<u32> {
+        let key = ([color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()], aliased, coverage_transfer);
         if let Some(index) = self.text_styles.get(&key) {
             return Some(index);
         }
         let style = progpu_native_scene_text_style {
             color,
             text_rendering_mode: if aliased { PROGPU_NATIVE_SCENE_TEXT_ALIASED } else { PROGPU_NATIVE_SCENE_TEXT_GRAYSCALE } as u32,
-            coverage_transfer: if aliased { 0 } else { text_coverage_transfer(color) },
+            coverage_transfer,
             reserved1: 0,
             reserved2: 0,
         };
@@ -1588,6 +1590,13 @@ impl ProGpuDrawingContext {
         let transform = self.current.transform;
         let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
         let aliased = self.aliased_text();
+        let hinting = self.text_options.last().map(|options| options.text_hinting_mode);
+        let calibrated = !aliased && hinting != Some(TextHintingMode::None);
+        let coverage_transfer = if aliased { 0 } else if calibrated {
+            text_coverage_transfer(color)
+        } else {
+            LINEAR_TEXT_COVERAGE_TRANSFER
+        };
         let upright = axis_aligned(&transform) && transform.m11 > 0.0 && (transform.m11 - transform.m22).abs() <= 1e-6 * transform.m11;
         let snapped_upright = upright && is_snapped_ui_scale(transform.m11);
         let (placement, base, atlas_to_logical_scale) = if snapped_upright {
@@ -1604,7 +1613,7 @@ impl ProGpuDrawingContext {
                 return;
             }
             let placement =
-                Placement::Snapped { scale: transform.m11 as f32, fraction_x: (device.x - base_x) as f32, fraction_y, aliased };
+                Placement::Snapped { scale: transform.m11 as f32, fraction_x: (device.x - base_x) as f32, fraction_y, aliased, calibrated };
             (placement, base, 1.0)
         } else {
             let scale = transform.get_determinant().abs().sqrt();
@@ -1616,7 +1625,7 @@ impl ProGpuDrawingContext {
             let step = (target_px.log2() * FREE_MIP_STEPS_PER_OCTAVE - 1e-6).ceil();
             let pixels_per_em = (2f64.powf(step / FREE_MIP_STEPS_PER_OCTAVE)
                 .clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX)) as f32;
-            (Placement::Free { pixels_per_em }, origin, (em_size / f64::from(pixels_per_em)) as f32)
+            (Placement::Free { pixels_per_em, calibrated }, origin, (em_size / f64::from(pixels_per_em)) as f32)
         };
         let tight_bounds = transform_bounds(ferroui_base::platform::IGlyphRunImpl::bounds(run), &transform);
         let bounds = tight_bounds.inflate(1.0);
@@ -1628,7 +1637,7 @@ impl ProGpuDrawingContext {
             return;
         }
         if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
-            if self.draw_lcd_run(run, placement, base, color) {
+            if self.draw_lcd_run(run, placement, base, color, coverage_transfer) {
                 return;
             }
         }
@@ -1651,7 +1660,7 @@ impl ProGpuDrawingContext {
         }) else {
             return;
         };
-        let Some(style) = self.text_style(color, aliased) else { return };
+        let Some(style) = self.text_style(color, aliased, coverage_transfer) else { return };
         let mut remap = std::mem::take(&mut self.glyph_remap);
         run.with_raster(placement, |raster| {
             if raster.glyphs.is_empty() {
@@ -2482,13 +2491,11 @@ impl ProGpuDrawingContext {
         let uniform = rect.is_uniform() && rect.radii_top_left.x == rect.radii_top_left.y;
         let opaque = Self::opaque(brush);
         for shadow in shadows.iter() {
-            if shadow.color.a == 0 {
+            if shadow.color.a == 0 || shadow.is_inset {
                 continue;
             }
-            if shadow.is_inset || !uniform {
-                // Inset shadows and the shadows of rounded rectangles with different radii: the
-                // group effect (step P5 of the plan).
-                notes::note_once("box-shadow", "inset box shadows and the shadows of rectangles with different corner radii are not drawn by the ProGPU backend yet");
+            if !uniform {
+                notes::note_once("box-shadow", "outset box shadows of rectangles with different corner radii are not drawn by the ProGPU backend yet");
                 continue;
             }
             let sigma = blur_radius_to_sigma(shadow.blur);
@@ -2549,6 +2556,75 @@ impl ProGpuDrawingContext {
                 let result = self.scene().pop_layer();
                 self.record(result);
             } else if self.current.mask != saved.mask {
+                self.current = saved;
+                self.changed();
+            }
+        }
+    }
+
+    fn inset_box_shadows(&mut self, rect: RoundedRect, shadows: &BoxShadows) {
+        if !has_area(rect.rect) || rect.rect.width > 8192.0 || rect.rect.height > 8192.0 {
+            return;
+        }
+        let shadows = shadows.iter().filter(|shadow| {
+            shadow.is_inset && shadow.color.a != 0
+                && [shadow.offset_x, shadow.offset_y, shadow.blur, shadow.spread].iter().all(|value| value.is_finite())
+        });
+        for shadow in shadows {
+            let radius = shadow.blur.max(0.0);
+            let reach = f64::from(blur_radius_to_sigma(radius)) * 3.0;
+            let source = rect.rect.inflate(reach);
+            let mut hole = rect.deflate(shadow.spread, shadow.spread);
+            hole.rect = hole.rect.translate(Vector::new(shadow.offset_x, shadow.offset_y));
+            let brush = ImmutableSolidColorBrush::new(shadow.color);
+            let outer = PathData::rectangle(source);
+            let ring = if has_area(hole.rect) {
+                let Some(ring) = outer.combine(&Self::rounded_rect_path(&hole), GeometryCombineMode::Exclude) else {
+                    continue;
+                };
+                ring
+            } else {
+                outer
+            };
+
+            if radius == 0.0 {
+                // A draw state can clip a sharp shadow with the complete analytic chain.
+                self.push_clip_rounded(rect);
+                self.fill_path(&ring, &brush);
+                self.pop_clip();
+                continue;
+            }
+
+            // ProGPU composites only one analytic mask per layer. Isolate inherited clips
+            // individually rather than attaching the whole per-draw chain to the blur layer.
+            let saved = self.current;
+            let analytic = std::mem::take(&mut self.analytic);
+            let mut inherited_clips = 0;
+            if !analytic.is_empty() {
+                let bounds = transform_bounds(source, &self.current.transform);
+                for mask in &analytic {
+                    let result = self.scene_raw().add_rounded_rectangle_mask(mask);
+                    if let Some(index) = self.record(result) {
+                        self.push_masked_layer(index, Some(bounds));
+                        inherited_clips += 1;
+                    }
+                }
+                self.current.mask = NO_INDEX;
+                self.changed();
+            }
+
+            // Clip the composited blur to the original box so its interior edge can still
+            // read the halo outside the box. The outline is drawn after the inset shadow.
+            self.push_clip_rounded(rect);
+            self.push_effect(Some(source), &ImmutableBlurEffect::new(radius));
+            self.fill_path(&ring, &brush);
+            self.pop_effect();
+            self.pop_clip();
+            for _ in 0..inherited_clips {
+                self.pop_clip();
+            }
+            if !analytic.is_empty() {
+                self.analytic = analytic;
                 self.current = saved;
                 self.changed();
             }
@@ -2668,16 +2744,16 @@ impl ProGpuDrawingContext {
             self.current.mask = mask;
             self.changed();
         } else {
-            self.push_masked_layer(mask);
+            self.push_masked_layer(mask, None);
         }
     }
 
     /// A clip as a layer masked by `mask`: how a mask nests in a mask it cannot join.
-    fn push_masked_layer(&mut self, mask: u32) {
+    fn push_masked_layer(&mut self, mask: u32, bounds: Option<Rect>) {
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: 0,
-            bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
+            flags: if bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            bounds: bounds.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
             blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
             mask_resource_index: mask,
@@ -2732,7 +2808,7 @@ impl ProGpuDrawingContext {
         if textured || self.analytic.len() >= PROGPU_NATIVE_SCENE_MAX_ANALYTIC_MASKS as usize {
             let result = self.scene_raw().add_rounded_rectangle_mask(&mask);
             match self.record(result) {
-                Some(mask) => self.push_masked_layer(mask),
+                Some(mask) => self.push_masked_layer(mask, None),
                 None => self.clips.push(self.state_entry()),
             }
             return;
@@ -3328,9 +3404,9 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let uniform = rect.is_uniform() && rect.radii_top_left.x == rect.radii_top_left.y;
         let local = rect.rect;
         let bounds = transform_bounds(local, &self.current.transform);
+        let radius = rect.radii_top_left.x;
+        let kind = if radius > 0.0 { PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE } else { PROGPU_NATIVE_PRIMITIVE_RECTANGLE } as u32;
         if uniform {
-            let radius = rect.radii_top_left.x;
-            let kind = if radius > 0.0 { PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE } else { PROGPU_NATIVE_PRIMITIVE_RECTANGLE } as u32;
             if let Some(brush) = brush {
                 if is_tile_brush(brush) {
                     self.fill_with_tile_brush(&Self::rounded_rect_path(&rect), brush, local);
@@ -3339,6 +3415,13 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     self.analytic_with_family(Self::primitive(kind, local, radius, 0.0), index, bounds, family);
                 }
             }
+        } else if let Some(brush) = brush {
+            self.fill_path(&Self::rounded_rect_path(&rect), brush);
+        }
+        if box_shadows.has_inset_shadows() {
+            self.inset_box_shadows(rect, box_shadows);
+        }
+        if uniform {
             if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0 && pen.dash_style().is_none()) {
                 if let Some(stroke_brush) = pen.brush() {
                     if is_tile_brush(stroke_brush.as_ref()) {
@@ -3353,8 +3436,6 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 }
                 return;
             }
-        } else if let Some(brush) = brush {
-            self.fill_path(&Self::rounded_rect_path(&rect), brush);
         }
         // Dashed strokes and the strokes of rectangles with different radii: route to GPU strokes first.
         if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
@@ -3797,7 +3878,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn push_text_options(&mut self, text_options: TextOptions) {
-        self.text_options.push(text_options);
+        let resolved = self.text_options.last().map_or(text_options, |parent| text_options.merge_with(*parent));
+        self.text_options.push(resolved);
     }
 
     fn pop_text_options(&mut self) {
@@ -4077,7 +4159,7 @@ struct SavedRecording {
     state_masked_unclipped: Option<u32>,
     glyph_state_masked_unclipped: Option<u32>,
     unclipped_identity_state: Option<u32>,
-    text_styles: MruMap<([u32; 4], bool), u32>,
+    text_styles: MruMap<([u32; 4], bool, u32), u32>,
     solid_brushes: MruMap<([u32; 4], u32), u32>,
     clips: Vec<ClipEntry>,
     clip_region: Option<Vec<Rect>>,

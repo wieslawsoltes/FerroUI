@@ -16,6 +16,19 @@ use crate::harness::{measure, Case, Group, Measured};
 use ferroui_capi::{ferro_type_id, ferro_type_text_block};
 use std::hint::black_box;
 
+/// The cases of the data paths, in the order they run. A case of an area behind a feature is
+/// compiled with it (the gate builds the benchmark with the features of the areas).
+pub const DATA_PATHS: &[Case] = &[
+    #[cfg(feature = "operations")]
+    Case { group: Group::Async, name: "operation round trip", measure: crate::operations::round_trip },
+    #[cfg(feature = "collections")]
+    Case {
+        group: Group::Collections,
+        name: "list: insert and remove 1000 keys",
+        measure: crate::collections::bulk_update,
+    },
+    #[cfg(feature = "collections")]
+    Case { group: Group::Collections, name: "list: replace one key", measure: crate::collections::replace_one },
 /// The cases of the data paths, in the order they run.
 pub const DATA_PATHS: &[Case] = &[
     // Shared buffers (#2069).
@@ -31,11 +44,8 @@ pub const DATA_PATHS: &[Case] = &[
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.
-pub const PAIRS: &[Case] = &[Case {
-    group: Group::Pairs,
-    name: "type ID of TextBlock (entry, ferro_type_id)",
-    measure: type_id_of_a_class,
-}];
+pub const PAIRS: &[Case] =
+    &[Case { group: Group::Pairs, name: "type ID of TextBlock (entry, ferro_type_id)", measure: type_id_of_a_class }];
 
 /// The example pair, until the generator emits functions of the shapes of the hand-written ABI:
 /// the type ID of a class from its generated entry (`ferro_type_text_block`, `api_types.rs`,

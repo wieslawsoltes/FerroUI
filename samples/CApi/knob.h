@@ -1,4 +1,4 @@
-/* A knob written in C through the C ABI of FerroUI (docs/c-abi.md, sections 15 and 22): a dial
+/* A knob written in C through the C ABI of FerroUI (docs/c-abi.md, sections 15 and 29): a dial
  * drawn with the calls for custom drawing. A shadow and a radial gradient for its body, an arc
  * built as a path and stroked with round caps for its track and its value (the value with a
  * gradient), a line for its pointer and a text layout, centred with its metrics, for its value.

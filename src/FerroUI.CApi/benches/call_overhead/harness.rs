@@ -31,10 +31,14 @@ pub enum Group {
     Controls,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
-    /// Shared buffers (section 21): a lock, a release and a copy of pixels.
+    /// Asynchronous operations (section 21, the area `operations`).
+    Async,
+    /// The lists of items controls (section 23, the area `collections`).
+    Collections,
+    /// Shared buffers (section 28): a lock, a release and a copy of pixels.
     #[cfg(feature = "images")]
     Buffers,
-    /// Text measurement for custom drawing (section 22).
+    /// Text measurement for custom drawing (section 29).
     #[cfg(feature = "drawing")]
     Text,
 }
@@ -51,6 +55,8 @@ impl Group {
             Group::Signals => "signals",
             Group::Controls => "controls",
             Group::Pairs => "pairs",
+            Group::Async => "async",
+            Group::Collections => "collections",
             #[cfg(feature = "images")]
             Group::Buffers => "buffers",
             #[cfg(feature = "drawing")]

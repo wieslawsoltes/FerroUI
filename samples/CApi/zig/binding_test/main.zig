@@ -102,7 +102,7 @@ fn testErrors() !void {
 }
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
 fn testImages() !void {
     const not_supported: i32 = -12;
     if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
