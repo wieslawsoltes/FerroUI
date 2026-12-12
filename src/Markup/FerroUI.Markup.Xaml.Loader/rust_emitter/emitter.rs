@@ -4181,10 +4181,14 @@ impl<'a> Emitter<'a> {
         if !typed {
             return Ok(Some(untyped));
         }
+        // The probe is called through `&&` on purpose (autoref specialization picks the typed
+        // trait the getter's type implements). It is bound first: written inline, `(&&probe)`
+        // reads to clippy as a needless borrow in the crates that compile the generated code.
         Ok(Some(format!(
             "{{ #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}}; \
              let (probe, get, set) = rt::typed_path_parts({get}, {set}); \
-             match (&&probe).typed_path_element(&builder, {accepts_null}, {name}, get, set) {{ \
+             let probe = &&probe; \
+             match probe.typed_path_element(&builder, {accepts_null}, {name}, get, set) {{ \
              ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => {untyped} }} }}"
         )))
     }
