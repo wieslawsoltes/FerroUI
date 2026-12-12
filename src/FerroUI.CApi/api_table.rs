@@ -767,12 +767,46 @@ pub struct FerroApi {
     pub automation_changed: Option<unsafe extern "C" fn(object: FerroHandle, query: i32) -> FerroStatus>,
     /// [`ferro_automation_announce`](crate::ferro_automation_announce).
     pub automation_announce: Option<unsafe extern "C" fn(object: FerroHandle, text: *const c_char, length: i64, politeness: i32) -> FerroStatus>,
+    /// [`ferro_animation_create`](crate::ferro_animation_create).
+    pub animation_create: Option<unsafe extern "C" fn(duration: f64) -> FerroHandle>,
+    /// [`ferro_animation_key_frame`](crate::ferro_animation_key_frame).
+    pub animation_key_frame: Option<unsafe extern "C" fn(animation: FerroHandle, cue: f64, property: i64, value: f64) -> FerroStatus>,
+    /// [`ferro_animation_key_frame_str`](crate::ferro_animation_key_frame_str).
+    pub animation_key_frame_str: Option<unsafe extern "C" fn(animation: FerroHandle, cue: f64, property: i64, text: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_animation_set_easing`](crate::ferro_animation_set_easing).
+    pub animation_set_easing: Option<unsafe extern "C" fn(animation: FerroHandle, easing: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_animation_set_timing`](crate::ferro_animation_set_timing).
+    pub animation_set_timing: Option<unsafe extern "C" fn(animation: FerroHandle, delay: f64, iterations: i64, direction: i32, fill: i32, speed: f64) -> FerroStatus>,
+    /// [`ferro_animation_start`](crate::ferro_animation_start).
+    pub animation_start: Option<unsafe extern "C" fn(animation: FerroHandle, target: FerroHandle, on_complete: FerroAnimationFn, token: i64) -> i64>,
+    /// [`ferro_animation_pause`](crate::ferro_animation_pause).
+    pub animation_pause: Option<unsafe extern "C" fn(run: i64) -> FerroStatus>,
+    /// [`ferro_animation_resume`](crate::ferro_animation_resume).
+    pub animation_resume: Option<unsafe extern "C" fn(run: i64) -> FerroStatus>,
+    /// [`ferro_animation_seek`](crate::ferro_animation_seek).
+    pub animation_seek: Option<unsafe extern "C" fn(run: i64, position: f64) -> FerroStatus>,
+    /// [`ferro_animation_stop`](crate::ferro_animation_stop).
+    pub animation_stop: Option<unsafe extern "C" fn(run: i64) -> FerroStatus>,
+    /// [`ferro_animation_clock_manual`](crate::ferro_animation_clock_manual).
+    pub animation_clock_manual: Option<unsafe extern "C" fn(enabled: bool) -> FerroStatus>,
+    /// [`ferro_animation_clock_advance`](crate::ferro_animation_clock_advance).
+    pub animation_clock_advance: Option<unsafe extern "C" fn(seconds: f64) -> FerroStatus>,
+    /// [`ferro_animation_clock_attach`](crate::ferro_animation_clock_attach).
+    pub animation_clock_attach: Option<unsafe extern "C" fn(object: FerroHandle, attach: bool) -> FerroStatus>,
+    /// [`ferro_transition_add`](crate::ferro_transition_add).
+    pub transition_add: Option<unsafe extern "C" fn(object: FerroHandle, property: i64, duration: f64, delay: f64, easing: *const c_char, easing_length: i64) -> FerroStatus>,
+    /// [`ferro_transition_clear`](crate::ferro_transition_clear).
+    pub transition_clear: Option<unsafe extern "C" fn(object: FerroHandle) -> FerroStatus>,
+    /// [`ferro_composition_animate`](crate::ferro_composition_animate).
+    pub composition_animate: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64, keys: *const f64, values: *const f64, count: i32, duration: f64, iterations: i32, easing: *const c_char, easing_length: i64) -> FerroStatus>,
+    /// [`ferro_composition_stop`](crate::ferro_composition_stop).
+    pub composition_stop: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 361;
+pub(crate) const ENTRIES: i32 = 378;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1358,4 +1392,38 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, automation_changed, ferro_automation_changed);
     #[cfg(feature = "accessibility")]
     entry!(table, automation_announce, ferro_automation_announce);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_create, ferro_animation_create);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_key_frame, ferro_animation_key_frame);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_key_frame_str, ferro_animation_key_frame_str);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_set_easing, ferro_animation_set_easing);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_set_timing, ferro_animation_set_timing);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_start, ferro_animation_start);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_pause, ferro_animation_pause);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_resume, ferro_animation_resume);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_seek, ferro_animation_seek);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_stop, ferro_animation_stop);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_clock_manual, ferro_animation_clock_manual);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_clock_advance, ferro_animation_clock_advance);
+    #[cfg(feature = "animations")]
+    entry!(table, animation_clock_attach, ferro_animation_clock_attach);
+    #[cfg(feature = "transitions")]
+    entry!(table, transition_add, ferro_transition_add);
+    #[cfg(feature = "transitions")]
+    entry!(table, transition_clear, ferro_transition_clear);
+    #[cfg(feature = "composition-animations")]
+    entry!(table, composition_animate, ferro_composition_animate);
+    #[cfg(feature = "composition-animations")]
+    entry!(table, composition_stop, ferro_composition_stop);
 }
