@@ -627,12 +627,138 @@ pub struct FerroApi {
     pub app_set_clock: Option<unsafe extern "C" fn(clock: FerroClockFn, token: i64) -> FerroStatus>,
     /// [`ferro_compiled_load`](crate::ferro_compiled_load).
     pub compiled_load: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, names: *const *const c_char, count: i64, elements: *mut FerroHandle) -> FerroHandle>,
+    /// [`ferro_buffer_lock`](crate::ferro_buffer_lock).
+    pub buffer_lock: Option<unsafe extern "C" fn(object: FerroHandle, access: i32, buffer: *mut FerroBuffer) -> i64>,
+    /// [`ferro_buffer_field`](crate::ferro_buffer_field).
+    pub buffer_field: Option<unsafe extern "C" fn(lock: i64, field: i32) -> i64>,
+    /// [`ferro_buffer_release`](crate::ferro_buffer_release).
+    pub buffer_release: Option<unsafe extern "C" fn(lock: i64) -> FerroStatus>,
+    /// [`ferro_buffer_generation`](crate::ferro_buffer_generation).
+    pub buffer_generation: Option<unsafe extern "C" fn(object: FerroHandle) -> i64>,
+    /// [`ferro_buffer_read`](crate::ferro_buffer_read).
+    pub buffer_read: Option<unsafe extern "C" fn(object: FerroHandle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: *mut u8, capacity: i64) -> FerroStatus>,
+    /// [`ferro_buffer_write`](crate::ferro_buffer_write).
+    pub buffer_write: Option<unsafe extern "C" fn(object: FerroHandle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: *const u8, length: i64) -> FerroStatus>,
+    /// [`ferro_bitmap_create`](crate::ferro_bitmap_create).
+    pub bitmap_create: Option<unsafe extern "C" fn(width: i32, height: i32, format: i32, alpha: i32) -> FerroHandle>,
+    /// [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels).
+    pub bitmap_from_pixels: Option<unsafe extern "C" fn(width: i32, height: i32, format: i32, alpha: i32, stride: i32, pixels: *const u8, length: i64) -> FerroHandle>,
+    /// [`ferro_bitmap_decode`](crate::ferro_bitmap_decode).
+    pub bitmap_decode: Option<unsafe extern "C" fn(data: *const u8, length: i64, flags: i32) -> FerroHandle>,
+    /// [`ferro_bitmap_pixel_width`](crate::ferro_bitmap_pixel_width).
+    pub bitmap_pixel_width: Option<unsafe extern "C" fn(bitmap: FerroHandle) -> i64>,
+    /// [`ferro_bitmap_pixel_height`](crate::ferro_bitmap_pixel_height).
+    pub bitmap_pixel_height: Option<unsafe extern "C" fn(bitmap: FerroHandle) -> i64>,
+    /// [`ferro_bitmap_native_format`](crate::ferro_bitmap_native_format).
+    pub bitmap_native_format: Option<unsafe extern "C" fn() -> i64>,
+    /// [`ferro_draw_image`](crate::ferro_draw_image).
+    pub draw_image: Option<unsafe extern "C" fn(context: i64, image: FerroHandle, source_x: f64, source_y: f64, source_width: f64, source_height: f64, x: f64, y: f64, width: f64, height: f64, interpolation: i32) -> FerroStatus>,
+    /// [`ferro_draw_linear_gradient`](crate::ferro_draw_linear_gradient).
+    pub draw_linear_gradient: Option<unsafe extern "C" fn(x1: f64, y1: f64, x2: f64, y2: f64, stops: *const FerroGradientStop, count: i32, spread: i32) -> i64>,
+    /// [`ferro_draw_radial_gradient`](crate::ferro_draw_radial_gradient).
+    pub draw_radial_gradient: Option<unsafe extern "C" fn(center_x: f64, center_y: f64, radius_x: f64, radius_y: f64, origin_x: f64, origin_y: f64, stops: *const FerroGradientStop, count: i32, spread: i32) -> i64>,
+    /// [`ferro_draw_conic_gradient`](crate::ferro_draw_conic_gradient).
+    pub draw_conic_gradient: Option<unsafe extern "C" fn(center_x: f64, center_y: f64, angle: f64, stops: *const FerroGradientStop, count: i32, spread: i32) -> i64>,
+    /// [`ferro_draw_brush_object`](crate::ferro_draw_brush_object).
+    pub draw_brush_object: Option<unsafe extern "C" fn(brush: FerroHandle) -> i64>,
+    /// [`ferro_draw_stroke`](crate::ferro_draw_stroke).
+    pub draw_stroke: Option<unsafe extern "C" fn(brush: i64, thickness: f64, cap: i32, join: i32, miter_limit: f64, dashes: *const f64, dash_count: i32, dash_offset: f64) -> i64>,
+    /// [`ferro_path_begin`](crate::ferro_path_begin).
+    pub path_begin: Option<unsafe extern "C" fn(fill_rule: i32) -> i64>,
+    /// [`ferro_path_figure`](crate::ferro_path_figure).
+    pub path_figure: Option<unsafe extern "C" fn(path: i64, x: f64, y: f64, filled: bool) -> FerroStatus>,
+    /// [`ferro_path_line_to`](crate::ferro_path_line_to).
+    pub path_line_to: Option<unsafe extern "C" fn(path: i64, x: f64, y: f64) -> FerroStatus>,
+    /// [`ferro_path_quadratic_to`](crate::ferro_path_quadratic_to).
+    pub path_quadratic_to: Option<unsafe extern "C" fn(path: i64, control_x: f64, control_y: f64, x: f64, y: f64) -> FerroStatus>,
+    /// [`ferro_path_cubic_to`](crate::ferro_path_cubic_to).
+    pub path_cubic_to: Option<unsafe extern "C" fn(path: i64, control1_x: f64, control1_y: f64, control2_x: f64, control2_y: f64, x: f64, y: f64) -> FerroStatus>,
+    /// [`ferro_path_arc_to`](crate::ferro_path_arc_to).
+    pub path_arc_to: Option<unsafe extern "C" fn(path: i64, x: f64, y: f64, radius_x: f64, radius_y: f64, rotation: f64, large_arc: bool, clockwise: bool) -> FerroStatus>,
+    /// [`ferro_path_end_figure`](crate::ferro_path_end_figure).
+    pub path_end_figure: Option<unsafe extern "C" fn(path: i64, closed: bool) -> FerroStatus>,
+    /// [`ferro_path_finish`](crate::ferro_path_finish).
+    pub path_finish: Option<unsafe extern "C" fn(path: i64) -> FerroHandle>,
+    /// [`ferro_geometry_rectangle`](crate::ferro_geometry_rectangle).
+    pub geometry_rectangle: Option<unsafe extern "C" fn(x: f64, y: f64, width: f64, height: f64, radius_x: f64, radius_y: f64) -> FerroHandle>,
+    /// [`ferro_geometry_ellipse`](crate::ferro_geometry_ellipse).
+    pub geometry_ellipse: Option<unsafe extern "C" fn(x: f64, y: f64, width: f64, height: f64) -> FerroHandle>,
+    /// [`ferro_geometry_combine`](crate::ferro_geometry_combine).
+    pub geometry_combine: Option<unsafe extern "C" fn(first: FerroHandle, second: FerroHandle, mode: i32) -> FerroHandle>,
+    /// [`ferro_geometry_stroke_bounds`](crate::ferro_geometry_stroke_bounds).
+    pub geometry_stroke_bounds: Option<unsafe extern "C" fn(geometry: FerroHandle, pen: i64, bounds: *mut FerroRect) -> FerroStatus>,
+    /// [`ferro_geometry_contains`](crate::ferro_geometry_contains).
+    pub geometry_contains: Option<unsafe extern "C" fn(geometry: FerroHandle, x: f64, y: f64) -> i32>,
+    /// [`ferro_geometry_stroke_contains`](crate::ferro_geometry_stroke_contains).
+    pub geometry_stroke_contains: Option<unsafe extern "C" fn(geometry: FerroHandle, pen: i64, x: f64, y: f64) -> i32>,
+    /// [`ferro_draw_geometry`](crate::ferro_draw_geometry).
+    pub draw_geometry: Option<unsafe extern "C" fn(context: i64, geometry: FerroHandle, brush: i64, pen: i64) -> FerroStatus>,
+    /// [`ferro_draw_push_geometry_clip`](crate::ferro_draw_push_geometry_clip).
+    pub draw_push_geometry_clip: Option<unsafe extern "C" fn(context: i64, geometry: FerroHandle) -> FerroStatus>,
+    /// [`ferro_draw_shadow`](crate::ferro_draw_shadow).
+    pub draw_shadow: Option<unsafe extern "C" fn(context: i64, x: f64, y: f64, width: f64, height: f64, radius: f64, brush: i64, argb: i64, offset_x: f64, offset_y: f64, blur: f64, spread: f64, inset: bool) -> FerroStatus>,
+    /// [`ferro_draw_push_blur`](crate::ferro_draw_push_blur).
+    pub draw_push_blur: Option<unsafe extern "C" fn(context: i64, radius: f64, x: f64, y: f64, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_draw_push_drop_shadow`](crate::ferro_draw_push_drop_shadow).
+    pub draw_push_drop_shadow: Option<unsafe extern "C" fn(context: i64, offset_x: f64, offset_y: f64, blur: f64, argb: i64, x: f64, y: f64, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_text_layout_create`](crate::ferro_text_layout_create).
+    pub text_layout_create: Option<unsafe extern "C" fn(text: *const c_char, length: i64, family: *const c_char, family_length: i64, size: f64, weight: i32, style: i32) -> FerroHandle>,
+    /// [`ferro_text_layout_set_max_size`](crate::ferro_text_layout_set_max_size).
+    pub text_layout_set_max_size: Option<unsafe extern "C" fn(layout: FerroHandle, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_text_layout_set_wrapping`](crate::ferro_text_layout_set_wrapping).
+    pub text_layout_set_wrapping: Option<unsafe extern "C" fn(layout: FerroHandle, wrapping: i32) -> FerroStatus>,
+    /// [`ferro_text_layout_set_trimming`](crate::ferro_text_layout_set_trimming).
+    pub text_layout_set_trimming: Option<unsafe extern "C" fn(layout: FerroHandle, trimming: i32) -> FerroStatus>,
+    /// [`ferro_text_layout_set_alignment`](crate::ferro_text_layout_set_alignment).
+    pub text_layout_set_alignment: Option<unsafe extern "C" fn(layout: FerroHandle, alignment: i32) -> FerroStatus>,
+    /// [`ferro_text_layout_set_lines`](crate::ferro_text_layout_set_lines).
+    pub text_layout_set_lines: Option<unsafe extern "C" fn(layout: FerroHandle, line_height: f64, max_lines: i32) -> FerroStatus>,
+    /// [`ferro_text_layout_set_brush`](crate::ferro_text_layout_set_brush).
+    pub text_layout_set_brush: Option<unsafe extern "C" fn(layout: FerroHandle, brush: i64) -> FerroStatus>,
+    /// [`ferro_text_layout_metrics`](crate::ferro_text_layout_metrics).
+    pub text_layout_metrics: Option<unsafe extern "C" fn(layout: FerroHandle, metrics: *mut FerroTextMetrics) -> FerroStatus>,
+    /// [`ferro_text_layout_width`](crate::ferro_text_layout_width).
+    pub text_layout_width: Option<unsafe extern "C" fn(layout: FerroHandle) -> f64>,
+    /// [`ferro_text_layout_height`](crate::ferro_text_layout_height).
+    pub text_layout_height: Option<unsafe extern "C" fn(layout: FerroHandle) -> f64>,
+    /// [`ferro_text_layout_line`](crate::ferro_text_layout_line).
+    pub text_layout_line: Option<unsafe extern "C" fn(layout: FerroHandle, index: i64, line: *mut FerroTextLine) -> FerroStatus>,
+    /// [`ferro_text_layout_hit_test`](crate::ferro_text_layout_hit_test).
+    pub text_layout_hit_test: Option<unsafe extern "C" fn(layout: FerroHandle, x: f64, y: f64, flags: *mut i32) -> i64>,
+    /// [`ferro_text_layout_caret_rect`](crate::ferro_text_layout_caret_rect).
+    pub text_layout_caret_rect: Option<unsafe extern "C" fn(layout: FerroHandle, offset: i64, rect: *mut FerroRect) -> FerroStatus>,
+    /// [`ferro_text_layout_range_rects`](crate::ferro_text_layout_range_rects).
+    pub text_layout_range_rects: Option<unsafe extern "C" fn(layout: FerroHandle, start: i64, length: i64, rects: *mut FerroRect, capacity: i64) -> i64>,
+    /// [`ferro_text_measure`](crate::ferro_text_measure).
+    pub text_measure: Option<unsafe extern "C" fn(text: *const c_char, length: i64, size: f64, width: *mut f64, height: *mut f64) -> FerroStatus>,
+    /// [`ferro_draw_text_layout`](crate::ferro_draw_text_layout).
+    pub draw_text_layout: Option<unsafe extern "C" fn(context: i64, layout: FerroHandle, x: f64, y: f64) -> FerroStatus>,
+    /// [`ferro_subscribe_routes`](crate::ferro_subscribe_routes).
+    pub subscribe_routes: Option<unsafe extern "C" fn(object: FerroHandle, event: i64, routes: i32, handled_too: bool, function: FerroEventFn, token: i64) -> i64>,
+    /// [`ferro_class_on_input`](crate::ferro_class_on_input).
+    pub class_on_input: Option<unsafe extern "C" fn(class_id: i64, callback: FerroInputFn) -> FerroStatus>,
+    /// [`ferro_class_set_text_input`](crate::ferro_class_set_text_input).
+    pub class_set_text_input: Option<unsafe extern "C" fn(class_id: i64, enabled: bool) -> FerroStatus>,
+    /// [`ferro_text_input_set_caret`](crate::ferro_text_input_set_caret).
+    pub text_input_set_caret: Option<unsafe extern "C" fn(object: FerroHandle, x: f64, y: f64, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_event_value`](crate::ferro_event_value).
+    pub event_value: Option<unsafe extern "C" fn(field: i32) -> f64>,
+    /// [`ferro_event_text`](crate::ferro_event_text).
+    pub event_text: Option<unsafe extern "C" fn() -> *const c_char>,
+    /// [`ferro_event_set_handled`](crate::ferro_event_set_handled).
+    pub event_set_handled: Option<unsafe extern "C" fn(handled: bool) -> FerroStatus>,
+    /// [`ferro_event_source`](crate::ferro_event_source).
+    pub event_source: Option<unsafe extern "C" fn() -> FerroHandle>,
+    /// [`ferro_event_capture`](crate::ferro_event_capture).
+    pub event_capture: Option<unsafe extern "C" fn(object: FerroHandle) -> FerroStatus>,
+    /// [`ferro_focus_move`](crate::ferro_focus_move).
+    pub focus_move: Option<unsafe extern "C" fn(from: FerroHandle, direction: i32) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 291;
+pub(crate) const ENTRIES: i32 = 354;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1078,4 +1204,130 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, app_set_clock, ferro_app_set_clock);
     #[cfg(feature = "compiled-markup")]
     entry!(table, compiled_load, ferro_compiled_load);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_lock, ferro_buffer_lock);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_field, ferro_buffer_field);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_release, ferro_buffer_release);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_generation, ferro_buffer_generation);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_read, ferro_buffer_read);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_write, ferro_buffer_write);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_create, ferro_bitmap_create);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_from_pixels, ferro_bitmap_from_pixels);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_decode, ferro_bitmap_decode);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_pixel_width, ferro_bitmap_pixel_width);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_pixel_height, ferro_bitmap_pixel_height);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_native_format, ferro_bitmap_native_format);
+    #[cfg(feature = "images")]
+    entry!(table, draw_image, ferro_draw_image);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_linear_gradient, ferro_draw_linear_gradient);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_radial_gradient, ferro_draw_radial_gradient);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_conic_gradient, ferro_draw_conic_gradient);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_brush_object, ferro_draw_brush_object);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_stroke, ferro_draw_stroke);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_begin, ferro_path_begin);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_figure, ferro_path_figure);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_line_to, ferro_path_line_to);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_quadratic_to, ferro_path_quadratic_to);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_cubic_to, ferro_path_cubic_to);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_arc_to, ferro_path_arc_to);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_end_figure, ferro_path_end_figure);
+    #[cfg(feature = "drawing")]
+    entry!(table, path_finish, ferro_path_finish);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_rectangle, ferro_geometry_rectangle);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_ellipse, ferro_geometry_ellipse);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_combine, ferro_geometry_combine);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_stroke_bounds, ferro_geometry_stroke_bounds);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_contains, ferro_geometry_contains);
+    #[cfg(feature = "drawing")]
+    entry!(table, geometry_stroke_contains, ferro_geometry_stroke_contains);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_geometry, ferro_draw_geometry);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_push_geometry_clip, ferro_draw_push_geometry_clip);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_shadow, ferro_draw_shadow);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_push_blur, ferro_draw_push_blur);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_push_drop_shadow, ferro_draw_push_drop_shadow);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_create, ferro_text_layout_create);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_max_size, ferro_text_layout_set_max_size);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_wrapping, ferro_text_layout_set_wrapping);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_trimming, ferro_text_layout_set_trimming);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_alignment, ferro_text_layout_set_alignment);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_lines, ferro_text_layout_set_lines);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_set_brush, ferro_text_layout_set_brush);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_metrics, ferro_text_layout_metrics);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_width, ferro_text_layout_width);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_height, ferro_text_layout_height);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_line, ferro_text_layout_line);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_hit_test, ferro_text_layout_hit_test);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_caret_rect, ferro_text_layout_caret_rect);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_layout_range_rects, ferro_text_layout_range_rects);
+    #[cfg(feature = "drawing")]
+    entry!(table, text_measure, ferro_text_measure);
+    #[cfg(feature = "drawing")]
+    entry!(table, draw_text_layout, ferro_draw_text_layout);
+    #[cfg(feature = "input")]
+    entry!(table, subscribe_routes, ferro_subscribe_routes);
+    #[cfg(feature = "input")]
+    entry!(table, class_on_input, ferro_class_on_input);
+    #[cfg(feature = "input")]
+    entry!(table, class_set_text_input, ferro_class_set_text_input);
+    #[cfg(feature = "input")]
+    entry!(table, text_input_set_caret, ferro_text_input_set_caret);
+    #[cfg(feature = "input")]
+    entry!(table, event_value, ferro_event_value);
+    #[cfg(feature = "input")]
+    entry!(table, event_text, ferro_event_text);
+    #[cfg(feature = "input")]
+    entry!(table, event_set_handled, ferro_event_set_handled);
+    #[cfg(feature = "input")]
+    entry!(table, event_source, ferro_event_source);
+    #[cfg(feature = "input")]
+    entry!(table, event_capture, ferro_event_capture);
+    #[cfg(feature = "input")]
+    entry!(table, focus_move, ferro_focus_move);
 }
