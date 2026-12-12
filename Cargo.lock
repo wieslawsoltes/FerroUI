@@ -2411,6 +2411,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml-loader",
  "ferroui-media",
+ "ferroui-media-android",
  "ferroui-media-controls",
  "ferroui-system",
  "ferroui-x11",
