@@ -1,4 +1,4 @@
-//! Text for custom drawing (docs/c-abi.md, section 29; #2074): text measured and laid out with a
+//! Text for custom drawing (docs/c-abi.md, section 33; #2074): text measured and laid out with a
 //! font, a size, a weight, wrapping, trimming and alignment, its lines, hit testing between points
 //! and text positions, and the layout drawn in a render callback.
 //!
@@ -12,7 +12,7 @@ use crate::error::{status, status_or_value, Error, Result};
 use crate::foreign;
 use crate::handles;
 use crate::thread;
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
+use crate::{FerroHandle, FerroRect, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
 use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions};
 use ferroui_base::media::{FontStretch, FontStyle, FontWeight, IBrush, TextAlignment, TextTrimming, TextWrapping, Typeface};
 use ferroui_base::platform::IFontManagerImpl;
@@ -61,16 +61,8 @@ pub const FERRO_HIT_INSIDE: i32 = 1;
 /// [`ferro_text_layout_hit_test`]: the point is on the trailing half of the character.
 pub const FERRO_HIT_TRAILING: i32 = 2;
 
-/// A rectangle: what the geometry and text calls give back.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroRect {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
+// `FerroRect`, what the geometry and text calls give back, is the rectangle of the tagged values
+// (`value_types.rs`).
 impl From<Rect> for FerroRect {
     fn from(rect: Rect) -> Self {
         FerroRect { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
