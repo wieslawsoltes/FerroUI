@@ -994,8 +994,6 @@ impl ServerCompositionTarget {
             return Err(FrameCaptureError::not_ready("the target has not drawn a frame"));
         }
 
-        use crate::reactive::IDisposable;
-
         let render_interface = compositor.render_interface();
         let current = render_interface.ensure_current();
         let result = match self.layer.borrow().clone() {
