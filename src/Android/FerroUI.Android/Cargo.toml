@@ -25,6 +25,9 @@ ferroui-system.workspace = true
 ferroui-vulkan.workspace = true
 # The URLs of the launcher, the storage and the activation (C5 of #423).
 url.workspace = true
+# Printing through the print UI of the system (`printing`, #1890): the print provider of a top level
+# and the PDF writer of its pages. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
 
 # What exists on Android only. The renderer and the text shaper are selected by `use_android`, as
 # the reference does; the declarations of the Java Native Interface and the C library (`dlopen` for
@@ -67,6 +70,12 @@ alerts = []
 vulkan = ["skia", "ferroui-skia?/vulkan"]
 live-inspector = ["dep:ferroui-mcp", "dep:serde_json"]
 inspector-example = ["skia", "live-inspector", "dep:ferroui-themes-simple", "dep:ferroui-view"]
+
+# Printing (#1890): the `IPrintProvider` of a top level on `PrintManager` with a
+# `PrintDocumentAdapter`, writing the pages with the PDF writer of `ferroui-printing`. An application
+# that prints turns it on beside its dependency on `ferroui-printing`; without it the managed print
+# provider of that crate prints to PDF files (docs/porting/printing.md, section 5.6).
+printing = ["dep:ferroui-printing"]
 
 # The smoke application: a shared library that `scripts/android/apk.sh` packages
 # (docs/porting/android-platform.md, sections 9 and 10). Empty on another system.

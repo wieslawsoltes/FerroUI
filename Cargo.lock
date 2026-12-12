@@ -1969,6 +1969,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-mcp",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-themes-simple",
