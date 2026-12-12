@@ -1,0 +1,3 @@
+# The stable IDs of the crates of the generated C ABI (append-only; written by ferroui-capi-gen).
+1	ferroui_base
+2	ferroui_controls

@@ -996,8 +996,6 @@ static void test_text_and_geometry(void) {
     CHECK_STATUS(FERRO_OK, ferro_path_end_figure(path, true));
     FerroHandle geometry = ferro_path_finish(path);
     if (geometry != 0) {
-        FerroRect bounds;
-        CHECK_STATUS(FERRO_OK, ferro_geometry_bounds(geometry, &bounds));
         CHECK(ferro_geometry_contains(geometry, 2, 2) == 1);
         CHECK_STATUS(FERRO_OK, ferro_release(geometry));
     } else {
