@@ -300,3 +300,12 @@
 299	method ferroui_ios::single_view_lifetime::SingleViewLifetime::view
 300	constructor ferroui_ios::IosSpellChecker::new
 301	static_method ferroui_ios::IosSpellChecker::register
+302	enum ferroui_ios::ios_pointer_interaction::PointerKind
+303	function ferroui_ios::ios_pointer_interaction::kind_of_cursor
+304	enum ferroui_ios::ios_pointer_interaction::PointerShape
+305	const ferroui_ios::ios_pointer_interaction::DEFAULT_CORNER_RADIUS
+306	const ferroui_ios::ios_pointer_interaction::LINE_HEIGHT_FACTOR
+307	function ferroui_ios::ios_pointer_interaction::pointer_shape
+308	struct ferroui_ios::ios_pointer_interaction::IosPointerInteraction
+309	function ferroui_ios::stubs::standard_cursor_type
+310	constructor ferroui_ios::ios_pointer_interaction::IosPointerInteraction::attach
