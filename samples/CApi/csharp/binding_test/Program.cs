@@ -386,6 +386,7 @@ internal static class Program
         Check(wakes >= 1, "FerroHost wake callback fired");
         FerroHost.SetWake(null);
         _ = FerroHost.TryGetWaitHandle(out _);
+    }
 
     // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
     // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
