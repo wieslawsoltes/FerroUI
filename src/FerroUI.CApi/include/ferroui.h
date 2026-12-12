@@ -1400,6 +1400,12 @@ typedef struct {
     bool (*app_wants_frame)(void);
     // [`ferro_app_set_clock`](crate::ferro_app_set_clock).
     FerroStatus (*app_set_clock)(FerroClockFn clock, int64_t token);
+    // [`ferro_compiled_load`](crate::ferro_compiled_load).
+    FerroHandle (*compiled_load)(const char *uri,
+                                 int64_t length,
+                                 const char *const *names,
+                                 int64_t count,
+                                 FerroHandle *elements);
 } FerroApi;
 
 // The call succeeded.
