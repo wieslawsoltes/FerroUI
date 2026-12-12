@@ -88,6 +88,7 @@ pub(crate) enum Placement {
         fraction_y: f32,
         /// Aliased text: whole pixels only, no phases.
         aliased: bool,
+        calibrated: bool,
     },
     /// Text under any other transform (rotated, skewed, or continuous canvas zoom): rasters at
     /// a quantized mipmap pixel em-size (`pixels_per_em`) shared across all font sizes, drawn
@@ -95,6 +96,7 @@ pub(crate) enum Placement {
     Free {
         /// Quantized device pixels per em (shared across font sizes so zooming reuses atlas tiles).
         pixels_per_em: f32,
+        calibrated: bool,
     },
 }
 
@@ -302,7 +304,7 @@ impl ProGpuGlyphRun {
         let units = f64::from(font.face.units_per_em().max(1));
         let raster_scale = match placement {
             Placement::Snapped { scale, .. } => (em_size * f64::from(scale) / units) as f32,
-            Placement::Free { pixels_per_em } => (f64::from(pixels_per_em) / units) as f32,
+            Placement::Free { pixels_per_em, .. } => (f64::from(pixels_per_em) / units) as f32,
         };
         let mut raster = RunRaster {
             placement,
@@ -313,12 +315,10 @@ impl ProGpuGlyphRun {
             return raster;
         }
         let oblique = font.simulations.contains(FontSimulations::Oblique);
-        // Aliased text is the outline of the font; antialiased text has the weight of the text
-        // of the platform.
-        let weight = match placement {
-            Placement::Snapped { aliased: true, .. } => 0,
-            _ => text_weight(raster_scale * units as f32),
+        let calibrated = match placement {
+            Placement::Snapped { calibrated, .. } | Placement::Free { calibrated, .. } => calibrated,
         };
+        let weight = if calibrated { text_weight(raster_scale * units as f32) } else { 0 };
         // A simulated bold is two strikes of the glyph, half the widening left and right of
         // its place.
         let widening = f64::from(BOLD_EM_FRACTION) * em_size;
@@ -347,7 +347,7 @@ impl ProGpuGlyphRun {
                 for strike in strikes {
                     let local_x = f64::from(glyph.x) + strike * widening;
                     let (x, y, phase) = match placement {
-                        Placement::Snapped { scale, fraction_x, fraction_y, aliased } => {
+                        Placement::Snapped { scale, fraction_x, fraction_y, aliased, .. } => {
                             let x = f64::from(fraction_x) + f64::from(scale) * local_x;
                             let y = (f64::from(fraction_y) + f64::from(scale) * f64::from(glyph.y) + 0.5).floor();
                             if aliased {

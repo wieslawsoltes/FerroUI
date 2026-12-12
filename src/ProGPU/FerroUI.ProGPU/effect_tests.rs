@@ -6,7 +6,7 @@
 use crate::platform_tests::{context, MemorySurface};
 use ferroui_base::media::effects::{ImmutableBlurEffect, ImmutableDropShadowEffect};
 use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableSolidColorBrush};
-use ferroui_base::media::{BoxShadows, Color, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, GradientSpreadMethod, IBrush};
+use ferroui_base::media::{BoxShadow, BoxShadows, Color, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix, GradientSpreadMethod, IBrush};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{IDrawingContextImpl, LightingParameters, MultiplyLayerFactors, PixelOperation, RenderTargetSceneInfo};
 use ferroui_base::rendering::composition::server::{LightColor, LightingMaterial};
@@ -138,6 +138,36 @@ fn a_blur_spreads_and_a_drop_shadow_falls_beside_the_content() {
     assert!(edge[0] < 250 && edge[0] > 5, "the blur reaches past the edge: {edge:?}");
     assert_eq!([255, 0, 0, 255], surface.rgba(60, 60), "the content is over its shadow");
     assert!(near([0, 0, 255, 255], surface.rgba(80, 80), 8), "the shadow: {:?}", surface.rgba(80, 80));
+}
+
+#[test]
+fn an_inset_shadow_is_blurred_and_clipped_to_its_rounded_box() {
+    let Some(surface) = frame(|frame| {
+        let color = solid(200, 200, 200);
+        let rect = RoundedRect::from_radii(Rect::new(18.0, 18.0, 60.0, 58.0), 12.0, 8.0, 4.0, 10.0);
+        let inset = BoxShadow {
+            offset_x: 7.0,
+            offset_y: 4.0,
+            blur: 6.0,
+            spread: 3.0,
+            color: Color::from_argb(192, 0, 0, 0),
+            is_inset: true,
+        };
+        let parent = RoundedRect::from_radii(Rect::new(10.0, 10.0, 76.0, 76.0), 8.0, 8.0, 8.0, 8.0);
+        frame.push_clip_rounded(parent);
+        frame.push_clip_rounded(parent);
+        frame.draw_rectangle(Some(&color), None, rect, &BoxShadows::new(inset));
+        frame.pop_clip();
+        frame.pop_clip();
+    }) else {
+        return;
+    };
+    assert_eq!([255, 255, 255, 255], surface.rgba(18, 18), "the rounded corner clips the shadow");
+    assert_eq!([255, 255, 255, 255], surface.rgba(16, 47), "the shadow stays inside its box");
+    assert_eq!([200, 200, 200, 255], surface.rgba(51, 47), "the center keeps the background color");
+    assert!(surface.rgba(21, 47)[0] < 100, "the shadow falls onto the background at the left edge");
+    let feathered = surface.rgba(28, 47)[0];
+    assert!(feathered > 85 && feathered < 185, "the shadow decays smoothly into its center: {feathered}");
 }
 
 #[test]
