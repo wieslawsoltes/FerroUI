@@ -106,6 +106,16 @@ def features_of(selection):
     return flags
 
 
+def environment(selection, out):
+    """The variables of the build of the library of a selection: its fingerprint, the calls of its
+    function table (`table.txt`, docs/c-abi.md, section 28) and its groups of calls."""
+    return {
+        "FERROUI_CAPI_SELECTION": str(selection.fingerprint),
+        "FERROUI_CAPI_TABLE": os.path.join(out, "table.txt"),
+        "FERROUI_CAPI_GROUPS": ",".join(selection.groups),
+    }
+
+
 def cargo_command(profile, options, selection=None):
     command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi",
                "--lib", "--crate-type", "staticlib", *(features_of(selection) if selection else FEATURES)]
@@ -118,9 +128,10 @@ def build(selection, out, options):
     """Builds the static library of the selection and links the shared library (macOS)."""
     if sys.platform != "darwin":
         raise SystemExit("--build links the shared library on macOS; selection.json has the commands of the others")
-    env = dict(os.environ, FERROUI_CAPI_SELECTION=str(selection.fingerprint))
+    env = dict(os.environ, **environment(selection, out))
     command = cargo_command(options.profile, options, selection)
-    print("+ FERROUI_CAPI_SELECTION=%d %s" % (selection.fingerprint, " ".join(command)), flush=True)
+    print("+ FERROUI_CAPI_SELECTION=%d FERROUI_CAPI_TABLE=table.txt %s" % (selection.fingerprint, " ".join(command)),
+          flush=True)
     result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode != 0:
         print(result.stdout[-6000:])
@@ -175,6 +186,9 @@ def main():
     write(os.path.join(out, "ferroui_capi.def"),
           "LIBRARY ferroui_capi\nEXPORTS\n" + "".join(f"    {name}\n" for name in selection.exports))
     write(os.path.join(out, "ferroui_app.h"), c_header(selection))
+    # The entries of the function table of the library: the calls of the selection; the others
+    # are null, so the table keeps nothing else (`build.rs` of the crate).
+    write(os.path.join(out, "table.txt"), "".join(f"{name}\n" for name in selection.functions))
     ambient, units = theme_units(selection.entries)
     summary = {
         "manifest": os.path.relpath(os.path.abspath(options.manifest), ROOT),
@@ -188,7 +202,8 @@ def main():
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
         "cargo_features": features_of(selection),
-        "environment": {"FERROUI_CAPI_SELECTION": str(selection.fingerprint)},
+        "environment": {name: value if name != "FERROUI_CAPI_TABLE" else "table.txt"
+                        for name, value in environment(selection, out).items()},
         "commands": {
             "static library": " ".join(cargo_command(options.profile, options, selection)),
             "macOS": "cc -dynamiclib -install_name @rpath/libferroui_capi.dylib -Wl,-exported_symbols_list,exports.txt "

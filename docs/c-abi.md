@@ -1894,3 +1894,55 @@ Measured 2026-12-10 on the M1 of the project with the `bench` profile, the media
 The tests are `src/FerroUI.CApi/tests/tagged_tests.rs` and `test_tagged_values` of
 `samples/CApi/abi_test.c`; the Python bindings have `set_values` and `get_values` (the binding test
 prints what a batch saves through ctypes).
+
+## 28. The function table and feature discovery
+
+A binding that opens the library at run time (Swift with `dlopen`, Python `ctypes`, Dart, a plugin
+host) resolves one symbol, `ferro_get_api`, in place of one per call (#2111):
+
+```c
+const FerroApi *api;
+if (ferro_get_api(FERRO_ABI_VERSION, &api) != FERRO_OK) { /* another version of the ABI */ }
+FerroHandle text = api->create(api->type_id("TextBlock", -1));
+api->set_f64(text, api->property_id("FontSize", -1), 20);
+```
+
+- **The head** says what the loaded library has: `size` (the bytes of the table), `version`
+  (`FERRO_ABI_VERSION`), `fingerprint` and `selection` (the fingerprints of section 3 and 17),
+  `features` (`FERRO_FEATURE_*`: the tables of types, the desktop platform, markup, Android, tagged
+  values, the table, handle lifetimes), `groups` (`FERRO_GROUP_*`, the groups of calls it has),
+  `platform` (`FERRO_PLATFORM_*`) and `count`, the number of entries. `ferro_api_features()` gives
+  the features without the table.
+- **The entries**, 8 bytes each from offset 48, one per call of the header in an order that only
+  grows (`scripts/capi/generate_api_table.py` writes `api_table.rs` from the header, keeps the order
+  of the entries there and adds new calls at the end; CI checks it). A binding reads an entry below
+  `size` only, so it reads the table of an older library as far as it goes. The class entries of
+  section 16 are not in the table.
+- **A null entry** is a call the library does not have: a call of an optional group it was built
+  without, or a call a library for one application does not export. Such a library lists its calls
+  at build time (`FERROUI_CAPI_TABLE`, `table.txt` of `app_library.py`): `build.rs` makes the other
+  entries null in a constant the compiler folds, so the table names, and the linker keeps, only the
+  calls of the manifest. The full library's table holds every call. The table is filled once, on
+  the first call, and stays at its address; any thread.
+- The calls are behind the feature `api-table` and the optional group `api` (section 17).
+
+What a call through the table costs against a call of the symbol (`call_overhead`, the `table:`
+lines, and `samples/CApi/call_overhead.c`):
+
+Measured 2026-12-10 on the M1 of the project with the `bench` profile, the median of 9 samples; the machine ran other builds (load 30 to 45), so single numbers moved by up to 40 % between runs: compare the lines of one run.
+
+| Operation | The symbol | The entry |
+| --- | ---: | ---: |
+| Rust: `ferro_retain` + `ferro_release` (through a pointer) | 10.1 ns | 10.1 ns |
+| Rust: write `FontSize` | 70.1 ns | 76.1 ns |
+| C, three runs: `ferro_retain` + `ferro_release` | 10.9, 13.5, 12.1 ns | 10.1, 14.1, 11.6 ns |
+| Python: `ferro_retain` + `ferro_release`, two runs | 799, 706 ns | 845, 686 ns |
+| Python: resolve the 31 calls of the bindings / take the table with its 168 entries | 201 to 462 us | 34 to 91 us |
+| `ferro_get_api` | | 5.3 ns |
+
+A call through an entry is the call through a resolved symbol: an indirect call either way. The
+table saves the lookups when a library is opened, not anything per call, so the generated bindings
+(which resolve their calls once, lazily for the optional groups) do not switch to it: it would make
+them depend on the group `api`, which a library for one application has only when its manifest
+names it.
+

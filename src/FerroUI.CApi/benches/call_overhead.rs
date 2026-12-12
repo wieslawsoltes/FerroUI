@@ -28,7 +28,10 @@
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
 //!   as single calls and as a frame, and a handler that receives the values of an event.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values --bench call_overhead`. No window and no
+//! - the function table (section 28, with the feature `api-table`): a write and the handle table
+//!   through entries of the table against the calls.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds

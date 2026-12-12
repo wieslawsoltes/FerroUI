@@ -56,6 +56,17 @@ pub const DATA_PATHS: &[Case] = &[
     },
     #[cfg(feature = "values")]
     Case { group: Group::Values, name: "raise Click (scalars / values)", measure: crate::hand_written::event_values },
+    // The function table (#2111, docs/c-abi.md, section 28).
+    #[cfg(feature = "api-table")]
+    Case { group: Group::Table, name: "write FontSize (call / entry)", measure: crate::hand_written::table_write },
+    #[cfg(feature = "api-table")]
+    Case {
+        group: Group::Table,
+        name: "retain + release (calls / entries)",
+        measure: crate::hand_written::table_handles,
+    },
+    #[cfg(feature = "api-table")]
+    Case { group: Group::Table, name: "ferro_get_api", measure: crate::hand_written::table_get },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.

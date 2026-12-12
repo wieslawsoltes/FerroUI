@@ -145,13 +145,16 @@ jobs:
           cache-on-failure: true
       - name: Rust tests of the ABI and the header check
         run: cargo test --locked -p ferroui-capi --no-default-features --features areas --lib
+      # The function table is the one of the header, its entries append-only (docs/c-abi.md, section 28).
+      - name: The function table
+        run: python3 scripts/capi/generate_api_table.py --check
       - name: C tests of the ABI
         run: make -C samples/CApi test CARGO_FLAGS="--no-default-features --features type-tables,areas"
       - name: Tests of the C++ bindings
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,areas"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
-        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values --lib markup
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table --lib markup
       # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
       - name: Tests of the Python bindings
         env:

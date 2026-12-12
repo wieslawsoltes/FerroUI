@@ -12,20 +12,13 @@
 
 use crate::error::{status, Error, Result};
 use crate::top_level::top_level_of;
-use crate::{thread, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
+use crate::{thread, FerroHandle, FerroLogFn, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
 use ferroui_base::logging::{ILogSink, LogEventLevel, Logger};
 use ferroui_base::rendering::RendererDebugOverlays;
 use std::any::Any;
 use std::ffi::{c_char, CString};
 use std::fmt::{Display, Write as _};
 use std::sync::{Arc, Mutex, PoisonError};
-
-/// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
-/// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
-/// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
-/// be any thread. The result is ignored.
-pub type FerroLogFn =
-    Option<unsafe extern "C" fn(token: i64, level: i64, area: *const c_char, message: *const c_char) -> i64>;
 
 /// [`ferro_log_set_sink`]: every record.
 pub const FERRO_LOG_VERBOSE: i64 = 0;

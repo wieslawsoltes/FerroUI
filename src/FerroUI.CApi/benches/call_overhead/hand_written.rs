@@ -3,7 +3,10 @@
 //!
 //! - tagged values (#2110, docs/c-abi.md, section 27): 100 writes and 100 reads in one batch
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch
-//!   against a frame, and a handler with the values of an event against one with scalars.
+//!   against a frame, and a handler with the values of an event against one with scalars;
+//! - the function table (#2111, section 28): a write and the handle table through entries of the
+//!   table against the calls (both through a pointer the optimizer cannot see through, as a call
+//!   into a dynamic library is), and `ferro_get_api` itself.
 //!
 //! Each case makes the objects it needs on the UI thread of the benchmark and releases them.
 
@@ -188,4 +191,64 @@ pub fn event_values() -> Measured {
     assert_eq!(ferro_unsubscribe(values), FERRO_OK);
     release(vec![button]);
     Measured::Line { rust: Some(with_scalars), abi: with_values }
+}
+
+/// The table of the library and a text block with its `FontSize` property.
+#[cfg(feature = "api-table")]
+fn table() -> (&'static FerroApi, FerroHandle, i64) {
+    let mut table = std::ptr::null();
+    // SAFETY: a pointer to a local.
+    assert_eq!(unsafe { ferro_get_api(FERRO_ABI_VERSION, &mut table) }, FERRO_OK);
+    // SAFETY: the table of the library lives for the process.
+    let table = unsafe { &*table };
+    (table, ferro_create(id(ferro_type_id, "TextBlock")), id(ferro_property_id, "FontSize"))
+}
+
+/// A write of `FontSize`: the call against the entry of the table.
+#[cfg(feature = "api-table")]
+pub fn table_write() -> Measured {
+    let (table, handle, font_size) = table();
+    let direct: extern "C" fn(FerroHandle, i64, f64) -> FerroStatus = black_box(ferro_set_f64);
+    let entry = black_box(table.set_f64.expect("the entry"));
+    let call = measure(|i| {
+        direct(handle, font_size, size(i));
+    });
+    // SAFETY: the entry has the signature of the call.
+    let through = measure(|i| unsafe {
+        entry(handle, font_size, size(i));
+    });
+    release(vec![handle]);
+    Measured::Line { rust: Some(call), abi: through }
+}
+
+/// A retain and a release: the calls against the entries of the table.
+#[cfg(feature = "api-table")]
+pub fn table_handles() -> Measured {
+    let (table, handle, _) = table();
+    type HandleFn = extern "C" fn(FerroHandle) -> FerroStatus;
+    let (retain, release_call): (HandleFn, HandleFn) = black_box((ferro_retain, ferro_release));
+    let (retain_entry, release_entry) = black_box((table.retain.expect("retain"), table.release.expect("release")));
+    let call = measure(|_| {
+        retain(handle);
+        release_call(handle);
+    });
+    // SAFETY: the entries have the signatures of the calls.
+    let through = measure(|_| unsafe {
+        retain_entry(handle);
+        release_entry(handle);
+    });
+    release(vec![handle]);
+    Measured::Line { rust: Some(call), abi: through }
+}
+
+/// `ferro_get_api`: the table, already made, handed out again.
+#[cfg(feature = "api-table")]
+pub fn table_get() -> Measured {
+    let abi = measure(|_| {
+        let mut table = std::ptr::null();
+        // SAFETY: a pointer to a local.
+        unsafe { ferro_get_api(FERRO_ABI_VERSION, &mut table) };
+        black_box(table);
+    });
+    Measured::Line { rust: None, abi }
 }

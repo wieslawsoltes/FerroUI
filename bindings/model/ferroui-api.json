@@ -60,6 +60,27 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_get_api",
+    "returns": "status",
+    "params": [
+     {
+      "name": "abi_version",
+      "type": "i32"
+     },
+     {
+      "name": "table",
+      "type": "out_api"
+     }
+    ],
+    "doc": "Writes the address of the function table of the library to `*table` ([`FerroApi`]): one pointer per call of the ABI, null for a call the library does not have, and at its head what the library has (its features, groups of calls, platform, version and fingerprints). The table belongs to the library and stays valid until the library is unloaded. `abi_version` is the [`FERRO_ABI_VERSION`](crate::FERRO_ABI_VERSION) the binding was written for: a version the library does not implement is [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) and nothing is written. The table only grows: a binding reads the entries below `size` bytes. Any thread."
+   },
+   {
+    "name": "ferro_api_features",
+    "returns": "u64",
+    "params": [],
+    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any thread."
+   },
+   {
     "name": "ferro_app_init_hosted",
     "returns": "status",
     "params": [
@@ -4318,74 +4339,6 @@
     ],
     "doc": "The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a language can make it a message to its event loop (a listener of Dart)."
    },
-   "FerroTemplateFn": {
-    "returns": "handle",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     },
-     {
-      "name": "key",
-      "type": "i64"
-     },
-     {
-      "name": "existing",
-      "type": "handle"
-     }
-    ],
-    "doc": "The callback of a template ([`ferro_items_set_template`]): returns the control for the item `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to make a new control, or a control this template made before, given back for another item (its handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a new control."
-   },
-   "FerroChildrenFn": {
-    "returns": "i64",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     },
-     {
-      "name": "key",
-      "type": "i64"
-     }
-    ],
-    "doc": "The children callback of a tree template ([`ferro_items_set_template`]): the list of the children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the caller keeps its ID), or `0` for an item without children."
-   },
-   "FerroCommandFn": {
-    "returns": "i64",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     },
-     {
-      "name": "parameter",
-      "type": "i64"
-     }
-    ],
-    "doc": "The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the command and its parameter (the `CommandParameter` of the control when it is an integer, else `0`). For can-execute a result other than `0` means the command can run; for execute the result is ignored."
-   },
-   "FerroLogFn": {
-    "returns": "i64",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     },
-     {
-      "name": "level",
-      "type": "i64"
-     },
-     {
-      "name": "area",
-      "type": "utf8"
-     },
-     {
-      "name": "message",
-      "type": "utf8"
-     }
-    ],
-    "doc": "The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message, both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may be any thread. The result is ignored."
-   },
    "FerroEventFn": {
     "returns": "i64",
     "params": [
@@ -4492,6 +4445,108 @@
     ],
     "doc": "Called when an instance goes away, with its data, so that the language releases it."
    },
+   "FerroPostFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Work posted to the UI thread with [`ferro_post`]: called with its token. The result is ignored (a function that returns `int64_t` is what every language can make)."
+   },
+   "FerroPostDataFn": {
+    "returns": "void",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Work posted to the UI thread with [`ferro_post_data`]: called once with its user data."
+   },
+   "FerroTimerFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "elapsed",
+      "type": "i64"
+     }
+    ],
+    "doc": "The function of a timer ([`ferro_timer_start`]): called on the UI thread with the token of the timer and the time since its previous tick (or its start) in microseconds. It returns `0` to go on ticking; any other value stops the timer."
+   },
+   "FerroTemplateFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     },
+     {
+      "name": "existing",
+      "type": "handle"
+     }
+    ],
+    "doc": "The callback of a template ([`ferro_items_set_template`]): returns the control for the item `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to make a new control, or a control this template made before, given back for another item (its handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a new control."
+   },
+   "FerroChildrenFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "The children callback of a tree template ([`ferro_items_set_template`]): the list of the children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the caller keeps its ID), or `0` for an item without children."
+   },
+   "FerroCommandFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "parameter",
+      "type": "i64"
+     }
+    ],
+    "doc": "The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the command and its parameter (the `CommandParameter` of the control when it is an integer, else `0`). For can-execute a result other than `0` means the command can run; for execute the result is ignored."
+   },
+   "FerroLogFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "level",
+      "type": "i64"
+     },
+     {
+      "name": "area",
+      "type": "utf8"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     }
+    ],
+    "doc": "The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message, both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may be any thread. The result is ignored."
+   },
    "FerroCompletionFn": {
     "returns": "i64",
     "params": [
@@ -4545,40 +4600,6 @@
      }
     ],
     "doc": "The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on the UI thread with its token, the operation ID and the progress in `0..=1`. The result is ignored."
-   },
-   "FerroPostFn": {
-    "returns": "i64",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     }
-    ],
-    "doc": "Work posted to the UI thread with [`ferro_post`]: called with its token. The result is ignored (a function that returns `int64_t` is what every language can make)."
-   },
-   "FerroPostDataFn": {
-    "returns": "void",
-    "params": [
-     {
-      "name": "user_data",
-      "type": "pointer"
-     }
-    ],
-    "doc": "Work posted to the UI thread with [`ferro_post_data`]: called once with its user data."
-   },
-   "FerroTimerFn": {
-    "returns": "i64",
-    "params": [
-     {
-      "name": "token",
-      "type": "i64"
-     },
-     {
-      "name": "elapsed",
-      "type": "i64"
-     }
-    ],
-    "doc": "The function of a timer ([`ferro_timer_start`]): called on the UI thread with the token of the timer and the time since its previous tick (or its start) in microseconds. It returns `0` to go on ticking; any other value stops the timer."
    }
   },
   "statuses": [
@@ -4626,6 +4647,96 @@
     "name": "FERRO_VIEW_ANDROID",
     "value": 4,
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
+   },
+   {
+    "name": "FERRO_FEATURE_TYPE_TABLES",
+    "value": 1,
+    "doc": "[`FerroApi::features`]: every class can be found by name (the tables of types)."
+   },
+   {
+    "name": "FERRO_FEATURE_DESKTOP",
+    "value": 2,
+    "doc": "[`FerroApi::features`]: the platform of the operating system with Skia and the Fluent theme (`ferro_app_run`, the host-driven mode and its views)."
+   },
+   {
+    "name": "FERRO_FEATURE_MARKUP",
+    "value": 4,
+    "doc": "[`FerroApi::features`]: markup loaded at run time (`ferro_markup_load`)."
+   },
+   {
+    "name": "FERRO_FEATURE_ANDROID",
+    "value": 8,
+    "doc": "[`FerroApi::features`]: the native library of an Android application."
+   },
+   {
+    "name": "FERRO_FEATURE_VALUES",
+    "value": 16,
+    "doc": "[`FerroApi::features`]: tagged values and batches (`ferro_set_values`)."
+   },
+   {
+    "name": "FERRO_FEATURE_API_TABLE",
+    "value": 32,
+    "doc": "[`FerroApi::features`]: the function table (`ferro_get_api`)."
+   },
+   {
+    "name": "FERRO_GROUP_FRAMES",
+    "value": 1,
+    "doc": "[`FerroApi::groups`]: frames (`ferro_frame_*`)."
+   },
+   {
+    "name": "FERRO_GROUP_SIGNALS",
+    "value": 2,
+    "doc": "[`FerroApi::groups`]: signals shared through memory (`ferro_signal_*`)."
+   },
+   {
+    "name": "FERRO_GROUP_CONTROLS",
+    "value": 4,
+    "doc": "[`FerroApi::groups`]: controls written in another language (`ferro_class_*`, drawing, layout)."
+   },
+   {
+    "name": "FERRO_GROUP_VALUES",
+    "value": 8,
+    "doc": "[`FerroApi::groups`]: tagged values and batches."
+   },
+   {
+    "name": "FERRO_GROUP_API",
+    "value": 16,
+    "doc": "[`FerroApi::groups`]: the function table and feature discovery."
+   },
+   {
+    "name": "FERRO_PLATFORM_OTHER",
+    "value": 0,
+    "doc": "[`FerroApi::platform`]: none of the others (a build without a platform of its own)."
+   },
+   {
+    "name": "FERRO_PLATFORM_MACOS",
+    "value": 1,
+    "doc": "[`FerroApi::platform`]: macOS."
+   },
+   {
+    "name": "FERRO_PLATFORM_WINDOWS",
+    "value": 2,
+    "doc": "[`FerroApi::platform`]: Windows."
+   },
+   {
+    "name": "FERRO_PLATFORM_LINUX",
+    "value": 3,
+    "doc": "[`FerroApi::platform`]: Linux."
+   },
+   {
+    "name": "FERRO_PLATFORM_ANDROID",
+    "value": 4,
+    "doc": "[`FerroApi::platform`]: Android."
+   },
+   {
+    "name": "FERRO_PLATFORM_IOS",
+    "value": 5,
+    "doc": "[`FerroApi::platform`]: iOS."
+   },
+   {
+    "name": "FERRO_PLATFORM_BROWSER",
+    "value": 6,
+    "doc": "[`FerroApi::platform`]: the browser (WebAssembly)."
    },
    {
     "name": "FERRO_LIST_KEYS",
@@ -5239,6 +5350,20 @@
    "default": false,
    "budget_bytes": 32768,
    "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "api",
+   "prefixes": [
+    "ferro_get_api",
+    "ferro_api_features"
+   ],
+   "crate": null,
+   "features": [
+    "api-table"
+   ],
+   "default": false,
+   "budget_bytes": 4096,
+   "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

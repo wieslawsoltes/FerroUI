@@ -184,6 +184,28 @@ static void test_tagged_values(void) {
     ferro_release(text);
 }
 
+/* The function table (#2111): one symbol, every call, and what the library has. */
+static void test_api_table(void) {
+    const FerroApi *api = NULL;
+    CHECK_STATUS(FERRO_OK, ferro_get_api(FERRO_ABI_VERSION, &api));
+    CHECK(api != NULL);
+    CHECK(api->size == sizeof(FerroApi));
+    CHECK(api->version == FERRO_ABI_VERSION);
+    CHECK(api->fingerprint == ferro_api_fingerprint());
+    CHECK((api->features & FERRO_FEATURE_API_TABLE) != 0);
+    CHECK(api->features == ferro_api_features());
+    CHECK(api->abi_version != NULL && api->abi_version() == FERRO_ABI_VERSION);
+    FerroHandle text = api->create(api->type_id("TextBlock", -1));
+    CHECK(text != 0);
+    CHECK_STATUS(FERRO_OK, api->set_f64(text, prop("FontSize"), 23));
+    CHECK(ferro_get_f64_or(text, prop("FontSize"), 0) == 23);
+    CHECK_STATUS(FERRO_OK, api->release(text));
+    CHECK((api->set_values != NULL) == ((api->features & FERRO_FEATURE_VALUES) != 0));
+    const FerroApi *none = NULL;
+    CHECK_STATUS(FERRO_NOT_SUPPORTED, ferro_get_api(FERRO_ABI_VERSION + 1, &none));
+    CHECK(none == NULL);
+}
+
 static int64_t clicks;
 
 static int64_t on_click(int64_t token, FerroHandle sender, int64_t arg) {
@@ -799,6 +821,7 @@ int main(void) {
     test_system();
     test_diagnostics();
     test_tagged_values();
+    test_api_table();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

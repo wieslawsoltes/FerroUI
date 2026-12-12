@@ -32,6 +32,9 @@ pub enum Group {
     /// Tagged values and batches (#2110).
     #[cfg_attr(not(feature = "values"), allow(dead_code))]
     Values,
+    /// The function table (#2111).
+    #[cfg_attr(not(feature = "api-table"), allow(dead_code))]
+    Table,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
@@ -52,6 +55,7 @@ impl Group {
             Group::Signals => "signals",
             Group::Controls => "controls",
             Group::Values => "values",
+            Group::Table => "table",
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",
