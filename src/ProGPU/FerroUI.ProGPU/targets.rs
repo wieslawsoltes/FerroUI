@@ -899,15 +899,11 @@ mod metal {
                     if let Some(done) = on_present_done {
                         done();
                     }
-                    // Prewarm the RGBA8 offscreen engine (used by layer effects and offscreen
-                    // layers) on ProGPU's background worker thread, plus any registered custom
-                    // shader effects on the render thread after Frame 1 is already presented.
+                    // Prewarm only explicitly registered custom shader effects on the render
+                    // thread after Frame 1 is presented; keep the RGBA8 offscreen engine lazy
+                    // so startup does not allocate an unused second engine or compile 35 pipelines.
+                    let _ = &offscreen_prewarm_started;
                     if custom_effect_prewarm_enabled() {
-                        if !offscreen_prewarm_started.replace(true) {
-                            if let Some(offscreen) = gpu.offscreen() {
-                                let _ = offscreen.prewarm();
-                            }
-                        }
                         let gen = effect_prewarm_generation();
                         let seen = seen_effect_generation.get();
                         if gen > seen {
