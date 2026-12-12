@@ -93,6 +93,7 @@ spooler of 5.7 and IPP to CUPS of #1896), which are the managed provider's.
 |---|---|---|
 | Windows | `ferroui-win32/printing` | `Win32PrintProvider`: the system print UI, `PrintDlgEx`, `PageSetupDlg` (5.8) |
 | macOS | `ferroui-native/printing` | `MacPrintProvider`: `NSPrintOperation`, `NSPrintPanel`, `NSPageLayout` |
+| Linux (X11, Wayland) | `ferroui-x11/printing`, `ferroui-wayland/printing` | `PortalPrintProvider` of `ferroui-freedesktop` (its feature `printing`, which the window crates turn on): the print portal (5.9) |
 | iOS and iPadOS | `ferroui-ios/printing` | `IosPrintProvider`: `UIPrintInteractionController` |
 | Android | `ferroui-android/printing` | `AndroidPrintProvider`: `PrintManager` |
 | Browser | `ferroui-browser/printing` | `BrowserPrintProvider`: `window.print()` |
@@ -401,6 +402,44 @@ use.
   Windows the `windows` crate at the version the workspace already locks (WinRT printing, the XPS
   object model and Direct3D 11) with `windows-future`. `ferroui-printing` keeps only the
   `windows-sys` features of its spooler.
+
+### 5.9 Native printing on Linux: the print portal (#1891)
+
+- `PortalPrintProvider` (`portal_print_provider.rs` of `ferroui-freedesktop`, its feature
+  `printing`, on Unix; 4.1) is the optional feature `dyn IPrintProvider` of the X11 and Wayland
+  windows, registered by `ferroui-x11` and `ferroui-wayland` with their features `printing` (which
+  turn on the FreeDesktop one). The window gives the provider its top level (the focus root of its
+  input root) and its `IPortalParentWindow`: the X11 window its XID (`x11:XID`), the Wayland
+  window an export of its surface through `zxdg_exporter_v2` (`wayland:HANDLE`, held for the
+  duration of each call). The headless platform has none and keeps the managed provider, as does
+  an application without the feature.
+- `print_async` of a job that names no printer calls `PreparePrint` of
+  `org.freedesktop.portal.Print` (modal, over the window) with the job's ticket as
+  `GtkPrintSettings` keys (orientation, paper format and size, copies, collation, color, duplex,
+  resolution, pages per sheet, 0-based page ranges) and a `GtkPageSetup` (paper in millimetres,
+  margins, orientation). The desktop shows its own print dialog (GNOME's or KDE's portal, inside
+  and outside a sandbox); the settings and page setup it returns become the ticket, which is
+  validated against print to PDF's capabilities. The document is written as PDF by the PDF
+  writer of `ferroui-printing` (vector, embedded fonts) into an unlinked temporary file created
+  with mode `0600`, and `Print` hands its descriptor to the portal with the token of the prepared
+  print, so the dialog is not shown twice. The job completes as `Submitted`, `Canceled` (the dialog or the print
+  canceled) or `Failed`.
+- `show_print_dialog_async` is `PreparePrint` alone: it returns the ticket and a printer whose id
+  keeps the token (`ferroui:portal:<token>`, named after the printer the dialog chose), and
+  `print_async` of a job with that printer prints without a dialog. The portal has no page setup
+  alone and lists no printers: page setup, the printer list, the capabilities of other printers
+  and jobs with another printer (print to PDF, the managed spooler's printers) are the managed
+  provider's.
+- Without the portal (no session bus, or no portal implementing the interface: the version
+  property does not answer) every call goes to the managed provider: the dialogs FerroUI draws
+  and its spooler.
+- The mappings (settings and page setup of a ticket, page ranges both ways, the ticket of a
+  response, the printer and its token, response codes) are in `portal_print_mapping.rs` of
+  `ferroui-freedesktop` and tested on every host with the feature.
+- Platform change: `IPortalParentWindow` in `ferroui-freedesktop`, implemented by the X11 and
+  Wayland windows with their feature `printing`, so that the provider names the window as the file
+  chooser does. `ferroui-printing` depends on no Linux crate: the portal's D-Bus connection and
+  request objects are `ferroui-freedesktop`'s own.
 ### 5.6 The browser: window.print with a print-only page document (#1892)
 
 - `ferroui_browser::printing::BrowserPrintProvider`, with the cargo feature `printing` of
