@@ -19,6 +19,10 @@
 //! later part registers with [`register_provider`] (a function that answers for the objects of its
 //! kind). The pattern, the fields and the rules stay the same for every provider.
 
+// With the feature `buffers` alone (a part that shares memory without bitmaps) the hooks for a
+// provider and the conversions of the formats wait for the part that uses them.
+#![cfg_attr(not(feature = "images"), allow(dead_code))]
+
 use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;
 use crate::thread::UiCell;
