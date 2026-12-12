@@ -74,7 +74,7 @@ fn native_range_selection_exposes_intermediate_endpoint_properties() {
                     text.caret_index(),
                 ));
             }
-        });
+        }).detach();
         target.select(1, 3);
         assert_eq!(
             (target.selection_start(), target.selection_length()),

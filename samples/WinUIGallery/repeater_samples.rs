@@ -1352,7 +1352,7 @@ fn wire_recipes(root: &Ref<Control>) {
             if change.property() == TextBox::text_property().as_property() {
                 update();
             }
-        });
+        }).detach();
     }
     {
         let update = update.clone();

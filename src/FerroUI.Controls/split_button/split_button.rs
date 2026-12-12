@@ -329,14 +329,14 @@ impl ICommandSource for SplitButtonHandle {
 }
 
 impl IClickableControl for SplitButtonHandle {
-    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
         let token = self.0.click(move |_, e| handler(e));
         let button = self.0.downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(button) = button.upgrade() {
                 button.remove_handler(SplitButton::click_event(), token);
             }
-        })
+        }))
     }
 
     fn raise_click(&self) {

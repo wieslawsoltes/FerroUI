@@ -257,7 +257,7 @@ impl ControlSizeTrigger {
                     this.update_is_active(size);
                 }
             }
-        });
+        }).detach();
         *self.size_changed.borrow_mut() = Some(Subscription::new(subscription));
         self.update_is_active(source.bounds().size());
     }

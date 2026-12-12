@@ -566,7 +566,7 @@ impl MainView {
                         this.update_title_bar_mode();
                     }
                 }
-            });
+            }).detach();
             *self.window_subscription.borrow_mut() = Some(subscription);
         }
         self.update_title_bar_mode();

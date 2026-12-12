@@ -367,7 +367,7 @@ impl RibbonTitleBar {
                 {
                     c.watch_model();
                 }
-            });
+            }).detach();
             self.model_subscription.replace(Some(token));
             let model = ribbon.model();
             if let Some(model) = model.as_ref() {

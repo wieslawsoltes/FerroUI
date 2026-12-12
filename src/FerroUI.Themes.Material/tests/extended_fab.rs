@@ -6,7 +6,7 @@ use crate::{
 use ferroui_base::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use ferroui_base::input::{ICommand, KeyModifiers, KeyboardDevice, NavigationMethod};
 use ferroui_base::media::FlowDirection;
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, LightweightSubject};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, LightweightSubject, Subscription};
 use ferroui_base::{BoxedValue, ObjectType, Point, Ref, Visual};
 use ferroui_controls::automation::peers::{
     AutomationControlType, ButtonAutomationPeer, ControlAutomationPeer,
@@ -286,8 +286,8 @@ impl ICommand for CountCommand {
         assert!(parameter.is_some());
         self.calls.set(self.calls.get() + 1);
     }
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

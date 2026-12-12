@@ -48,7 +48,7 @@ impl FerroObjectImpl for InfoBarAutomationPeer {
                     peer.name_may_have_changed();
                 }
             }
-        });
+        }).detach();
     }
 }
 

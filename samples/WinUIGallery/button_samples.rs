@@ -358,7 +358,7 @@ fn wire_slider(root: &Ref<Control>) {
         } else {
             SliderSnapsTo::Ticks
         });
-    });
+    }).detach();
 }
 
 /// The source's `FontSizes` of `ComboBoxPage.xaml.cs`.
@@ -392,7 +392,7 @@ fn wire_combo_box(root: &Ref<Control>) {
             _ => return,
         };
         output.set_fill(Some(solid(color)));
-    });
+    }).detach();
 
     let fonts = root.get_control::<ComboBox>("Combo2");
     let output = root.get_control::<TextBlock>("Control2Output");
@@ -417,7 +417,7 @@ fn wire_combo_box(root: &Ref<Control>) {
         if change.property() == SelectingItemsControl::selected_item_property().as_property() {
             update_font();
         }
-    });
+    }).detach();
 
     // `ItemsSource="{x:Bind FontSizes}"` and `Combo3_Loaded`: the third size is selected before the
     // page's x:Bind of the output's font size reads it.

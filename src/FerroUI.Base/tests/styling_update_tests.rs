@@ -35,7 +35,7 @@ fn styling_update_replaces_frames_without_an_intermediate_notification() {
                 .borrow_mut()
                 .push(event.get_old_and_new_value::<bool>().1);
         }
-    });
+    }).detach();
     let old = owner
         .set_value_with_priority(property, true, BindingPriority::Style)
         .unwrap();

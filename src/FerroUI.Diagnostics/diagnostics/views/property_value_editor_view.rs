@@ -519,7 +519,7 @@ impl PropertyValueEditorView {
                         validate(text_box, tb.text());
                     }
                 }
-            }));
+            }).detach());
         }
 
         Some(tb.upcast())

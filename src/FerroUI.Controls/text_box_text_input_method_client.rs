@@ -515,7 +515,7 @@ impl TextBoxTextInputMethodClient {
                 if let Some(this) = weak.upgrade() {
                     this.on_parent_property_changed(e);
                 }
-            });
+            }).detach();
             *self.parent_property_changed.borrow_mut() = Some(Subscription::new(property_changed));
 
             let weak = self.this.clone();

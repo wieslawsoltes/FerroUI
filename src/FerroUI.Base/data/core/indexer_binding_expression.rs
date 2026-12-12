@@ -115,7 +115,7 @@ impl UntypedBindingExpression for IndexerBindingExpression {
                     if let Some(source) = this.source.upgrade() {
                         source.set_value_untyped(this.source_property, e.new_value(), BindingPriority::LocalValue);
                     }
-                });
+                }).detach();
                 self.target_subscription.replace(Some(Subscription::new(subscription)));
             }
         }
@@ -130,7 +130,7 @@ impl UntypedBindingExpression for IndexerBindingExpression {
                             this.publish_source_value();
                         }
                     }
-                });
+                }).detach();
                 self.source_subscription.replace(Some(Subscription::new(subscription)));
             }
             self.publish_source_value();

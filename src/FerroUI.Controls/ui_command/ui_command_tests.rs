@@ -8,7 +8,7 @@ use crate::{Button, CommandBarButton, CommandBarToggleButton, MenuItem, SwipeIte
 use crate::{SymbolIconSource, ToolTip};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::input::{ICommand, Key, KeyGesture, KeyModifiers};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, Ref};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -45,8 +45,8 @@ impl ICommand for Recording {
         self.executed.borrow_mut().push(parameter.cloned());
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

@@ -106,7 +106,7 @@ impl TransformTrackingHelper {
 
         while let Some(v) = visual {
             let this = self.strong();
-            let subscription = v.property_changed(move |e| this.property_changed_handler(e));
+            let subscription = v.property_changed(move |e| this.property_changed_handler(e)).detach();
             self.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
             visual = v.visual_parent();
         }

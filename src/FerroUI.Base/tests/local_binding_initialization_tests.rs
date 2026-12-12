@@ -38,7 +38,7 @@ fn query_is_true_only_during_local_expression_start() {
                     .is_local_binding_expression_initializing(p.as_property()),
             );
         }
-    });
+    }).detach();
     target.bind_binding(p, &binding("first"));
     assert!(!target.is_local_binding_expression_initializing(p.as_property()));
     target.set_value(p, Some("later".into()));
@@ -69,7 +69,7 @@ fn nested_properties_restore_the_outer_start_scope() {
                 ));
             }
         }
-    });
+    }).detach();
     target.bind_binding(a, &binding("outer"));
     assert_eq!(*seen.borrow(), vec![(true, true), (true, false)]);
     assert!(!target.is_local_binding_expression_initializing(a.as_property()));
@@ -100,7 +100,7 @@ fn completed_replacement_does_not_inherit_the_outer_expression_scope() {
                 ));
             }
         }
-    });
+    }).detach();
     target.bind_binding(p, &binding("outer"));
     assert_eq!(
         *seen.borrow(),
@@ -128,7 +128,7 @@ fn initialization_scope_resets_after_callback_panic() {
             );
             panic!("initial callback");
         }
-    });
+    }).detach();
     assert!(
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(
             || target.bind_binding(p, &binding("value"))
@@ -179,7 +179,7 @@ fn observable_and_style_bindings_do_not_report_a_local_expression_start() {
                 .unwrap()
                 .is_local_binding_expression_initializing(p.as_property())
         )
-    });
+    }).detach();
     let style = binding("style");
     style.set_priority(BindingPriority::Style);
     target.bind_binding(p, &style);

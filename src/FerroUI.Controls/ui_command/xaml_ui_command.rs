@@ -177,8 +177,8 @@ impl ICommand for UICommandHandle {
         self.0.execute(parameter);
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.add_can_execute_changed(handler)
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.0.add_can_execute_changed(handler))
     }
 
     fn as_any(&self) -> Option<&dyn Any> {

@@ -378,7 +378,7 @@ impl RibbonCustomizeDialog {
                 {
                     dialog.update_width(owner.client_size().width);
                 }
-            })));
+            }).detach()));
             self.update_width(owner.client_size().width);
         }
     }

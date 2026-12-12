@@ -1100,7 +1100,7 @@ mod gestures {
                         hidden_when_reset.set(Some(!outgoing.is_visible()));
                     }
                 }
-            })
+            }).detach()
         };
 
         panel.raise_event(&swipe(1, 1000.0, 0.0));

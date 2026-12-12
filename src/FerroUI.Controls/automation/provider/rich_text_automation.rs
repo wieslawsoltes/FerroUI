@@ -277,7 +277,7 @@ impl ITextEditProvider for ProviderAdapter<RichEditBoxAutomationPeer> {
                     subscription.set(Some(observe_text_edit_changes(&owner, handler.clone())));
                 }
             }
-        });
+        }).detach();
         Ok(Rc::new(CompositeDisposable::from_disposables([
             property_subscription,
             current as Rc<dyn IDisposable>,
@@ -499,7 +499,7 @@ impl<T: RichTextAutomationPeer> ITextProvider for ProviderAdapter<T> {
                     handler();
                 }
             }
-        });
+        }).detach();
         Ok(Rc::new(CompositeDisposable::from_disposables([
             property_subscription,
             document_subscription as Rc<dyn IDisposable>,

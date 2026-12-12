@@ -145,11 +145,11 @@ impl ChartSeries {
         let mut listeners = Vec::new();
         for point in values.to_vec() {
             let weak = self.to_ref().downgrade();
-            listeners.push(Subscription::new(point.property_changed(move |_| {
+            listeners.push(point.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.notify_changed();
                 }
-            })));
+            }));
         }
         *self.point_listeners.borrow_mut() = listeners;
     }

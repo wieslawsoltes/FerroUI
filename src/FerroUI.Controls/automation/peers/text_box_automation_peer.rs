@@ -43,7 +43,7 @@ impl FerroObjectImpl for TextBoxAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.owner_property_changed(e);
             }
-        });
+        }).detach();
     }
 }
 

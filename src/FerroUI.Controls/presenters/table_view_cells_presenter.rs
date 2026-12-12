@@ -113,7 +113,7 @@ impl TableViewCellsPresenter {
                     this.invalidate_arrange();
                 }
             }
-        });
+        }).detach();
         *self.scroll_subscription.borrow_mut() = Some((scroll.downgrade(), subscription));
     }
 

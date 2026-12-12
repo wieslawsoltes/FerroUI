@@ -276,7 +276,7 @@ impl IPropertyAccessor for InpcPropertyAccessor {
                                 this.send_current_value();
                             }
                         }
-                    });
+                    }).detach();
                     self.native_subscription.replace(Some(subscription));
                 }
             }

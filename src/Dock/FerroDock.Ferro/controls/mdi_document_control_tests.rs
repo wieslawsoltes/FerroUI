@@ -190,7 +190,7 @@ fn observable_collections_preserve_any_mdi_member_state_and_change_only_notifica
             if e.property() == MdiDocumentControl::has_visible_documents_property().as_property() {
                 seen.borrow_mut().push(e.get_new_value::<bool>());
             }
-        });
+        }).detach();
         let first = document("first");
         let second = Tool::new();
         list.add(Some(first.clone()));
@@ -375,7 +375,7 @@ fn state_callback_reentrancy_uses_current_dock_before_source_zorder_dispatch() {
                     .unwrap()
                     .set_data_context(Some(model_projection::to_dockable_value(next.clone())));
             }
-        });
+        }).detach();
         visible.add(Some(document("old")));
         assert!(c.has_visible_documents());
         assert!(Rc::ptr_eq(&c.dock().unwrap(), &(second as Rc<dyn IDock>)));
@@ -638,7 +638,7 @@ fn original_any_and_snapshot_enumerators_finish_before_state_and_manager_callbac
             if e.property() == MdiDocumentControl::has_visible_documents_property().as_property() {
                 events.borrow_mut().push("visible");
             }
-        });
+        }).detach();
         log.borrow_mut().clear();
         c.on_dock_changed(Some(model_projection::to_dockable_value(dock)));
         assert_eq!(

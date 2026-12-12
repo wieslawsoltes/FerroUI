@@ -428,7 +428,7 @@ fn source_flush_retains_reentrant_pending_overwrite_instead_of_inventing_a_follo
             {
                 DragPreviewHelper::queue_window_move(&w, &c, later, Some("Dock"));
             }
-        });
+        }).detach();
         DragPreviewHelper::queue_window_move(&window, &control, first, Some("Float"));
         if USE_WINDOW_MOVE_COALESCING {
             DragPreviewHelper::flush_pending_window_move(

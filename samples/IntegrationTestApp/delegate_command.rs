@@ -1,7 +1,7 @@
 //! Port of `DelegateCommand.cs`.
 
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::BoxedValue;
 use std::rc::Rc;
 
@@ -43,8 +43,8 @@ impl ICommand for DelegateCommand {
 
     /// The event of the managed original keeps no handler (`add { } remove { }`): the command
     /// never says that what it can execute changed.
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

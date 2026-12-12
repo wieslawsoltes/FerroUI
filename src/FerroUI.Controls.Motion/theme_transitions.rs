@@ -992,7 +992,7 @@ impl Host {
                     } else if e.get_new_value::<bool>() && host.slot != Slot::Items {
                         host.play(&visual, host.index_of(&visual));
                     }
-                });
+                }).detach();
                 targets.push(Target { visual: visual.to_ref().downgrade(), index: Cell::new(index), subscription });
             }
         }

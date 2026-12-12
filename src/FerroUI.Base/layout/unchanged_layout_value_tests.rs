@@ -18,7 +18,7 @@ fn changes_of(object: &FerroObject, property: &'static FerroProperty) -> (Rc<Cel
         if e.property().id() == id {
             seen.set(seen.get() + 1);
         }
-    });
+    }).detach();
     (count, subscription)
 }
 

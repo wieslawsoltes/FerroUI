@@ -172,7 +172,7 @@ pub fn assert_reentrant_application_command_is_preserved() {
             item.set_command(Some(replacement.clone()));
             RibbonItemHelper::resolve_command(&item).unwrap();
         }
-    });
+    }).detach();
     let check = |index: usize, step: &str| {
         assert_eq!(
             json!({"step":step,"user":item.command().as_ref()==Some(&user),"IsEnabled":item.is_enabled(),"IsChecked":item.is_checked()}),

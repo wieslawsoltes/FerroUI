@@ -8,7 +8,7 @@ use ferroui_base::{
         KeyModifiers, Pointer, PointerEventArgs, PointerPointProperties, PointerType,
         TappedEventArgs,
     },
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
     styling::ControlTheme,
 };
 use ferroui_controls::{PlacementMode, TopLevel, Window, automation::peers::AutomationControlType};
@@ -388,8 +388,8 @@ impl ICommand for TraceCommand {
             p.unwrap().downcast_ref::<RibbonGridSize>().unwrap()
         ));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 #[test]

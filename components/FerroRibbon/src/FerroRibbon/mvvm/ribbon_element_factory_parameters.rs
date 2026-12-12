@@ -7,7 +7,7 @@ use crate::{
 };
 use ferroribbon_core::model::*;
 use ferroui_base::{
-    BoxedValue, Ref, data::core::ValueTypes, input::ICommand, media::Color, reactive::IDisposable,
+    BoxedValue, Ref, data::core::ValueTypes, input::ICommand, media::Color, reactive::Subscription,
 };
 use ferroui_controls::Control;
 use std::{
@@ -108,7 +108,7 @@ impl ICommand for ParameterCommand {
     fn execute(&self, value: Option<&BoxedValue>) {
         self.inner.execute((self.convert)(value).as_ref())
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         self.inner.can_execute_changed(handler)
     }
 }
@@ -154,6 +154,6 @@ pub(super) fn watch_command(element: &Ref<Control>, bindings: &Rc<RibbonModelBin
         {
             target.set_command(Some(wrap(command, kind)));
         }
-    });
+    }).detach();
     bindings.add(Some(Rc::new(move || subscription.dispose())));
 }

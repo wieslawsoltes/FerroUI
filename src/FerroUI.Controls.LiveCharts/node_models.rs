@@ -446,13 +446,13 @@ pub(crate) fn observe_nodes(
         subscriptions.push(observe_list(&nodes, restructured.clone()));
         for node in nodes.to_vec() {
             let changed = changed.clone();
-            subscriptions.push(Subscription::new(node.property_changed(move |_| changed())));
+            subscriptions.push(node.property_changed(move |_| changed()));
         }
         let links: SankeyLinks = sankey.links();
         subscriptions.push(observe_list(&links, restructured.clone()));
         for link in links.to_vec() {
             let changed = changed.clone();
-            subscriptions.push(Subscription::new(link.property_changed(move |_| changed())));
+            subscriptions.push(link.property_changed(move |_| changed()));
         }
     } else if let Some(treemap) = model.cast::<TreemapSeries>() {
         let mut visited = HashSet::new();
@@ -464,7 +464,7 @@ pub(crate) fn observe_nodes(
                     continue;
                 }
                 let (changed, restructured) = (changed.clone(), restructured.clone());
-                subscriptions.push(Subscription::new(node.property_changed(
+                subscriptions.push(node.property_changed(
                     move |change: &FerroPropertyChangedEventArgs<'_>| {
                         if change.property() == TreemapNode::children_property().as_property() {
                             restructured();
@@ -472,7 +472,7 @@ pub(crate) fn observe_nodes(
                             changed();
                         }
                     },
-                )));
+                ));
                 if let Some(children) = node.children() {
                     pending.push(children);
                 }

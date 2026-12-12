@@ -68,7 +68,7 @@ impl WizardPage {
                         update(Ok(String::new()));
                     }
                 }
-            });
+            }).detach();
         }
         for (name, outcome) in [("ExportButton", None), ("FailButton", Some("The disk is full."))] {
             let (session, update) = (session.clone(), update.clone());

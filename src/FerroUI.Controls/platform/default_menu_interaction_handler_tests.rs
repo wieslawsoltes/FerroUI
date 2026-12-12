@@ -21,7 +21,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_model, instantiate, BoxedValue, FerroObjectImpl, Point,
     Ref, StyledElementImpl, Visual, VisualImpl,
@@ -324,8 +324,8 @@ impl IMainMenu for MockHandle {
         self.state.record(Call::MainMenuOpen);
     }
 
-    fn closed(&self, _handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn closed(&self, _handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

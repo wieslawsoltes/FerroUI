@@ -52,7 +52,7 @@ fn wire_border(root: &Ref<Control>) {
             let value = slider.value();
             border.set_border_thickness(Thickness::new(value, value, value, value));
         }
-    });
+    }).detach();
     for (group, background) in [("Background", true), ("BorderBrush", false)] {
         for name in BORDER_COLORS {
             let radio = root.get_control::<RadioButton>(&format!("{group}{name}"));
@@ -83,7 +83,7 @@ fn wire_border(root: &Ref<Control>) {
                 } else {
                     border.set_border_brush(Some(solid(color)));
                 }
-            });
+            }).detach();
         }
     }
 }
@@ -115,7 +115,7 @@ fn wire_canvas(root: &Ref<Control>) {
                 Some(z_slider_automation_name(&slider).as_str()),
             );
         }
-    });
+    }).detach();
 }
 
 /// `OrientationGroup_SelectionChanged` of `StackPanelPage.xaml.cs`: the Tag of the checked option
@@ -146,7 +146,7 @@ fn wire_stack_panel(root: &Ref<Control>) {
                 Some("Vertical") => panel.set_orientation(Orientation::Vertical),
                 _ => {}
             }
-        });
+        }).detach();
     }
 }
 
@@ -214,7 +214,7 @@ fn wire_viewbox(root: &Ref<Control>) {
             _ => return,
         };
         viewbox.set_stretch(value);
-    });
+    }).detach();
     let direction = root.get_control::<RadioButtons>("StretchDirectionRadioButtons");
     let weak_direction = direction.downgrade();
     let weak_viewbox = viewbox.downgrade();
@@ -233,7 +233,7 @@ fn wire_viewbox(root: &Ref<Control>) {
             _ => return,
         };
         viewbox.set_stretch_direction(value);
-    });
+    }).detach();
 }
 
 /// Calls `handler` with the value of `slider` whenever it changes (the source's `ValueChanged`
@@ -252,7 +252,7 @@ fn on_value<T: ferroui_base::ObjectType>(
         if let (Some(slider), Some(target)) = (weak_slider.upgrade(), weak_target.upgrade()) {
             handler(&target, slider.value());
         }
-    });
+    }).detach();
 }
 
 /// The handlers of `WrapPanelPage.xaml.cs`: `OrientationGroup_SelectionChanged` sets the panel's
@@ -290,7 +290,7 @@ fn wire_wrap_panel(root: &Ref<Control>) {
         } else {
             200.0
         });
-    });
+    }).detach();
     on_value(
         &root.get_control::<Slider>("ItemSpacingSlider"),
         &panel,
@@ -321,5 +321,5 @@ fn wire_wrap_panel(root: &Ref<Control>) {
                 WrapPanelItemsStretch::None
             });
         }
-    });
+    }).detach();
 }

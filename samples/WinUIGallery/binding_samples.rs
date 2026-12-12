@@ -207,7 +207,7 @@ fn wire_binding(root: &Ref<Control>) {
         if let (Some(picker), Some(output)) = (weak_picker.upgrade(), weak_output.upgrade()) {
             output.set_text(Some(&format_date(picker.selected_date())));
         }
-    });
+    }).detach();
     // `ItemsSource="{x:Bind Items}"` and `SelectedIndex="0"`.
     let list = root.get_control::<ListBox>("ListDetailListView");
     list.set_items_source(Some(ItemsSource::from_items(
@@ -262,7 +262,7 @@ fn wire_templates(root: &Ref<Control>) {
             Some("StackPanel") => list.classes().set("StackPanel", true),
             _ => {}
         }
-    });
+    }).detach();
 }
 
 // --- XamlResources ------------------------------------------------------------------------------

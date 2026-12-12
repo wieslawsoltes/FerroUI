@@ -203,7 +203,7 @@ impl InputElement {
                 let sender: &Interactive = host.upcast();
                 route_effect_input(sender, false, |handler, context| handler.on_host_bounds_changed(context));
             }
-        });
+        }).detach();
         subscriptions.push(Subscription::new(bounds));
         subscriptions
     }

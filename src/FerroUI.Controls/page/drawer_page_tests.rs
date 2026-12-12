@@ -673,7 +673,7 @@ fn closing_cancel_prevents_close_even_with_reentrant_is_open_false() {
                 dp.set_current_value(DrawerPage::is_open_property(), false);
             }
         }
-    });
+    }).detach();
 
     dp.set_is_open(false);
 

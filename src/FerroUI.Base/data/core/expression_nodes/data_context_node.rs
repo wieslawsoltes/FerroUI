@@ -95,7 +95,7 @@ impl ExpressionNode for DataContextNode {
                             }
                         }
                     }
-                });
+                }).detach();
                 self.subscription.replace(Some(Subscription::new(subscription)));
                 self.state.set_value(data_context_value_of(&object), None);
             }
@@ -164,7 +164,7 @@ impl ParentDataContextNode {
                             this.state.set_value(data_context_value_of(&object), None);
                         }
                     }
-                });
+                }).detach();
                 self.parent_subscription.replace(Some(Subscription::new(subscription)));
                 self.state.set_value(data_context_value_of(&object), None);
             }
@@ -205,7 +205,7 @@ impl ExpressionNode for ParentDataContextNode {
                         this.set_parent(parent.map(|p| p.upcast()));
                     }
                 }
-            });
+            }).detach();
             self.subscription.replace(Some(Subscription::new(subscription)));
         }
         let parent = object.and_then(|o| o.cast::<Visual>()).and_then(|v| v.visual_parent());

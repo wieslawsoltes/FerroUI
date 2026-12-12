@@ -27,7 +27,7 @@ use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
     IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
 };
-use ferroui_base::reactive::{AnonymousObserver, Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{AnonymousObserver, Disposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::{IHitTester, IRenderer, RendererDiagnostics};
 use ferroui_base::styling::{
@@ -1229,29 +1229,30 @@ impl TopLevel {
     /// Like the asynchronous method of the reference, the request is sent to
     /// the platform before this returns; the returned handle ends, in a
     /// dispatcher job unless the platform completed at once, when the
-    /// platform has applied it. Disposing the result starts the request
-    /// that lifts the inhibition and returns without waiting for the
-    /// platform to complete it.
+    /// platform has applied it. Dropping (or disposing) the guard it gives
+    /// starts the request that lifts the inhibition and returns without
+    /// waiting for the platform to complete it (#1911);
+    /// [`Subscription::detach`] keeps the inhibition until the handle it gives is disposed.
     pub fn request_platform_inhibition(
         &self,
         type_: PlatformInhibitionType,
         reason: &str,
-    ) -> JoinHandle<Rc<dyn IDisposable>> {
+    ) -> JoinHandle<Subscription> {
         let platform_behavior_inhibition = self.optional_feature::<dyn IPlatformBehaviorInhibition>();
         let reason = reason.to_owned();
 
         Dispatcher::ui_thread().start_local(async move {
             let Some(platform_behavior_inhibition) = platform_behavior_inhibition else {
-                return Disposable::create(|| {});
+                return Subscription::new(Disposable::create(|| {}));
             };
 
             match type_ {
                 PlatformInhibitionType::AppSleep => {
                     platform_behavior_inhibition.set_inhibit_app_sleep(true, &reason).await;
-                    Disposable::create(move || {
+                    Subscription::new(Disposable::create(move || {
                         let lifted = platform_behavior_inhibition.set_inhibit_app_sleep(false, &reason);
                         drop(Dispatcher::ui_thread().start_local(lifted));
-                    })
+                    }))
                 }
             }
         })
@@ -1543,8 +1544,8 @@ fn to_composition_transparency_level(level: WindowTransparencyLevel) -> Composit
 struct TopLevelCloseable(Ref<TopLevel>);
 
 impl ferroui_base::input::ICloseable for TopLevelCloseable {
-    fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.closed(move || handler()).detach()
+    fn closed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.0.closed(move || handler())
     }
 }
 

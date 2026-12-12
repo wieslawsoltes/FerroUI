@@ -417,7 +417,7 @@ impl TemplatedControlImpl for Pivot {
                         pivot.on_view_changing();
                     }
                 }
-            });
+            }).detach();
             this.template_subscriptions.borrow_mut().push(subscription);
             // WinUI ignores the wheel and the bring into view requests of its scroll viewer.
             ScrollViewer::set_bring_into_view_on_focus_change_on(&scroll_viewer, false);

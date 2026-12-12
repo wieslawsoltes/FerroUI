@@ -161,7 +161,7 @@ fn run(original: bool, present: (bool, bool), equal: bool, injection: Option<Inj
         let new = e.new_value().downcast_ref::<Tracked>().unwrap();
         observed.record(Operation::Notify, format!("{}={} -> {}={}; {:?}; {}",
             old.serial, old.number, new.serial, new.number, e.priority(), e.is_inherited_value_change()));
-    });
+    }).detach();
     let old = present.0.then(|| old_parent.values().get_effective_value(property).unwrap());
     let new = present.1.then(|| new_parent.values().get_effective_value(property).unwrap());
     let source = old.as_deref().or(new.as_deref()).unwrap();
@@ -285,7 +285,7 @@ fn metadata_scenario(original: bool, attached: bool) -> (Vec<String>, Vec<i32>) 
             changes.borrow_mut().push(format!("change:{}->{}:{:?}:{}", e.get_old_value::<i32>().unwrap(),
                 e.get_new_value::<i32>(), e.priority(), e.is_inherited_value_change()));
         }
-    });
+    }).detach();
     let mut values = Vec::new();
     active.set(true);
     target.set_inheritance_parent(&first);
@@ -349,7 +349,7 @@ fn explicit_inheritance_registration_and_opt_out_keep_public_behavior() {
     parent.set_value(attached, 14);
     let raised = Rc::new(RefCell::new(Vec::new()));
     let changes = raised.clone();
-    let _subscription = target.property_changed(move |e| changes.borrow_mut().push(e.property().id()));
+    let _subscription = target.property_changed(move |e| changes.borrow_mut().push(e.property().id())).detach();
     target.set_inheritance_parent(&parent);
     assert_eq!((target.get_value(plain), target.get_value(enabled), target.get_value(disabled), target.get_value(attached)),
         (1, 12, 3, 14));

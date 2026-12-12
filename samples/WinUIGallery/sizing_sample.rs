@@ -136,6 +136,6 @@ pub(crate) fn wire(root: &Ref<Control>) -> Result<(), XamlLoadError> {
                 _ => {}
             }
         }
-    });
+    }).detach();
     Ok(())
 }

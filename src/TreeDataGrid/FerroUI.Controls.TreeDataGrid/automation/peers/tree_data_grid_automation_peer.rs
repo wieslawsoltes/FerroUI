@@ -41,7 +41,7 @@ impl FerroObjectImpl for TreeDataGridAutomationPeer {
             if let Some(this) = weak.upgrade() {
                 this.on_owner_property_changed(e);
             }
-        });
+        }).detach();
         *this.owner_subscription.borrow_mut() = Some(Subscription::new(subscription));
         this.attach_source(this.owner().presentation());
     }

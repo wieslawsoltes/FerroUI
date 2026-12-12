@@ -217,7 +217,7 @@ fn popup_request_property_callback_new_target_preserves_is_open(overlay: bool) {
         {
             weak.upgrade().unwrap().show_at(&target);
         }
-    });
+    }).detach();
     f.flyout.show_at(&f.first);
     f.assert_owner(&f.second);
     f.panel.children().remove(f.first.clone());
@@ -266,7 +266,7 @@ fn popup_request_open_property_handler_can_hide(overlay: bool) {
         {
             weak.upgrade().unwrap().set_is_open(false);
         }
-    });
+    }).detach();
     f.flyout.show_at(&f.first);
     assert!(!f.flyout.is_open());
     assert!(!f.flyout.popup().is_open());
@@ -286,7 +286,7 @@ fn popup_request_close_property_handler_can_reopen(overlay: bool) {
         {
             weak.upgrade().unwrap().show_at(&target);
         }
-    });
+    }).detach();
     f.flyout.hide();
     f.assert_owner(&f.second);
     f.panel.children().remove(f.first.clone());
@@ -398,7 +398,7 @@ fn popup_request_parent_callback_reopen_keeps_the_new_parent(overlay: bool) {
         {
             weak.upgrade().unwrap().show_at(&target);
         }
-    });
+    }).detach();
     f.flyout.hide();
     f.assert_owner(&f.second);
     assert_eq!(
@@ -428,7 +428,7 @@ fn popup_request_parent_callback_closed_session_retires_old_assignment(overlay: 
             flyout.show_at(&target);
             flyout.hide();
         }
-    });
+    }).detach();
     // Both the actual parent and placement target return to None during the
     // callback; only a distinct assignment ticket remembers the newer request.
     popup.set_popup_parent(Some(&f.panel.clone().upcast()));
@@ -458,7 +458,7 @@ fn popup_request_same_parent_callback_completes_templated_parent(overlay: bool) 
         {
             popup.set_popup_parent(Some(&target));
         }
-    });
+    }).detach();
     f.flyout.show_at(&f.first);
     assert!(!observed.get(), "same-parent callback must run");
     f.assert_owner(&f.first);

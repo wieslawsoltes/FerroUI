@@ -54,7 +54,7 @@ fn on_checked(radio: &Ref<RadioButton>, handler: impl Fn() + 'static) {
         {
             handler();
         }
-    });
+    }).detach();
 }
 
 fn on_value(number: &Ref<NumberBox>, handler: impl Fn(f64) + 'static) {
@@ -67,7 +67,7 @@ fn on_value(number: &Ref<NumberBox>, handler: impl Fn(f64) + 'static) {
                 }
             }
         }
-    });
+    }).detach();
 }
 
 fn page_resource(root: &Ref<Control>, key: &str) -> Option<BoxedValue> {
@@ -191,7 +191,7 @@ fn wire_selection(root: &Ref<Control>, view: &Ref<ItemsView>) {
                 _ => ItemsViewSelectionMode::Multiple,
             });
         }
-    });
+    }).detach();
 
     let check = root.get_control::<CheckBox>("chkIsItemInvokedEnabled");
     let weak_check = check.downgrade();
@@ -207,5 +207,5 @@ fn wire_selection(root: &Ref<Control>, view: &Ref<ItemsView>) {
         if let (Some(check), Some(view)) = (weak_check.upgrade(), weak.upgrade()) {
             view.set_is_item_invoked_enabled(check.is_checked() == Some(true));
         }
-    });
+    }).detach();
 }

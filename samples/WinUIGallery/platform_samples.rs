@@ -375,7 +375,7 @@ fn wire_clipboard(root: &Ref<Control>) {
             "Monitoring the clipboard changes of this application: this platform does not report the changes of other applications."
         };
         set_status(&weak_root, "OtherOperationsStatusText", message);
-    });
+    }).detach();
 }
 
 /// Balances the acquired deferral even if the page disappears before the work

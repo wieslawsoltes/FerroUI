@@ -770,7 +770,7 @@ fn tom_layout_navigation_rejects_reentrant_formatting_inside_a_document_batch() 
             if change.property().name() == "BaselineOffset" && !changed.replace(true) {
                 paragraph.set_font_size(24.0);
             }
-        });
+        }).detach();
         assert!(matches!(range.expand(unit), Err(EditError::ReentrantEdit)));
         assert!(observed.get());
         assert_eq!(
@@ -837,7 +837,7 @@ fn tom_selection_navigation_reads_directed_endpoints_after_layout_callbacks() {
                     .set_selection(EditorSelection::caret(selected))
                     .unwrap();
             }
-        });
+        }).detach();
         assert_eq!(document.selection().move_by(unit, 1, false).unwrap(), 1);
         assert_eq!(
             document.selection().selection(),
@@ -866,7 +866,7 @@ fn tom_layout_navigation_rejects_reentrant_presentation_without_a_document_edit(
             if change.property().name() == "BaselineOffset" && !changed.replace(true) {
                 weak.upgrade().unwrap().set_font_size(24.0);
             }
-        });
+        }).detach();
         assert!(matches!(range.expand(unit), Err(EditError::ReentrantEdit)));
         assert!(observed.get());
         assert_eq!(document.document().mutation_version(), version);

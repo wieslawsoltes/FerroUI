@@ -66,7 +66,7 @@ fn expander_canceled_expanding_notifies_reverted_value() {
         if e.property() == Expander::is_expanded_property().as_property() {
             recorded.borrow_mut().push(e.get_old_and_new_value::<bool>());
         }
-    });
+    }).detach();
     let completed: Rc<RefCell<Vec<&'static str>>> = Rc::new(RefCell::new(Vec::new()));
     let recorded = completed.clone();
     target.expanded(move |_, _| recorded.borrow_mut().push("expanded"));
@@ -98,7 +98,7 @@ fn expander_canceled_collapsing_notifies_reverted_value() {
         if e.property() == Expander::is_expanded_property().as_property() {
             recorded.borrow_mut().push(e.get_old_and_new_value::<bool>());
         }
-    });
+    }).detach();
 
     target.set_is_expanded(false);
 
@@ -120,7 +120,7 @@ fn expander_content_transition_is_compared_by_identity() {
         if e.property() == Expander::content_transition_property().as_property() {
             *recorded.borrow_mut() += 1;
         }
-    });
+    }).detach();
     let initial = *changes.borrow();
 
     target.set_content_transition(Some(transition.clone()));

@@ -105,7 +105,7 @@ impl WindowDecorationsPage {
             {
                 this.adjust_offsets(&window);
             }
-        });
+        }).detach();
     }
 
     /// `AdjustOffsets`, a local function of `SetWindowDecorations` in the managed original.

@@ -48,7 +48,7 @@ ferroui_base::ferro_overrides! {
                         behavior.set_is_pointer_over(e.new_value().downcast_ref::<bool>() == Some(&true));
                     }
                 }
-            });
+            }).detach();
 
             let behavior = this.to_ref().downgrade();
             DisposableAction::create(move || {

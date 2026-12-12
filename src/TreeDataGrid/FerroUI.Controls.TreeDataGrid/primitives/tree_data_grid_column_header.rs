@@ -127,7 +127,7 @@ impl FerroObjectImpl for TreeDataGridColumnHeader {
                     if let Some(this) = weak.upgrade() {
                         this.on_owner_property_changed(e);
                     }
-                });
+                }).detach();
                 *this.owner.borrow_mut() = Some((owner.downgrade(), subscription));
             }
 

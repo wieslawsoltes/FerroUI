@@ -2298,7 +2298,7 @@ impl TextBox {
                 if let Some(this) = weak.upgrade() {
                     this.presenter_property_changed(e);
                 }
-            });
+            }).detach();
             *self.state.presenter_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
     }

@@ -63,7 +63,7 @@ impl ExpressionNode for FerroPropertyAccessorNode {
                         }
                     }
                 }
-            });
+            }).detach();
             self.subscription.replace(Some(Subscription::new(subscription)));
             self.state.set_value(get_property_value(&object, self.property), None);
         }

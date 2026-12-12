@@ -322,7 +322,7 @@ fn property_handlers_can_edit_history_without_overwriting_the_newer_state() {
                 frame.back_stack().clear().unwrap();
             }
         }
-    });
+    }).detach();
     frame
         .back_stack()
         .add(PageStackEntry::new(FIRST, None))

@@ -125,7 +125,7 @@ impl InpcPropertyAccessor {
                             this.send_current_value();
                         }
                     }
-                })));
+                }).detach()));
             }
         }
     }

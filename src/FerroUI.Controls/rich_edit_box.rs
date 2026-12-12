@@ -1925,7 +1925,7 @@ impl RichEditBox {
                     this.caret_phase.set(false);
                     timer.stop();
                 }
-            });
+            }).detach();
             *self.caret_timer.borrow_mut() = Some(timer.clone());
             timer
         });

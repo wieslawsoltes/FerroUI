@@ -872,12 +872,12 @@ fn run_runs_until_the_closeable_is_closed() {
     struct Closeable(Rc<HandlerList<dyn Fn()>>);
 
     impl ICloseable for Closeable {
-        fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        fn closed(&self, handler: Rc<dyn Fn()>) -> ferroui_base::reactive::Subscription {
             let token = self.0.add(handler);
             let handlers = self.0.clone();
-            Disposable::create(move || {
+            ferroui_base::reactive::Subscription::new(Disposable::create(move || {
                 handlers.remove(token);
-            })
+            }))
         }
     }
 

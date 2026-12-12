@@ -436,13 +436,13 @@ impl TemplatedControlImpl for MaterialDatePicker {
             let weak = this.to_ref().downgrade();
             this.subscriptions
                 .borrow_mut()
-                .push(Subscription::new(editor.property_changed(move |change| {
+                .push(editor.property_changed(move |change| {
                     if change.property() == TextBox::text_property().as_property() {
                         if let Some(this) = weak.upgrade() {
                             this.input_changed(index);
                         }
                     }
-                })));
+                }));
         }
         let weak = this.to_ref().downgrade();
         this.subscriptions

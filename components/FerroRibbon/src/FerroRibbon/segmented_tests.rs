@@ -8,7 +8,7 @@ use ferroui_base::{
     data::core::{ValueType, ValueTypes},
     input::InputElement,
     metadata::from_markup_value,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, Subscription},
     styling::ControlTheme,
 };
 use serde_json::{Value, json};
@@ -42,8 +42,8 @@ impl ferroui_base::input::ICommand for Cmd {
             .borrow_mut()
             .push(format!("{}execute:{}", self.1, text(p)));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn theme(c: &RibbonSegmentedControl) {

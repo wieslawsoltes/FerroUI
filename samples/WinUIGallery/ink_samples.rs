@@ -84,7 +84,7 @@ fn wire_drawing(root: &Ref<Control>, canvas: &Ref<InkCanvas>) {
             if is_checked_change(change) {
                 apply();
             }
-        });
+        }).detach();
     }
 
     // ApplyDrawingAttributes.
@@ -117,7 +117,7 @@ fn wire_drawing(root: &Ref<Control>, canvas: &Ref<InkCanvas>) {
             if is_selection_change(change) {
                 apply();
             }
-        });
+        }).detach();
     }
     {
         let apply = apply_attributes.clone();
@@ -125,7 +125,7 @@ fn wire_drawing(root: &Ref<Control>, canvas: &Ref<InkCanvas>) {
             if change.property() == RangeBase::value_property().as_property() {
                 apply();
             }
-        });
+        }).detach();
     }
 
     // OnInkingEnabledChanged.
@@ -139,7 +139,7 @@ fn wire_drawing(root: &Ref<Control>, canvas: &Ref<InkCanvas>) {
             if let (Some(canvas), Some(enabled)) = (canvas.upgrade(), weak_enabled.upgrade()) {
                 canvas.ink_presenter().set_is_input_enabled(enabled.is_checked() == Some(true));
             }
-        });
+        }).detach();
     }
 
     // OnClearDrawingClick.
@@ -326,7 +326,7 @@ fn wire_toolbar(root: &Ref<Control>) {
             if is_checked_change(change) {
                 sample.tools_changed();
             }
-        });
+        }).detach();
     }
     {
         let sample = sample.clone();
@@ -334,7 +334,7 @@ fn wire_toolbar(root: &Ref<Control>) {
             if is_selection_change(change) {
                 sample.active_tool_selection_changed();
             }
-        });
+        }).detach();
     }
     {
         let sample = sample.clone();
@@ -370,7 +370,7 @@ fn wire_toolbar(root: &Ref<Control>) {
                 _ => return,
             };
             toolbar.set_button_flyout_placement(value);
-        });
+        }).detach();
     }
     // OnClearToolbarClick.
     {

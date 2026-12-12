@@ -269,7 +269,7 @@ impl ITextProvider for ProviderAdapter<TextBoxAutomationPeer> {
             {
                 handler();
             }
-        }))
+        }).detach())
     }
 
     fn text_selection_changed(

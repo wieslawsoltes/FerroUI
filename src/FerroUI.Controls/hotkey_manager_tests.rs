@@ -190,7 +190,7 @@ fn hot_key_manager_should_invoke_event_click_when_command_is_null() {
     let element = make_button_without_command(&root);
     let clickable = as_clickable_control(&element).expect("a button is clickable");
     let count = click_executed_count.clone();
-    clickable.click(Rc::new(move |_| count.set(count.get() + 1)));
+    clickable.click(Rc::new(move |_| count.set(count.get() + 1))).detach();
 
     apply_templates(&root);
 
@@ -219,7 +219,7 @@ fn hot_key_manager_should_not_invoke_event_click_when_command_is_not_null() {
     let element = make_button(0, move |_| executed.set(executed.get() + 1), &root);
     let clickable = as_clickable_control(&element).expect("a button is clickable");
     let count = click_executed_count.clone();
-    clickable.click(Rc::new(move |_| count.set(count.get() + 1)));
+    clickable.click(Rc::new(move |_| count.set(count.get() + 1))).detach();
 
     apply_templates(&root);
 
@@ -325,7 +325,7 @@ fn hot_key_manager_should_invoke_event_click_when_command_is_null_menu_item() {
     let element = make_menu_without_command(&root);
     let clickable = as_clickable_control(&element).expect("a menu item is clickable");
     let count = click_executed_count.clone();
-    clickable.click(Rc::new(move |_| count.set(count.get() + 1)));
+    clickable.click(Rc::new(move |_| count.set(count.get() + 1))).detach();
 
     apply_templates(&root);
 
@@ -354,7 +354,7 @@ fn hot_key_manager_should_not_invoke_event_click_when_command_is_not_null_menu_i
     let element = make_menu(0, move |_| executed.set(executed.get() + 1), &root);
     let clickable = as_clickable_control(&element).expect("a menu item is clickable");
     let count = click_executed_count.clone();
-    clickable.click(Rc::new(move |_| count.set(count.get() + 1)));
+    clickable.click(Rc::new(move |_| count.set(count.get() + 1))).detach();
 
     apply_templates(&root);
 

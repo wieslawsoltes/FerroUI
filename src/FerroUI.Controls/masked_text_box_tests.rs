@@ -754,7 +754,7 @@ fn invalid_text_is_coerced_without_raising_intermediate_change() {
         if e.property() == TextBox::text_property().as_property() {
             texts_in.borrow_mut().push(e.get_new_value::<Option<String>>());
         }
-    });
+    }).detach();
 
     target.set_mask(Some("000"));
 

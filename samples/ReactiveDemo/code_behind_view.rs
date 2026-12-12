@@ -57,7 +57,7 @@ impl<C: ObjectType + Upcast<Control>, VM: PartialEq + 'static> CodeBehindView<C,
             if let Some(view) = weak.upgrade() {
                 view.property_changed.raise("ViewModel");
             }
-        });
+        }).detach();
         view
     }
 

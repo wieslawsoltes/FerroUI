@@ -687,7 +687,7 @@ fn native_host_original_transform_identity_and_reentrant_stop() {
             {
                 host.upgrade().unwrap().stop_storyboard();
             }
-        });
+        }).detach();
         let completed = Rc::new(Cell::new(false));
         let done = completed.clone();
         h.animate(0.0, 10.0, Some(Rc::new(move || done.set(true))));

@@ -92,7 +92,7 @@ impl MainView {
             if let Some(this) = weak.upgrade() {
                 this.update_core_page();
             }
-        });
+        }).detach();
         this.update_core_page();
         this
     }

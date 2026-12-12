@@ -105,7 +105,7 @@ fn on_selected_index(combo_box: &Ref<ComboBox>, root: &Ref<Control>, handler: fn
         if let (Some(combo_box), Some(root)) = (weak_combo_box.upgrade(), weak_root.upgrade()) {
             handler(&root, combo_box.selected_index());
         }
-    });
+    }).detach();
 }
 
 /// Calls `handler` whenever `toggle` is checked or unchecked.
@@ -119,7 +119,7 @@ fn on_checked_changed(toggle: &Ref<ToggleButton>, root: &Ref<Control>, handler: 
         if let (Some(toggle), Some(root)) = (weak_toggle.upgrade(), weak_root.upgrade()) {
             handler(&root, toggle.is_checked() == Some(true));
         }
-    });
+    }).detach();
 }
 
 fn wire_split_view(root: &Ref<Control>) {

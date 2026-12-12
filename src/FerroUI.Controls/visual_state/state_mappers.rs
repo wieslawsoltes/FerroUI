@@ -147,7 +147,7 @@ pub(crate) fn on_template_applied(control: &TemplatedControl) {
             if let Some(control) = weak.upgrade() {
                 mapper(&control, true);
             }
-        })
+        }).detach()
     };
     INSTALLED.with(|installed| {
         let mut installed = installed.borrow_mut();

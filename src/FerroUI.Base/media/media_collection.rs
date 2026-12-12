@@ -288,7 +288,7 @@ pub fn track_item_property_changed<T: ObjectType>(
         move |_, item: &Ref<T>| {
             let callback = callback.clone();
             let object: &FerroObject = (**item).upcast();
-            let subscription = object.property_changed(move |_| callback());
+            let subscription = object.property_changed(move |_| callback()).detach();
             tracked_add.borrow_mut().push((object.to_ref(), subscription));
         },
         move |_, item: &Ref<T>| {

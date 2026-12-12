@@ -151,7 +151,7 @@ impl AnimatedVisualPlayerPage {
                     player.set_playback_rate(direction * rate.value());
                 }
             }
-        });
+        }).detach();
 
         // A document that is not there: the player shows its fallback content.
         let broken = this.find_control::<AnimatedVisualPlayer>("BrokenPlayer").expect("AnimatedVisualPlayerPage BrokenPlayer");

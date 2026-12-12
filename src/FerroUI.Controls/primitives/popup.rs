@@ -1318,11 +1318,11 @@ impl Popup {
         let mut visual = Some(placement_target.clone().upcast::<Visual>());
         while let Some(current) = visual {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(current.property_changed(move |e| {
+            subscriptions.push(current.property_changed(move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.placement_target_ancestor_property_changed(e);
                 }
-            })));
+            }));
             if let Some(mutable_transform) =
                 current.render_transform().as_ref().and_then(|render_transform| render_transform.as_mutable_transform())
             {

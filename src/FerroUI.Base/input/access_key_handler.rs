@@ -519,7 +519,7 @@ impl IAccessKeyHandler for AccessKeyHandler {
                     this.main_menu_closed();
                 }
             }));
-            *self.main_menu_closed.borrow_mut() = Some(Subscription::new(subscription));
+            *self.main_menu_closed.borrow_mut() = Some(subscription);
         }
     }
 

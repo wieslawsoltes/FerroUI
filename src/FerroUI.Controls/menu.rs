@@ -8,7 +8,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, BoxedValue, FerroObjectImpl, Ref, StyledElement,
     StyledElementImpl, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
@@ -122,14 +122,14 @@ impl IMainMenu for MainMenuHandle {
         self.0.open();
     }
 
-    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
         let token = self.0.closed(move |_, e| handler(e));
         let menu = self.0.downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(menu) = menu.upgrade() {
                 menu.remove_handler(MenuBase::closed_event(), token);
             }
-        })
+        }))
     }
 }
 

@@ -209,7 +209,7 @@ fn mid_pass_selector_mutation_falls_back_from_next_source_position() {
         if e.property() == Class1::direct_property().as_property() {
             later_clone.set_selector(Some(Selectors::of_type::<Class1>()));
         }
-    });
+    }).detach();
     target.styles().add(&styles);
     target.apply_styling();
     assert_eq!(target.foo(), "changed");
@@ -274,7 +274,7 @@ fn changing_style_key_mid_pass_uses_remaining_source_styles() {
         if e.property() == Class1::direct_property().as_property() {
             weak.upgrade().unwrap().alternate.set(true);
         }
-    });
+    }).detach();
     target.styles().add(&styles);
     target.apply_styling();
     assert_eq!(target.foo(), "new key");

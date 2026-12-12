@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -98,18 +98,18 @@ impl ICommand for TestCommand {
         (self.execute)(parameter)
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.next_token.get();
         self.next_token.set(token + 1);
         self.can_execute_changed.borrow_mut().push((token, handler));
         self.subscription_count.set(self.subscription_count.get() + 1);
 
         let weak = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.can_execute_changed.borrow_mut().retain(|(t, _)| *t != token);
                 this.subscription_count.set(this.subscription_count.get() - 1);
             }
-        })
+        }))
     }
 }

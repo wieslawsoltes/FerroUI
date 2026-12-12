@@ -85,7 +85,7 @@ impl LineBoundsDemoControl {
             if let Some(this) = weak.upgrade() {
                 this.set_angle(this.angle() + std::f64::consts::PI / 360.0);
             }
-        });
+        }).detach();
         timer.start();
 
         this

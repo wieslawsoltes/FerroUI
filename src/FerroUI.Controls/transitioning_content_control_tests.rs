@@ -576,7 +576,7 @@ fn first_presenter_has_content_when_second_is_set(
                 observed.set(Some(presenter1.content().is_some()));
             }
         }
-    });
+    }).detach();
 
     root.set_child(None::<Ref<Control>>);
     root.set_child(target.clone());

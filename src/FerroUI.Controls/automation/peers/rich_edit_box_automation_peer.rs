@@ -81,7 +81,7 @@ impl FerroObjectImpl for RichEditBoxAutomationPeer {
                     );
                 }
             }
-        });
+        }).detach();
     }
 }
 impl RichEditBoxAutomationPeer {

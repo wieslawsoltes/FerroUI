@@ -107,7 +107,7 @@ fn clear_value_on_parent_raises_property_changed_on_child() {
         assert_eq!("bazdefault", new_string(e));
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     parent.clear_value(Class1::baz_property());
 
@@ -130,7 +130,7 @@ fn clear_value_on_child_raises_property_changed_with_inherited_parent_value() {
         assert_eq!("parent", new_string(e));
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     child.clear_value(Class1::baz_property());
 
@@ -154,7 +154,7 @@ fn clear_value_on_parent_raises_property_changed_on_child_with_inherited_grandpa
         assert_eq!("grandparent", new_string(e));
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     parent.clear_value(Class1::baz_property());
 
@@ -178,7 +178,7 @@ fn setting_inheritance_parent_raises_property_changed_when_parent_has_value_set(
                 && new_string(e) == "changed"
                 && e.priority() == BindingPriority::Inherited,
         );
-    });
+    }).detach();
 
     child.set_parent(&parent);
 
@@ -205,7 +205,7 @@ fn setting_inheritance_parent_raises_property_changed_when_parent_and_grandparen
                 && new_string(e) == "changed2"
                 && e.priority() == BindingPriority::Inherited,
         );
-    });
+    }).detach();
 
     child.set_parent(&parent);
 
@@ -229,7 +229,7 @@ fn setting_inheritance_parent_raises_property_changed_for_attached_property_when
                 && e.get_old_value::<Option<String>>() == Some(None)
                 && e.get_new_value::<Option<String>>() == Some(s("changed")),
         );
-    });
+    }).detach();
 
     child.set_parent(&parent);
 
@@ -247,7 +247,7 @@ fn setting_inheritance_parent_doesnt_raise_property_changed_when_local_value_set
     let child = Class2::new();
     child.set_value(Class1::baz_property(), s("localvalue"));
     let r = raised.clone();
-    child.property_changed(move |_| r.set(true));
+    child.property_changed(move |_| r.set(true)).detach();
 
     child.set_parent(&parent);
 
@@ -270,7 +270,7 @@ fn setting_value_in_inheritance_parent_raises_property_changed() {
                 && old_string(e) == Some(s("bazdefault"))
                 && new_string(e) == "changed",
         );
-    });
+    }).detach();
     child.set_parent(&parent);
 
     parent.set_value(Class1::baz_property(), s("changed"));
@@ -294,7 +294,7 @@ fn setting_value_of_attached_property_in_inheritance_parent_raises_property_chan
                 && e.get_old_value::<Option<String>>() == Some(None)
                 && e.get_new_value::<Option<String>>() == Some(s("changed")),
         );
-    });
+    }).detach();
     child.set_parent(&parent);
 
     parent.set_value(AttachedOwner::attached_property(), Some(s("changed")));
@@ -320,7 +320,7 @@ fn clearing_value_in_inheritance_parent_raises_property_changed() {
                 && old_string(e) == Some(s("changed"))
                 && new_string(e) == "bazdefault",
         );
-    });
+    }).detach();
 
     parent.clear_value(Class1::baz_property());
 
@@ -335,9 +335,9 @@ fn property_changed_is_raised_in_parent_before_child() {
     let result: Recorder<&'static str> = Recorder::new();
 
     let r = result.clone();
-    parent.property_changed(move |_| r.push("parent"));
+    parent.property_changed(move |_| r.push("parent")).detach();
     let r = result.clone();
-    child.property_changed(move |_| r.push("child"));
+    child.property_changed(move |_| r.push("child")).detach();
 
     parent.set_value(Class1::baz_property(), s("changed"));
 
@@ -362,7 +362,7 @@ fn reparenting_raises_property_changed_for_old_and_new_inherited_values() {
         assert_eq!("newvalue", e.get_new_value::<String>());
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     child.set_parent(&new_parent);
 
@@ -389,7 +389,7 @@ fn reparenting_raises_property_changed_on_grand_child_for_old_and_new_inherited_
         assert_eq!("newvalue", e.get_new_value::<String>());
         assert_eq!(BindingPriority::Inherited, e.priority());
         r.increment();
-    });
+    }).detach();
 
     child.set_parent(&new_parent);
 
@@ -412,7 +412,7 @@ fn reparenting_retains_inherited_property_set_on_child() {
     let raised = Counter::new();
 
     let r = raised.clone();
-    grandchild.property_changed(move |_| r.increment());
+    grandchild.property_changed(move |_| r.increment()).detach();
 
     child.set_parent(&new_parent);
 
@@ -426,7 +426,7 @@ type Changes = Recorder<(&'static str, u32)>;
 
 fn record_changes(target: &FerroObject, name: &'static str, changes: &Changes) {
     let changes = changes.clone();
-    target.property_changed(move |e| changes.push((name, e.property().id())));
+    target.property_changed(move |e| changes.push((name, e.property().id()))).detach();
 }
 
 /// The IDs of the two inherited properties of these tests, in the order in
@@ -554,7 +554,7 @@ fn handler_of_an_inherited_change_can_change_the_inheritance_parent_of_another_s
             done.set(true);
             weak_other.upgrade().unwrap().set_parent(&weak_other_parent.upgrade().unwrap());
         }
-    });
+    }).detach();
     record_changes(&grandchild, "grandchild", &changes);
     record_changes(&other, "other", &changes);
     record_changes(&other_child, "other_child", &changes);

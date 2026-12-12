@@ -70,7 +70,7 @@ impl IKeyboardScheduler for DispatcherKeyboardScheduler {
             {
                 action();
             }
-        });
+        }).detach();
         timer.start();
         ScheduledAction::new(move || {
             callback.cancelled.set(true);

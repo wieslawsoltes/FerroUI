@@ -85,7 +85,7 @@ impl MediaContext {
             if let Some(context) = weak.upgrade() {
                 context.schedule_render(false);
             }
-        });
+        }).detach();
         context
     }
 

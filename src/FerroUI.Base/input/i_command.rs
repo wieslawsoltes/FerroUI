@@ -1,4 +1,4 @@
-use crate::reactive::IDisposable;
+use crate::reactive::{IDisposable, Subscription};
 use crate::BoxedValue;
 use std::rc::Rc;
 
@@ -15,8 +15,9 @@ pub trait ICommand {
     fn execute(&self, parameter: Option<&BoxedValue>);
 
     /// Occurs when changes occur that affect whether or not the command
-    /// should execute. Disposing the returned handle unsubscribes.
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable>;
+    /// should execute. Dropping or disposing the returned guard unsubscribes;
+    /// [`Subscription::detach`] keeps the handler for the life of the command (#1911).
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription;
 
     /// The command as a value of its own type, for a command source that treats a kind of
     /// command specially (WinUI's command sources take the label, icon and keyboard accelerators
@@ -32,13 +33,14 @@ pub trait ICommand {
     /// can override this method to publish immediately after inserting the
     /// handler, so a reentrant caller can remove it during that accessor.
     /// Call `publish` once, synchronously. It may dispose the handle immediately,
-    /// so release any borrows of the handler list before calling it.
+    /// so release any borrows of the handler list before calling it. The published
+    /// handle keeps the handler until it is disposed.
     fn register_can_execute_changed(
         &self,
         handler: Rc<dyn Fn()>,
         publish: &mut dyn FnMut(Rc<dyn IDisposable>),
     ) {
-        publish(self.can_execute_changed(handler));
+        publish(self.can_execute_changed(handler).detach());
     }
 }
 
@@ -53,9 +55,9 @@ mod tests {
     impl ICommand for LegacyCommand {
         fn can_execute(&self, _: Option<&BoxedValue>) -> bool { true }
         fn execute(&self, _: Option<&BoxedValue>) {}
-        fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
             handler();
-            Disposable::empty()
+            Subscription::new(Disposable::empty())
         }
     }
 

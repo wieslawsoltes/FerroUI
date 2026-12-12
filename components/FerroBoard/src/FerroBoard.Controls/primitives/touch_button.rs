@@ -97,7 +97,7 @@ impl FerroObjectImpl for TouchButton {
             {
                 this.decoration.set_background(this.background());
             }
-        });
+        }).detach();
         this.set_is_tab_stop(false);
         this.set_allow_focus_on_interaction(false);
         this.set_background(Some(Brushes::transparent().into()));

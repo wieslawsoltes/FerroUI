@@ -1,18 +1,20 @@
 use super::{
     ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs, IApplicationLifetime,
 };
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use std::rc::Rc;
 
 /// A lifetime whose end is controlled by the application.
 pub trait IControlledApplicationLifetime: IApplicationLifetime {
-    /// Raised when the application is starting. Disposing the returned
-    /// handle unsubscribes.
-    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable>;
+    /// Raised when the application is starting. Dropping or disposing the
+    /// returned guard unsubscribes; [`Subscription::detach`] keeps the handler
+    /// for the life of the lifetime (#1911).
+    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription;
 
-    /// Raised when the application is exiting. Disposing the returned handle
-    /// unsubscribes.
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable>;
+    /// Raised when the application is exiting. Dropping or disposing the
+    /// returned guard unsubscribes; [`Subscription::detach`] keeps the handler
+    /// for the life of the lifetime (#1911).
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription;
 
     /// Shuts down the application and sets the exit code that is returned to
     /// the operating system.

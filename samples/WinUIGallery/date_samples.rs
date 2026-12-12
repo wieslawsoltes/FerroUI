@@ -184,7 +184,7 @@ fn wire_calendar_view(root: &Ref<Control>) {
                 calendar.set_calendar_identifier(identifier);
             }
         }
-    });
+    }).detach();
 
     let languages = root.get_control::<ComboBox>("calendarLanguages");
     languages.set_items_source(Some(text_items(CALENDAR_LANGUAGES.iter().map(|(name, _)| *name))));
@@ -202,7 +202,7 @@ fn wire_calendar_view(root: &Ref<Control>) {
         if let Some(locale) = tag.and_then(|(_, tag)| Locale::try_from_str(tag).ok()) {
             calendar.set_language(locale);
         }
-    });
+    }).detach();
     languages.set_selected_index(0);
 
     let group_label = root.get_control::<CheckBox>("isGroupLabelVisible");
@@ -215,7 +215,7 @@ fn wire_calendar_view(root: &Ref<Control>) {
         if let (Some(check_box), Some(calendar)) = (weak_check_box.upgrade(), weak.upgrade()) {
             calendar.set_is_group_label_visible(check_box.is_checked() == Some(true));
         }
-    });
+    }).detach();
 
     let out_of_scope = root.get_control::<CheckBox>("isOutOfScopeEnabled");
     let weak_check_box = out_of_scope.downgrade();
@@ -227,7 +227,7 @@ fn wire_calendar_view(root: &Ref<Control>) {
         if let (Some(check_box), Some(calendar)) = (weak_check_box.upgrade(), weak.upgrade()) {
             calendar.set_is_out_of_scope_enabled(check_box.is_checked() == Some(true));
         }
-    });
+    }).detach();
 
 
     let combo_box = root.get_control::<ComboBox>("selectionMode");
@@ -250,5 +250,5 @@ fn wire_calendar_view(root: &Ref<Control>) {
         if let Some(mode) = calendar_selection_mode(name) {
             calendar.set_selection_mode(mode);
         }
-    });
+    }).detach();
 }

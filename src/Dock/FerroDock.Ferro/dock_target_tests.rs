@@ -497,7 +497,7 @@ fn inherited_provider_and_theme_keep_native_identity_and_margin_is_readonly_noti
             if e.property() == DockTarget::target_margin_property().as_property() {
                 count.set(count.get() + 1);
             }
-        });
+        }).detach();
         child.set_target_margin(Thickness::uniform(4.0));
         child.set_target_margin(Thickness::uniform(4.0));
         assert_eq!(changes.get(), 1);

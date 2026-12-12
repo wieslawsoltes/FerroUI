@@ -47,7 +47,7 @@ pub fn observe_ferro_property(object: &FerroObject, name: &str, changed: Rc<dyn 
             if args.property() == property {
                 changed();
             }
-        }),
+        }).detach(),
         None => ferroui_reactive::disposables::Disposable::empty(),
     }
 }

@@ -62,7 +62,7 @@ fn wire_person_picture(root: &Ref<Control>) {
             if change.property() == ToggleButton::is_checked_property().as_property() {
                 update();
             }
-        });
+        }).detach();
     }
 }
 
@@ -83,7 +83,7 @@ fn wire_navigation_badge(root: &Ref<Control>) {
         if let Some(badge) = weak_badge.upgrade() {
             badge.set_opacity(if badge.opacity() == 0.0 { 1.0 } else { 0.0 });
         }
-    });
+    }).detach();
     let modes = root.get_control::<ComboBox>("NavigationViewDisplayMode");
     let weak_modes = modes.downgrade();
     let weak_nav = nav.downgrade();
@@ -102,7 +102,7 @@ fn wire_navigation_badge(root: &Ref<Control>) {
         };
         nav.set_pane_display_mode(mode);
         nav.set_is_pane_open(open);
-    });
+    }).detach();
 }
 
 fn find<T: ObjectType>(root: &Ref<Control>, name: &str) -> Option<Ref<T>> {
@@ -149,7 +149,7 @@ fn wire_progress_rings(root: &Ref<Control>) {
                 };
                 ring.set_background(Some(brush));
             }
-        });
+        }).detach();
     }
 }
 
@@ -167,7 +167,7 @@ fn wire_ratings(root: &Ref<Control>) {
         if let (Some(rating), Some(output)) = (weak_rating.upgrade(), weak_output.upgrade()) {
             output.set_text(Some(&rating.value().to_string()));
         }
-    });
+    }).detach();
 }
 
 fn wire_badges(root: &Ref<Control>) {
@@ -219,5 +219,5 @@ fn wire_badges(root: &Ref<Control>) {
                 root.get_control::<InfoBadge>(name).set_theme(Some(theme));
             }
         }
-    });
+    }).detach();
 }

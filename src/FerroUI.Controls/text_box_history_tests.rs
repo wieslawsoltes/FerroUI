@@ -243,7 +243,7 @@ fn rich_history_style_callback_replacement_preserves_newer_host_text_styles_and_
             field.set_selection_start(1);
             field.set_selection_end(3);
         }
-    });
+    }).detach();
     field.undo();
     assert!(replaced.get());
     assert_eq!(field.text().as_deref(), Some("host"));
