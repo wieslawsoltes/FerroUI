@@ -27,6 +27,7 @@ pub(crate) fn next_scene_id() -> u64 {
 }
 
 /// The scene identifier and the generation in the header of a built stream.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 pub(crate) fn stream_identity(stream: &[u8]) -> (u64, u64) {
     let word = |offset: usize| stream.get(offset..offset + 8).map_or(0, |bytes| u64::from_le_bytes(bytes.try_into().unwrap()));
     (word(24), word(32))
@@ -134,6 +135,7 @@ pub struct SceneBuilder {
     text_style_resource_index: u32,
     glyph_keys_resource_index: u32,
     stack_depth: u32,
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     outside_groups: bool,
     faces: Vec<Arc<FontFace>>,
 }
@@ -188,6 +190,7 @@ impl SceneBuilder {
             text_style_resource_index: NO_INDEX,
             glyph_keys_resource_index: NO_INDEX,
             stack_depth: 0,
+            #[cfg(any(target_os = "macos", target_os = "ios", test))]
             outside_groups: false,
             faces: Vec::new(),
         }
@@ -385,7 +388,10 @@ impl SceneBuilder {
         self.text_style_resource_index = NO_INDEX;
         self.glyph_keys_resource_index = NO_INDEX;
         self.stack_depth = 0;
-        self.outside_groups = false;
+        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        {
+            self.outside_groups = false;
+        }
         self.faces.clear();
         Ok(())
     }
@@ -406,7 +412,7 @@ impl SceneBuilder {
             sz,
             progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
         )?;
-        self.outside_groups = true;
+        self.mark_outside_groups();
         Ok(())
     }
 
@@ -650,7 +656,7 @@ impl SceneBuilder {
             reserved2: 0,
         };
         let idx = self.add_rounded_rectangle_mask(&mask)?;
-        self.outside_groups = true;
+        self.mark_outside_groups();
         Ok(idx)
     }
 
@@ -775,7 +781,7 @@ impl SceneBuilder {
             a_off,
             a_sz,
         )?;
-        self.outside_groups = true;
+        self.mark_outside_groups();
         Ok(idx)
     }
 
@@ -858,7 +864,7 @@ impl SceneBuilder {
             0,
             0,
         )?;
-        self.outside_groups = true;
+        self.mark_outside_groups();
         Ok(idx)
     }
 
@@ -1412,12 +1418,22 @@ impl SceneBuilder {
         self.commands.len() as u32
     }
 
+    #[inline(always)]
+    fn mark_outside_groups(&mut self) {
+        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        {
+            self.outside_groups = true;
+        }
+    }
+
     /// Whether the generation holds what the engine does not draw in a group.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn outside_groups(&self) -> bool {
         self.outside_groups
     }
 
     /// The faces the glyph keys of the generation name, taken from the builder.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn take_faces(&mut self) -> Vec<Arc<FontFace>> {
         std::mem::take(&mut self.faces)
     }

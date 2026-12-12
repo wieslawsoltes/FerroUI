@@ -98,7 +98,7 @@ impl ProGpuDrawingContext {
             reserved0: 0,
             reserved1: 0,
         };
-        self.has_effects = true;
+        self.mark_has_effects();
         let result = self.scene().push_layer(&layer);
         self.record(result);
         let draw = progpu_native_scene_rgb_glyph_draw {

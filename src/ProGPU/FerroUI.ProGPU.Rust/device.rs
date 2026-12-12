@@ -1,6 +1,7 @@
 //! Pure-Rust WebGPU device (`wgpu 30`) and `ProGPU.Rust` `NativeEngine` wrapper with zero-copy
 //! macOS Metal interop (`wgpu::hal::api::Metal`).
 
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::native_abi::groups::*;
 use crate::native_abi::progpu::*;
 use crate::outline_log::{self, Entry};
@@ -1258,6 +1259,7 @@ impl ProGpuEngine {
     }
 
     /// One-call stream/group-delta submission and render.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1299,6 +1301,7 @@ impl ProGpuEngine {
     }
 
     /// Applies an atomic group-delta update.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn apply_group_delta(
         &self,
         delta: &[u8],
@@ -1350,6 +1353,7 @@ impl ProGpuEngine {
     }
 
     /// Diagnostic description if a group delta was refused.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         match self.apply_group_delta(delta) {
             Ok(_) => "accepted".to_string(),

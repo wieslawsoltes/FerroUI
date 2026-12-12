@@ -21,7 +21,9 @@ use crate::bitmap::ProGpuBitmap;
 use crate::geometry::{path_data_of, transformed_source_of, AnalyticShape, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
-use crate::groups::{FragmentKey, GroupContent, GroupFrame, IdHasher, Piece, ProGpuFragment};
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
+use crate::groups::{FragmentKey, GroupContent, GroupFrame, Piece, ProGpuFragment};
+use crate::groups::IdHasher;
 use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
@@ -35,11 +37,13 @@ use ferroui_base::media::{
 };
 use ferroui_base::platform::{
     AlphaFormat, EffectRasterRegion, IBitmapImpl, IDrawingContextImpl,
-    IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects,
-    IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport, IDrawingFragment,
+    IDrawingContextImplWithEffects, IDrawingContextImplWithLayerEffects,
+    IDrawingContextImplWithScene3D, IDrawingContextLayerImpl, IDrawingContextWithAcrylicLikeSupport,
     IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterfaceRegion, LightingParameters, MultiplyLayerFactors, PixelFormat,
     PixelOperation, RenderTargetSceneInfo,
 };
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
+use ferroui_base::platform::{IDrawingContextImplWithFragments, IDrawingFragment};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::composition::server::LIGHT_MAP_MAX_SCALE;
 use ferroui_base::rendering::scene3d::Scene3DFrame;
@@ -89,6 +93,7 @@ impl<K: Copy + Eq + std::hash::Hash, V: Copy> MruMap<K, V> {
         self.map.insert(key, value);
     }
 
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     #[inline]
     fn clear(&mut self) {
         self.last = None;
@@ -452,6 +457,7 @@ pub struct ProGpuDrawingContext {
     /// hoisting to `frame_clear`, so every band intersects the clear with its own damage strip.
     defer_frame_clear_to_scene: bool,
     /// True when this recording pushed a spatial effect or non-SourceOver blend layer.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     has_effects: bool,
     /// True when this context belongs to `MetalRenderTarget` so `create_layer` returns an
     /// adaptive `ProGpuPipelinedLayer`.
@@ -465,6 +471,7 @@ pub struct ProGpuDrawingContext {
     /// Active projective (`contains_perspective()`) transform frames, innermost last.
     perspectives: Vec<PerspectiveFrame>,
     /// The frame recorded as groups (`groups.rs`): for a target whose frames draw everything.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     groups: Option<Box<GroupRecording>>,
     /// Coalesced background analytic primitives sharing one state and shader family, kept ahead
     /// of disjoint foreground/child draws (`deferred_fg_analytic`, `deferred_fg_glyphs`) so grid
@@ -616,6 +623,7 @@ impl PendingGlyphs {
 }
 
 /// A frame being recorded as groups.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 #[derive(Default)]
 struct GroupRecording {
     frame: GroupFrame,
@@ -624,6 +632,7 @@ struct GroupRecording {
 }
 
 /// A fragment being recorded into a scene of its own: what the frame's recording was.
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 struct OpenFragment {
     key: FragmentKey,
     /// How many clips were pushed when it started.
@@ -687,6 +696,7 @@ impl ProGpuDrawingContext {
             viewport: UNKNOWN_VIEWPORT,
             frame_clear: None,
             defer_frame_clear_to_scene: false,
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             has_effects: false,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal_target: false,
@@ -694,6 +704,7 @@ impl ProGpuDrawingContext {
             present_blit: None,
             effects: Vec::new(),
             perspectives: Vec::new(),
+            #[cfg(any(target_os = "macos", target_os = "ios", test))]
             groups: None,
             pending_bg: PendingAnalytic::default(),
             pending_analytic: PendingAnalytic::default(),
@@ -710,8 +721,17 @@ impl ProGpuDrawingContext {
         }
     }
 
+    #[inline(always)]
+    pub(crate) fn mark_has_effects(&mut self) {
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        {
+            self.has_effects = true;
+        }
+    }
+
     /// The context recording its frame as groups (`groups.rs`): for a target that draws its
     /// whole frame every time.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn with_groups(mut self) -> Self {
         if self.gpu.is_some() {
             self.groups = Some(Box::default());
@@ -720,6 +740,7 @@ impl ProGpuDrawingContext {
     }
 
     /// The state a fragment is made in and drawn again in.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn fragment_key(&self) -> FragmentKey {
         FragmentKey {
             transform: self.current.transform,
@@ -732,6 +753,7 @@ impl ProGpuDrawingContext {
     }
 
     /// A hash of the analytic masks in force, 0 for none.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn analytic_key(&self) -> u64 {
         if self.analytic.is_empty() {
             return 0;
@@ -747,6 +769,7 @@ impl ProGpuDrawingContext {
 
     /// Adds the analytic masks in force to the scene being recorded and makes them the mask of
     /// the state: a scene that starts under them (a fragment, the next segment) has its own.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn add_analytic_masks(&mut self) {
         if self.analytic.is_empty() {
             return;
@@ -766,6 +789,7 @@ impl ProGpuDrawingContext {
     /// Whether a fragment can start or be drawn here: in a frame recorded as groups, outside a
     /// fragment, a layer, an effect and a coverage clip (the clip rectangle of the state is all
     /// the content holds of its clips).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn fragments_here(&self) -> bool {
         self.groups.as_ref().is_some_and(|groups| groups.fragment.is_none())
             && self.error.is_none()
@@ -781,6 +805,7 @@ impl ProGpuDrawingContext {
 
     /// Ends the segment of the frame recorded since the last fragment: its stream becomes a
     /// piece of the frame, and the frame's scene records the next one.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn close_segment(&mut self) {
         self.flush_analytic();
         if self.groups.is_none() {
@@ -837,6 +862,7 @@ impl ProGpuDrawingContext {
         if !here {
             return false;
         }
+        #[cfg(any(target_os = "macos", target_os = "ios", test))]
         if let Some(groups) = self.groups.as_mut() {
             if groups.fragment.is_none() && groups.frame.pieces.is_empty() {
                 groups.frame.clear = Some(color);
@@ -897,7 +923,7 @@ impl ProGpuDrawingContext {
 
     /// Pushes an isolated offscreen layer bounded to `bounds` in device pixels.
     pub(super) fn push_isolated_layer(&mut self, bounds: Rect) {
-        self.has_effects = true;
+        self.mark_has_effects();
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
             flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
@@ -2891,7 +2917,10 @@ impl ProGpuDrawingContext {
                     if let Some(scene) = self.scene.as_mut() {
                         scene.set_layer_force_isolation(offset);
                     }
-                    self.has_effects = true;
+                    #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    {
+                        self.has_effects = true;
+                    }
                 }
             }
         }
@@ -2904,9 +2933,9 @@ impl ProGpuDrawingContext {
     fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
         if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
             self.mark_compositing_layers_isolated();
-            self.has_effects = true;
+            self.mark_has_effects();
         } else if (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
-            self.has_effects = true;
+            self.mark_has_effects();
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
         if let Some(current) = self.current.clip_rect {
@@ -3169,7 +3198,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let blend_mode = native_blend(blend);
         if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
             self.mark_compositing_layers_isolated();
-            self.has_effects = true;
+            self.mark_has_effects();
         }
         let mut layer_bounds = self.current.clip_rect;
         for m in &self.analytic {
@@ -3678,7 +3707,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // while clipping the layer's composite output to `bounds` (and any active clip region)
         // via `COMPOSITE_STATE` / `mask_resource_index`.
         self.mark_compositing_layers_isolated();
-        self.has_effects = true;
+        self.mark_has_effects();
         let target = transform_bounds(bounds, &self.current.transform);
         let mut clip = match self.current.clip_rect {
             Some(current) => intersect(current, target),
@@ -3923,6 +3952,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         None
     }
 
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     fn as_drawing_context_impl_with_fragments(&mut self) -> Option<&mut dyn IDrawingContextImplWithFragments> {
         if self.groups.is_some() {
             Some(self)
@@ -3967,10 +3997,14 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             self.pop_clip();
         }
         // A fragment left open is drawn as a segment.
-        if self.groups.as_ref().is_some_and(|groups| groups.fragment.is_some()) {
-            self.end_fragment();
+        #[cfg(any(target_os = "macos", target_os = "ios", test))]
+        {
+            if self.groups.as_ref().is_some_and(|groups| groups.fragment.is_some()) {
+                self.end_fragment();
+            }
+            self.close_segment();
         }
-        self.close_segment();
+        #[cfg(any(target_os = "macos", target_os = "ios", test))]
         let groups = self.groups.take().map(|groups| groups.frame);
         if let (Some(scene), Some(complete)) = (self.scene.take(), self.complete.take()) {
             let images = self.textures.drain(..).map(|(texture, _)| texture).collect();
@@ -3978,8 +4012,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 scene,
                 error: self.error.take(),
                 images,
+                #[cfg(any(target_os = "macos", target_os = "ios", test))]
                 groups,
                 frame_clear: self.frame_clear.take(),
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 has_effects: self.has_effects,
                 #[cfg(any(target_os = "macos", target_os = "ios"))]
                 present_blit: self.present_blit.take(),
@@ -3990,6 +4026,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
 // --- fragments as groups (#1543) --------------------------------------------------------------
 
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 impl IDrawingContextImplWithFragments for ProGpuDrawingContext {
     fn begin_fragment(&mut self) {
         if !self.fragments_here() {
@@ -4447,7 +4484,7 @@ impl ProGpuDrawingContext {
 
     fn enter_perspective(&mut self, requested_logical: Matrix, logical_to_parent_dev: Matrix, base_device: Matrix) {
         self.flush_analytic();
-        self.has_effects = true;
+        self.mark_has_effects();
 
         let base_inv = base_device.try_invert().filter(|inv| {
             [inv.m11, inv.m12, inv.m13, inv.m21, inv.m22, inv.m23, inv.m31, inv.m32, inv.m33]
@@ -4952,8 +4989,10 @@ impl ProGpuDrawingContext {
             scene,
             error,
             images,
+            #[cfg(any(target_os = "macos", target_os = "ios", test))]
             groups: None,
             frame_clear,
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             has_effects: false,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
@@ -5107,8 +5146,10 @@ impl ProGpuDrawingContext {
                 scene,
                 error: None,
                 images: vec![SampledTexture { texture: src.clone(), resource_id, generation }],
+                #[cfg(any(target_os = "macos", target_os = "ios", test))]
                 groups: None,
                 frame_clear: None,
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 has_effects: blur_sigma.is_some(),
                 #[cfg(any(target_os = "macos", target_os = "ios"))]
                 present_blit: None,
@@ -5188,7 +5229,7 @@ impl ProGpuDrawingContext {
     /// layer for an area off the target, or (without layer effects) a plain layer that draws the
     /// content unchanged, noted once.
     fn push_frame(&mut self, bounds: Option<Rect>, pass: FramePass) {
-        self.has_effects = true;
+        self.mark_has_effects();
         if !self.has_layer_effects() {
             notes::note_once("layer-effects", "effects that need the layer effects of the engine are drawn unchanged without a device");
             self.push_scene_layer(bounds, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
@@ -5394,7 +5435,7 @@ impl ProGpuDrawingContext {
     /// filter-bounds semantics (needed for `EffectBorderMode::Hard` blurs such as `AcrylicBrush`).
     fn push_effect_layer(&mut self, clip_rect: Option<Rect>, effect: u32) {
         self.mark_compositing_layers_isolated();
-        self.has_effects = true;
+        self.mark_has_effects();
         let target = clip_rect.map(|bounds| transform_bounds(bounds, &self.current.transform));
         let saved_clip = self.current.clip_rect;
         let saved_mask = self.current.mask;
@@ -5559,7 +5600,10 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
                                 downsample *= 2;
                             }
                             if downsample >= 2 {
-                                self.has_effects = true;
+                                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                    {
+                        self.has_effects = true;
+                    }
                                 let init_scale = 2u32;
                                 let scaled_width = area.width.div_ceil(init_scale).max(1);
                                 let scaled_height = area.height.div_ceil(init_scale).max(1);
@@ -5743,7 +5787,7 @@ impl IDrawingContextImplWithScene3D for ProGpuDrawingContext {
         let Some(gpu) = self.gpu.clone() else { return false };
         self.refuse_fragment();
         self.mark_compositing_layers_isolated();
-        self.has_effects = true;
+        self.mark_has_effects();
         let m = self.current.transform;
         let (size, scale) = ferroui_render3d::scene_pixel_size(bounds, (m.m11, m.m12), (m.m21, m.m22));
         let antialiased = self.render_options.last().is_none_or(|options| options.edge_mode != EdgeMode::Aliased);

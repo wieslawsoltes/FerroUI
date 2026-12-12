@@ -1752,6 +1752,7 @@ impl ProGpuEngine {
     /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
     /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
     /// `clear` first.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1794,6 +1795,7 @@ impl ProGpuEngine {
 
     /// Why the engine refuses a group delta: the record and the validation error of its check
     /// (applying a refused delta again leaves the tree as it is).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         use progpu_native_sys::groups::*;
         // SAFETY: the engine is alive; the delta is borrowed for the call.

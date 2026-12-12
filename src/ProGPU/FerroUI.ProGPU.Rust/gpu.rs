@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::native_abi::progpu::progpu_native_color;
 use crate::notes;
@@ -124,14 +125,17 @@ pub(crate) struct Recording {
     pub(crate) scene: SceneBuilder,
     pub(crate) error: Option<SceneBuildError>,
     pub(crate) images: Vec<SampledTexture>,
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) groups: Option<GroupFrame>,
     pub(crate) frame_clear: Option<progpu_native_color>,
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) has_effects: bool,
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
 impl Recording {
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn render_whole(
         &mut self,
         engine: &ProGpuEngine,

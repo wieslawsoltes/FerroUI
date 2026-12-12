@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder};
@@ -66,6 +67,7 @@ impl GpuTexture {
     /// Wraps an already-created external `WGPUTexture` and its default `WGPUTextureView` belonging
     /// to `device` (such as an imported IOSurface, DXGI shared handle, DMA-BUF plane, or GLES
     /// texture). Dropping releases the WebGPU wrapper handles.
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn from_external(
         device: &Rc<ProGpuDevice>,
         texture: WGPUTexture,
@@ -90,6 +92,7 @@ impl GpuTexture {
         self.id
     }
 
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten", test))]
     pub(crate) fn raw(&self) -> WGPUTexture {
         self.texture
     }
@@ -181,12 +184,14 @@ pub(crate) struct Recording {
     pub(crate) images: Vec<SampledTexture>,
     /// The frame recorded as groups, for a context of a target that draws its whole frame
     /// (`groups.rs`): `scene` then holds nothing.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) groups: Option<GroupFrame>,
     /// Full-viewport clear colour when the first command cleared the entire target, allowing the
     /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
     pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
     /// True when the recorded scene uses spatial layer effects or non-SourceOver compositing
     /// blends that cannot be split independently across horizontal parallel render bands.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) has_effects: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -200,6 +205,7 @@ pub(crate) struct Recording {
 impl Recording {
     /// Renders the recording into `view` from the groups of `tree` when it was recorded as
     /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn render_whole(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, tree: &mut GroupTree) -> Result<(), String> {
         let Some(frame) = &self.groups else {
             tree.not_drawn();

@@ -16,20 +16,6 @@
 //! frame that drew something else (a clear after the first draw, a geometry clip) is drawn as
 //! its pieces one after the other, and the tree is sent whole again in the next frame.
 
-use crate::device::ProGpuEngine;
-use crate::font::FontFace;
-use crate::gpu::SampledTexture;
-use ferroui_base::media::{RenderOptions, TextOptions};
-use ferroui_base::{Matrix, Rect};
-use ferroui_base::platform::IDrawingFragment;
-use progpu_native_sys::groups::*;
-use progpu_native_sys::progpu::*;
-use std::any::Any;
-use std::collections::HashMap;
-use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
-
 /// A hasher for the ids of groups and the hashes of contents, which are spread already: their
 /// bits mixed once (the SipHash of the standard maps was the largest cost of a frame of 16,000
 /// groups).
@@ -51,6 +37,26 @@ impl std::hash::Hasher for IdHasher {
         self.0 = (value ^ (value >> 32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     }
 }
+
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
+pub(crate) use retained::*;
+
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
+mod retained {
+use super::IdHasher;
+use crate::device::ProGpuEngine;
+use crate::font::FontFace;
+use crate::gpu::SampledTexture;
+use ferroui_base::media::{RenderOptions, TextOptions};
+use ferroui_base::{Matrix, Rect};
+use ferroui_base::platform::IDrawingFragment;
+use progpu_native_sys::groups::*;
+use progpu_native_sys::progpu::*;
+use std::any::Any;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 type IdBuild = std::hash::BuildHasherDefault<IdHasher>;
 type IdSet = std::collections::HashSet<u64, IdBuild>;
@@ -502,4 +508,5 @@ pub(crate) fn render_pieces(
         engine.submit_scene_stream(&DeltaWriter::default().build(crate::scene::next_scene_id(), 1), view, width, height, clear)?;
     }
     Ok(())
+}
 }

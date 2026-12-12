@@ -637,6 +637,7 @@ impl LayerEffects {
 
     /// Compiles and caches the GPU program of `effect` without issuing any draw calls.
     /// Returns `true` when the program was newly compiled, `false` when already cached or unsupported.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten"))]
     pub(crate) fn prewarm_custom_effect(&self, effect: &ImmutableCustomEffect) -> bool {
         let key = effect.value_type_id();
         if self.programs.borrow().contains_key(&key) {
