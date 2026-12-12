@@ -272,6 +272,85 @@ class GateTests(unittest.TestCase):
         self.assertIn("root check, gauge", failures[0])
 
 
+def macho(sections, page=16384):
+    """A 64-bit Mach-O file of one segment with `sections` (their sizes), its segment and its file
+    padded to pages of `page` bytes, as the linker writes them on arm64."""
+    import struct
+
+    count = len(sections)
+    segment = struct.pack("<II16sQQQQiiII", 0x19, 72 + 80 * count, b"__TEXT", 0, 0, 0, 0, 5, 5, count, 0)
+    for index, size in enumerate(sections):
+        segment += struct.pack("<16s16sQQIIIIIIII", f"__s{index}".encode(), b"__TEXT", 0, size, 0, 0, 0, 0, 0, 0, 0, 0)
+    header = struct.pack("<IiiIIIII", 0xFEEDFACF, 0x0100000C, 0, 6, 1, len(segment), 0, 0)
+    used = len(header) + len(segment) + sum(sections)
+    return header + segment + bytes(-(-used // page) * page - len(header) - len(segment))
+
+
+def elf(sections, allocated=True):
+    """A 64-bit little-endian ELF file with `sections` (their sizes) and one section that is not
+    loaded (a symbol table of 1,000 bytes), padded to pages of 4 KiB."""
+    import struct
+
+    entries = [(1 if allocated else 0, size) for size in sections] + [(0, 1000)]
+    table = 64
+    header = b"\x7fELF" + bytes([2, 1, 1]) + bytes(9)
+    header += struct.pack("<HHIQQQIHHHHHH", 3, 0xB7, 1, 0, 0, table, 0, 64, 0, 0, 64, len(entries), 0)
+    for allocate, size in entries:
+        header += struct.pack("<IIQQQQIIQQ", 0, 1, 0x2 if allocate else 0, 0, 0, size, 0, 0, 1, 0)
+    used = len(header) + sum(size for _, size in entries)
+    return header + bytes(-(-used // 4096) * 4096 - len(header))
+
+
+class SectionBytesTests(unittest.TestCase):
+    def measure(self, data):
+        with tempfile.NamedTemporaryFile(delete=False) as file:
+            file.write(data)
+        try:
+            return size_report.section_bytes(file.name), os.path.getsize(file.name)
+        finally:
+            os.remove(file.name)
+
+    def test_a_few_bytes_across_a_page_boundary_measure_a_few_bytes(self):
+        # 16,000 bytes of sections fit the first page of 16 KiB with the headers; 16,240 do not.
+        before, before_file = self.measure(macho([12000, 4000]))
+        after, after_file = self.measure(macho([12000, 4240]))
+        self.assertEqual(after_file - before_file, 16384, "the file grows by a page")
+        self.assertEqual(after - before, 240, "the sections grow by the bytes added")
+
+    def test_growth_inside_the_slack_of_a_page_is_measured(self):
+        before, before_file = self.measure(macho([20000]))
+        after, after_file = self.measure(macho([32000]))
+        self.assertEqual(after_file, before_file, "the file stays at the same pages")
+        self.assertEqual(after - before, 12000)
+
+    def test_elf_counts_the_loaded_sections(self):
+        self.assertEqual(self.measure(elf([3000, 200]))[0], 3200, "not the symbol table")
+        self.assertEqual(self.measure(elf([3000], allocated=False))[0], 0)
+        self.assertEqual(self.measure(elf([4000]))[0] - self.measure(elf([3990]))[0], 10)
+
+    def test_the_gate_holds_the_sections_and_reports_the_file(self):
+        apps = {"hello_world": (100, []), "gauge": (120, [])}
+        ref, base = report(apps), report(apps)
+        # A library whose file grew by a page while its sections are the same passes.
+        ref["modes"]["by-use"]["apps"]["libraries"]["gauge"].update(dylib_stripped=120 + 16384, sections=500)
+        base["modes"]["by-use"]["apps"]["libraries"]["gauge"]["sections"] = 500
+        table, failures = size_report.gate(ref, base, set())
+        self.assertEqual(failures, [])
+        self.assertIn("+0 (file +16,384)", table)
+        # Sections that grow fail, whatever the file does.
+        ref["modes"]["by-use"]["apps"]["libraries"]["gauge"].update(dylib_stripped=120, sections=504)
+        _, failures = size_report.gate(ref, base, set())
+        self.assertEqual(failures, ["`gauge` library: +4 bytes"])
+
+    def test_pay_for_use_is_the_growth_of_the_sections(self):
+        pay = {"core": {"dylib_stripped": 100, "sections": 80, "budget_bytes": None, "root_problems": []},
+               "frames": {"dylib_stripped": 100 + 16384, "sections": 120, "budget_bytes": 100, "root_problems": []}}
+        table, failures = size_report.gate(report({"hello_world": (100, [])}, pay), report({"hello_world": (100, [])}), set())
+        self.assertEqual(failures, [])
+        self.assertIn("| pay for use: frames | +40 |", table)
+        self.assertIn("(file +16,384)", table)
+
+
 class LinkMapTests(unittest.TestCase):
     def test_only_live_ferro_functions_are_read(self):
         text = """# Path: libferroui_capi.dylib

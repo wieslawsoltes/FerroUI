@@ -1075,6 +1075,37 @@ fn capture_is_transferred_to_parent_when_control_removed() {
 }
 
 #[test]
+fn implicit_capture_stays_implicit_when_the_release_handler_replaces_its_source() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let replacement = TestControl::new("replacement").at(0.0, 0.0, 100.0, 200.0);
+    let next_pressed = Rc::new(Cell::new(false));
+    let pressed = next_pressed.clone();
+    replacement.pointer_pressed(move |_, _| pressed.set(true));
+
+    let canvas = tree.canvas.downgrade();
+    let panel = tree.panel.downgrade();
+    let pointer = device.pointer().clone();
+    tree.canvas.pointer_released(move |_, _| {
+        let canvas = canvas.upgrade().unwrap();
+        let panel = panel.upgrade().unwrap();
+        panel.remove_child(&canvas);
+        assert_eq!(pointer.captured(), Some(panel.clone().upcast()));
+        assert_eq!(pointer.capture_source(), CaptureSource::Implicit);
+        panel.add_child(&replacement);
+    });
+
+    let host = &tree.root.host;
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 0);
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 10);
+    assert!(device.pointer().captured().is_none());
+
+    host.pointer(&device, RawPointerEventType::LeftButtonDown, OVER_CANVAS, 20);
+    assert!(next_pressed.get());
+    host.pointer(&device, RawPointerEventType::LeftButtonUp, OVER_CANVAS, 30);
+}
+
+#[test]
 fn raw_press_is_routed_to_hit_tested_element_and_captures_it() {
     let device = MouseDevice::new();
     let tree = pointer_tree();
