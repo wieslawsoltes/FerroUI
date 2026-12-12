@@ -17,11 +17,12 @@ fn original_target_markers_keep_core_owner_checked_membership_and_enclosing_mode
         <dyn IGlobalTargetMetadata>::MARKUP,
         <dyn IDockItemContainerMetadataDescriptor>::MARKUP,
     ] {
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Model"
+            "FerroDock"
         );
     }
     let cases: Vec<(Rc<dyn IDockable>, bool, bool)> = vec![

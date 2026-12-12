@@ -35,11 +35,12 @@ fn original_document_factory_metadata_preserves_callback_identity_deferred_execu
     let contract: Rc<dyn IDocumentDockFactory> = source.clone();
     let boxed: BoxedValue = Rc::new(contract);
     let metadata = <dyn IDocumentDockFactoryMetadata>::MARKUP;
+    // The model metadata is in the assembly of `ferrodock` (#1578).
     assert_eq!(
         MarkupAssembly::of_module(metadata.module_path)
             .unwrap()
             .name,
-        "FerroDock.Model"
+        "FerroDock"
     );
     let dockable: Rc<dyn IDockable> = source.clone();
     let checked = ValueTypes::try_cast(

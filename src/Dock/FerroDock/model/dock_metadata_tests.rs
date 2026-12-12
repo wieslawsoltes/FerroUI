@@ -22,11 +22,12 @@ fn core_contract_ownership_and_source_downcasts_work_without_controls() {
         <dyn IDockableMetadata>::MARKUP,
         <dyn DockableListMetadata>::MARKUP,
     ] {
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Model"
+            "FerroDock"
         );
     }
     type Provider = Rc<dyn crate::model::recycling::IControlRecyclingIdProvider>;
@@ -36,11 +37,12 @@ fn core_contract_ownership_and_source_downcasts_work_without_controls() {
     );
     let recycling = MarkupType::find_by_handle(TypeId::of::<Provider>()).unwrap();
     assert_eq!(recycling.name, "IControlRecyclingIdProvider");
+    // The model metadata is in the assembly of `ferrodock` (#1578).
     assert_eq!(
         MarkupAssembly::of_module(recycling.module_path)
             .unwrap()
             .name,
-        "FerroDock.Controls.Recycling.Model"
+        "FerroDock"
     );
     let factory = Factory::new();
     let dock: Rc<dyn IDock> = factory.create_document_dock();

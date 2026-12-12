@@ -94,9 +94,10 @@ fn compiled_core_dockable_bindings_keep_raw_control_context_and_legacy_descripto
             ),
         ] {
             assert!(std::ptr::eq(core, legacy));
+            // The model metadata is in the assembly of `ferrodock` (#1578).
             assert_eq!(
                 MarkupAssembly::of_module(core.module_path).unwrap().name,
-                "FerroDock.Model"
+                "FerroDock"
             );
         }
         let factory = ferrodock_model_reactiveui::Factory::new();
@@ -145,11 +146,12 @@ fn recycling_model_metadata_drives_the_existing_native_cache_with_shared_control
         let contract: Rc<dyn IControlRecycling> = ControlRecycling::as_recycling(cache.clone());
         let boxed: BoxedValue = Rc::new(contract);
         let metadata = <dyn IControlRecyclingMetadata>::MARKUP;
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Controls.Recycling.Model"
+            "FerroDock"
         );
         let data: BoxedValue = Rc::new("original cache key".to_owned());
         let control: Ref<Control> = TextBlock::new().upcast();

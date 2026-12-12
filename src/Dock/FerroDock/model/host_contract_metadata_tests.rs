@@ -108,11 +108,12 @@ fn core_host_contract_metadata_has_original_owner_properties_and_supported_metho
         <dyn IHostWindowStateMetadata>::MARKUP,
         <dyn IDockManagerStateMetadata>::MARKUP,
     ] {
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Model"
+            "FerroDock"
         );
         assert_eq!(metadata.namespace(), "FerroDock.Model.Core");
     }

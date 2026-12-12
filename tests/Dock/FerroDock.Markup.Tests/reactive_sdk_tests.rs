@@ -99,10 +99,12 @@ fn original_assembly_and_inheritance_are_exported_without_constructors_on_abstra
             RootDockReference::MARKUP.base_type().unwrap(),
             DockBaseReference::MARKUP
         ));
-        let wrong_assembly = include_str!("ReactiveDocumentRoot.xaml").replace(
-            "assembly=FerroDock",
-            "assembly=FerroDock",
-        );
+        // The models are not in another registered assembly: the one of `ferrodock-model`, which
+        // has only the markup extensions.
+        assert!(MarkupAssembly::find("FerroDock.Model").is_some());
+        let source = include_str!("ReactiveDocumentRoot.xaml");
+        let wrong_assembly = source.replace("assembly=FerroDock\"", "assembly=FerroDock.Model\"");
+        assert_ne!(wrong_assembly, source);
         let result = ferroui_markup_xaml_loader::rust_emitter::compile_documents(
             &[("WrongAssembly.xaml", &wrong_assembly)],
             Some("ferres://ferrodock_markup_tests/"),
@@ -111,7 +113,7 @@ fn original_assembly_and_inheritance_are_exported_without_constructors_on_abstra
         );
         assert!(
             result[0].source.is_err(),
-            "model leaked into the control assembly"
+            "model leaked into the assembly of ferrodock-model"
         );
     });
 }

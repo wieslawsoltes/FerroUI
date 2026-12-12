@@ -39,9 +39,10 @@ fn core_qualified_policy_roots_and_legacy_aliases_retain_original_engine_identit
             ),
         ] {
             assert!(std::ptr::eq(core, legacy));
+            // The model metadata is in the assembly of `ferrodock` (#1578).
             assert_eq!(
                 MarkupAssembly::of_module(core.module_path).unwrap().name,
-                "FerroDock.Model"
+                "FerroDock"
             );
         }
         let value = load("CoreCapabilityPolicyRoot");

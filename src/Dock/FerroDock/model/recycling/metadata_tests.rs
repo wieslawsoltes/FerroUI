@@ -19,11 +19,12 @@ impl IControlRecyclingIdProvider for Provider {
 fn id_provider_metadata_owns_the_original_assembly_and_preserves_null_empty_and_shared_values() {
     register_types();
     let metadata = <dyn IControlRecyclingIdProviderMetadata>::MARKUP;
+    // The model metadata is in the assembly of `ferrodock` (#1578).
     assert_eq!(
         MarkupAssembly::of_module(metadata.module_path)
             .unwrap()
             .name,
-        "FerroDock.Controls.Recycling.Model"
+        "FerroDock"
     );
     assert_eq!(
         metadata.full_name(),
@@ -93,11 +94,12 @@ fn recycling_interface_metadata_forwards_properties_arguments_results_and_clear_
     register_types();
     ferrodock_model::runtime::register_value_type::<String>();
     let metadata = <dyn IControlRecyclingMetadata>::MARKUP;
+    // The model metadata is in the assembly of `ferrodock` (#1578).
     assert_eq!(
         MarkupAssembly::of_module(metadata.module_path)
             .unwrap()
             .name,
-        "FerroDock.Controls.Recycling.Model"
+        "FerroDock"
     );
     let cache = Rc::new(Cache {
         enabled: Cell::new(false),

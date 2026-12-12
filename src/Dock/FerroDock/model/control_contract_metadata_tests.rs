@@ -25,7 +25,8 @@ fn original_model_assembly_owns_all_migrated_control_handles_and_their_registere
     macro_rules! check {($($t:ty),+)=>{$(
         let m = MarkupType::find_by_handle(TypeId::of::<Rc<$t>>()).unwrap();
         assert_eq!(m.namespace(),"FerroDock.Model.Controls");
-        assert_eq!(MarkupAssembly::of_module(m.module_path).unwrap().name,"FerroDock.Model");
+        // The model metadata is in the assembly of `ferrodock` (#1578).
+        assert_eq!(MarkupAssembly::of_module(m.module_path).unwrap().name,"FerroDock");
         assert!(m.notify_property_changed.is_some());
         assert!(std::ptr::eq(m,MarkupType::find_by_handle(TypeId::of::<Option<Rc<$t>>>()).unwrap()));
     )+};}

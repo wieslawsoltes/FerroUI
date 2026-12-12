@@ -40,11 +40,12 @@ fn core_sdk_owns_the_single_factory_contract_and_helpers_and_preserves_original_
         <dyn IFactoryMetadata as MarkupTyped>::MARKUP,
         FactoryExtensionsMetadata::MARKUP,
     ] {
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             ferroui_base::metadata::MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Model"
+            "FerroDock"
         );
     }
     let factory = Factory::new();

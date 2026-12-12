@@ -44,11 +44,12 @@ fn core_owns_policy_options_evaluation_window_and_value_source_descriptors() {
         DockCapabilityResolverMetadata::MARKUP,
         DockCapabilityValueSourceMetadata::MARKUP,
     ] {
+        // The model metadata is in the assembly of `ferrodock` (#1578).
         assert_eq!(
             MarkupAssembly::of_module(metadata.module_path)
                 .unwrap()
                 .name,
-            "FerroDock.Model"
+            "FerroDock"
         );
     }
     let exported = ferroui_build_scan::model::AssemblyModel::parse(include_str!(concat!(
@@ -345,9 +346,10 @@ fn resolver_metadata_uses_original_precedence_and_distinguishes_default_context_
         ));
     }
     let runtime = MarkupType::find_by_handle(ValueType::of::<Rc<dyn IDockWindow>>().id()).unwrap();
+    // The model metadata is in the assembly of `ferrodock` (#1578).
     assert_eq!(
         MarkupAssembly::of_module(runtime.module_path).unwrap().name,
-        "FerroDock.Model"
+        "FerroDock"
     );
 }
 
