@@ -107,7 +107,12 @@ impl<TKey: PartialEq + Clone, TValue: Clone> TwoLevelCache<TKey, TValue> {
 
         // The key doesn't exist: create a new value.
         let value = factory(&key);
+        self.add(key, value)
+    }
 
+    /// Stores `value` for `key`, a key the caller found missing with [`try_get`](Self::try_get), and
+    /// returns it: [`get_or_add`](Self::get_or_add) without looking the key up again.
+    pub fn add(&mut self, key: TKey, value: TValue) -> TValue {
         // Primary is empty: store in primary.
         if self.primary.is_none() {
             self.primary = Some((key, value.clone()));

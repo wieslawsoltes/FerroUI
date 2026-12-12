@@ -403,6 +403,20 @@ pub struct DrawingContext {
     pixels: Vec<effects::PixelState>,
 }
 impl DrawingContext {
+    /// Whether the baseline of a run with the text options `text` is moved onto a row of device
+    /// pixels: while the text is upright, unless the options turn it off, and with unspecified
+    /// options not under a scale below one, as in the other backends (#2217).
+    #[cfg(feature = "metal")]
+    fn snaps_baseline(&self, text: TextOptions) -> bool {
+        let (t, x, y) = (&self.transform, self.scale.x, self.scale.y);
+        t.m12 == 0.
+            && t.m21 == 0.
+            && text
+                .for_device_transform((t.m11 * x) as f32, (t.m12 * y) as f32, (t.m21 * x) as f32, (t.m22 * y) as f32)
+                .baseline_pixel_alignment
+                != BaselinePixelAlignment::Unaligned
+    }
+
     /// Saves the state and clips to `rect` with corners of `radii` as a coverage function of the
     /// renderer's shaders, without a mask (desktop-performance.md section 9.19). Returns `false`,
     /// with nothing saved, when the renderer cannot (another clip is in effect, the transform
@@ -1119,12 +1133,8 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             let mut snapped = std::borrow::Cow::Borrowed(&run.positions[..]);
             #[cfg(feature = "metal")]
-            if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                && self.transform.m12 == 0.
-                && self.transform.m21 == 0.
-            {
-                let baseline =
-                    (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+            if self.snaps_baseline(text) {
+                let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                 let shift = (baseline.round() - baseline) / (self.transform.m22 * self.scale.y);
                 if shift != 0. {
                     for position in snapped.to_mut().chunks_exact_mut(2) {
@@ -1182,13 +1192,8 @@ impl IDrawingContextImpl for DrawingContext {
                 } else {
                     text.text_rendering_mode
                 };
-                let shift = if text.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned
-                    && self.transform.m12 == 0.
-                    && self.transform.m21 == 0.
-                    && self.transform.m22 != 0.
-                {
-                    let baseline =
-                        (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
+                let shift = if self.snaps_baseline(text) && self.transform.m22 != 0. {
+                    let baseline = (run.origin.y * self.transform.m22 + self.transform.m32) * self.scale.y;
                     (baseline.round() - baseline) / (self.transform.m22 * self.scale.y)
                 } else {
                     0.

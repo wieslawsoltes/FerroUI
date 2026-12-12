@@ -2169,9 +2169,16 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.disable_subpixel_text_rendering,
             &self.text_rendering,
         );
+        // Hinting and baseline alignment nothing asked for follow the transform to the device (#2217):
+        // the matrix of the canvas (the context's transform and its DPI scale), one read per draw.
+        // The resolved options are the key of the run's blob cache.
+        let canvas = self.canvas.get();
+        let m = canvas.local_to_device();
+        let effective_text_options =
+            effective_text_options.for_device_transform(m.rc(0, 0), m.rc(1, 0), m.rc(0, 1), m.rc(1, 1));
 
         glyph_run_impl.draw(
-            self.canvas.get(),
+            canvas,
             effective_text_options,
             self.render_options,
             glyph_run.baseline_origin(),

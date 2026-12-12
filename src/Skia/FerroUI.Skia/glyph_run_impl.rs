@@ -233,6 +233,11 @@ impl GlyphRunImpl {
     /// frame makes runs that are drawn once, and each paid that for nothing. A run's first draw
     /// is of its glyphs alone, which Skia draws without the cache; the blob is made, and cached
     /// by Skia, when the run is drawn again.
+    ///
+    /// The drawing context resolves `text_options` before, also for its transform (hinting and
+    /// baseline alignment, `TextOptions::for_device_transform`, #2217), so the resolved options are
+    /// the key of the run's blob cache: a run drawn both upright and zoomed keeps a blob for each, in
+    /// a cache of four entries at most.
     pub fn draw(&self, canvas: &skia_safe::Canvas, text_options: TextOptions, render_options: RenderOptions, origin: Point, paint: &skia_safe::Paint) {
         if self.glyph_indices.is_empty() {
             return;
@@ -261,7 +266,8 @@ impl GlyphRunImpl {
                     canvas.draw_glyphs_at(&self.glyph_indices, &self.glyph_positions[..], origin, &font, paint);
                     return;
                 }
-                None => cache.get_or_add(text_options, |text_options| self.make_text_blob(*text_options)),
+                // Missed above: stored without a second lookup.
+                None => cache.add(text_options, self.make_text_blob(text_options)),
             }
         };
         if let Some(text_blob) = text_blob {

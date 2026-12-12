@@ -1522,10 +1522,6 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // is in the Skia backend where sub-pixel text is disabled.
         let anti_alias = effective_text_options.text_rendering_mode != TextRenderingMode::Alias;
 
-        // Hinting as far as the renderer has it: the light and the strong
-        // mode are its one, vertical, mode.
-        let hint = effective_text_options.text_hinting_mode != TextHintingMode::None;
-
         // Sub-pixel positioning is enabled when the edging is not alias,
         // and the baseline is on a row of pixels unless that is disabled.
         // Both are meant in pixels: they apply while the text is upright.
@@ -1533,8 +1529,17 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let [a, b, c, d, e, f] = transform.as_coeffs();
         let upright = b == 0.0 && c == 0.0 && a > 0.0 && d > 0.0;
 
+        // Hinting and baseline alignment nothing asked for follow the
+        // transform to the device, as in the Skia backend (#2217): off under
+        // a scale below one, a rotation or a skew.
+        let device_text_options = effective_text_options.for_device_transform(a as f32, b as f32, c as f32, d as f32);
+
+        // Hinting as far as the renderer has it: the light and the strong
+        // mode are its one, vertical, mode.
+        let hint = device_text_options.text_hinting_mode != TextHintingMode::None;
+
         let snap_baseline =
-            upright && effective_text_options.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned;
+            upright && device_text_options.baseline_pixel_alignment != BaselinePixelAlignment::Unaligned;
         let whole_pixels = upright && !anti_alias;
 
         let origin = glyph_run.baseline_origin();
@@ -1547,6 +1552,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         // through the same sink keeps drawing, strokes and public extraction
         // in agreement. Default/hinted text retains the native glyph caches,
         // and colour, bitmap or incomplete runs retain their native artwork.
+        // Text unhinted only for its transform (above) keeps those caches too.
         if effective_text_options.text_hinting_mode == TextHintingMode::None {
             if let Some(paths) = glyph_run_impl.try_outline_paths() {
                 let baseline_y = snap_y(origin.y);
