@@ -1149,65 +1149,62 @@ static DRAWING: UiCell<Drawing> = UiCell::new(Drawing {
 /// positive number), the same for the same colour, or a negative status. Make the brushes of a
 /// control once (at its creation) and draw with their IDs. UI thread only.
 #[no_mangle]
-#[cfg(not(feature = "drawing"))]
 pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
-    status_or_value(|| {
-        let color = argb as u32;
-        DRAWING.with(|drawing| {
-            if let Some(index) = drawing.brushes.iter().position(|(known, _)| *known == color) {
-                return index as i64 + 1;
-            }
-            let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
-            drawing.brushes.push((color, brush));
-            drawing.brushes.len() as i64
-        })
+    status_or_value(|| solid_brush(argb as u32))
+}
+
+/// The ID of the solid brush of `color`. With custom drawing (section 22) a solid brush is kept
+/// with its immutable form, which a stroke made with `ferro_draw_stroke` paints with.
+#[cfg(feature = "drawing")]
+fn solid_brush(color: u32) -> Result<i64> {
+    add_brush(DrawingKey::Solid(color, 0), || {
+        let brush = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
+        let immutable: Rc<dyn IImmutableBrush> = brush.clone();
+        let shown: Rc<dyn IBrush> = brush;
+        (shown, Some(immutable))
     })
 }
 
-/// [`ferro_draw_brush`] with the brushes of custom drawing (section 22): a solid brush is kept
-/// with its immutable form, which a stroke made with `ferro_draw_stroke` paints with.
-#[no_mangle]
-#[cfg(feature = "drawing")]
-pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
-    status_or_value(|| {
-        let color = argb as u32;
-        add_brush(DrawingKey::Solid(color, 0), || {
-            let brush = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
-            let immutable: Rc<dyn IImmutableBrush> = brush.clone();
-            let shown: Rc<dyn IBrush> = brush;
-            (shown, Some(immutable))
-        })
+/// The ID of the solid brush of `color`.
+#[cfg(not(feature = "drawing"))]
+fn solid_brush(color: u32) -> Result<i64> {
+    DRAWING.with(|drawing| {
+        if let Some(index) = drawing.brushes.iter().position(|(known, _)| *known == color) {
+            return index as i64 + 1;
+        }
+        let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::from_uint32(color));
+        drawing.brushes.push((color, brush));
+        drawing.brushes.len() as i64
     })
 }
 
 /// A solid pen of the colour `argb` and the thickness `thickness`: its ID, or a negative status.
 /// UI thread only.
 #[no_mangle]
-#[cfg(not(feature = "drawing"))]
 pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
-    status_or_value(|| {
-        let color = argb as u32;
-        let bits = thickness.to_bits();
-        DRAWING.with(|drawing| {
-            if let Some(index) = drawing.pens.iter().position(|(c, t, _)| *c == color && *t == bits) {
-                return index as i64 + 1;
-            }
-            let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(color, thickness));
-            drawing.pens.push((color, bits, pen));
-            drawing.pens.len() as i64
-        })
+    status_or_value(|| solid_pen(argb as u32, thickness))
+}
+
+/// The ID of the solid pen of `color` and `thickness`, kept by what it is made of with custom
+/// drawing (section 22).
+#[cfg(feature = "drawing")]
+fn solid_pen(color: u32, thickness: f64) -> Result<i64> {
+    add_pen(DrawingKey::Solid(color, thickness.to_bits()), || {
+        Rc::new(ImmutablePen::from_uint32(color, thickness)) as Rc<dyn IPen>
     })
 }
 
-/// [`ferro_draw_pen`] with the pens of custom drawing (section 22), kept by what they are made of.
-#[no_mangle]
-#[cfg(feature = "drawing")]
-pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
-    status_or_value(|| {
-        let color = argb as u32;
-        add_pen(DrawingKey::Solid(color, thickness.to_bits()), || {
-            Rc::new(ImmutablePen::from_uint32(color, thickness)) as Rc<dyn IPen>
-        })
+/// The ID of the solid pen of `color` and `thickness`.
+#[cfg(not(feature = "drawing"))]
+fn solid_pen(color: u32, thickness: f64) -> Result<i64> {
+    let bits = thickness.to_bits();
+    DRAWING.with(|drawing| {
+        if let Some(index) = drawing.pens.iter().position(|(c, t, _)| *c == color && *t == bits) {
+            return index as i64 + 1;
+        }
+        let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(color, thickness));
+        drawing.pens.push((color, bits, pen));
+        drawing.pens.len() as i64
     })
 }
 
