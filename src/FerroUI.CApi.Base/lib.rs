@@ -14,5 +14,13 @@
 mod generated;
 pub use generated::*;
 
+// The views of the sequences the generated functions return, shared by every area (#2097).
+pub mod memory;
+pub use memory::{ferro_slice_release, FerroSlice};
+
 #[cfg(test)]
 mod generated_tests;
+
+// The memory shapes (#2097): sequences in and out, with and without a copy.
+#[cfg(test)]
+mod tests;

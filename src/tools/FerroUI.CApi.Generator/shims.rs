@@ -246,6 +246,12 @@ fn out_name(name: &str, used: &mut HashSet<String>) -> String {
     name
 }
 
+/// A primitive whose Rust and C forms are the same bytes in a sequence (not `usize`, `isize` or
+/// `char`, which cross converted).
+fn plain_prim(kind: &str) -> bool {
+    !matches!(kind, "usize" | "isize" | "char") && prim(kind).is_some()
+}
+
 /// The C form of a primitive.
 fn prim(name: &str) -> Option<CType> {
     Some(match name {
@@ -294,6 +300,9 @@ struct Generator<'a> {
     defs: HashMap<String, (usize, usize)>,
     types: Types,
     hand_written: &'a HashSet<String>,
+    /// Whether the function being planned is the `_view` form of a function that returns a
+    /// sequence.
+    view_form: std::cell::Cell<bool>,
 }
 
 /// One planned parameter: its C parameters, the statements before the call and the argument.
@@ -543,6 +552,25 @@ impl<'a> Generator<'a> {
                     other => Err(format!("an optional {} is not in this wave", other.text())),
                 }
             }
+            Shape::Ref { inner, mutable } if matches!(**inner, Shape::Slice(_)) => {
+                let Shape::Slice(item) = &**inner else {
+                    unreachable!()
+                };
+                self.sequence_param(&c, name, item, *mutable, false, area, used)
+            }
+            Shape::Vec(item) if ty.trim_start().starts_with("Vec<") => {
+                self.sequence_param(&c, name, item, false, true, area, used)
+            }
+            Shape::Array(item, length) => self.array_param(&c, item, length, false),
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Array(..)) => {
+                let Shape::Array(item, length) = &**inner else {
+                    unreachable!()
+                };
+                self.array_param(&c, item, length, true)
+            }
             other => Err(format!(
                 "a parameter of the shape {} is not in this wave",
                 other.text()
@@ -571,6 +599,208 @@ impl<'a> Generator<'a> {
                 "let {c} = unsafe {{ shim::text({c}, {length}) }}?;"
             )],
             argument,
+        })
+    }
+
+    /// A sequence in: a pointer and a count, borrowed with no copy (`&[T]`, `&mut [T]` changed in
+    /// place), or copied once where the framework takes ownership (`Vec<T>`) or the items are C
+    /// structs.
+    #[allow(clippy::too_many_arguments)]
+    fn sequence_param(
+        &self,
+        c: &str,
+        name: &str,
+        item: &Shape,
+        mutable: bool,
+        owned: bool,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<ParamPlan> {
+        let count = safe_name(&format!("{name}_count"), used);
+        let count_param = CParam {
+            name: count.clone(),
+            ty: ctype("i64", "int64_t"),
+            zero: "0".to_string(),
+        };
+        match item {
+            Shape::Prim(kind) if plain_prim(kind) => {
+                let ty = prim(kind).ok_or("no C form")?;
+                let (rust, c_ty, call) = if mutable {
+                    (
+                        format!("*mut {}", ty.rust),
+                        format!("{}*", ty.c),
+                        "slice_mut",
+                    )
+                } else {
+                    (
+                        format!("*const {}", ty.rust),
+                        format!("const {}*", ty.c),
+                        "slice",
+                    )
+                };
+                Ok(ParamPlan {
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            zero: zero_of(&ctype(&rust, "")),
+                            ty: CType { rust, c: c_ty },
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::{call}({c}, {count}) }}?;"
+                    )],
+                    argument: if owned {
+                        format!("{c}.to_vec()")
+                    } else {
+                        c.to_string()
+                    },
+                })
+            }
+            Shape::Struct(path) if !mutable => {
+                let (mirror, c_name) = self.mirror(path, area)?;
+                Ok(ParamPlan {
+                    params: vec![
+                        CParam {
+                            name: c.to_string(),
+                            ty: CType { rust: format!("*const {mirror}"), c: format!("const {c_name}*") },
+                            zero: "std::ptr::null()".to_string(),
+                        },
+                        count_param,
+                    ],
+                    prelude: vec![format!(
+                        "let {c} = unsafe {{ shim::slice({c}, {count}) }}?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;"
+                    )],
+                    argument: if owned { c.to_string() } else { format!("&{c}") },
+                })
+            }
+            other => Err(format!(
+                "a sequence of {} is not in this wave",
+                other.text()
+            )),
+        }
+    }
+
+    /// An array of numbers in, by pointer (`const float* name` for a `[f32; 4]`).
+    fn array_param(
+        &self,
+        c: &str,
+        item: &Shape,
+        length: &str,
+        by_reference: bool,
+    ) -> Plan<ParamPlan> {
+        let Shape::Prim(kind) = item else {
+            return Err("an array of values that are not numbers".to_string());
+        };
+        let ty = prim(kind)
+            .filter(|_| plain_prim(kind))
+            .ok_or("an array of values that are not numbers")?;
+        let length = crate::items::integer_of(length)
+            .ok_or_else(|| format!("an array of {length} items"))?;
+        Ok(ParamPlan {
+            params: vec![CParam {
+                name: c.to_string(),
+                ty: CType {
+                    rust: format!("*const [{}; {length}]", ty.rust),
+                    c: format!("const {}*", ty.c),
+                },
+                zero: "std::ptr::null()".to_string(),
+            }],
+            prelude: vec![format!("let {c} = *unsafe {{ shim::value({c}) }}?;")],
+            argument: if by_reference {
+                format!("&{c}")
+            } else {
+                c.to_string()
+            },
+        })
+    }
+
+    /// A sequence out: the caller's buffer (the two-call form), or a view the result is moved
+    /// into (`FerroSlice`, the `_view` form).
+    fn sequence_output(
+        &self,
+        ty: &str,
+        item: &Shape,
+        area: &str,
+        used: &mut HashSet<String>,
+    ) -> Plan<OutPlan> {
+        let (item_rust, item_c, convert) = match item {
+            Shape::Prim(kind) if plain_prim(kind) => {
+                let ty = prim(kind).ok_or("no C form")?;
+                (ty.rust, ty.c, None)
+            }
+            Shape::Struct(path) => {
+                let (mirror, c_name) = self.mirror(path, area)?;
+                (mirror.clone(), c_name, Some(mirror))
+            }
+            other => {
+                return Err(format!(
+                    "a sequence of {} is not in this wave",
+                    other.text()
+                ))
+            }
+        };
+        if self.view_form.get() {
+            let out = out_name("out", used);
+            let memory = format!("{}::memory", self.area_path("base", area));
+            let slice = if area == "base" {
+                "crate::FerroSlice".to_string()
+            } else {
+                "::ferroui_capi_base::FerroSlice".to_string()
+            };
+            let moved = ty.trim_start().starts_with("Vec<");
+            let items = match &convert {
+                Some(mirror) => {
+                    format!("result.iter().map({mirror}::from_rust).collect::<Vec<_>>()")
+                }
+                None if moved => "result".to_string(),
+                None => "result.to_vec()".to_string(),
+            };
+            return Ok(OutPlan {
+                params: vec![CParam {
+                    name: out.clone(),
+                    ty: CType {
+                        rust: format!("*mut {slice}"),
+                        c: "FerroSlice*".to_string(),
+                    },
+                    zero: "std::ptr::null_mut()".to_string(),
+                }],
+                checks: vec![format!("let {out} = unsafe {{ shim::out({out}) }}?;")],
+                writes: vec![format!("{memory}::view({items}, {out})?;")],
+            });
+        }
+        let buffer = out_name("buffer", used);
+        let capacity = out_name("capacity", used);
+        let count = out_name("count", used);
+        let write = match &convert {
+            Some(mirror) => format!("{buffer}.set(result.iter().map({mirror}::from_rust))?;"),
+            None => format!("{buffer}.copy(&result[..])?;"),
+        };
+        Ok(OutPlan {
+            params: vec![
+                CParam {
+                    name: buffer.clone(),
+                    ty: CType {
+                        rust: format!("*mut {item_rust}"),
+                        c: format!("{item_c}*"),
+                    },
+                    zero: "std::ptr::null_mut()".to_string(),
+                },
+                CParam {
+                    name: capacity.clone(),
+                    ty: ctype("i64", "int64_t"),
+                    zero: "-1".to_string(),
+                },
+                CParam {
+                    name: count.clone(),
+                    ty: ctype("*mut i64", "int64_t*"),
+                    zero: "std::ptr::null_mut()".to_string(),
+                },
+            ],
+            checks: vec![format!(
+                "let {buffer} = unsafe {{ shim::slice_out({buffer}, {capacity}, {count}) }}?;"
+            )],
+            writes: vec![write],
         })
     }
 
@@ -797,6 +1027,16 @@ impl<'a> Generator<'a> {
                     )),
                 }
             }
+            Shape::Vec(item) | Shape::Array(item, _) => self.sequence_output(ty, item, area, used),
+            Shape::Ref {
+                inner,
+                mutable: false,
+            } if matches!(**inner, Shape::Slice(_) | Shape::Array(..)) => {
+                let (Shape::Slice(item) | Shape::Array(item, _)) = &**inner else {
+                    unreachable!()
+                };
+                self.sequence_output(ty, item, area, used)
+            }
             other => Err(format!(
                 "a result of the shape {} is not in this wave",
                 other.text()
@@ -838,6 +1078,16 @@ impl<'a> Generator<'a> {
                 other.text()
             )),
         }
+    }
+}
+
+/// Whether a result is a sequence of items (through a `Result`).
+fn returns_sequence(shape: &Shape) -> bool {
+    match shape {
+        Shape::Result(ok, _) => returns_sequence(ok),
+        Shape::Vec(_) | Shape::Array(..) => true,
+        Shape::Ref { inner, .. } => matches!(**inner, Shape::Slice(_) | Shape::Array(..)),
+        _ => false,
     }
 }
 
@@ -892,6 +1142,8 @@ struct Shim {
     is_unsafe: bool,
     /// Whether a test can expect a failure (a handle, the UI thread, or an out-parameter).
     fails_without_arguments: bool,
+    /// The `_view` form of a function that returns a sequence.
+    view: bool,
 }
 
 /// Generates the areas: their files, and the status `generated` of what they cover.
@@ -915,6 +1167,7 @@ pub fn generate(
         defs,
         types,
         hand_written,
+        view_form: std::cell::Cell::new(false),
     };
     let mut generated = Generated::default();
     let mut used_names: HashSet<String> = hand_written.clone();
@@ -933,15 +1186,22 @@ pub fn generate(
             ) {
                 continue;
             }
-            if let Ok(shim) = generator.plan(item, position, area, &mut used_names) {
+            if let Ok(shim) = generator.plan(item, position, area, &mut used_names, false) {
                 shims.push(shim);
+                // A sequence out has a view form too, with no copy of an owned result.
+                if let Ok(view) = generator.plan(item, position, area, &mut used_names, true) {
+                    shims.push(view);
+                }
             }
         }
         for shim in &shims {
             let (_, item) = &mut items[krate][shim.item];
             item.status = Status::Generated;
             item.reason = String::new();
-            item.detail.set("c_function", shim.c_name.as_str());
+            item.detail.set(
+                if shim.view { "c_view" } else { "c_function" },
+                shim.c_name.as_str(),
+            );
             item.detail.set("area", area.name);
             generated.functions.push((
                 area.name.to_string(),
@@ -1113,11 +1373,40 @@ fn field_supported(
         Shape::Prim(kind) => prim(kind).is_some(),
         Shape::Enum(path) => enums.contains_key(path),
         Shape::Struct(path) => structs.contains_key(path),
-        Shape::Array(inner, length) => {
-            crate::items::integer_of(length).is_some()
-                && matches!(**inner, Shape::Prim(kind) if !matches!(kind, "usize" | "isize" | "char") && prim(kind).is_some())
-        }
+        Shape::Array(..) => array_form(shape).is_some(),
         _ => false,
+    }
+}
+
+/// The Rust type, the C element type and the C dimensions of an array of numbers, or of arrays
+/// of numbers (`[[f32; 4]; 5]`: `float name[5][4]`).
+fn array_form(shape: &Shape) -> Option<(String, String, String)> {
+    let Shape::Array(inner, length) = shape else {
+        return None;
+    };
+    let length = crate::items::integer_of(length)?;
+    match &**inner {
+        Shape::Prim(kind) if plain_prim(kind) => {
+            let ty = prim(kind)?;
+            Some((
+                format!("[{}; {length}]", ty.rust),
+                ty.c,
+                format!("[{length}]"),
+            ))
+        }
+        array @ Shape::Array(..) => {
+            let (rust, c, dimensions) = array_form(array)?;
+            matches!(**inner, Shape::Array(ref item, _) if matches!(**item, Shape::Prim(_))).then(
+                || {
+                    (
+                        format!("[{rust}; {length}]"),
+                        c,
+                        format!("[{length}]{dimensions}"),
+                    )
+                },
+            )
+        }
+        _ => None,
     }
 }
 
@@ -1186,8 +1475,13 @@ impl Generator<'_> {
         position: usize,
         area: &AreaSpec,
         names: &mut HashSet<String>,
+        view: bool,
     ) -> Plan<Shim> {
+        self.view_form.set(view);
         let signature = item.signature.as_ref().ok_or("no signature")?;
+        if view && !returns_sequence(&signature.output.shape) {
+            return Err("no sequence to view".to_string());
+        }
         if signature.is_async || matches!(signature.output.shape, Shape::Never) {
             return Err("asynchronous or diverging".to_string());
         }
@@ -1320,9 +1614,10 @@ impl Generator<'_> {
         // hand-written function that takes a name replaces the generated one, and no generated
         // function changes its name. A name another generated function took gets the area in
         // front.
+        let suffix = if view { "_view" } else { "" };
         let base_name = match (item.kind, &parent_name) {
-            ("function", _) => format!("ferro_{}_{}", area.name, snake(&item.name)),
-            (_, Some(name)) => format!("ferro_{}_{}", snake(name), snake(&item.name)),
+            ("function", _) => format!("ferro_{}_{}{suffix}", area.name, snake(&item.name)),
+            (_, Some(name)) => format!("ferro_{}_{}{suffix}", snake(name), snake(&item.name)),
             _ => return Err("a member without its type".to_string()),
         };
         if self.hand_written.contains(&base_name) {
@@ -1384,6 +1679,7 @@ impl Generator<'_> {
             rust_path: item.path.clone(),
             is_unsafe,
             fails_without_arguments: fails,
+            view,
         })
     }
 
@@ -1406,6 +1702,12 @@ impl Generator<'_> {
             let _ = writeln!(header, "#include \"ferroui_{used}.h\"");
         }
         let _ = writeln!(header);
+        if area.name == "base" {
+            // The views of sequences, shared by every area (memory.rs, #2097).
+            header.push_str(
+                "/* A sequence owned by the ABI until ferro_slice_release: the result of a `_view`\n * function, moved into the view with no copy (docs/c-abi-generator.md, section 8). */\ntypedef struct FerroSlice {\n    const void* data;\n    int64_t count;\n    int64_t item_size;\n    int64_t token;\n} FerroSlice;\n\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\n// Releases a view: its memory is freed and its token is no longer valid (FERRO_NOT_FOUND for a\n// token that was released or never issued). UI thread only.\nFerroStatus ferro_slice_release(int64_t token);\n\n#ifdef __cplusplus\n}\n#endif\n\n",
+            );
+        }
         let _ = writeln!(
             rust,
             "// @generated by ferroui-capi-gen from the API model (python3 scripts/generate_api_model.py): do not edit.\n//! The generated functions, C structs and enumeration conversions of `{}`.\n\n#[allow(unused_imports)]\nuse ferroui_capi::shim::{{self, FerroHandle, FerroStatus}};\n#[allow(unused_imports)]\nuse std::ffi::c_char;\n",
@@ -1568,16 +1870,14 @@ impl Generator<'_> {
                             format!("{mirror}::from_rust(&value.{rust_field})"),
                         )
                     }
-                    Shape::Array(inner, length) => {
-                        let kind = match &**inner {
-                            Shape::Prim(kind) => *kind,
-                            _ => "u8",
+                    array @ Shape::Array(..) => {
+                        let Some((rust_ty, c_ty, dimensions)) = array_form(array) else {
+                            continue;
                         };
-                        let ty = prim(kind).unwrap_or_else(|| ctype("u8", "uint8_t"));
                         (
-                            format!("[{}; {length}]", ty.rust),
-                            ty.c,
-                            format!("[{length}]"),
+                            rust_ty,
+                            c_ty,
+                            dimensions,
                             format!("self.{c_field}"),
                             format!("value.{rust_field}"),
                         )

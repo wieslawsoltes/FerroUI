@@ -10,9 +10,16 @@ repository.workspace = true
 # functions (docs/c-abi-generator.md, section 7; #2118). Published with the release of the
 # generated ABI.
 publish = false
+autobenches = false
 
 [lib]
 path = "lib.rs"
+
+# The memory shapes against the copying form of the same data (#2097).
+[[bench]]
+name = "memory_shapes"
+path = "benches/memory_shapes.rs"
+harness = false
 
 [dependencies]
 # By path: a dependency of the workspace keeps its default features (the desktop platform).

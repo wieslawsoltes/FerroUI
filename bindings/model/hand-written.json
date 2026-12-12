@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "doc": "The hand-written core of the C ABI (docs/c-abi.md, section 20; #2109): the functions, types and constants written by hand in src/FerroUI.CApi. A generator never emits, shadows or changes them, and generated code may call them. A pull request that adds a hand-written function, type or constant adds its name here; scripts/release/capi_conventions.py checks that generated output (a Rust file of the crate whose first line says @generated, a model entry marked \"generated\": true) declares none of them and that every declaration of the header is either here or generated.",
+  "doc": "The hand-written core of the C ABI (docs/c-abi.md, section 20; #2109): the functions, types and constants written by hand in src/FerroUI.CApi and in the hand-written files of its area crates (src/FerroUI.CApi.<Area>, such as the views of memory.rs, #2097). A generator never emits, shadows or changes them, and generated code may call them. A pull request that adds a hand-written function, type or constant adds its name here; scripts/release/capi_conventions.py checks that generated output (a Rust file of the crate whose first line says @generated, a model entry marked \"generated\": true) declares none of them and that every declaration of the header is either here or generated.",
   "functions": [
     "ferro_abi_version",
     "ferro_add_child",
@@ -234,6 +234,7 @@
     "ferro_signal_watch",
     "ferro_signals_apply",
     "ferro_signals_init",
+    "ferro_slice_release",
     "ferro_style_class_add",
     "ferro_style_class_has",
     "ferro_style_class_remove",
@@ -288,6 +289,7 @@
     "FerroReleaseFn",
     "FerroRenderFn",
     "FerroSignalTable",
+    "FerroSlice",
     "FerroStartFn",
     "FerroStatus",
     "FerroTemplateFn",

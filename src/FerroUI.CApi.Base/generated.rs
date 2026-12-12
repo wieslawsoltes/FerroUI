@@ -6724,6 +6724,25 @@ impl FerroBaseColor {
     }
 }
 
+/// `ferroui_base::media::ColorMatrix` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBaseColorMatrix {
+    pub rows: [[f32; 4]; 5],
+}
+
+impl FerroBaseColorMatrix {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_base::media::ColorMatrix> {
+        Ok(::ferroui_base::media::ColorMatrix { rows: self.rows })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_base::media::ColorMatrix) -> Self {
+        Self { rows: value.rows }
+    }
+}
+
 /// `ferroui_base::media::DropShadowRecipe` as a C struct.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -10952,6 +10971,30 @@ pub unsafe extern "C" fn ferro_text_input_method_text_bounds_with_transform(rect
     })
 }
 
+/// Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_method_text_bounds_corners(this: *const crate::FerroBaseTextInputMethodTextBounds, buffer: *mut crate::FerroBasePoint, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::input::text_input::TextInputMethodTextBounds::corners(&receiver);
+        buffer.set(result.iter().map(crate::FerroBasePoint::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_input_method_text_bounds_corners_view(this: *const crate::FerroBaseTextInputMethodTextBounds, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::input::text_input::TextInputMethodTextBounds::corners(&receiver);
+        crate::memory::view(result.iter().map(crate::FerroBasePoint::from_rust).collect::<Vec<_>>(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::input::text_input::TextInputOptions::get_effective_input_scope` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_input_options_get_effective_input_scope(ferro_object: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
@@ -12223,6 +12266,28 @@ pub unsafe extern "C" fn ferro_android_scroll_physics_fling_duration(this: *cons
     })
 }
 
+/// Calls `ferroui_base::input::AndroidScrollPhysics::spline_position` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_scroll_physics_spline_position(buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_base::input::AndroidScrollPhysics::spline_position();
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::input::AndroidScrollPhysics::spline_position` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_scroll_physics_spline_position_view(out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::input::AndroidScrollPhysics::spline_position();
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::interactivity::Interactive::new` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_interactive_new(out: *mut FerroHandle) -> FerroStatus {
@@ -13033,6 +13098,234 @@ pub unsafe extern "C" fn ferro_color_normalized_rgb_to_hsv(r: f64, g: f64, b: f6
     })
 }
 
+/// Calls `ferroui_base::media::ColorMatrix::from_matrix5x4` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_from_matrix5x4(m: *const [f32; 20], out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let m = *unsafe { shim::value(m) }?;
+        let result = ::ferroui_base::media::ColorMatrix::from_matrix5x4(m);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::saturation` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_saturation(saturation: f32, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::ColorMatrix::saturation(saturation);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::luminance_to_alpha` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_luminance_to_alpha(out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::ColorMatrix::luminance_to_alpha();
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::tint` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_tint(tint: *const [f32; 4], out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let tint = *unsafe { shim::value(tint) }?;
+        let result = ::ferroui_base::media::ColorMatrix::tint(tint);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::invert` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_invert(out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::ColorMatrix::invert();
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::grayscale` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_grayscale(out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::ColorMatrix::grayscale();
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::sepia` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_sepia(intensity: f32, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::media::ColorMatrix::sepia(intensity);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::lerp` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_lerp(this: *const crate::FerroBaseColorMatrix, to: *const crate::FerroBaseColorMatrix, t: f32, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let to = unsafe { shim::value(to) }?.into_rust()?;
+        let result = ::ferroui_base::media::ColorMatrix::lerp(&receiver, &to, t);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::scale_and_offset` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_scale_and_offset(scale: *const [f32; 4], offset: *const [f32; 4], out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let scale = *unsafe { shim::value(scale) }?;
+        let offset = *unsafe { shim::value(offset) }?;
+        let result = ::ferroui_base::media::ColorMatrix::scale_and_offset(scale, offset);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::is_identity` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_is_identity(this: *const crate::FerroBaseColorMatrix, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::ColorMatrix::is_identity(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::then` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_then(this: *const crate::FerroBaseColorMatrix, next: *const crate::FerroBaseColorMatrix, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let next = unsafe { shim::value(next) }?.into_rust()?;
+        let result = ::ferroui_base::media::ColorMatrix::then(&receiver, &next);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply(this: *const crate::FerroBaseColorMatrix, color: *const [f32; 4], buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let color = *unsafe { shim::value(color) }?;
+        let result = ::ferroui_base::media::ColorMatrix::apply(&receiver, color);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply_view(this: *const crate::FerroBaseColorMatrix, color: *const [f32; 4], out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let color = *unsafe { shim::value(color) }?;
+        let result = ::ferroui_base::media::ColorMatrix::apply(&receiver, color);
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply_premultiplied` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply_premultiplied(this: *const crate::FerroBaseColorMatrix, color: *const [f32; 4], mode: i32, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let color = *unsafe { shim::value(color) }?;
+        let result = ::ferroui_base::media::ColorMatrix::apply_premultiplied(&receiver, color, crate::enums::color_matrix_alpha_mode_from(mode)?);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply_premultiplied` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply_premultiplied_view(this: *const crate::FerroBaseColorMatrix, color: *const [f32; 4], mode: i32, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let color = *unsafe { shim::value(color) }?;
+        let result = ::ferroui_base::media::ColorMatrix::apply_premultiplied(&receiver, color, crate::enums::color_matrix_alpha_mode_from(mode)?);
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply_to_rgba8` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply_to_rgba8(this: *const crate::FerroBaseColorMatrix, pixels: *mut u8, pixels_count: i64, mode: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let pixels = unsafe { shim::slice_mut(pixels, pixels_count) }?;
+        ::ferroui_base::media::ColorMatrix::apply_to_rgba8(&receiver, pixels, crate::enums::color_matrix_alpha_mode_from(mode)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::apply_to_premultiplied_rgba8` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_apply_to_premultiplied_rgba8(this: *const crate::FerroBaseColorMatrix, pixels: *mut u8, pixels_count: i64) -> FerroStatus {
+    shim::run(|| {
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let pixels = unsafe { shim::slice_mut(pixels, pixels_count) }?;
+        ::ferroui_base::media::ColorMatrix::apply_to_premultiplied_rgba8(&receiver, pixels);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_to_row_major_4x5(this: *const crate::FerroBaseColorMatrix, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::ColorMatrix::to_row_major_4x5(&receiver);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_matrix_to_row_major_4x5_view(this: *const crate::FerroBaseColorMatrix, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::ColorMatrix::to_row_major_4x5(&receiver);
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::HslColor::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hsl_color_new(alpha: f64, hue: f64, saturation: f64, lightness: f64, out: *mut crate::FerroBaseHslColor) -> FerroStatus {
@@ -13693,6 +13986,78 @@ pub unsafe extern "C" fn ferro_tint_effect_tint_color(this: *const crate::FerroB
     })
 }
 
+/// Calls `ferroui_base::media::effects::library::TintEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tint_effect_matrix(this: *const crate::FerroBaseTintEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::TintEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::GrayscaleEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_grayscale_effect_matrix(this: *const crate::FerroBaseGrayscaleEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::GrayscaleEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::SepiaEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sepia_effect_matrix(this: *const crate::FerroBaseSepiaEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::SepiaEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::SaturationEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_saturation_effect_matrix(this: *const crate::FerroBaseSaturationEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::SaturationEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::BrightnessContrastEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_brightness_contrast_effect_matrix(this: *const crate::FerroBaseBrightnessContrastEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::BrightnessContrastEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::InvertEffect::matrix` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_invert_effect_matrix(this: *const crate::FerroBaseInvertEffect, out: *mut crate::FerroBaseColorMatrix) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::InvertEffect::matrix(&receiver);
+        out.set(crate::FerroBaseColorMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::effects::library::GlowEffect::halo_color` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_glow_effect_halo_color(this: *const crate::FerroBaseGlowEffect, out: *mut crate::FerroBaseColor) -> FerroStatus {
@@ -13701,6 +14066,54 @@ pub unsafe extern "C" fn ferro_glow_effect_halo_color(this: *const crate::FerroB
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::media::effects::library::GlowEffect::halo_color(&receiver);
         out.set(crate::FerroBaseColor::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::SharpenEffect::kernel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sharpen_effect_kernel(this: *const crate::FerroBaseSharpenEffect, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::SharpenEffect::kernel(&receiver);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::SharpenEffect::kernel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sharpen_effect_kernel_view(this: *const crate::FerroBaseSharpenEffect, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::SharpenEffect::kernel(&receiver);
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_edge_detect_effect_kernel(this: *const crate::FerroBaseEdgeDetectEffect, buffer: *mut f32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::EdgeDetectEffect::kernel(&receiver);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_edge_detect_effect_kernel_view(this: *const crate::FerroBaseEdgeDetectEffect, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::effects::library::EdgeDetectEffect::kernel(&receiver);
+        crate::memory::view(result.to_vec(), out)?;
         Ok(())
     })
 }
@@ -14750,6 +15163,30 @@ pub unsafe extern "C" fn ferro_drop_shadow_recipe_is_visible(this: *const crate:
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_base::media::DropShadowRecipe::is_visible(&receiver);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DropShadowRecipe::box_shadows` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drop_shadow_recipe_box_shadows(this: *const crate::FerroBaseDropShadowRecipe, buffer: *mut crate::FerroBaseBoxShadow, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::DropShadowRecipe::box_shadows(&receiver);
+        buffer.set(result.iter().map(crate::FerroBaseBoxShadow::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::DropShadowRecipe::box_shadows` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drop_shadow_recipe_box_shadows_view(this: *const crate::FerroBaseDropShadowRecipe, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::media::DropShadowRecipe::box_shadows(&receiver);
+        crate::memory::view(result.iter().map(crate::FerroBaseBoxShadow::from_rust).collect::<Vec<_>>(), out)?;
         Ok(())
     })
 }
@@ -17252,6 +17689,19 @@ pub unsafe extern "C" fn ferro_font_family_loader_is_font_file(file_path: *const
     })
 }
 
+/// Calls `ferroui_base::media::fonts::tables::Encoding::get_string` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_encoding_get_string(this: i32, bytes: *const u8, bytes_count: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::enums::encoding_from(this)?;
+        let bytes = unsafe { shim::slice(bytes, bytes_count) }?;
+        let result = ::ferroui_base::media::fonts::tables::Encoding::get_string(&receiver, bytes);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::fonts::tables::EncodingIDExtensions::as_encoding` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_encoding_id_extensions_as_encoding(id: crate::FerroBaseEncodingIDs, out: *mut i32) -> FerroStatus {
@@ -17383,6 +17833,18 @@ pub unsafe extern "C" fn ferro_vertical_glyph_metric_new(advance_height: u16, to
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::media::fonts::tables::metrics::VerticalGlyphMetric::new(advance_height, top_side_bearing);
         out.set(crate::FerroBaseVerticalGlyphMetric::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::unicode::BidiAlgorithm::is_left_to_right_text` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_bidi_algorithm_is_left_to_right_text(text: *const u16, text_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let text = unsafe { shim::slice(text, text_count) }?;
+        let result = ::ferroui_base::media::text_formatting::unicode::BidiAlgorithm::is_left_to_right_text(text);
+        out.set(result);
         Ok(())
     })
 }
@@ -19907,6 +20369,20 @@ pub unsafe extern "C" fn ferro_jump_list_raise_item_invoked(arguments: *const c_
     })
 }
 
+/// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark_bytes` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_storage_bookmark_helper_encode_bookmark_bytes(platform: *const u8, platform_count: i64, native_bookmark_bytes: *const u8, native_bookmark_bytes_count: i64, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        let platform = unsafe { shim::slice(platform, platform_count) }?;
+        let native_bookmark_bytes = unsafe { shim::slice(native_bookmark_bytes, native_bookmark_bytes_count) }?;
+        let result = ::ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark_bytes(platform, native_bookmark_bytes);
+        buffer.set_optional(result.as_deref(), present)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bcl_bookmark` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_storage_bookmark_helper_encode_bcl_bookmark(local_path: *const c_char, local_path_length: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -20101,6 +20577,30 @@ pub unsafe extern "C" fn ferro_light_color_clamped(this: *const crate::FerroBase
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_light_color_atop_pixel(this: *const crate::FerroBaseLightColor, buffer: *mut u8, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::rendering::composition::server::LightColor::atop_pixel(receiver);
+        buffer.copy(&result[..])?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_light_color_atop_pixel_view(this: *const crate::FerroBaseLightColor, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::rendering::composition::server::LightColor::atop_pixel(receiver);
+        crate::memory::view(result.to_vec(), out)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::server::LightAttenuation::factor` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_light_attenuation_factor(this: *const crate::FerroBaseLightAttenuation, distance: f64, out: *mut f64) -> FerroStatus {
@@ -20223,6 +20723,30 @@ pub unsafe extern "C" fn ferro_matrix_utils_to_matrix(matrix44: crate::FerroBase
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::rendering::composition::MatrixUtils::to_matrix(matrix44.into_rust()?);
         out.set(crate::FerroBaseMatrix::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scene3_d_bounds_corners(this: *const crate::FerroBaseScene3DBounds, buffer: *mut crate::FerroBaseVector3, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::rendering::scene3d::Scene3DBounds::corners(&receiver);
+        buffer.set(result.iter().map(crate::FerroBaseVector3::from_rust))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scene3_d_bounds_corners_view(this: *const crate::FerroBaseScene3DBounds, out: *mut crate::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_base::rendering::scene3d::Scene3DBounds::corners(&receiver);
+        crate::memory::view(result.iter().map(crate::FerroBaseVector3::from_rust).collect::<Vec<_>>(), out)?;
         Ok(())
     })
 }
@@ -20855,6 +21379,44 @@ pub unsafe extern "C" fn ferro_math_utilities_is_finite(d: f64, out: *mut bool) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_base::utilities::MathUtilities::is_finite(d);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::MathUtilities::which_polygon_side_intersects` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_math_utilities_which_polygon_side_intersects(c_poly: u32, p_pt_poly: *const crate::FerroBaseVector, p_pt_poly_count: i64, pt_current: crate::FerroBaseVector, vec_edge: crate::FerroBaseVector, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let p_pt_poly = unsafe { shim::slice(p_pt_poly, p_pt_poly_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::utilities::MathUtilities::which_polygon_side_intersects(c_poly, &p_pt_poly, pt_current.into_rust()?, vec_edge.into_rust()?);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::MathUtilities::do_polygons_intersect` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_math_utilities_do_polygons_intersect(c_poly_a: u32, p_pt_poly_a: *const crate::FerroBaseVector, p_pt_poly_a_count: i64, c_poly_b: u32, p_pt_poly_b: *const crate::FerroBaseVector, p_pt_poly_b_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let p_pt_poly_a = unsafe { shim::slice(p_pt_poly_a, p_pt_poly_a_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let p_pt_poly_b = unsafe { shim::slice(p_pt_poly_b, p_pt_poly_b_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::utilities::MathUtilities::do_polygons_intersect(c_poly_a, &p_pt_poly_a, c_poly_b, &p_pt_poly_b);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::utilities::MathUtilities::is_entirely_contained` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_math_utilities_is_entirely_contained(c_poly_a: u32, p_pt_poly_a: *const crate::FerroBaseVector, p_pt_poly_a_count: i64, c_poly_b: u32, p_pt_poly_b: *const crate::FerroBaseVector, p_pt_poly_b_count: i64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let p_pt_poly_a = unsafe { shim::slice(p_pt_poly_a, p_pt_poly_a_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let p_pt_poly_b = unsafe { shim::slice(p_pt_poly_b, p_pt_poly_b_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_base::utilities::MathUtilities::is_entirely_contained(c_poly_a, &p_pt_poly_a, c_poly_b, &p_pt_poly_b);
         out.set(result);
         Ok(())
     })

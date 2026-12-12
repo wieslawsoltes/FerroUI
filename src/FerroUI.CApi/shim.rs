@@ -19,7 +19,7 @@ use std::ffi::c_char;
 
 pub use crate::{
     FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
-    FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FERRO_NOT_FOUND, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 
 /// The failure of a generated function: a status and its message.
@@ -265,5 +265,114 @@ impl TextOut {
             present.set(text.is_some());
         }
         self.set(text.unwrap_or_default())
+    }
+}
+
+/// A sequence the caller passes as a pointer and a count, borrowed for the call with no copy
+/// (`NULL` with a count of `0` is the empty sequence).
+///
+/// # Safety
+/// `data` is `NULL` with a count of `0`, or points at `count` items that stay unchanged for `'a`.
+#[inline]
+pub unsafe fn slice<'a, T>(data: *const T, count: i64) -> Outcome<&'a [T]> {
+    let count = index(count)?;
+    if count == 0 {
+        return Ok(&[]);
+    }
+    if data.is_null() {
+        return Err(fault(FERRO_NULL_POINTER, "the items are NULL"));
+    }
+    // SAFETY: the caller's promise.
+    Ok(unsafe { std::slice::from_raw_parts(data, count) })
+}
+
+/// A sequence of the caller the function changes in place, with no copy.
+///
+/// # Safety
+/// `data` is `NULL` with a count of `0`, or points at `count` writable items no one else reads
+/// or writes during the call.
+#[inline]
+pub unsafe fn slice_mut<'a, T>(data: *mut T, count: i64) -> Outcome<&'a mut [T]> {
+    let count = index(count)?;
+    if count == 0 {
+        return Ok(&mut []);
+    }
+    if data.is_null() {
+        return Err(fault(FERRO_NULL_POINTER, "the items are NULL"));
+    }
+    // SAFETY: the caller's promise.
+    Ok(unsafe { std::slice::from_raw_parts_mut(data, count) })
+}
+
+/// A caller-provided buffer for a sequence (the two-call form): `buffer` has room for `capacity`
+/// items (`NULL` with `0` asks for the count only), `count` (may be `NULL`) gets the number of
+/// items.
+pub struct SliceOut<T> {
+    buffer: *mut T,
+    capacity: usize,
+    count: *mut i64,
+}
+
+/// Checks a caller-provided sequence buffer before the call.
+///
+/// # Safety
+/// `buffer` is `NULL` or points at `capacity` writable items; `count` is `NULL` or points at a
+/// writable `int64_t`.
+#[inline]
+pub unsafe fn slice_out<T>(buffer: *mut T, capacity: i64, count: *mut i64) -> Outcome<SliceOut<T>> {
+    let capacity = usize::try_from(capacity)
+        .map_err(|_| fault(FERRO_INVALID_ARGUMENT, "the capacity is negative"))?;
+    if buffer.is_null() && capacity > 0 {
+        return Err(fault(FERRO_NULL_POINTER, "the buffer is NULL"));
+    }
+    Ok(SliceOut {
+        buffer,
+        capacity,
+        count,
+    })
+}
+
+impl<T> SliceOut<T> {
+    /// Writes the items and their number; [`FERRO_BUFFER_TOO_SMALL`] (with the number written)
+    /// when they do not fit.
+    #[inline]
+    pub fn set(self, items: impl ExactSizeIterator<Item = T>) -> Outcome<()> {
+        let length = items.len();
+        if !self.count.is_null() {
+            // SAFETY: checked for NULL; the caller passes a pointer to an `int64_t`.
+            unsafe { self.count.write(count(length)) };
+        }
+        if length > self.capacity {
+            return Err(fault(
+                FERRO_BUFFER_TOO_SMALL,
+                "the buffer is too small for the items",
+            ));
+        }
+        for (position, item) in items.enumerate() {
+            // SAFETY: the buffer has `capacity` items, and `position < length <= capacity`.
+            unsafe { self.buffer.add(position).write(item) };
+        }
+        Ok(())
+    }
+
+    /// Writes items that are already in the form of the buffer, with one copy.
+    #[inline]
+    pub fn copy(self, items: &[T]) -> Outcome<()>
+    where
+        T: Copy,
+    {
+        if !self.count.is_null() {
+            // SAFETY: checked for NULL; the caller passes a pointer to an `int64_t`.
+            unsafe { self.count.write(count(items.len())) };
+        }
+        if items.len() > self.capacity {
+            return Err(fault(
+                FERRO_BUFFER_TOO_SMALL,
+                "the buffer is too small for the items",
+            ));
+        }
+        // SAFETY: the buffer has room for the items, and they do not overlap the caller's buffer.
+        unsafe { std::ptr::copy_nonoverlapping(items.as_ptr(), self.buffer, items.len()) };
+        Ok(())
     }
 }
