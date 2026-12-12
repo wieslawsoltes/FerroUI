@@ -1302,6 +1302,26 @@ typedef struct {
     int64_t (*event_drag_effects)(void);
     // [`ferro_event_set_drag_effects`](crate::ferro_event_set_drag_effects).
     FerroStatus (*event_set_drag_effects)(int64_t effects);
+    // [`ferro_release_any`](crate::ferro_release_any).
+    FerroStatus (*release_any)(FerroHandle object);
+    // [`ferro_release_drain`](crate::ferro_release_drain).
+    int64_t (*release_drain)(void);
+    // [`ferro_release_pending`](crate::ferro_release_pending).
+    int64_t (*release_pending)(void);
+    // [`ferro_weak_new`](crate::ferro_weak_new).
+    int64_t (*weak_new)(FerroHandle object);
+    // [`ferro_weak_get`](crate::ferro_weak_get).
+    FerroHandle (*weak_get)(int64_t weak);
+    // [`ferro_weak_free`](crate::ferro_weak_free).
+    FerroStatus (*weak_free)(int64_t weak);
+    // [`ferro_wrapper_set`](crate::ferro_wrapper_set).
+    FerroStatus (*wrapper_set)(FerroHandle object, void *data, FerroReleaseFn destroy);
+    // [`ferro_wrapper_get`](crate::ferro_wrapper_get).
+    void *(*wrapper_get)(FerroHandle object);
+    // [`ferro_handle_count`](crate::ferro_handle_count).
+    int64_t (*handle_count)(void);
+    // [`ferro_handle_counts`](crate::ferro_handle_counts).
+    int64_t (*handle_counts)(int64_t capacity, int64_t *types, int64_t *counts);
 } FerroApi;
 
 // The call succeeded.
