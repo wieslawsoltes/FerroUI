@@ -9788,14 +9788,6 @@ FerroStatus ferro_window_window_startup_location(FerroHandle object, int32_t* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_set_window_startup_location(FerroHandle object, int32_t value);
 
-// Calls `ferroui_controls::Window::position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_window_position(FerroHandle object, FerroBasePixelPoint* out);
-
-// Calls `ferroui_controls::Window::set_position`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_window_set_position(FerroHandle object, FerroBasePixelPoint value);
-
 // Calls `ferroui_controls::Window::is_dialog`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_is_dialog(FerroHandle object, bool* out);
