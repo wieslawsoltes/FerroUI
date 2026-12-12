@@ -1,4 +1,4 @@
-/* A golden test of a scene from C through the headless API (docs/c-abi.md, section 26): ferro_headless_init sets
+/* A golden test of a scene from C through the headless API (docs/c-abi.md, section 27): ferro_headless_init sets
  * the framework up on this thread on the headless platform, with deterministic rendering and no loop; the test
  * builds the scene `form`, renders it, compares its frame in place with the golden PNG and its accessibility tree
  * with the golden snapshot, then drives it with simulated input. No window and no display:

@@ -86,7 +86,7 @@ test-capture: $(OUT)/capture_test
 	rm -rf $(OUT)/captures && mkdir -p $(OUT)/captures
 	FERROUI_HEADLESS=1 $(OUT)/capture_test $(OUT)/captures
 
-# The golden scene `form` of samples/CApi/goldens from three languages (docs/c-abi.md, section 26.7); a
+# The golden scene `form` of samples/CApi/goldens from three languages (docs/c-abi.md, section 27.7); a
 # failed comparison writes the frame and the image of the differences to $(OUT)/headless.
 $(OUT)/headless_test_cpp: cpp/headless_test/main.cpp $(ROOT)/bindings/cpp/full/ferroui.hpp $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
