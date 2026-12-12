@@ -15,23 +15,23 @@ effect GaugeState { gauge: fn(Gauge) -> Unit }
 
 mut gauge = Gauge { gaugeClass: 0, gaugeLevel: 0 }
 
-fn keepGauge(value: Gauge) -> Unit = {
+fn keepGauge(value) = {
     handle GaugeState { gauge v => { gauge = v } }
     perform GaugeState.gauge(value)
 }
 
-fn smaller(a: float, b: float) -> float = a < b ? a : b
+fn smaller(a, b) -> float = a < b ? a : b
 
 // 160 by 16, or less where less is available.
-fn measure(data: Ptr, self: int, width: float, height: float, outWidth: Ptr, outHeight: Ptr) -> int32 =
+fn measure(_data: Ptr, _self: int, width, height, _outWidth: Ptr, _outHeight: Ptr) =
     layoutResult(smaller(width, 160.0), smaller(height, 16.0))
 
 // The size it is given.
-fn arrange(data: Ptr, self: int, width: float, height: float, outWidth: Ptr, outHeight: Ptr) -> int32 =
+fn arrange(_data: Ptr, _self: int, width, height, _outWidth: Ptr, _outHeight: Ptr) =
     layoutResult(width, height)
 
 // The track, and the filled part of the level over it.
-fn render(data: Ptr, self: int, context: int) -> int32 = {
+fn render(_data: Ptr, self, context) = {
     let width = ferro_layout_bounds_width(object: self)
     let height = ferro_layout_bounds_height(object: self)
     let level = ferro_get_f64_or(object: self, property: gauge.gaugeLevel, fallback: 0.0)
@@ -44,7 +44,7 @@ fn render(data: Ptr, self: int, context: int) -> int32 = {
 }
 
 // A press sets the level where it is; 1 marks the event as handled.
-fn pointer(data: Ptr, self: int, kind: int32, x: float, y: float, modifiers: int) -> int32 = {
+fn pointer(_data: Ptr, self, kind: int32, x: float, _y: float, _modifiers: int) = {
     let width = ferro_layout_bounds_width(object: self)
     match toInt(kind) == 1 && width > 0.0 {
         false => toInt32(0)
@@ -56,7 +56,7 @@ fn pointer(data: Ptr, self: int, kind: int32, x: float, y: float, modifiers: int
     }
 }
 
-fn registerGauge() -> Unit = {
+fn registerGauge() = {
     let classId = controlClass("OspreyGauge", baseControl())
     let level = numberProperty(classId, "Level", 0.5, affectsRender())
     let _ = ferro_class_on_measure(classId: classId, callback: measure)
@@ -66,17 +66,17 @@ fn registerGauge() -> Unit = {
     keepGauge(Gauge { gaugeClass: classId, gaugeLevel: level })
 }
 
-fn newGauge(level: float) -> int = {
+fn newGauge(level) = {
     let created = ferro_create(typeId: gauge.gaugeClass)
     let _ = ferro_set_f64(object: created, property: gauge.gaugeLevel, value: level)
     created
 }
 
-fn build() -> int = {
+fn build() = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     registerGauge()
     let first = newGauge(0.25)
@@ -98,7 +98,7 @@ fn build() -> int = {
     0
 }
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = match tag {
+fn dispatch(tag, _sender: int, _arg: int) = match tag {
     0 => build()
     _ => 0
 }

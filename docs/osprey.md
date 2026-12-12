@@ -420,6 +420,6 @@ a pointer press that sets the level), the twin of the C control in `samples/CApi
   changed) is left for a later version of the compiler.
 - **CI** checks that the generated files are up to date and runs the Rust and C tests of the
   frame layer; on macOS the C ABI workflow builds every sample of
-  `samples/CApi/osprey-bindings` with the pinned Osprey release (0.39.2) against the debug
+  `samples/CApi/osprey-bindings` with the pinned Osprey release (0.40.1) against the debug
   library and runs its scenario, and type-checks the full bindings with the runtime under
   `--check --analyse --warnings-as-errors` with the default settings.

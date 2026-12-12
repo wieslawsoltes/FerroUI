@@ -32,30 +32,30 @@ extern fn getenv(name: string) -> int
 // ---- helpers over the ABI --------------------------------------------------------------------
 
 // The value of an arm that does nothing.
-fn nothing() -> Unit = {
+fn nothing() = {
     let _ = 0
 }
 
-fn prop(name: string) -> int = ferro_property_id(name: name, length: 0 - 1)
+fn prop(name) = ferro_property_id(name: name, length: 0 - 1)
 
-fn make(name: string) -> int = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
+fn make(name) = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
 
-fn check(what: string, status: int32) -> Unit =
+fn check(what: string, status) =
     if status == toInt32(0) { nothing() } else { print("${what}: ${status} ${ferro_last_error()}") }
 
-fn setText(object: int, name: string, text: string) -> Unit =
+fn setText(object, name, text) =
     check(what: name, status: ferro_set_str(object: object, property: prop(name: name), text: text, length: 0 - 1))
 
-fn setNumber(object: int, name: string, value: float) -> Unit =
+fn setNumber(object, name, value) =
     check(what: name, status: ferro_set_f64(object: object, property: prop(name: name), value: value))
 
-fn setFlag(object: int, name: string, value: bool) -> Unit =
+fn setFlag(object, name, value) =
     check(what: name, status: ferro_set_bool(object: object, property: prop(name: name), value: value))
 
 // The text of a property, copied: the library owns the string it returns until its next call.
-fn getText(object: int, name: string) -> string = ferro_get_cstr(object: object, property: prop(name: name)) + ""
+fn getText(object, name) = ferro_get_cstr(object: object, property: prop(name: name)) + ""
 
-fn add(parent: int, child: int) -> Unit = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
+fn add(parent, child) = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
 
 // ---- state -----------------------------------------------------------------------------------
 
@@ -66,30 +66,30 @@ effect State { count: fn(int) -> Unit  ui: fn(Ui) -> Unit }
 mut count = 0
 mut ui = Ui { field: 0, button: 0 }
 
-fn setCount(value: int) -> Unit = {
+fn setCount(value) = {
     handle State { count v => { count = v } }
     perform State.count(value)
 }
 
-fn setUi(value: Ui) -> Unit = {
+fn setUi(value) = {
     handle State { ui v => { ui = v } }
     perform State.ui(value)
 }
 
 // ---- the task --------------------------------------------------------------------------------
 
-fn onIncrement(token: int, sender: int, arg: int) -> int = {
+fn onIncrement(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     setCount(value: count + 1)
     setText(object: ui.field, name: "Text", text: toString(count))
     0
 }
 
-fn onStart(token: int) -> int = {
+fn onStart(_token: int) = {
     let window = make(name: "Window")
     setText(object: window, name: "Title", text: "Counter")
     setNumber(object: window, name: "Width", value: 320.0)
@@ -120,7 +120,7 @@ fn onStart(token: int) -> int = {
 }
 
 // The scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs): two clicks count to 2.
-fn script(click: int) -> Unit = {
+fn script(click) = {
     print("script: Count shows '${getText(object: ui.field, name: "Text")}'")
     check(what: "raise", status: ferro_raise(object: ui.button, event: click))
     check(what: "raise", status: ferro_raise(object: ui.button, event: click))

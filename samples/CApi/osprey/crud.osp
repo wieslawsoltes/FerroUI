@@ -40,41 +40,41 @@ extern fn getenv(name: string) -> int
 // ---- helpers over the ABI --------------------------------------------------------------------
 
 // The value of an arm that does nothing.
-fn nothing() -> Unit = {
+fn nothing() = {
     let _ = 0
 }
 
-fn prop(name: string) -> int = ferro_property_id(name: name, length: 0 - 1)
+fn prop(name) = ferro_property_id(name: name, length: 0 - 1)
 
-fn make(name: string) -> int = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
+fn make(name) = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
 
-fn check(what: string, status: int32) -> Unit =
+fn check(what: string, status) =
     if status == toInt32(0) { nothing() } else { print("${what}: ${status} ${ferro_last_error()}") }
 
-fn setText(object: int, name: string, text: string) -> Unit =
+fn setText(object, name, text) =
     check(what: name, status: ferro_set_str(object: object, property: prop(name: name), text: text, length: 0 - 1))
 
-fn setNumber(object: int, name: string, value: float) -> Unit =
+fn setNumber(object, name, value) =
     check(what: name, status: ferro_set_f64(object: object, property: prop(name: name), value: value))
 
-fn setFlag(object: int, name: string, value: bool) -> Unit =
+fn setFlag(object, name, value) =
     check(what: name, status: ferro_set_bool(object: object, property: prop(name: name), value: value))
 
 // The text of a property, copied: the library owns the string it returns until its next call.
-fn getText(object: int, name: string) -> string = ferro_get_cstr(object: object, property: prop(name: name)) + ""
+fn getText(object, name) = ferro_get_cstr(object: object, property: prop(name: name)) + ""
 
-fn getInt(object: int, name: string, fallback: int) -> int =
+fn getInt(object, name, fallback) =
     ferro_get_i64_or(object: object, property: prop(name: name), fallback: fallback)
 
-fn getFlag(object: int, name: string) -> bool =
+fn getFlag(object, name) =
     ferro_get_bool_or(object: object, property: prop(name: name), fallback: false)
 
-fn setInt(object: int, name: string, value: int) -> Unit =
+fn setInt(object, name, value) =
     check(what: name, status: ferro_set_i64(object: object, property: prop(name: name), value: value))
 
-fn clear(object: int, name: string) -> Unit = check(what: name, status: ferro_clear(object: object, property: prop(name: name)))
+fn clear(object, name) = check(what: name, status: ferro_clear(object: object, property: prop(name: name)))
 
-fn add(parent: int, child: int) -> Unit = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
+fn add(parent, child) = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
 
 // ---- state -----------------------------------------------------------------------------------
 
@@ -101,41 +101,41 @@ mut items = [0]
 mut nextId = 3
 mut ui = Ui { prefix: 0, list: 0, name: 0, surname: 0, create: 0, update: 0, delete: 0 }
 
-fn setPeople(value: List<Person>) -> Unit = {
+fn setPeople(value) = {
     handle State { people v => { people = v } }
     perform State.people(value)
 }
 
-fn setShown(value: List<Person>) -> Unit = {
+fn setShown(value) = {
     handle State { shown v => { shown = v } }
     perform State.shown(value)
 }
 
-fn setItems(value: List<int>) -> Unit = {
+fn setItems(value) = {
     handle State { items v => { items = v } }
     perform State.items(value)
 }
 
-fn setNextId(value: int) -> Unit = {
+fn setNextId(value) = {
     handle State { nextId v => { nextId = v } }
     perform State.nextId(value)
 }
 
-fn setUi(value: Ui) -> Unit = {
+fn setUi(value) = {
     handle State { ui v => { ui = v } }
     perform State.ui(value)
 }
 
 // ---- the task --------------------------------------------------------------------------------
 
-fn label(person: Person) -> string = "${person.surname}, ${person.name}"
+fn label(person: Person) = "${person.surname}, ${person.name}"
 
-fn removeItem(item: int) -> Unit = {
+fn removeItem(item) = {
     check(what: "remove item", status: ferro_remove_child(parent: ui.list, child: item))
     check(what: "release item", status: ferro_release(object: item))
 }
 
-fn addItem(person: Person) -> int = {
+fn addItem(person) = {
     let item = make(name: "ListBoxItem")
     setText(object: item, name: "Content", text: label(person: person))
     add(parent: ui.list, child: item)
@@ -143,7 +143,7 @@ fn addItem(person: Person) -> int = {
 }
 
 // The list box shows the people whose surname starts with the prefix (ignoring case).
-fn refill() -> Unit = {
+fn refill() = {
     forEachList(items, removeItem)
     let prefix = toLowerCase(getText(object: ui.prefix, name: "Text"))
     let filtered = filterList(people, fn(person) => startsWith(toLowerCase(person.surname), prefix))
@@ -152,48 +152,51 @@ fn refill() -> Unit = {
     selectionChanged()
 }
 
-fn selectedIndex() -> int = getInt(object: ui.list, name: "SelectedIndex", fallback: 0 - 1)
+// The name of the property of the selected item of a list or a combo box.
+fn selectedIndexName() = "SelectedIndex"
+
+fn selectedIndex() = getInt(object: ui.list, name: selectedIndexName(), fallback: 0 - 1)
 
 // Selecting a person shows it in the fields; Update and Delete need a selected person.
-fn selectionChanged() -> Unit = match listGet(shown, selectedIndex()) {
+fn selectionChanged() = match listGet(shown, selectedIndex()) {
     Success { value } => {
         setText(object: ui.name, name: "Text", text: value.name)
         setText(object: ui.surname, name: "Text", text: value.surname)
         enableEditing(on: true)
     }
-    Error { message } => enableEditing(on: false)
+    Error { message: _ } => enableEditing(on: false)
 }
 
-fn enableEditing(on: bool) -> Unit = {
+fn enableEditing(on) = {
     setFlag(object: ui.update, name: "IsEnabled", value: on)
     setFlag(object: ui.delete, name: "IsEnabled", value: on)
 }
 
-fn onPrefixChanged(token: int, sender: int, arg: int) -> int = {
+fn onPrefixChanged(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     refill()
     0
 }
 
-fn onSelectionChanged(token: int, sender: int, arg: int) -> int = {
+fn onSelectionChanged(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     selectionChanged()
     0
 }
 
-fn onCreate(token: int, sender: int, arg: int) -> int = {
+fn onCreate(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let person = Person { id: nextId, name: getText(object: ui.name, name: "Text"), surname: getText(object: ui.surname, name: "Text") }
     setNextId(value: nextId + 1)
@@ -202,11 +205,11 @@ fn onCreate(token: int, sender: int, arg: int) -> int = {
     0
 }
 
-fn onUpdate(token: int, sender: int, arg: int) -> int = {
+fn onUpdate(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let index = selectedIndex()
     match listGet(shown, index) {
@@ -216,18 +219,18 @@ fn onUpdate(token: int, sender: int, arg: int) -> int = {
             let id = value.id
             setPeople(value: mapList(people, fn(person) => person.id == id ? person { name: name, surname: surname } : person))
             refill()
-            setInt(object: ui.list, name: "SelectedIndex", value: index)
+            setInt(object: ui.list, name: selectedIndexName(), value: index)
         }
-        Error { message } => nothing()
+        Error { message: _ } => nothing()
     }
     0
 }
 
-fn onDelete(token: int, sender: int, arg: int) -> int = {
+fn onDelete(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     match listGet(shown, selectedIndex()) {
         Success { value } => {
@@ -235,12 +238,12 @@ fn onDelete(token: int, sender: int, arg: int) -> int = {
             setPeople(value: filterList(people, fn(person) => person.id != id))
             refill()
         }
-        Error { message } => nothing()
+        Error { message: _ } => nothing()
     }
     0
 }
 
-fn text(content: string, row: int, column: int) -> int = {
+fn text(content, row, column) = {
     let block = make(name: "TextBlock")
     setText(object: block, name: "Text", text: content)
     setText(object: block, name: "VerticalAlignment", text: "Center")
@@ -249,7 +252,7 @@ fn text(content: string, row: int, column: int) -> int = {
     block
 }
 
-fn field(name: string, row: int) -> int = {
+fn field(name, row) = {
     let box = make(name: "TextBox")
     setText(object: box, name: "Name", text: name)
     setInt(object: box, name: "Grid.Row", value: row)
@@ -257,7 +260,7 @@ fn field(name: string, row: int) -> int = {
     box
 }
 
-fn button(name: string) -> int = {
+fn button(name) = {
     let button = make(name: "Button")
     setText(object: button, name: "Name", text: name)
     setText(object: button, name: "Content", text: name)
@@ -267,11 +270,11 @@ fn button(name: string) -> int = {
 // The callbacks are named functions written at each ferro_subscribe: Osprey passes a function to C
 // only when it is known where it is passed, not a parameter.
 
-fn onStart(token: int) -> int = {
+fn onStart(_token: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let window = make(name: "Window")
     setText(object: window, name: "Title", text: "CRUD")
@@ -340,23 +343,23 @@ fn onStart(token: int) -> int = {
 
 // ---- the scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs) ---------------------
 
-fn expect(what: string, ok: bool) -> Unit = print("script: ${what}: ${ok ? "ok" : "FAILED"}")
+fn expect(what: string, ok) = print("script: ${what}: ${ok ? "ok" : "FAILED"}")
 
-fn count() -> int = getInt(object: ui.list, name: "ItemCount", fallback: 0 - 1)
+fn count() = getInt(object: ui.list, name: "ItemCount", fallback: 0 - 1)
 
-fn click(object: int) -> Unit = check(what: "raise", status: ferro_raise(object: object, event: ferro_event_id(name: "Click", length: 0 - 1)))
+fn click(object) = check(what: "raise", status: ferro_raise(object: object, event: ferro_event_id(name: "Click", length: 0 - 1)))
 
-fn firstLabel() -> string = match listGet(items, 0) {
+fn firstLabel() = match listGet(items, 0) {
     Success { value } => getText(object: value, name: "Content")
-    Error { message } => ""
+    Error { message: _ } => ""
 }
 
-fn script() -> Unit = {
+fn script() = {
     expect(what: "3 people", ok: count() == 3)
     expect(what: "Update and Delete are disabled", ok: !getFlag(object: ui.update, name: "IsEnabled") && !getFlag(object: ui.delete, name: "IsEnabled"))
     setText(object: ui.prefix, name: "Text", text: "M")
     expect(what: "the prefix M leaves 1", ok: count() == 1)
-    setInt(object: ui.list, name: "SelectedIndex", value: 0)
+    setInt(object: ui.list, name: selectedIndexName(), value: 0)
     expect(what: "the fields show Max Mustermann", ok: getText(object: ui.name, name: "Text") == "Max" && getText(object: ui.surname, name: "Text") == "Mustermann")
     setText(object: ui.surname, name: "Text", text: "Muster")
     click(object: ui.update)
