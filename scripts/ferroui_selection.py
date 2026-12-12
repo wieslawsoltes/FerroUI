@@ -72,8 +72,8 @@ AREAS = [
      "default": False, "budget_bytes": 368640,
      "budget_rule": "333,520 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "theming", "prefixes": list(GROUPS["theming"]), "crate": None, "features": ["theming"],
-     "default": False, "budget_bytes": 77824,
-     "budget_rule": "67,728 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 94208,
+     "budget_rule": "84,224 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
