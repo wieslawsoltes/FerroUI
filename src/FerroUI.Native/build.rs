@@ -144,6 +144,10 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The haptic feedback of the trackpad of the `haptics` feature (TopLevelImpl.mm).
+        if env::var_os("CARGO_FEATURE_HAPTICS").is_some() {
+            b.define("FRN_HAPTICS", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
