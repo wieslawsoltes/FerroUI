@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Downstream compiled API boundary; full original MDI dictionaries remain separate work.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::{ManagedDockWindowDocument, ManagedWindowDock, MdiDocumentControl},
     mdi::{ClassicMdiLayoutManager, IMdiLayoutManager},
     model_projection,
@@ -35,7 +35,7 @@ fn run(f: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 f();

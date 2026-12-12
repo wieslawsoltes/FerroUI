@@ -1,5 +1,5 @@
 //! An application compilation boundary for the original MDI layout API.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::MdiLayoutPanel,
     mdi::{ClassicMdiLayoutManager, IMdiLayoutManager, MdiResizeDirection},
     model_projection,
@@ -30,7 +30,7 @@ fn compiled_consumer_selects_original_managers_flags_and_arranges_original_react
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

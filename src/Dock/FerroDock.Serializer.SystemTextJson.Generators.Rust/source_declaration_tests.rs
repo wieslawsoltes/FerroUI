@@ -151,7 +151,7 @@ fn actual_application_fixture_definitions_supply_kind_visibility_and_generic_fac
     let mut options = ScanOptions::new("ferrodock_serializer_generated_tests", root);
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();
@@ -184,7 +184,7 @@ fn actual_docking_contract_supertraits_are_read_from_original_rust_engine_declar
     options.extern_crates = vec![
         "ferroui_system".into(),
         "ferroui_reactiveui".into(),
-        "ferrodock_controls_recycling_model".into(),
+        "ferrodock_model::recycling".into(),
     ];
     let scan = scan_crate(&options);
     let facts = read_source_declarations(&scan).unwrap();

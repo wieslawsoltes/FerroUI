@@ -4,13 +4,34 @@ FerroDock is the Rust port of Dock for FerroUI, preserving the original docking
 engine, contracts, model identities and public markup names. The original C#
 source in the parent repository remains the reference implementation.
 
+## The crates
+
+Since #1578 the port is five crates, which are published (docs/release-components.md, section 2,
+and docs/release.md, section 1.1). Each crate the port had before is a module of one of them:
+
+| Crate | Modules (the crates they were) |
+| --- | --- |
+| `ferrodock-model` | the root (`ferrodock-model`), `recycling` (`ferrodock-controls-recycling-model`), `runtime` (`ferrodock-runtime`), `markup_extension` (`ferrodock-markup-extension`) |
+| `ferrodock-model-reactiveui` | the root (`ferrodock-model-reactiveui`), `services` (`ferrodock-model-reactiveui-services`, beside the dispatcher contract the module had) |
+| `ferrodock` | the root (`ferrodock-ferro`), `model` (`ferrodock-model-ferro`), `model::recycling` (`ferrodock-controls-recycling-model-ferro`), `settings` (`ferrodock-settings`), `controls::deferred_content_control`, `controls::proportional_stack_panel`, `controls::recycling` (the three control crates), `themes::fluent`, `themes::simple`, `themes::browser` (the themes; features `fluent`, the default, `simple`, `browser`), `diagnostics` (`ferrodock-ferro-diagnostics`, feature `diagnostics`, beside the diagnostic events the module had), `reactiveui` and `reactiveui::services` (`ferrodock-model-reactiveui-ferro`, `ferrodock-model-reactiveui-services-ferro`; feature `reactiveui`) |
+| `ferrodock-serializer-json` | the root (`ferrodock-serializer-system-text-json`), `reactiveui` (`ferrodock-serializer-system-text-json-reactiveui`, feature `reactiveui`) |
+
+The two generators of the JSON metadata stay crates of the repository, unpublished. The markup
+assembly of `ferrodock` is `FerroDock`: every XML namespace definition of the fourteen crates it
+was made of is one of its definitions, so markup names every type as before; a document of the
+crate is `ferres://FerroDock/<its path in the crate>` (`ferres://FerroDock/themes/fluent/DockFluentTheme.xaml`).
+`ferrodock::register_types()` registers what the enabled features have. The records of the port
+below (and CONTINUATION.md, VALIDATION.md) name the crates as they were when they were written.
+
+## The port
+
 The current delivery target is core docking, standard JSON layout persistence, Fluent and
 Browser tabs, with their required support working. See [delivery scope](docs/porting/dock/DELIVERY-SCOPE.md)
 for acceptance and remaining work. Additional backends, serializers and unrelated samples
 are deferred; the full source-file inventory is not a completion percentage for this target.
 
 Standard core layout JSON serialization is now available through
-`ferrodock_serializer_system_text_json_reactiveui::create_serializer()`. Its catalog uses
+`ferrodock_serializer_json::reactiveui::create_serializer()`. Its catalog uses
 the original14 layout classes and DockWindow, with source-matched wire/graph/stream tests.
 Restored layouts retain native tab/pin interaction under Fluent and Browser. See
 [serialization usage and limits](docs/porting/dock/SERIALIZATION.md#standard-reactiveui-core-catalog).
@@ -363,7 +384,7 @@ From this directory:
 ```sh
 cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo clippy --locked --release -p ferrodock-ferro --lib -- -D warnings
+cargo clippy --locked --release -p ferrodock --all-features --lib -- -D warnings
 cargo fmt --all -- --check
 python3 scripts/dock/check_port.py
 python3 scripts/dock/check_framework_patch.py

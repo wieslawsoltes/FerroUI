@@ -41,7 +41,7 @@ mod tests {
         controls::{Document, DocumentDock, RootDock},
         Factory,
     };
-    use ferrodock_serializer_system_text_json::JsonListType;
+    use ferrodock_serializer_json::JsonListType;
     use std::rc::Rc;
     #[test]
     fn emitted_receiver_projection_matches_source_wire_aliases_and_live_original_models() {

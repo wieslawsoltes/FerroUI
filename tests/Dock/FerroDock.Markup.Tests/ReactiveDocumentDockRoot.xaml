@@ -1,2 +1,2 @@
 <m:DocumentDock xmlns="https://github.com/ferroui"
- xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock.Model.ReactiveUI" Title="Source documents" CanCreateDocument="False" />
+ xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock" Title="Source documents" CanCreateDocument="False" />

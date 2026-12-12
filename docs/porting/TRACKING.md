@@ -402,29 +402,12 @@ Upstream unit tests are ported next to the code (`#[cfg(test)] mod tests` or `<f
 | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive` | `src/Xaml.Behaviors.Interactions.Responsive` (Xaml.Behaviors: [Xaml.Behaviors.Interactions.Responsive](tracking/behaviors/Xaml.Behaviors.Interactions.Responsive.md)) |
 | `src/Behaviors/FerroUI.Xaml.Interactivity` | `src/Xaml.Behaviors.Interactivity` (Xaml.Behaviors: [Xaml.Behaviors.Interactivity](tracking/behaviors/Xaml.Behaviors.Interactivity.md)) |
 | `src/Browser/FerroUI.Browser` | `src/Browser/Avalonia.Browser` |
-| `src/Dock/FerroDock.Controls.DeferredContentControl` | none (FerroUI only) |
-| `src/Dock/FerroDock.Controls.ProportionalStackPanel` | none (FerroUI only) |
-| `src/Dock/FerroDock.Controls.Recycling` | none (FerroUI only) |
-| `src/Dock/FerroDock.Controls.Recycling.Model` | none (FerroUI only) |
-| `src/Dock/FerroDock.Controls.Recycling.Model.Ferro` | none (FerroUI only) |
-| `src/Dock/FerroDock.Ferro` | none (FerroUI only) |
-| `src/Dock/FerroDock.Ferro.Diagnostics` | none (FerroUI only) |
-| `src/Dock/FerroDock.Ferro.Themes.Browser` | none (FerroUI only) |
-| `src/Dock/FerroDock.Ferro.Themes.Fluent` | none (FerroUI only) |
-| `src/Dock/FerroDock.Ferro.Themes.Simple` | none (FerroUI only) |
-| `src/Dock/FerroDock.MarkupExtension` | none (FerroUI only) |
+| `src/Dock/FerroDock` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.Ferro` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.ReactiveUI.Ferro` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.ReactiveUI.Services` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro` | none (FerroUI only) |
-| `src/Dock/FerroDock.Runtime` | none (FerroUI only) |
-| `src/Dock/FerroDock.Serializer.SystemTextJson` | none (FerroUI only) |
+| `src/Dock/FerroDock.Serializer.Json` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust` | none (FerroUI only) |
-| `src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI` | none (FerroUI only) |
-| `src/Dock/FerroDock.Settings` | none (FerroUI only) |
 | `src/FerroUI` | none (FerroUI only) |
 | `src/FerroUI.Base` | `src/Avalonia.Base` |
 | `src/FerroUI.Build.Scan` | none (FerroUI only) |

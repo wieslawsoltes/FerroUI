@@ -14,7 +14,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
 
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Presets/Ide/Default.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Presets/Ide/Default.xaml" />
 
         <ResourceDictionary>
           <ControlRecycling x:Key="ControlRecyclingKey" />

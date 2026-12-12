@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use crate::view_models::views::DashboardViewModel;
-use ferrodock_model_reactiveui_ferro::reactive_metadata::DockBaseReference;
+use ferrodock::reactiveui::reactive_metadata::DockBaseReference;
 use std::rc::Rc;
 ferroui_base::ferro_markup_type!(class DashboardViewModel{namespace:"FerroDockReactiveUISample.ViewModels.Views",this:Rc<DashboardViewModel>,handles:[DashboardViewModel,Rc<DashboardViewModel>,Option<Rc<DashboardViewModel>>],base:DockBaseReference,constructors:[()=>DashboardViewModel::new],notify_property_changed:DashboardViewModel});
 pub(crate) fn register() {
@@ -26,25 +26,25 @@ pub(crate) fn register() {
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<DashboardViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveObjectReference,
+        ferrodock::reactiveui::reactive_metadata::ReactiveObjectReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveObjectReference::new(
+        ferrodock::reactiveui::reactive_metadata::ReactiveObjectReference::new(
             model.clone(),
         )
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<DashboardViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveBaseReference,
+        ferrodock::reactiveui::reactive_metadata::ReactiveBaseReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveBaseReference::new(
+        ferrodock::reactiveui::reactive_metadata::ReactiveBaseReference::new(
             model.clone(),
         )
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<DashboardViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockableBaseReference,
+        ferrodock::reactiveui::reactive_metadata::DockableBaseReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockableBaseReference::new(
+        ferrodock::reactiveui::reactive_metadata::DockableBaseReference::new(
             model.clone(),
         )
     });
@@ -58,9 +58,9 @@ pub(crate) fn register() {
     );
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<DashboardViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockBaseReference,
+        ferrodock::reactiveui::reactive_metadata::DockBaseReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockBaseReference::new(model.clone())
+        ferrodock::reactiveui::reactive_metadata::DockBaseReference::new(model.clone())
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<DashboardViewModel>,

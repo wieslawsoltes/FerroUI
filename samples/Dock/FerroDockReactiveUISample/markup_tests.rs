@@ -34,7 +34,7 @@ fn build() -> AppBuilder {
                 .add(ferroui_themes_fluent::FluentTheme::new().as_style());
             let app = Application::current().unwrap();
             app.styles()
-                .add(ferrodock_ferro_themes_fluent::DockFluentTheme::new().as_style());
+                .add(ferrodock::themes::fluent::DockFluentTheme::new().as_style());
             app.data_templates()
                 .add(crate::ViewLocator::new().as_data_template());
         })
@@ -65,7 +65,7 @@ fn drain(window: &Window) {
 #[test]
 fn source_class_metadata_retains_exact_base_names_and_actual_model_identity() {
     run(|| {
-        use ferrodock_model_reactiveui_ferro::reactive_metadata::{
+        use ferrodock::reactiveui::reactive_metadata::{
             DockableBaseReference, DocumentReference,
         };
         let metadata = <DocumentViewModel as MarkupTyped>::MARKUP;
@@ -108,7 +108,7 @@ fn source_class_metadata_retains_exact_base_names_and_actual_model_identity() {
         assert!(ValueTypes::try_cast(&tool, ValueType::of::<DocumentReference>()).is_none());
         assert!(ValueTypes::try_cast(
             &tool,
-            ValueType::of::<ferrodock_model_reactiveui_ferro::reactive_metadata::ToolReference>()
+            ValueType::of::<ferrodock::reactiveui::reactive_metadata::ToolReference>()
         )
         .is_some());
         let home = <HomeViewModel as MarkupTyped>::MARKUP;
@@ -143,7 +143,7 @@ fn compiled_inherited_bindings_update_the_original_model_and_its_two_way_permiss
         let model = DocumentViewModel::new();
         model.set_id("Document1".into());
         model.set_title("Original document".into());
-        view.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+        view.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
             model.clone(),
         )));
         let window = Window::new();
@@ -193,7 +193,7 @@ fn original_dashboard_view_binds_captured_root_context_and_executes_real_home_na
         assert_eq!(dashboard.runtime_type_name(), "DashboardViewModel");
         root.set_active_dockable(Some(dashboard.clone()));
         let view = DashboardView::new();
-        view.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+        view.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
             dashboard.clone(),
         )));
         let window = Window::new();
@@ -234,7 +234,7 @@ fn original_home_view_uses_actual_custom_root_base_bindings_and_reacts_to_focus(
         doc.set_title("Nested content".into());
         home.set_active_dockable(Some(doc.clone()));
         let view = HomeView::new();
-        view.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+        view.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
             home.clone(),
         )));
         let window = Window::new();
@@ -267,7 +267,7 @@ fn original_home_view_uses_actual_custom_root_base_bindings_and_reacts_to_focus(
 #[test]
 fn raw_context_classes_keep_source_identity_and_native_runtime_names() {
     run(|| {
-        use ferrodock_controls_recycling::{from_recycling_value, to_recycling_value};
+        use ferrodock::controls::recycling::{from_recycling_value, to_recycling_value};
         let context = crate::models::documents::DemoDocument::new();
         let raw: ModelValue = context.clone();
         let native = from_recycling_value(&raw);
@@ -428,7 +428,7 @@ fn original_document_and_all_eight_tool_views_bind_actual_models_and_edit_engine
         for (model, view, name) in cases {
             model.set_id(name.into());
             model.set_title(format!("{name} title"));
-            view.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+            view.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
                 model.clone(),
             )));
             let window = Window::new();
@@ -537,7 +537,7 @@ fn source_locator_uses_exact_factories_and_preserves_the_original_missing_view_a
             (HomeViewModel::new(), "HomeView"),
         ];
         for (model, name) in cases {
-            let value = ferrodock_ferro::model_projection::to_dockable_value(model);
+            let value = ferrodock::model_projection::to_dockable_value(model);
             assert!(locator.match_(Some(&value)));
             let first = locator.build(&Some(value.clone())).unwrap();
             let second = locator.build(&Some(value)).unwrap();
@@ -559,7 +559,7 @@ fn source_locator_uses_exact_factories_and_preserves_the_original_missing_view_a
             missing.text().as_deref(),
             Some("Not Found: FerroDockReactiveUISample.Views.MainWindowView")
         );
-        let unmapped = ferrodock_ferro::model_projection::to_dockable_value(
+        let unmapped = ferrodock::model_projection::to_dockable_value(
             ferrodock_model_reactiveui::controls::Document::new(),
         );
         assert!(locator.match_(Some(&unmapped)));
@@ -573,7 +573,7 @@ fn source_locator_uses_exact_factories_and_preserves_the_original_missing_view_a
 #[test]
 fn actual_main_window_composes_the_original_sample_graph_and_rebinds_after_new_layout() {
     run(|| {
-        use ferrodock_ferro::controls::DockControl;
+        use ferrodock::controls::DockControl;
         use ferroui_base::media::{imaging::BitmapInterpolationMode, RenderOptions};
         let model = crate::view_models::MainWindowViewModel::new();
         let window = crate::views::MainWindow::new();
@@ -593,7 +593,7 @@ fn actual_main_window_composes_the_original_sample_graph_and_rebinds_after_new_l
             &(model.layout().unwrap() as Rc<dyn IDock>)
         ));
         assert!(window
-            .find_descendant_of_type_where::<ferrodock_ferro::controls::RootDockControl>(
+            .find_descendant_of_type_where::<ferrodock::controls::RootDockControl>(
                 false,
                 |control| control
                     .data_context()

@@ -437,6 +437,8 @@ pub struct Build {
     /// Whether declared properties are resolved at compile time
     /// ([`Build::compile_time_declared_properties`]).
     compile_time_declared_properties: bool,
+    /// Types the build script adds to the type model of the crate ([`Build::model_types`]).
+    model_types: Vec<model::TypeModel>,
 }
 
 impl Build {
@@ -492,7 +494,19 @@ impl Build {
             themes: Vec::new(),
             export_plan: ExportPlan::all(),
             compile_time_declared_properties: false,
+            model_types: Vec::new(),
         }
+    }
+
+    /// Types the build script adds to the type model of the crate, after the scan of its sources:
+    /// declarations the scanner cannot read, such as the markup descriptors the build script
+    /// generates for enumerations of another crate (Rust's orphan rule keeps the declaration
+    /// macros off them). The documents of the crate are compiled against them, and the
+    /// `.xamlmeta` of the crate exports them, as if the scan had found them. Each is the type as
+    /// the scan would describe it: its namespace, its Rust path and its public path stated.
+    pub fn model_types(mut self, types: Vec<model::TypeModel>) -> Self {
+        self.model_types.extend(types);
+        self
     }
 
     /// Whether the compiled markup resolves the declared properties of nested markup extensions
@@ -924,6 +938,7 @@ impl Build {
                     }
                     scanned_functions = std::mem::take(&mut scan.functions);
                     authored_symbols = Some(scan.authored_symbols(&manifest));
+                    scan.model.types.extend(self.model_types.iter().cloned());
                     model = Some(scan.model);
                 }
                 Err(error) => {
@@ -1087,6 +1102,12 @@ impl Build {
             let path = xaml_directory.join(format!("{}.rs", group.module));
             let image = if self.backend.uses_theme_programs() { BytecodeImage::packed() } else { BytecodeImage::default() };
             let module_path = format!("::{}::{}", self.crate_name, group.module);
+            // The type system of the group: with the documents the earlier groups of the crate
+            // exported, which an include of the group reaches as it reaches a document of a
+            // dependency ([`with_earlier_groups`]).
+            let group_type_system: Option<Rc<dyn IXamlTypeSystem>> = model_host
+                .as_ref()
+                .map(|(type_system, models, _)| with_earlier_groups(type_system, models, &dependencies, &metadata));
 
             // The group of a class of the crate.
             if let Some(class_document) = &group.class_document {
@@ -1098,7 +1119,7 @@ impl Build {
                     ));
                     continue;
                 };
-                let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
+                let host = EmitterHost { type_system: group_type_system.clone().unwrap_or_else(|| type_system.clone()), types, parsers: Vec::new() };
                 let options = TransformOptions {
                     local_assembly: Some(assembly_name.clone()),
                     create_source_info: group.create_source_info.unwrap_or(assembly_source_info),
@@ -1191,7 +1212,7 @@ impl Build {
             exported_roots.extend(group_roots);
             let file = match &model_host {
                 Some((type_system, _, types)) => {
-                    let host = EmitterHost { type_system: type_system.clone(), types, parsers: Vec::new() };
+                    let host = EmitterHost { type_system: group_type_system.clone().unwrap_or_else(|| type_system.clone()), types, parsers: Vec::new() };
                     let options = TransformOptions {
                         local_assembly: Some(assembly_name.clone()),
                         create_source_info: group.create_source_info.unwrap_or(assembly_source_info),
@@ -1667,6 +1688,36 @@ struct PartsTable {
     units: Vec<(String, String)>,
     /// The number of units of the theme.
     total: usize,
+}
+
+/// The type system a group of the crate is compiled against: `type_system` (the type models
+/// `models` with the compiled markup of the `dependencies`), with the documents the earlier groups
+/// of the crate exported (`earlier`) as the compiled markup of the assembly of the crate.
+///
+/// The groups of a crate are compiled one after the other, each on its own, so a document of one
+/// group cannot find a document of another among the documents of its compilation. A document an
+/// earlier group compiled is then included as a document of a dependency is: through the
+/// `Build:<path>` method of the type `!FerroResources` of its assembly, which calls its build
+/// function in the module of that group. A crate that compiles a splitter in one group and themes
+/// that include it in others has the splitter compiled once.
+///
+/// Without documents of earlier groups, or where they cannot be read against the type models,
+/// the type system is `type_system`: the include is reported as before.
+fn with_earlier_groups(
+    type_system: &Rc<dyn IXamlTypeSystem>,
+    models: &Rc<dyn IXamlTypeSystem>,
+    dependencies: &[XamlMetadata],
+    earlier: &XamlMetadata,
+) -> Rc<dyn IXamlTypeSystem> {
+    if earlier.documents.is_empty() {
+        return type_system.clone();
+    }
+    let mut compiled = dependencies.to_vec();
+    compiled.push(earlier.clone());
+    match CompiledMarkupTypeSystem::new(models.clone(), &compiled) {
+        Ok(wrapped) => wrapped as Rc<dyn IXamlTypeSystem>,
+        Err(_) => type_system.clone(),
+    }
 }
 
 /// The module of a group in the file the crate includes.

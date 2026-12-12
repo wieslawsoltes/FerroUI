@@ -22,7 +22,7 @@ pub(super) fn emit(
     );
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();

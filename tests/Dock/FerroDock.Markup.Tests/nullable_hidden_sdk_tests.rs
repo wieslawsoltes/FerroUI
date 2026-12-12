@@ -1,8 +1,8 @@
 //! Native nullable hidden-item contracts and lazy ID helpers on actual controls.
 use crate::markup_extension_tests::run;
-use ferrodock_ferro::controls::DockControl;
+use ferrodock::controls::DockControl;
 use ferrodock_model::{controls::IRootDock, core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
 use ferrodock_model_reactiveui::{
     controls::{RootDock, Tool},
     impl_factory, Factory, FactoryImpl,

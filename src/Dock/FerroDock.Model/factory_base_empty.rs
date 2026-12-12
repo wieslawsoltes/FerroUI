@@ -15,7 +15,7 @@ pub(super) fn is_dockable_empty(item: Option<Rc<dyn IDockable>>) -> bool {
 }
 
 impl FactoryBase {
-    pub(super) fn update_is_empty(&self, dock: Rc<dyn IDock>) {
+    pub(super) fn update_is_empty(dock: Rc<dyn IDock>) {
         let old = dock.is_empty();
         let visible = dock.visible_dockables();
         let new = if let Some(split) = (dock.clone() as Rc<dyn IDockable>).as_split_view_dock() {
@@ -30,7 +30,7 @@ impl FactoryBase {
         if old != new {
             dock.set_is_empty(new);
             if let Some(parent) = dock.owner().and_then(|owner| owner.as_dock()) {
-                self.update_is_empty(parent);
+                Self::update_is_empty(parent);
             }
         }
         Self::update_opened_dockables_count(dock);

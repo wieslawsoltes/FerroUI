@@ -50,7 +50,7 @@ struct Scene {
 }
 impl Scene {
     fn new() -> Self {
-        ferrodock_ferro::register_types();
+        ferrodock::register_types();
         ferroui_markup_xaml::register_types();
         crate::compiled_markup::register();
         let value = crate::compiled_xaml::try_load(
@@ -68,7 +68,7 @@ impl Scene {
         factory.add_dockable(Some(root.clone()), Some(dock.clone()));
         factory.add_dockable(Some(dock.clone()), Some(document.clone()));
         factory.init_layout(root.clone());
-        panel.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+        panel.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
             document.clone(),
         )));
         let window = Window::new();
@@ -149,7 +149,7 @@ fn original_multibinding_invalidates_on_dockable_flag_and_policy_reference_repla
         replacement.set_can_close(false);
         replacement.set_owner(Some(s.dock.clone()));
         s.panel
-            .set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+            .set_data_context(Some(ferrodock::model_projection::to_dockable_value(
                 replacement.clone(),
             )));
         assert!(!b.is_visible());
@@ -182,19 +182,19 @@ fn source_removal_and_close_visibility_converters_follow_live_count_mode_and_act
         s.dock
             .set_close_button_show_mode(DocumentCloseButtonShowMode::Active);
         s.panel
-            .find_descendant_of_type::<ferrodock_ferro::controls::MdiDocumentWindow>(false)
+            .find_descendant_of_type::<ferrodock::controls::MdiDocumentWindow>(false)
             .unwrap()
             .set_is_active(false);
         assert!(!b.is_visible());
         s.panel
-            .find_descendant_of_type::<ferrodock_ferro::controls::MdiDocumentWindow>(false)
+            .find_descendant_of_type::<ferrodock::controls::MdiDocumentWindow>(false)
             .unwrap()
             .set_is_active(true);
         assert!(b.is_visible());
         s.dock
             .set_close_button_show_mode(DocumentCloseButtonShowMode::Always);
         s.panel
-            .find_descendant_of_type::<ferrodock_ferro::controls::MdiDocumentWindow>(false)
+            .find_descendant_of_type::<ferrodock::controls::MdiDocumentWindow>(false)
             .unwrap()
             .set_is_active(false);
         assert!(b.is_visible());

@@ -1,7 +1,7 @@
 //! Real application consumers of Core factory metadata, delegates and original locator maps.
 use crate::{locator_factory::LocatorFactory, markup_extension_tests::run};
 use ferrodock_model::core::{IDockable, IFactory, IFactoryEvents};
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     ContextFactoryReference, ContextLocatorMapReference, DockableFactoryReference,
     DockableLocatorMapReference, FactoryBaseReference, IFactoryMetadata,
 };
@@ -119,7 +119,7 @@ fn compiled_core_interface_bindings_read_original_tracking_maps_and_two_way_poli
         panel.set_data_context(None);
         assert!(std::ptr::eq(
             <dyn IFactoryMetadata as MarkupTyped>::MARKUP,
-            <dyn ferrodock_ferro::IFactoryMetadata as MarkupTyped>::MARKUP
+            <dyn ferrodock::IFactoryMetadata as MarkupTyped>::MARKUP
         ));
     });
 }
@@ -182,7 +182,7 @@ fn original_predicate_declarations_compile_and_invoke_lazy_search_on_the_same_en
         ])
         .unwrap();
         let query = ferroui_base::metadata::from_markup_value::<
-            ferrodock_model_ferro::DockableQueryReference,
+            ferrodock::model::DockableQueryReference,
         >(&result)
         .unwrap();
         assert_eq!(factory.predicate_calls(), 0);

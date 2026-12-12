@@ -1,6 +1,6 @@
 <StackPanel xmlns="https://github.com/ferroui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock.Model"
+    xmlns:core="clr-namespace:FerroDock.Model.Core;assembly=FerroDock"
     x:DataType="core:IFactory">
   <TextBlock Text="{Binding CurrentDockable.Title}" />
   <CheckBox IsChecked="{Binding HideDocumentsOnClose, Mode=TwoWay}" />

@@ -1,7 +1,7 @@
 //! Nullable source collection values, original indexer behavior and native query cursors.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{DockableListMetadata, DockableQueryReference};
+use ferrodock::model::{DockableListMetadata, DockableQueryReference};
 use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock},
     impl_factory, Factory, FactoryImpl,
@@ -130,7 +130,7 @@ impl_factory!(NullInitFactory);
 #[test]
 fn native_insertion_views_keep_negative_null_noop_and_original_null_list_mutation() {
     run(|| {
-        use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+        use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
         let factory = NullInitFactory::new();
         for (receiver, metadata) in [
             (
@@ -219,7 +219,7 @@ impl_factory!(NullMutationFactory);
 #[test]
 fn native_mutation_views_dispatch_actual_null_arguments_to_enclosing_overrides() {
     run(|| {
-        use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+        use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
         let factory = NullMutationFactory::new();
         for (receiver, metadata) in [
             (
@@ -331,7 +331,7 @@ impl_factory!(NullRootFactory);
 fn native_factory_views_forward_null_root_arguments_and_original_null_pin_membership() {
     run(|| {
         use ferrodock_model::controls::IRootDock;
-        use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+        use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
         let factory = NullRootFactory::new();
         factory
             .root
@@ -366,7 +366,7 @@ fn native_factory_views_forward_null_root_arguments_and_original_null_pin_member
 #[test]
 fn native_add_null_target_preserves_original_init_side_effects_before_failure() {
     run(|| {
-        use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+        use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
         use std::panic::{catch_unwind, AssertUnwindSafe};
         let factory = Factory::new();
         for (receiver, metadata) in [

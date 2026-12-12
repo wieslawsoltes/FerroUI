@@ -1,7 +1,7 @@
 //! Native nullable movement and capability calls use the original engine and slots.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::IRootDock, core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     DockCapabilityResolverMetadata, FactoryBaseReference, IFactoryMetadata,
 };
 use ferrodock_model_reactiveui::{

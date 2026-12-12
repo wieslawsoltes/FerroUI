@@ -1,7 +1,7 @@
 //! Compiled application boundary for original factory events and argument roots.
 use crate::{factory_event_consumer::FactoryEventConsumer, markup_extension_tests::run};
 use ferrodock_model::core::{events::DockableClosingEventArgs, GlobalDockTrackingState};
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     event_metadata::DockableClosingEventArgsMetadata, FactoryBaseReference,
 };
 use ferroui_base::{
@@ -59,7 +59,7 @@ fn compiled_event_handler_receives_and_cancels_the_original_factory_event() {
             &factory
         ));
         // The interface describes exactly the same source events as the abstract class.
-        let interface = <dyn ferrodock_ferro::IFactoryMetadata as MarkupTyped>::MARKUP;
+        let interface = <dyn ferrodock::IFactoryMetadata as MarkupTyped>::MARKUP;
         assert_eq!(
             interface.events.iter().map(|e| e.name).collect::<Vec<_>>(),
             FactoryBaseReference::MARKUP

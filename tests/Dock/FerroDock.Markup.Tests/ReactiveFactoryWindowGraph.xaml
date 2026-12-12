@@ -1,7 +1,7 @@
 <StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:f="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock.Model.ReactiveUI"
- xmlns:w="clr-namespace:FerroDock.Model.ReactiveUI.Core;assembly=FerroDock.Model.ReactiveUI"
- xmlns:c="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock.Model.ReactiveUI">
+ xmlns:f="clr-namespace:FerroDock.Model.ReactiveUI;assembly=FerroDock"
+ xmlns:w="clr-namespace:FerroDock.Model.ReactiveUI.Core;assembly=FerroDock"
+ xmlns:c="clr-namespace:FerroDock.Model.ReactiveUI.Controls;assembly=FerroDock">
  <StackPanel.Resources>
   <f:Factory x:Key="engine" HideToolsOnClose="True" />
   <w:DockWindow x:Key="parent" Title="Parent window" />

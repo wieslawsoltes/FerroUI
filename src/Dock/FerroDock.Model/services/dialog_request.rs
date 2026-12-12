@@ -12,14 +12,17 @@ use std::rc::{Rc, Weak};
 /// The close callback supplied to a dialog request.
 pub type DialogCloseAction = Rc<dyn Fn(Rc<DialogRequest>, Option<BoxedValue>)>;
 
+/// The result of a dialog: the value it closed with, if any, or the error of its task.
+type DialogResult = Result<Option<BoxedValue>, ObservableError>;
+
 /// Dialog content, optional title, close command and one-shot result task.
 pub struct DialogRequest {
     content: BoxedValue,
     title: Option<String>,
     close: Rc<dyn ICommand>,
     global_handle: RefCell<Option<Rc<dyn IDisposable>>>,
-    completion: RefCell<Option<SharedSender<Result<Option<BoxedValue>, ObservableError>>>>,
-    task: Shared<Result<Option<BoxedValue>, ObservableError>>,
+    completion: RefCell<Option<SharedSender<DialogResult>>>,
+    task: Shared<DialogResult>,
 }
 impl DialogRequest {
     /// Creates a request retaining the content object. The native ICommand parameter

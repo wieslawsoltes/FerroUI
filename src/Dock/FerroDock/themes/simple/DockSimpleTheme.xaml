@@ -1,0 +1,68 @@
+<Styles xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:FerroDock.Ferro.Controls"
+        x:Class="FerroDock.Ferro.Themes.Simple.DockSimpleTheme">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="ferres://FerroDock/controls/proportional_stack_panel/ProportionalStackPanelSplitter.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ControlStrings.xaml" />
+        <ResourceInclude Source="/themes/simple/Accents/Simple.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/WindowChromeResources.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/WindowDrawnDecorations.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ScrollViewer.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DocumentTabStripItem.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DocumentTabStrip.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockCommandBarHost.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockSelectorOverlay.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/MdiDocumentWindow.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/MdiDocumentControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolTabStripItem.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolTabStrip.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockTarget.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/GlobalDockTarget.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DocumentControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolChromeControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolPinItemControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolPinnedControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DocumentContentControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DocumentDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/PinnedDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ProportionalDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/StackDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/GridDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/WrapDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/UniformGridDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/RootDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolContentControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ToolDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/SplitViewDockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/ManagedWindowLayer.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/HostWindowTitleBar.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/HostWindow.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DragPreviewControl.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DragPreviewWindow.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/PinnedDockWindow.xaml" />
+        <ResourceInclude Source="/themes/simple/Controls/DockAdornerWindow.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- Keep compact density styles outside merged dictionaries so they can be activated by theme API. -->
+      <ResourceInclude x:Key="CompactStyles" Source="/themes/simple/DensityStyles/Compact.xaml" />
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="controls|ManagedWindowLayer controls|ToolChromeControl" x:DataType="controls:ToolChromeControl">
+    <Setter Property="Template">
+      <ControlTemplate x:DataType="controls:ToolChromeControl">
+        <ContentPresenter Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          Content="{TemplateBinding Content}"
+                          Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>

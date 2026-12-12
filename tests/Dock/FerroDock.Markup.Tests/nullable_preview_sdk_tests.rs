@@ -5,7 +5,7 @@ use ferrodock_model::{
     core::*,
     FactoryBase, FactoryBaseImpl,
 };
-use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
 use ferrodock_model_reactiveui::{
     controls::{RootDock, Tool, ToolDock},
     impl_factory, Factory, FactoryImpl,

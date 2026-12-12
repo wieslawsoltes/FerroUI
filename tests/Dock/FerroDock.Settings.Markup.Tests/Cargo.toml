@@ -12,8 +12,7 @@ build = "build.rs"
 path = "lib.rs"
 
 [dependencies]
-ferrodock-model-ferro.workspace = true
-ferrodock-settings.workspace = true
+ferrodock.workspace = true
 ferrodock-model.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
