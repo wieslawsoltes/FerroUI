@@ -3222,3 +3222,9 @@
 3221	method ferroui_view::ViewState::set_on
 3222	method ferroui_view::ViewStateGroup::state
 3223	method ferroui_view::ViewStateGroup::transition
+3224	trait_method ferroui_view::prelude::ColorPickerProps::display_mode
+3225	trait_method ferroui_view::prelude::ColorPickerProps::is_more_button_visible
+3226	trait_method ferroui_view::prelude::ColorPickerProps::is_alpha_slider_visible
+3227	trait_method ferroui_view::prelude::ColorPickerProps::is_alpha_text_input_visible
+3228	trait_method ferroui_view::prelude::ColorPickerProps::orientation
+3229	trait_method ferroui_view::prelude::ColorPickerProps::previous_color

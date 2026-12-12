@@ -65940,14 +65940,14 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 4383900161408684874,
+ "model_fingerprint": -1740417731207395992,
  "coverage": {
   "generated": 0,
-  "covered": 5491,
-  "exportable": 38057,
+  "covered": 5628,
+  "exportable": 38113,
   "pending": 24951,
   "excluded": 3455,
-  "items": 71954
+  "items": 72147
  },
  "crates": [
   {
@@ -67202,10 +67202,10 @@
    "id": 64,
    "file": "crates/ferroui_view.json",
    "counts": {
-    "items": 3223,
+    "items": 3229,
     "generated": 0,
     "covered": 8,
-    "exportable": 2274,
+    "exportable": 2280,
     "pending": 843,
     "excluded": 98
    }
@@ -67238,10 +67238,10 @@
    "id": 65,
    "file": "crates/ferroui_capi.json",
    "counts": {
-    "items": 699,
+    "items": 865,
     "generated": 0,
-    "covered": 648,
-    "exportable": 50,
+    "covered": 778,
+    "exportable": 86,
     "pending": 1,
     "excluded": 0
    }
@@ -67268,10 +67268,10 @@
    "id": 67,
    "file": "crates/ferroui_controls_color_picker.json",
    "counts": {
-    "items": 288,
+    "items": 307,
     "generated": 0,
-    "covered": 52,
-    "exportable": 195,
+    "covered": 58,
+    "exportable": 208,
     "pending": 41,
     "excluded": 0
    }
@@ -67784,10 +67784,10 @@
    "id": 98,
    "file": "crates/ferroui_desktop.json",
    "counts": {
-    "items": 6,
+    "items": 7,
     "generated": 0,
     "covered": 0,
-    "exportable": 0,
+    "exportable": 1,
     "pending": 6,
     "excluded": 0
    }
@@ -68543,9 +68543,9 @@
    "id": 145,
    "file": "crates/xamlx.json",
    "counts": {
-    "items": 863,
+    "items": 864,
     "generated": 0,
-    "covered": 10,
+    "covered": 11,
     "exportable": 289,
     "pending": 445,
     "excluded": 119
