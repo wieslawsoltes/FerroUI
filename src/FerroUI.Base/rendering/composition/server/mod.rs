@@ -110,6 +110,8 @@ pub use server_composition_solid_color_visual::ServerCompositionSolidColorVisual
 pub use server_composition_surface::{IServerCompositionSurface, ServerCompositionSurfaceChanged};
 pub use server_composition_surface_visual::ServerCompositionSurfaceVisual;
 pub use server_composition_target::{RenderSurfaces, ServerCompositionTarget};
+#[cfg(test)]
+pub(crate) use server_composition_target::offscreen_capture_allowed;
 pub use server_composition_visual::{
     IServerVisualContent, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
