@@ -120,6 +120,9 @@ pub struct SceneBuilder {
     /// `LAYER_MASK` deduplication: O(1) lookup, zero HashMap growth/rehashing, zero per-frame clear.
     state_cache: Vec<(u64, u64, u32)>,
     mask_cache: Vec<(u64, u64, u32)>,
+    /// Fixed-size direct-mapped L1 cache `(generation, hash, brush_index)` for non-solid
+    /// (gradient) brush deduplication.
+    brush_cache: Vec<(u64, u64, u32)>,
     /// Direct-indexed per-`(face_id, variant, scale_bits)` glyph-key pages for zero-hash
     /// O(1) lookup of `(glyph_id < 512, quarter-pixel phase 0..3)` across all text runs.
     /// Each slot stores `(generation << 24) | shared_index`, so generation resets are O(1).
@@ -177,6 +180,7 @@ impl SceneBuilder {
             glyph_key_map: FastMap::default(),
             state_cache: Vec::new(),
             mask_cache: Vec::new(),
+            brush_cache: Vec::new(),
             glyph_key_pages: Vec::new(),
             glyph_key_fast: Vec::new(),
             last_face_ptr: 0,
@@ -448,15 +452,47 @@ impl SceneBuilder {
         }
         self.ensure_brush_table("add_brush")?;
         let mut record = *brush;
+        record.stop_offset = 0;
+        record.stop_count = stops.len() as u32;
+        const CACHE_MASK: usize = 4095;
+        if self.brush_cache.is_empty() {
+            self.brush_cache.resize(CACHE_MASK + 1, (0, 0, 0));
+        }
+        let mut hash = fnv1a_bytes(as_bytes(&record));
+        if !stops.is_empty() {
+            for &b in slice_as_bytes(stops) {
+                hash ^= u64::from(b);
+                hash = hash.wrapping_mul(1099511628211);
+            }
+        }
+        let slot = (hash as usize ^ (hash as usize >> 16)) & CACHE_MASK;
+        let entry = self.brush_cache[slot];
+        if entry.0 == self.generation && entry.1 == hash {
+            if let Some(existing) = self.brushes.get(entry.2 as usize) {
+                let mut probe = *existing;
+                let existing_offset = probe.stop_offset as usize;
+                let existing_count = probe.stop_count as usize;
+                probe.stop_offset = 0;
+                if as_bytes(&probe) == as_bytes(&record)
+                    && existing_count == stops.len()
+                    && (stops.is_empty()
+                        || self
+                            .gradient_stops
+                            .get(existing_offset..existing_offset + existing_count)
+                            .is_some_and(|s| slice_as_bytes(s) == slice_as_bytes(stops)))
+                {
+                    return Ok(entry.2);
+                }
+            }
+        }
         if !stops.is_empty() {
             record.stop_offset = self.gradient_stops.len() as u32;
             record.stop_count = stops.len() as u32;
             self.gradient_stops.extend_from_slice(stops);
-        } else {
-            record.stop_offset = 0;
         }
         let index = self.brushes.len() as u32;
         self.brushes.push(record);
+        self.brush_cache[slot] = (self.generation, hash, index);
         Ok(index)
     }
 
@@ -874,6 +910,40 @@ impl SceneBuilder {
         )
     }
 
+    /// Draws geometry primitives (lines, triangles, quads, curves, 4-corner rounded rectangles).
+    pub fn draw_geometry(
+        &mut self,
+        primitives: &[progpu_native_geometry_primitive],
+        brush_indices: &[u32],
+        bounds: progpu_native_image_rect,
+        state_index: u32,
+    ) -> Result<(), SceneBuildError> {
+        if primitives.is_empty() || !finite_rect(bounds) || (!brush_indices.is_empty() && brush_indices.len() != primitives.len()) {
+            return Err(Self::err("draw_geometry", 1));
+        }
+        let (p_off, p_sz) = self.arena_append(slice_as_bytes(primitives));
+        let res = self.push_resource(
+            "draw_geometry",
+            PROGPU_NATIVE_SCENE_RESOURCE_GEOMETRY_BATCH as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
+            p_off,
+            p_sz,
+            0,
+            0,
+        )?;
+        let (c_off, c_sz) = self.append_draw_brushes(brush_indices);
+        self.push_command(
+            "draw_geometry",
+            PROGPU_NATIVE_SCENE_COMMAND_DRAW_GEOMETRY as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32,
+            state_index,
+            res,
+            c_off,
+            c_sz,
+            bounds,
+        )
+    }
+
     /// Fills paths.
     pub fn draw_paths(
         &mut self,
@@ -976,6 +1046,33 @@ impl SceneBuilder {
             0,
         )?;
         Ok((index, u64::from(index) + 1, self.generation))
+    }
+
+    /// Adds an external image with a stable texture identity `(resource_id, generation)` so
+    /// unchanged GPU textures avoid invalidating engine image bind-group caches every frame.
+    pub fn add_external_image_with_identity(
+        &mut self,
+        width: u32,
+        height: u32,
+        resource_id: u64,
+        generation: u64,
+    ) -> Result<(u32, u64, u64), SceneBuildError> {
+        if width == 0 || height == 0 || width > 16384 || height > 16384 || resource_id == 0 || generation == 0 {
+            return Err(Self::err("add_external_image", 1));
+        }
+        let index = self.push_resource(
+            "add_external_image",
+            PROGPU_NATIVE_SCENE_RESOURCE_IMAGE as u32,
+            PROGPU_NATIVE_SCENE_RECORD_REQUIRED as u32 | PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE as u32,
+            0,
+            0,
+            0,
+            0,
+        )?;
+        let res = &mut self.resources[index as usize];
+        res.resource_id = resource_id;
+        res.generation = generation;
+        Ok((index, resource_id, generation))
     }
 
     /// Draws an image resource.

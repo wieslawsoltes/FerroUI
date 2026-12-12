@@ -53,6 +53,16 @@ const pairs = (line) => Object.fromEntries(line.split(";").map((pair) => {
 // Where the controls are in a 460 x 520 view (see docs/porting/images/themed_view_browser.png).
 const BUTTON = [46, 66]; const CHECK_BOX = [26, 107]; const TEXT_BOX = [230, 149]; const LIST = [200, 300]; const EMPTY = [300, 450];
 
+// Whether the element that takes the text of a focused text box has the focus of the page: in a
+// browser with EditContext (Chromium, #1871) the element of the view itself, with its context
+// attached; in every other browser the hidden input element.
+const EDITING = `(() => { const view = document.getElementById("out");
+    return typeof EditContext === "function"
+        ? document.activeElement === view && !!view.editContext
+        : document.activeElement.classList.contains("ferroui-input-element"); })()`;
+// Whether nothing takes text any more: the hidden input element is hidden and the view has no context.
+const NOT_EDITING = `document.querySelector(".ferroui-input-element").style.display === "none" && !document.getElementById("out").editContext`;
+
 async function start(query = "", parameter = always) {
     if (parameter) { query = withParameter(query, parameter); }
     const page = await open(site, { query, width: 460, height: 520, isolated: threaded, initScript: SPLASH_PROBE });
@@ -396,12 +406,12 @@ check("a text box that loses the focus to the page does not take it back", async
     await page.evaluate(`(document.body.insertAdjacentHTML("afterbegin", '<button id="outside" style="position:fixed;left:380px;top:470px;z-index:10">x</button>'), true)`);
     await page.click(...TEXT_BOX);
     assert((await page.state()).focus === "text_box", "the text box did not take the focus");
-    assert(await page.evaluate(`document.activeElement.classList.contains("ferroui-input-element")`), "the hidden input element does not have the focus of the page while a text box is edited");
+    assert(await page.evaluate(EDITING), `the element that takes the text (the view with its EditContext, or the hidden input element) does not have the focus of the page while a text box is edited: "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     await page.click(400, 482);
     await sleep(400);
     assert(await page.evaluate(`document.activeElement.id`) === "outside", `the focus of the page is on "${await page.evaluate("document.activeElement.id || document.activeElement.className")}" after a click outside the view`);
     assert((await page.state()).focus === "other", `the view still has a focused control: ${(await page.state()).focus}`);
-    assert(await page.evaluate(`document.querySelector(".ferroui-input-element").style.display`) === "none", "the hidden input element is still shown");
+    assert(await page.evaluate(NOT_EDITING), "the hidden input element is still shown, or the view still has its EditContext");
 });
 
 check("Tab out of a text box leaves the view without stopping on the hidden input element", async (page) => {
@@ -436,13 +446,13 @@ check("a Tab the application does not handle leaves the view in one step, from a
         return true;
     })()`);
     await page.click(...TEXT_BOX);
-    assert(await page.evaluate(`document.activeElement.classList.contains("ferroui-input-element")`), "the hidden input element does not have the focus");
+    assert(await page.evaluate(EDITING), `the element that takes the text (the view with its EditContext, or the hidden input element) does not have the focus: "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     await page.press("Tab");
     assert(!(await page.lastKey()).prevented, "an unhandled Tab was prevented");
     await sleep(300);
     assert(await page.evaluate(`document.activeElement.id`) === "after", `one Tab moved the focus of the page to "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
     assert((await page.state()).focus === "other", `the view still has a focused control: ${(await page.state()).focus}`);
-    assert(await page.evaluate(`document.querySelector(".ferroui-input-element").style.display`) === "none", "the hidden input element is still shown");
+    assert(await page.evaluate(NOT_EDITING), "the hidden input element is still shown, or the view still has its EditContext");
     // And back with Shift+Tab: the element of the view is the tab stop, not the hidden input element.
     await page.press("Tab", ["shift"]);
     assert(await page.evaluate(`document.activeElement.id`) === "out", `Shift+Tab went to "${await page.evaluate("document.activeElement.id || document.activeElement.className")}"`);
@@ -623,15 +633,51 @@ check("the details of all screens are requested through the permission of the pa
 });
 
 check("the launcher opens absolute URIs in a new browsing context", async (page) => {
-    await page.evaluate(`(globalThis.opened = [], window.open = (uri, target) => (opened.push([uri, target]), {}), true)`);
+    await page.evaluate(`(() => {
+        globalThis.opened = [];
+        globalThis.navigated = [];
+        window.open = (uri, target) => {
+            const tab = {
+                opener: window,
+                document: {
+                    createElement: (tag) => ({
+                        tag,
+                        href: "",
+                        referrerPolicy: "",
+                        click() {
+                            globalThis.navigated.push({
+                                openerDetached: tab.opener === null,
+                                tag: this.tag,
+                                href: this.href,
+                                referrerPolicy: this.referrerPolicy,
+                            });
+                        },
+                    }),
+                    body: { appendChild() {} },
+                },
+            };
+            globalThis.opened.push([uri, target]);
+            return tab;
+        };
+        return true;
+    })()`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/a?b=c")`);
     await page.waitForService("launched", "Some(true)");
-    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["https://example.com/a?b=c", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(await page.evaluate("JSON.stringify(opened)") === JSON.stringify([["about:blank", "_blank"]]), await page.evaluate("JSON.stringify(opened)"));
+    assert(
+        await page.evaluate("JSON.stringify(navigated)") === JSON.stringify([{
+            openerDetached: true,
+            tag: "a",
+            href: "https://example.com/a?b=c",
+            referrerPolicy: "no-referrer",
+        }]),
+        await page.evaluate("JSON.stringify(navigated)"),
+    );
 
     // A relative URI is not opened; a blocked pop-up is reported.
     await page.evaluate(`themedView.themedViewLaunch("docs/index.html")`);
     await page.waitForService("launched", "Some(false)");
-    await page.evaluate(`(window.open = () => null, opened.length = 0, true)`);
+    await page.evaluate(`(window.open = () => null, opened.length = 0, navigated.length = 0, true)`);
     await page.evaluate(`themedView.themedViewLaunch("https://example.com/b")`);
     await page.waitForService("launched", "Some(false)");
 });

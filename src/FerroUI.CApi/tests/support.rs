@@ -42,7 +42,17 @@ pub(crate) fn ui<R: Send + 'static>(body: impl FnOnce() -> R + Send + 'static) -
     UI.lock().unwrap_or_else(|error| error.into_inner()).send(job).expect("the UI thread runs");
     match receiver.recv().expect("the UI thread answers") {
         Ok(result) => result,
-        Err(panic) => resume_unwind(panic),
+        Err(panic) => {
+            // The panic message was printed on the UI thread, whose output another test may have
+            // captured: it is printed again here, for the test that failed.
+            let message = panic
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| panic.downcast_ref::<&str>().copied())
+                .unwrap_or("a panic without a message");
+            eprintln!("the UI thread panicked: {message}");
+            resume_unwind(panic)
+        }
     }
 }
 
