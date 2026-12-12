@@ -170,13 +170,13 @@ pub use collections::{
     ferro_items_set_template, ferro_list_count, ferro_list_insert, ferro_list_insert_key, ferro_list_insert_text,
     ferro_list_key, ferro_list_move, ferro_list_new, ferro_list_release, ferro_list_remove, ferro_list_replace,
     ferro_list_replace_text, ferro_list_reset, ferro_list_text, ferro_selection_clear, ferro_selection_count,
-    ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
-    FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
+    ferro_selection_deselect, ferro_selection_index, ferro_selection_select,
+    FERRO_LIST_KEYS, FERRO_LIST_TEXT,
 };
 #[cfg(feature = "diagnostics")]
 pub use diagnostics::{
     ferro_devtools_attach, ferro_diagnostics_layout, ferro_diagnostics_overlays, ferro_diagnostics_set_overlays,
-    ferro_last_error_location, ferro_log_set_sink, FerroLogFn, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,
+    ferro_last_error_location, ferro_log_set_sink, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,
     FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
     FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
@@ -262,7 +262,7 @@ pub use values::{
     ferro_set_i64, ferro_set_str, ferro_set_str16,
 };
 
-use std::ffi::c_void;
+use std::ffi::{c_char, c_void};
 
 /// An object of the UI thread: a slot of the handle table and its generation. `0` is no object.
 pub type FerroHandle = u64;
@@ -389,6 +389,34 @@ pub type FerroReleaseFn = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 /// once on the UI thread with its token, the operation ID and the status the operation ended with
 /// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
 pub type FerroCompletionFn = Option<unsafe extern "C" fn(token: i64, operation: i64, status: FerroStatus) -> i64>;
+
+// The callback types of the areas behind features (collections, diagnostics) are in every library,
+// as the other callback types are: the function table (`api_table.rs`) names them in every build.
+
+/// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
+/// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
+/// make a new control, or a control this template made before, given back for another item (its
+/// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
+/// new control.
+pub type FerroTemplateFn = Option<unsafe extern "C" fn(token: i64, key: i64, existing: FerroHandle) -> FerroHandle>;
+
+/// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
+/// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
+/// caller keeps its ID), or `0` for an item without children.
+pub type FerroChildrenFn = Option<unsafe extern "C" fn(token: i64, key: i64) -> i64>;
+
+/// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
+/// command and its parameter (the `CommandParameter` of the control when it is an integer, else
+/// `0`). For can-execute a result other than `0` means the command can run; for execute the result
+/// is ignored.
+pub type FerroCommandFn = Option<unsafe extern "C" fn(token: i64, parameter: i64) -> i64>;
+
+/// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
+/// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
+/// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
+/// be any thread. The result is ignored.
+pub type FerroLogFn =
+    Option<unsafe extern "C" fn(token: i64, level: i64, area: *const c_char, message: *const c_char) -> i64>;
 
 /// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
 /// [`FerroCompletionFn`], with the user data in place of the token.
