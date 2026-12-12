@@ -79,10 +79,57 @@ internal static class Program
     private static void TestWrappers()
     {
         var border = Border.Create().Width(10);
+        var direct = border.As<Control>();
+        Check(direct.Handle == border.Handle, "non-boxing struct As<T>");
+        Check(direct.Width() == 10, "through direct wrapper");
+        var viaObject = FerroObject.From(border).As<Control>();
+        Check(viaObject.Handle == border.Handle, "through FerroObject.From");
         var control = ((IFerroObject)border).As<Control>();
         Check(control.Handle == border.Handle, "the same handle");
         Check(control.Width() == 10, "through another wrapper");
+        Check(Ferro.IsUiThread, "UI thread check");
         border.Release();
+    }
+
+    private static void TestZeroBoxing()
+    {
+        var panel = StackPanel.Create();
+        var grid = Grid.Create();
+        var button = Button.Create();
+        var child = Border.Create();
+        var click = Ferro.EventId("Click");
+
+        // Warm up JIT / P/Invoke stubs before measuring allocations.
+        panel.AddChild(child).RemoveChild(child);
+        button.Content(child);
+        Grid.SetRow(child, 1);
+        _ = Grid.GetRow(child);
+        _ = child.As<Control>().Width();
+        _ = child.Retain();
+        child.Release();
+        Ferro.Raise(button, click);
+        _ = Ferro.IsUiThread;
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++)
+        {
+            panel.AddChild(child);
+            panel.RemoveChild(child);
+            button.Content(child);
+            Grid.SetRow(child, i & 3);
+            _ = Grid.GetRow(child);
+            _ = child.As<Control>().Width();
+            child.Retain().Release();
+            Ferro.Raise(button, click);
+        }
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(allocated == 0, $"zero boxing allocations (got {allocated} bytes)");
+
+        button.Content(default(FerroObject));
+        child.Release();
+        button.Release();
+        grid.Release();
+        panel.Release();
     }
 
     private static void TestEvents()
@@ -113,6 +160,12 @@ internal static class Program
         button.OnClick(_ => throw new InvalidOperationException("from the handler"));
         Ferro.Raise(button, click);
         Check(clicks == 4, "after a throw");
+        // Dropping the last handle on a subscribed control invokes ReleaseHandler via ferro_release;
+        // verify this safely transitions back into managed code.
+        var ephemeral = Button.Create();
+        ephemeral.OnClick(_ => { });
+        ephemeral.Release();
+
         button.Release();
     }
 
@@ -142,6 +195,7 @@ internal static class Program
         TestContentAndChildren();
         TestAttachedProperties();
         TestWrappers();
+        TestZeroBoxing();
         TestEvents();
         TestErrors();
         Console.WriteLine($"ok: {checks} checks");

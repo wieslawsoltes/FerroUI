@@ -439,15 +439,44 @@ class CSharpTests(unittest.TestCase):
     def test_wrappers_and_extensions(self):
         self.assertIn("public readonly struct Button : IButton", self.text)
         self.assertIn("public interface IButton : IContentControl { }", self.text)
-        self.assertRegex(self.text, r"public static T Opacity<T>\(this T self, double value\) where T : struct, IVisual")
-        self.assertRegex(self.text, r"public static void SetRow\(IFerroObject target, long value\)")
+        self.assertIn("public static implicit operator FerroObject(Button self) => new FerroObject(self.Handle);", self.text)
+        self.assertIn("public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);", self.text)
+        self.assertIn("public static T AddChild<T>(this T self, FerroObject child)", self.text)
+        self.assertIn("public static T RemoveChild<T>(this T self, FerroObject child)", self.text)
+        self.assertIn("public static void Raise(FerroObject target, long eventId)", self.text)
+        self.assertRegex(self.text, r"MethodImplOptions\.AggressiveInlining\)\]\n\s+public static T Opacity<T>\(this T self, double value\) where T : struct, IVisual")
+        self.assertRegex(self.text, r"public static T Content<T>\(this T self, FerroObject value\) where T : struct, IContentControl")
+        self.assertRegex(self.text, r"public static long GetRow\(FerroObject self\)")
+        self.assertRegex(self.text, r"public static void SetRow\(FerroObject target, long value\)")
         self.assertRegex(self.text, r"public static Subscription OnClick<T>\(this T self, global::System\.Action<T> handler\)")
 
-    def test_only_reads_skip_the_gc_transition(self):
-        # A write can raise an event whose handler is managed code.
+    def test_only_callback_free_leaf_calls_skip_the_gc_transition(self):
+        # Only provably callback-free leaf calls may carry SuppressGCTransition.
+        # Writes, ferro_release (which invokes ReleaseHandler on drop), and lifecycle/event calls
+        # can re-enter managed [UnmanagedCallersOnly] callbacks and must NEVER suppress GC transitions.
+        allowed = {
+            "ferro_abi_version", "ferro_api_fingerprint", "ferro_selection_fingerprint",
+            "ferro_is_ui_thread", "ferro_last_error", "ferro_last_error_code", "ferro_clear_error",
+            "ferro_retain", "ferro_get_f64_or", "ferro_get_i64_or", "ferro_get_bool_or",
+            "ferro_get_handle", "ferro_property_id", "ferro_event_id",
+        }
+        forbidden = {
+            "ferro_init", "ferro_create", "ferro_release", "ferro_add_child", "ferro_remove_child",
+            "ferro_clear", "ferro_show", "ferro_close", "ferro_raise", "ferro_set_f64",
+            "ferro_set_i64", "ferro_set_bool", "ferro_set_handle", "ferro_set_str16",
+            "ferro_get_str", "ferro_subscribe_data", "ferro_unsubscribe", "ferro_app_run",
+        }
+        suppressed = set()
         for line in self.text.split("\n"):
-            if "SuppressGCTransition" in line and "partial" in line:
-                self.assertRegex(line, r"ferro_get_(f64|i64|bool)_or")
+            if "LibraryImport" in line and "partial" in line:
+                match = re.search(r"\b(ferro_\w+)\s*\(", line)
+                self.assertIsNotNone(match, line)
+                fn = match.group(1)
+                if "SuppressGCTransition" in line:
+                    suppressed.add(fn)
+                    self.assertIn(fn, allowed, f"unexpected SuppressGCTransition on {fn}")
+                    self.assertNotIn(fn, forbidden, f"callback-capable {fn} must not carry SuppressGCTransition")
+        self.assertEqual(suppressed, allowed)
 
     def test_no_call_is_ambiguous(self):
         # Constraints leave one candidate per name unless a class and its ancestor both have it.
