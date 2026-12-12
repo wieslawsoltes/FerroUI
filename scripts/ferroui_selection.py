@@ -35,6 +35,9 @@ GROUPS = {
     "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
               "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
               "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+    # The accessibility of controls written in another language (section 31). Before `controls`, whose
+    # `ferro_class_` the automation call of a class would otherwise fall under.
+    "accessibility": ("ferro_automation_", "ferro_class_set_automation"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
@@ -116,6 +119,9 @@ AREAS = [
     {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
      "default": False, "budget_bytes": 53248,
      "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
+     "features": ["accessibility"], "default": False, "budget_bytes": 16384,
+     "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

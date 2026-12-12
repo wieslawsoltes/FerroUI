@@ -8,6 +8,8 @@ mod abi_tests;
 mod collections_tests;
 #[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
+#[cfg(feature = "accessibility")]
+mod automation_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;

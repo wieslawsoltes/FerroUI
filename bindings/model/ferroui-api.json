@@ -60,6 +60,122 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_automation_result",
+    "returns": "status",
+    "params": [
+     {
+      "name": "value",
+      "type": "f64"
+     }
+    ],
+    "doc": "Answers the query of the running automation callback with a number. UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_result_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Answers the query of the running automation callback with a text (UTF-8, `length` bytes, negative for NUL-terminated). UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_result_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the element in its own coordinates (a key of a piano drawn in one control). UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_text",
+    "returns": "utf8",
+    "params": [],
+    "doc": "The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by the library until the callback returns; `NULL` (recorded) outside it. UI thread only."
+   },
+   {
+    "name": "ferro_class_set_automation",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "control_type",
+      "type": "i32"
+     },
+     {
+      "name": "patterns",
+      "type": "i64"
+     },
+     {
+      "name": "callback",
+      "type": "callback:FerroAutomationFn"
+     }
+    ],
+    "doc": "Gives the instances of a class an automation peer: the control type `control_type` (`FERRO_CONTROL_*`, or any member of `AutomationControlType` by its position), the patterns `patterns` (`FERRO_PATTERN_*`, combined) and the callback that answers and acts (`NULL`: the peer of the base class). Instances made before keep the peer they have. UI thread only."
+   },
+   {
+    "name": "ferro_automation_changed",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "query",
+      "type": "i32"
+     }
+    ],
+    "doc": "Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new answer. Nothing is raised before a screen reader asked for the peer. UI thread only."
+   },
+   {
+    "name": "ferro_automation_announce",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "politeness",
+      "type": "i32"
+     }
+    ],
+    "doc": "Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for NUL-terminated): its automation name becomes the text and the screen readers read it, at once with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`] with `NULL` and `0` ends the live region. UI thread only."
+   },
+   {
     "name": "ferro_app_init_hosted",
     "returns": "status",
     "params": [
@@ -5967,6 +6083,246 @@
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
    },
    {
+    "name": "FERRO_PATTERN_INVOKE",
+    "value": 1,
+    "doc": "The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`]."
+   },
+   {
+    "name": "FERRO_PATTERN_VALUE",
+    "value": 2,
+    "doc": "The pattern of an element with a text value: [`FERRO_AUTOMATION_VALUE`], [`FERRO_AUTOMATION_SET_VALUE`]."
+   },
+   {
+    "name": "FERRO_PATTERN_RANGE_VALUE",
+    "value": 4,
+    "doc": "The pattern of an element with a value in a range (a knob, a fader, a slider)."
+   },
+   {
+    "name": "FERRO_PATTERN_TOGGLE",
+    "value": 8,
+    "doc": "The pattern of an element that is on, off or neither (a check box, a switch)."
+   },
+   {
+    "name": "FERRO_PATTERN_EXPAND_COLLAPSE",
+    "value": 16,
+    "doc": "The pattern of an element that expands and collapses (a tree node, a group)."
+   },
+   {
+    "name": "FERRO_PATTERN_SELECTION_ITEM",
+    "value": 32,
+    "doc": "The pattern of an element that is selected or not (a piano-roll note, a list item)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_NAME",
+    "value": 1,
+    "doc": "Query: the name (text). `AutomationProperties.Name` of the instance wins over it."
+   },
+   {
+    "name": "FERRO_AUTOMATION_HELP_TEXT",
+    "value": 2,
+    "doc": "Query: the help text (text)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_VALUE",
+    "value": 3,
+    "doc": "Query: the text value ([`FERRO_PATTERN_VALUE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_VALUE",
+    "value": 4,
+    "doc": "Query: the value in the range ([`FERRO_PATTERN_RANGE_VALUE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_MINIMUM",
+    "value": 5,
+    "doc": "Query: the minimum of the range."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_MAXIMUM",
+    "value": 6,
+    "doc": "Query: the maximum of the range."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_SMALL_CHANGE",
+    "value": 7,
+    "doc": "Query: the small step of the range (an arrow key)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_LARGE_CHANGE",
+    "value": 8,
+    "doc": "Query: the large step of the range (a page key)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_TOGGLE_STATE",
+    "value": 9,
+    "doc": "Query: the toggle state: `0` off, `1` on, `2` indeterminate."
+   },
+   {
+    "name": "FERRO_AUTOMATION_EXPAND_STATE",
+    "value": 10,
+    "doc": "Query: the expand state: `0` collapsed, `1` expanded, `2` a leaf, `3` partially expanded."
+   },
+   {
+    "name": "FERRO_AUTOMATION_IS_SELECTED",
+    "value": 11,
+    "doc": "Query: `1` when the element is selected."
+   },
+   {
+    "name": "FERRO_AUTOMATION_IS_READ_ONLY",
+    "value": 12,
+    "doc": "Query: `1` when the value cannot be changed (value and range value)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_BOUNDS",
+    "value": 13,
+    "doc": "Query: the bounds of the element, in its coordinates ([`ferro_automation_result_rect`]); without an answer, the element's own."
+   },
+   {
+    "name": "FERRO_AUTOMATION_INVOKE",
+    "value": 20,
+    "doc": "Action: do the one thing ([`FERRO_PATTERN_INVOKE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SET_VALUE",
+    "value": 21,
+    "doc": "Action: set the text value; [`ferro_automation_text`] is the text."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SET_RANGE_VALUE",
+    "value": 22,
+    "doc": "Action: set the value in the range; the argument is the value."
+   },
+   {
+    "name": "FERRO_AUTOMATION_TOGGLE",
+    "value": 23,
+    "doc": "Action: toggle."
+   },
+   {
+    "name": "FERRO_AUTOMATION_EXPAND",
+    "value": 24,
+    "doc": "Action: expand."
+   },
+   {
+    "name": "FERRO_AUTOMATION_COLLAPSE",
+    "value": 25,
+    "doc": "Action: collapse."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SELECT",
+    "value": 26,
+    "doc": "Action: select the element alone."
+   },
+   {
+    "name": "FERRO_AUTOMATION_ADD_TO_SELECTION",
+    "value": 27,
+    "doc": "Action: add the element to the selection."
+   },
+   {
+    "name": "FERRO_AUTOMATION_REMOVE_FROM_SELECTION",
+    "value": 28,
+    "doc": "Action: remove the element from the selection."
+   },
+   {
+    "name": "FERRO_LIVE_OFF",
+    "value": 0,
+    "doc": "[`ferro_automation_announce`]: not a live region."
+   },
+   {
+    "name": "FERRO_LIVE_POLITE",
+    "value": 1,
+    "doc": "[`ferro_automation_announce`]: read when the reader is done with what it reads."
+   },
+   {
+    "name": "FERRO_LIVE_ASSERTIVE",
+    "value": 2,
+    "doc": "[`ferro_automation_announce`]: read at once."
+   },
+   {
+    "name": "FERRO_CONTROL_BUTTON",
+    "value": 1,
+    "doc": "Control types of [`ferro_class_set_automation`]: every member of `AutomationControlType`, by its position (`0` none, `1` button ... `42` scroll viewer); the ones a custom control is most often."
+   },
+   {
+    "name": "FERRO_CONTROL_CHECK_BOX",
+    "value": 3,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_COMBO_BOX",
+    "value": 4,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_EDIT",
+    "value": 6,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_IMAGE",
+    "value": 8,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_LIST_ITEM",
+    "value": 9,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_LIST",
+    "value": 10,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_PROGRESS_BAR",
+    "value": 14,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_RADIO_BUTTON",
+    "value": 15,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_SLIDER",
+    "value": 17,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_SPINNER",
+    "value": 18,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_TEXT",
+    "value": 22,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_TREE_ITEM",
+    "value": 26,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_CUSTOM",
+    "value": 27,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_GROUP",
+    "value": 28,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_DOCUMENT",
+    "value": 32,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_PANE",
+    "value": 35,
+    "doc": ""
+   },
+   {
     "name": "FERRO_LIST_KEYS",
     "value": 0,
     "doc": "[`ferro_list_new`]: a list of integer keys."
@@ -7180,6 +7536,20 @@
    "default": false,
    "budget_bytes": 53248,
    "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "accessibility",
+   "prefixes": [
+    "ferro_automation_",
+    "ferro_class_set_automation"
+   ],
+   "crate": null,
+   "features": [
+    "accessibility"
+   ],
+   "default": false,
+   "budget_bytes": 16384,
+   "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

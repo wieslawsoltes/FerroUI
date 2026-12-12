@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "images", "drawing", "input"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "images", "drawing", "input", "accessibility"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -62,6 +62,9 @@ drawing = []
 # The data of input events for handlers and controls written in another language, routes and
 # the handled flag, pointer capture, focus moves and text input from an input method (section 30).
 input = []
+# The automation peers of controls written in another language: names, roles, patterns, change
+# notifications and announcements for screen readers (section 31).
+accessibility = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives

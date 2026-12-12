@@ -66,6 +66,9 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod app;
+// Automation peers of classes written in another language (#2077).
+#[cfg(feature = "accessibility")]
+mod automation;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -147,6 +150,8 @@ pub use diagnostics::{
     FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
     FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
+#[cfg(feature = "accessibility")]
+pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};

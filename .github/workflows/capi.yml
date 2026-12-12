@@ -252,7 +252,7 @@ jobs:
           make -C samples/CApi run CARGO_FLAGS="--no-default-features --features desktop"
           make -C samples/CApi run-gauge CARGO_FLAGS="--no-default-features --features desktop"
           make -C samples/CApi run-pixels CARGO_FLAGS="--no-default-features --features desktop,images"
-          make -C samples/CApi run-knob CARGO_FLAGS="--no-default-features --features desktop,drawing,input"
+          make -C samples/CApi run-knob CARGO_FLAGS="--no-default-features --features desktop,drawing,input,accessibility"
           make -C samples/CApi run-cpp CARGO_FLAGS="--no-default-features --features desktop"
 
   sample-linux:
