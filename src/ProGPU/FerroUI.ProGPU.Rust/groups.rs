@@ -386,8 +386,8 @@ impl<'a> DeltaWriter<'a> {
             command.struct_size = command_size as u32;
             command.kind = *kind;
             command.command_id = index as u64 + 1;
-            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
-            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
+            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX;
+            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX;
             command.payload_offset = payload as u32;
             command.payload_size = record_size as u32;
             write_pod(&mut bytes, command_offset + index * command_size, &command);
@@ -433,7 +433,7 @@ pub(crate) fn render_groups(
     engine.bind_external_images(&images)?;
     let (delta, counts) = tree.delta(frame);
     let clear = frame.clear.unwrap_or(progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 });
-    match engine.submit_scene_stream(&delta, view, texture, width, height, false, Some(clear)) {
+    match engine.submit_scene_stream(&delta, view, texture, (width, height), false, Some(clear)) {
         Ok(_) => Ok(counts),
         Err(error) => {
             tree.not_drawn();
@@ -511,8 +511,7 @@ pub(crate) fn render_pieces(
             &DeltaWriter::default().build(crate::scene::next_scene_id(), 1),
             view,
             texture,
-            width,
-            height,
+            (width, height),
             false,
             Some(clear),
         )?;

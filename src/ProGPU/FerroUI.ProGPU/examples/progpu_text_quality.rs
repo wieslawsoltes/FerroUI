@@ -236,7 +236,7 @@ mod example {
         framebuffer.with_data(&mut |data| {
             for y in 0..height as usize {
                 let row = &data[y * row_bytes..y * row_bytes + width as usize * 4];
-                for (x, pixel) in row.chunks_exact(4).enumerate() {
+                for (x, pixel) in row.as_chunks::<4>().0.iter().enumerate() {
                     let rgb = if bgra { [pixel[2], pixel[1], pixel[0]] } else { [pixel[0], pixel[1], pixel[2]] };
                     image.set(x as i32, y as i32, rgb);
                 }

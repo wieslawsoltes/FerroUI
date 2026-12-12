@@ -103,8 +103,8 @@ pub enum TargetFormat {
 impl TargetFormat {
     fn engine_format(self) -> u32 {
         match self {
-            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
         }
     }
 
@@ -176,9 +176,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         return Some(std::path::PathBuf::from(raw));
     }
     #[cfg(test)]
-    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
-        return None;
-    }
+    std::env::var_os("FERROUI_SHADER_CACHE_DIR")?;
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
@@ -232,12 +230,11 @@ fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
         let _ = std::fs::create_dir_all(parent);
     }
     let tmp = path.with_extension(format!("pgpr.tmp.{}", std::process::id()));
-    if std::fs::write(&tmp, bytes).is_ok() {
-        if std::fs::rename(&tmp, path).is_err() {
+    if std::fs::write(&tmp, bytes).is_ok()
+        && std::fs::rename(&tmp, path).is_err() {
             let _ = std::fs::write(path, bytes);
             let _ = std::fs::remove_file(&tmp);
         }
-    }
 }
 
 /// The most outlines and segments of one registration call: far below what the engine takes in
@@ -1344,11 +1341,10 @@ impl ProGpuEngine {
             return;
         };
         if let Ok(bytes) = std::fs::read(path) {
-            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                if self.prewarm() {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes)
+                && self.prewarm() {
                     self.prewarm_started.set(true);
                 }
-            }
         }
     }
 
@@ -1380,7 +1376,7 @@ impl ProGpuEngine {
             self.prewarm_started.set(true);
             let _ = self.prewarm();
         }
-        if frame != 2 && frame != 16 && frame % 32 != 0 {
+        if frame != 2 && frame != 16 && !frame.is_multiple_of(32) {
             return;
         }
         let Some(path) = self.pipeline_record_path.clone() else {
@@ -1666,7 +1662,7 @@ impl ProGpuEngine {
             .iter()
             .map(|image| progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
                 resource_id: image.resource_id,
                 generation: image.generation,
                 texture_view: image.view as usize,
@@ -1737,14 +1733,14 @@ impl ProGpuEngine {
         frame.target_view = target_view as usize;
         frame.clear_color = clear;
         if preserve {
-            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
         }
         // The times of the engine's stages are asked for only with FERROUI_PROGPU_PERF_STAGES:
         // capturing them makes the engine search its uploads for moved bytes, which costs more
         // than the frame (a frame of 600 polylines: 4.4 to 56 ms), and keeps a tree of groups on
         // the flattened path.
         if crate::perf::stages() {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES;
         }
         frame
     }

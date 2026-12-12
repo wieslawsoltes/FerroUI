@@ -515,12 +515,11 @@ impl LayerEffects {
         output: &GpuTexture,
         first: &GpuTexture,
         second: &GpuTexture,
-        width: u32,
-        height: u32,
+        size: (u32, u32),
         operation: &PixelOperation,
         pixel_to_drawing: &Matrix,
     ) -> bool {
-        let target = Self::target(output, Some(first), Some(second), width, height);
+        let target = Self::target(output, Some(first), Some(second), size.0, size.1);
         // SAFETY: an all-zero record is a valid start (the reserved fields stay zero).
         let mut native: progpu_native_layer_composite = unsafe { std::mem::zeroed() };
         native.struct_size = std::mem::size_of::<progpu_native_layer_composite>() as u32;

@@ -188,7 +188,7 @@ fn native_color(color: Color, opacity: f64) -> progpu_native_color {
 /// The blend mode of the engine for a blending mode of the base library: the Porter-Duff
 /// operators and the separable and non-separable mixes, each composed source-over.
 fn native_blend(mode: BitmapBlendingMode) -> u32 {
-    (match mode {
+    match mode {
         BitmapBlendingMode::Unspecified | BitmapBlendingMode::SourceOver => PROGPU_NATIVE_BLEND_SRC_OVER,
         BitmapBlendingMode::Source => PROGPU_NATIVE_BLEND_SRC,
         BitmapBlendingMode::Destination => PROGPU_NATIVE_BLEND_DST,
@@ -216,7 +216,7 @@ fn native_blend(mode: BitmapBlendingMode) -> u32 {
         BitmapBlendingMode::Saturation => PROGPU_NATIVE_BLEND_SATURATION,
         BitmapBlendingMode::Color => PROGPU_NATIVE_BLEND_COLOR,
         BitmapBlendingMode::Luminosity => PROGPU_NATIVE_BLEND_LUMINOSITY,
-    }) as u32
+    }
 }
 
 fn axis_aligned(matrix: &Matrix) -> bool {
@@ -431,7 +431,7 @@ pub struct ProGpuDrawingContext {
     unclipped_identity_state: Option<u32>,
     /// Single-entry cache for multi-rect `clip_region` draws where `clip_override` repeats across
     /// consecutive draws within the same dirty slice: `(clip, state, state_unmasked, glyph, glyph_unmasked)`.
-    override_clip_cache: Option<(Rect, Option<u32>, Option<u32>, Option<u32>, Option<u32>)>,
+    override_clip_cache: Option<OverrideClipCacheEntry>,
     /// The text styles of the scene, by colour and mode.
     text_styles: MruMap<([u32; 4], bool, u32), u32>,
     /// Solid brushes deduplicated per scene by (rgba bits, opacity bits).
@@ -681,10 +681,15 @@ struct OpenFragment {
     mask: u32,
 }
 
+/// Callback invoked when a standalone `ProGpuDrawingContext::new` recording finishes.
+pub type SceneCompleteCallback = Box<dyn FnOnce(SceneBuilder, Option<SceneBuildError>)>;
+
+type OverrideClipCacheEntry = (Rect, Option<u32>, Option<u32>, Option<u32>, Option<u32>);
+
 impl ProGpuDrawingContext {
     /// A context recording the next generation of `scene`; `complete` receives the scene at
     /// `dispose`. The context has no device: it records, and draws no layers.
-    pub fn new(scene: SceneBuilder, complete: Option<Box<dyn FnOnce(SceneBuilder, Option<SceneBuildError>)>>) -> Self {
+    pub fn new(scene: SceneBuilder, complete: Option<SceneCompleteCallback>) -> Self {
         Self::with_gpu(
             scene,
             None,
@@ -970,10 +975,10 @@ impl ProGpuDrawingContext {
         self.mark_has_effects();
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS,
             bounds: image_rect(bounds),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index: NO_INDEX,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -1274,11 +1279,11 @@ impl ProGpuDrawingContext {
         state.transform = affine(&transform);
         state.opacity = 1.0;
         if let Some(clip) = clip_rect {
-            state.flags |= PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+            state.flags |= PROGPU_NATIVE_SCENE_STATE_CLIP_RECT;
             state.clip_rect = image_rect(clip);
         }
         if mask != NO_INDEX {
-            state.flags |= PROGPU_NATIVE_SCENE_STATE_MASK as u32;
+            state.flags |= PROGPU_NATIVE_SCENE_STATE_MASK;
             state.mask_resource_index = mask;
         }
         let result = self.scene_raw().add_state(&state);
@@ -1632,7 +1637,7 @@ impl ProGpuDrawingContext {
         }
         let style = progpu_native_scene_text_style {
             color,
-            text_rendering_mode: if aliased { PROGPU_NATIVE_SCENE_TEXT_ALIASED } else { PROGPU_NATIVE_SCENE_TEXT_GRAYSCALE } as u32,
+            text_rendering_mode: if aliased { PROGPU_NATIVE_SCENE_TEXT_ALIASED } else { PROGPU_NATIVE_SCENE_TEXT_GRAYSCALE },
             coverage_transfer,
             reserved1: 0,
             reserved2: 0,
@@ -1891,11 +1896,10 @@ impl ProGpuDrawingContext {
         if font.face.has_color_tables() && self.draw_color_run(run, color) {
             return;
         }
-        if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
-            if self.draw_lcd_run(run, placement, base, color, coverage_transfer) {
+        if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none()
+            && self.draw_lcd_run(run, placement, base, color, coverage_transfer) {
                 return;
             }
-        }
         let region_clip = if self.clip_region.is_some() {
             match self.region_hits(bounds) {
                 RegionHits::Empty => return,
@@ -2012,7 +2016,7 @@ impl ProGpuDrawingContext {
             // The record `add_solid_brush` makes.
             // SAFETY: an all-zero brush record is a valid start (the reserved fields stay zero).
             let mut native: progpu_native_scene_brush = unsafe { std::mem::zeroed() };
-            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_SOLID as u32;
+            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_SOLID;
             native.opacity = opacity as f32;
             native.colors[0] = native_color(solid.color(), 1.0);
             native.coordinate_transform0[0] = 1.0;
@@ -2042,13 +2046,13 @@ impl ProGpuDrawingContext {
             GradientSpreadMethod::Pad => PROGPU_NATIVE_SCENE_GRADIENT_PAD,
             GradientSpreadMethod::Reflect => PROGPU_NATIVE_SCENE_GRADIENT_REFLECT,
             GradientSpreadMethod::Repeat => PROGPU_NATIVE_SCENE_GRADIENT_REPEAT,
-        } as u32;
-        if native.spread_method == PROGPU_NATIVE_SCENE_GRADIENT_PAD as u32
+        };
+        if native.spread_method == PROGPU_NATIVE_SCENE_GRADIENT_PAD
             && (stops[0].offset < 0.0 || stops[stops.len() - 1].offset > 1.0)
         {
-            native.spread_method = PROGPU_NATIVE_SCENE_GRADIENT_PAD_UNIT_INTERVAL as u32;
+            native.spread_method = PROGPU_NATIVE_SCENE_GRADIENT_PAD_UNIT_INTERVAL;
         }
-        native.color_interpolation_mode = PROGPU_NATIVE_SCENE_GRADIENT_INTERPOLATE_SRGB as u32;
+        native.color_interpolation_mode = PROGPU_NATIVE_SCENE_GRADIENT_INTERPOLATE_SRGB;
         native.stop_count = stops.len() as u32;
         for (index, stop) in stops.iter().take(8).enumerate() {
             native.colors[index] = stop.color;
@@ -2060,19 +2064,18 @@ impl ProGpuDrawingContext {
         }
         let to_point = |value: Point| progpu_native_point { x: value.x as f32, y: value.y as f32 };
         if let Some(linear) = brush.as_linear_gradient_brush() {
-            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_LINEAR_GRADIENT as u32;
+            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_LINEAR_GRADIENT;
             native.start_point = to_point(linear.start_point().to_pixels_rect(bounds));
             native.end_point = to_point(linear.end_point().to_pixels_rect(bounds));
-        } else if let Some(radial) = brush.as_radial_gradient_brush() {
+        } else {
+            let radial = brush.as_radial_gradient_brush()?;
             let center = radial.center().to_pixels_rect(bounds);
             let origin = radial.gradient_origin().to_pixels_rect(bounds);
-            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_RADIAL_GRADIENT as u32;
+            native.type_ = PROGPU_NATIVE_SCENE_BRUSH_RADIAL_GRADIENT;
             native.start_point = to_point(origin);
             native.center = to_point(center);
             native.radius = radial.radius_x().to_value(bounds.width) as f32;
             native.radius_y = radial.radius_y().to_value(bounds.height) as f32;
-        } else {
-            return None;
         }
         // Evaluation coordinates to brush coordinates: the inverse of the transforms of the
         // brush. Its relative transform acts on the box as a unit square and comes first, its
@@ -2144,7 +2147,7 @@ impl ProGpuDrawingContext {
         }
         let local = rect.rect;
         let primitive = progpu_native_geometry_primitive {
-            kind: PROGPU_NATIVE_GEOMETRY_ROUNDED_RECTANGLE as u32,
+            kind: PROGPU_NATIVE_GEOMETRY_ROUNDED_RECTANGLE,
             flags: 0,
             p0: progpu_native_point { x: local.x as f32, y: local.y as f32 },
             p1: progpu_native_point { x: local.width as f32, y: local.height as f32 },
@@ -2188,7 +2191,7 @@ impl ProGpuDrawingContext {
                 (Some(a), None) | (None, Some(a)) => Some(a),
                 (None, None) => None,
             };
-            let clamped_to_clip = if primitive.kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32
+            let clamped_to_clip = if primitive.kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE
                 && primitive.stroke_thickness == 0.0
                 && axis_aligned(&self.current.transform)
                 && bounds.x.fract() == 0.0
@@ -2208,7 +2211,7 @@ impl ProGpuDrawingContext {
                         && clamped.height.fract() == 0.0
                     {
                         bounds = clamped;
-                        primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32, clamped, 0.0, 0.0);
+                        primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, clamped, 0.0, 0.0);
                         true
                     } else {
                         false
@@ -2328,15 +2331,15 @@ impl ProGpuDrawingContext {
 
     fn analytic_family_of(kind: u32, brush: &dyn IBrush) -> u8 {
         if let Some(solid) = brush.as_solid_color_brush() {
-            if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32
+            if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE
                 && solid.color().a == 255
                 && brush.opacity() >= 1.0
             {
                 return 0; // opaque candidate
             }
-            if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32
-                || kind == PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32
-                || kind == PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32
+            if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE
+                || kind == PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE
+                || kind == PROGPU_NATIVE_PRIMITIVE_ELLIPSE
             {
                 return 1; // solid_box candidate
             }
@@ -2422,7 +2425,7 @@ impl ProGpuDrawingContext {
             fill_rule: match data.fill_rule() {
                 ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
                 ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
-            } as u32,
+            },
             sample_grid: PATH_SAMPLE_GRID,
         };
         let result = self.scene().draw_paths(&[path], &segments, &[brush_index], image_rect(target_bounds), state);
@@ -2438,7 +2441,7 @@ impl ProGpuDrawingContext {
         }
         let transform = self.current.transform;
         let (native, dashes) = crate::geometry::stroke_pen(pen);
-        let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
+        let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
         let mut bounds = data.bounds();
         if !bounds.width.is_finite() || !bounds.height.is_finite() {
             return false;
@@ -2484,8 +2487,8 @@ impl ProGpuDrawingContext {
         for &(point_offset, point_count, closed) in &cached.spans {
             strokes.push(progpu_native_scene_stroke {
                 struct_size: std::mem::size_of::<progpu_native_scene_stroke>() as u32,
-                kind: PROGPU_NATIVE_SCENE_STROKE_POLYLINE as u32,
-                flags: if closed { PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32 } else { 0 },
+                kind: PROGPU_NATIVE_SCENE_STROKE_POLYLINE,
+                flags: if closed { PROGPU_NATIVE_POLYLINE_FLAG_CLOSED } else { 0 },
                 degree: 0,
                 point_offset,
                 point_count,
@@ -2534,7 +2537,7 @@ impl ProGpuDrawingContext {
         if axis_aligned {
             let scale_x = transform.m11.abs() as f32;
             let needs_decimation = strokes.iter().any(|s| {
-                if (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32) != 0 || s.point_count < 32 {
+                if (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED) != 0 || s.point_count < 32 {
                     return false;
                 }
                 let start = s.point_offset as usize;
@@ -2550,7 +2553,7 @@ impl ProGpuDrawingContext {
                     let start = s.point_offset as usize;
                     let count = s.point_count as usize;
                     let slice = &points[start..start + count];
-                    let closed = (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED as u32) != 0;
+                    let closed = (s.flags & PROGPU_NATIVE_POLYLINE_FLAG_CLOSED) != 0;
                     let out_start = decimated_points.len() as u64;
                     let is_dense_mono = !closed && count >= 32 && {
                         let span_px = (slice[count - 1].x - slice[0].x) * scale_x;
@@ -2776,7 +2779,7 @@ impl ProGpuDrawingContext {
             fill_rule: match data.fill_rule() {
                 ferroui_base::media::FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
                 ferroui_base::media::FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
-            } as u32,
+            },
             sample_grid: PATH_SAMPLE_GRID,
             operation,
             reserved: 0,
@@ -2823,17 +2826,17 @@ impl ProGpuDrawingContext {
             let mut pushed_difference_layer = false;
             if !opaque && has_area(rect.rect) {
                 let element = Self::rounded_rect_path(rect);
-                if let Some(mask) = self.vector_mask(&element, PROGPU_NATIVE_CLIP_DIFFERENCE as u32) {
+                if let Some(mask) = self.vector_mask(&element, PROGPU_NATIVE_CLIP_DIFFERENCE) {
                     if self.current.mask == NO_INDEX {
                         self.current.mask = mask;
                         self.changed();
                     } else if has_area(bounds) {
                         let layer = progpu_native_scene_layer {
                             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-                            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+                            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS,
                             bounds: image_rect(bounds),
                             opacity: 1.0,
-                            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
                             mask_resource_index: mask,
                             effect_resource_index: NO_INDEX,
                             content_revision: 0,
@@ -2848,9 +2851,9 @@ impl ProGpuDrawingContext {
                 }
             }
             let (primitive, family) = if sigma > 0.0 {
-                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW as u32, box_rect, radius, sigma as f64), 3u8)
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_SHADOW, box_rect, radius, sigma as f64), 3u8)
             } else {
-                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE as u32, box_rect, radius, 0.0), 1u8)
+                (Self::primitive(PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE, box_rect, radius, 0.0), 1u8)
             };
             self.analytic_with_family(primitive, brush_index, bounds, family);
             if pushed_difference_layer {
@@ -3088,10 +3091,10 @@ impl ProGpuDrawingContext {
     fn push_masked_layer(&mut self, mask: u32, bounds: Option<Rect>) {
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: if bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            flags: if bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
             bounds: bounds.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index: mask,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -3128,7 +3131,7 @@ impl ProGpuDrawingContext {
         };
         let mask = progpu_native_scene_layer_mask {
             struct_size: std::mem::size_of::<progpu_native_scene_layer_mask>() as u32,
-            kind: PROGPU_NATIVE_SCENE_LAYER_MASK_ROUNDED_RECTANGLE as u32,
+            kind: PROGPU_NATIVE_SCENE_LAYER_MASK_ROUNDED_RECTANGLE,
             flags: 0,
             reserved: 0,
             bounds: image_rect(rect),
@@ -3178,7 +3181,7 @@ impl ProGpuDrawingContext {
         // `rects` are already in device pixels, so build the vector mask under identity transform.
         let saved = self.current.transform;
         self.current.transform = Matrix::IDENTITY;
-        let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
+        let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT);
         self.current.transform = saved;
         mask
     }
@@ -3241,10 +3244,10 @@ impl ProGpuDrawingContext {
     }
 
     fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER {
             self.mark_compositing_layers_isolated();
             self.mark_has_effects();
-        } else if (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
+        } else if (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION) != 0 {
             self.mark_has_effects();
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
@@ -3280,8 +3283,8 @@ impl ProGpuDrawingContext {
         let mut layer_bounds = target;
         let mut reserved0 = 0u32;
         let isolated = opacity < 1.0
-            || blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32
-            || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0;
+            || blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER
+            || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION) != 0;
         if isolated && opacity > 0.0 && self.viewport != UNKNOWN_VIEWPORT {
             if let Some(exact) = target {
                 if has_area(exact) {
@@ -3303,12 +3306,12 @@ impl ProGpuDrawingContext {
                         let q_top = (q_bottom - quant_h).max(0.0).min(top);
                         if (q_right - q_left) > w || (q_bottom - q_top) > h {
                             let mut state = SceneBuilder::identity_state();
-                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT;
                             state.clip_rect = image_rect(exact);
                             state.opacity = 1.0;
                             let added = self.scene_raw().add_state(&state);
                             if let Some(state_index) = self.record(added) {
-                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE;
                                 reserved0 = state_index;
                                 layer_bounds = Some(Rect::new(q_left, q_top, q_right - q_left, q_bottom - q_top));
                             }
@@ -3318,7 +3321,7 @@ impl ProGpuDrawingContext {
             }
         }
         if layer_bounds.is_some() {
-            flags |= PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32;
+            flags |= PROGPU_NATIVE_SCENE_LAYER_BOUNDS;
         }
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
@@ -3396,7 +3399,7 @@ impl ProGpuDrawingContext {
         self.current.transform = Matrix::IDENTITY;
         self.current.clip_rect = Some(eff);
         self.changed();
-        let primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE as u32, eff, 0.0, 0.0);
+        let primitive = Self::primitive(PROGPU_NATIVE_PRIMITIVE_RECTANGLE, eff, 0.0, 0.0);
         self.analytic_with_family(primitive, brush_index, eff, 0);
         self.current.transform = saved_transform;
         self.current.clip_rect = saved_clip;
@@ -3506,7 +3509,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // a destination-dependent mode sees what is below, and pixels outside the clip are never
         // touched.
         let blend_mode = native_blend(blend);
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER {
             self.mark_compositing_layers_isolated();
             self.mark_has_effects();
         }
@@ -3540,7 +3543,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let Some(mask_resource_index) = self.resolve_analytic_mask() else { return };
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: if layer_bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            flags: if layer_bounds.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
             bounds: layer_bounds
                 .map(image_rect)
                 .unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
@@ -3596,15 +3599,15 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         };
         let mut flags = 0u32;
         if image.premultiplied {
-            flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32;
+            flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED;
         }
         if image.opaque {
-            flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_ALPHA_IGNORE as u32;
+            flags |= PROGPU_NATIVE_SCENE_IMAGE_SOURCE_ALPHA_IGNORE;
         }
         let sampling = match self.render_options.last().map(|options| options.bitmap_interpolation_mode) {
             Some(BitmapInterpolationMode::None) => PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST,
             _ => PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR,
-        } as u32;
+        };
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
             flags,
@@ -3634,12 +3637,12 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             // `PROGPU_NATIVE_BLEND_SRC` on a rectangular layer replaces every pixel in the layer
             // bounds (including transparent pixels outside a vector clip mask). Emulate exact
             // clip-bounded replacement (`dst * (1 - mask) + src * mask`) via `DST_OUT` + `PLUS`.
-            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_DST_OUT as u32);
+            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_DST_OUT);
             let white = ImmutableSolidColorBrush::new(ferroui_base::media::Colors::WHITE);
             self.draw_rectangle(Some(&white), None, RoundedRect::from_rect(dest_rect), &BoxShadows::default());
             self.flush_analytic();
             self.pop_scene_layer();
-            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_PLUS as u32);
+            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_PLUS);
         } else if blend_layer {
             self.push_scene_layer(Some(dest_rect), 1.0, native_blend(blend));
         }
@@ -3756,7 +3759,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let local = rect.rect;
         let bounds = transform_bounds(local, &self.current.transform);
         let radius = rect.radii_top_left.x;
-        let kind = if radius > 0.0 { PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE } else { PROGPU_NATIVE_PRIMITIVE_RECTANGLE } as u32;
+        let kind = if radius > 0.0 { PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE } else { PROGPU_NATIVE_PRIMITIVE_RECTANGLE };
         let circular_4 = if uniform {
             false
         } else {
@@ -3852,8 +3855,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             if is_tile_brush(brush) {
                 self.fill_with_tile_brush(&PathData::ellipse(rect), brush, rect);
             } else if let Some(index) = self.brush(brush, rect) {
-                let family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, brush);
-                self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, 0.0), index, bounds, family);
+                let family = Self::analytic_family_of(PROGPU_NATIVE_PRIMITIVE_ELLIPSE, brush);
+                self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE, rect, 0.0, 0.0), index, bounds, family);
             }
         }
         if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
@@ -3863,7 +3866,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     let half = pen.thickness() / 2.0;
                     let outer = transform_bounds(Rect::new(rect.x - half, rect.y - half, rect.width + pen.thickness(), rect.height + pen.thickness()), &self.current.transform);
                     let stroke_family = if stroke_brush.as_solid_color_brush().is_some() { 1 } else { 2 };
-                    self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE as u32, rect, 0.0, pen.thickness()), index, outer, stroke_family);
+                    self.analytic_with_family(Self::primitive(PROGPU_NATIVE_PRIMITIVE_ELLIPSE, rect, 0.0, pen.thickness()), index, outer, stroke_family);
                 }
             } else {
                 let outline = PathData::ellipse(rect).widen(pen);
@@ -4027,7 +4030,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                     builder.end_figure(true);
                 }
                 let data = builder.finish();
-                let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
+                let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT);
                 self.push_mask_clip(mask);
             }
         }
@@ -4092,17 +4095,17 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 }
             }
         }
-        let mut flags = PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32;
+        let mut flags = PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION;
         let mut reserved0 = 0u32;
         let clip = Rect::new(clip.x, clip.y, clip.width.max(0.0), clip.height.max(0.0));
         if clip.x.is_finite() && clip.y.is_finite() && clip.width.is_finite() && clip.height.is_finite() {
             let mut state = SceneBuilder::identity_state();
-            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT;
             state.clip_rect = image_rect(clip);
             state.opacity = 1.0;
             let added = self.scene_raw().add_state(&state);
             if let Some(state_index) = self.record(added) {
-                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE;
                 reserved0 = state_index;
             }
         }
@@ -4111,7 +4114,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             flags,
             bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 },
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -4129,7 +4132,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn push_opacity(&mut self, opacity: f64, bounds: Option<Rect>) {
-        self.push_scene_layer(bounds, opacity, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+        self.push_scene_layer(bounds, opacity, PROGPU_NATIVE_BLEND_SRC_OVER);
     }
 
     fn pop_opacity(&mut self) {
@@ -4142,7 +4145,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     fn push_opacity_mask(&mut self, mask: &dyn IBrush, bounds: Rect) {
         if !has_area(bounds) || !invertible(&self.current.transform) {
             // Nothing of the content shows.
-            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER);
             return;
         }
         if is_tile_brush(mask) {
@@ -4155,7 +4158,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             Some((brush, stops)) => {
                 let record = progpu_native_scene_layer_brush_mask {
                     struct_size: std::mem::size_of::<progpu_native_scene_layer_brush_mask>() as u32,
-                    kind: PROGPU_NATIVE_SCENE_LAYER_MASK_BRUSH as u32,
+                    kind: PROGPU_NATIVE_SCENE_LAYER_MASK_BRUSH,
                     flags: 0,
                     gradient_stop_count: stops.len() as u32,
                     bounds: image_rect(bounds),
@@ -4169,7 +4172,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             }
             None if mask.as_gradient_brush().is_some() => {
                 // A gradient without stops paints nothing: nothing under it shows.
-                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER);
                 return;
             }
             None => {
@@ -4180,10 +4183,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let target = transform_bounds(bounds, &self.current.transform);
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+            flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS,
             bounds: image_rect(target),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index: mask_index.unwrap_or(NO_INDEX),
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -4251,7 +4254,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 return;
             }
         }
-        let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
+        let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT);
         self.push_mask_clip(mask);
     }
 
@@ -4278,7 +4281,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
     fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
         let blend_mode = native_blend(blend);
-        if blend_mode == PROGPU_NATIVE_BLEND_SRC_OVER as u32 && opacity >= 1.0 && self.clip_region.is_none() {
+        if blend_mode == PROGPU_NATIVE_BLEND_SRC_OVER && opacity >= 1.0 && self.clip_region.is_none() {
             // Defer `FORCE_ISOLATION` until a child operation inside this group actually requires
             // an isolated offscreen buffer (e.g. non-SourceOver blend, clear, effect). For pure
             // SourceOver subtrees (like Figma/FerroDesign `Normal` frames), associativity makes
@@ -4286,7 +4289,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             let target = self.current.clip_rect;
             let layer = progpu_native_scene_layer {
                 struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-                flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+                flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
                 bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
                 opacity: 1.0,
                 blend_mode,
@@ -4307,7 +4310,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         }
         // A non-SourceOver or translucent compositing layer must always materialize an isolated
         // offscreen buffer.
-        self.push_scene_layer_with_flags(None, opacity, blend_mode, PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
+        self.push_scene_layer_with_flags(None, opacity, blend_mode, PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION);
         true
     }
 
@@ -4991,7 +4994,7 @@ impl ProGpuDrawingContext {
 
                 let perspective_record = progpu_native_scene_perspective_composite {
                     struct_size: std::mem::size_of::<progpu_native_scene_perspective_composite>() as u32,
-                    sampling: PROGPU_NATIVE_IMAGE_SAMPLING_FANT as u32,
+                    sampling: PROGPU_NATIVE_IMAGE_SAMPLING_FANT,
                     flags: 0,
                     reserved: 0,
                     m11: tex_to_parent.m11 as f32,
@@ -5015,7 +5018,7 @@ impl ProGpuDrawingContext {
                     for &mask_index in outer_masks {
                         let wrapper = progpu_native_scene_layer {
                             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-                            flags: if composite_clip.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+                            flags: if composite_clip.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 },
                             bounds: composite_clip.map(image_rect).unwrap_or(progpu_native_image_rect {
                                 x: 0.0,
                                 y: 0.0,
@@ -5023,7 +5026,7 @@ impl ProGpuDrawingContext {
                                 height: 0.0,
                             }),
                             opacity: 1.0,
-                            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
                             mask_resource_index: mask_index,
                             effect_resource_index: NO_INDEX,
                             content_revision: 0,
@@ -5037,18 +5040,18 @@ impl ProGpuDrawingContext {
                         }
                     }
 
-                    let mut flags = (PROGPU_NATIVE_SCENE_LAYER_BOUNDS | PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE) as u32;
+                    let mut flags = PROGPU_NATIVE_SCENE_LAYER_BOUNDS | PROGPU_NATIVE_SCENE_LAYER_PERSPECTIVE;
                     let mut reserved0 = 0u32;
                     if let Some(clip) = composite_clip {
                         let clip = Rect::new(clip.x, clip.y, clip.width.max(0.0), clip.height.max(0.0));
                         if clip.x.is_finite() && clip.y.is_finite() && clip.width.is_finite() && clip.height.is_finite() {
                             let mut state = SceneBuilder::identity_state();
-                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT;
                             state.clip_rect = image_rect(clip);
                             state.opacity = 1.0;
                             let added = self.scene_raw().add_state(&state);
                             if let Some(state_index) = self.record(added) {
-                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE;
                                 reserved0 = state_index;
                             }
                         }
@@ -5059,7 +5062,7 @@ impl ProGpuDrawingContext {
                         flags,
                         bounds: progpu_native_image_rect { x: 0.0, y: 0.0, width: w as f32, height: h as f32 },
                         opacity: 1.0,
-                        blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                        blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
                         mask_resource_index: inner_mask,
                         effect_resource_index: NO_INDEX,
                         content_revision: 0,
@@ -5433,14 +5436,14 @@ impl ProGpuDrawingContext {
         let destination = Rect::new(area.x as f64, area.y as f64, area.width as f64, area.height as f64);
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
-            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32,
+            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED,
             image_width: width,
             image_height: height,
             row_bytes: width * 4,
             sampling: if linear {
-                PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR as u32
+                PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR
             } else {
-                PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32
+                PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST
             },
             source_rect: image_rect(Rect::new(0.0, 0.0, src_width as f64, src_height as f64)),
             destination_rect: image_rect(destination),
@@ -5506,16 +5509,16 @@ impl ProGpuDrawingContext {
                 let mut native: progpu_native_group_effect = unsafe { std::mem::zeroed() };
                 native.struct_size = std::mem::size_of::<progpu_native_group_effect>() as u32;
                 native.revision = 1;
-                native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR as u32;
+                native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR;
                 native.sigma_x = sigma_x;
                 native.sigma_y = sigma_y;
                 let effect_idx = scene.add_effect_chain(&[native], 1).map_err(|e| e.to_string())?;
                 let layer = progpu_native_scene_layer {
                     struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-                    flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+                    flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS,
                     bounds: image_rect(dst_rect),
                     opacity: 1.0,
-                    blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                    blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
                     mask_resource_index: NO_INDEX,
                     effect_resource_index: effect_idx,
                     content_revision: 0,
@@ -5527,14 +5530,14 @@ impl ProGpuDrawingContext {
             }
             let draw = progpu_native_scene_image_draw {
                 struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
-                flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32,
+                flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED,
                 image_width: src.width(),
                 image_height: src.height(),
                 row_bytes: src.width() * 4,
                 sampling: if src_w == dst_w && src_h == dst_h {
-                    PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32
+                    PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST
                 } else {
-                    PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR as u32
+                    PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR
                 },
                 source_rect: image_rect(Rect::new(0.0, 0.0, src_w as f64, src_h as f64)),
                 destination_rect: image_rect(dst_rect),
@@ -5652,14 +5655,14 @@ impl ProGpuDrawingContext {
         self.mark_has_effects();
         if !self.has_layer_effects() {
             notes::note_once("layer-effects", "effects that need the layer effects of the engine are drawn unchanged without a device");
-            self.push_scene_layer(bounds, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+            self.push_scene_layer(bounds, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER);
             self.effects.push(EffectEntry::Layer);
             return;
         }
         match self.effect_area(bounds) {
             Some((area, to_local)) => self.enter_frame(pass, area, to_local),
             None => {
-                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER);
                 self.effects.push(EffectEntry::Layer);
             }
         }
@@ -5734,7 +5737,7 @@ impl ProGpuDrawingContext {
             let result = match (result, content) {
                 (Some(result), Some(source)) => {
                     let output = gpu.pooled_texture(width, height);
-                    if effects.composite(&output, &result, &source, width, height, &operation, &pixel_to_drawing) { Some(output) } else { Some(result) }
+                    if effects.composite(&output, &result, &source, (width, height), &operation, &pixel_to_drawing) { Some(output) } else { Some(result) }
                 }
                 (result, source) => result.or(source),
             };
@@ -5800,7 +5803,7 @@ impl ProGpuDrawingContext {
             {
                 return None;
             }
-            native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR as u32;
+            native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR;
             let max_sigma = sigma_x.max(sigma_y);
             if max_sigma <= MAX_GAUSSIAN_SIGMA {
                 native.sigma_x = sigma_x;
@@ -5819,7 +5822,8 @@ impl ProGpuDrawingContext {
             let chain = [native; MAX_CHAIN];
             let result = self.scene().add_effect_chain(&chain[..passes], 1);
             return self.record(result);
-        } else if let Some(drop) = effect.as_drop_shadow_effect() {
+        } else {
+            let drop = effect.as_drop_shadow_effect()?;
             let sigma = if drop.blur_radius() > 0.0 { blur_radius_to_sigma(drop.blur_radius()) as f64 } else { 0.0 };
             let sanitize_sigma = |value: f64| {
                 let s = value as f32;
@@ -5837,7 +5841,7 @@ impl ProGpuDrawingContext {
                 let value = channel as f64 / 255.0;
                 (if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }) as f32
             };
-            native.kind = PROGPU_NATIVE_GROUP_EFFECT_DROP_SHADOW as u32;
+            native.kind = PROGPU_NATIVE_GROUP_EFFECT_DROP_SHADOW;
             native.sigma_x = sanitize_sigma(sigma * scale_x);
             native.sigma_y = sanitize_sigma(sigma * scale_y);
             native.offset_x = sanitize_offset(dx * transform.m11 + dy * transform.m21);
@@ -5846,8 +5850,6 @@ impl ProGpuDrawingContext {
             native.color_g = linear(color.g);
             native.color_b = linear(color.b);
             native.color_a = ((color.a as f64 / 255.0) * drop.opacity()).clamp(0.0, 1.0) as f32;
-        } else {
-            return None;
         }
         let result = self.scene().add_effect_chain(&[native], 1);
         self.record(result)
@@ -5906,18 +5908,18 @@ impl ProGpuDrawingContext {
             self.clip_region = None;
         }
 
-        let mut flags = if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 };
+        let mut flags = if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS } else { 0 };
         let mut reserved0 = 0u32;
         if let Some(clip) = composite_clip {
             let clip = Rect::new(clip.x, clip.y, clip.width.max(0.0), clip.height.max(0.0));
             if clip.x.is_finite() && clip.y.is_finite() && clip.width.is_finite() && clip.height.is_finite() {
                 let mut state = SceneBuilder::identity_state();
-                state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+                state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT;
                 state.clip_rect = image_rect(clip);
                 state.opacity = 1.0;
                 let added = self.scene_raw().add_state(&state);
                 if let Some(state_index) = self.record(added) {
-                    flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                    flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE;
                     reserved0 = state_index;
                 }
             }
@@ -5928,7 +5930,7 @@ impl ProGpuDrawingContext {
             flags,
             bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index,
             effect_resource_index: effect,
             content_revision: 0,
@@ -5995,7 +5997,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
                         self.push_frame(clip_rect, FramePass::Shader { effect: custom.clone(), origin, size, scale });
                     }
                     None => {
-                        self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                        self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER);
                         self.effects.push(EffectEntry::Layer);
                     }
                 }
@@ -6054,7 +6056,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
                             }
                         }
                         None => {
-                            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER);
                             self.effects.push(EffectEntry::Layer);
                             return;
                         }
@@ -6064,7 +6066,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
         }
         match self.group_effect(effect) {
             Some(chain) => self.push_effect_layer(clip_rect, chain),
-            None => self.push_scene_layer(clip_rect, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32),
+            None => self.push_scene_layer(clip_rect, 1.0, PROGPU_NATIVE_BLEND_SRC_OVER),
         }
         self.effects.push(EffectEntry::Layer);
     }
@@ -6177,7 +6179,7 @@ impl IDrawingContextImplWithLayerEffects for ProGpuDrawingContext {
             (Some(result), Some(source)) => match (self.gpu.clone(), self.gpu.as_ref().and_then(|gpu| gpu.effects().cloned())) {
                 (Some(gpu), Some(effects)) => {
                     let output = gpu.pooled_texture(area.width, area.height);
-                    if effects.composite(&output, &result, &source, area.width, area.height, &operation, &to_local) { Some(output) } else { Some(result) }
+                    if effects.composite(&output, &result, &source, (area.width, area.height), &operation, &to_local) { Some(output) } else { Some(result) }
                 }
                 _ => Some(result),
             },
@@ -6234,11 +6236,11 @@ impl IDrawingContextImplWithScene3D for ProGpuDrawingContext {
         let source = Rect::new(0.0, 0.0, f64::from(drawn.size.0), f64::from(drawn.size.1));
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
-            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32,
+            flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED,
             image_width: image.width,
             image_height: image.height,
             row_bytes: image.row_bytes,
-            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR as u32,
+            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR,
             source_rect: image_rect(source),
             destination_rect: image_rect(bounds),
             transform: identity(),
@@ -6281,14 +6283,14 @@ impl IDrawingContextWithAcrylicLikeSupport for ProGpuDrawingContext {
             let source = Rect::new(start_x, start_y, area.width, area.height);
             let draw = progpu_native_scene_image_draw {
                 struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
-                flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32
+                flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED
                     | (address_u << PROGPU_NATIVE_SCENE_IMAGE_ADDRESS_U_SHIFT)
                     | (address_v << PROGPU_NATIVE_SCENE_IMAGE_ADDRESS_V_SHIFT)
-                    | PROGPU_NATIVE_SCENE_IMAGE_EXTENDED_SOURCE_RECT as u32,
+                    | PROGPU_NATIVE_SCENE_IMAGE_EXTENDED_SOURCE_RECT,
                 image_width: image.width,
                 image_height: image.height,
                 row_bytes: image.row_bytes,
-                sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32,
+                sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST,
                 source_rect: image_rect(source),
                 destination_rect: image_rect(area),
                 transform: identity(),

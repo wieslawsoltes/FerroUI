@@ -386,8 +386,8 @@ impl<'a> DeltaWriter<'a> {
             command.struct_size = command_size as u32;
             command.kind = *kind;
             command.command_id = index as u64 + 1;
-            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
-            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX as u32;
+            command.state_index = PROGPU_NATIVE_SCENE_NO_INDEX;
+            command.resource_index = PROGPU_NATIVE_SCENE_NO_INDEX;
             command.payload_offset = payload as u32;
             command.payload_size = record_size as u32;
             write_pod(&mut bytes, command_offset + index * command_size, &command);

@@ -87,10 +87,10 @@ impl ProGpuDrawingContext {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
             flags: (PROGPU_NATIVE_SCENE_LAYER_BOUNDS
                 | PROGPU_NATIVE_SCENE_LAYER_INITIALIZE_FROM_BACKGROUND
-                | PROGPU_NATIVE_SCENE_LAYER_IGNORE_ALPHA) as u32,
+                | PROGPU_NATIVE_SCENE_LAYER_IGNORE_ALPHA),
             bounds: image_rect(area),
             opacity: 1.0,
-            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+            blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER,
             mask_resource_index: NO_INDEX,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
@@ -104,7 +104,7 @@ impl ProGpuDrawingContext {
         let draw = progpu_native_scene_rgb_glyph_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_rgb_glyph_draw>() as u32,
             glyph_count: tiles.len() as u32,
-            filter_model: PROGPU_NATIVE_RGB_GLYPH_FIR5_8X8 as u32,
+            filter_model: PROGPU_NATIVE_RGB_GLYPH_FIR5_8X8,
             // Red on the left, the geometry the other backends assume by default.
             pixel_geometry: 1,
             gamma: 1.0,
