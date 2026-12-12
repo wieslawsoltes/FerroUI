@@ -105,6 +105,8 @@ mod uikit {
         unsafe impl NSObjectProtocol for PointerDelegate {}
 
         unsafe impl UIPointerInteractionDelegate for PointerDelegate {
+            // The bodies are methods of their own: `method_id` wraps the body of the method it
+            // marks, so an early `return` or `?` in it would leave that wrapper.
             #[unsafe(method_id(pointerInteraction:regionForRequest:defaultRegion:))]
             fn region(
                 &self,
@@ -112,40 +114,53 @@ mod uikit {
                 request: &UIPointerRegionRequest,
                 _default_region: &UIPointerRegion,
             ) -> Option<Retained<UIPointerRegion>> {
-                let mtm = MainThreadMarker::from(self);
-                let location = request.location();
-                let target = self.ivars().view.load().and_then(|view| target_at(&view, Point::new(location.x, location.y)));
-                let Some((shape, element)) = target else {
-                    // The system pointer.
-                    self.ivars().shape.set(None);
-                    return None;
-                };
-                self.ivars().shape.set(Some(shape));
-                let rect = match shape {
-                    PointerShape::RoundedRect { rect, .. } => rect,
-                    PointerShape::Beam { .. } => element,
-                };
-                // The identifier tells the regions of two elements apart.
-                let identifier = NSString::from_str(&format!("{:?}:{}:{}:{}:{}", shape_kind(shape), rect.x, rect.y, rect.width, rect.height));
-                let identifier: &ProtocolObject<dyn NSObjectProtocol> = ProtocolObject::from_ref(&*identifier);
-                // SAFETY: the identifier is a string, which UIKit compares
-                // with `isEqual:`.
-                Some(unsafe { UIPointerRegion::regionWithRect_identifier(to_cg_rect(rect), Some(identifier), mtm) })
+                self.region_for(request)
             }
 
             #[unsafe(method_id(pointerInteraction:styleForRegion:))]
             fn style(&self, _interaction: &UIPointerInteraction, _region: &UIPointerRegion) -> Option<Retained<UIPointerStyle>> {
-                let mtm = MainThreadMarker::from(self);
-                let shape = match self.ivars().shape.get()? {
-                    PointerShape::RoundedRect { rect, corner_radius } => {
-                        UIPointerShape::shapeWithRoundedRect_cornerRadius(to_cg_rect(rect), corner_radius, mtm)
-                    }
-                    PointerShape::Beam { length } => UIPointerShape::beamWithPreferredLength_axis(length, UIAxis::Vertical, mtm),
-                };
-                Some(UIPointerStyle::styleWithShape_constrainedAxes(&shape, UIAxis(0)))
+                self.style_for_shape()
             }
         }
     );
+
+    impl PointerDelegate {
+        /// The region of the element under the pointer of `request`, or none for the system
+        /// pointer (the shape is kept for the style UIKit asks for next).
+        fn region_for(&self, request: &UIPointerRegionRequest) -> Option<Retained<UIPointerRegion>> {
+            let mtm = MainThreadMarker::from(self);
+            let location = request.location();
+            let target = self.ivars().view.load().and_then(|view| target_at(&view, Point::new(location.x, location.y)));
+            let Some((shape, element)) = target else {
+                // The system pointer.
+                self.ivars().shape.set(None);
+                return None;
+            };
+            self.ivars().shape.set(Some(shape));
+            let rect = match shape {
+                PointerShape::RoundedRect { rect, .. } => rect,
+                PointerShape::Beam { .. } => element,
+            };
+            // The identifier tells the regions of two elements apart.
+            let identifier = NSString::from_str(&format!("{:?}:{}:{}:{}:{}", shape_kind(shape), rect.x, rect.y, rect.width, rect.height));
+            let identifier: &ProtocolObject<dyn NSObjectProtocol> = ProtocolObject::from_ref(&*identifier);
+            // SAFETY: the identifier is a string, which UIKit compares
+            // with `isEqual:`.
+            Some(unsafe { UIPointerRegion::regionWithRect_identifier(to_cg_rect(rect), Some(identifier), mtm) })
+        }
+
+        /// The style of the shape of the last region.
+        fn style_for_shape(&self) -> Option<Retained<UIPointerStyle>> {
+            let mtm = MainThreadMarker::from(self);
+            let shape = match self.ivars().shape.get()? {
+                PointerShape::RoundedRect { rect, corner_radius } => {
+                    UIPointerShape::shapeWithRoundedRect_cornerRadius(to_cg_rect(rect), corner_radius, mtm)
+                }
+                PointerShape::Beam { length } => UIPointerShape::beamWithPreferredLength_axis(length, UIAxis::Vertical, mtm),
+            };
+            Some(UIPointerStyle::styleWithShape_constrainedAxes(&shape, UIAxis(0)))
+        }
+    }
 
     fn shape_kind(shape: PointerShape) -> PointerKind {
         match shape {
