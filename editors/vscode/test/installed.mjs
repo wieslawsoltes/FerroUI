@@ -24,12 +24,26 @@ if (debuggerPath) {
     await access(debuggerPath, constants.X_OK);
 }
 
+const DOWNLOAD_PLATFORMS = {
+    'darwin-x64': 'darwin',
+    'darwin-arm64': 'darwin-arm64',
+    'linux-x64': 'linux-x64',
+    'linux-arm64': 'linux-arm64',
+    'win32-x64': 'win32-x64-archive',
+    'win32-arm64': 'win32-arm64-archive',
+};
+const requestedTarget = process.env.FERROUI_VSIX_TARGET;
+const downloadPlatform = requestedTarget ? DOWNLOAD_PLATFORMS[requestedTarget] : undefined;
+if (requestedTarget && !downloadPlatform) {
+    throw new Error(`Unsupported FERROUI_VSIX_TARGET: ${requestedTarget}`);
+}
+
 const failedVersions = new Set();
 for (const [version, supplied] of [[minimum, process.env.FERROUI_TEST_VSCODE_MIN], ['stable', process.env.FERROUI_TEST_VSCODE]]) {
     let sandbox;
     let runtime;
     try {
-        const executable = await testVSCodeExecutable(supplied, { version });
+        const executable = await testVSCodeExecutable(supplied, { version, ...(downloadPlatform ? { platform: downloadPlatform } : {}) });
         sandbox = await mkdtemp(join(tmpdir(), 'ferroui-installed-'));
         // Cargo records canonical source paths in the test app's debug information.
         sandbox = await realpath(sandbox);
