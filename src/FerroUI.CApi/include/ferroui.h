@@ -804,6 +804,68 @@ typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, Fer
 // ignored.
 typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
+// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
+// up to the stride is padding.
+typedef struct {
+    // [`FERRO_BUFFER_LAYOUT`].
+    uint32_t layout;
+    // The pixel format (`FERRO_PIXEL_*`).
+    int32_t format;
+    // The alpha format (`FERRO_ALPHA_*`).
+    int32_t alpha;
+    // The width in pixels.
+    int32_t width;
+    // The height in pixels.
+    int32_t height;
+    // The bytes from the start of one row to the start of the next.
+    int32_t stride;
+    // The first byte of the first row.
+    uint8_t *data;
+    // The length of the memory in bytes: `stride * height`.
+    int64_t length;
+    // The generation of the content: raised by every release of a lock that wrote, starting at
+    // `1`. A reader that kept the generation of what it read knows whether anything changed.
+    uint64_t generation;
+} FerroBuffer;
+
+// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
+typedef struct {
+    double offset;
+    int64_t argb;
+} FerroGradientStop;
+
+// The size and the lines of a text layout ([`ferro_text_layout_metrics`]).
+typedef struct {
+    // The width of the widest line, without its trailing white space.
+    double width;
+    // The height of all the lines.
+    double height;
+    // The width of the widest line with its trailing white space.
+    double width_with_whitespace;
+    // The distance from the top to the baseline of the first line.
+    double baseline;
+    // The distance from the top of the first line to the bottom of the last one's ink.
+    double extent;
+    // The number of lines.
+    int32_t line_count;
+    // `1` when lines were left out because of the maximum height.
+    int32_t truncated;
+} FerroTextMetrics;
+
+// One line of a text layout ([`ferro_text_layout_line`]): where its text starts and how long it
+// is (byte offsets into the UTF-8 text), and its box.
+typedef struct {
+    int64_t start;
+    int64_t length;
+    double x;
+    double y;
+    double width;
+    double height;
+    // The distance from the top of the line to its baseline.
+    double baseline;
+} FerroTextLine;
+
 // The function table of the ABI ([`ferro_get_api`]): one pointer per call, in an order that only
 // grows. An entry is null when the library does not have the call (a call of an optional group
 // the library was built without, a call a library for one application does not export). A
@@ -1577,69 +1639,230 @@ typedef struct {
                                  const char *const *names,
                                  int64_t count,
                                  FerroHandle *elements);
+    // [`ferro_buffer_lock`](crate::ferro_buffer_lock).
+    int64_t (*buffer_lock)(FerroHandle object, int32_t access, FerroBuffer *buffer);
+    // [`ferro_buffer_field`](crate::ferro_buffer_field).
+    int64_t (*buffer_field)(int64_t lock, int32_t field);
+    // [`ferro_buffer_release`](crate::ferro_buffer_release).
+    FerroStatus (*buffer_release)(int64_t lock);
+    // [`ferro_buffer_generation`](crate::ferro_buffer_generation).
+    int64_t (*buffer_generation)(FerroHandle object);
+    // [`ferro_buffer_read`](crate::ferro_buffer_read).
+    FerroStatus (*buffer_read)(FerroHandle object,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               int32_t stride,
+                               uint8_t *pixels,
+                               int64_t capacity);
+    // [`ferro_buffer_write`](crate::ferro_buffer_write).
+    FerroStatus (*buffer_write)(FerroHandle object,
+                                int32_t x,
+                                int32_t y,
+                                int32_t width,
+                                int32_t height,
+                                int32_t stride,
+                                const uint8_t *pixels,
+                                int64_t length);
+    // [`ferro_bitmap_create`](crate::ferro_bitmap_create).
+    FerroHandle (*bitmap_create)(int32_t width, int32_t height, int32_t format, int32_t alpha);
+    // [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels).
+    FerroHandle (*bitmap_from_pixels)(int32_t width,
+                                      int32_t height,
+                                      int32_t format,
+                                      int32_t alpha,
+                                      int32_t stride,
+                                      const uint8_t *pixels,
+                                      int64_t length);
+    // [`ferro_bitmap_decode`](crate::ferro_bitmap_decode).
+    FerroHandle (*bitmap_decode)(const uint8_t *data, int64_t length, int32_t flags);
+    // [`ferro_bitmap_pixel_width`](crate::ferro_bitmap_pixel_width).
+    int64_t (*bitmap_pixel_width)(FerroHandle bitmap);
+    // [`ferro_bitmap_pixel_height`](crate::ferro_bitmap_pixel_height).
+    int64_t (*bitmap_pixel_height)(FerroHandle bitmap);
+    // [`ferro_bitmap_native_format`](crate::ferro_bitmap_native_format).
+    int64_t (*bitmap_native_format)(void);
+    // [`ferro_draw_image`](crate::ferro_draw_image).
+    FerroStatus (*draw_image)(int64_t context,
+                              FerroHandle image,
+                              double source_x,
+                              double source_y,
+                              double source_width,
+                              double source_height,
+                              double x,
+                              double y,
+                              double width,
+                              double height,
+                              int32_t interpolation);
+    // [`ferro_draw_linear_gradient`](crate::ferro_draw_linear_gradient).
+    int64_t (*draw_linear_gradient)(double x1,
+                                    double y1,
+                                    double x2,
+                                    double y2,
+                                    const FerroGradientStop *stops,
+                                    int32_t count,
+                                    int32_t spread);
+    // [`ferro_draw_radial_gradient`](crate::ferro_draw_radial_gradient).
+    int64_t (*draw_radial_gradient)(double center_x,
+                                    double center_y,
+                                    double radius_x,
+                                    double radius_y,
+                                    double origin_x,
+                                    double origin_y,
+                                    const FerroGradientStop *stops,
+                                    int32_t count,
+                                    int32_t spread);
+    // [`ferro_draw_conic_gradient`](crate::ferro_draw_conic_gradient).
+    int64_t (*draw_conic_gradient)(double center_x,
+                                   double center_y,
+                                   double angle,
+                                   const FerroGradientStop *stops,
+                                   int32_t count,
+                                   int32_t spread);
+    // [`ferro_draw_brush_object`](crate::ferro_draw_brush_object).
+    int64_t (*draw_brush_object)(FerroHandle brush);
+    // [`ferro_draw_stroke`](crate::ferro_draw_stroke).
+    int64_t (*draw_stroke)(int64_t brush,
+                           double thickness,
+                           int32_t cap,
+                           int32_t join,
+                           double miter_limit,
+                           const double *dashes,
+                           int32_t dash_count,
+                           double dash_offset);
+    // [`ferro_path_begin`](crate::ferro_path_begin).
+    int64_t (*path_begin)(int32_t fill_rule);
+    // [`ferro_path_figure`](crate::ferro_path_figure).
+    FerroStatus (*path_figure)(int64_t path, double x, double y, bool filled);
+    // [`ferro_path_line_to`](crate::ferro_path_line_to).
+    FerroStatus (*path_line_to)(int64_t path, double x, double y);
+    // [`ferro_path_quadratic_to`](crate::ferro_path_quadratic_to).
+    FerroStatus (*path_quadratic_to)(int64_t path,
+                                     double control_x,
+                                     double control_y,
+                                     double x,
+                                     double y);
+    // [`ferro_path_cubic_to`](crate::ferro_path_cubic_to).
+    FerroStatus (*path_cubic_to)(int64_t path,
+                                 double control1_x,
+                                 double control1_y,
+                                 double control2_x,
+                                 double control2_y,
+                                 double x,
+                                 double y);
+    // [`ferro_path_arc_to`](crate::ferro_path_arc_to).
+    FerroStatus (*path_arc_to)(int64_t path,
+                               double x,
+                               double y,
+                               double radius_x,
+                               double radius_y,
+                               double rotation,
+                               bool large_arc,
+                               bool clockwise);
+    // [`ferro_path_end_figure`](crate::ferro_path_end_figure).
+    FerroStatus (*path_end_figure)(int64_t path, bool closed);
+    // [`ferro_path_finish`](crate::ferro_path_finish).
+    FerroHandle (*path_finish)(int64_t path);
+    // [`ferro_geometry_rectangle`](crate::ferro_geometry_rectangle).
+    FerroHandle (*geometry_rectangle)(double x,
+                                      double y,
+                                      double width,
+                                      double height,
+                                      double radius_x,
+                                      double radius_y);
+    // [`ferro_geometry_ellipse`](crate::ferro_geometry_ellipse).
+    FerroHandle (*geometry_ellipse)(double x, double y, double width, double height);
+    // [`ferro_geometry_combine`](crate::ferro_geometry_combine).
+    FerroHandle (*geometry_combine)(FerroHandle first, FerroHandle second, int32_t mode);
+    // [`ferro_geometry_stroke_bounds`](crate::ferro_geometry_stroke_bounds).
+    FerroStatus (*geometry_stroke_bounds)(FerroHandle geometry, int64_t pen, FerroRect *bounds);
+    // [`ferro_geometry_contains`](crate::ferro_geometry_contains).
+    int32_t (*geometry_contains)(FerroHandle geometry, double x, double y);
+    // [`ferro_geometry_stroke_contains`](crate::ferro_geometry_stroke_contains).
+    int32_t (*geometry_stroke_contains)(FerroHandle geometry, int64_t pen, double x, double y);
+    // [`ferro_draw_geometry`](crate::ferro_draw_geometry).
+    FerroStatus (*draw_geometry)(int64_t context, FerroHandle geometry, int64_t brush, int64_t pen);
+    // [`ferro_draw_push_geometry_clip`](crate::ferro_draw_push_geometry_clip).
+    FerroStatus (*draw_push_geometry_clip)(int64_t context, FerroHandle geometry);
+    // [`ferro_draw_shadow`](crate::ferro_draw_shadow).
+    FerroStatus (*draw_shadow)(int64_t context,
+                               double x,
+                               double y,
+                               double width,
+                               double height,
+                               double radius,
+                               int64_t brush,
+                               int64_t argb,
+                               double offset_x,
+                               double offset_y,
+                               double blur,
+                               double spread,
+                               bool inset);
+    // [`ferro_draw_push_blur`](crate::ferro_draw_push_blur).
+    FerroStatus (*draw_push_blur)(int64_t context,
+                                  double radius,
+                                  double x,
+                                  double y,
+                                  double width,
+                                  double height);
+    // [`ferro_draw_push_drop_shadow`](crate::ferro_draw_push_drop_shadow).
+    FerroStatus (*draw_push_drop_shadow)(int64_t context,
+                                         double offset_x,
+                                         double offset_y,
+                                         double blur,
+                                         int64_t argb,
+                                         double x,
+                                         double y,
+                                         double width,
+                                         double height);
+    // [`ferro_text_layout_create`](crate::ferro_text_layout_create).
+    FerroHandle (*text_layout_create)(const char *text,
+                                      int64_t length,
+                                      const char *family,
+                                      int64_t family_length,
+                                      double size,
+                                      int32_t weight,
+                                      int32_t style);
+    // [`ferro_text_layout_set_max_size`](crate::ferro_text_layout_set_max_size).
+    FerroStatus (*text_layout_set_max_size)(FerroHandle layout, double width, double height);
+    // [`ferro_text_layout_set_wrapping`](crate::ferro_text_layout_set_wrapping).
+    FerroStatus (*text_layout_set_wrapping)(FerroHandle layout, int32_t wrapping);
+    // [`ferro_text_layout_set_trimming`](crate::ferro_text_layout_set_trimming).
+    FerroStatus (*text_layout_set_trimming)(FerroHandle layout, int32_t trimming);
+    // [`ferro_text_layout_set_alignment`](crate::ferro_text_layout_set_alignment).
+    FerroStatus (*text_layout_set_alignment)(FerroHandle layout, int32_t alignment);
+    // [`ferro_text_layout_set_lines`](crate::ferro_text_layout_set_lines).
+    FerroStatus (*text_layout_set_lines)(FerroHandle layout, double line_height, int32_t max_lines);
+    // [`ferro_text_layout_set_brush`](crate::ferro_text_layout_set_brush).
+    FerroStatus (*text_layout_set_brush)(FerroHandle layout, int64_t brush);
+    // [`ferro_text_layout_metrics`](crate::ferro_text_layout_metrics).
+    FerroStatus (*text_layout_metrics)(FerroHandle layout, FerroTextMetrics *metrics);
+    // [`ferro_text_layout_width`](crate::ferro_text_layout_width).
+    double (*text_layout_width)(FerroHandle layout);
+    // [`ferro_text_layout_height`](crate::ferro_text_layout_height).
+    double (*text_layout_height)(FerroHandle layout);
+    // [`ferro_text_layout_line`](crate::ferro_text_layout_line).
+    FerroStatus (*text_layout_line)(FerroHandle layout, int64_t index, FerroTextLine *line);
+    // [`ferro_text_layout_hit_test`](crate::ferro_text_layout_hit_test).
+    int64_t (*text_layout_hit_test)(FerroHandle layout, double x, double y, int32_t *flags);
+    // [`ferro_text_layout_caret_rect`](crate::ferro_text_layout_caret_rect).
+    FerroStatus (*text_layout_caret_rect)(FerroHandle layout, int64_t offset, FerroRect *rect);
+    // [`ferro_text_layout_range_rects`](crate::ferro_text_layout_range_rects).
+    int64_t (*text_layout_range_rects)(FerroHandle layout,
+                                       int64_t start,
+                                       int64_t length,
+                                       FerroRect *rects,
+                                       int64_t capacity);
+    // [`ferro_text_measure`](crate::ferro_text_measure).
+    FerroStatus (*text_measure)(const char *text,
+                                int64_t length,
+                                double size,
+                                double *width,
+                                double *height);
+    // [`ferro_draw_text_layout`](crate::ferro_draw_text_layout).
+    FerroStatus (*draw_text_layout)(int64_t context, FerroHandle layout, double x, double y);
 } FerroApi;
-
-// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
-// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
-// up to the stride is padding.
-typedef struct {
-    // [`FERRO_BUFFER_LAYOUT`].
-    uint32_t layout;
-    // The pixel format (`FERRO_PIXEL_*`).
-    int32_t format;
-    // The alpha format (`FERRO_ALPHA_*`).
-    int32_t alpha;
-    // The width in pixels.
-    int32_t width;
-    // The height in pixels.
-    int32_t height;
-    // The bytes from the start of one row to the start of the next.
-    int32_t stride;
-    // The first byte of the first row.
-    uint8_t *data;
-    // The length of the memory in bytes: `stride * height`.
-    int64_t length;
-    // The generation of the content: raised by every release of a lock that wrote, starting at
-    // `1`. A reader that kept the generation of what it read knows whether anything changed.
-    uint64_t generation;
-} FerroBuffer;
-
-// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
-typedef struct {
-    double offset;
-    int64_t argb;
-} FerroGradientStop;
-
-// The size and the lines of a text layout ([`ferro_text_layout_metrics`]).
-typedef struct {
-    // The width of the widest line, without its trailing white space.
-    double width;
-    // The height of all the lines.
-    double height;
-    // The width of the widest line with its trailing white space.
-    double width_with_whitespace;
-    // The distance from the top to the baseline of the first line.
-    double baseline;
-    // The distance from the top of the first line to the bottom of the last one's ink.
-    double extent;
-    // The number of lines.
-    int32_t line_count;
-    // `1` when lines were left out because of the maximum height.
-    int32_t truncated;
-} FerroTextMetrics;
-
-// One line of a text layout ([`ferro_text_layout_line`]): where its text starts and how long it
-// is (byte offsets into the UTF-8 text), and its box.
-typedef struct {
-    int64_t start;
-    int64_t length;
-    double x;
-    double y;
-    double width;
-    double height;
-    // The distance from the top of the line to its baseline.
-    double baseline;
-} FerroTextLine;
 
 // The call succeeded.
 #define FERRO_OK 0
