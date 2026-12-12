@@ -3,7 +3,7 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
-#[cfg(feature = "animations")]
+#[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
 mod animations_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;

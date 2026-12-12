@@ -41,8 +41,12 @@ GROUPS = {
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
-    # Key-frame animations, transitions, composition animations and the manual clock (section 25).
-    "animations": ("ferro_animation_", "ferro_transition_", "ferro_composition_"),
+    # Key-frame animations of properties, their runs and the manual clock (section 25).
+    "animations": ("ferro_animation_",),
+    # Transitions on the changes of properties (section 25).
+    "transitions": ("ferro_transition_",),
+    # Animations of the composition visual, run by the compositor (section 25).
+    "composition-animations": ("ferro_composition_",),
 }
 
 
@@ -85,6 +89,10 @@ AREAS = [
     {"name": "animations", "prefixes": list(GROUPS["animations"]), "crate": None, "features": ["animations"],
      "default": False, "budget_bytes": 1409024,
      "budget_rule": "1,278,336 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "transitions", "prefixes": list(GROUPS["transitions"]), "crate": None, "features": ["transitions"],
+     "default": False, "budget_bytes": None, "budget_rule": None},
+    {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
+     "features": ["composition-animations"], "default": False, "budget_bytes": None, "budget_rule": None},
 ]
 
 # The groups a manifest without `abi` has.

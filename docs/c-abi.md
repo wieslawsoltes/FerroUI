@@ -1803,8 +1803,13 @@ screen readers, named by `AutomationProperties.Name` in `knob.c`.
 Animations of the framework, the ones of styles and markup, started and controlled from another
 language (#2078).
 
-The calls of this section are the area `animations` (section 17): the Cargo feature `animations` of
-`ferroui-capi`, on by default; a library built by use names it, and a manifest names the group.
+The calls of this section are three areas (section 17), each a Cargo feature of `ferroui-capi`,
+on by default, that a library built by use names and a manifest names as a group:
+`animations` (`ferro_animation_*`: key frames, easings, runs and the manual clock),
+`transitions` (`ferro_transition_*`) and `composition-animations` (`ferro_composition_*`). Each
+links only what its own calls reach: an application that only fades an element with a transition
+does not carry the animation engine of key frames, and one that animates the compositor carries
+neither.
 
 ### 25.1 Key-frame animations and runs
 

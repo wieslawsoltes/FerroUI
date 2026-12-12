@@ -5462,9 +5462,7 @@
   {
    "name": "animations",
    "prefixes": [
-    "ferro_animation_",
-    "ferro_transition_",
-    "ferro_composition_"
+    "ferro_animation_"
    ],
    "crate": null,
    "features": [
@@ -5473,6 +5471,32 @@
    "default": false,
    "budget_bytes": 1409024,
    "budget_rule": "1,278,336 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "transitions",
+   "prefixes": [
+    "ferro_transition_"
+   ],
+   "crate": null,
+   "features": [
+    "transitions"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "composition-animations",
+   "prefixes": [
+    "ferro_composition_"
+   ],
+   "crate": null,
+   "features": [
+    "composition-animations"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
   }
  ],
  "frame": {

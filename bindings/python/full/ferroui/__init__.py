@@ -555,7 +555,6 @@ _animation_seek = _fn("ferro_animation_seek", _S, _I, _c.c_double)
 _animation_stop = _fn("ferro_animation_stop", _S, _I)
 _animation_clock_manual = _fn("ferro_animation_clock_manual", _S, _c.c_bool)
 _animation_clock_advance = _fn("ferro_animation_clock_advance", _S, _c.c_double)
-_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 class AnimationRun:
@@ -620,6 +619,9 @@ def animation_clock_manual(enabled):
 
 def animation_clock_advance(seconds):
     _check(_animation_clock_advance(float(seconds)))
+
+
+_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 def add_transition(target, prop, duration, delay=0.0, easing=""):

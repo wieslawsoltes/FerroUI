@@ -4,20 +4,25 @@
 
 use super::support::*;
 use crate::*;
+#[cfg(feature = "animations")]
 use std::sync::atomic::{AtomicI64, Ordering};
 
+#[cfg(feature = "animations")]
 static COMPLETED: AtomicI64 = AtomicI64::new(0);
 
+#[cfg(feature = "animations")]
 unsafe extern "C" fn completed(token: i64, run: i64) -> i64 {
     assert!(run > 0);
     COMPLETED.fetch_add(token, Ordering::Relaxed);
     0
 }
 
+#[cfg(feature = "animations")]
 fn opacity(object: FerroHandle) -> f64 {
     get_f64(object, "Opacity").expect("an opacity")
 }
 
+#[cfg(feature = "animations")]
 fn fade(duration: f64) -> FerroHandle {
     let animation = ferro_animation_create(duration);
     assert_ne!(animation, 0, "{}", last_error());
@@ -28,6 +33,7 @@ fn fade(duration: f64) -> FerroHandle {
 }
 
 #[test]
+#[cfg(feature = "animations")]
 fn a_run_follows_the_manual_clock_and_is_paused_sought_and_completed() {
     ui(|| {
         assert_eq!(ferro_animation_clock_manual(true), FERRO_OK);
@@ -68,6 +74,7 @@ fn a_run_follows_the_manual_clock_and_is_paused_sought_and_completed() {
 }
 
 #[test]
+#[cfg(feature = "animations")]
 fn a_stopped_run_gives_the_element_its_values_back() {
     ui(|| {
         assert_eq!(ferro_animation_clock_manual(true), FERRO_OK);
@@ -101,6 +108,7 @@ fn a_stopped_run_gives_the_element_its_values_back() {
 }
 
 #[test]
+#[cfg(feature = "animations")]
 fn animation_calls_are_checked() {
     ui(|| {
         let border = create("Border");
@@ -128,6 +136,17 @@ fn animation_calls_are_checked() {
         assert_eq!(ferro_animation_pause(0), FERRO_NOT_FOUND);
         assert_eq!(ferro_animation_seek(-3, 0.0), FERRO_NOT_FOUND);
 
+        for handle in [animation, empty, row, border] {
+            assert_eq!(ferro_release(handle), FERRO_OK);
+        }
+    });
+}
+
+#[test]
+#[cfg(feature = "transitions")]
+fn transition_calls_are_checked() {
+    ui(|| {
+        let border = create("Border");
         // Transitions: a number has one, a text has none.
         // SAFETY: a NUL-terminated literal.
         unsafe {
@@ -137,6 +156,15 @@ fn animation_calls_are_checked() {
         }
         assert_eq!(ferro_transition_clear(border), FERRO_OK);
 
+        assert_eq!(ferro_release(border), FERRO_OK);
+    });
+}
+
+#[test]
+#[cfg(feature = "composition-animations")]
+fn composition_calls_are_checked() {
+    ui(|| {
+        let border = create("Border");
         // Composition: only an element in a shown window has a composition visual.
         let (keys, values) = ([0.0, 1.0], [0.0, 1.0]);
         // SAFETY: NUL-terminated literals and two keys and values.
@@ -147,8 +175,6 @@ fn animation_calls_are_checked() {
             assert_eq!(code, FERRO_INVALID_ARGUMENT);
             assert_eq!(ferro_composition_stop(border, c"Opacity".as_ptr(), -1), FERRO_INVALID_STATE);
         }
-        for handle in [animation, empty, row, border] {
-            assert_eq!(ferro_release(handle), FERRO_OK);
-        }
+        assert_eq!(ferro_release(border), FERRO_OK);
     });
 }

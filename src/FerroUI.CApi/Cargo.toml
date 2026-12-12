@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["images", "drawing", "input", "accessibility", "animations"]
+areas = ["images", "drawing", "input", "accessibility", "animations", "transitions", "composition-animations"]
 # Bitmaps and drawing them (section 21), with the shared-buffer pattern.
 images = ["buffers"]
 # Text layouts and measurement, gradients, strokes, paths and geometries, shadows and effects for
@@ -49,8 +49,12 @@ input = []
 # The automation peers of controls written in another language: names, roles, patterns, change
 # notifications and announcements for screen readers (section 24).
 accessibility = []
-# Key-frame animations, transitions, composition animations and the manual clock (section 25).
+# Key-frame animations of properties, their runs and the manual clock (section 25).
 animations = []
+# Transitions on the changes of properties (section 25).
+transitions = []
+# Animations of the composition visual, run by the compositor (section 25).
+composition-animations = []
 # The shared-buffer pattern (section 21.1): the memory of an object locked, used in place and
 # released, for every part of the ABI that shares memory.
 buffers = []

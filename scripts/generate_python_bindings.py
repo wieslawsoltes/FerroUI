@@ -479,7 +479,6 @@ _animation_seek = _fn("ferro_animation_seek", _S, _I, _c.c_double)
 _animation_stop = _fn("ferro_animation_stop", _S, _I)
 _animation_clock_manual = _fn("ferro_animation_clock_manual", _S, _c.c_bool)
 _animation_clock_advance = _fn("ferro_animation_clock_advance", _S, _c.c_double)
-_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 class AnimationRun:
@@ -544,6 +543,13 @@ def animation_clock_manual(enabled):
 
 def animation_clock_advance(seconds):
     _check(_animation_clock_advance(float(seconds)))
+
+'''
+
+# Transitions (docs/c-abi.md, section 25): the wrapper of the group of calls `transitions`, emitted
+# when the selection has it.
+TRANSITIONS = r'''
+_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 def add_transition(target, prop, duration, delay=0.0, easing=""):
@@ -825,6 +831,8 @@ def generate(model, manifest=None):
         lines += IMAGES.strip("\n").split("\n") + ["", ""]
     if "animations" in selection.groups:
         lines += ANIMATIONS.strip("\n").split("\n") + ["", ""]
+    if "transitions" in selection.groups:
+        lines += TRANSITIONS.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("def _register_types():")
     if entries:
