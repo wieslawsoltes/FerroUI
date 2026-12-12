@@ -65448,6 +65448,20 @@
       "law": "FerroLean.Virtualization.modal_surfaces_stack_dedup_close_and_topmost",
       "pattern": "pub\\(crate\\) fn open\\(surface: &Ref<InputElement>\\)[\\s\\S]*?pub\\(crate\\) fn close\\(surface: &Ref<InputElement>\\)[\\s\\S]*?fn surface_for\\(",
       "note": "PR #2156 XYFocus modal surface stack open/close/surface_for"
+    },
+    {
+      "id": "browser-edit-context-helper-wasm",
+      "file": "src/Browser/FerroUI.Browser/interop/edit_context_helper.rs",
+      "law": "FerroLean.Browser.Interop.browser_edit_context_helper_selection_and_bounds",
+      "pattern": "js_namespace = EditContextHelper, js_name = isSupported[\\s\\S]*?pub fn set_text\\([\\s\\S]*?pub fn set_bounds\\(",
+      "note": "PR #1966 Browser EditContext wasm-bindgen interop bridge"
+    },
+    {
+      "id": "browser-edit-context-ts-classify",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts",
+      "law": "FerroLean.Browser.Webapp.browser_edit_context_classify_text_update_partition",
+      "pattern": "export function classifyTextUpdate\\(projection: Projection, update: TextUpdate\\): TextUpdateKind",
+      "note": "PR #1966 Browser EditContext TypeScript classifyTextUpdate partition"
     }
   ]
 }

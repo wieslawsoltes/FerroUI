@@ -1,6 +1,6 @@
 # FerroLean Verified Laws Catalog
 
-> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9568** (0 `sorry`, 0 custom axioms).
+> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9570** (0 `sorry`, 0 custom axioms).
 
 | Subsystem | Theorem | Proof Module | Rust Anchor | Axioms | Summary |
 |---|---|---|---|---|---|
@@ -9531,6 +9531,8 @@
 | Markup/XamlLoader | `FerroLean.MarkupXamlLoader.Root.built_in_types_namespace_hint_guard` | `FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root` | `src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs:L1-L55` | `propext` | Unresolved built-in type hints only fire on the default FerroUI XML namespace for known crates. |
 | Bindings/Python | `FerroLean.Bindings.CrossLanguageAbi.python_binding_ctypes_abi_version_and_handle_width` | `FerroLean.Bindings.CrossLanguageAbi` | `bindings/python/full/ferroui/__init__.py:L1-L65` | `propext` | Python ctypes C-ABI binding enforces ABI version 1, 8-byte u64 handles, and fail-closed FerroError on non-zero status. |
 | Controls/XYFocus | `FerroLean.Virtualization.modal_surfaces_stack_dedup_close_and_topmost` | `FerroLean.Src.FerroUI.Controls.RootPart3` | `src/FerroUI.Controls/modal_surfaces.rs:L1-L50` | `Quot.sound`, `propext` | Modal surface open deduplicates and promotes topmost, close removes idempotently, empty yields none. |
+| Browser/EditContext | `FerroLean.Browser.Interop.browser_edit_context_helper_selection_and_bounds` | `FerroLean.Src.Browser.FerroUIBrowser.Interop` | `src/Browser/FerroUI.Browser/interop/edit_context_helper.rs:L1-L43` | `Quot.sound`, `propext` | Browser EditContext wasm-bindgen bridge preserves ordered UTF-16 selection, non-negative bounds, and topLevelId. |
+| Browser/EditContext | `FerroLean.Browser.Webapp.browser_edit_context_classify_text_update_partition` | `FerroLean.Src.Browser.FerroUIBrowser.Webapp` | `src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts:L1-L55` | `Quot.sound`, `propext` | Browser EditContext classifyTextUpdate partitions insert, backward delete, and replace deterministically. |
 | Api/CApi | `FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version` | `FerroLean.Api.CApiSurfaceCore` | `src/FerroUI.CApi/include/ferroui.h:L1-L280` | `Quot.sound`, `propext` | FERRO_ABI_VERSION=1 and all 17 ferro_status codes 0..-16 partition error iff status < 0. |
 | Api/CApi | `FerroLean.Api.CApiSurfaceCore.capi_ui_thread_and_init_gate_sound` | `FerroLean.Api.CApiSurfaceCore` | `src/FerroUI.CApi/thread.rs:L1-L120` | `none` (constructive) | UI-thread affinity guard returns FERRO_NOT_INITIALIZED (-8) or FERRO_WRONG_THREAD (-7) fail-closed. |
 | Api/CApi | `FerroLean.Api.CApiSurfaceCore.capi_property_get_str_buffer_contract` | `FerroLean.Api.CApiSurfaceCore` | `src/FerroUI.CApi/include/ferroui.h:L1-L300` | `Quot.sound`, `propext` | ferro_get_str buffer sizing succeeds iff requiredLen <= cap, else FERRO_BUFFER_TOO_SMALL (-14). |

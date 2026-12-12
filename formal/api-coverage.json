@@ -3,8 +3,8 @@
   "abiVersion": 1,
   "fingerprint": 4202609419379379804,
   "summary": {
-    "overallApiItems": 77343,
-    "overallApiCovered": 77343,
+    "overallApiItems": 77352,
+    "overallApiCovered": 77352,
     "overallApiPct": 100.0,
     "canonicalApiModel": {
       "classesTotal": 543,
@@ -36,10 +36,10 @@
     "workspaceRustApi": {
       "cratesTotal": 191,
       "cratesCovered": 191,
-      "prodFilesTotal": 9366,
-      "prodFilesCovered": 9366,
-      "publicSymbolsTotal": 74694,
-      "publicSymbolsCovered": 74694,
+      "prodFilesTotal": 9368,
+      "prodFilesCovered": 9368,
+      "publicSymbolsTotal": 74703,
+      "publicSymbolsCovered": 74703,
       "pct": 100.0
     },
     "auxiliaryApis": {

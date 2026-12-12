@@ -9,13 +9,13 @@
 | **Codebase Crates (Direct Self-Anchored Laws)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Codebase Crates (Direct Live Contracts)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Shipped Production Submodules (Proven)** | 671 | 671 | **100.0%** | `[##################]` |
-| **Shipped Production Source Files (Proven)** | 9364 | 9364 | **100.0%** | `[##################]` |
-| **Public Symbols in Proven Files** | 74693 | 74693 | **100.0%** | `[##################]` |
+| **Shipped Production Source Files (Proven)** | 9366 | 9366 | **100.0%** | `[##################]` |
+| **Public Symbols in Proven Files** | 74702 | 74702 | **100.0%** | `[##################]` |
 | **All Units Combined Submodules (Shipped + Dev)** | 672 | 672 | **100.0%** | `[##################]` |
-| **All Units Combined Files (Shipped + Dev)** | 9366 | 9366 | **100.0%** | `[##################]` |
-| **All Units Combined Public Symbols** | 74694 | 74694 | **100.0%** | `[##################]` |
+| **All Units Combined Files (Shipped + Dev)** | 9368 | 9368 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 74703 | 74703 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9568` registered (`11356` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9415`
+- **Kernel-Audited Laws**: `9570` registered (`11368` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9417`
 - **Proof Module Hygiene**: `1446` proof modules (`1577` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.7` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
@@ -30,7 +30,7 @@
 | `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 565 | 552 |
 | `markupAndReload` | 18 | 45 / 45 | **100.0%** | 436 / 436 (100.0%) | 451 | 440 |
 | `mediaAndCamera` | 26 | 34 / 34 | **100.0%** | 91 / 91 (100.0%) | 92 | 93 |
-| `platformOs` | 15 | 54 / 54 | **100.0%** | 884 / 884 (100.0%) | 885 | 886 |
+| `platformOs` | 15 | 54 / 54 | **100.0%** | 886 / 886 (100.0%) | 887 | 888 |
 | `textAndEdit` | 12 | 30 / 30 | **100.0%** | 305 / 305 (100.0%) | 314 | 306 |
 
 ## Core Crates Submodule Matrix
@@ -79,7 +79,7 @@
 | `src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI` | `controlsAndThemes` | yes | 2/2 (100%) | 13/13 | 13 | 13 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive` | `controlsAndThemes` | yes | 2/2 (100%) | 9/9 | 9 | 9 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactivity` | `controlsAndThemes` | yes | 13/13 (100%) | 71/71 | 71 | 72 | 26 |
-| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 113/113 | 113 | 115 | 12 |
+| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 115/115 | 115 | 117 | 12 |
 | `src/Browser/FerroUI.Browser.Brotli` | `platformOs` | yes | 1/1 (100%) | 2/2 | 2 | 2 | 2 |
 | `src/Dock/FerroDock.Controls.DeferredContentControl` | `dockAndGrid` | yes | 1/1 (100%) | 12/12 | 12 | 12 | 2 |
 | `src/Dock/FerroDock.Controls.ProportionalStackPanel` | `dockAndGrid` | yes | 2/2 (100%) | 16/16 | 16 | 16 | 3 |

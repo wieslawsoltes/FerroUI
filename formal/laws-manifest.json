@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9568,
-  "totalTheorems": 11356,
+  "lawCount": 9570,
+  "totalTheorems": 11368,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95272,6 +95272,26 @@
     "sourceFile": "src/FerroUI.Controls/modal_surfaces.rs",
     "sourceLines": "L1-L50",
     "summary": "Modal surface open deduplicates and promotes topmost, close removes idempotently, empty yields none.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Browser.Interop.browser_edit_context_helper_selection_and_bounds",
+    "leanModule": "FerroLean.Src.Browser.FerroUIBrowser.Interop",
+    "leanFile": "formal/FerroLean/Src/Browser/FerroUIBrowser/Interop.lean",
+    "subsystem": "Browser/EditContext",
+    "sourceFile": "src/Browser/FerroUI.Browser/interop/edit_context_helper.rs",
+    "sourceLines": "L1-L43",
+    "summary": "Browser EditContext wasm-bindgen bridge preserves ordered UTF-16 selection, non-negative bounds, and topLevelId.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Browser.Webapp.browser_edit_context_classify_text_update_partition",
+    "leanModule": "FerroLean.Src.Browser.FerroUIBrowser.Webapp",
+    "leanFile": "formal/FerroLean/Src/Browser/FerroUIBrowser/Webapp.lean",
+    "subsystem": "Browser/EditContext",
+    "sourceFile": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts",
+    "sourceLines": "L1-L55",
+    "summary": "Browser EditContext classifyTextUpdate partitions insert, backward delete, and replace deterministically.",
     "axioms": ["Quot.sound", "propext"]
   },
   {

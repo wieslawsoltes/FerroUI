@@ -117,7 +117,7 @@
     {
       "path": "src/Browser/FerroUI.Browser",
       "domain": "platformOs",
-      "fileCount": 129,
+      "fileCount": 131,
       "primaryLaw": "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
