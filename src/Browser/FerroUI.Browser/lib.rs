@@ -14,6 +14,8 @@
 //! invokes.
 
 pub mod interop;
+#[cfg(feature = "printing")]
+pub mod printing;
 #[cfg(all(target_arch = "wasm32", feature = "live-inspector"))]
 pub mod live_inspector;
 pub mod rendering;

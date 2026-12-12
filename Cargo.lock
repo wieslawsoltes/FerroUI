@@ -2039,6 +2039,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-inspect",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
