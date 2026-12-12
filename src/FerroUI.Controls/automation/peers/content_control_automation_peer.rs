@@ -36,8 +36,8 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
             let child_peer = child_control.as_ref().map(|child| ControlAutomationPeer::create_peer_for_element(child));
             let child_name = child_control
                 .as_ref()
-                .and_then(|child| child.cast::<TextBlock>())
-                .and_then(|text_block| AccessText::automation_text(&text_block))
+                .and_then(|child| child.cast_ref::<TextBlock>())
+                .and_then(|text_block| AccessText::automation_text(text_block))
                 .or_else(|| child_peer.map(|peer| peer.get_name()));
 
             if !is_null_or_white_space(&child_name) {
