@@ -150,6 +150,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIImage",
     "UIImagePickerController",
     "UIImpactFeedbackGenerator",
+    "UIInteraction",
     "UIInterface",
     "UIKey",
     "UIKeyConstants",
