@@ -2,7 +2,8 @@
 //!
 //! - `Animations/` ([`animations`](self::animations)): key-frame animations;
 //! - `SplitView/` ([`split_view`](self::split_view)): the split view;
-//! - `Notifications/` ([`notifications`](self::notifications)): the notifications of a top level;
+//! - `Notifications/` ([`notifications`](self::notifications)): the notifications of a top level,
+//!   and the system notifications of the application;
 //! - `RenderTarget/` ([`render_target`](self::render_target)): drawing into a render target bitmap, with its contracts;
 //! - `WriteableBitmap/` ([`writeable_bitmap`](self::writeable_bitmap)): rendering into a writeable bitmap, with its contract;
 //! - `Window/` ([`window`](self::window)): the window of the associated control;
@@ -92,8 +93,10 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::SplitViewStateSetter,
     crate::SplitViewTogglePaneAction,
     // Notifications/
+    crate::AppNotificationButtonDefinition,
     crate::CloseNotificationAction,
     crate::NotificationManagerBehavior,
+    crate::ShowAppNotificationAction,
     crate::ShowErrorNotificationAction,
     crate::ShowInformationNotificationAction,
     crate::ShowNotificationAction,
@@ -167,6 +170,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
 const MARKUP_TYPES: &[&MarkupType] = &[
     // SplitView/
     <crate::SplitViewStateSetters as MarkupTyped>::MARKUP,
+    // Notifications/
+    <crate::AppNotificationButtonDefinitions as MarkupTyped>::MARKUP,
     // RenderTarget/
     <dyn crate::IRenderTargetBitmapRenderHost as MarkupTyped>::MARKUP,
     <dyn crate::IRenderTargetBitmapRenderer as MarkupTyped>::MARKUP,
@@ -204,8 +209,10 @@ mod rust_paths {
             crate::SplitViewStateSetter,
             crate::SplitViewTogglePaneAction,
             // Notifications/
+            crate::AppNotificationButtonDefinition,
             crate::CloseNotificationAction,
             crate::NotificationManagerBehavior,
+            crate::ShowAppNotificationAction,
             crate::ShowErrorNotificationAction,
             crate::ShowInformationNotificationAction,
             crate::ShowNotificationAction,
@@ -276,6 +283,8 @@ mod rust_paths {
         types: [
             // SplitView/
             crate::SplitViewStateSetters,
+            // Notifications/
+            crate::AppNotificationButtonDefinitions,
             // Window/
             crate::WindowActionType,
             // ScrollViewer/
@@ -298,11 +307,32 @@ mod rust_paths {
     }
 }
 
+/// The markup types of `ferroui-base` this crate registers: the enumerations of the properties of
+/// `ShowAppNotificationAction` and its buttons, declared with the system notifications of
+/// ferroui-base and registered here, where markup uses them, so that an application without
+/// this crate links none of them.
+const BASE_MARKUP_TYPES: &[&MarkupType] = &[
+    <ferroui_base::platform::notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
+    <ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
+];
+
+/// Registers the markup types of `ferroui-base` this crate registers ([`BASE_MARKUP_TYPES`]): part
+/// of [`register_types`](crate::register_types), and on its own for the test that compares the
+/// scanned model of ferroui-base with what is registered at run time
+/// (`tests/FerroUI.Markup.Xaml.UnitTests/type_system_drift.rs`), which registers the types of
+/// ferroui-base that another crate registers this way instead of linking all of that crate's
+/// types. Idempotent.
+#[doc(hidden)]
+pub fn register_base_markup_types() {
+    MarkupType::register_table(BASE_MARKUP_TYPES);
+}
+
 /// Registers the Rust paths (`ferroui_base::ferro_rust_paths!`) and the markup types
 /// (`MarkupType::register_table`) of this part. Called once by `register_types`.
 pub(crate) fn register() {
     rust_paths::register_rust_paths();
     MarkupType::register_table(MARKUP_TYPES);
+    register_base_markup_types();
     ValueTypes::register_global(register_value_types);
 }
 
@@ -320,6 +350,9 @@ fn register_value_types() {
     ValueTypes::register_nullable::<Rc<dyn ferroui_controls::INotificationManager>>();
     ValueTypes::register_nullable::<Rc<dyn ferroui_controls::INotification>>();
     ValueTypes::register_element_ref::<ferroui_controls::NotificationCard>();
+    ValueTypes::register_nullable::<crate::AppNotificationButtonDefinitions>();
+    ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationScenario>();
+    ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationButtonStyle>();
     // RenderTarget/
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderHost>>();
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderer>>();

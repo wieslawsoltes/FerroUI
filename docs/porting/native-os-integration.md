@@ -288,6 +288,47 @@ When the app is not in front, the only way to reach the user is the platform's n
 1. #1867 Notifications on Android and iOS
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
+The core (#1866) extends the system notifications of `ferroui_base::platform::notifications`
+(#1276): there is one `AppNotificationManager`, `AppNotificationBuilder` and `AppNotification`, and
+the platforms implement its contract, `IAppNotificationManagerImpl`, registered by their
+`use_platform_app_notifications()`. The stack adds to them:
+
+- **The content.** An inline image (`set_inline_image`), the priority (`AppNotificationPriority`),
+  the expiration, the expiry on reboot and the suppressed display of `AppNotification`, and the
+  invoke URI, icon, tool tip and style (`AppNotificationButtonStyle`) of `AppNotificationButton`;
+  the toast XML (`payload`) writes them. `add_encoded_arguments` takes the arguments in the
+  encoded form (`key=value;key=value`), as markup gives them.
+- **The manager.** `setting()` (`AppNotificationSetting`, with `NotDetermined` for a platform that
+  has not asked yet), `request_permission()` (a future of `bool`; `register` asks too, as before),
+  `unregister_all()`, and the activation that started the application: `register` takes it from the
+  platform (`IAppNotificationManagerImpl::take_launch_activation`), raises `notification_invoked`
+  with it and keeps it in `launch_activated_event_args`. Subscribe before `register`.
+- **The contract.** `IAppNotificationManagerImpl` gains `setting`, `request_permission`,
+  `unregister_all` and `take_launch_activation`, each with a default, so a platform implements
+  what it has.
+
+The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
+notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
+in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
+`AppNotificationManager`, and `AppNotificationScenario` and `AppNotificationButtonStyle` are in the
+default XML namespace (registered by the behaviors library, so an application without it links none
+of their markup):
+
+```xml
+<Button Content="Remind me">
+  <Interaction.Behaviors>
+    <EventTriggerBehavior EventName="Click">
+      <ShowAppNotificationAction Title="Meeting at 10:00" Text="Room 4, second floor"
+                                 Arguments="meeting=42" Tag="meeting-42" Scenario="Reminder">
+        <AppNotificationButtonDefinition Content="Open" Arguments="action=open" />
+        <AppNotificationButtonDefinition Content="Dismiss" Arguments="action=dismiss"
+                                         ButtonStyle="Critical" />
+      </ShowAppNotificationAction>
+    </EventTriggerBehavior>
+  </Interaction.Behaviors>
+</Button>
+```
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.

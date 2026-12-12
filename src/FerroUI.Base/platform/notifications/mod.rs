@@ -22,14 +22,14 @@ mod app_notification_manager;
 mod badge_notification_manager;
 
 pub use app_notification::{
-    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationComboBox,
-    AppNotificationImageCrop, AppNotificationProgressBar, AppNotificationScenario,
-    AppNotificationSoundEvent, AppNotificationTextBox,
+    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationButtonStyle,
+    AppNotificationComboBox, AppNotificationImageCrop, AppNotificationPriority, AppNotificationProgressBar,
+    AppNotificationScenario, AppNotificationSoundEvent, AppNotificationTextBox,
 };
 pub use app_notification_manager::{
     app_notification_manager_impl, register_app_notification_manager_impl,
     AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
-    IAppNotificationManagerImpl,
+    AppNotificationSetting, IAppNotificationManagerImpl,
 };
 pub use badge_notification_manager::{
     badge_notification_manager_impl, register_badge_notification_manager_impl,
