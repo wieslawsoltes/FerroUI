@@ -66,6 +66,7 @@ pub(crate) fn with_current_args(read: impl FnOnce(&dyn IRoutedEventArgs)) {
 }
 
 /// The button a pointer event is about, as [`ferro_event_button`] gives it.
+#[cfg(feature = "values")]
 #[inline]
 pub(crate) fn button_of(pointer: &PointerEventArgs) -> i64 {
     match pointer.properties().pointer_update_kind {
@@ -138,7 +139,14 @@ pub extern "C" fn ferro_event_button() -> i64 {
         with_current(|args| {
             let pointer = args_of::<PointerEventArgs>(args)
                 .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the event being handled is not a pointer event"))?;
-            Ok(button_of(pointer))
+            Ok(match pointer.properties().pointer_update_kind {
+                PointerUpdateKind::LeftButtonPressed | PointerUpdateKind::LeftButtonReleased => 1,
+                PointerUpdateKind::RightButtonPressed | PointerUpdateKind::RightButtonReleased => 2,
+                PointerUpdateKind::MiddleButtonPressed | PointerUpdateKind::MiddleButtonReleased => 3,
+                PointerUpdateKind::XButton1Pressed | PointerUpdateKind::XButton1Released => 4,
+                PointerUpdateKind::XButton2Pressed | PointerUpdateKind::XButton2Released => 5,
+                PointerUpdateKind::Other => 0,
+            })
         })
     })
 }
