@@ -67,6 +67,25 @@ pub const DATA_PATHS: &[Case] = &[
     },
     #[cfg(feature = "api-table")]
     Case { group: Group::Table, name: "ferro_get_api", measure: crate::hand_written::table_get },
+    // Handle lifetimes (#2112, docs/c-abi.md, section 29).
+    #[cfg(feature = "lifetimes")]
+    Case {
+        group: Group::Lifetimes,
+        name: "retain + release (release / release_any)",
+        measure: crate::hand_written::release_any,
+    },
+    #[cfg(feature = "lifetimes")]
+    Case {
+        group: Group::Lifetimes,
+        name: "release_any from another thread",
+        measure: crate::hand_written::release_queue,
+    },
+    #[cfg(feature = "lifetimes")]
+    Case { group: Group::Lifetimes, name: "the drain, per release", measure: crate::hand_written::release_drain },
+    #[cfg(feature = "lifetimes")]
+    Case { group: Group::Lifetimes, name: "ferro_wrapper_get", measure: crate::hand_written::wrapper_get },
+    #[cfg(feature = "lifetimes")]
+    Case { group: Group::Lifetimes, name: "ferro_weak_get + release", measure: crate::hand_written::weak_get },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.

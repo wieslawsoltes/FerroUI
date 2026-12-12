@@ -206,6 +206,50 @@ static void test_api_table(void) {
     CHECK(none == NULL);
 }
 
+/* Handle lifetimes for garbage-collected languages (#2112). */
+static int64_t destroyed;
+
+static void destroy_wrapper(void *data) {
+    destroyed += (int64_t)(intptr_t)data;
+}
+
+static void *finalizer_thread(void *argument) {
+    FerroHandle handle = *(FerroHandle *)argument;
+    CHECK(!ferro_is_ui_thread());
+    CHECK_STATUS(FERRO_OK, ferro_release_any(handle));
+    return NULL;
+}
+
+static void test_lifetimes(void) {
+    FerroHandle text = create("TextBlock");
+    pthread_t thread;
+    CHECK(pthread_create(&thread, NULL, finalizer_thread, &text) == 0);
+    pthread_join(thread, NULL);
+    CHECK(ferro_release_pending() == 1);
+    CHECK(ferro_release_drain() == 1);
+    CHECK(ferro_retain(text) == FERRO_BAD_HANDLE);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+
+    FerroHandle button = create("Button");
+    FerroHandle content = create("TextBlock");
+    CHECK_STATUS(FERRO_OK, ferro_set_handle(button, prop("Content"), content));
+    int64_t weak = ferro_weak_new(content);
+    CHECK(weak > 0);
+    CHECK_STATUS(FERRO_OK, ferro_wrapper_set(content, (void *)(intptr_t)7, destroy_wrapper));
+    CHECK_STATUS(FERRO_OK, ferro_release(content));
+    FerroHandle again = ferro_weak_get(weak);
+    CHECK(again != 0);
+    CHECK(ferro_wrapper_get(again) == (void *)(intptr_t)7);
+    CHECK_STATUS(FERRO_OK, ferro_release(again));
+    CHECK(ferro_handle_count() > 0);
+    int64_t types[4], counts[4];
+    CHECK(ferro_handle_counts(4, types, counts) >= 1);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    CHECK(destroyed == 7);
+    CHECK(ferro_weak_get(weak) == 0);
+    CHECK_STATUS(FERRO_OK, ferro_weak_free(weak));
+}
+
 static int64_t clicks;
 
 static int64_t on_click(int64_t token, FerroHandle sender, int64_t arg) {
@@ -822,6 +866,7 @@ int main(void) {
     test_diagnostics();
     test_tagged_values();
     test_api_table();
+    test_lifetimes();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

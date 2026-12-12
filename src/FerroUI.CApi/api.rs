@@ -36,6 +36,8 @@ pub const FERRO_FEATURE_ANDROID: u64 = 8;
 pub const FERRO_FEATURE_VALUES: u64 = 16;
 /// [`FerroApi::features`]: the function table (`ferro_get_api`).
 pub const FERRO_FEATURE_API_TABLE: u64 = 32;
+/// [`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`).
+pub const FERRO_FEATURE_LIFETIMES: u64 = 64;
 
 /// [`FerroApi::groups`]: frames (`ferro_frame_*`).
 pub const FERRO_GROUP_FRAMES: u64 = 1;
@@ -47,6 +49,8 @@ pub const FERRO_GROUP_CONTROLS: u64 = 4;
 pub const FERRO_GROUP_VALUES: u64 = 8;
 /// [`FerroApi::groups`]: the function table and feature discovery.
 pub const FERRO_GROUP_API: u64 = 16;
+/// [`FerroApi::groups`]: handle lifetimes for garbage-collected languages.
+pub const FERRO_GROUP_LIFETIMES: u64 = 32;
 
 /// [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 pub const FERRO_PLATFORM_OTHER: i32 = 0;
@@ -82,6 +86,9 @@ const fn features() -> u64 {
     if cfg!(feature = "values") {
         features |= FERRO_FEATURE_VALUES;
     }
+    if cfg!(feature = "lifetimes") {
+        features |= FERRO_FEATURE_LIFETIMES;
+    }
     features
 }
 
@@ -116,6 +123,7 @@ const fn groups() -> u64 {
             b"controls" => FERRO_GROUP_CONTROLS,
             b"values" => FERRO_GROUP_VALUES,
             b"api" => FERRO_GROUP_API,
+            b"lifetimes" => FERRO_GROUP_LIFETIMES,
             _ => 0,
         }
     }
@@ -133,6 +141,9 @@ const fn groups() -> u64 {
             let mut groups = FERRO_GROUP_FRAMES | FERRO_GROUP_SIGNALS | FERRO_GROUP_CONTROLS | FERRO_GROUP_API;
             if cfg!(feature = "values") {
                 groups |= FERRO_GROUP_VALUES;
+            }
+            if cfg!(feature = "lifetimes") {
+                groups |= FERRO_GROUP_LIFETIMES;
             }
             groups
         }

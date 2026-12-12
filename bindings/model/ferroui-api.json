@@ -1923,6 +1923,117 @@
     "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A negative status for a name that is `NULL` or not UTF-8. Any thread."
    },
    {
+    "name": "ferro_release_any",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "Gives back one reference to `object`, from any thread: on the UI thread at once, as [`ferro_release`](crate::ferro_release); on another thread (a finalizer of a garbage collector) the release is queued without a lock and runs on the UI thread, in a job posted once per batch or in [`ferro_release_drain`]. A handle that is not valid is [`FERRO_BAD_HANDLE`](crate::FERRO_BAD_HANDLE) on the UI thread and ignored when it is queued. [`FERRO_NOT_INITIALIZED`](crate::FERRO_NOT_INITIALIZED) before there is a UI thread. Any thread."
+   },
+   {
+    "name": "ferro_release_drain",
+    "returns": "i64",
+    "params": [],
+    "doc": "Gives back the releases other threads queued ([`ferro_release_any`], [`ferro_weak_free`]) now, for a host that wants them at a point of its own (the end of a frame, before it measures leaks). The number given back, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_release_pending",
+    "returns": "i64",
+    "params": [],
+    "doc": "The number of releases queued by other threads that the UI thread has not given back yet. Never fails. Any thread."
+   },
+   {
+    "name": "ferro_weak_new",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "A weak handle of `object`: a positive ID that does not keep the object alive and that [`ferro_weak_get`] turns into a handle while the object lives, or a negative status. A binding keeps it in a cache of wrappers that must not keep controls alive. Free it with [`ferro_weak_free`]. UI thread only."
+   },
+   {
+    "name": "ferro_weak_get",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "weak",
+      "type": "i64"
+     }
+    ],
+    "doc": "The handle of the object of the weak handle `weak`, with one reference counted (release it), or `0` when the object is gone ([`FERRO_NOT_FOUND`], recorded) or the weak handle is not valid. UI thread only."
+   },
+   {
+    "name": "ferro_weak_free",
+    "returns": "status",
+    "params": [
+     {
+      "name": "weak",
+      "type": "i64"
+     }
+    ],
+    "doc": "Frees the weak handle `weak`, from any thread (a finalizer queues it as [`ferro_release_any`] does). [`FERRO_NOT_FOUND`] on the UI thread for a weak handle that is not valid. Any thread."
+   },
+   {
+    "name": "ferro_wrapper_set",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "data",
+      "type": "pointer"
+     },
+     {
+      "name": "destroy",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "Gives `object` the pointer `data` of the binding's wrapper (its `GCHandle`, global reference, `Unmanaged` reference, `cgo.Handle`), which [`ferro_wrapper_get`] returns for any handle of the object. `destroy` (which may be `NULL`) is called once with `data` on the UI thread when the framework drops the object, or when another pointer replaces it; `NULL` data removes it (and calls its `destroy`). The function must not call the library for the object that is dropped. UI thread only."
+   },
+   {
+    "name": "ferro_wrapper_get",
+    "returns": "pointer",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an error) or on a failure (recorded). The pointer is owned by the caller, as it gave it: the library never frees it, and it is the wrapper of the object until the destroy function runs. One call, with no lookup by the binding: the identity of an object across every handle the library gives for it. UI thread only."
+   },
+   {
+    "name": "ferro_handle_count",
+    "returns": "i64",
+    "params": [],
+    "doc": "The number of live handles of the UI thread (handles made and not given back), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_handle_counts",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
+      "name": "types",
+      "type": "out_i64"
+     },
+     {
+      "name": "counts",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "The live handles by class: writes up to `capacity` pairs of a type ID ([`ferro_type_id`](crate::ferro_type_id)) and the number of live handles of objects of that class to `types` and `counts`, the classes with the most handles first, and returns the number of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity of `0` asks for it). A negative status on a failure. UI thread only."
+   },
+   {
     "name": "ferro_markup_load",
     "returns": "handle",
     "params": [
@@ -4679,6 +4790,11 @@
     "doc": "[`FerroApi::features`]: the function table (`ferro_get_api`)."
    },
    {
+    "name": "FERRO_FEATURE_LIFETIMES",
+    "value": 64,
+    "doc": "[`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`)."
+   },
+   {
     "name": "FERRO_GROUP_FRAMES",
     "value": 1,
     "doc": "[`FerroApi::groups`]: frames (`ferro_frame_*`)."
@@ -4702,6 +4818,11 @@
     "name": "FERRO_GROUP_API",
     "value": 16,
     "doc": "[`FerroApi::groups`]: the function table and feature discovery."
+   },
+   {
+    "name": "FERRO_GROUP_LIFETIMES",
+    "value": 32,
+    "doc": "[`FerroApi::groups`]: handle lifetimes for garbage-collected languages."
    },
    {
     "name": "FERRO_PLATFORM_OTHER",
@@ -5364,6 +5485,25 @@
    "default": false,
    "budget_bytes": 4096,
    "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "lifetimes",
+   "prefixes": [
+    "ferro_release_any",
+    "ferro_release_drain",
+    "ferro_release_pending",
+    "ferro_weak_",
+    "ferro_wrapper_",
+    "ferro_handle_count",
+    "ferro_handle_counts"
+   ],
+   "crate": null,
+   "features": [
+    "lifetimes"
+   ],
+   "default": false,
+   "budget_bytes": 36864,
+   "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

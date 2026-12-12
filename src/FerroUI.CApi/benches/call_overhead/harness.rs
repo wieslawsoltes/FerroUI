@@ -35,6 +35,9 @@ pub enum Group {
     /// The function table (#2111).
     #[cfg_attr(not(feature = "api-table"), allow(dead_code))]
     Table,
+    /// Handle lifetimes (#2112).
+    #[cfg_attr(not(feature = "lifetimes"), allow(dead_code))]
+    Lifetimes,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
@@ -56,6 +59,7 @@ impl Group {
             Group::Controls => "controls",
             Group::Values => "values",
             Group::Table => "table",
+            Group::Lifetimes => "lifetimes",
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",

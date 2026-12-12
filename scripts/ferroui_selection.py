@@ -47,6 +47,9 @@ GROUPS = {
     # The function table and feature discovery (section 28, #2111): the table of a library for one
     # application holds the calls of its selection only.
     "api": ("ferro_get_api", "ferro_api_features"),
+    # Handle lifetimes for languages with a garbage collector (section 29, #2112).
+    "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
+                  "ferro_handle_count", "ferro_handle_counts"),
 }
 
 
@@ -102,6 +105,9 @@ AREAS = [
     {"name": "api", "prefixes": list(GROUPS["api"]), "crate": None, "features": ["api-table"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

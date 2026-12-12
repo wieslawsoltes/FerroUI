@@ -6,13 +6,16 @@
 //!   against a frame, and a handler with the values of an event against one with scalars;
 //! - the function table (#2111, section 28): a write and the handle table through entries of the
 //!   table against the calls (both through a pointer the optimizer cannot see through, as a call
-//!   into a dynamic library is), and `ferro_get_api` itself.
+//!   into a dynamic library is), and `ferro_get_api` itself;
+//! - handle lifetimes (#2112, section 29): a release on the UI thread through `ferro_release_any`,
+//!   the release queue (releases queued by another thread and their drain), a wrapper and a weak
+//!   handle read back.
 //!
 //! Each case makes the objects it needs on the UI thread of the benchmark and releases them.
 
 #![allow(dead_code, unused_imports)]
 
-use crate::harness::{measure, measure_n, Measured, ITERATIONS};
+use crate::harness::{measure, measure_n, operations, Measured, ITERATIONS, SAMPLES};
 use ferroui_capi::*;
 use std::ffi::c_char;
 use std::hint::black_box;
@@ -251,4 +254,97 @@ pub fn table_get() -> Measured {
         black_box(table);
     });
     Measured::Line { rust: None, abi }
+}
+
+#[cfg(feature = "lifetimes")]
+fn text_block() -> FerroHandle {
+    ferro_create(id(ferro_type_id, "TextBlock"))
+}
+
+/// A retain and a release on the UI thread: `ferro_release` against `ferro_release_any`.
+#[cfg(feature = "lifetimes")]
+pub fn release_any() -> Measured {
+    let handle = text_block();
+    let call = measure(|_| {
+        ferro_retain(handle);
+        ferro_release(handle);
+    });
+    let any = measure(|_| {
+        ferro_retain(handle);
+        ferro_release_any(handle);
+    });
+    release(vec![handle]);
+    Measured::Line { rust: Some(call), abi: any }
+}
+
+/// The release queue: releases by a collector's thread (each one compare-and-swap there) and the
+/// drain that gives them back on the UI thread, per release, the medians of the samples.
+#[cfg(feature = "lifetimes")]
+fn queue() -> (f64, f64) {
+    let handle = text_block();
+    let count = (operations() / 10).max(1);
+    let (mut queued, mut drained) = (Vec::new(), Vec::new());
+    for _ in 0..SAMPLES {
+        for _ in 0..count {
+            ferro_retain(handle);
+        }
+        let started = std::time::Instant::now();
+        std::thread::spawn(move || {
+            for _ in 0..count {
+                ferro_release_any(handle);
+            }
+        })
+        .join()
+        .expect("the releasing thread");
+        queued.push(started.elapsed().as_nanos() as f64 / f64::from(count));
+        let started = std::time::Instant::now();
+        assert_eq!(ferro_release_drain(), i64::from(count));
+        drained.push(started.elapsed().as_nanos() as f64 / f64::from(count));
+    }
+    ferro_run_jobs();
+    release(vec![handle]);
+    let median = |mut samples: Vec<f64>| {
+        samples.sort_by(f64::total_cmp);
+        samples[SAMPLES / 2]
+    };
+    (median(queued), median(drained))
+}
+
+/// `ferro_release_any` from another thread, per release.
+#[cfg(feature = "lifetimes")]
+pub fn release_queue() -> Measured {
+    Measured::Line { rust: None, abi: queue().0 }
+}
+
+/// The drain of the release queue on the UI thread, per release.
+#[cfg(feature = "lifetimes")]
+pub fn release_drain() -> Measured {
+    Measured::Line { rust: None, abi: queue().1 }
+}
+
+/// `ferro_wrapper_get` of an object with a wrapper.
+#[cfg(feature = "lifetimes")]
+pub fn wrapper_get() -> Measured {
+    let handle = text_block();
+    assert_eq!(ferro_wrapper_set(handle, std::ptr::without_provenance_mut(1), None), FERRO_OK);
+    let get = measure(|_| {
+        black_box(ferro_wrapper_get(black_box(handle)));
+    });
+    assert_eq!(ferro_wrapper_set(handle, std::ptr::null_mut(), None), FERRO_OK);
+    release(vec![handle]);
+    Measured::Line { rust: None, abi: get }
+}
+
+/// `ferro_weak_get` and the release of the strong handle it returns.
+#[cfg(feature = "lifetimes")]
+pub fn weak_get() -> Measured {
+    let handle = text_block();
+    let weak = ferro_weak_new(handle);
+    let get = measure(|_| {
+        let strong = ferro_weak_get(black_box(weak));
+        ferro_release(strong);
+    });
+    assert_eq!(ferro_weak_free(weak), FERRO_OK);
+    release(vec![handle]);
+    Measured::Line { rust: None, abi: get }
 }

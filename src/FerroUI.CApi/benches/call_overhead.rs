@@ -31,7 +31,11 @@
 //! - the function table (section 28, with the feature `api-table`): a write and the handle table
 //!   through entries of the table against the calls.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table --bench call_overhead`. No window and no
+//! - handle lifetimes (section 29, with the feature `lifetimes`): a release through
+//!   `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
+//!   handle read back.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds

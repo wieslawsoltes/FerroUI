@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -86,6 +86,11 @@ values = []
 # manifest names the group `api`, and its table then holds the calls of the manifest only (the
 # others are null, `build.rs`). The type `FerroApi` is in every library.
 api-table = []
+# Handle lifetimes for languages with a garbage collector (#2112, docs/c-abi.md, section 29):
+# releases from any thread, weak handles, a wrapper pointer per object with a destroy function and
+# leak counts. In the full library; a library for one application has them with the group
+# `lifetimes` of its manifest.
+lifetimes = []
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
