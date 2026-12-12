@@ -388,6 +388,7 @@ pub fn event_args<T: 'static, R>(read: impl FnOnce(&T) -> R) -> Outcome<R> {
 /// The failure a hand-written call of the ABI reported with `code`: its message is the one that
 /// call recorded.
 #[cold]
+#[inline]
 pub fn reported(code: i64) -> Fault {
     let code = FerroStatus::try_from(code).unwrap_or(FERRO_ERROR);
     Fault(Error::new(code, crate::error::last_message()))
