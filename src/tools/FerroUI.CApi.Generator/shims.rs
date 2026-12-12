@@ -648,7 +648,12 @@ impl<'a> Generator<'a> {
                         CParam { name: length.clone(), ty: ctype("*mut i64", "int64_t*"), zero: "std::ptr::null_mut()".to_string() },
                     ],
                     checks: vec![format!("let {buffer} = unsafe {{ shim::text_out({buffer}, {capacity}, {length}) }}?;")],
-                    writes: vec![format!("{buffer}.set(&result)?;")],
+                    // A borrowed result is passed as it is; an owned one is borrowed.
+                    writes: vec![if compact.starts_with('&') {
+                        format!("{buffer}.set(result)?;")
+                    } else {
+                        format!("{buffer}.set(&result)?;")
+                    }],
                 })
             }
             Shape::Enum(path) => {
@@ -751,9 +756,13 @@ impl<'a> Generator<'a> {
                         plan.checks.push(format!(
                             "let {present} = unsafe {{ shim::optional_out({present}) }};"
                         ));
-                        plan.writes = vec![format!(
-                            "{buffer}.set_optional(result.as_deref(), {present})?;"
-                        )];
+                        // `Option<&str>` is passed as it is; an owned text is borrowed.
+                        let text = if inner_ty.trim_start().starts_with('&') {
+                            "result"
+                        } else {
+                            "result.as_deref()"
+                        };
+                        plan.writes = vec![format!("{buffer}.set_optional({text}, {present})?;")];
                         Ok(plan)
                     }
                     shape @ (Shape::Prim(_)
