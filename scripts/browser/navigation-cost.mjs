@@ -13,6 +13,9 @@
 //                    GPU (metal). The counts are the same on both; the times are not
 //   --query <text>   more of the query string of the page
 //   --slowdown <n>   slow the processor of the page down n times (for the times only)
+//   --signal-priority <p>  the priority of `scheduler.postTask` for the dispatcher's signal
+//                    (user-blocking, the default of the page, user-visible or background), to
+//                    measure the choice (docs/porting/browser-platform.md, section 6; #2216)
 //   --json           print the result as JSON
 //   --gate           exit with 1 when a switch is over the budget (`BUDGET`)
 //
@@ -142,7 +145,7 @@ const TIMES = `(() => {
  * switch that showed it first (`first`; not for the page the site starts on) and the median of the
  * switches that showed it again (`again`).
  */
-export async function measure(site, { rounds = 3, width = 1400, height = 900, angle, query = "", slowdown = 1 } = {}) {
+export async function measure(site, { rounds = 3, width = 1400, height = 900, angle, query = "", slowdown = 1, signalPriority } = {}) {
     const address = /^https?:/.test(site) ? site : null;
     const directory = address ? fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-navigation-")) : site;
     const threaded = !address && fs.existsSync(path.join(site, "ferroui-threads.js"));
@@ -154,7 +157,8 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
         && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
     const page = drive(await open(directory, {
         query: `?RenderingMode=${progpuSite ? "WebGPU" : "WebGL2"}${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
-        isolated: threaded, initScript: `${GL_WORK_PROBE};\n${GPU_PIPELINE_PROBE}`, navigate: !address,
+        isolated: threaded, navigate: !address,
+        initScript: `${GL_WORK_PROBE};\n${GPU_PIPELINE_PROBE}${signalPriority ? `;\nglobalThis.__ferroDispatcherSignalPriority = ${JSON.stringify(signalPriority)}` : ""}`,
     }));
     try {
         if (address) { await page.send("Page.navigate", { url: address }); }
@@ -301,10 +305,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const argv = process.argv.slice(2);
     const options = { rounds: 3 }; let site; let json = false; let gate = false;
     for (let i = 0; i < argv.length; i++) {
-        if (argv[i] === "--rounds") { options.rounds = Number(argv[++i]); } else if (argv[i] === "--angle") { options.angle = argv[++i]; } else if (argv[i] === "--query") { options.query = `&${argv[++i].replace(/^[?&]/, "")}`; } else if (argv[i] === "--size") { [options.width, options.height] = argv[++i].split("x").map(Number); } else if (argv[i] === "--slowdown") { options.slowdown = Number(argv[++i]); } else if (argv[i] === "--json") { json = true; } else if (argv[i] === "--gate") { gate = true; } else { site = argv[i]; }
+        if (argv[i] === "--rounds") { options.rounds = Number(argv[++i]); } else if (argv[i] === "--angle") { options.angle = argv[++i]; } else if (argv[i] === "--query") { options.query = `&${argv[++i].replace(/^[?&]/, "")}`; } else if (argv[i] === "--size") { [options.width, options.height] = argv[++i].split("x").map(Number); } else if (argv[i] === "--slowdown") { options.slowdown = Number(argv[++i]); } else if (argv[i] === "--signal-priority") { options.signalPriority = argv[++i]; } else if (argv[i] === "--json") { json = true; } else if (argv[i] === "--gate") { gate = true; } else { site = argv[i]; }
     }
     if (!site || !(options.rounds >= 1)) {
-        console.error("usage: node scripts/browser/navigation-cost.mjs <site directory | address> [--rounds n] [--size WxH] [--angle name] [--query text] [--slowdown n] [--json] [--gate]");
+        console.error("usage: node scripts/browser/navigation-cost.mjs <site directory | address> [--rounds n] [--size WxH] [--angle name] [--query text] [--slowdown n] [--signal-priority p] [--json] [--gate]");
         process.exit(2);
     }
     if (!/^https?:/.test(site)) {
