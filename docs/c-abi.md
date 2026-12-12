@@ -408,6 +408,9 @@ machine: the numbers say how large the overhead is, not its exact value.
   a library is shape 2.
 - **Values:** a `FerroValue` tagged union and `ferro_set_values` beside the scalar family, and
   the arguments of events as values: section 27.
+- **The generator (#2107):** the public API of every crate in API model format 2, read by the
+  extractor `ferroui-capi-gen` (#2095), and typed functions generated from it beside the generic
+  calls: docs/c-abi-generator.md.
 
 ## 12. Frames and generated bindings
 
@@ -692,6 +695,29 @@ the ABI, the median of the rounds:
 (the reduced gate on a part that changes one group). A regression is fixed, not accepted; a
 case is not removed to pass. When main's numbers move (a change that makes the ABI faster),
 the tables of this section are measured again on a quiet machine and updated.
+
+### 13.6 Generated functions and memory shapes
+
+The generated functions (docs/c-abi-generator.md, #2096) against the hand-written calls of the
+same shape (`cargo bench -p ferroui-capi-controls --bench generated_pairs`, M1, ns per call):
+an enumeration written 72.6 against 187.9 (`ferro_set_i64`) and read 12.6 against 93.7
+(`ferro_get_i64`); a C struct written 93.5 against 697.7 (`ferro_set_str` of "1,2,3,4") and
+read 20.7; text read 79.8 against 99.0 (`ferro_get_str`). A typed function resolves no ID and
+parses nothing.
+
+The memory shapes against the copying form of the same data (#2097, `cargo bench -p
+ferroui-capi-base --bench memory_shapes`, M1, ns per call):
+
+| Case | No copy | Copying | Rust |
+| --- | ---: | ---: | ---: |
+| a sequence in, 65,536 UTF-16 units | 2,092 | 6,806 | 2,291 |
+| a sequence changed in place, 1 MiB of pixels | 853,859 | 852,118 | 797,780 |
+| a sequence out, 9 numbers: the caller's buffer, a view and its release | 3.2 | 46.0 | 0.8 |
+
+The borrowed view in saves the copy whatever the language: a third of the time for text of
+64 K units. In place, the work on a megabyte hides the copy. For a few items out, the caller's
+buffer is the cheaper form; the view, which moves an owned result instead of copying it, is the
+form for large results.
 
 ## 14. Signals shared through memory
 
@@ -1040,10 +1066,13 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26), `images` (section 32), `drawing` (section 33), `input` (section 34); the core calls are always
-there). Each of the later groups is also an area: a feature of `ferroui-capi` of the same name, all
-of them in the feature `areas`, which is on by default; a library built by use names the areas it
-needs, so that a program that does not use one links nothing of it. The generator writes:
+26), `images` (section 32), `drawing` (section 33); the core calls are always there). Each of the
+later groups is also an area: a feature of `ferroui-capi` of the same name, all of them in the
+feature `areas`, which is on by default; a library built by use names the areas it needs, so that a
+program that does not use one links nothing of it. It can also list the generated functions it calls
+(`functions`: then the library is `ferroui-capi-app` with the generated areas of those functions and
+no other, and exactly those functions are exported; docs/c-abi-generator.md, section 7). The
+generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -2365,12 +2394,16 @@ A geometry is an object of the framework (`StreamGeometry`, `RectangleGeometry`,
 | `ferro_path_line_to`, `_quadratic_to`, `_cubic_to`, `_arc_to` | the segments of the figure |
 | `ferro_path_end_figure(path, closed)` | ends the figure |
 | `ferro_path_finish(path)` | the geometry of the path; the token is gone |
-| `ferro_geometry_rectangle`, `_ellipse`, `_parse` | a rounded rectangle, an ellipse, path markup |
+| `ferro_geometry_rectangle`, `_ellipse` | a rounded rectangle, an ellipse |
 | `ferro_geometry_combine(first, second, mode)` | `FERRO_COMBINE_UNION`, `_INTERSECT`, `_XOR`, `_EXCLUDE` |
-| `ferro_geometry_bounds(geometry, &rect)`, `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the fill, of the stroke |
+| `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the stroke |
 | `ferro_geometry_contains(geometry, x, y)`, `ferro_geometry_stroke_contains(geometry, pen, x, y)` | `1` or `0`: hit testing of the fill and of the stroke |
 | `ferro_draw_geometry(context, geometry, brush, pen)` | fills and strokes it in a render callback |
 | `ferro_draw_push_geometry_clip(context, geometry)` | clips what is drawn next, until `ferro_draw_pop` |
+
+The bounds of the fill of a geometry and a geometry from path markup are calls of the generated
+ABI: `ferro_geometry_bounds` and `ferro_geometry_parse` of the area `base` (docs/c-abi-generator.md),
+which take and give the same handles.
 
 A path token is checked as a lock token is (section 32.1): a finished path is `FERRO_NOT_FOUND`.
 The commands are kept by the library until the finish, which builds the geometry with the renderer

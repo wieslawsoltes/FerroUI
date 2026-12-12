@@ -4356,17 +4356,9 @@ FerroHandle ferro_geometry_rectangle(double x,
 // (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_ellipse(double x, double y, double width, double height);
 
-// The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
-// NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI
-// thread only.
-FerroHandle ferro_geometry_parse(const char *data, int64_t length);
-
 // Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
 // counted, or `0` on a failure (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_combine(FerroHandle first, FerroHandle second, int32_t mode);
-
-// Writes the bounds of the fill of a geometry into `bounds`. UI thread only.
-FerroStatus ferro_geometry_bounds(FerroHandle geometry, FerroRect *bounds);
 
 // Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into
 // `bounds`. UI thread only.
