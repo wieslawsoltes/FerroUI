@@ -219,3 +219,90 @@ not cancel each other; `pages.yml` and `release.yml` never cancel a running depl
 | a script of the benchmarks (`scripts/perf/gate.py`) | ci.yml: Changed areas, conventions, CI result |
 | the WinUI Gallery sample (`samples/WinUIGallery`) | ci.yml: Changed areas, conventions, Linux, CI result; `winui-gallery.yml` |
 | ferroui-base, the lock file or a workflow of ci.yml | every job of ci.yml |
+
+## 5. Compiler warnings
+
+Every crate of the repository builds without compiler warnings (CONTRIBUTING.md, "No compiler
+warnings"). The exceptions are the performance-sensitive warnings listed in `docs/warnings/*.md`,
+which are left in the code until a run of the local performance gate shows their fix neutral. The
+gate (`scripts/conventions/warnings_gate.py`, #2051) fails a job on any other warning.
+
+**No build of its own.** The gate reads what the builds of a job already compile. Right after its
+toolchain and cache steps, a job runs `.github/actions/warnings-gate` with `step: setup`. It builds
+the compiler wrapper (`scripts/conventions/warnings_wrapper.rs`, the standard library alone, about a
+second) and sets `RUSTC_WORKSPACE_WRAPPER` for the steps after it. Cargo then runs every
+compilation of a member of the workspace through the wrapper. The wrapper hands the output of the
+compiler to cargo unchanged, as it comes, and keeps a copy of its JSON diagnostics and of the files
+it read. The dependencies are not members: they are neither wrapped nor rebuilt, and the cache key
+does not change. The members are never in the cache, so every job compiles them and sees their
+warnings. The last step of the job, `step: check` (`if: ${{ !cancelled() }}`), reads the
+diagnostics of all the steps. It fails on a warning that no row of `docs/warnings` lists, with the
+warning as the compiler printed it and an annotation on its line. It also keeps the report of the
+job as the artifact `warnings-<job>`.
+
+| Job | What it builds for the gate |
+| --- | --- |
+| `ci.yml` Linux | the workspace with `--all-targets` (libraries, binaries, tests, examples, benchmarks; the benchmarks are built, not run), ProGPU, the comparison, the FerroBoard component |
+| `ci.yml` macOS | the native platform on a pull request, the whole workspace on main and at night |
+| `ci.yml` Windows | the Win32 backend, the desktop stack, ProGPU, the samples |
+| `ci.yml` browser | the browser catalog for `wasm32-unknown-emscripten` |
+| `ci.yml` X11 | the X11, Vulkan and freedesktop crates |
+| `ci.yml` conventions | the warnings of the manifests (below) |
+| `browser.yml` (both jobs) | every browser site, with threads too, and the ProGPU and Vello variants |
+| `ios.yml`, `android.yml` | the iOS and Android crates, samples and ProGPU variants |
+| `wayland.yml` | the Wayland crate and the ProGPU benchmark |
+| `ferroribbon.yml` (Linux, macOS, Windows) | the FerroRibbon component |
+
+The check is a step of each of these jobs, so a warning fails the job. In `ci.yml` that fails
+`CI result`; in the workflows of one area it fails the check of the job.
+
+**The manifests.** Cargo reports the warnings of the manifests itself (`cargo::redundant_homepage`,
+`cargo::unused_workspace_dependencies`), with any build, and the compiler never sees them. The
+conventions job keeps the standard error of its cargo step and checks those warnings
+(`check --cargo-stderr`).
+
+**Clippy** is not part of this gate: its lints stay in the clippy steps, which use `-D warnings`.
+Rows of clippy lints in `docs/warnings` are documentation; the gate leaves them out.
+
+**The list of known warnings.** The gate reads the tables of `docs/warnings/*.md` whose first
+column is headed `Location`, `Place`, `File` or `File:line`. In each row:
+
+- The first cell names the place in backticks: `src/FerroUI.Base/visual.rs:2690`, from the root of
+  the repository. Further lines of the same file follow as `:2701`. A path without a line stands
+  for every line of the file, and `*` matches any characters. `$OUT_DIR[package]/file.rs` names a
+  file that a build script of that package generates. Under a heading that names a directory or a
+  package (`## tests/FerroUI.Benchmarks`, ``### `ferroui-progpu` ``), a path is taken from that
+  directory.
+- The column `Lint` (or `Warning`) starts with the lint in backticks, as the compiler names it:
+  `dead_code`, `unused_imports`, `deprecated`, `cargo::redundant_homepage`.
+- A warning is known when a row names its file and its lint, and either its line or the item the
+  warning names first (`notifier` in "method `notifier` is never used"). A known warning therefore
+  stays known when lines above it move.
+
+The conventions job checks that every row can be read, that every path exists, and that every lint
+is a lint of the compiler (`warnings_gate.py validate`). It also runs the tests of the gate.
+
+**A listed warning that is gone.** `CI result` collects the reports of the five build jobs of
+`ci.yml`. When all five built (a push to main, the nightly run, a run by hand), it lists the rows
+that no job reported although their file was compiled: the warning was fixed, and the row should go.
+These are annotations on the row; they never fail the run.
+
+**By hand.** With the wrapper, around any cargo commands:
+
+```sh
+eval "$(python3 scripts/conventions/warnings_gate.py setup)"
+cargo check --locked --all-targets -p ferroui-controls
+python3 scripts/conventions/warnings_gate.py check
+unset RUSTC_WORKSPACE_WRAPPER FERROUI_WARNINGS_DIR
+```
+
+Or with the JSON messages of cargo, for one command:
+
+```sh
+cargo check --locked --all-targets -p ferroui-controls --message-format=json \
+  | python3 scripts/conventions/warnings_gate.py check --cargo-json -
+```
+
+The gate does not see the crates that are not members of the workspace: the patched copy of the
+Skia bindings (`external/rust-skia-bindings`) and the submodule `third_party/ProGPU`. It does not
+see the documentation tests either.

@@ -32,25 +32,25 @@ jobs), B = browser (`wasm32-unknown-emscripten`), and Windows and Android by the
 
 | Place | Warning | Targets | Path or type | What a fix needs |
 |---|---|---|---|---|
-| `device.rs:1755`, `:1797` (`ProGpuEngine::submit_scene_stream`, `group_delta_refusal`) | methods never used | L, B | the group submission of the engine, on the frame path of Metal windows | `cfg` of the Apple targets and tests, after a gate run |
-| `drawing_context.rs:737` | method `with_groups` never used | L, B | the drawing context: turns on the recording of a frame as groups | `cfg` the field `groups` of the context and the recording code with it, after a gate run |
-| `effects.rs:640` | method `prewarm_custom_effect` never used | L | the effect programs of the GPU effects | `cfg` of the Apple and browser targets, after a gate run |
-| `gpu.rs:63` | associated function `from_external` never used | B | `GpuTexture`, the texture of every layer and import | `cfg` of the targets with external objects, after a gate run |
-| `gpu.rs:82` | method `raw` never used | L | `GpuTexture` accessor (inlining) | `cfg` of the targets that copy textures by handle, after a gate run |
-| `gpu.rs:162` | fields `groups` and `has_effects` never read | L, B | `Recording`, the recording of every frame (layout) | `cfg` the fields and their writers in `drawing_context.rs`, after a gate run |
-| `gpu.rs:168` | field `has_effects` never read (test build) | L | `Recording` (layout) | as above |
-| `gpu.rs:181` | method `render_whole` never used | L, B | the frame submission of Metal windows | `cfg` of the Apple targets and tests, after a gate run |
-| `groups.rs:55`, `:56`, `:57` | type aliases `IdBuild`, `IdSet`, `IdMap` never used | L, B | the maps of the group tree | `cfg` with the group tree |
-| `groups.rs:83` | fields `id`, `stream`, `hash`, `images` of `GroupContent` never read | L, B | `GroupContent`, made for every segment and fragment of a frame recorded as groups (layout) | `cfg` the fields and `content_hash` with the group tree, after a gate run |
-| `groups.rs:114`, `:116` | field `0` of `Piece::Segment`, `Piece::Fragment` never read | L, B | `Piece` (layout) | as above |
-| `groups.rs:120` | method `Piece::content` never used | L, B | the group tree | `cfg` with the group tree |
-| `groups.rs:140` | method `GroupFrame::images` never used | L, B | the group tree | as above |
-| `groups.rs:149`, `:163`, `:172` | `GroupTree`, `DeltaCounts` and their items never used | L, B | the group tree and its delta | as above |
-| `groups.rs:285`, `:301`, `:306`, `:393`, `:398` | `default_properties`, `DeltaWriter`, `zeroed_properties`, `write_pod` never used | L, B | the delta writer | as above |
-| `groups.rs:407`, `:442`, `:470` | `render_groups`, `describe`, `render_pieces` never used | L, B | the group submission of a frame | as above |
-| `perf.rs:161`, `:185` | functions `groups`, `groups_drawn_apart` never used | L, B | the frame counters of `FERROUI_PROGPU_PERF` | as above |
-| `scene.rs:30` | function `stream_identity` never used | L, B | the scene stream (a frame drawn as pieces) | as above |
-| `shared_frame.rs:166` | associated function `new_converted` never used | L | the media frames drawn by the GPU | `cfg` of the Apple and browser targets, after a gate run of the media frame path |
+| `device.rs:1755`, `:1797` (`ProGpuEngine::submit_scene_stream`, `group_delta_refusal`) | `dead_code`: methods never used | L, B | the group submission of the engine, on the frame path of Metal windows | `cfg` of the Apple targets and tests, after a gate run |
+| `drawing_context.rs:737` | `dead_code`: method `with_groups` never used | L, B | the drawing context: turns on the recording of a frame as groups | `cfg` the field `groups` of the context and the recording code with it, after a gate run |
+| `effects.rs:640` | `dead_code`: method `prewarm_custom_effect` never used | L | the effect programs of the GPU effects | `cfg` of the Apple and browser targets, after a gate run |
+| `gpu.rs:63` | `dead_code`: associated function `from_external` never used | B | `GpuTexture`, the texture of every layer and import | `cfg` of the targets with external objects, after a gate run |
+| `gpu.rs:82` | `dead_code`: method `raw` never used | L | `GpuTexture` accessor (inlining) | `cfg` of the targets that copy textures by handle, after a gate run |
+| `gpu.rs:162` | `dead_code`: fields `groups` and `has_effects` never read | L, B | `Recording`, the recording of every frame (layout) | `cfg` the fields and their writers in `drawing_context.rs`, after a gate run |
+| `gpu.rs:168` | `dead_code`: field `has_effects` never read (test build) | L | `Recording` (layout) | as above |
+| `gpu.rs:181` | `dead_code`: method `render_whole` never used | L, B | the frame submission of Metal windows | `cfg` of the Apple targets and tests, after a gate run |
+| `groups.rs:55`, `:56`, `:57` | `dead_code`: type aliases `IdBuild`, `IdSet`, `IdMap` never used | L, B | the maps of the group tree | `cfg` with the group tree |
+| `groups.rs:83` | `dead_code`: fields `id`, `stream`, `hash`, `images` of `GroupContent` never read | L, B | `GroupContent`, made for every segment and fragment of a frame recorded as groups (layout) | `cfg` the fields and `content_hash` with the group tree, after a gate run |
+| `groups.rs:114`, `:116` | `dead_code`: field `0` of `Piece::Segment`, `Piece::Fragment` never read | L, B | `Piece` (layout) | as above |
+| `groups.rs:120` | `dead_code`: method `Piece::content` never used | L, B | the group tree | `cfg` with the group tree |
+| `groups.rs:140` | `dead_code`: method `GroupFrame::images` never used | L, B | the group tree | as above |
+| `groups.rs:149`, `:163`, `:172` | `dead_code`: `GroupTree`, `DeltaCounts` and their items never used | L, B | the group tree and its delta | as above |
+| `groups.rs:285`, `:301`, `:306`, `:393`, `:398` | `dead_code`: `default_properties`, `DeltaWriter`, `zeroed_properties`, `write_pod` never used | L, B | the delta writer | as above |
+| `groups.rs:407`, `:442`, `:470` | `dead_code`: `render_groups`, `describe`, `render_pieces` never used | L, B | the group submission of a frame | as above |
+| `perf.rs:161`, `:185` | `dead_code`: functions `groups`, `groups_drawn_apart` never used | L, B | the frame counters of `FERROUI_PROGPU_PERF` | as above |
+| `scene.rs:30` | `dead_code`: function `stream_identity` never used | L, B | the scene stream (a frame drawn as pieces) | as above |
+| `shared_frame.rs:166` | `dead_code`: associated function `new_converted` never used | L | the media frames drawn by the GPU | `cfg` of the Apple and browser targets, after a gate run of the media frame path |
 
 ### `ferroui-progpu-rust`
 
@@ -58,20 +58,20 @@ The same features, with the same reasons and the same fix.
 
 | Place | Warning | Targets |
 |---|---|---|
-| `device.rs:1259`, `:1300`, `:1351` (`submit_scene_stream`, `apply_group_delta`, `group_delta_refusal`) | methods never used | L |
-| `drawing_context.rs:713` | method `with_groups` never used | L |
-| `gpu.rs:127` | fields `groups` and `has_effects` never read | L |
-| `gpu.rs:129` | field `has_effects` never read (test build) | L |
-| `gpu.rs:135` | method `render_whole` never used | L |
-| `groups.rs:55`, `:56`, `:57` | type aliases `IdBuild`, `IdSet`, `IdMap` never used | L |
-| `groups.rs:83` | fields `id`, `stream`, `hash`, `images` never read | L |
-| `groups.rs:114`, `:116` | field `0` never read | L |
-| `groups.rs:120`, `:140` | methods `content`, `images` never used | L |
-| `groups.rs:149`, `:163`, `:172` | `GroupTree`, `DeltaCounts` and their items never used | L |
-| `groups.rs:285`, `:301`, `:306`, `:393`, `:398` | the delta writer never used | L |
-| `groups.rs:407`, `:443`, `:471` | `render_groups`, `describe`, `render_pieces` never used | L |
-| `perf.rs:162`, `:186` | functions `groups`, `groups_drawn_apart` never used | L |
-| `scene.rs:30` | function `stream_identity` never used | L |
+| `device.rs:1259`, `:1300`, `:1351` (`submit_scene_stream`, `apply_group_delta`, `group_delta_refusal`) | `dead_code`: methods never used | L |
+| `drawing_context.rs:713` | `dead_code`: method `with_groups` never used | L |
+| `gpu.rs:127` | `dead_code`: fields `groups` and `has_effects` never read | L |
+| `gpu.rs:129` | `dead_code`: field `has_effects` never read (test build) | L |
+| `gpu.rs:135` | `dead_code`: method `render_whole` never used | L |
+| `groups.rs:55`, `:56`, `:57` | `dead_code`: type aliases `IdBuild`, `IdSet`, `IdMap` never used | L |
+| `groups.rs:83` | `dead_code`: fields `id`, `stream`, `hash`, `images` never read | L |
+| `groups.rs:114`, `:116` | `dead_code`: field `0` never read | L |
+| `groups.rs:120`, `:140` | `dead_code`: methods `content`, `images` never used | L |
+| `groups.rs:149`, `:163`, `:172` | `dead_code`: `GroupTree`, `DeltaCounts` and their items never used | L |
+| `groups.rs:285`, `:301`, `:306`, `:393`, `:398` | `dead_code`: the delta writer never used | L |
+| `groups.rs:407`, `:443`, `:471` | `dead_code`: `render_groups`, `describe`, `render_pieces` never used | L |
+| `perf.rs:162`, `:186` | `dead_code`: functions `groups`, `groups_drawn_apart` never used | L |
+| `scene.rs:30` | `dead_code`: function `stream_identity` never used | L |
 
 ## Clippy warnings
 

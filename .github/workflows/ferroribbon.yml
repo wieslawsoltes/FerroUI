@@ -94,6 +94,12 @@ jobs:
           key: ferroribbon
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ferroribbon-${{ matrix.name }}
       - name: System packages
         if: runner.os == 'Linux'
         run: |
@@ -142,3 +148,10 @@ jobs:
       - name: Repeat the ribbon tests and report every run
         if: ${{ !cancelled() && (inputs.repeat == true || contains(github.event.pull_request.body, '<!-- ferroribbon-repeat-tests -->')) }}
         run: ${{ matrix.wrapper }} python3 scripts/repeat_tests.py
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ferroribbon-${{ matrix.name }}
