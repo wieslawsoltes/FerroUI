@@ -107,6 +107,17 @@ export function isEditContextTarget(target: EventTarget | null): boolean {
     return !!(target as EditableElement | null)?.editContext;
 }
 
+// Whether a paste event belongs to the key down that started a read of the clipboard through it
+// (input.ts: browsers without the asynchronous Clipboard API). An element gets its own paste, but
+// Chromium dispatches the paste of an element with an EditContext at the selection of the
+// document: the element holds no text of the page, so the selection is outside it (the body),
+// while the element keeps the focus. Such a paste belongs to the key down as long as the view
+// element it went to still has the focus and its context.
+export function isPasteOfKeyDown(pasteTarget: EventTarget | null, keyDownTarget: EventTarget | null, focused: Element | null): boolean {
+    if (pasteTarget === keyDownTarget) return true;
+    return keyDownTarget !== null && keyDownTarget === focused && isEditContextTarget(keyDownTarget);
+}
+
 class EditContextState {
     projection: Projection = { value: "", start: 0, end: 0 };
     composition: CompositionRange | null = null;

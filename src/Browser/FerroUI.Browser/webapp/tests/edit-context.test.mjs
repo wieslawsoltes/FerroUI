@@ -9,7 +9,7 @@ import { build } from "esbuild";
 
 const bundled = await build({
     stdin: {
-        contents: 'export { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect } from "./modules/ferroui/editContext";',
+        contents: 'export { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown } from "./modules/ferroui/editContext";',
         resolveDir: fileURLToPath(new URL("..", import.meta.url)),
         sourcefile: "edit-context-test.ts",
         loader: "ts",
@@ -20,7 +20,7 @@ const bundled = await build({
     platform: "node",
     target: "node22",
 });
-const { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect } =
+const { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown } =
     await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
 const update = (updateRangeStart, updateRangeEnd, text) => ({ updateRangeStart, updateRangeEnd, text });
@@ -70,4 +70,20 @@ test("the caret is placed in client pixels through the box of the view", () => {
     assert.deepEqual(clientRect(plain, 5, 6, 0, 16), { x: 15, y: 26, width: 1, height: 16 });
     const zoomed = { left: 0, top: 0, scaleX: 2, scaleY: 2, insetLeft: 1, insetTop: 1, unitsX: 0.5, unitsY: 0.5 };
     assert.deepEqual(clientRect(zoomed, 5, 5, 2, 8), { x: 22, y: 22, width: 8, height: 32 });
+});
+
+test("the paste of a view with a context, dispatched at the selection of the document, is the paste of its key", () => {
+    const body = { id: "body" };
+    const input = { id: "input" };
+    const view = { id: "view", editContext: {} };
+    // The hidden input element gets its own paste, and only its own.
+    assert.equal(isPasteOfKeyDown(input, input, input), true);
+    assert.equal(isPasteOfKeyDown(body, input, input), false);
+    // Chromium sends the paste of a focused view element with an EditContext to the body.
+    assert.equal(isPasteOfKeyDown(body, view, view), true);
+    // Not once the view has lost the focus or its context.
+    assert.equal(isPasteOfKeyDown(body, view, body), false);
+    assert.equal(isPasteOfKeyDown(body, { id: "view" }, body), false);
+    const detached = { id: "view", editContext: null };
+    assert.equal(isPasteOfKeyDown(body, detached, detached), false);
 });

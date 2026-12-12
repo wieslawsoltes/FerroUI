@@ -8,7 +8,7 @@ import {
     restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
-import { isEditContextTarget } from "./editContext";
+import { isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
 
 enum RawInputModifiers {
@@ -107,7 +107,9 @@ export class InputHelper {
 
         globalThis.document.addEventListener("paste", args => {
             const paste = this.clipboardPaste;
-            if (!paste || args.target !== paste.keyDown.target) {
+            // Not in the original (#1871): the paste of a view element with an EditContext goes
+            // to the selection of the document, not to the element (isPasteOfKeyDown).
+            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, globalThis.document.activeElement)) {
                 return;
             }
 

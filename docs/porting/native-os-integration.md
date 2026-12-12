@@ -344,6 +344,12 @@ through a context attached to the view element instead of the hidden input eleme
   published. The events go through the exports of the input element, so the text input method
   treats both paths alike; the handlers of the input element ignore the input and composition
   events of the view element while it has a context.
+- **Focus and paste.** The view element itself has the focus of the page while a text box is
+  edited, so Tab leaves the view in one step and a focus that leaves the view is not taken back,
+  as with the input element. A paste read through the paste event (browsers without the
+  asynchronous Clipboard API) is the paste of its key while the view element keeps the focus and
+  its context: Chromium dispatches the paste of an element with a context at the selection of the
+  document (the body), not at the element.
 - **Cost.** The context is made when a text box first takes the text input; hello world never
   makes one.
 
