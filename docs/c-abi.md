@@ -380,8 +380,7 @@ machine: the numbers say how large the overhead is, not its exact value.
   expensive (ctypes, a managed runtime); a scalar write stays one direct call, which also serves
   languages without arrays across their FFI (#950), and a frame is the batch of a view (section 13).
 - Mobile and the browser start through their hosts, not `ferro_app_run`; a host that owns its
-  loop uses the host-driven mode (section 19). iOS and the browser have no host-driven mode in
-  the ABI yet.
+  loop uses the host-driven mode (section 19), on iOS and in the browser too (section 30).
 
 ## 11. Phase 2 and later
 
@@ -1251,7 +1250,8 @@ What each platform needs from the host:
 
 | Platform | Loop | What the host does |
 | --- | --- | --- |
-| macOS, iOS | the run loop of the main thread (`FERRO_LOOP_SYSTEM`) | runs `NSApplication` or `UIApplication` as usual, on the main thread, which is the UI thread; the signal and the timers of the platform are sources of that run loop and the display link drives rendering. The platform does not install its application delegate, its menu or its process name. A pump is optional. iOS has no hosted setup in the ABI yet |
+| macOS, iOS | the run loop of the main thread (`FERRO_LOOP_SYSTEM`) | runs `NSApplication` or `UIApplication` as usual, on the main thread, which is the UI thread; the signal and the timers of the platform are sources of that run loop and the display link drives rendering. The platform does not install its application delegate, its menu or its process name. A pump is optional. On iOS the library is built with the feature `ios` (section 30) |
+| the browser | the event loop of the page (`FERRO_LOOP_SYSTEM`) | nothing: the page runs its event loop and the animation frames; the library is the WebAssembly module of the page built with the feature `browser` (section 30) |
 | Windows | the message queue of the thread (`FERRO_LOOP_SYSTEM`) | runs its message loop (`GetMessage`, `DispatchMessage`) on the UI thread; the signal and the timer of the platform are messages of its message window. A host without a message loop pumps: `ferro_app_pump` takes the messages of the thread, and gives `WM_QUIT` back to the host |
 | Linux, `FERRO_HOSTED_GLIB` | the main context of GLib (`FERRO_LOOP_SYSTEM`) | runs the GLib main loop (GTK, the runner of a Flutter application); the connection to the X server is a source of it |
 | Linux | the loop of the X11 platform (`FERRO_LOOP_PUMPED`) | pumps when woken, when its timer for `ferro_app_next_wake` is due, and when `ferro_app_wait_handle` (the event poll of the connection and of the wake-up pipe) is readable |
@@ -1298,6 +1298,8 @@ views in windows of a host (Wayland has no embedding of another client's surface
 | `FERRO_VIEW_HWND` | `HWND` (Windows) | the embedded window of the Windows platform, made a child window of the parent |
 | `FERRO_VIEW_X11` | X11 `Window` (Linux) | an XEmbed plug, embedded in the parent and mapped |
 | `FERRO_VIEW_ANDROID` | the handle of a `FerroView` (`getNativeHandle()`) | the root of that view, which the host created |
+| `FERRO_VIEW_UIVIEW` | `UIView *` (iOS) | the view of the platform (`FerroView` of `ferroui-ios`), added as a subview; `ferro_view_set_bounds` sets its frame in points |
+| `FERRO_VIEW_BROWSER` | the NUL-terminated ID of an element of the page | a view over the element (`FerroView` of `ferroui-browser`); the page lays the element out |
 
 The views reuse the embedding the platforms have: the embeddable top level of macOS and Windows
 (`create_embeddable_top_level`), the XEmbed plug of X11 (`XEmbedPlug`), the `FerroView` of
@@ -1994,4 +1996,82 @@ Measured 2026-12-10 on the M1 of the project with the `bench` profile, the media
 | the drain on the UI thread, per release | 17.9 ns |
 | `ferro_wrapper_get` | 14.4 ns |
 | `ferro_weak_get` and the release of its handle | 16.4 ns |
+
+## 30. Host integration
+
+What an application that embeds the framework, or ships its own assets, needs from the host
+(#2113).
+
+### 29.1 Assets of the host
+
+Fonts, images, markup and text that the application keeps in an archive, a virtual file system or
+on the network are served under URI schemes of its own (`app://fonts/Inter.ttf`,
+`pack://screens/main.xaml`):
+
+| Call | What it does |
+| --- | --- |
+| `ferro_asset_scheme(scheme, length, loader, token)` | registers `loader` for the URIs of `scheme` (`NULL` removes it) |
+| `FerroAssetFn(token, uri, length, request)` | the loader: adds the bytes to the request and returns `0`, or `FERRO_ASSET_PENDING` and completes it later, or a negative status (`FERRO_NOT_FOUND`) |
+| `ferro_asset_add_bytes(request, data, length)` | adds bytes, copied |
+| `ferro_asset_add_borrowed(request, data, length, release, user_data)` | adds bytes without a copy: the library reads them in place and calls `release(user_data)` once it is done (an archive mapped into memory) |
+| `ferro_asset_complete(request, code, message, length)` | ends a request the loader answers later |
+| `ferro_asset_fetch(uri, length, done, token)` | asks for an asset ahead of its use, asynchronously, and keeps it; `done(token, request, status)` runs from the dispatcher once it ends |
+| `ferro_asset_evict(uri, length)` | forgets a kept asset |
+
+- The library wraps the asset loader of the framework (`IAssetLoader`) once: every load of the
+  framework of a URI of a registered scheme (a font family, the source of an image, an included
+  document, a resource of markup), and relative references resolved against such a URI, go to the
+  loader; other schemes go to the loader of the platform as before. Register the schemes once the
+  application is set up (the platform binds its own loader at setup).
+- The loads of the framework are synchronous: a loader that answers later cannot be waited for on
+  the UI thread, so the load fails (`WouldBlock`) and what the request gets is kept for the next
+  load. An application that serves assets from the network fetches them first
+  (`ferro_asset_fetch`), and its callback says when a screen that uses them can be loaded.
+- The request ID and its completion have the shape of the asynchronous operations of the ABI (#2073:
+  an `int64_t` operation, bytes added, a completion with a status and a message, a callback from the
+  dispatcher): once those land, a request is one of their operations.
+- UI thread only. Behind the feature `assets` and the optional group `assets` (section 17).
+
+### 29.2 Frames and the clock of the host
+
+A host that owns the vertical sync of its display (a game loop, an embedding that draws its own
+frames, a display link of its own) paces the frames of the framework:
+
+| Call | What it does |
+| --- | --- |
+| `ferro_app_frames_from_host(request, token)` | before the application is set up: every render loop calls `request(token)` (any thread; it schedules a frame) when it has work, and renders only when the host says so |
+| `ferro_app_frame(time_us)` | renders a frame at the host's time; `1` when the loops want the next one, `0` when they are idle until the next request |
+| `ferro_app_wants_frame()` | whether a loop wants a frame |
+| `ferro_app_set_clock(clock, token)` | before the application is set up: `clock(token)` (microseconds) is the time of the compositors, so animations run at the host's time |
+
+The render loop and the compositor of a platform are made when it is set up, so both calls come
+before `ferro_app_init_hosted`. In `ferroui-base` they are the feature `host-frames`
+(`rendering::host_frames`), which only the C ABI enables: `RenderLoop::from_timer` takes the host's
+timer, and a compositor the host's clock. An application that does not enable it compiles none of
+it. Rendering stays on the GPU of the platform: only who decides when a frame starts changes.
+Behind the feature `host-frames` and the optional group `host`.
+
+### 29.3 iOS and the browser
+
+- **iOS** (the feature `ios`): the application runs `UIApplicationMain` with its own delegate and
+  calls `ferro_app_init_hosted` on the main thread; the platform of `ferroui-ios` is set up without
+  an application delegate (as `use_ios` sets it up for an application that embeds views), and
+  `ferro_view_create(parent, FERRO_VIEW_UIVIEW)` adds a view of the framework (Metal, the input of
+  UIKit, the accessibility container of its top level) to the host's `UIView`.
+- **The browser** (the feature `browser`): the WebAssembly module of the page calls
+  `ferro_app_init_hosted`; the platform of `ferroui-browser` is set up without a view, and
+  `ferro_view_create(id, FERRO_VIEW_BROWSER)` shows a view in the element with that ID.
+- On both, `ferro_app_run` returns `FERRO_NOT_SUPPORTED`: the host owns the loop, as on Android.
+
+The tests are `src/FerroUI.CApi/tests/assets_tests.rs` and `host_frames_tests.rs`, and `test_host`
+of `samples/CApi/abi_test.c`. The iOS and browser parts are checked by building the library for
+`aarch64-apple-ios-sim` and `wasm32-unknown-unknown` (`capi.yml`); a run on a device and in a page
+is to be validated. What a load costs (`call_overhead`, the `assets:` line):
+
+Measured 2026-12-10 on the M1 of the project with the `bench` profile, the median of 9 samples; the machine ran other builds (load 30 to 45), so single numbers moved by up to 40 % between runs: compare the lines of one run.
+
+| Operation | Time |
+| --- | ---: |
+| a load of the framework of a 4 kB asset, from the loader of its scheme (lent, no copy) | 608 ns |
+| the same asset kept by a fetch | 306 ns |
 

@@ -195,19 +195,20 @@ pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     }
 }
 
-/// An Android application is started by its activity, which owns the loop of the main thread:
-/// the library is host-driven there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
-#[cfg(all(feature = "desktop", target_os = "android"))]
+/// An Android application is started by its activity, an iOS application by `UIApplicationMain`
+/// and a page by the browser, which own the loop of the main thread: the library is host-driven
+/// there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
+#[cfg(all(feature = "desktop", any(target_os = "android", target_os = "ios", target_family = "wasm")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     let _ = (on_start, token);
     APP.with(|app| app.started.set(false));
     Err(Error::new(
         crate::FERRO_NOT_SUPPORTED,
-        "on Android the activity runs the loop: set the library up with ferro_app_init_hosted",
+        "on Android, iOS and in the browser the host runs the loop: set the library up with ferro_app_init_hosted",
     ))
 }
 
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
+#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_desktop::AppBuilderDesktopExtensions;
@@ -239,7 +240,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop
 /// ends.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
+#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn smoke_exit() {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     let Some(ms) = std::env::var("FERROUI_SMOKE_EXIT_MS").ok().and_then(|value| value.parse::<u64>().ok()) else {

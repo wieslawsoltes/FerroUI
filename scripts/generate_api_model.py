@@ -248,7 +248,9 @@ CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
              # The log sink (#2079).
              "FerroLogFn",
              # Tagged values (#2110).
-             "FerroEventValuesFn")
+             "FerroEventValuesFn",
+             # Assets and the clock of the host (#2113).
+             "FerroAssetFn", "FerroAssetDoneFn", "FerroClockFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------

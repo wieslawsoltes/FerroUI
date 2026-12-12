@@ -35,7 +35,11 @@
 //!   `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
 //!   handle read back.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes --bench call_overhead`. No window and no
+//! - assets served by the host (section 30, with the feature `assets`): a load of 4 kB through the
+//!   loader of a scheme, and of the same asset kept by a fetch.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes,assets,host-frames --bench
+//! call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds

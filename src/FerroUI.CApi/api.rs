@@ -38,6 +38,14 @@ pub const FERRO_FEATURE_VALUES: u64 = 16;
 pub const FERRO_FEATURE_API_TABLE: u64 = 32;
 /// [`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`).
 pub const FERRO_FEATURE_LIFETIMES: u64 = 64;
+/// [`FerroApi::features`]: assets served by the host (`ferro_asset_scheme`).
+pub const FERRO_FEATURE_ASSETS: u64 = 128;
+/// [`FerroApi::features`]: frames paced by the host and its clock (`ferro_app_frame`).
+pub const FERRO_FEATURE_HOST_FRAMES: u64 = 256;
+/// [`FerroApi::features`]: the host-driven mode on iOS.
+pub const FERRO_FEATURE_IOS: u64 = 512;
+/// [`FerroApi::features`]: the host-driven mode in the browser.
+pub const FERRO_FEATURE_BROWSER: u64 = 1024;
 
 /// [`FerroApi::groups`]: frames (`ferro_frame_*`).
 pub const FERRO_GROUP_FRAMES: u64 = 1;
@@ -51,6 +59,10 @@ pub const FERRO_GROUP_VALUES: u64 = 8;
 pub const FERRO_GROUP_API: u64 = 16;
 /// [`FerroApi::groups`]: handle lifetimes for garbage-collected languages.
 pub const FERRO_GROUP_LIFETIMES: u64 = 32;
+/// [`FerroApi::groups`]: assets served by the host.
+pub const FERRO_GROUP_ASSETS: u64 = 64;
+/// [`FerroApi::groups`]: frames paced by the host and its clock.
+pub const FERRO_GROUP_HOST: u64 = 128;
 
 /// [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 pub const FERRO_PLATFORM_OTHER: i32 = 0;
@@ -89,6 +101,18 @@ const fn features() -> u64 {
     if cfg!(feature = "lifetimes") {
         features |= FERRO_FEATURE_LIFETIMES;
     }
+    if cfg!(feature = "assets") {
+        features |= FERRO_FEATURE_ASSETS;
+    }
+    if cfg!(feature = "host-frames") {
+        features |= FERRO_FEATURE_HOST_FRAMES;
+    }
+    if cfg!(feature = "ios") {
+        features |= FERRO_FEATURE_IOS;
+    }
+    if cfg!(feature = "browser") {
+        features |= FERRO_FEATURE_BROWSER;
+    }
     features
 }
 
@@ -124,6 +148,8 @@ const fn groups() -> u64 {
             b"values" => FERRO_GROUP_VALUES,
             b"api" => FERRO_GROUP_API,
             b"lifetimes" => FERRO_GROUP_LIFETIMES,
+            b"assets" => FERRO_GROUP_ASSETS,
+            b"host" => FERRO_GROUP_HOST,
             _ => 0,
         }
     }
@@ -144,6 +170,12 @@ const fn groups() -> u64 {
             }
             if cfg!(feature = "lifetimes") {
                 groups |= FERRO_GROUP_LIFETIMES;
+            }
+            if cfg!(feature = "assets") {
+                groups |= FERRO_GROUP_ASSETS;
+            }
+            if cfg!(feature = "host-frames") {
+                groups |= FERRO_GROUP_HOST;
             }
             groups
         }

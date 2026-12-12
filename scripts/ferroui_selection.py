@@ -50,6 +50,10 @@ GROUPS = {
     # Handle lifetimes for languages with a garbage collector (section 29, #2112).
     "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
                   "ferro_handle_count", "ferro_handle_counts"),
+    # Assets served by the host (section 30, #2113).
+    "assets": ("ferro_asset_",),
+    # Frames paced by the host and its clock (section 30, #2113).
+    "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
 }
 
 
@@ -108,6 +112,12 @@ AREAS = [
     {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
      "default": False, "budget_bytes": 36864,
      "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "assets", "prefixes": list(GROUPS["assets"]), "crate": None, "features": ["assets"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
+     "default": False, "budget_bytes": 16384,
+     "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
 ]
 
 # The groups a manifest without `abi` has.

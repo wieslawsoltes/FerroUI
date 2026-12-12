@@ -9,7 +9,9 @@
 //!   into a dynamic library is), and `ferro_get_api` itself;
 //! - handle lifetimes (#2112, section 29): a release on the UI thread through `ferro_release_any`,
 //!   the release queue (releases queued by another thread and their drain), a wrapper and a weak
-//!   handle read back.
+//!   handle read back;
+//! - assets served by the host (#2113, section 30): a load by the framework of a 4 kB asset of a
+//!   scheme of the host, lent without a copy, against the same asset kept by a fetch.
 //!
 //! Each case makes the objects it needs on the UI thread of the benchmark and releases them.
 
@@ -347,4 +349,36 @@ pub fn weak_get() -> Measured {
     assert_eq!(ferro_weak_free(weak), FERRO_OK);
     release(vec![handle]);
     Measured::Line { rust: None, abi: get }
+}
+
+static ASSET: [u8; 4096] = [7; 4096];
+
+#[cfg(feature = "assets")]
+unsafe extern "C" fn bench_loader(_token: i64, _uri: *const c_char, _length: i64, request: i64) -> FerroStatus {
+    // SAFETY: memory of the binary, lent for the process.
+    unsafe { ferro_asset_add_borrowed(request, ASSET.as_ptr(), ASSET.len() as i64, None, std::ptr::null_mut()) }
+}
+
+/// A load of 4 kB: from the loader of the host (lent) against the copy a fetch kept.
+#[cfg(feature = "assets")]
+pub fn assets() -> Measured {
+    use ferroui_base::platform::AssetLoader;
+    use ferroui_base::utilities::UriRef;
+    use std::io::Read;
+
+    // SAFETY: a literal scheme.
+    assert_eq!(unsafe { ferro_asset_scheme(c"bench".as_ptr(), -1, Some(bench_loader), 0) }, FERRO_OK);
+    let read = |uri: &UriRef| {
+        let mut stream = AssetLoader::open(uri, None).expect("the asset");
+        let mut bytes = [0u8; 4096];
+        stream.read_exact(&mut bytes).expect("4 kB");
+        black_box(bytes[4095]);
+    };
+    let loaded = UriRef::parse("bench://loaded").expect("a URI");
+    let host = measure_n(ITERATIONS / 10, |_| read(&loaded));
+    // SAFETY: a literal URI.
+    assert!(unsafe { ferro_asset_fetch(c"bench://kept".as_ptr(), -1, None, 0) } > 0);
+    let kept = UriRef::parse("bench://kept").expect("a URI");
+    let from_cache = measure_n(ITERATIONS / 10, |_| read(&kept));
+    Measured::Line { rust: Some(host), abi: from_cache }
 }

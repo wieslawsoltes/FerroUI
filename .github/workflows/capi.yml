@@ -154,7 +154,7 @@ jobs:
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,areas"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
-        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table,lifetimes --lib markup
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values,api-table,lifetimes,assets,host-frames --lib markup
       # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
       - name: Tests of the Python bindings
         env:
@@ -242,6 +242,50 @@ jobs:
           make -C samples/CApi run CARGO_FLAGS="--no-default-features --features desktop"
           make -C samples/CApi run-gauge CARGO_FLAGS="--no-default-features --features desktop"
           make -C samples/CApi run-cpp CARGO_FLAGS="--no-default-features --features desktop"
+
+  # The host-driven mode on iOS and in the browser (docs/c-abi.md, section 30): the library built
+  # for the simulator of iOS and for the page (Emscripten), with the features of the host. A build
+  # check: the views are validated on a device and in a page.
+  hosts:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Host-driven mode (iOS build)
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: capi-hosts
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      - name: The library for iOS
+        run: >
+          cargo check --locked -p ferroui-capi --lib --target aarch64-apple-ios-sim --no-default-features
+          --features ios,type-tables,values,api-table,lifetimes,assets,host-frames
+
+  hosts-browser:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Host-driven mode (browser build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: ./.github/actions/browser-toolchain
+        with:
+          cache-key: capi-browser
+      - name: The library for the browser
+        run: >
+          cargo check --locked -p ferroui-capi --lib --target wasm32-unknown-emscripten --no-default-features
+          --features browser,type-tables,values,api-table,lifetimes,assets,host-frames
 
   sample-linux:
     needs: gate

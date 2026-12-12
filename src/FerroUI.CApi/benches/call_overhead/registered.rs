@@ -86,6 +86,9 @@ pub const DATA_PATHS: &[Case] = &[
     Case { group: Group::Lifetimes, name: "ferro_wrapper_get", measure: crate::hand_written::wrapper_get },
     #[cfg(feature = "lifetimes")]
     Case { group: Group::Lifetimes, name: "ferro_weak_get + release", measure: crate::hand_written::weak_get },
+    // Assets served by the host (#2113, docs/c-abi.md, section 30).
+    #[cfg(feature = "assets")]
+    Case { group: Group::Assets, name: "load 4 kB (from the loader / kept)", measure: crate::hand_written::assets },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.
