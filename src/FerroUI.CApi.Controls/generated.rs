@@ -10601,7 +10601,7 @@ pub unsafe extern "C" fn ferro_column_template_member_name(this: i32, buffer: *m
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::column_template_member_from(this)?;
         let result = ::ferroui_controls::diagnostics::ColumnTemplateMember::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -24589,7 +24589,7 @@ pub unsafe extern "C" fn ferro_pivot_header_item_visual_state_name(object: Ferro
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = shim::object::<::ferroui_controls::PivotHeaderItem>(object)?;
         let result = ::ferroui_controls::PivotHeaderItem::visual_state_name(&receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -38156,7 +38156,7 @@ pub unsafe extern "C" fn ferro_date_time_picker_panel_type_name(this: i32, buffe
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::date_time_picker_panel_type_from(this)?;
         let result = ::ferroui_controls::date_time_pickers::DateTimePickerPanelType::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
