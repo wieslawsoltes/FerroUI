@@ -457,7 +457,7 @@ final _ferroEventCapture =
 final _ferroFocusMove =
     _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
 
-/// The event being handled (docs/c-abi.md, section 23): call these from inside a handler.
+/// The event being handled (docs/c-abi.md, section 30): call these from inside a handler.
 abstract final class Event {
   static const int modifiers = 1;
   static const int key = 2;
@@ -597,7 +597,7 @@ T _withBytes<T>(List<int> bytes, T Function(ffi.Pointer<ffi.Uint8>) call) {
   }
 }
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through [lock].
 extension type Bitmap._(int handle) implements FerroObject {
   /// A writeable bitmap, transparent.
@@ -641,7 +641,7 @@ extension type Bitmap._(int handle) implements FerroObject {
   }
 }
 
-/// The memory of an object locked (docs/c-abi.md, section 21): [memory] is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 28): [memory] is its bytes, the memory
 /// itself, rows [stride] bytes apart, valid until [release], which raises the generation of the
 /// content after a write and shows the new pixels.
 class BufferLock {

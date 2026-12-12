@@ -1,9 +1,9 @@
-/* A knob written in C through the C ABI of FerroUI (docs/c-abi.md, sections 15 and 22): a dial
+/* A knob written in C through the C ABI of FerroUI (docs/c-abi.md, sections 15 and 29): a dial
  * drawn with the calls for custom drawing. A shadow and a radial gradient for its body, an arc
  * built as a path and stroked with round caps for its track and its value (the value with a
  * gradient), a line for its pointer and a text layout, centred with its metrics, for its value.
  * Dragging up or down changes the value (the pointer is captured for the drag, docs/c-abi.md,
- * section 23), and so do the wheel (finer with Shift) and the arrow keys when the knob has the
+ * section 30), and so do the wheel (finer with Shift) and the arrow keys when the knob has the
  * focus.
  *
  * One registered class on the base Control and one registered property (Value, from 0 to 1, which

@@ -1,4 +1,4 @@
-//! Images and the shared-buffer pattern (docs/c-abi.md, section 21; #2069): bitmaps made from
+//! Images and the shared-buffer pattern (docs/c-abi.md, section 28; #2069): bitmaps made from
 //! pixels, from encoded bytes and empty, locked and written in place, copied, shown by an `Image`
 //! and an image brush, and drawn in a render callback.
 //!

@@ -145,7 +145,7 @@ func testErrors() {
 }
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
 func testImages() {
 	var failure *ferroui.Error
 	bitmap, err := ferroui.NewBitmap(8, 8, ferroui.PixelBGRA8888, ferroui.AlphaPremul)
@@ -168,7 +168,7 @@ func testImages() {
 	check(errors.As(err, &failure) && failure.Status == -12, "a button has no memory to lock")
 }
 
-// The data of the event being handled, from a handler (docs/c-abi.md, section 23).
+// The data of the event being handled, from a handler (docs/c-abi.md, section 30).
 func testEventData() {
 	button := must(ferroui.NewButton())
 	defer button.Release()

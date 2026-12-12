@@ -1510,7 +1510,7 @@ pub extern "C" fn ferro_draw_brush(argb: i64) -> i64 {
     status_or_value(|| solid_brush(argb as u32))
 }
 
-/// The ID of the solid brush of `color`. With custom drawing (section 22) a solid brush is kept
+/// The ID of the solid brush of `color`. With custom drawing (section 29) a solid brush is kept
 /// with its immutable form, which a stroke made with `ferro_draw_stroke` paints with.
 #[cfg(feature = "drawing")]
 #[inline(always)]
@@ -1545,7 +1545,7 @@ pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
 }
 
 /// The ID of the solid pen of `color` and `thickness`, kept by what it is made of with custom
-/// drawing (section 22).
+/// drawing (section 29).
 #[cfg(feature = "drawing")]
 #[inline(always)]
 fn solid_pen(color: u32, thickness: f64) -> Result<i64> {

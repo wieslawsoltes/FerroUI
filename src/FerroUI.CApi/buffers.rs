@@ -1,4 +1,4 @@
-//! Memory shared with the language (docs/c-abi.md, section 21; #2069): one pattern for every
+//! Memory shared with the language (docs/c-abi.md, section 28; #2069): one pattern for every
 //! buffer of pixels the ABI hands out, so a language learns it once.
 //!
 //! **Lock, use, release.** [`ferro_buffer_lock`] maps the memory of an object (a bitmap of
