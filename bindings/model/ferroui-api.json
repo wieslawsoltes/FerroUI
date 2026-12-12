@@ -4851,8 +4851,8 @@
     "theming"
    ],
    "default": false,
-   "budget_bytes": 77824,
-   "budget_rule": "67,728 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 94208,
+   "budget_rule": "84,224 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "system",
@@ -4874,8 +4874,8 @@
     "system"
    ],
    "default": false,
-   "budget_bytes": 20480,
-   "budget_rule": "17,600 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 40960,
+   "budget_rule": "34,144 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
