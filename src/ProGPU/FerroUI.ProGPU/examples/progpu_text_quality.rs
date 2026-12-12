@@ -281,11 +281,11 @@ mod example {
                     difference.above_32 += u64::from(largest > 32);
                     difference.inked += u64::from(inked);
                     difference.inked_above_8 += u64::from(inked && largest > 8);
-                    for channel in 0..3 {
-                        difference.max[channel] = difference.max[channel].max(distance[channel]);
-                        difference.sum[channel] += u64::from(distance[channel]);
+                    for (channel, &dist) in distance.iter().enumerate() {
+                        difference.max[channel] = difference.max[channel].max(dist);
+                        difference.sum[channel] += u64::from(dist);
                         if inked {
-                            difference.inked_sum[channel] += u64::from(distance[channel]);
+                            difference.inked_sum[channel] += u64::from(dist);
                         }
                     }
                     difference.ink[0] += u64::from(a[1].abs_diff(background[1]));
