@@ -2185,6 +2185,17 @@ mod imp {
                 return Some(Rc::new(clipboard));
             }
 
+            // Printing (#1887, the feature `printing`): the system's print dialogs; created when the
+            // print provider of the top level is first asked for. The provider keeps the top level
+            // (the focus root of the input root) for its managed parts: the printers of the spooler,
+            // print to PDF and the rasterizer of the window's graphics device.
+            #[cfg(feature = "printing")]
+            if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+                let top_level = self.owner.borrow().clone()?.focus_root().cast::<ferroui_controls::TopLevel>()?;
+                let provider: Rc<dyn ferroui_printing::IPrintProvider> = crate::win32_print_provider::create(&top_level);
+                return Some(Rc::new(provider));
+            }
+
             None
         }
     }
