@@ -6,1447 +6,1719 @@
       "id": "binding_priority.animation",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "Animation\\s*=\\s*(-?\\d+)",
-      "expected": "-1"
+      "expected": "-1",
+      "law": "FerroLean.BindingPriority.animation_is_min"
     },
     {
       "id": "binding_priority.local_value",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "LocalValue\\s*=\\s*(-?\\d+)",
-      "expected": "0"
+      "expected": "0",
+      "law": "FerroLean.Interconnected.PropertyStylingBindingAnimation.value_store_priority_lattice_composition"
     },
     {
       "id": "binding_priority.style_trigger",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "StyleTrigger\\s*=\\s*(-?\\d+)",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Interconnected.PropertyStylingBindingAnimation.value_store_priority_lattice_composition"
     },
     {
       "id": "binding_priority.template",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "Template\\s*=\\s*(-?\\d+)",
-      "expected": "2"
+      "expected": "2",
+      "law": "FerroLean.BindingPriority.order_iso_toI32"
     },
     {
       "id": "binding_priority.style",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "Style\\s*=\\s*(-?\\d+)",
-      "expected": "3"
+      "expected": "3",
+      "law": "FerroLean.Interconnected.PropertyStylingBindingAnimation.value_store_priority_lattice_composition"
     },
     {
       "id": "binding_priority.inherited",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
       "pattern": "Inherited\\s*=\\s*(-?\\d+)",
-      "expected": "4"
+      "expected": "4",
+      "law": "FerroLean.Interconnected.PropertyStylingBindingAnimation.value_store_priority_lattice_composition"
     },
     {
       "id": "binding_priority.unset",
       "file": "src/FerroUI.Base/data/binding_priority.rs",
-      "pattern": "Unset\\s*=\\s*(i32::MAX)"
+      "pattern": "Unset\\s*=\\s*(i32::MAX)",
+      "law": "FerroLean.BindingPriority.unset_is_max"
     },
     {
       "id": "frame_priority.formula",
       "file": "src/FerroUI.Base/property_store/frame_priority.rs",
-      "pattern": "FramePriority\\(\\(p \\* 3 \\+ type_ as i32\\) as i8\\)"
+      "pattern": "FramePriority\\(\\(p \\* 3 \\+ type_ as i32\\) as i8\\)",
+      "law": "FerroLean.framePriority_valid_range"
     },
     {
       "id": "binding_value.unset",
       "file": "src/FerroUI.Base/data/binding_value.rs",
       "pattern": "const\\s+UNSET_VALUE\\s*=\\s*(\\d+);",
-      "expected": "0"
+      "expected": "0",
+      "law": "FerroLean.Binding.bindingValueType_flags_consistent"
     },
     {
       "id": "binding_value.do_nothing",
       "file": "src/FerroUI.Base/data/binding_value.rs",
       "pattern": "const\\s+DO_NOTHING\\s*=\\s*(\\d+);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Binding.bindingValueType_flags_consistent"
     },
     {
       "id": "binding_value.has_value",
       "file": "src/FerroUI.Base/data/binding_value.rs",
       "pattern": "const\\s+HAS_VALUE\\s*=\\s*(0x[0-9A-Fa-f]+);",
-      "expected": "0x0100"
+      "expected": "0x0100",
+      "law": "FerroLean.Binding.bindingValueType_flags_consistent"
     },
     {
       "id": "binding_value.has_error",
       "file": "src/FerroUI.Base/data/binding_value.rs",
       "pattern": "const\\s+HAS_ERROR\\s*=\\s*(0x[0-9A-Fa-f]+);",
-      "expected": "0x0200"
+      "expected": "0x0200",
+      "law": "FerroLean.Binding.bindingValueType_flags_consistent"
     },
     {
       "id": "layout_manager.max_passes",
       "file": "src/FerroUI.Base/layout/layout_manager.rs",
       "pattern": "const\\s+MAX_PASSES:\\s*i32\\s*=\\s*(\\d+);",
-      "expected": "10"
+      "expected": "10",
+      "law": "FerroLean.Layout.enqueueItem_accepted_strictly_increases"
     },
     {
       "id": "reactive.short_list",
       "file": "src/FerroUI.View/reactive.rs",
       "pattern": "const\\s+SHORT_LIST:\\s*usize\\s*=\\s*(\\d+);",
-      "expected": "16"
+      "expected": "16",
+      "law": "FerroLean.Reactive.sweepSubscribers_sound"
     },
     {
       "id": "routed_event.direct",
       "file": "src/FerroUI.Base/interactivity/routed_event.rs",
       "pattern": "const\\s+DIRECT\\s*=\\s*(0x[0-9A-Fa-f]+);",
-      "expected": "0x01"
+      "expected": "0x01",
+      "law": "FerroLean.Architecture.routingStrategies_disjoint"
     },
     {
       "id": "routed_event.tunnel",
       "file": "src/FerroUI.Base/interactivity/routed_event.rs",
       "pattern": "const\\s+TUNNEL\\s*=\\s*(0x[0-9A-Fa-f]+);",
-      "expected": "0x02"
+      "expected": "0x02",
+      "law": "FerroLean.Architecture.routingStrategies_disjoint"
     },
     {
       "id": "routed_event.bubble",
       "file": "src/FerroUI.Base/interactivity/routed_event.rs",
       "pattern": "const\\s+BUBBLE\\s*=\\s*(0x[0-9A-Fa-f]+);",
-      "expected": "0x04"
+      "expected": "0x04",
+      "law": "FerroLean.Architecture.routingStrategies_disjoint"
     },
     {
       "id": "selector_match.order",
       "file": "src/FerroUI.Base/styling/selector_match.rs",
       "pattern": "NeverThisType.*NeverThisInstance.*Sometimes.*AlwaysThisInstance.*AlwaysThisType",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Xaml.SelectorMatchResult.meet_top_identity"
     },
     {
       "id": "xaml.max_element_depth",
       "file": "external/XamlX/src/XamlX/parsers/x_document_xaml_parser.rs",
       "pattern": "const\\s+MAX_ELEMENT_DEPTH:\\s*usize\\s*=\\s*(\\d+);",
-      "expected": "256"
+      "expected": "256",
+      "law": "FerroLean.Xaml.xaml_depth_bound_rejects_overflow"
     },
     {
       "id": "xaml.max_extension_depth",
       "file": "external/XamlX/src/XamlX/parsers/system_xaml_markup_extension_parser/system_xaml_markup_extension_parser.rs",
       "pattern": "const\\s+MAX_EXTENSION_DEPTH:\\s*usize\\s*=\\s*(\\d+);",
-      "expected": "128"
+      "expected": "128",
+      "law": "FerroLean.Xaml.meArgs_rejects_positional_after_named"
     },
     {
       "id": "value_store.reevaluate_values_preserves_local_under_animation",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "if value\\.can_remove\\(\\) \\{\\s*if value\\.base_priority\\(\\) == BindingPriority::Unset \\{.*value\\.remove_animation\\(owner\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Properties.fixed_reevaluate_preserves_local_under_animation"
     },
     {
       "id": "mount.patch_list_occurrence_paired_values",
       "file": "src/FerroUI.View/mount.rs",
       "pattern": "let mut used_new: Vec<bool> = Vec::new\\(\\);.*\\*paired == new_idx",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Reactive.buggy_patchList_fails_on_duplicate_shrink"
     },
     {
       "id": "shader.scene3d.resolve_premul",
       "file": "src/FerroUI.Rendering3D/shaders/scene3d.wgsl",
-      "pattern": "return vec4<f32>\\(c\\.xyz, max\\(c\\.w, max\\(c\\.x, max\\(c\\.y, c\\.z\\)\\)\\)\\);"
+      "pattern": "return vec4<f32>\\(c\\.xyz, max\\(c\\.w, max\\(c\\.x, max\\(c\\.y, c\\.z\\)\\)\\)\\);",
+      "law": "FerroLean.Shaders.scene3d_fsResolve_premultiplied"
     },
     {
       "id": "shader.shadow_gaussian.weights_cap",
       "file": "src/Vello/FerroUI.Vello/shadow_gaussian.rs",
       "pattern": "pub\\(crate\\) const WEIGHTS:\\s*usize\\s*=\\s*(\\d+);",
-      "expected": "16"
+      "expected": "16",
+      "law": "FerroLean.Shaders.vello_reductionFor_pos"
     },
     {
       "id": "shader.quartz.gaussian_sigma_guard",
       "file": "src/Quartz/FerroUI.Quartz/shaders.metal",
-      "pattern": "if \\(axis\\.z <= 0\\.0f\\)"
+      "pattern": "if \\(axis\\.z <= 0\\.0f\\)",
+      "law": "FerroLean.Shaders.metal_gaussian_bug_and_fix"
     },
     {
       "id": "shader.d2d.conic_stops_and_leading_guard",
       "file": "src/Windows/FerroUI.Direct2D/effects.hlsl",
-      "pattern": "if\\(stops==0\\)return 0;float4 c=v\\[4\\];if\\(t<=v\\[5\\]\\.x\\)"
+      "pattern": "if\\(stops==0\\)return 0;float4 c=v\\[4\\];if\\(t<=v\\[5\\]\\.x\\)",
+      "law": "FerroLean.Shaders.hlsl_conic_duplicate_leading_stop_bug_and_fix"
     },
     {
       "id": "shader.d2d.convolution_clamp_5x5",
       "file": "src/Windows/FerroUI.Direct2D/effects.hlsl",
-      "pattern": "uint kw=clamp\\(\\(uint\\)v\\[0\\]\\.x,1u,5u\\),kh=clamp\\(\\(uint\\)v\\[0\\]\\.y,1u,5u\\);"
+      "pattern": "uint kw=clamp\\(\\(uint\\)v\\[0\\]\\.x,1u,5u\\),kh=clamp\\(\\(uint\\)v\\[0\\]\\.y,1u,5u\\);",
+      "law": "FerroLean.Shaders.hlsl_conic_zero_stops_underflow"
     },
     {
       "id": "shader.vello.perspective_light_w_guard",
       "file": "src/Vello/FerroUI.Vello/gpu/effect_passes.rs",
       "pattern": "let w = dot\\(l\\.to_w\\.xyz, point\\);\\s*if \\(abs\\(w\\) < 1\\.0e-12\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Shaders.vello_skia_light_perspective_bug_and_fix"
     },
     {
       "id": "shader.vello_webgl.perspective_light_w_guard",
       "file": "src/Vello/FerroUI.Vello/web_gl/layer_programs.rs",
       "pattern": "float w = dot\\(LIGHT\\(i, 9\\)\\.xyz, point\\);\\s*if \\(abs\\(w\\) < 1\\.0e-12\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Src.Vello.FerroUI.Vello.WebGlP9Files.web_gl_layer_programs_layer_program_discriminants_valid"
     },
     {
       "id": "shader.skia.perspective_light_w_guard",
       "file": "src/Skia/FerroUI.Skia/composition_effects.rs",
       "pattern": "float w = dot\\(toLightW\\[i\\], point\\);\\s*if \\(abs\\(w\\) < 1e-12\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Src.Skia.FerroUI.Skia.RootP9Files1.composition_effects_lighting_output_discriminants_valid"
     },
     {
       "id": "shader.custom_effect.overlay_premul_clamp",
       "file": "src/FerroUI.Base/media/effects/custom_effect_shader.rs",
-      "pattern": "let source = vec4<f32>\\(min\\(clamped\\.rgb, vec3<f32>\\(clamped\\.a\\)\\), clamped\\.a\\);"
+      "pattern": "let source = vec4<f32>\\(min\\(clamped\\.rgb, vec3<f32>\\(clamped\\.a\\)\\), clamped\\.a\\);",
+      "law": "FerroLean.Shaders.customEffect_overlay_bug_and_fix"
     },
     {
       "id": "shader.bt1886_to_srgb.scene3d",
       "file": "src/FerroUI.Rendering3D/shaders/scene3d.wgsl",
       "pattern": "12\\.92.*1\\.055.*0\\.055.*0\\.0031308",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Shaders.bt1886_srgb_junction_in_unit"
     },
     {
       "id": "visual.transform_to_visual_row_vector_order",
       "file": "src/FerroUI.Base/visual_tree/visual_extensions.rs",
-      "pattern": "Some\\(this_offset \\* that_offset_inverted\\)"
+      "pattern": "Some\\(this_offset \\* that_offset_inverted\\)",
+      "law": "FerroLean.Input.transform_to_visual_bug_counterexample"
     },
     {
       "id": "animation.timeline_timing.duration_limit_direct",
       "file": "src/FerroUI.Base/animation/timeline_timing.rs",
       "pattern": "if matches!\\(self\\.repeat_behavior, RepeatBehavior::Duration\\(_\\)\\) \\{\\s*return Some\\(limit\\.max\\(0\\.0\\)\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Animation.timelineTiming_duration_bug_witness"
     },
     {
       "id": "animation.timeline_timing.autoreverse_boundary_return",
       "file": "src/FerroUI.Base/animation/timeline_timing.rs",
       "pattern": "let completed_passes = if progress >= 0\\.999 \\{ iteration \\+ 1 \\} else \\{ iteration \\};.*return \\(final_progress, iteration\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Animation.timelineTiming_autoReverse_bug_always_zero"
     },
     {
       "id": "animation.exponential_ease_in_out.endpoint_guards",
       "file": "src/FerroUI.Base/animation/easings/exponential_ease_in_out.rs",
       "pattern": "if p <= 0\\.0 \\{\\s*return 0\\.0;\\s*\\}\\s*if p >= 1\\.0 \\{\\s*return 1\\.0;\\s*\\}",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Animation.exponentialEaseInOut_unguarded_endpoints_violated"
     },
     {
       "id": "animation.gradient_brush_animator.empty_stops_guard",
       "file": "src/FerroUI.Base/animation/animators/gradient_brush_animator.rs",
-      "pattern": "if old_value\\.is_empty\\(\\) \\|\\| new_value\\.is_empty\\(\\)"
+      "pattern": "if old_value\\.is_empty\\(\\) \\|\\| new_value\\.is_empty\\(\\)",
+      "law": "FerroLean.Animation.gradientBrushAnimator_empty_stops_unsafe"
     },
     {
       "id": "virtualization.realized_stack.items_replaced_clamp_start",
       "file": "src/FerroUI.Controls/utils/realized_stack_elements.rs",
-      "pattern": "let start_index = raw_start\\.max\\(0\\);"
+      "pattern": "let start_index = raw_start\\.max\\(0\\);",
+      "law": "FerroLean.Virtualization.realizedStack_itemsReplaced_fixed_exact"
     },
     {
       "id": "scroll.coerce_offset.bounds",
       "file": "src/FerroUI.Controls/scroll_viewer.rs",
       "pattern": "let max_x = \\(extent\\.width - viewport\\.width\\)\\.max\\(0\\.0\\);\\s*let max_y = \\(extent\\.height - viewport\\.height\\)\\.max\\(0\\.0\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Virtualization.coerceOffset_bounds"
     },
     {
       "id": "media.color_matrix.apply_premultiplied_clamp",
       "file": "src/FerroUI.Base/media/color_matrix.rs",
-      "pattern": "\\[r\\.min\\(a\\),\\s*g\\.min\\(a\\),\\s*b\\.min\\(a\\),\\s*a\\]"
+      "pattern": "\\[r\\.min\\(a\\),\\s*g\\.min\\(a\\),\\s*b\\.min\\(a\\),\\s*a\\]",
+      "law": "FerroLean.Media.colorMatrix_applyPremul_valid"
     },
     {
       "id": "text.formatter.oversized_leading_drawable_progress",
       "file": "src/FerroUI.Base/media/text_formatting/text_formatter_impl.rs",
       "pattern": "if measured_length == 0 \\{\\s*return current_run\\.length\\(\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.drawable_measure_strict_progress"
     },
     {
       "id": "text.shaped_buffer.zero_glyph_split_guard",
       "file": "src/FerroUI.Base/media/text_formatting/shaped_buffer.rs",
       "pattern": "if glyph_infos_length == 0 \\{\\s*// FerroLean: zero_glyph_split_conserves_len",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.zero_glyph_split_conserves_len"
     },
     {
       "id": "text.utf16_utils.non_throwing_end_offset",
       "file": "src/FerroUI.Base/media/text_formatting/unicode/utf16_utils.rs",
       "pattern": "if throw_on_out_of_range \\{\\s*panic!\\(\"index out of range\"\\);\\s*\\}\\s*s\\.len\\(\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.char_offset_end_of_string_total"
     },
     {
       "id": "text.line_break.crlf_rewind_only_on_lf",
       "file": "src/FerroUI.Base/media/text_formatting/unicode/line_break_enumerator.rs",
       "pattern": "state\\.current\\.line_break_class == LineBreakClass::LineFeed\\s*&& state\\.previous_class\\(\\) == LineBreakClass::CarriageReturn",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.line_break_measure_no_underflow"
     },
     {
       "id": "text.justification.zero_glyph_and_offset_preserved",
       "file": "src/FerroUI.Base/media/text_formatting/inter_word_justification.rs",
       "pattern": "GlyphInfo::with_offset\\([\\s\\S]{0,200}glyph_info\\.glyph_offset",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.MediaP9Files10.media_text_formatting_inter_word_justification_stride_align_idempotent"
     },
     {
       "id": "text.ellipsis.word_break_bound",
       "file": "src/FerroUI.Base/media/text_formatting/text_ellipsis_helper.rs",
-      "pattern": "if next_break_position >= measured_length \\{"
+      "pattern": "if next_break_position >= measured_length \\{",
+      "law": "FerroLean.Text.ellipsis_exact_fit_word_retained"
     },
     {
       "id": "text.layout.truncated_line_not_counted",
       "file": "src/FerroUI.Base/media/text_formatting/text_layout.rs",
       "pattern": "// FerroLean: truncated_line_excluded_from_source_length\\s*self\\.text_source_length \\+= line\\.length\\(\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.truncated_line_excluded_from_source_length"
     },
     {
       "id": "text.harfbuzz.plain_ascii_rejects_kerx",
       "file": "src/HarfBuzz/FerroUI.HarfBuzz/harf_buzz_text_shaper.rs",
-      "pattern": "typeface\\.try_get_table\\(\\*b\"kerx\"\\)\\.is_some\\(\\)"
+      "pattern": "typeface\\.try_get_table\\(\\*b\"kerx\"\\)\\.is_some\\(\\)",
+      "law": "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"
     },
     {
       "id": "text.controls.password_select_word_returns",
       "file": "src/FerroUI.Controls/text_box.rs",
       "pattern": "self\\.select_all\\(\\);\\s*return;",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.password_select_word_isolates_secret"
     },
     {
       "id": "text.controls.max_length_surrogate_safe",
       "file": "src/FerroUI.Controls/text_box.rs",
-      "pattern": "\\(0xD800\\.\\.=0xDBFF\\)\\.contains\\(&input\\[length - 1\\]\\)"
+      "pattern": "\\(0xD800\\.\\.=0xDBFF\\)\\.contains\\(&input\\[length - 1\\]\\)",
+      "law": "FerroLean.Text.max_length_truncate_bounded"
     },
     {
       "id": "text.presenter.line_content_end_plus_nl",
       "file": "src/FerroUI.Controls/presenters/text_presenter.rs",
-      "pattern": "caret_index \\+ text_line\\.new_line_length\\(\\) == text_line\\.first_text_source_index\\(\\) \\+ text_line\\.length\\(\\)"
+      "pattern": "caret_index \\+ text_line\\.new_line_length\\(\\) == text_line\\.first_text_source_index\\(\\) \\+ text_line\\.length\\(\\)",
+      "law": "FerroLean.Text.line_content_end_reachable"
     },
     {
       "id": "text.undo_redo_helper.while_eviction",
       "file": "src/FerroUI.Controls/utils/undo_redo_helper.rs",
-      "pattern": "while limit != -1 && states\\.len\\(\\) as i64 > limit as i64"
+      "pattern": "while limit != -1 && states\\.len\\(\\) as i64 > limit as i64",
+      "law": "FerroLean.Text.evict_to_limit_bounded"
     },
     {
       "id": "text.edit_core.batch_edit_canonical_sort",
       "file": "src/FerroUI.Edit.Core/document/text_document.rs",
-      "pattern": "edits\\.sort_by_key\\(\\|edit\\| \\(edit\\.offset, edit\\.length\\)\\);"
+      "pattern": "edits\\.sort_by_key\\(\\|edit\\| \\(edit\\.offset, edit\\.length\\)\\);",
+      "law": "FerroLean.Text.canonical_edit_insert_before_replace"
     },
     {
       "id": "text.pretext.slice_preserves_x_offset",
       "file": "src/Pretext/FerroUI.Pretext/pretext_layout_shaping.rs",
-      "pattern": "\\(glyph\\.x - glyph\\.x_offset, 0\\.0\\)"
+      "pattern": "\\(glyph\\.x - glyph\\.x_offset, 0\\.0\\)",
+      "law": "FerroLean.Text.pretext_slice_preserves_first_x_offset"
     },
     {
       "id": "text.svg.first_run_dx_excluded_from_width",
       "file": "src/FerroUI.Svg/text_layout.rs",
-      "pattern": "if index == start \\{ 0\\.0 \\} else \\{ runs\\[index\\]\\.dx \\}"
+      "pattern": "if index == start \\{ 0\\.0 \\} else \\{ runs\\[index\\]\\.dx \\}",
+      "law": "FerroLean.Text.svg_end_anchor_preserves_first_dx"
     },
     {
       "id": "text.web_fonts.negative_oblique_keeps_italic",
       "file": "src/FerroUI.Fonts.Web.Core/matching.rs",
       "pattern": "Axis::Oblique => \\(axis, search\\.mirrored\\(\\)\\),\\s*Axis::Italic => \\(axis, search\\),",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.css_negative_oblique_preserves_italic"
     },
     {
       "id": "text.web_fonts.normalized_same_selection",
       "file": "src/FerroUI.Fonts.Web.Core/matching.rs",
       "pattern": "weight_range\\(a\\) == weight_range\\(b\\)\\s*&& width_range\\(a\\) == width_range\\(b\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Text.css_negative_oblique_preserves_italic"
     },
     {
       "id": "text.web_fonts.clear_retains_css_loading",
       "file": "src/FerroUI.Fonts.Web.Core/loading.rs",
-      "pattern": "self\\.loading\\.retain\\(\\|face\\| members\\.iter\\(\\)\\.any\\(\\|\\(member, _\\)\\| member == face\\)\\);"
+      "pattern": "self\\.loading\\.retain\\(\\|face\\| members\\.iter\\(\\)\\.any\\(\\|\\(member, _\\)\\| member == face\\)\\);",
+      "law": "FerroLean.Text.font_face_set_clear_retains_css_loading"
     },
     {
       "id": "text.web_fonts.woff2_sanitize_face_index_zero",
       "file": "src/FerroUI.Fonts.Web.Core/decoder.rs",
-      "pattern": "SanitizeOptions \\{ face_index: 0, \\.\\.self\\.options \\}"
+      "pattern": "SanitizeOptions \\{ face_index: 0, \\.\\.self\\.options \\}",
+      "law": "FerroLean.Text.woff2_sanitize_face_index_zero"
     },
     {
       "id": "text.web_fonts.ift_remove_entry_all_matches",
       "file": "src/FerroUI.Fonts.Web.Core/ift/map.rs",
-      "pattern": "// FerroLean: ift_remove_entry_marks_all_matches"
+      "pattern": "// FerroLean: ift_remove_entry_marks_all_matches",
+      "law": "FerroLean.Text.ift_remove_entry_marks_all_matches"
     },
     {
       "id": "text.winui.core_text_range_ordered",
       "file": "src/Windows/FerroUI.WinUI/win_ui_text_input_method.rs",
-      "pattern": "self\\.ime_selection\\.set\\(range\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)\\);"
+      "pattern": "self\\.ime_selection\\.set\\(range\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)\\);",
+      "law": "FerroLean.Text.core_text_range_always_ordered"
     },
     {
       "id": "phase4.dd_batch_insert_indexed_only",
       "file": "src/FerroUI.DynamicData/list/change_aware_list.rs",
-      "pattern": "dd_batch_insert_sound_position"
+      "pattern": "dd_batch_insert_sound_position",
+      "law": "FerroLean.Data.dd_batch_insert_sound_position"
     },
     {
       "id": "phase4.dd_move_within_window_strict_and",
       "file": "src/FerroUI.DynamicData/list/i_list.rs",
-      "pattern": "within\\(item\\.current_index\\(\\)\\) && within\\(item\\.previous_index\\(\\)\\)"
+      "pattern": "within\\(item\\.current_index\\(\\)\\) && within\\(item\\.previous_index\\(\\)\\)",
+      "law": "FerroLean.Data.dd_move_within_window_safe_rel_indices"
     },
     {
       "id": "phase4.dd_binary_insert_ge_zero",
       "file": "src/FerroUI.DynamicData/cache/internal/index_calculator.rs",
-      "pattern": "dd_binary_insert_pos_bounded"
+      "pattern": "dd_binary_insert_pos_bounded",
+      "law": "FerroLean.Data.dd_binary_insert_pos_bounded"
     },
     {
       "id": "phase4.rxui_oaph_deliver_disposed_guard",
       "file": "src/FerroUI.ReactiveUI/binding/bindings/observable_as_property_helper.rs",
-      "pattern": "if self\\.disposed\\.get\\(\\) \\{\\s*return;\\s*\\}"
+      "pattern": "if self\\.disposed\\.get\\(\\) \\{\\s*return;\\s*\\}",
+      "law": "FerroLean.Data.rxui_oaph_disposal_quiescence"
     },
     {
       "id": "phase4.base_bidi_dict_atomic_guard",
       "file": "src/FerroUI.Base/utilities/bidi_dictionary.rs",
-      "pattern": "if self\\.forward\\.contains_key\\(&key\\) \\|\\| self\\.reverse\\.contains_key\\(&value\\)"
+      "pattern": "if self\\.forward\\.contains_key\\(&key\\) \\|\\| self\\.reverse\\.contains_key\\(&value\\)",
+      "law": "FerroLean.Data.base_bidi_dict_atomic_guard"
     },
     {
       "id": "phase4.tdg_items_replaced_clamp_start",
       "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/realized_stack_elements.rs",
-      "pattern": "let start_index = raw_start\\.max\\(0\\);"
+      "pattern": "let start_index = raw_start\\.max\\(0\\);",
+      "law": "FerroLean.Controls.tdg_items_replaced_overlap_captured"
     },
     {
       "id": "phase4.selection_coerce_range_normalized",
       "file": "src/FerroUI.Controls/selection/selection_model.rs",
-      "pattern": "let \\(lo, hi\\) = if start <= end \\{ \\(start, end\\) \\} else \\{ \\(end, start\\) \\};"
+      "pattern": "let \\(lo, hi\\) = if start <= end \\{ \\(start, end\\) \\} else \\{ \\(end, start\\) \\};",
+      "law": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
     },
     {
       "id": "phase4.selection_anchor_independent_shift",
       "file": "src/FerroUI.Controls/selection/selection_model.rs",
-      "pattern": "let anchor_shifted = anchor >= 0 && anchor >= index;"
+      "pattern": "let anchor_shifted = anchor >= 0 && anchor >= index;",
+      "law": "FerroLean.Controls.controls_selection_shift_preserves_unset"
     },
     {
       "id": "phase4.designer_anim_uniform_endpoints",
       "file": "src/FerroUI.Designer.Animation/easing.rs",
-      "pattern": "designer_animation_endpoints_exact"
+      "pattern": "designer_animation_endpoints_exact",
+      "law": "FerroLean.Tooling.designer_animation_endpoints_exact"
     },
     {
       "id": "phase4.inspect_schema_union_type",
       "file": "src/FerroUI.Inspect/schema.rs",
-      "pattern": "Value::Array\\(types\\) => types"
+      "pattern": "Value::Array\\(types\\) => types",
+      "law": "FerroLean.Tooling.inspect_union_schema_blocks_object_and_oversize_string"
     },
     {
       "id": "phase4.opengl_swapchain_skip_broken",
       "file": "src/FerroUI.OpenGL/controls/composition_open_gl_swapchain.rs",
-      "pattern": "opengl_swapchain_never_reuses_broken"
+      "pattern": "opengl_swapchain_never_reuses_broken",
+      "law": "FerroLean.Graphics.opengl_swapchain_never_reuses_broken"
     },
     {
       "id": "phase4.media3d_bvh_parallel_axis_guard",
       "file": "src/FerroUI.Media3D/hit_testing/bvh.rs",
-      "pattern": "if !inverse\\[axis\\]\\.is_finite\\(\\)"
+      "pattern": "if !inverse\\[axis\\]\\.is_finite\\(\\)",
+      "law": "FerroLean.Graphics.media3d_bvh_face_grazing_ray_hits"
     },
     {
       "id": "phase4.media_linux_dmabuf_zero_height_guard",
       "file": "src/FerroUI.Media.Linux/lib.rs",
-      "pattern": "if info\\.width == 0 \\|\\| info\\.height == 0"
+      "pattern": "if info\\.width == 0 \\|\\| info\\.height == 0",
+      "law": "FerroLean.Graphics.media_linux_dmabuf_rejects_zero_height"
     },
     {
       "id": "dock.proportional.normalize_guard",
       "file": "src/Dock/FerroDock.Controls.ProportionalStackPanel/internal/proportion_manager.rs",
-      "pattern": "if count == 0 \\|\\| \\(total - 1\\.0\\)\\.abs\\(\\) < 1e-10 \\|\\| total <= 0\\.0"
+      "pattern": "if count == 0 \\|\\| \\(total - 1\\.0\\)\\.abs\\(\\) < 1e-10 \\|\\| total <= 0\\.0",
+      "law": "FerroLean.Src.Dock.FerroDockControlsProportionalStackPanel.InternalP9Files.internal_proportion_manager_rect_extents_nonneg"
     },
     {
       "id": "dock.float.default_dimensions",
       "file": "src/Dock/FerroDock.Model/factory_base_float.rs",
       "pattern": "const DEFAULT_WIDTH: f64 = (300\\.0);",
-      "expected": "300.0"
+      "expected": "300.0",
+      "law": "FerroLean.Src.Dock.FerroDockModel.RootP9Files1.factory_base_float_stride_align_idempotent"
     },
     {
       "id": "tdg.index_path.inline_encoding",
       "file": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/index_path.rs",
-      "pattern": "Self \\{ index: index \\+ 1, path: None \\}"
+      "pattern": "Self \\{ index: index \\+ 1, path: None \\}",
+      "law": "FerroLean.Controls.tdg_index_path_inline_roundtrip"
     },
     {
       "id": "tdg.cell_selection.product_count",
       "file": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core/selection/tree_data_grid_cell_selection_model.rs",
-      "pattern": "self\\.columns\\.base\\.count\\(\\) \\* self\\.rows\\.base\\(\\)\\.count\\(\\)"
+      "pattern": "self\\.columns\\.base\\.count\\(\\) \\* self\\.rows\\.base\\(\\)\\.count\\(\\)",
+      "law": "FerroLean.Controls.tdg_cell_range_end_in_bounds"
     },
     {
       "id": "behaviors.collection.four_phase_sync",
       "file": "src/Behaviors/FerroUI.Xaml.Interactivity/collections/behavior_collection.rs",
-      "pattern": "for phase in 0\\.\\.4 \\{"
+      "pattern": "for phase in 0\\.\\.4 \\{",
+      "law": "FerroLean.Interactivity.Collections.behavior_collection_capture_clears_pending_lifecycle"
     },
     {
       "id": "controls.calendar.hebrew_metonic_cycle",
       "file": "src/FerroUI.Controls/calendar/calendar_system.rs",
-      "pattern": "\\(235 \\* year - 234\\)\\.div_euclid\\(19\\)"
+      "pattern": "\\(235 \\* year - 234\\)\\.div_euclid\\(19\\)",
+      "law": "FerroLean.Controls.controls_calendar_hebrew_metonic_period"
     },
     {
       "id": "controls.inking.max_rendered_vertices",
       "file": "src/FerroUI.Controls.Inking/ink_stroke.rs",
       "pattern": "pub const MAX_RENDERED_VERTICES: usize = (1_048_576);",
-      "expected": "1_048_576"
+      "expected": "1_048_576",
+      "law": "FerroLean.Src.FerroUI.Controls.Inking.RootP9Files1.ink_stroke_clamp_bounds_and_mono"
     },
     {
       "id": "controls.markdown.safe_link_allowlist",
       "file": "src/FerroUI.Controls.Markdown/builder.rs",
-      "pattern": "\\[\"http\", \"https\", \"mailto\"\\]\\.iter\\(\\)\\.any\\(\\|safe\\| scheme\\.eq_ignore_ascii_case\\(safe\\)\\)"
+      "pattern": "\\[\"http\", \"https\", \"mailto\"\\]\\.iter\\(\\)\\.any\\(\\|safe\\| scheme\\.eq_ignore_ascii_case\\(safe\\)\\)",
+      "law": "FerroLean.Controls.controls_markdown_blocks_unsafe_schemes"
     },
     {
       "id": "controls.charts.max_ticks",
       "file": "src/FerroUI.Controls.Charts/linear_axis.rs",
       "pattern": "pub const MAX_TICKS: usize = (4096);",
-      "expected": "4096"
+      "expected": "4096",
+      "law": "FerroLean.DirectControlsThemes.controls_charts_axis_valid_implies_pos_span"
     },
     {
       "id": "dd.page_request.default_size",
       "file": "src/FerroUI.DynamicData/cache/page_request.rs",
       "pattern": "const DEFAULT: Self = Self \\{ page: 1, size: (\\d+) \\};",
-      "expected": "25"
+      "expected": "25",
+      "law": "FerroLean.Src.FerroUI.DynamicData.CacheP9Files9.cache_page_request_rect_extents_nonneg"
     },
     {
       "id": "rx.composite.max_linear",
       "file": "src/FerroUI.Reactive/disposables/composite_disposable.rs",
       "pattern": "const MAXIMUM_LINEAR_SEARCH_THRESHOLD: usize = (\\d+);",
-      "expected": "1024"
+      "expected": "1024",
+      "law": "FerroLean.Src.FerroUI.Reactive.DisposablesP9Files.disposables_composite_disposable_lifecycle_close_fail_closed"
     },
     {
       "id": "rxui.cmd.can_execute_formula",
       "file": "src/FerroUI.ReactiveUI/reactive_command/reactive_command_t_param_t_result.rs",
-      "pattern": "let can_execute_value = inner\\.user_can_execute\\.get\\(\\) && inner\\.in_flight\\.get\\(\\) == 0;"
+      "pattern": "let can_execute_value = inner\\.user_can_execute\\.get\\(\\) && inner\\.in_flight\\.get\\(\\) == 0;",
+      "law": "FerroLean.Data.rxui_command_mutual_exclusivity"
     },
     {
       "id": "di.max_validated",
       "file": "src/FerroUI.DependencyInjection/service_provider.rs",
       "pattern": "const MAX_VALIDATED: usize = (\\d+);",
-      "expected": "4096"
+      "expected": "4096",
+      "law": "FerroLean.Data.di_scoped_never_captured_by_singleton"
     },
     {
       "id": "microcom.e_nointerface",
       "file": "src/FerroUI.MicroCom/hresult.rs",
       "pattern": "const E_NOINTERFACE: RawHResult = (0x[0-9A-Fa-f_]+);",
-      "expected": "0x8000_4002"
+      "expected": "0x8000_4002",
+      "law": "FerroLean.Src.FerroUI.MicroCom.RootP9Files.hresult_raw_hresult_const_bound"
     },
     {
       "id": "capi.abi_version",
       "file": "src/FerroUI.CApi/lib.rs",
       "pattern": "const FERRO_ABI_VERSION: i32 = (\\d+);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use"
     },
     {
       "id": "capi.handle_pack",
       "file": "src/FerroUI.CApi/handles.rs",
-      "pattern": "\\(u64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)"
+      "pattern": "\\(u64::from\\(slot\\.generation\\) << 32\\) \\| \\(index as u64 \\+ 1\\)",
+      "law": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {
       "id": "markup.operands.uleb_overflow_guard",
       "file": "src/Markup/FerroUI.Markup/compiled_operands.rs",
       "pattern": "if shift == (28) && byte > 15",
-      "expected": "28"
+      "expected": "28",
+      "law": "FerroLean.Tooling.markup_uleb128_rejects_noncanonical_and_overflow"
     },
     {
       "id": "markup.operands.zigzag_encode",
       "file": "src/Markup/FerroUI.Markup/compiled_operands.rs",
-      "pattern": "\\(value as u32\\) << 1 \\^ \\(value >> 31\\) as u32"
+      "pattern": "\\(value as u32\\) << 1 \\^ \\(value >> 31\\) as u32",
+      "law": "FerroLean.Tooling.markup_zigzag_roundtrip_int"
     },
     {
       "id": "hotpatch.restart.format_version",
       "file": "src/FerroUI.HotPatch/restart.rs",
       "pattern": "const FORMAT_VERSION: u32 = (\\d+);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Src.FerroUI.HotPatch.RootP9Files.restart_replacement_status_discriminants_valid"
     },
     {
       "id": "hotreload.identity.reserved_prefix",
       "file": "src/FerroUI.HotReload/identity.rs",
       "pattern": "const PREFIX: &str = \"([^\"]+)\";",
-      "expected": "__ferroui_reload_"
+      "expected": "__ferroui_reload_",
+      "law": "FerroLean.Src.FerroUI.HotReload.RootP9Files.identity_module_exports_contract"
     },
     {
       "id": "protranslate.studio.schema_version",
       "file": "src/ProTranslate/FerroUI.ProTranslate.Studio/document.rs",
       "pattern": "pub const SESSION_SCHEMA_VERSION: u32 = (\\d+);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.DirectToolingText.protranslate_studio_session_alignment_and_fresh_id"
     },
     {
       "id": "designer.collab.protocol_version",
       "file": "src/FerroUI.Designer.Collaboration/model.rs",
       "pattern": "pub const PROTOCOL_VERSION: u32 = (\\d+);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Tooling.designer_crdt_undo_irreflexive"
     },
     {
       "id": "designer.core.max_syntax_nodes",
       "file": "src/FerroUI.Designer.Core/ast/parser.rs",
       "pattern": "const MAX_SYNTAX_NODES: usize = ([\\d_]+);",
-      "expected": "1_000_000"
+      "expected": "1_000_000",
+      "law": "FerroLean.Src.FerroUI.Designer.Core.AstP9Files.ast_parser_buffer_capacity_and_subslice_safe"
     },
     {
       "id": "mcp.protocol.version",
       "file": "src/FerroUI.Mcp/protocol.rs",
       "pattern": "pub const VERSION: &str = \"([^\"]+)\";",
-      "expected": "2025-11-25"
+      "expected": "2025-11-25",
+      "law": "FerroLean.Tooling.mcp_session_automaton_sound"
     },
     {
       "id": "devtools.server.max_clients",
       "file": "src/FerroUI.DevTools/server.rs",
       "pattern": "const MAX_CLIENTS: usize = (\\d+);",
-      "expected": "16"
+      "expected": "16",
+      "law": "FerroLean.Src.FerroUI.DevTools.RootP9Files.server_operation_discriminants_valid"
     },
     {
       "id": "remote_protocol.frame_header_bytes",
       "file": "src/FerroUI.Remote.Protocol/bson_stream_transport.rs",
       "pattern": "let mut info_block = \\[0u8; (\\d+)\\];",
-      "expected": "20"
+      "expected": "20",
+      "law": "FerroLean.Src.FerroUI.Remote.Protocol.RootP9Files.bson_stream_transport_lifecycle_close_fail_closed"
     },
     {
       "id": "vnc.pixel_format_size",
       "file": "src/Headless/FerroUI.Headless.Vnc/remote_viewing/vnc/vnc_pixel_format.rs",
       "pattern": "const SIZE: usize = (\\d+);",
-      "expected": "16"
+      "expected": "16",
+      "law": "FerroLean.Graphics.vnc_pixel_format_rejects_oversize_depth_and_shift"
     },
     {
       "id": "rendering3d.draw_uniforms_stride",
       "file": "src/FerroUI.Rendering3D/uniforms.rs",
       "pattern": "pub const DRAW_UNIFORMS_STRIDE: usize = (\\d+);",
-      "expected": "256"
+      "expected": "256",
+      "law": "FerroLean.Src.FerroUI.Rendering3D.RootP9Files.uniforms_light_kind_discriminants_valid"
     },
     {
       "id": "vulkan.frames_in_flight",
       "file": "src/FerroUI.Vulkan/interop/vulkan_display.rs",
       "pattern": "const FRAMES_IN_FLIGHT: usize = (\\d+);",
-      "expected": "2"
+      "expected": "2",
+      "law": "FerroLean.Graphics.vulkan_frame_ring_bounded_and_involution"
     },
     {
       "id": "progpu.min_band_height",
       "file": "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs",
       "pattern": "const MIN_BAND_HEIGHT: u32 = (\\d+);",
-      "expected": "64"
+      "expected": "64",
+      "law": "FerroLean.Graphics.progpu_band_count_valid"
     },
     {
       "id": "media.video_rate_bounds",
       "file": "src/FerroUI.Media.Video/player.rs",
-      "pattern": "if !\\(0\\.5\\.\\.=2\\.0\\)\\.contains\\(&rate\\)"
+      "pattern": "if !\\(0\\.5\\.\\.=2\\.0\\)\\.contains\\(&rate\\)",
+      "law": "FerroLean.DirectMediaPlatform.media_video_volume_and_rate_closed_intervals"
     },
     {
       "id": "wayland.fractional_scale_120",
       "file": "src/FerroUI.Wayland/server/persistent/w_surface.rs",
-      "pattern": "\\(scale != 0\\)\\.then\\(\\|\\| f64::from\\(scale\\) / 120\\.0\\)"
+      "pattern": "\\(scale != 0\\)\\.then\\(\\|\\| f64::from\\(scale\\) / 120\\.0\\)",
+      "law": "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"
     },
     {
       "id": "browser.brotli_codes",
       "file": "src/Browser/FerroUI.Browser.Brotli/lib.rs",
       "pattern": "pub const RESULT_FAILURE: u32 = (0);",
-      "expected": "0"
+      "expected": "0",
+      "law": "FerroLean.Platform.browser_brotli_rejects_trailing_bytes"
     },
     {
       "id": "reload_protocol.fnv1a64_constants",
       "file": "src/FerroUI.ReloadProtocol/lib.rs",
       "pattern": "0xcbf29ce484222325_u64.*?wrapping_mul\\(0x100000001b3\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Tooling.reload_fnv1a64_append"
     },
     {
       "id": "reload_protocol.next_frame_start",
       "file": "src/FerroUI.ReloadProtocol/events.rs",
       "pattern": "static\\s+NEXT_FRAME:\\s*AtomicU64\\s*=\\s*AtomicU64::new\\((\\d+)\\);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Tooling.reload_frame_id_pos_and_strict_mono"
     },
     {
       "id": "reload_protocol.mcp_loopback_gate",
       "file": "src/FerroUI.ReloadProtocol/events.rs",
-      "pattern": "if\\s+!enabled\\(\\)\\s*\\|\\|\\s*!address\\.ip\\(\\)\\.is_loopback\\(\\)"
+      "pattern": "if\\s+!enabled\\(\\)\\s*\\|\\|\\s*!address\\.ip\\(\\)\\.is_loopback\\(\\)",
+      "law": "FerroLean.Tooling.reload_mcp_endpoint_gate_exact"
     },
     {
       "id": "view_syntax.macro_path_step3",
       "file": "src/FerroUI.View.Syntax/macro_path.rs",
       "pattern": "while\\s+separator\\(identifier\\)\\s*&&\\s*identifier\\s*>=\\s*3.*?identifier\\s*-=\\s*3;",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Tooling.view_syntax_macro_path_bounds_and_mod3"
     },
     {
       "id": "view_syntax.snake_case_guard",
       "file": "src/FerroUI.View.Syntax/lib.rs",
-      "pattern": "if\\s+index\\s*>\\s*0\\s*&&\\s*\\(previous_lower\\s*\\|\\|\\s*\\(previous_upper\\s*&&\\s*next_lower\\)\\)"
+      "pattern": "if\\s+index\\s*>\\s*0\\s*&&\\s*\\(previous_lower\\s*\\|\\|\\s*\\(previous_upper\\s*&&\\s*next_lower\\)\\)",
+      "law": "FerroLean.Tooling.view_syntax_snake_case_no_leading_underscore"
     },
     {
       "id": "markup_syntax.reader_byte_offset",
       "file": "src/Markup/FerroUI.Markup.Syntax/character_reader.rs",
-      "pattern": "fn\\s+byte_offset\\(&self,\\s*count:\\s*usize\\)\\s*->\\s*Option<usize>"
+      "pattern": "fn\\s+byte_offset\\(&self,\\s*count:\\s*usize\\)\\s*->\\s*Option<usize>",
+      "law": "FerroLean.Tooling.markup_syntax_reader_byte_offset_sound"
     },
     {
       "id": "markup_syntax.expect_uses_param",
       "file": "src/Markup/FerroUI.Markup.Syntax/selector_grammar.rs",
-      "pattern": "else if !r\\.take_if\\(c\\)"
+      "pattern": "else if !r\\.take_if\\(c\\)",
+      "law": "FerroLean.Tooling.markup_syntax_selector_not_depth_bound"
     },
     {
       "id": "designer_rsx.max_controls",
       "file": "src/FerroUI.Designer.Rsx/project.rs",
       "pattern": "if\\s+depth\\s*>\\s*MAX_DEPTH\\s*\\|\\|\\s*self\\.nodes\\.len\\(\\)\\s*>=\\s*(2000)",
-      "expected": "2000"
+      "expected": "2000",
+      "law": "FerroLean.Tooling.rsx_invocation_start_after_handles_boundary"
     },
     {
       "id": "designer_rsx.invocation_start_after_boundary",
       "file": "src/FerroUI.Designer.Rsx/project.rs",
-      "pattern": "for\\s+patch\\s+in\\s+patches\\.iter\\(\\)\\.filter\\(\\|patch\\|\\s*patch\\.span\\.start\\s*<=\\s*before\\)"
+      "pattern": "for\\s+patch\\s+in\\s+patches\\.iter\\(\\)\\.filter\\(\\|patch\\|\\s*patch\\.span\\.start\\s*<=\\s*before\\)",
+      "law": "FerroLean.Tooling.rsx_invocation_start_after_handles_boundary"
     },
     {
       "id": "designer_rsx.source_map_bsearch",
       "file": "src/FerroUI.Designer.Rsx/markup.rs",
-      "pattern": "binary_search_by_key\\(&offset,\\s*\\|control\\|\\s*control\\.offset\\)"
+      "pattern": "binary_search_by_key\\(&offset,\\s*\\|control\\|\\s*control\\.offset\\)",
+      "law": "FerroLean.Tooling.rsx_source_map_offsets_strictly_increasing"
     },
     {
       "id": "designer_preview.viewport_bounds",
       "file": "src/FerroUI.Designer.Preview/renderer.rs",
-      "pattern": "!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.width\\)\\s*\\|\\|\\s*!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.height\\)"
+      "pattern": "!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.width\\)\\s*\\|\\|\\s*!\\(64\\.\\.=1536\\)\\.contains\\(&input\\.height\\)",
+      "law": "FerroLean.Src.FerroUI.Designer.Preview.RootP9Files2.renderer_lifecycle_close_fail_closed"
     },
     {
       "id": "designer_preview.hosted_unpremul",
       "file": "src/FerroUI.Designer.Preview/hosted_frame.rs",
-      "pattern": "\\(u16::from\\(c\\)\\s*\\*\\s*255\\s*\\+\\s*alpha\\s*/\\s*2\\)\\s*\\.checked_div\\(alpha\\)"
+      "pattern": "\\(u16::from\\(c\\)\\s*\\*\\s*255\\s*\\+\\s*alpha\\s*/\\s*2\\)\\s*\\.checked_div\\(alpha\\)",
+      "law": "FerroLean.Tooling.preview_hosted_unpremul_u16_safe_and_exact"
     },
     {
       "id": "designer_preview.hosted_relay_mono_rev",
       "file": "src/FerroUI.Designer.Preview/hosted_relay.rs",
-      "pattern": "if\\s+state\\.requested\\.is_some_and\\(\\|old\\|\\s*revision\\s*<=\\s*old\\)"
+      "pattern": "if\\s+state\\.requested\\.is_some_and\\(\\|old\\|\\s*revision\\s*<=\\s*old\\)",
+      "law": "FerroLean.Tooling.preview_hosted_relay_revision_and_ack_fence"
     },
     {
       "id": "designer_preview.authored_range_apply_all",
       "file": "src/FerroUI.Designer.Preview/edit_selection.rs",
-      "pattern": "TextPatch::apply_all\\(design\\.source,\\s*patches\\.to_vec\\(\\)\\)"
+      "pattern": "TextPatch::apply_all\\(design\\.source,\\s*patches\\.to_vec\\(\\)\\)",
+      "law": "FerroLean.Tooling.preview_patch_reverse_tiebreak_order"
     },
     {
       "id": "inspect.wcag_luminance_weights",
       "file": "src/FerroUI.Inspect/text_contrast.rs",
       "pattern": "0\\.2126\\s*\\*.*?0\\.7152\\s*\\*.*?0\\.0722\\s*\\*",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Tooling.inspect_wcag_luminance_and_contrast_bounds"
     },
     {
       "id": "motion.loop_saturating_add",
       "file": "src/FerroUI.Motion/src/timer.rs",
-      "pattern": "Self::Count\\(extra\\)\\s*=>\\s*Some\\(extra\\.saturating_add\\((1)\\)\\)"
+      "pattern": "Self::Count\\(extra\\)\\s*=>\\s*Some\\(extra\\.saturating_add\\((1)\\)\\)",
+      "law": "FerroLean.Tooling.motion_loop_total_iterations_pos_and_saturating"
     },
     {
       "id": "motion.random_decimals_cap",
       "file": "src/FerroUI.Motion/src/random.rs",
       "pattern": "self\\.decimals\\s*=\\s*decimals\\.min\\((6)\\);",
-      "expected": "6"
+      "expected": "6",
+      "law": "FerroLean.Tooling.motion_random_bounds_and_mantissa_safe"
     },
     {
       "id": "motion.stagger_grid_min1",
       "file": "src/FerroUI.Motion/src/stagger.rs",
-      "pattern": "self\\.grid\\s*=\\s*Some\\(\\[cols\\.max\\(1\\),\\s*rows\\.max\\(1\\)\\]\\);"
+      "pattern": "self\\.grid\\s*=\\s*Some\\(\\[cols\\.max\\(1\\),\\s*rows\\.max\\(1\\)\\]\\);",
+      "law": "FerroLean.Tooling.motion_stagger_grid_positive"
     },
     {
       "id": "motion_editor.ruler_height",
       "file": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
       "pattern": "pub const RULER_HEIGHT: f64 = (24\\.0);",
-      "expected": "24.0"
+      "expected": "24.0",
+      "law": "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse"
     },
     {
       "id": "motion_editor.row_height",
       "file": "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
       "pattern": "pub const ROW_HEIGHT: f64 = (26\\.0);",
-      "expected": "26.0"
+      "expected": "26.0",
+      "law": "FerroLean.Tooling.motion_editor_timeline_rows_disjoint_and_inverse"
     },
     {
       "id": "ferroboard.clipboard_pinned_first",
       "file": "components/FerroBoard/src/FerroBoard.Core/clipboard/clipboard_history.rs",
       "pattern": "filter\\(\\|i\\| i\\.is_pinned\\(\\)\\)\\s*\\.chain\\(items\\.iter\\(\\)\\.filter\\(\\|i\\| !i\\.is_pinned\\(\\)\\)\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Controls.clipboard_partition_preserves_length"
     },
     {
       "id": "ferroboard.callback_tokens_snapshot",
       "file": "components/FerroBoard/src/FerroBoard.Controls/callback_tokens.rs",
       "pattern": "let snapshot = handlers\\.snapshot\\(\\);\\s*let removed = handlers\\.remove\\(token\\);\\s*drop\\(snapshot\\);",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Controls.callback_token_alloc_fresh_and_wf"
     },
     {
       "id": "ferroboard.core_ferro_suggestion_metadata",
       "file": "components/FerroBoard/src/FerroBoard.Core.Ferro/candidate_metadata.rs",
       "pattern": "class SuggestionMetadata as \"(Suggestion)\"",
-      "expected": "Suggestion"
+      "expected": "Suggestion",
+      "law": "FerroLean.Controls.candidate_index_clamp_in_bounds"
     },
     {
       "id": "ferroribbon.keytip_prefix_free_available",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs",
-      "pattern": "!e\\.as_utf16\\(\\)\\.starts_with\\(tip\\.as_utf16\\(\\)\\) && !tip\\.as_utf16\\(\\)\\.starts_with\\(e\\.as_utf16\\(\\)\\)"
+      "pattern": "!e\\.as_utf16\\(\\)\\.starts_with\\(tip\\.as_utf16\\(\\)\\) && !tip\\.as_utf16\\(\\)\\.starts_with\\(e\\.as_utf16\\(\\)\\)",
+      "law": "FerroLean.Controls.keytip_add_preserves_prefix_free"
     },
     {
       "id": "ferroribbon.keytip_single_budget_35",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/keytips/ribbon_key_tip_assigner.rs",
       "pattern": "\\(\\(36 \\* prefixes - pending\\) / (35)\\)\\.clamp\\(0, free\\)",
-      "expected": "35"
+      "expected": "35",
+      "law": "FerroLean.Controls.keytip_single_budget_bounded"
     },
     {
       "id": "ferroribbon.adaptive_layout_no_collapse_guard",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/layout/ribbon_adaptive_layout.rs",
       "pattern": "if target == RibbonGroupState::Collapsed && (!info\\.can_collapse)",
-      "expected": "!info.can_collapse"
+      "expected": "!info.can_collapse",
+      "law": "FerroLean.Controls.ribbon_reduction_respects_no_collapse"
     },
     {
       "id": "ferroribbon.async_executor_weak_dispatcher",
       "file": "components/FerroRibbon/src/FerroRibbon/commands/async_executor.rs",
       "pattern": "let dispatcher = (Arc::downgrade\\(&dispatcher\\));",
-      "expected": "Arc::downgrade(&dispatcher)"
+      "expected": "Arc::downgrade(&dispatcher)",
+      "law": "FerroLean.Controls.ribbon_reentrancy_mutual_exclusion"
     },
     {
       "id": "ferroribbon.platform_collation_error",
       "file": "components/FerroRibbon/src/FerroRibbon.Platform/search_collation.rs",
       "pattern": "pub enum CollationError \\{\\s*(LocaleUnavailable)",
-      "expected": "LocaleUnavailable"
+      "expected": "LocaleUnavailable",
+      "law": "FerroLean.Controls.ribbon_collation_order_laws"
     },
     {
       "id": "xamlx.namespace_scope_empty_reuses_parent",
       "file": "external/XamlX/src/XamlX/ast/namespace_scope.rs",
       "pattern": "if declarations\\.is_empty\\(\\) \\{\\s*if let Some\\(parent\\) = &parent \\{\\s*return (parent\\.clone\\(\\));",
       "dotall": true,
-      "expected": "parent.clone()"
+      "expected": "parent.clone()",
+      "law": "FerroLean.Xaml.ns_pop_push"
     },
     {
       "id": "xamlx.namespace_scope_lookup_shadows_parent",
       "file": "external/XamlX/src/XamlX/ast/namespace_scope.rs",
       "pattern": "self\\.declarations\\s*\\.get\\(alias\\)\\s*\\.map\\(String::as_str\\)\\s*\\.or_else\\(\\|\\| self\\.parent\\.as_ref\\(\\)\\.and_then\\(\\|parent\\| parent\\.lookup\\(alias\\)\\)\\)",
-      "dotall": true
+      "dotall": true,
+      "law": "FerroLean.Controls.xamlNs_lookup_local_shadows_parent"
     },
     {
       "id": "direct.behaviors.register_interactivity",
       "file": "src/Behaviors/FerroUI.Xaml.Behaviors/lib.rs",
-      "pattern": "ferroui_xaml_interactivity::register_types\\(\\);"
+      "pattern": "ferroui_xaml_interactivity::register_types\\(\\);",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_bundle_register_idempotent"
     },
     {
       "id": "direct.behaviors_anim.builder_fallback",
       "file": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations/animations/animation_runner.rs",
-      "pattern": "built = animation_builder\\.and_then\\(\\|builder\\| builder\\.build\\(control\\)\\);"
+      "pattern": "built = animation_builder\\.and_then\\(\\|builder\\| builder\\.build\\(control\\)\\);",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_anim_explicit_precedes_builder"
     },
     {
       "id": "direct.behaviors_custom.range_cmp",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/rules/range_validation_rule.rs",
-      "pattern": "if matches!\\(ValueTypes::compare\\(value, &minimum\\), Some\\(Ordering::Less\\) \\| None\\) \\{"
+      "pattern": "if matches!\\(ValueTypes::compare\\(value, &minimum\\), Some\\(Ordering::Less\\) \\| None\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_custom_range_rule_empty_and_monotone"
     },
     {
       "id": "direct.behaviors_draggable.target_shift",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/item_drag_behavior.rs",
-      "pattern": "if target_start > dragged_start && dragged_delta_end >= target_mid \\{"
+      "pattern": "if target_start > dragged_start && dragged_delta_end >= target_mid \\{",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_draggable_shift_mutually_exclusive"
     },
     {
       "id": "direct.behaviors_events.routing",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_behavior.rs",
-      "pattern": "RoutingStrategies::TUNNEL \\| RoutingStrategies::BUBBLE,"
+      "pattern": "RoutingStrategies::TUNNEL \\| RoutingStrategies::BUBBLE,",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_events_detach_idempotent_and_clears"
     },
     {
       "id": "direct.behaviors_rxui.nav_back_empty",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_back_action.rs",
-      "pattern": "if router\\.navigation_stack\\(\\)\\.count\\(\\) == 0 \\{"
+      "pattern": "if router\\.navigation_stack\\(\\)\\.count\\(\\) == 0 \\{",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_reactiveui_nav_back_prevents_underflow"
     },
     {
       "id": "direct.behaviors_interactivity.cmp_lte",
       "file": "src/Behaviors/FerroUI.Xaml.Interactivity/helpers/comparison_condition_type_helper.rs",
-      "pattern": "ComparisonConditionType::LessThanOrEqual => comparison != Ordering::Greater,"
+      "pattern": "ComparisonConditionType::LessThanOrEqual => comparison != Ordering::Greater,",
+      "law": "FerroLean.DirectDockBehaviors.behaviors_interactivity_cmp_duality"
     },
     {
       "id": "direct.dock_deferred.batch_size",
       "file": "src/Dock/FerroDock.Controls.DeferredContentControl/timeline_queue.rs",
-      "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)"
+      "pattern": "let batch_size = usize::try_from\\(timeline\\.max_presentations_per_pass\\(\\)\\.max\\(1\\)\\)",
+      "law": "FerroLean.DirectDockBehaviors.dock_deferred_batch_size_bounded"
     },
     {
       "id": "direct.dock_recycling.non_ws_id",
       "file": "src/Dock/FerroDock.Controls.Recycling/control_recycling.rs",
-      "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{"
+      "pattern": "if !id\\.chars\\(\\)\\.all\\(char::is_whitespace\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_recycling_key_requires_non_whitespace_id"
     },
     {
       "id": "direct.dock_recycling_model.addr_eq",
       "file": "src/Dock/FerroDock.Controls.Recycling.Model/i_control_recycling.rs",
-      "pattern": "std::ptr::addr_eq\\(self as \\*const Self, other as \\*const Self\\)"
+      "pattern": "std::ptr::addr_eq\\(self as \\*const Self, other as \\*const Self\\)",
+      "law": "FerroLean.DirectDockBehaviors.dock_recycling_model_addr_eq_equiv"
     },
     {
       "id": "direct.dock_recycling_ferro.meta_prop",
       "file": "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/contract_metadata.rs",
-      "pattern": "properties:\\[TryToUseIdAsKey:bool\\{get:\\|this:&Rc<dyn IControlRecycling>\\|this\\.try_to_use_id_as_key\\(\\),set:\\|this:&Rc<dyn IControlRecycling>,value\\|this\\.set_try_to_use_id_as_key\\(value\\)\\}\\],"
+      "pattern": "properties:\\[TryToUseIdAsKey:bool\\{get:\\|this:&Rc<dyn IControlRecycling>\\|this\\.try_to_use_id_as_key\\(\\),set:\\|this:&Rc<dyn IControlRecycling>,value\\|this\\.set_try_to_use_id_as_key\\(value\\)\\}\\],",
+      "law": "FerroLean.DirectDockBehaviors.dock_recycling_ferro_bridge_preserves_option"
     },
     {
       "id": "direct.dock_ferro.mdi_clamp",
       "file": "src/Dock/FerroDock.Ferro/mdi/classic_mdi_layout_manager.rs",
-      "pattern": "if x \\+ width > available\\.width \\{"
+      "pattern": "if x \\+ width > available\\.width \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_ferro_mdi_clamp_contained"
     },
     {
       "id": "direct.dock_diag.contains_key",
       "file": "src/Dock/FerroDock.Ferro.Diagnostics/dock_debug_overlay_manager.rs",
-      "pattern": "if self\\.helpers\\.borrow\\(\\)\\.contains_key\\(&dock\\) \\{"
+      "pattern": "if self\\.helpers\\.borrow\\(\\)\\.contains_key\\(&dock\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_diagnostics_overlay_no_duplicate_attach"
     },
     {
       "id": "direct.dock_themes_browser.compact",
       "file": "src/Dock/FerroDock.Ferro.Themes.Browser/browser_tab_theme.rs",
-      "pattern": "if self\\.density_style\\.get\\(\\) == DockDensityStyle::Compact \\{"
+      "pattern": "if self\\.density_style\\.get\\(\\) == DockDensityStyle::Compact \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_themes_browser_compact_precedence"
     },
     {
       "id": "direct.dock_themes_fluent.uri_prefix",
       "file": "src/Dock/FerroDock.Ferro.Themes.Fluent/dock_fluent_theme_manager.rs",
-      "pattern": "const PRESET_URI_PREFIX: &str = \"ferres://FerroDock\\.Ferro\\.Themes\\.Fluent/Presets/Ide/\";"
+      "pattern": "const PRESET_URI_PREFIX: &str = \"ferres://FerroDock\\.Ferro\\.Themes\\.Fluent/Presets/Ide/\";",
+      "law": "FerroLean.DirectDockBehaviors.dock_themes_fluent_presets_bijection"
     },
     {
       "id": "direct.dock_themes_simple.cache_guard",
       "file": "src/Dock/FerroDock.Ferro.Themes.Simple/dock_simple_theme.rs",
-      "pattern": "if !self\\.cache_document_tab_content\\.get\\(\\) \\{"
+      "pattern": "if !self\\.cache_document_tab_content\\.get\\(\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_themes_simple_override_singleton_idempotent"
     },
     {
       "id": "direct.dock_markup_ext.scope_find",
       "file": "src/Dock/FerroDock.MarkupExtension/reference_extension.rs",
-      "pattern": "let value = scope\\.find_value\\(&name\\)\\?;"
+      "pattern": "let value = scope\\.find_value\\(&name\\)\\?;",
+      "law": "FerroLean.DirectDockBehaviors.dock_markup_ext_fallback_preserves_hit"
     },
     {
       "id": "direct.dock_model_ferro.enum_parse",
       "file": "src/Dock/FerroDock.Model.Ferro/enum_text.rs",
-      "pattern": "let number = candidate\\.parse::<i32>\\(\\)\\.ok\\(\\)\\.map\\(i64::from\\)\\.or_else\\(\\|\\| \\{"
+      "pattern": "let number = candidate\\.parse::<i32>\\(\\)\\.ok\\(\\)\\.map\\(i64::from\\)\\.or_else\\(\\|\\| \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_model_ferro_enum_parse_arity_exact"
     },
     {
       "id": "direct.dock_model_rxui.nan_eq",
       "file": "src/Dock/FerroDock.Model.ReactiveUI/core/dock_window.rs",
-      "pattern": "if current == value \\|\\| \\(current\\.is_nan\\(\\) && value\\.is_nan\\(\\)\\) \\{"
+      "pattern": "if current == value \\|\\| \\(current\\.is_nan\\(\\) && value\\.is_nan\\(\\)\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_model_rxui_nan_eq_reflexive"
     },
     {
       "id": "direct.dock_model_rxui_ferro.probe",
       "file": "src/Dock/FerroDock.Model.ReactiveUI.Ferro/reactive_metadata/model_probe.rs",
-      "pattern": "if original\\.as_ref\\(\\)\\.type_id\\(\\) == TypeId::of::<Rc<dyn IDockable>>\\(\\) \\{"
+      "pattern": "if original\\.as_ref\\(\\)\\.type_id\\(\\) == TypeId::of::<Rc<dyn IDockable>>\\(\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_model_rxui_ferro_blocks_self_cast_cycle"
     },
     {
       "id": "direct.dock_services.busy_count",
       "file": "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_busy_service.rs",
-      "pattern": "if count <= 0 \\{"
+      "pattern": "if count <= 0 \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_busy_service_balanced_scope"
     },
     {
       "id": "direct.dock_services_ferro.serial",
       "file": "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro/controls/dock_reactive_user_control.rs",
-      "pattern": "handle\\.set_disposable\\(Some\\(next\\)\\);"
+      "pattern": "handle\\.set_disposable\\(Some\\(next\\)\\);",
+      "law": "FerroLean.DirectDockBehaviors.dock_services_ferro_serial_single_active"
     },
     {
       "id": "direct.dock_runtime.native_downcast",
       "file": "src/Dock/FerroDock.Runtime/value_bridge.rs",
-      "pattern": "if let Some\\(value\\) = value\\.downcast_ref::<NativeValue>\\(\\) \\{"
+      "pattern": "if let Some\\(value\\) = value\\.downcast_ref::<NativeValue>\\(\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_runtime_value_bridge_roundtrip"
     },
     {
       "id": "direct.dock_serializer.unique_chosen",
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson/polymorphic_metadata.rs",
-      "pattern": "if chosen\\.replace\\(position\\)\\.is_some\\(\\) \\{"
+      "pattern": "if chosen\\.replace\\(position\\)\\.is_some\\(\\) \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_serializer_polymorphic_rejects_ambiguous_or_cyclic"
     },
     {
       "id": "direct.dock_serializer_gen.cycle",
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators/generation_model_builder.rs",
-      "pattern": "return Err\\(CompilationError\\(\"Cyclic base type\"\\.into\\(\\)\\)\\);"
+      "pattern": "return Err\\(CompilationError\\(\"Cyclic base type\"\\.into\\(\\)\\)\\);",
+      "law": "FerroLean.DirectDockBehaviors.dock_serializer_gen_rejects_open_or_abstract"
     },
     {
       "id": "direct.dock_serializer_rust.last_seg",
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust/generic_metadata.rs",
-      "pattern": "syn::PathArguments::AngleBracketed\\(a\\) if index == last => \\{"
+      "pattern": "syn::PathArguments::AngleBracketed\\(a\\) if index == last => \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_serializer_gen_rust_only_last_segment"
     },
     {
       "id": "direct.dock_serializer_rxui.blank_name",
       "file": "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI/model_registration.rs",
-      "pattern": "if model\\.name\\.trim\\(\\)\\.is_empty\\(\\)"
+      "pattern": "if model\\.name\\.trim\\(\\)\\.is_empty\\(\\)",
+      "law": "FerroLean.DirectDockBehaviors.dock_serializer_rxui_custom_model_preserves_nodup"
     },
     {
       "id": "direct.dock_settings.host_mode",
       "file": "src/Dock/FerroDock.Settings/dock_settings.rs",
-      "pattern": "if mode != DockFloatingWindowHostMode::Default \\{"
+      "pattern": "if mode != DockFloatingWindowHostMode::Default \\{",
+      "law": "FerroLean.DirectDockBehaviors.dock_settings_host_mode_never_default"
     },
     {
       "id": "direct.ferroui.forbid_unsafe",
       "file": "src/FerroUI/lib.rs",
-      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]"
+      "pattern": "#!\\[forbid\\(unsafe_code\\)\\]",
+      "law": "FerroLean.DirectControlsThemes.ferroui_facade_always_exports_core_triad"
     },
     {
       "id": "direct.build_scan.names_collide",
       "file": "src/FerroUI.Build.Scan/compiled_names.rs",
-      "pattern": "a == b \\|\\| is_deferred_of\\(a, b\\) \\|\\| is_deferred_of\\(b, a\\)"
+      "pattern": "a == b \\|\\| is_deferred_of\\(a, b\\) \\|\\| is_deferred_of\\(b, a\\)",
+      "law": "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"
     },
     {
       "id": "direct.build_tasks.det_id_wrap",
       "file": "src/FerroUI.Build.Tasks/deterministic_id_generator.rs",
-      "pattern": "self\\.next_id\\.set\\(id\\.wrapping_add\\(1\\)\\);"
+      "pattern": "self\\.next_id\\.set\\(id\\.wrapping_add\\(1\\)\\);",
+      "law": "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"
     },
     {
       "id": "direct.ident_macros.first_char",
       "file": "src/FerroUI.Ident.Macros/lib.rs",
-      "pattern": "chars\\.next\\(\\)\\.is_some_and\\(\\|first\\| first == '_' \\|\\| first\\.is_alphabetic\\(\\)\\)"
+      "pattern": "chars\\.next\\(\\)\\.is_some_and\\(\\|first\\| first == '_' \\|\\| first\\.is_alphabetic\\(\\)\\)",
+      "law": "FerroLean.DirectControlsThemes.ident_macros_rejects_empty_and_leading_digit"
     },
     {
       "id": "direct.view_macros.route_rest",
       "file": "src/FerroUI.View.Macros/route.rs",
-      "pattern": "if matches!\\(segments\\.last\\(\\), Some\\(Segment::Rest\\)\\) \\{"
+      "pattern": "if matches!\\(segments\\.last\\(\\), Some\\(Segment::Rest\\)\\) \\{",
+      "law": "FerroLean.DirectControlsThemes.view_macros_route_rejects_segment_after_rest"
     },
     {
       "id": "direct.controls_charts.spacing",
       "file": "src/FerroUI.Controls.Charts/linear_axis.rs",
-      "pattern": "if spacing\\.is_some_and\\(\\|spacing\\| spacing > maximum - minimum\\) \\{"
+      "pattern": "if spacing\\.is_some_and\\(\\|spacing\\| spacing > maximum - minimum\\) \\{",
+      "law": "FerroLean.DirectControlsThemes.controls_charts_axis_valid_implies_pos_span"
     },
     {
       "id": "direct.controls_colorpicker.rec709",
       "file": "src/FerroUI.Controls.ColorPicker/helpers/color_helper.rs",
-      "pattern": "0\\.2126 \\* rg \\+ 0\\.7152 \\* gg \\+ 0\\.0722 \\* bg"
+      "pattern": "0\\.2126 \\* rg \\+ 0\\.7152 \\* gg \\+ 0\\.0722 \\* bg",
+      "law": "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"
     },
     {
       "id": "direct.controls_context_help.clamp",
       "file": "src/FerroUI.Controls.ContextHelp/help_callout_layout.rs",
-      "pattern": "x\\.clamp\\(area\\.x, \\(area\\.right\\(\\) - width\\)\\.max\\(area\\.x\\)\\),"
+      "pattern": "x\\.clamp\\(area\\.x, \\(area\\.right\\(\\) - width\\)\\.max\\(area\\.x\\)\\),",
+      "law": "FerroLean.DirectControlsThemes.controls_context_help_card_contained"
     },
     {
       "id": "direct.controls_flipview.has_next",
       "file": "src/FerroUI.Controls.FlipView/flip_view.rs",
-      "pattern": "let has_next = shown && \\(wraps \\|\\| index < self\\.item_count\\(\\) - 1\\);"
+      "pattern": "let has_next = shown && \\(wraps \\|\\| index < self\\.item_count\\(\\) - 1\\);",
+      "law": "FerroLean.DirectControlsThemes.controls_flipview_edge_buttons_hidden_without_wrap"
     },
     {
       "id": "direct.controls_icons.degen_dims",
       "file": "src/FerroUI.Controls.Icons/placement.rs",
-      "pattern": "if bounds\\.width <= 0\\.0 \\|\\| bounds\\.height <= 0\\.0 \\|\\| source\\.width <= 0\\.0 \\|\\| source\\.height <= 0\\.0 \\{"
+      "pattern": "if bounds\\.width <= 0\\.0 \\|\\| bounds\\.height <= 0\\.0 \\|\\| source\\.width <= 0\\.0 \\|\\| source\\.height <= 0\\.0 \\{",
+      "law": "FerroLean.DirectControlsThemes.controls_icons_rejects_degenerate_dims"
     },
     {
       "id": "direct.controls_inking.twist_arc",
       "file": "src/FerroUI.Controls.Inking/ink_point.rs",
-      "pattern": "\\(f64::from\\(b\\.twist\\) - f64::from\\(a\\.twist\\) \\+ 540\\.0\\)\\.rem_euclid\\(360\\.0\\) - 180\\.0;"
+      "pattern": "\\(f64::from\\(b\\.twist\\) - f64::from\\(a\\.twist\\) \\+ 540\\.0\\)\\.rem_euclid\\(360\\.0\\) - 180\\.0;",
+      "law": "FerroLean.DirectControlsThemes.controls_inking_shortest_twist_delta_bounded"
     },
     {
       "id": "direct.controls_itemsview.target_flt",
       "file": "src/FerroUI.Controls.ItemsView/items_view.rs",
-      "pattern": "let Some\\(target\\) = target\\.filter\\(\\|target\\| \\*target >= 0 && \\*target < this\\.item_count\\(\\)\\) else \\{ return \\};"
+      "pattern": "let Some\\(target\\) = target\\.filter\\(\\|target\\| \\*target >= 0 && \\*target < this\\.item_count\\(\\)\\) else \\{ return \\};",
+      "law": "FerroLean.DirectControlsThemes.controls_itemsview_target_in_bounds_and_empty_safe"
     },
     {
       "id": "direct.controls_keytips.limit_clamp",
       "file": "src/FerroUI.Controls.KeyTips/key_tip_math.rs",
-      "pattern": "let limit = \\|value: f64, size: f64, room: f64\\| value\\.min\\(room - size\\)\\.max\\(0\\.0\\);"
+      "pattern": "let limit = \\|value: f64, size: f64, room: f64\\| value\\.min\\(room - size\\)\\.max\\(0\\.0\\);",
+      "law": "FerroLean.DirectControlsThemes.controls_keytips_limit_contained_and_idempotent"
     },
     {
       "id": "direct.controls_livecharts.tooltip_t",
       "file": "src/FerroUI.Controls.LiveCharts/tooltip_motion.rs",
-      "pattern": "let t = \\(\\(now_ms - self\\.start_ms\\) / self\\.duration_ms\\)\\.clamp\\(0\\.0, 1\\.0\\);"
+      "pattern": "let t = \\(\\(now_ms - self\\.start_ms\\) / self\\.duration_ms\\)\\.clamp\\(0\\.0, 1\\.0\\);",
+      "law": "FerroLean.DirectControlsThemes.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
     },
     {
       "id": "direct.controls_motion.ticks_ns",
       "file": "src/FerroUI.Controls.Motion/implicit_transitions.rs",
-      "pattern": "Duration::from_nanos\\(u64::try_from\\(value\\.ticks\\(\\)\\)\\.unwrap_or\\(0\\)\\.saturating_mul\\(100\\)\\)"
+      "pattern": "Duration::from_nanos\\(u64::try_from\\(value\\.ticks\\(\\)\\)\\.unwrap_or\\(0\\)\\.saturating_mul\\(100\\)\\)",
+      "law": "FerroLean.DirectControlsThemes.controls_motion_ticks_nonneg_and_monotone"
     },
     {
       "id": "direct.controls_password.reveal_mode",
       "file": "src/FerroUI.Controls.PasswordBox/password_box.rs",
-      "pattern": "self\\.set_reveal_password\\(mode == PasswordRevealMode::Visible\\);"
+      "pattern": "self\\.set_reveal_password\\(mode == PasswordRevealMode::Visible\\);",
+      "law": "FerroLean.DirectControlsThemes.controls_password_box_hidden_never_exposes"
     },
     {
       "id": "direct.controls_pdf.page_idx",
       "file": "src/FerroUI.Controls.Pdf/document.rs",
-      "pattern": "let index = i32::try_from\\(index\\)\\.ok\\(\\)\\.filter\\(\\|index\\| \\(\\*index as usize\\) < self\\.page_count\\(\\)\\)\\?;"
+      "pattern": "let index = i32::try_from\\(index\\)\\.ok\\(\\)\\.filter\\(\\|index\\| \\(\\*index as usize\\) < self\\.page_count\\(\\)\\)\\?;",
+      "law": "FerroLean.DirectControlsThemes.controls_pdf_page_index_in_bounds"
     },
     {
       "id": "direct.controls_repeater.index_path",
       "file": "src/FerroUI.Controls.Repeater/selection/index_path.rs",
-      "pattern": "usize::try_from\\(index\\)\\.ok\\(\\)\\.and_then\\(\\|i\\| self\\.0\\.get\\(i\\)\\.copied\\(\\)\\)\\.ok_or\\(SelectionError::IndexOutOfRange\\)"
+      "pattern": "usize::try_from\\(index\\)\\.ok\\(\\)\\.and_then\\(\\|i\\| self\\.0\\.get\\(i\\)\\.copied\\(\\)\\)\\.ok_or\\(SelectionError::IndexOutOfRange\\)",
+      "law": "FerroLean.DirectControlsThemes.controls_repeater_index_path_rejects_negative"
     },
     {
       "id": "direct.controls_splitmenu.primary",
       "file": "src/FerroUI.Controls.SplitMenu/split_menu_flyout_item.rs",
-      "pattern": "point\\.x >= 0\\.0 && point\\.y >= 0\\.0 && point\\.y <= size\\.height && point\\.x < size\\.width - SUBMENU_PART_WIDTH"
+      "pattern": "point\\.x >= 0\\.0 && point\\.y >= 0\\.0 && point\\.y <= size\\.height && point\\.x < size\\.width - SUBMENU_PART_WIDTH",
+      "law": "FerroLean.DirectControlsThemes.controls_splitmenu_narrow_never_hits_primary"
     },
     {
       "id": "direct.controls_teaching_tip.tail",
       "file": "src/FerroUI.Controls.TeachingTip/teaching_tip.rs",
-      "pattern": "let tail = self\\.has_tail\\(\\)\\.then\\(\\|\\| self\\.preferred_placement\\(\\)\\.tail_class\\(\\)\\);"
+      "pattern": "let tail = self\\.has_tail\\(\\)\\.then\\(\\|\\| self\\.preferred_placement\\(\\)\\.tail_class\\(\\)\\);",
+      "law": "FerroLean.DirectControlsThemes.controls_teaching_tip_tail_opposite_involution"
     },
     {
       "id": "direct.controls_webview.closed_guard",
       "file": "src/FerroUI.Controls.WebView/core_web_view2.rs",
-      "pattern": "\\(!self\\.closed\\.get\\(\\)\\)\\.then_some\\(&self\\.engine\\)"
+      "pattern": "\\(!self\\.closed\\.get\\(\\)\\)\\.then_some\\(&self\\.engine\\)",
+      "law": "FerroLean.DirectControlsThemes.controls_webview_closed_permanently_blocks_engine"
     },
     {
       "id": "direct.desktop.vello_excl",
       "file": "src/FerroUI.Desktop/app_builder_desktop_extensions.rs",
-      "pattern": "#\\[cfg\\(all\\(feature = \"vello\", not\\(feature = \"skia\"\\), not\\(feature = \"quartz\"\\)\\)\\)\\]"
+      "pattern": "#\\[cfg\\(all\\(feature = \"vello\", not\\(feature = \"skia\"\\), not\\(feature = \"quartz\"\\)\\)\\)\\]",
+      "law": "FerroLean.DirectControlsThemes.desktop_macos_renderer_branches_mutually_exclusive"
     },
     {
       "id": "direct.dialogs.glob_len_guard",
       "file": "src/FerroUI.Dialogs/internal/managed_file_chooser_filter_view_model.rs",
-      "pattern": "if text\\.len\\(\\) < first\\.len\\(\\) \\+ last\\.len\\(\\) \\|\\| !text\\.starts_with\\(first\\) \\|\\| !text\\.ends_with\\(last\\) \\{"
+      "pattern": "if text\\.len\\(\\) < first\\.len\\(\\) \\+ last\\.len\\(\\) \\|\\| !text\\.starts_with\\(first\\) \\|\\| !text\\.ends_with\\(last\\) \\{",
+      "law": "FerroLean.DirectControlsThemes.dialogs_glob_prefix_suffix_non_overlapping"
     },
     {
       "id": "direct.themes_fluent.dark1_step",
       "file": "src/FerroUI.Themes.Fluent/Accents/system_accent_colors.rs",
-      "pattern": "const DARK1_STEP: f64 = 28\\.5 / 255\\.0;"
+      "pattern": "const DARK1_STEP: f64 = 28\\.5 / 255\\.0;",
+      "law": "FerroLean.DirectControlsThemes.themes_fluent_7shade_lightness_monotone"
     },
     {
       "id": "direct.themes_macos.tab_clamp",
       "file": "src/FerroUI.Themes.MacOS/Primitives/tab_view_equal_width_panel.rs",
-      "pattern": "width\\.min\\(self\\.max_item_width\\(\\)\\)\\.max\\(self\\.min_item_width\\(\\)\\.max\\(0\\.0\\)\\)"
+      "pattern": "width\\.min\\(self\\.max_item_width\\(\\)\\)\\.max\\(self\\.min_item_width\\(\\)\\.max\\(0\\.0\\)\\)",
+      "law": "FerroLean.DirectControlsThemes.themes_macos_tab_clamp_min_dominates_and_nonneg"
     },
     {
       "id": "direct.themes_simple.compiled_part",
       "file": "src/FerroUI.Themes.Simple/build.rs",
-      "pattern": "let compiled = \\|asset_path: &str\\| !excluded\\.iter\\(\\)\\.any\\(\\|\\(path, _\\)\\| path == asset_path\\);"
+      "pattern": "let compiled = \\|asset_path: &str\\| !excluded\\.iter\\(\\)\\.any\\(\\|\\(path, _\\)\\| path == asset_path\\);",
+      "law": "FerroLean.DirectControlsThemes.themes_simple_asset_partition_conserves_count"
     },
     {
       "id": "direct.designer.snap_tol",
       "file": "src/FerroUI.Designer/canvas_snapping.rs",
-      "pattern": "tolerance: settings\\.snap_tolerance / zoom\\.max\\(CANVAS_MIN_ZOOM\\),"
+      "pattern": "tolerance: settings\\.snap_tolerance / zoom\\.max\\(CANVAS_MIN_ZOOM\\),",
+      "law": "FerroLean.DirectToolingText.designer_snap_tolerance_bounded_and_antitone"
     },
     {
       "id": "direct.designer_collab_host.no_owner",
       "file": "src/FerroUI.Designer.Collaboration.Host/rooms.rs",
-      "pattern": "role != Role::Owner"
+      "pattern": "role != Role::Owner",
+      "law": "FerroLean.DirectToolingText.designer_collab_host_invite_forbids_owner_escalation"
     },
     {
       "id": "direct.designer_lang.start_le_end",
       "file": "src/FerroUI.Designer.Language/line_index.rs",
-      "pattern": "require\\(start <= end, \"Range ends before it starts\"\\)\\?;"
+      "pattern": "require\\(start <= end, \"Range ends before it starts\"\\)\\?;",
+      "law": "FerroLean.DirectToolingText.designer_language_range_ordered_and_bounded"
     },
     {
       "id": "direct.designer_project.confined",
       "file": "src/FerroUI.Designer.Project/design_handoff/paths.rs",
-      "pattern": "path\\.starts_with\\(root\\) && path != root,"
+      "pattern": "path\\.starts_with\\(root\\) && path != root,",
+      "law": "FerroLean.DirectToolingText.designer_project_confined_path_strictly_inside_root"
     },
     {
       "id": "direct.designer_tools.max_guides",
       "file": "src/FerroUI.Designer.Tools/canvas_guides.rs",
       "pattern": "pub const MAX_GUIDES: usize = (256);",
-      "expected": "256"
+      "expected": "256",
+      "law": "FerroLean.DirectToolingText.designer_tools_guide_pigeonhole_fresh_id"
     },
     {
       "id": "direct.designer_support.claim_rev",
       "file": "src/FerroUI.DesignerSupport/remote/hosted_animation.rs",
-      "pattern": "if revision != self\\.revision \\|\\| request <= self\\.last_request \\{"
+      "pattern": "if revision != self\\.revision \\|\\| request <= self\\.last_request \\{",
+      "law": "FerroLean.DirectToolingText.designer_support_hosted_anim_strictly_monotonic"
     },
     {
       "id": "direct.devtools.cdp_depth",
       "file": "src/FerroUI.DevTools/protocol.rs",
-      "pattern": "if d < -1 \\|\\| d == 0 \\|\\| d > 256 \\{"
+      "pattern": "if d < -1 \\|\\| d == 0 \\|\\| d > 256 \\{",
+      "law": "FerroLean.DirectToolingText.devtools_cdp_depth_bounded"
     },
     {
       "id": "direct.diagnostics.thickness_guard",
       "file": "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
-      "pattern": "this\\.is_updating_thickness\\.set\\(true\\);"
+      "pattern": "this\\.is_updating_thickness\\.set\\(true\\);",
+      "law": "FerroLean.DirectToolingText.diagnostics_thickness_reentrancy_no_cycle"
     },
     {
       "id": "direct.edit.bracket_bitset",
       "file": "src/FerroUI.Edit/bracket_balance.rs",
-      "pattern": "\\.any\\(\\|&id\\| top\\.present\\[id / 64\\] & \\(1_u64 << \\(id % 64\\)\\) != 0\\)"
+      "pattern": "\\.any\\(\\|&id\\| top\\.present\\[id / 64\\] & \\(1_u64 << \\(id % 64\\)\\) != 0\\)",
+      "law": "FerroLean.DirectToolingText.edit_bracket_bitset_slot_in_bounds"
     },
     {
       "id": "direct.fonts_inter.face_filter",
       "file": "src/FerroUI.Fonts.Inter/build.rs",
-      "pattern": "FACES\\.iter\\(\\)\\.filter\\(\\|\\(_, standard\\)\\| \\*standard \\|\\| all_weights\\)\\.map\\(\\|\\(name, _\\)\\| \\*name\\)\\.collect\\(\\);"
+      "pattern": "FACES\\.iter\\(\\)\\.filter\\(\\|\\(_, standard\\)\\| \\*standard \\|\\| all_weights\\)\\.map\\(\\|\\(name, _\\)\\| \\*name\\)\\.collect\\(\\);",
+      "law": "FerroLean.DirectToolingText.fonts_inter_face_subset_and_counts"
     },
     {
       "id": "direct.fonts_web.stream_count",
       "file": "src/FerroUI.Fonts.Web/font_data_stream.rs",
-      "pattern": "let count = rest\\.len\\(\\)\\.min\\(buffer\\.len\\(\\)\\);"
+      "pattern": "let count = rest\\.len\\(\\)\\.min\\(buffer\\.len\\(\\)\\);",
+      "law": "FerroLean.DirectToolingText.fonts_web_stream_read_bounds_and_conservation"
     },
     {
       "id": "direct.textmate.fg_bitpack",
       "file": "src/FerroUI.TextMate/metadata.rs",
-      "pattern": "\\| \\(\\(foreground as u32\\) & 511\\) << 15"
+      "pattern": "\\| \\(\\(foreground as u32\\) & 511\\) << 15",
+      "law": "FerroLean.DirectToolingText.textmate_encoded_attrs_pack_unpack_bijection"
     },
     {
       "id": "direct.textmate_grammars.demo_pkgs",
       "file": "src/FerroUI.TextMate.Grammars/build.rs",
-      "pattern": "const EDITOR_DEMO_PACKAGES: &\\[&str\\] = &\\[\"csharp\", \"css\", \"html\", \"javascript\", \"rust\"\\];"
+      "pattern": "const EDITOR_DEMO_PACKAGES: &\\[&str\\] = &\\[\"csharp\", \"css\", \"html\", \"javascript\", \"rust\"\\];",
+      "law": "FerroLean.DirectToolingText.textmate_grammars_full_catalog_dominates_demo"
     },
     {
       "id": "direct.pretext_contracts.default",
       "file": "src/Pretext/FerroUI.Pretext.Contracts/pretext_font_descriptor.rs",
-      "pattern": "Self::new\\(16\\.0, \"Arial\", 400, false\\)"
+      "pattern": "Self::new\\(16\\.0, \"Arial\", 400, false\\)",
+      "law": "FerroLean.DirectToolingText.pretext_contracts_default_family_nonempty"
     },
     {
       "id": "direct.pretext_layout.min_slot_w",
       "file": "src/Pretext/FerroUI.Pretext.Layout/obstacle_layout_helper.rs",
-      "pattern": "slots\\.retain\\(\\|slot\\| slot\\.width\\(\\) >= min_slot_width\\);"
+      "pattern": "slots\\.retain\\(\\|slot\\| slot\\.width\\(\\) >= min_slot_width\\);",
+      "law": "FerroLean.DirectToolingText.pretext_layout_carved_slots_meet_min_width"
     },
     {
       "id": "direct.pretext_media.bidi_parity",
       "file": "src/Pretext/FerroUI.Pretext.Media/ferro_text_measurer_factory.rs",
-      "pattern": "let flow = if bidi\\.resolved_paragraph_embedding_level\\(\\) & 1 == 0 \\{"
+      "pattern": "let flow = if bidi\\.resolved_paragraph_embedding_level\\(\\) & 1 == 0 \\{",
+      "law": "FerroLean.DirectToolingText.pretext_media_bidi_parity_partition"
     },
     {
       "id": "direct.markup_loader.frn9999",
       "file": "src/Markup/FerroUI.Markup.Xaml.Loader/compiler_extensions/ferro_xaml_diagnostic_codes.rs",
       "pattern": "pub const UNKNOWN: &\\'static str = \"(FRN9999)\";",
-      "expected": "FRN9999"
+      "expected": "FRN9999",
+      "law": "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {
       "id": "direct.markup_winui.no_overlap",
       "file": "src/Markup/FerroUI.Markup.Xaml.WinUI/importer/migration.rs",
-      "pattern": "if edit\\.span\\.bytes\\.start < cursor \\{"
+      "pattern": "if edit\\.span\\.bytes\\.start < cursor \\{",
+      "law": "FerroLean.DirectToolingText.markup_xaml_winui_edits_non_overlapping"
     },
     {
       "id": "direct.protranslate.not_found_unset",
       "file": "src/ProTranslate/FerroUI.ProTranslate/binding_source.rs",
-      "pattern": "Ok\\(Some\\(if localized\\.resource_not_found \\{"
+      "pattern": "Ok\\(Some\\(if localized\\.resource_not_found \\{",
+      "law": "FerroLean.DirectToolingText.protranslate_binding_not_found_returns_unset"
     },
     {
       "id": "direct.protranslate_build.arity",
       "file": "src/ProTranslate/FerroUI.ProTranslate.Build/compiler.rs",
-      "pattern": "let arity = entry\\.placeholders\\.last\\(\\)\\.map_or\\(0, \\|i\\| i \\+ 1\\);"
+      "pattern": "let arity = entry\\.placeholders\\.last\\(\\)\\.map_or\\(0, \\|i\\| i \\+ 1\\);",
+      "law": "FerroLean.DirectToolingText.protranslate_build_arity_exceeds_last"
     },
     {
       "id": "direct.protranslate_formats.surrog",
       "file": "src/ProTranslate/FerroUI.ProTranslate.Formats/text.rs",
-      "pattern": "code = 0x10000 \\+ \\(\\(code - 0xd800\\) << 10\\) \\+ low - 0xdc00;"
+      "pattern": "code = 0x10000 \\+ \\(\\(code - 0xd800\\) << 10\\) \\+ low - 0xdc00;",
+      "law": "FerroLean.DirectToolingText.protranslate_formats_surrogate_decode_valid_scalar"
     },
     {
       "id": "direct.protranslate_studio.align",
       "file": "src/ProTranslate/FerroUI.ProTranslate.Studio/document.rs",
-      "pattern": "if self\\.catalog\\.entries\\.len\\(\\) != self\\.entry_status\\.len\\(\\) \\{"
+      "pattern": "if self\\.catalog\\.entries\\.len\\(\\) != self\\.entry_status\\.len\\(\\) \\{",
+      "law": "FerroLean.DirectToolingText.protranslate_studio_session_alignment_and_fresh_id"
     },
     {
       "id": "direct.svl.first_wins",
       "file": "src/StaticViewLocator/FerroUI.StaticViewLocator/table.rs",
-      "pattern": "index\\.entry\\(entry\\.type_id\\(\\)\\)\\.or_insert\\(entry\\.value\\);"
+      "pattern": "index\\.entry\\(entry\\.type_id\\(\\)\\)\\.or_insert\\(entry\\.value\\);",
+      "law": "FerroLean.DirectToolingText.svl_table_first_entry_wins"
     },
     {
       "id": "direct.svl_macros.arity_2",
       "file": "src/StaticViewLocator/FerroUI.StaticViewLocator.Macros/lib.rs",
-      "pattern": "if types\\.len\\(\\) != 2 \\{"
+      "pattern": "if types\\.len\\(\\) != 2 \\{",
+      "law": "FerroLean.DirectToolingText.svl_macros_mapping_requires_exact_pair"
     },
     {
       "id": "direct.reactive_test.due_time",
       "file": "src/FerroUI.Reactive.Testing/lib.rs",
-      "pattern": "if due_time <= clock \\{"
+      "pattern": "if due_time <= clock \\{",
+      "law": "FerroLean.DirectToolingText.reactive_testing_due_time_strict_forward_progress"
     },
     {
       "id": "direct.rxui_controls.drain_posted",
       "file": "src/FerroUI.ReactiveUI.Controls/ferro_scheduler.rs",
-      "pattern": "if self\\.ready\\.borrow\\(\\)\\.is_empty\\(\\) \\|\\| self\\.drain_posted\\.replace\\(true\\) \\{"
+      "pattern": "if self\\.ready\\.borrow\\(\\)\\.is_empty\\(\\) \\|\\| self\\.drain_posted\\.replace\\(true\\) \\{",
+      "law": "FerroLean.DirectToolingText.reactiveui_controls_scheduler_single_in_flight_drain"
     },
     {
       "id": "direct.rxui_testing.set_main_sched",
       "file": "src/FerroUI.ReactiveUI.Testing/scheduler_extensions.rs",
-      "pattern": "RxSchedulers::set_main_thread_scheduler\\(scheduler\\.clone\\(\\)\\);"
+      "pattern": "RxSchedulers::set_main_thread_scheduler\\(scheduler\\.clone\\(\\)\\);",
+      "law": "FerroLean.DirectToolingText.reactiveui_testing_scheduler_bracket_restores_exact"
     },
     {
       "id": "direct.splat.last_wins",
       "file": "src/FerroUI.Splat/service_location/modern_dependency_resolver.rs",
-      "pattern": "let registration = snapshot\\.get\\(&key\\(service_type, contract\\)\\)\\?\\.last\\(\\)\\?\\.clone\\(\\);"
+      "pattern": "let registration = snapshot\\.get\\(&key\\(service_type, contract\\)\\)\\?\\.last\\(\\)\\?\\.clone\\(\\);",
+      "law": "FerroLean.DirectToolingText.splat_resolver_contract_norm_and_last_wins"
     },
     {
       "id": "direct.microcom_gen.vtbl_base",
       "file": "src/tools/MicroCom.CodeGenerator/rust.rs",
-      "pattern": "pub base: \\{base\\}Vtbl,"
+      "pattern": "pub base: \\{base\\}Vtbl,",
+      "law": "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"
     },
     {
       "id": "direct.richtext_oracle.ts_68_slots",
       "file": "src/tools/RichTextOracle/probes.rs",
-      "pattern": "assert!\\(size_of::<TextSelectionVTable>\\(\\) == 68 \\* slot\\);"
+      "pattern": "assert!\\(size_of::<TextSelectionVTable>\\(\\) == 68 \\* slot\\);",
+      "law": "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"
     },
     {
       "id": "direct.media.project_w",
       "file": "src/FerroUI.Media/renderer.rs",
-      "pattern": "let w = matrix\\[3\\] \\* u \\+ matrix\\[7\\] \\* v \\+ matrix\\[15\\];"
+      "pattern": "let w = matrix\\[3\\] \\* u \\+ matrix\\[7\\] \\* v \\+ matrix\\[15\\];",
+      "law": "FerroLean.DirectMediaPlatform.media_project_identity_and_behind_plane_rejected"
     },
     {
       "id": "direct.media_apple.gen_check",
       "file": "src/FerroUI.Media.Apple/lib.rs",
-      "pattern": "if m\\.device_generation != interop\\.shared_context_generation\\(\\) \\{"
+      "pattern": "if m\\.device_generation != interop\\.shared_context_generation\\(\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_apple_import_rejects_stale_gen_or_wrong_device"
     },
     {
       "id": "direct.media_browser.checked_mul2",
       "file": "src/FerroUI.Media.Browser/lib.rs",
-      "pattern": "\\.and_then\\(\\|bytes\\| bytes\\.checked_mul\\(if self\\.transfer && self\\.analysis \\{ 2 \\} else \\{ 1 \\}\\)\\)"
+      "pattern": "\\.and_then\\(\\|bytes\\| bytes\\.checked_mul\\(if self\\.transfer && self\\.analysis \\{ 2 \\} else \\{ 1 \\}\\)\\)",
+      "law": "FerroLean.DirectMediaPlatform.media_browser_frame_budget_encloses_plane"
     },
     {
       "id": "direct.media_camera.active_finish",
       "file": "src/FerroUI.Media.Camera/lib.rs",
-      "pattern": "if self\\.0\\.state\\.get\\(\\) != RecordingState::Active \\{"
+      "pattern": "if self\\.0\\.state\\.get\\(\\) != RecordingState::Active \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_recording_cancel_idempotent_and_terminal"
     },
     {
       "id": "direct.media_cam_android.64mib",
       "file": "src/FerroUI.Media.Camera.Android/lib.rs",
-      "pattern": "if length <= 0 \\|\\| length > 64 \\* 1024 \\* 1024 \\{"
+      "pattern": "if length <= 0 \\|\\| length > 64 \\* 1024 \\* 1024 \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_android_photo_len_positive_and_64mib_bounded"
     },
     {
       "id": "direct.media_cam_apple.color_1_2",
       "file": "src/FerroUI.Media.Camera.Apple/lib.rs",
-      "pattern": "if !matches!\\(color, 1 \\| 2\\) \\|\\| buffer\\.surface\\(\\)\\.is_none\\(\\) \\{"
+      "pattern": "if !matches!\\(color, 1 \\| 2\\) \\|\\| buffer\\.surface\\(\\)\\.is_none\\(\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_apple_rejects_unknown_color_or_no_surface"
     },
     {
       "id": "direct.media_cam_browser.pos_fps",
       "file": "src/FerroUI.Media.Camera.Browser/lib.rs",
-      "pattern": "if width == 0 \\|\\| height == 0 \\|\\| !fps\\.is_finite\\(\\) \\|\\| fps <= 0\\. \\{"
+      "pattern": "if width == 0 \\|\\| height == 0 \\|\\| !fps\\.is_finite\\(\\) \\|\\| fps <= 0\\. \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_browser_settings_strictly_positive"
     },
     {
       "id": "direct.media_cam_controls.qr_unit",
       "file": "src/FerroUI.Media.Camera.Controls/qr_preview.rs",
-      "pattern": "\\.all\\(\\|\\(x, y\\)\\| \\(0\\. \\.\\.=1\\.\\)\\.contains\\(x\\) && \\(0\\. \\.\\.=1\\.\\)\\.contains\\(y\\)\\)"
+      "pattern": "\\.all\\(\\|\\(x, y\\)\\| \\(0\\. \\.\\.=1\\.\\)\\.contains\\(x\\) && \\(0\\. \\.\\.=1\\.\\)\\.contains\\(y\\)\\)",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_controls_qr_corner_in_unit_square"
     },
     {
       "id": "direct.media_cam_linux.fps_u32",
       "file": "src/FerroUI.Media.Camera.Linux/lib.rs",
-      "pattern": "if !n\\.is_finite\\(\\) \\|\\| n < 1\\. \\|\\| n > u32::MAX as f64 \\{"
+      "pattern": "if !n\\.is_finite\\(\\) \\|\\| n < 1\\. \\|\\| n > u32::MAX as f64 \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_linux_fps_quant_positive_and_u32_safe"
     },
     {
       "id": "direct.media_cam_win.fps_nonzero",
       "file": "src/FerroUI.Media.Camera.Windows/lib.rs",
-      "pattern": "if s\\.fps_n == 0 \\|\\| s\\.fps_d == 0 \\{"
+      "pattern": "if s\\.fps_n == 0 \\|\\| s\\.fps_d == 0 \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_camera_windows_rational_fps_nonzero_den"
     },
     {
       "id": "direct.media_controls.uniform_s",
       "file": "src/FerroUI.Media.Controls/texture_presenter.rs",
-      "pattern": "let s = \\(bounds\\.width / w\\)\\.min\\(bounds\\.height / h\\);"
+      "pattern": "let s = \\(bounds\\.width / w\\)\\.min\\(bounds\\.height / h\\);",
+      "law": "FerroLean.DirectMediaPlatform.media_controls_uniform_stretch_fits_bounds"
     },
     {
       "id": "direct.media_metal.alloc_check",
       "file": "src/FerroUI.Media.Metal/lib.rs",
-      "pattern": "if actual_bytes > bytes \\|\\| actual_stride != stride \\{"
+      "pattern": "if actual_bytes > bytes \\|\\| actual_stride != stride \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_metal_alloc_respects_budget_and_stride"
     },
     {
       "id": "direct.media_opengl.recording_drop",
       "file": "src/FerroUI.Media.OpenGL/renderer.rs",
-      "pattern": "if !self\\.recording \\{"
+      "pattern": "if !self\\.recording \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_opengl_submission_drop_never_frees_unscheduled_recording"
     },
     {
       "id": "direct.media_qr_android.age_250",
       "file": "src/FerroUI.Media.Qr.Android/lib.rs",
-      "pattern": "JavaValue::Long\\(options\\.max_age\\.as_millis\\(\\)\\.min\\(250\\) as i64\\),"
+      "pattern": "JavaValue::Long\\(options\\.max_age\\.as_millis\\(\\)\\.min\\(250\\) as i64\\),",
+      "law": "FerroLean.DirectMediaPlatform.media_qr_android_age_clamped_and_plane_bounded"
     },
     {
       "id": "direct.media_qr_apple.dim_guard",
       "file": "src/FerroUI.Media.Qr.Apple/lib.rs",
-      "pattern": "if metadata\\.width > options\\.max_width \\|\\| metadata\\.height > options\\.max_height \\{"
+      "pattern": "if metadata\\.width > options\\.max_width \\|\\| metadata\\.height > options\\.max_height \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_qr_apple_admit_bounds"
     },
     {
       "id": "direct.media_video.volume_0_1",
       "file": "src/FerroUI.Media.Video/player.rs",
-      "pattern": "if !options\\.volume\\.is_finite\\(\\) \\|\\| !\\(0\\.0\\.\\.=1\\.0\\)\\.contains\\(&options\\.volume\\) \\{"
+      "pattern": "if !options\\.volume\\.is_finite\\(\\) \\|\\| !\\(0\\.0\\.\\.=1\\.0\\)\\.contains\\(&options\\.volume\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_volume_and_rate_closed_intervals"
     },
     {
       "id": "direct.media_video_android.seek_fnc",
       "file": "src/FerroUI.Media.Video.Android/lib.rs",
-      "pattern": "if self\\.seek\\.get\\(\\) > call_long\\(&self\\.java, \"completedSeek\", \"\\(\\)J\", &\\[\\]\\) \\{"
+      "pattern": "if self\\.seek\\.get\\(\\) > call_long\\(&self\\.java, \"completedSeek\", \"\\(\\)J\", &\\[\\]\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_android_seek_fence_blocks_stale"
     },
     {
       "id": "direct.media_video_apple.aspect1",
       "file": "src/FerroUI.Media.Video.Apple/geometry.rs",
-      "pattern": "if !self\\.pixel_aspect\\.is_finite\\(\\) \\|\\| \\(self\\.pixel_aspect - 1\\.\\)\\.abs\\(\\) > 1e-6 \\{"
+      "pattern": "if !self\\.pixel_aspect\\.is_finite\\(\\) \\|\\| \\(self\\.pixel_aspect - 1\\.\\)\\.abs\\(\\) > 1e-6 \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_apple_clean_aperture_contained"
     },
     {
       "id": "direct.media_video_browser.256mib",
       "file": "src/FerroUI.Media.Video.Browser/lib.rs",
-      "pattern": "if encoded\\.len\\(\\) > 256 \\* 1024 \\* 1024 \\{"
+      "pattern": "if encoded\\.len\\(\\) > 256 \\* 1024 \\* 1024 \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_browser_resource_cap_fits_u32"
     },
     {
       "id": "direct.media_video_linux.file_uri",
       "file": "src/FerroUI.Media.Video.Linux/lib.rs",
-      "pattern": "if byte\\.is_ascii_alphanumeric\\(\\) \\|\\| b\"/-\\._~\"\\.contains\\(&byte\\) \\{"
+      "pattern": "if byte\\.is_ascii_alphanumeric\\(\\) \\|\\| b\"/-\\._~\"\\.contains\\(&byte\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_linux_file_uri_length_bounds"
     },
     {
       "id": "direct.media_video_win.restart_ep",
       "file": "src/FerroUI.Media.Video.Windows/lib.rs",
-      "pattern": "Ok\\(s\\) if s\\.state == 2 && restart_epoch\\.is_none_or\\(\\|epoch\\| s\\.seek_done >= epoch\\) => \\{"
+      "pattern": "Ok\\(s\\) if s\\.state == 2 && restart_epoch\\.is_none_or\\(\\|epoch\\| s\\.seek_done >= epoch\\) => \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_video_windows_eos_restart_requires_seek_flush"
     },
     {
       "id": "direct.media_windows.epoch_check",
       "file": "src/FerroUI.Media.Windows/lib.rs",
-      "pattern": "if info\\.epoch != self\\.epoch\\.get\\(\\) \\{"
+      "pattern": "if info\\.epoch != self\\.epoch\\.get\\(\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.media_windows_epoch_retire_rejects_stale"
     },
     {
       "id": "direct.metal.viewport_clamp",
       "file": "src/FerroUI.Metal/scene3d.rs",
-      "pattern": "let width = target\\.size\\.0\\.clamp\\(1, texture_size\\.0\\);"
+      "pattern": "let width = target\\.size\\.0\\.clamp\\(1, texture_size\\.0\\);",
+      "law": "FerroLean.DirectMediaPlatform.metal_viewport_clamp_in_bounds"
     },
     {
       "id": "direct.native.deferred_fb_len",
       "file": "src/FerroUI.Native/deferred_framebuffer.rs",
-      "pattern": "let length = width\\.max\\(0\\) as usize \\* height\\.max\\(0\\) as usize \\* 4;"
+      "pattern": "let length = width\\.max\\(0\\) as usize \\* height\\.max\\(0\\) as usize \\* 4;",
+      "law": "FerroLean.DirectMediaPlatform.native_deferred_framebuffer_bgra8_aligned4"
     },
     {
       "id": "direct.pdfium_sys.fs_matrix_id",
       "file": "src/FerroUI.Pdfium.Sys/lib.rs",
-      "pattern": "pub const IDENTITY: Self = Self \\{ a: 1\\.0, b: 0\\.0, c: 0\\.0, d: 1\\.0, e: 0\\.0, f: 0\\.0 \\};"
+      "pattern": "pub const IDENTITY: Self = Self \\{ a: 1\\.0, b: 0\\.0, c: 0\\.0, d: 1\\.0, e: 0\\.0, f: 0\\.0 \\};",
+      "law": "FerroLean.DirectMediaPlatform.pdfium_sys_fs_matrix_identity_preserves_point"
     },
     {
       "id": "direct.progpu_rust.bitmap_stride",
       "file": "src/ProGPU/FerroUI.ProGPU.Rust/bitmap.rs",
-      "pattern": "if stride < row_bytes \\|\\| \\(height > 0 && data\\.len\\(\\) < stride \\* \\(height - 1\\) \\+ row_bytes\\) \\{"
+      "pattern": "if stride < row_bytes \\|\\| \\(height > 0 && data\\.len\\(\\) < stride \\* \\(height - 1\\) \\+ row_bytes\\) \\{",
+      "law": "FerroLean.DirectMediaPlatform.progpu_rust_bitmap_row_copy_in_bounds"
     },
     {
       "id": "direct.x11.sane_densities",
       "file": "src/FerroUI.X11/screens/x11_screens_scaling.rs",
-      "pattern": "let sane_pixel_densities = \\[1\\.0, 1\\.25, 1\\.50, 1\\.75, 2\\.0\\];"
+      "pattern": "let sane_pixel_densities = \\[1\\.0, 1\\.25, 1\\.50, 1\\.75, 2\\.0\\];",
+      "law": "FerroLean.DirectMediaPlatform.x11_pixel_density_in_sane_set_and_resets_absurd"
     },
     {
       "id": "direct.linux_fb.mmap_clamp",
       "file": "src/Linux/FerroUI.LinuxFramebuffer/output/fb_dev_back_buffer.rs",
-      "pattern": "let length = self\\.byte_length\\(\\)\\.min\\(mapping\\.len\\(\\)\\);"
+      "pattern": "let length = self\\.byte_length\\(\\)\\.min\\(mapping\\.len\\(\\)\\);",
+      "law": "FerroLean.DirectMediaPlatform.linux_fb_locked_slice_never_exceeds_mmap"
     },
     {
       "id": "direct.native_cpp.comptr",
       "file": "native/FerroUI.Native/inc/comimpl.h",
-      "pattern": "class ComPtr"
+      "pattern": "class ComPtr",
+      "law": "FerroLean.Platform.native_com_weak_never_resurrects_zero"
     },
     {
       "id": "direct.android.buffer_layout",
       "file": "src/Android/FerroUI.Android/platform/skia_platform/android_framebuffer.rs",
-      "pattern": "pub\\(crate\\) fn buffer_layout\\(format: i32, stride: i32\\) -> \\(PixelFormat, AlphaFormat, i32\\) \\{"
+      "pattern": "pub\\(crate\\) fn buffer_layout\\(format: i32, stride: i32\\) -> \\(PixelFormat, AlphaFormat, i32\\) \\{",
+      "law": "FerroLean.Platform.android_buffer_stride_exact"
     },
     {
       "id": "direct.behaviors_interactions.dtb",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions/core/data_trigger_behavior.rs",
-      "pattern": "pub struct DataTriggerBehavior \\{"
+      "pattern": "pub struct DataTriggerBehavior \\{",
+      "law": "FerroLean.Controls.behaviors_data_trigger_idempotent"
     },
     {
       "id": "direct.behaviors_dnd.context_drag",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior_base.rs",
-      "pattern": "ContextDragBehaviorBase"
+      "pattern": "ContextDragBehaviorBase",
+      "law": "FerroLean.Controls.behaviors_drag_effects_never_none"
     },
     {
       "id": "direct.behaviors_resp.adaptive",
       "file": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs",
-      "pattern": "pub struct AdaptiveClassSetters"
+      "pattern": "pub struct AdaptiveClassSetters",
+      "law": "FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard"
     },
     {
       "id": "direct.browser.surface_shared",
       "file": "src/Browser/FerroUI.Browser/rendering/browser_surface_shared.rs",
-      "pattern": "pub struct BrowserSurfaceShared \\{"
+      "pattern": "pub struct BrowserSurfaceShared \\{",
+      "law": "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"
     },
     {
       "id": "direct.anim_visuals.min_play",
       "file": "src/FerroUI.AnimatedVisuals/player.rs",
       "pattern": "const MIN_PLAY: Duration = Duration::from_millis\\((20)\\);",
-      "expected": "20"
+      "expected": "20",
+      "law": "FerroLean.Data.anim_visuals_clock_bounded"
     },
     {
       "id": "direct.controls_wizard.next_id",
       "file": "src/FerroUI.Controls.Wizard/wizard_session.rs",
       "pattern": "static NEXT_ID: AtomicUsize = AtomicUsize::new\\((1)\\);",
-      "expected": "1"
+      "expected": "1",
+      "law": "FerroLean.Controls.controls_wizard_backward_always_allowed"
     },
     {
       "id": "direct.freedesktop.at_spi_coord",
       "file": "src/FerroUI.FreeDesktop/at_spi/handlers/at_spi_coordinate_helper.rs",
-      "pattern": "pub\\(crate\\) struct AtSpiCoordinateHelper;"
+      "pattern": "pub\\(crate\\) struct AtSpiCoordinateHelper;",
+      "law": "FerroLean.Platform.freedesktop_relative_to_preserves_size"
     },
     {
       "id": "direct.livecharts.stacker",
       "file": "src/FerroUI.LiveCharts/kernel/stacker.rs",
-      "pattern": "pub struct StackedValue \\{"
+      "pattern": "pub struct StackedValue \\{",
+      "law": "FerroLean.Graphics.livecharts_stacker_conservation"
     },
     {
       "id": "direct.media_android.surface_frames",
       "file": "src/FerroUI.Media.Android/java/org/ferroui/media/SurfaceFrames.java",
-      "pattern": "public final class SurfaceFrames \\{"
+      "pattern": "public final class SurfaceFrames \\{",
+      "law": "FerroLean.Shaders.bt1886_srgb_linear_segment_monotone"
     },
     {
       "id": "direct.media_qr.options",
       "file": "src/FerroUI.Media.Qr/lib.rs",
-      "pattern": "pub struct QrOptions \\{"
+      "pattern": "pub struct QrOptions \\{",
+      "law": "FerroLean.Graphics.media_qr_plane_pixel_in_bounds"
     },
     {
       "id": "direct.media_video_ctrl.transport",
       "file": "src/FerroUI.Media.Video.Controls/media_transport_controls.rs",
-      "pattern": "const PLAY: &str = \"M6 3 L17 10 L6 17 Z\";"
+      "pattern": "const PLAY: &str = \"M6 3 L17 10 L6 17 Z\";",
+      "law": "FerroLean.Graphics.media_seek_skip_in_bounds"
     },
     {
       "id": "direct.osprey.scene_data",
       "file": "src/FerroUI.OspreyNative/surface.rs",
-      "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);"
+      "pattern": "pub struct SceneData\\(pub Rc<Scene>\\);",
+      "law": "FerroLean.Platform.osprey_placement_respects_zoom_cap"
     },
     {
       "id": "direct.system.slot_order_map",
       "file": "src/FerroUI.System/collections/generic/slot_order_map.rs",
-      "pattern": "pub struct SlotOrderMap<K, V> \\{"
+      "pattern": "pub struct SlotOrderMap<K, V> \\{",
+      "law": "FerroLean.Data.system_slot_order_map_conservation"
     },
     {
       "id": "direct.themes_material.pos_thresh",
       "file": "src/FerroUI.Themes.Material/sheet_state.rs",
       "pattern": "pub const POSITIONAL_THRESHOLD: f64 = (56\\.0);",
-      "expected": "56.0"
+      "expected": "56.0",
+      "law": "FerroLean.Controls.themes_material_sheet_anchors_ordered"
     },
     {
       "id": "direct.themes_winui.tab_min_w",
       "file": "src/FerroUI.Themes.WinUI/Primitives/tab_view_equal_width_panel.rs",
       "pattern": "const DEFAULT_MIN_ITEM_WIDTH: f64 = (48\\.0);",
-      "expected": "48.0"
+      "expected": "48.0",
+      "law": "FerroLean.Controls.themes_winui_tab_width_min_wins"
     },
     {
       "id": "direct.headless.fb_metrics",
       "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
-      "pattern": "struct FramebufferMetrics \\{"
+      "pattern": "struct FramebufferMetrics \\{",
+      "law": "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
     },
     {
       "id": "direct.markup_xaml.xbind_ext",
       "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/x_bind/extension.rs",
-      "pattern": "pub struct XBindExtension \\{"
+      "pattern": "pub struct XBindExtension \\{",
+      "law": "FerroLean.Tooling.xaml_xbind_trigger_requires_twoway"
     },
     {
       "id": "direct.protranslate_core.culture",
       "file": "src/ProTranslate/FerroUI.ProTranslate.Core/culture.rs",
-      "pattern": "pub struct Culture \\{"
+      "pattern": "pub struct Culture \\{",
+      "law": "FerroLean.Tooling.protranslate_bcp47_parent_terminates"
     },
     {
       "id": "direct.svl_build.resolution_mode",
       "file": "src/StaticViewLocator/FerroUI.StaticViewLocator.Build/generator.rs",
-      "pattern": "pub enum ResolutionMode \\{"
+      "pattern": "pub enum ResolutionMode \\{",
+      "law": "FerroLean.Tooling.svl_immutable_snapshot_order_independent"
     },
     {
       "id": "direct.win32.bytes_per_pixel_4",
       "file": "src/Windows/FerroUI.Win32/framebuffer_manager.rs",
       "pattern": "const BYTES_PER_PIXEL: i32 = (4);",
-      "expected": "4"
+      "expected": "4",
+      "law": "FerroLean.Platform.win32_fb_dims_positive"
     },
     {
       "id": "direct.ios.orientation_unknown",
       "file": "src/iOS/FerroUI.iOS/ios_screens.rs",
       "pattern": "pub const UNKNOWN: isize = (0);",
-      "expected": "0"
+      "expected": "0",
+      "law": "FerroLean.Platform.ios_screen_bounds_preserves_area"
     },
     {
       "id": "p8_pixel_format_bpp_pos_and_alpha_byte_aligned",
@@ -65462,6 +65734,36 @@
       "law": "FerroLean.Browser.Webapp.browser_edit_context_classify_text_update_partition",
       "pattern": "export function classifyTextUpdate\\(projection: Projection, update: TextUpdate\\): TextUpdateKind",
       "note": "PR #1966 Browser EditContext TypeScript classifyTextUpdate partition"
+    },
+    {
+      "id": "p12.browser_uses_edit_context",
+      "file": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+      "pattern": "fn\\s+uses_edit_context\\(available:\\s*bool,\\s*masked:\\s*bool,\\s*text_input_element:\\s*bool\\)",
+      "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.browser_uses_edit_context_exact_partition"
+    },
+    {
+      "id": "p12.edit_context_classify",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts",
+      "pattern": "export\\s+function\\s+classifyTextUpdate\\(",
+      "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.edit_context_text_update_classification_sound"
+    },
+    {
+      "id": "p12.a11y_sync_focus",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/accessibility.ts",
+      "pattern": "private\\s+static\\s+syncFocus\\(",
+      "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.accessibility_sync_focus_and_modal_containment"
+    },
+    {
+      "id": "p12.capi_section_bytes",
+      "file": "scripts/capi/size_report.py",
+      "pattern": "section_bytes",
+      "law": "FerroLean.Performance.SectionBytesAndMipmapBounds.binary_section_bytes_additive_and_strictly_monotone"
+    },
+    {
+      "id": "p12.xml_prefix_resolves_alone",
+      "file": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
+      "pattern": "fn\\s+resolves_alone\\(&self",
+      "law": "FerroLean.Performance.SectionBytesAndMipmapBounds.xml_prefix_cleanup_safe_idempotent_and_shorter"
     }
   ]
 }

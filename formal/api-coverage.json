@@ -3,8 +3,8 @@
   "abiVersion": 1,
   "fingerprint": 4202609419379379804,
   "summary": {
-    "overallApiItems": 77352,
-    "overallApiCovered": 77352,
+    "overallApiItems": 77354,
+    "overallApiCovered": 77354,
     "overallApiPct": 100.0,
     "canonicalApiModel": {
       "classesTotal": 543,
@@ -38,14 +38,24 @@
       "cratesCovered": 191,
       "prodFilesTotal": 9368,
       "prodFilesCovered": 9368,
-      "publicSymbolsTotal": 74703,
-      "publicSymbolsCovered": 74703,
+      "publicSymbolsTotal": 74705,
+      "publicSymbolsCovered": 74705,
       "pct": 100.0
     },
     "auxiliaryApis": {
       "total": 4,
       "covered": 4,
       "pct": 100.0
+    },
+    "crossFileParity": {
+      "abiVersionParity": true,
+      "missingApiLaws": [],
+      "duplicateTheorems": [],
+      "missingAbiFuncsInHeader": [],
+      "missingTypeEntriesInHeader": [],
+      "statusMismatches": [],
+      "interconnectedLaws": 22,
+      "performanceLaws": 14
     }
   },
   "bindings": [

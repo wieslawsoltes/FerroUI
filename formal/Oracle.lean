@@ -352,6 +352,15 @@ private def handleLine (line : String) : String :=
   | ["scratch_next_cap", cap, len] =>
     toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
       (cap.toNat?.getD 0) (len.toNat?.getD 0))
+  | ["uses_edit_context", avail, masked, textInput] =>
+    if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
+      (avail == "1") (masked == "1") (textInput == "1") then "1" else "0"
+  | ["mipmap_total_pixels", base, levels] =>
+    toString (FerroLean.Performance.SectionBytesAndMipmapBounds.mipPyramidPixels
+      (base.toNat?.getD 0) (levels.toNat?.getD 0))
+  | ["section_total_bytes", t, r, d] =>
+    toString (FerroLean.Performance.SectionBytesAndMipmapBounds.sectionTotalBytes
+      (t.toNat?.getD 0) (r.toNat?.getD 0) (d.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

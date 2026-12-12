@@ -157,6 +157,11 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("avl_min_nodes 7", "33"),
     ("capi_gen_handle 42 3", "12884901930"),
     ("scratch_next_cap 8388608 10000000", "11048576"),
+    ("uses_edit_context 1 0 0", "1"),
+    ("uses_edit_context 1 1 0", "0"),
+    ("uses_edit_context 1 0 1", "0"),
+    ("mipmap_total_pixels 1048576 10", "1398101"),
+    ("section_total_bytes 100000 24000 4096", "128096"),
 ]
 
 

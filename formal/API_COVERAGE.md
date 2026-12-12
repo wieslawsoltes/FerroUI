@@ -8,9 +8,9 @@
 | **Canonical API Model (`ferroui-api.json`)** | `543/543` classes, `1159/1159` props, `103/103` events, `154/154` enums, `47/47` statuses | **100.00%** | `[##################]` |
 | **C-ABI Header (`ferroui.h`)** | `631/631` `ferro_*` functions | **100.00%** | `[##################]` |
 | **Cross-Language Bindings (8 languages)** | `8/8` (`cpp, csharp, dart, go, osprey, python, swift, zig`) | **100.00%** | `[##################]` |
-| **Workspace Rust Public API (191 crates)** | `74,703/74,703` symbols (`9,368/9,368` files) | **100.00%** | `[##################]` |
+| **Workspace Rust Public API (191 crates)** | `74,705/74,705` symbols (`9,368/9,368` files) | **100.00%** | `[##################]` |
 | **Auxiliary Cross-Boundary APIs (TS/Java/LLVM)** | `4/4` | **100.00%** | `[##################]` |
-| **OVERALL PUBLIC API SURFACE** | `77,352/77,352` | **100.00%** | `[##################]` |
+| **OVERALL PUBLIC API SURFACE** | `77,354/77,354` | **100.00%** | `[##################]` |
 
 ## Cross-Language Binding Suite Coverage
 

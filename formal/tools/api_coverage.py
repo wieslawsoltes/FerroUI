@@ -73,9 +73,37 @@ def build_report(repo_root: Path) -> dict:
     proof_cov = json.loads((formal / "proof-coverage.json").read_text(encoding="utf-8"))
     api_model = json.loads((repo_root / "bindings/model/ferroui-api.json").read_text(encoding="utf-8"))
 
-    law_files = {norm(l.get("sourceFile", "")) for l in laws_data.get("laws", []) if l.get("sourceFile")}
+    law_entries = laws_data.get("laws", [])
+    law_files = {norm(l.get("sourceFile", "")) for l in law_entries if l.get("sourceFile")}
     contract_files = {norm(c.get("file", "")) for c in contracts_data.get("contracts", []) if c.get("file")}
-    law_names = {l.get("theorem", l.get("theoremName", "")) for l in laws_data.get("laws", [])}
+    law_names_list = [l.get("theorem", l.get("theoremName", "")) for l in law_entries if l.get("theorem", l.get("theoremName", ""))]
+    law_names = set(law_names_list)
+    seen_theorems: set[str] = set()
+    duplicate_theorems: list[str] = []
+    for t in law_names_list:
+        if t in seen_theorems:
+            duplicate_theorems.append(t)
+        seen_theorems.add(t)
+
+    required_api_laws = [
+        "FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version",
+        "FerroLean.Api.CApiSurfaceCore.capi_ui_thread_and_init_gate_sound",
+        "FerroLean.Api.CApiSurfaceCore.capi_property_get_str_buffer_contract",
+        "FerroLean.Api.CApiSurfaceCore.capi_property_set_and_retain_release_invariants",
+        "FerroLean.Api.CApiSurfaceCore.capi_draw_push_pop_stack_balance",
+        "FerroLean.Api.CApiSurfaceCore.capi_view_and_layout_bounds_nonneg",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_signals_version_monotone_and_take_changed_idempotent",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_foreign_control_callback_status_partition",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
+        "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+        "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_generational_handle_pack_bijection_and_aba_immunity",
+        "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_thread_local_error_isolation",
+        "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_all_eight_bindings_abi_parity",
+    ]
+    missing_api_laws = [t for t in required_api_laws if t not in law_names]
+    interconnected_laws = sum(1 for t in law_names if ".Interconnected." in t)
+    performance_laws = sum(1 for t in law_names if ".Performance." in t)
 
     # Map rust crate identifiers (snake_case from Cargo.toml package name) -> proven status
     proven_crate_names = set()
@@ -129,14 +157,36 @@ def build_report(repo_root: Path) -> dict:
         if crate_mod and crate_mod not in proven_crate_names:
             unmapped_enums.append({"name": e["name"], "crate": crate_mod})
 
-    has_capi_core_law = "FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version" in law_names
-    has_capi_model_law = "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection" in law_names
+    has_capi_core_law = len(missing_api_laws) == 0
+    has_capi_model_law = len(missing_api_laws) == 0
     has_capi_h_contract = "src/FerroUI.CApi/include/ferroui.h" in contract_files
     has_api_json_contract = "bindings/model/ferroui-api.json" in contract_files
 
     capi_h_txt = (repo_root / "src/FerroUI.CApi/include/ferroui.h").read_text(encoding="utf-8", errors="ignore")
     capi_funcs = sorted(set(FERRO_FUNC_RE.findall(capi_h_txt)))
-    capi_covered = len(capi_funcs) if (has_capi_core_law and has_capi_model_law and has_capi_h_contract and has_api_json_contract) else 0
+    capi_func_set = set(capi_funcs)
+    h_defines = dict(re.findall(r"^\s*#define\s+(FERRO_[A-Z0-9_]+)\s+(-?\d+)", capi_h_txt, re.M))
+    abi_version_parity = h_defines.get("FERRO_ABI_VERSION") == str(api_model.get("abi_version"))
+    missing_abi_funcs_in_h = [f["name"] for f in abi_funcs if f["name"] not in capi_func_set]
+    missing_type_entries_in_h = [
+        c["entry"] for c in classes if c.get("creatable") and c.get("entry") and c["entry"] not in capi_func_set
+    ]
+    status_mismatches = [
+        f"{s['name']}: json={s['value']} vs h={h_defines.get(s['name'])}"
+        for s in statuses
+        if str(s["value"]) != h_defines.get(s["name"])
+    ]
+    capi_parity_ok = (
+        abi_version_parity
+        and not missing_abi_funcs_in_h
+        and not missing_type_entries_in_h
+        and not status_mismatches
+    )
+    capi_covered = (
+        len(capi_funcs)
+        if (has_capi_core_law and has_capi_model_law and has_capi_h_contract and has_api_json_contract and capi_parity_ok)
+        else 0
+    )
 
     classes_cov = (len(classes) - len(unmapped_classes)) if (class_ids_ok and not cycles and has_capi_model_law) else 0
     props_cov = len(props) if (prop_ids_ok and has_capi_model_law) else 0
@@ -234,6 +284,16 @@ def build_report(repo_root: Path) -> dict:
                 "covered": aux_cov,
                 "pct": pct(aux_cov, len(aux_rows)),
             },
+            "crossFileParity": {
+                "abiVersionParity": abi_version_parity,
+                "missingApiLaws": missing_api_laws,
+                "duplicateTheorems": duplicate_theorems,
+                "missingAbiFuncsInHeader": missing_abi_funcs_in_h[:20],
+                "missingTypeEntriesInHeader": missing_type_entries_in_h[:20],
+                "statusMismatches": status_mismatches[:20],
+                "interconnectedLaws": interconnected_laws,
+                "performanceLaws": performance_laws,
+            },
         },
         "bindings": binding_rows,
         "auxiliary": aux_rows,
@@ -325,6 +385,21 @@ def main() -> int:
                 issues.append(f"Uncovered auxiliary APIs: {rep['uncovered']['auxiliary']}")
             if s["overallApiCovered"] < s["overallApiItems"]:
                 issues.append(f"Overall API coverage {s['overallApiCovered']}/{s['overallApiItems']} < 100.0%")
+            parity = s["crossFileParity"]
+            if not parity["abiVersionParity"]:
+                issues.append("FERRO_ABI_VERSION mismatch between ferroui-api.json and ferroui.h")
+            if parity["missingApiLaws"]:
+                issues.append(f"Missing required C-ABI / bindings API theorems: {parity['missingApiLaws']}")
+            if parity["duplicateTheorems"]:
+                issues.append(f"Duplicate theorem registrations in laws-manifest.json: {parity['duplicateTheorems'][:5]}")
+            if parity["missingAbiFuncsInHeader"]:
+                issues.append(f"ferroui-api.json abi.functions missing in ferroui.h: {parity['missingAbiFuncsInHeader'][:5]}")
+            if parity["missingTypeEntriesInHeader"]:
+                issues.append(f"Creatable ferro_type_* entries missing in ferroui.h: {parity['missingTypeEntriesInHeader'][:5]}")
+            if parity["statusMismatches"]:
+                issues.append(f"ferroui-api.json <-> ferroui.h status mismatches: {parity['statusMismatches'][:5]}")
+            if parity["interconnectedLaws"] == 0 or parity["performanceLaws"] == 0:
+                issues.append("Missing audited Interconnected/ or Performance/ theorem suites")
         if issues:
             print(f"[ferroui-api-cov] FAIL ({len(issues)} issues):", file=sys.stderr)
             for i in issues:

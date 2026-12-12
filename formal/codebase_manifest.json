@@ -285,7 +285,7 @@
     {
       "path": "src/FerroUI.Build.Scan",
       "domain": "coreFramework",
-      "fileCount": 55,
+      "fileCount": 56,
       "primaryLaw": "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"
     },
     {

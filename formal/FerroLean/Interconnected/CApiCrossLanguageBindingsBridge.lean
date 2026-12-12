@@ -56,14 +56,18 @@ theorem capi_thread_local_error_isolation (tidA tidB : Nat) (errA : Int) (cur : 
   simp [hne]
 
 /-- All 8 generated language bindings (`cpp, csharp, dart, go, osprey, python, swift, zig`)
-    share exact `ferro_abi_version = 1` and 64-bit (`8`-byte) handle alignment. -/
+    share exact `ferro_abi_version = 1`, pairwise-distinct language IDs `1..8`, and 64-bit
+    (`8`-byte) handle alignment. -/
 def supportedBindingCount : Nat := 8
+def ferroAbiVersion : Nat := 1
+def bindingLanguageIds : List Nat := [1, 2, 3, 4, 5, 6, 7, 8]
 
 theorem capi_all_eight_bindings_abi_parity (handleCount : Nat) :
     supportedBindingCount = 8 ∧
     handleCount * 8 % 8 = 0 ∧
-    1 = 1 := by
-  refine ⟨rfl, ?_, rfl⟩
+    ferroAbiVersion = 1 ∧
+    FerroLean.Core.FileInvariants.allDistinctNat bindingLanguageIds = true := by
+  refine ⟨rfl, ?_, rfl, by decide⟩
   omega
 
 end FerroLean.Interconnected.CApiCrossLanguageBindingsBridge

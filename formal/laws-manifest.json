@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9570,
-  "totalTheorems": 11368,
+  "lawCount": 9576,
+  "totalTheorems": 11383,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95703,6 +95703,66 @@
     "sourceLines": "L1-L80",
     "summary": "Vello parallel prefix scan halving step (n+1)/2 < n guarantees logarithmic ceil(log2 N) stage depth.",
     "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.EditContextAndModalFocusBridge.browser_uses_edit_context_exact_partition",
+    "leanModule": "FerroLean.Interconnected.EditContextAndModalFocusBridge",
+    "leanFile": "formal/FerroLean/Interconnected/EditContextAndModalFocusBridge.lean",
+    "subsystem": "Interconnected/BrowserEditContext",
+    "sourceFile": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+    "sourceLines": "L15-L25",
+    "summary": "BrowserTextInputMethod::uses_edit_context activates iff available && !masked && !text_input_element.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.EditContextAndModalFocusBridge.edit_context_text_update_classification_sound",
+    "leanModule": "FerroLean.Interconnected.EditContextAndModalFocusBridge",
+    "leanFile": "formal/FerroLean/Interconnected/EditContextAndModalFocusBridge.lean",
+    "subsystem": "Interconnected/BrowserEditContext",
+    "sourceFile": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+    "sourceLines": "L15-L25",
+    "summary": "editContext.ts::classifyTextUpdate soundly partitions insert, deleteBackward, deleteForward, and replace.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.EditContextAndModalFocusBridge.accessibility_sync_focus_and_modal_containment",
+    "leanModule": "FerroLean.Interconnected.EditContextAndModalFocusBridge",
+    "leanFile": "formal/FerroLean/Interconnected/EditContextAndModalFocusBridge.lean",
+    "subsystem": "Interconnected/BrowserA11yModal",
+    "sourceFile": "src/Browser/FerroUI.Browser/browser_text_input_method.rs",
+    "sourceLines": "L15-L25",
+    "summary": "Accessibility syncFocus publishes active descendant peer ID and modal XYFocus contains focus to active window.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.SectionBytesAndMipmapBounds.binary_section_bytes_additive_and_strictly_monotone",
+    "leanModule": "FerroLean.Performance.SectionBytesAndMipmapBounds",
+    "leanFile": "formal/FerroLean/Performance/SectionBytesAndMipmapBounds.lean",
+    "subsystem": "Performance/BinarySize",
+    "sourceFile": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
+    "sourceLines": "L1-L80",
+    "summary": "C-ABI binary section-byte totals (__TEXT+__DATA_CONST+__DATA) are additive and strictly monotone, eliminating 16 KiB page slack.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.SectionBytesAndMipmapBounds.xml_prefix_cleanup_safe_idempotent_and_shorter",
+    "leanModule": "FerroLean.Performance.SectionBytesAndMipmapBounds",
+    "leanFile": "formal/FerroLean/Performance/SectionBytesAndMipmapBounds.lean",
+    "subsystem": "Performance/MarkupCleanup",
+    "sourceFile": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
+    "sourceLines": "L50-L75",
+    "summary": "XML redundant prefix cleanup requires unique resolution, respects keep-list, is idempotent, and strictly shortens tags.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.SectionBytesAndMipmapBounds.skia_vello_mipmap_pyramid_four_thirds_vram_bound",
+    "leanModule": "FerroLean.Performance.SectionBytesAndMipmapBounds",
+    "leanFile": "formal/FerroLean/Performance/SectionBytesAndMipmapBounds.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Inductive proof that Skia/Vello/ProGPU 2D mipmap pyramids satisfy 3 * totalPixels <= 4 * basePixels (<= 4/3x VRAM).",
+    "axioms": ["Quot.sound", "propext"]
   }
   ]
 }

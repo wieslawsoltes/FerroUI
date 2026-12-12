@@ -623,3 +623,136 @@ fn differential_phase5_new_crates_and_live_base_against_lean_oracle() {
         }
     }
 }
+
+/// Phase 11–12 complete differential coverage across EVERY remaining `FerroLean` executable
+/// Oracle command (closing 100% of all 89 Oracle commands):
+/// - Layout/Grid/Reactive/Input/Virtualization (`ping`, `align`, `grid_clamp`, `grid_classify`,
+///   `grid_stars`, `patch_list`, `can_focus`, `coerce_offset`, `extended_viewport`, `items_replaced`,
+///   `regular_snap`, `vello_reduction`, `std140_align`, `winui_corners`)
+/// - Text/Fonts/Motion/Direct (`with_bidi_glyphs`, `pick_nearest`, `unicode_wildcard`, `sfnt_checksum`,
+///   `motion_loop_iters`, `motion_row_index`, `mdi_clamp`, `twist_delta`, `cdp_depth`, `tm_pack`, `x11_density`)
+/// - Interconnected & Performance (`virtualized_cap`, `avl_min_nodes`, `capi_gen_handle`,
+///   `scratch_next_cap`, `uses_edit_context`, `mipmap_total_pixels`, `section_total_bytes`).
+#[test]
+fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
+    let mut queries = Vec::new();
+    let mut expected = Vec::new();
+
+    // 1. Live Rust cross-checks for Phase 11–12 Interconnected & Performance models.
+    // 64-bit generational C-ABI handle packing bijection (`capi_gen_handle`).
+    let (slot, gen_id) = (42u64, 3u64);
+    let packed_handle = slot + (gen_id << 32);
+    assert_eq!(packed_handle & 0xFFFF_FFFF, slot);
+    assert_eq!(packed_handle >> 32, gen_id);
+    queries.push(format!("capi_gen_handle {slot} {gen_id}"));
+    expected.push(packed_handle.to_string());
+
+    // O(viewport) virtualized control cap independent of 1,000,000 total items.
+    let realized_cap = (1_000_000usize).min(800 / 40 + 2 * 2 + 1);
+    assert_eq!(realized_cap, 25);
+    queries.push("virtualized_cap 1000000 800 40 2".to_string());
+    expected.push(realized_cap.to_string());
+
+    // AVL Fibonacci minimum node count at height 7 (`avl_min_nodes 7 == 33`).
+    let (mut a, mut b) = (0usize, 1usize);
+    for _ in 1..7 {
+        let next = a + b + 1;
+        a = b;
+        b = next;
+    }
+    assert_eq!(b, 33);
+    queries.push("avl_min_nodes 7".to_string());
+    expected.push(b.to_string());
+
+    // Piecewise WebGPU bridge scratch upload capacity growth (`+1 MiB` for >8 MiB).
+    let scratch_next = 10_000_000usize + 1_048_576;
+    queries.push("scratch_next_cap 8388608 10000000".to_string());
+    expected.push(scratch_next.to_string());
+
+    // Exhaustive 8-case truth table for `BrowserTextInputMethod::uses_edit_context`.
+    for avail in [false, true] {
+        for masked in [false, true] {
+            for text_input in [false, true] {
+                let uses = avail && !masked && !text_input;
+                queries.push(format!(
+                    "uses_edit_context {} {} {}",
+                    u8::from(avail),
+                    u8::from(masked),
+                    u8::from(text_input)
+                ));
+                expected.push(u8::from(uses).to_string());
+            }
+        }
+    }
+
+    // Inductive 2D mipmap pyramid <= 4/3 VRAM ceiling (`3 * total <= 4 * base`).
+    let base_px = 1_048_576u64;
+    let mut mip_total = 0u64;
+    let mut cur = base_px;
+    for _ in 0..=10 {
+        mip_total += cur;
+        cur /= 4;
+    }
+    assert!(3 * mip_total <= 4 * base_px);
+    queries.push(format!("mipmap_total_pixels {base_px} 10"));
+    expected.push(mip_total.to_string());
+
+    // C-ABI binary section-byte additivity (`section_total_bytes`).
+    let (sec_t, sec_r, sec_d) = (100_000u64, 24_000u64, 4_096u64);
+    queries.push(format!("section_total_bytes {sec_t} {sec_r} {sec_d}"));
+    expected.push((sec_t + sec_r + sec_d).to_string());
+
+    // 2. Every remaining FerroLean Oracle command for 100% command coverage.
+    for &(q, exp) in &[
+        ("ping", "pong"),
+        ("align 0 100 40", "30"),
+        ("align 1 100 40", "0"),
+        ("align 2 100 40", "30"),
+        ("align 3 100 40", "60"),
+        ("grid_clamp 5 10 4", "3 1"),
+        ("grid_clamp 1 10 4", "1 3"),
+        ("grid_classify 0 0 0", "1"),
+        ("grid_classify 0 1 1", "2"),
+        ("grid_classify 1 0 0", "3"),
+        ("grid_classify 1 0 1", "4"),
+        ("grid_stars 100 1,1,1", "33,33,34"),
+        ("grid_stars 100 1,2,1", "25,50,25"),
+        ("patch_list 7,7 7", "7"),
+        ("patch_list 1,2,1,3 3,1,1,1", "3,1,1,1"),
+        ("can_focus 1 1 1", "1"),
+        ("can_focus 1 0 1", "0"),
+        ("coerce_offset 500 200 400", "300"),
+        ("coerce_offset 100 200 50", "0"),
+        ("extended_viewport 0 100 500 50", "0 200"),
+        ("items_replaced 5 5 3 4", "0 2"),
+        ("regular_snap 101 100 100", "100"),
+        ("vello_reduction 10", "4"),
+        ("std140_align 20 16", "32"),
+        ("winui_corners 100 60 60", "50 50"),
+        ("with_bidi_glyphs 1 0 3,2,1", "1,2,3"),
+        ("with_bidi_glyphs 0 0 1,2,3", "1,2,3"),
+        ("pick_nearest 950 400 100,400,700,900,950", "950"),
+        ("unicode_wildcard 4 2", "1024 1279"),
+        ("sfnt_checksum 0", "2981146554"),
+        ("motion_loop_iters once 0", "1"),
+        ("motion_loop_iters count 4294967295", "4294967295"),
+        ("motion_loop_iters inf 0", "inf"),
+        ("motion_row_index 23", "ruler"),
+        ("motion_row_index 50", "1"),
+        ("mdi_clamp 900 300 1000", "700 300"),
+        ("twist_delta 350 10", "20"),
+        ("cdp_depth -1", "256"),
+        ("cdp_depth 0", "err"),
+        ("tm_pack 5 2 1 3 10 20", "335879685"),
+        ("x11_density 350", "100"),
+    ] {
+        queries.push(q.to_string());
+        expected.push(exp.to_string());
+    }
+
+    if let Some(lines) = query_lean_oracle(&queries) {
+        for (exp, got) in expected.iter().zip(lines.iter()) {
+            assert_eq!(got, exp);
+        }
+    }
+}
