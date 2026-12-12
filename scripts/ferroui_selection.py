@@ -54,7 +54,7 @@ AREAS = [
      "budget_bytes": 98304, "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     # The hand-written parts of #2081: opt-in groups (`OPTIONAL_GROUPS`), each behind its feature.
     {"name": "values", "prefixes": list(OPTIONAL_GROUPS["values"]), "crate": None, "features": ["values"],
-     "budget_bytes": 32768, "budget_rule": "26,804 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled e1f1c163a) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 32768, "budget_rule": "26,888 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 61f64ebd5 on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 

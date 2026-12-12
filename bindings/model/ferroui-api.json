@@ -2761,7 +2761,7 @@
     "values"
    ],
    "budget_bytes": 32768,
-   "budget_rule": "26,804 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled e1f1c163a) + 10 %, rounded up to 4 KiB"
+   "budget_rule": "26,888 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 61f64ebd5 on main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
