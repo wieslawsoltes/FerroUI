@@ -497,7 +497,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 progpu_native_browser_bridge_sync_limits();
                 self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
-                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32 {
+                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM {
                     TargetFormat::Rgba8
                 } else {
                     TargetFormat::Bgra8
@@ -567,8 +567,8 @@ export function progpuJsPendingAsyncPipelineCount() {
             let height = (size.height as u32).min(max_dim);
             let render_size = PixelSize::new(width as i32, height as i32);
             let native_format = match format {
-                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
             };
             let target_id = surface.target_id();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
