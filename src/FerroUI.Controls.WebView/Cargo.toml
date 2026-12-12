@@ -70,6 +70,8 @@ windows-numerics = "=0.3.1"
 # The Java class is added by `packaging.gradle`; without it the control reports `Unavailable`.
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android.workspace = true
+# The frame modes (#1754): the page drawn into a SurfaceTexture and converted into GLES textures.
+ferroui-media-android = { workspace = true, features = ["controls"] }
 
 # WebKitGTK and GTK are opened at run time, with the first web view.
 [target.'cfg(target_os = "linux")'.dependencies]

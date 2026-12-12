@@ -21,6 +21,10 @@ mod windows;
 mod windows_frames;
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(target_os = "android")]
+mod android_frames;
+#[cfg(any(target_os = "android", test))]
+mod android_input;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod browser;
 #[cfg(target_os = "linux")]

@@ -43,7 +43,7 @@ What each platform supports today, before an engine is made
 | macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. Capturing the web view's window with ScreenCaptureKit needs the Screen Recording permission and shows the system's recording indicator, so it is not a default (section 2.1, #1755). |
 | iOS | `Embedded` | No public API gives the frames of a `WKWebView` as GPU textures, and the private layer-sharing interfaces are not used (section 2.1). |
 | Linux | `Embedded`; `GpuSurface`, `Offscreen` with WPE WebKit | WebKitGTK draws through GTK and gives out no frames. Built with the `wpe` feature and with WPE WebKit installed, the frame modes use a WPE WebKit engine with DMA-BUF frames (section 2.2), on X11 and Wayland. |
-| Android | `Embedded` | Rendering the web view into a `Surface` imported as an external texture is planned (#1754). |
+| Android | `Embedded`, `GpuSurface`, `Offscreen` | The frame modes where the renderer of the window imports shared GLES textures (Skia on GLES): the page is drawn into the `Surface` of a `SurfaceTexture` and shown in FerroUI's scene (section 2.2). With another renderer (Vello, Vulkan), or before the window has drawn its first frame, the engine reports `Embedded` only. |
 | Browser | `Embedded` | The page of a cross-origin frame cannot be read by the application, so no WebGL or WebGPU texture path exists. A same-origin frame could only be read on the CPU. Drawing an element into a canvas (the HTML-in-Canvas proposal) is behind flags in one browser and is not used until it is a web standard. |
 
 No mode shows a CPU image of the page. A snapshot (`capture_preview_async`) is a PNG of the
@@ -171,7 +171,36 @@ out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feat
   text field could come from `notify_cursor_area` of the input method context instead of the
   field's left edge, once the Linux virtual machine shows in which coordinates WebKit gives it.
 
-### 2.1 Frames of `WKWebView` on macOS and iOS (#1755)
+### 2.3 The frame path on Android (#1754)
+
+- **Drawing.** The web view stays attached to the window, inside a `FrameHost` (a
+  `FrameLayout` of the Java class) that stays visible but draws nothing on the screen: its draw
+  goes into `Surface.lockHardwareCanvas` of the `Surface` of a `SurfaceTexture`
+  (`AndroidSurfaceSource` of ferroui-media-android), and any invalidation of the page
+  (`onDescendantInvalidated`) draws it again. Attached, the web view keeps rendering, its
+  timers and animations run, and it keeps rendering after the application is paused and
+  resumed.
+- **Frames.** After each draw the engine polls the source on the UI thread; the render thread
+  converts the latched external texture into immutable RGBA storage of the shared GL context
+  (`AndroidFrameStream`, no readback), and the frame is published in the mailbox of the control
+  once its GPU work is complete. `NativeGlTextureImporter` imports it
+  (`SharedFrameGlTexture2D`). The buffers of the surface follow the size of the page in device
+  pixels (`resize`).
+- **Input.** The input of the system passes through the host to the FerroUI view. The control
+  forwards its pointer events as `MotionEvent`s at the page position in pixels (touch, pen and
+  mouse, with hover and wheel), its keys as `KeyEvent`s, and the text it commits with
+  `document.execCommand('insertText')`. A script reports the caret of the focused editable element
+  (`text_input_rect_changed`), so FerroUI's input method is offered while the page edits; the
+  composition is not shown in the page until it is committed. The view of the system keeps the
+  focus of the window; the page is told the focus of the control through the focus of the window.
+- **Accessibility.** The web view and its `AccessibilityNodeProvider` stay in the view tree of the
+  window; the host is placed at the top-left corner of the FerroUI view with the size of the
+  page, so the bounds the accessibility services see are offset by the position of the control.
+- **Renderers.** Skia on GLES imports the frames. Vello on Android and Vulkan have no import of
+  shared GL textures or of `AHardwareBuffer` yet (docs/media/README.md, Shared-frame import
+  matrix); there the engine stays `Embedded`.
+
+### 2.4 Frames of `WKWebView` on macOS and iOS (#1755)
 
 The question is whether a `WKWebView` can reach FerroUI's scene as GPU frames through the IOSurface
 import of the media stack (`ferroui-media-apple`, docs/media/README.md), with no CPU image and no
