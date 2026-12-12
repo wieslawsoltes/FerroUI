@@ -30,7 +30,7 @@ case "$node" in
         status=$? ;;
 esac
 echo "catalog: exit $status"
-grep -E 'ControlCatalog:|Dumps|Selecting|No page|panicked|error' "$out/catalog.log" | cut -c1-300
+grep -E 'ControlCatalog:|Dumps|Selecting|Drawn:|No frame|No page|panicked|error|\[ProGPU\]' "$out/catalog.log" | cut -c1-300
 
 pictures=0
 varied=0
