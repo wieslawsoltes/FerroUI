@@ -12,9 +12,8 @@ use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority,
 use futures_util::future::{select, Either};
 use futures_util::{Stream, StreamExt};
 use std::future::Future;
-use std::pin::{pin, Pin};
+use std::pin::pin;
 use std::rc::Rc;
-use std::task::{Context, Poll};
 
 /// Runs `future` until it completes or `token` is canceled; `None` when the token was canceled
 /// first, at once when it already is. The future is polled before the cancellation, so a future

@@ -1,5 +1,5 @@
 use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::{IBitmapImpl, IPlatformRenderInterface};
+use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::platform::{IPlatformIconLoader, IWindowIconImpl};
 use std::io;

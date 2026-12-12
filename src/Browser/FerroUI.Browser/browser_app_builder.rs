@@ -199,6 +199,15 @@ pub struct BrowserPlatformOptions {
     ///
     /// Not in the original, which always passes `true`.
     pub fail_if_major_performance_caveat: bool,
+
+    /// Whether the text input of a text box goes through an `EditContext` of the view where the
+    /// browser has one (Chromium: Chrome and Edge 121 and later), so that the input method of the
+    /// system places its window and the virtual keyboard at the caret. `true` by default; with
+    /// `false`, and in every other browser, the hidden input element of the view is used. A
+    /// password and a client of the exact-edit connection keep their own elements either way.
+    ///
+    /// Not in the original (#1871).
+    pub use_edit_context: bool,
 }
 
 impl Default for BrowserPlatformOptions {
@@ -221,6 +230,7 @@ impl Default for BrowserPlatformOptions {
             render_thread: true,
             accessibility: BrowserAccessibilityMode::default(),
             fail_if_major_performance_caveat: true,
+            use_edit_context: true,
         }
     }
 }
