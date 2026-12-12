@@ -8,7 +8,7 @@
 
 namespace ferroviews;
 
-import ferroui::*
+import ferroui::{backgroundSizingName, clickModeName, ferro_raise, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textWrappingName, verticalAlignmentName, windowClosingBehaviorName, windowDecorationsName, windowStartupLocationName, windowStateName}
 
 // ---- elements ------------------------------------------------------------------------------
 

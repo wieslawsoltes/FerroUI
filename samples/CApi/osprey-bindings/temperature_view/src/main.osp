@@ -14,35 +14,35 @@ type Message = CelsiusChanged | FahrenheitChanged
 type Model = { celsius: string, fahrenheit: string }
 
 // A number as the boxes show it: rounded to a whole number, without a fraction.
-fn shown(value: float) -> string = {
+fn shown(value: float) = {
     let text = toString(round(value))
     match endsWith(text, ".0") {
         true => match substring(text, 0, length(text) - 2) {
             Success { value } => value
-            Error { message } => text
+            Error { message: _ } => text
         }
         false => text
     }
 }
 
-fn update(message: Message, model: Model) -> Model = match message {
+fn update(message, model: Model) -> Model = match message {
     CelsiusChanged => {
         let typed = eventText()
         match parseFloat(typed) {
             Success { value } => Model { celsius: typed, fahrenheit: shown(value * 9.0 / 5.0 + 32.0) }
-            Error { message } => Model { celsius: typed, fahrenheit: model.fahrenheit }
+            Error { message: _ } => Model { celsius: typed, fahrenheit: model.fahrenheit }
         }
     }
     FahrenheitChanged => {
         let typed = eventText()
         match parseFloat(typed) {
             Success { value } => Model { celsius: shown((value - 32.0) * 5.0 / 9.0), fahrenheit: typed }
-            Error { message } => Model { celsius: model.celsius, fahrenheit: typed }
+            Error { message: _ } => Model { celsius: model.celsius, fahrenheit: typed }
         }
     }
 }
 
-fn view(model: Model) -> Element<Message> =
+fn view(model: Model) =
     window([title("TempConv"), width(420.0), height(110.0)], [
         stackPanel([orientation(OrientationHorizontal), verticalAlignment(VerticalAlignmentTop), spacing(8.0), margin("16")], [
             textBox([key(1), text(model.celsius), width(80.0), onTextChanged(CelsiusChanged)]),
@@ -56,18 +56,18 @@ effect Store { put: fn(Model) -> Unit }
 
 mut model = Model { celsius: "", fahrenheit: "" }
 
-fn keep(next: Model) -> Unit = {
+fn keep(next) = {
     handle Store { put value => { model = value } }
     perform Store.put(next)
 }
 
-fn expect(what: string, key: int, wanted: string) -> Unit = {
+fn expect(what: string, key, wanted) = {
     let shown = textAt(key)
     print("script: ${what}: '${shown}': ${shown == wanted ? "ok" : "FAILED"}")
 }
 
 // The scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs).
-fn script() -> Unit = {
+fn script() = {
     typeAt(1, "100")
     expect("Celsius 100 gives Fahrenheit", 2, "212")
     typeAt(2, "5")
@@ -80,15 +80,15 @@ fn script() -> Unit = {
     print("script: model celsius '${model.celsius}', fahrenheit '${model.fahrenheit}'")
 }
 
-fn dispatch(tag: int, sender: int, arg: int) -> int = {
+fn dispatch(tag, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let next = match messageAt(view(model), tag) {
         Success { value } => update(value, model)
-        Error { message } => model
+        Error { message: _ } => model
     }
     keep(next)
     report("render", render(view(next)))

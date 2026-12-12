@@ -196,16 +196,13 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run
-      # The Osprey samples (samples/CApi/osprey) with the pinned release of the Osprey compiler,
-      # downloaded into the temporary directory of the job and checked against its SHA-256: each
-      # is compiled against the library of the steps above (target/debug) and runs the steps of
-      # its scenario (FERROUI_SAMPLE_SCRIPT), which print one line per check.
-      - name: Osprey samples
+      # The pinned release of the Osprey compiler (the bindings need 0.39 or later: C11 `bool` in
+      # externs, wildcard imports off by default), downloaded into the temporary directory of the job and checked
+      # against the SHA-256 of the release asset.
+      - name: Osprey compiler
         env:
-          OSPREY_VERSION: 0.29.0
-          OSPREY_SHA256: 0d2a58c07989a393e0849a0aac0f69f509a3a49521e994cc3e879ee80f39aff1
-          FERROUI_SAMPLE_SCRIPT: 1
-          FERROUI_SMOKE_EXIT_MS: 4000
+          OSPREY_VERSION: 0.40.1
+          OSPREY_SHA256: e299409806ee4d0de9aca9fb3c3a297245fd5bf2504c66be9eafdedd77fc3a3d
         run: |
           tools="$RUNNER_TEMP/osprey"
           mkdir -p "$tools"
@@ -214,12 +211,28 @@ jobs:
           echo "$OSPREY_SHA256  $tools/osprey.tar.gz" | shasum -a 256 -c -
           tar -xzf "$tools/osprey.tar.gz" -C "$tools"
           osprey="$tools/osprey-$OSPREY_VERSION-darwin-arm64/osprey"
+          "$osprey" --version
+          echo "OSPREY=$osprey" >> "$GITHUB_ENV"
+      # The Osprey samples without bindings (samples/CApi/osprey): each is checked with every lint
+      # (warnings are errors), compiled against the library of the steps above (target/debug) and
+      # runs the steps of its scenario (FERROUI_SAMPLE_SCRIPT), which print one line per check.
+      - name: Osprey samples
+        # Run every Osprey step once the compiler is there, so one run reports all of them.
+        if: ${{ !cancelled() && env.OSPREY != '' }}
+        env:
+          FERROUI_SAMPLE_SCRIPT: 1
+          FERROUI_SMOKE_EXIT_MS: 4000
+        run: |
           mkdir -p target/osprey
           failed=0
           for sample in samples/CApi/osprey/*.osp; do
             name=$(basename "$sample" .osp)
             echo "::group::$name"
-            "$osprey" "$sample" --compile --memory=arc --quiet -o "target/osprey/$name"
+            if ! "$OSPREY" "$sample" --check --analyse --warnings-as-errors; then
+              echo "::error::$name has warnings"
+              failed=1
+            fi
+            "$OSPREY" "$sample" --compile --memory=arc --quiet -o "target/osprey/$name"
             DYLD_LIBRARY_PATH=target/debug "target/osprey/$name" | tee "target/osprey/$name.log"
             if grep -q 'FAILED' "target/osprey/$name.log" || ! grep -q '^script: .*: ok$' "target/osprey/$name.log"; then
               echo "::error::the scenario of $name failed"
@@ -228,6 +241,61 @@ jobs:
             echo "::endgroup::"
           done
           exit $failed
+      # The samples of the generated bindings (samples/CApi/osprey-bindings, docs/osprey.md,
+      # section 5): each project (its selection and bindings/osprey/runtime) is checked with every
+      # lint (warnings are errors), built against the debug library and runs its scenario; the
+      # benchmark is built only (it has no scenario).
+      - name: Osprey samples of the generated bindings
+        # Run every Osprey step once the compiler is there, so one run reports all of them.
+        if: ${{ !cancelled() && env.OSPREY != '' }}
+        env:
+          FERROUI_SAMPLE_SCRIPT: 1
+          FERROUI_SMOKE_EXIT_MS: 4000
+        run: |
+          out="$GITHUB_WORKSPACE/target/osprey-bindings"
+          mkdir -p "$out"
+          failed=0
+          for project in samples/CApi/osprey-bindings/*/osprey.toml; do
+            dir=$(dirname "$project")
+            name=$(basename "$dir")
+            echo "::group::$name"
+            if ! "$OSPREY" "$dir" --check --analyse --warnings-as-errors; then
+              echo "::error::$name has warnings"
+              failed=1
+            fi
+            if ! (cd "$dir" && LIBRARY_PATH="$GITHUB_WORKSPACE/target/debug" "$OSPREY" build . --memory=arc --quiet -o "$out/$name"); then
+              echo "::error::$name does not build"
+              failed=1
+              echo "::endgroup::"
+              continue
+            fi
+            if [ "$name" != benchmark ]; then
+              DYLD_LIBRARY_PATH=target/debug "$out/$name" | tee "$out/$name.log"
+              if grep -q 'FAILED' "$out/$name.log" || ! grep -q '^script: .*: ok$' "$out/$name.log"; then
+                echo "::error::the scenario of $name failed"
+                failed=1
+              fi
+            fi
+            echo "::endgroup::"
+          done
+          exit $failed
+      # The full generated bindings and the hand-written runtime as one project with the default
+      # settings (no wildcard imports), type-checked with every lint and warnings as errors.
+      - name: Osprey check of the full bindings
+        # Run every Osprey step once the compiler is there, so one run reports all of them.
+        if: ${{ !cancelled() && env.OSPREY != '' }}
+        timeout-minutes: 20
+        run: |
+          check="$RUNNER_TEMP/osprey-bindings-check"
+          mkdir -p "$check"
+          {
+            echo '[project]'
+            echo 'name = "ferroui_bindings"'
+            echo "source_roots = [\"$GITHUB_WORKSPACE/bindings/osprey/full\", \"$GITHUB_WORKSPACE/bindings/osprey/runtime\"]"
+            echo 'default_namespace = "ferroui"'
+          } > "$check/osprey.toml"
+          cat "$check/osprey.toml"
+          "$OSPREY" "$check" --check --analyse --warnings-as-errors
       # Last, since it rebuilds the library of the steps above: the by-use mode (docs/c-abi.md,
       # section 16): the library without the tables of types knows
       # the classes the samples register with their entries, and the theme has their units.

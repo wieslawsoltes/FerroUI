@@ -20,10 +20,10 @@ extern fn ferro_event_id(name: string, length: int) -> int
 extern fn ferro_create(typeId: int) -> int
 extern fn ferro_set_str(object: int, property: int, text: string, length: int) -> int32
 extern fn ferro_set_f64(object: int, property: int, value: float) -> int32
-extern fn ferro_set_bool(object: int, property: int, value: int8) -> int32
+extern fn ferro_set_bool(object: int, property: int, value: bool) -> int32
 extern fn ferro_get_cstr(object: int, property: int) -> string
 extern fn ferro_get_i64_or(object: int, property: int, fallback: int) -> int
-extern fn ferro_get_bool_or(object: int, property: int, fallback: int8) -> int8
+extern fn ferro_get_bool_or(object: int, property: int, fallback: bool) -> bool
 extern fn ferro_set_i64(object: int, property: int, value: int) -> int32
 extern fn ferro_clear(object: int, property: int) -> int32
 extern fn ferro_add_child(parent: int, child: int) -> int32
@@ -38,41 +38,41 @@ extern fn getenv(name: string) -> int
 // ---- helpers over the ABI --------------------------------------------------------------------
 
 // The value of an arm that does nothing.
-fn nothing() -> Unit = {
+fn nothing() = {
     let _ = 0
 }
 
-fn prop(name: string) -> int = ferro_property_id(name: name, length: 0 - 1)
+fn prop(name) = ferro_property_id(name: name, length: 0 - 1)
 
-fn make(name: string) -> int = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
+fn make(name) = ferro_create(typeId: ferro_type_id(name: name, length: 0 - 1))
 
-fn check(what: string, status: int32) -> Unit =
+fn check(what: string, status) =
     if status == toInt32(0) { nothing() } else { print("${what}: ${status} ${ferro_last_error()}") }
 
-fn setText(object: int, name: string, text: string) -> Unit =
+fn setText(object, name, text) =
     check(what: name, status: ferro_set_str(object: object, property: prop(name: name), text: text, length: 0 - 1))
 
-fn setNumber(object: int, name: string, value: float) -> Unit =
+fn setNumber(object, name, value) =
     check(what: name, status: ferro_set_f64(object: object, property: prop(name: name), value: value))
 
-fn setFlag(object: int, name: string, value: bool) -> Unit =
-    check(what: name, status: ferro_set_bool(object: object, property: prop(name: name), value: value ? toInt8(1) : toInt8(0)))
+fn setFlag(object, name, value) =
+    check(what: name, status: ferro_set_bool(object: object, property: prop(name: name), value: value))
 
 // The text of a property, copied: the library owns the string it returns until its next call.
-fn getText(object: int, name: string) -> string = ferro_get_cstr(object: object, property: prop(name: name)) + ""
+fn getText(object, name) = ferro_get_cstr(object: object, property: prop(name: name)) + ""
 
-fn getInt(object: int, name: string, fallback: int) -> int =
+fn getInt(object, name, fallback) =
     ferro_get_i64_or(object: object, property: prop(name: name), fallback: fallback)
 
-fn getFlag(object: int, name: string) -> bool =
-    ferro_get_bool_or(object: object, property: prop(name: name), fallback: toInt8(0)) == toInt8(1)
+fn getFlag(object, name) =
+    ferro_get_bool_or(object: object, property: prop(name: name), fallback: false)
 
-fn setInt(object: int, name: string, value: int) -> Unit =
+fn setInt(object, name, value) =
     check(what: name, status: ferro_set_i64(object: object, property: prop(name: name), value: value))
 
-fn clear(object: int, name: string) -> Unit = check(what: name, status: ferro_clear(object: object, property: prop(name: name)))
+fn clear(object, name) = check(what: name, status: ferro_clear(object: object, property: prop(name: name)))
 
-fn add(parent: int, child: int) -> Unit = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
+fn add(parent, child) = check(what: "add child", status: ferro_add_child(parent: parent, child: child))
 
 // ---- dates (seven_guis_model) -----------------------------------------------------------------
 
@@ -80,22 +80,22 @@ type Date = { valid: bool, year: int, month: int, day: int }
 
 let noDate = Date { valid: false, year: 0, month: 0, day: 0 }
 
-fn daysInMonth(year: int, month: int) -> int =
+fn daysInMonth(year, month) =
     month == 2 ? ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28)
         : (month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31)
 
-fn number(text: string) -> int = match parseInt(text) {
+fn number(text) = match parseInt(text) {
     Success { value } => value
-    Error { message } => 0 - 1
+    Error { message: _ } => 0 - 1
 }
 
-fn part(parts: List<string>, index: int) -> int = match listGet(parts, index) {
+fn part(parts, index) = match listGet(parts, index) {
     Success { value } => number(text: value)
-    Error { message } => 0 - 1
+    Error { message: _ } => 0 - 1
 }
 
 // Parses dd.mm.yyyy; an invalid date when the text is not one.
-fn parseDate(text: string) -> Date = match split(trim(text), ".") {
+fn parseDate(text) -> Date = match split(trim(text), ".") {
     Success { value } => {
         let day = part(parts: value, index: 0)
         let month = part(parts: value, index: 1)
@@ -103,14 +103,14 @@ fn parseDate(text: string) -> Date = match split(trim(text), ".") {
         let fits = length(value) == 3 && year >= 0 && month >= 1 && month <= 12 && day >= 1
         fits && day <= daysInMonth(year: year, month: month) ? Date { valid: true, year: year, month: month, day: day } : noDate
     }
-    Error { message } => noDate
+    Error { message: _ } => noDate
 }
 
-fn dateKey(date: Date) -> int = date.year * 10000 + date.month * 100 + date.day
+fn dateKey(date: Date) = date.year * 10000 + date.month * 100 + date.day
 
-fn pad(value: int, width: int) -> string = padStart(toString(value), width, "0") ?: toString(value)
+fn pad(value: int, width) = padStart(toString(value), width, "0") ?: toString(value)
 
-fn formatDate(date: Date) -> string = "${pad(value: date.day, width: 2)}.${pad(value: date.month, width: 2)}.${pad(value: date.year, width: 4)}"
+fn formatDate(date: Date) = "${pad(value: date.day, width: 2)}.${pad(value: date.month, width: 2)}.${pad(value: date.year, width: 4)}"
 
 // ---- state: the handles ----------------------------------------------------------------------
 
@@ -120,28 +120,31 @@ effect State { ui: fn(Ui) -> Unit }
 
 mut ui = Ui { kind: 0, start: 0, back: 0, book: 0, message: 0 }
 
-fn setUi(value: Ui) -> Unit = {
+fn setUi(value) = {
     handle State { ui v => { ui = v } }
     perform State.ui(value)
 }
 
 // ---- the task --------------------------------------------------------------------------------
 
-fn isReturn() -> bool = getInt(object: ui.kind, name: "SelectedIndex", fallback: 0) == 1
+// The name of the property of the selected item of a list or a combo box.
+fn selectedIndexName() = "SelectedIndex"
 
-fn startDate() -> Date = parseDate(text: getText(object: ui.start, name: "Text"))
+fn isReturn() = getInt(object: ui.kind, name: selectedIndexName(), fallback: 0) == 1
 
-fn backDate() -> Date = parseDate(text: getText(object: ui.back, name: "Text"))
+fn startDate() = parseDate(text: getText(object: ui.start, name: "Text"))
 
-fn canBook(back: bool, start: Date, end: Date) -> bool =
+fn backDate() = parseDate(text: getText(object: ui.back, name: "Text"))
+
+fn canBook(back, start, end) =
     back ? start.valid && end.valid && dateKey(date: end) >= dateKey(date: start) : start.valid
 
 // Marks a date that does not parse.
-fn mark(box: int, date: Date) -> Unit =
+fn mark(box, date: Date) =
     if date.valid { clear(object: box, name: "Background") } else { setText(object: box, name: "Background", text: "#FFC8C8") }
 
 // What the controls show follows the kind and the dates.
-fn update() -> Unit = {
+fn update() = {
     let back = isReturn()
     let start = startDate()
     let end = backDate()
@@ -151,21 +154,21 @@ fn update() -> Unit = {
     setFlag(object: ui.book, name: "IsEnabled", value: canBook(back: back, start: start, end: end))
 }
 
-fn onChanged(token: int, sender: int, arg: int) -> int = {
+fn onChanged(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     update()
     0
 }
 
-fn onBook(token: int, sender: int, arg: int) -> int = {
+fn onBook(_token: int, _sender: int, _arg: int) = {
     handle Arith {
-        overflow op lhs rhs wrapped => wrapped
-        divideByZero op lhs => 0.0
-        remainderByZero lhs => 0
+        overflow _op _lhs _rhs wrapped => wrapped
+        divideByZero _op _lhs => 0.0
+        remainderByZero _lhs => 0
     }
     let start = startDate()
     let end = backDate()
@@ -176,20 +179,20 @@ fn onBook(token: int, sender: int, arg: int) -> int = {
     0
 }
 
-fn item(text: string) -> int = {
+fn item(text) = {
     let entry = make(name: "ComboBoxItem")
     setText(object: entry, name: "Content", text: text)
     entry
 }
 
-fn dateBox(name: string) -> int = {
+fn dateBox(name) = {
     let box = make(name: "TextBox")
     setText(object: box, name: "Name", text: name)
     setText(object: box, name: "Text", text: "27.03.2014")
     box
 }
 
-fn onStart(token: int) -> int = {
+fn onStart(_token: int) = {
     let window = make(name: "Window")
     setText(object: window, name: "Title", text: "Flight Booker")
     setNumber(object: window, name: "Width", value: 300.0)
@@ -202,7 +205,7 @@ fn onStart(token: int) -> int = {
     setText(object: kind, name: "Name", text: "Kind")
     add(parent: kind, child: item(text: "one-way flight"))
     add(parent: kind, child: item(text: "return flight"))
-    setInt(object: kind, name: "SelectedIndex", value: 0)
+    setInt(object: kind, name: selectedIndexName(), value: 0)
     let start = dateBox(name: "Start")
     let back = dateBox(name: "Return")
     let book = make(name: "Button")
@@ -230,12 +233,12 @@ fn onStart(token: int) -> int = {
 
 // ---- the scenario of the Rust tests (samples/SevenGuis/Model/scenarios.rs) ---------------------
 
-fn expect(what: string, ok: bool) -> Unit = print("script: ${what}: ${ok ? "ok" : "FAILED"}")
+fn expect(what: string, ok) = print("script: ${what}: ${ok ? "ok" : "FAILED"}")
 
-fn script() -> Unit = {
+fn script() = {
     expect(what: "Book is enabled", ok: getFlag(object: ui.book, name: "IsEnabled"))
     expect(what: "a one-way flight has no return date", ok: !getFlag(object: ui.back, name: "IsEnabled"))
-    setInt(object: ui.kind, name: "SelectedIndex", value: 1)
+    setInt(object: ui.kind, name: selectedIndexName(), value: 1)
     expect(what: "a return flight has a return date", ok: getFlag(object: ui.back, name: "IsEnabled"))
     setText(object: ui.back, name: "Text", text: "26.03.2014")
     expect(what: "the return date is before the start date", ok: !getFlag(object: ui.book, name: "IsEnabled"))

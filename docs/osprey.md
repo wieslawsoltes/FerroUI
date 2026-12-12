@@ -64,8 +64,12 @@ source_roots = ["src", "ferroui", "../../../../bindings/osprey/runtime"]
 entry = "src/main.osp"
 
 [modules]
-allow_wildcard_imports = true
+allow_wildcard_imports = true   # for `import ferroui::*` in the application only
 ```
+
+The bindings import by name (`import ferroui::{ferro_set_f64, orientationName}`, written by
+the generator from what each file uses), so they build with the default `[modules]` settings;
+an application that imports them by wildcard allows wildcard imports for its own files.
 
 Generate the bindings again after a change of the framework, the ABI or a manifest:
 
@@ -80,11 +84,20 @@ of a sample grows past 200 KB of Osprey. The full bindings are about 1.1 MB (507
 properties, 96 events); a selection of four controls is 60 to 130 KB, because the bases of a
 control (`Control`, `InputElement`, `Layoutable`, `Visual`) bring their properties.
 
+The bindings need Osprey 0.39 or later. `full/abi.osp` declares every function of
+`ferroui.h` (the generator fails, and `--check` with it, when one is missing): a C11 `bool` is
+an Osprey `bool`, which Osprey lowers as C compilers do, so setters and getters pass it with no
+conversion; a pointer, an out-parameter, UTF-16, bytes and a buffer are `Ptr`; a callback is
+the function type of its typedef (`fn(Ptr, int, int) -> int`); `ferro_get_cstr`, whose result
+can be `NULL`, returns a `Ptr` (the bindings read text with `ferro_get_cstr_or`). The full
+bindings also declare the entry of every class (`ferro_type_button()`).
+
 Generated functions carry no type annotations that inference derives: the signature is the
 first line of the comment above each one (`// fontSize(object: int, value: float) -> int:
 sets FontSize`). That is the style the lints of Osprey ask for, and it keeps the build fast:
 the check of redundant annotations of Osprey 0.29 is super-linear in the number of annotated
-functions of a file (section 5).
+functions of a file (section 5). The hand-written runtime follows the same style: it keeps
+only the annotations inference needs, with each signature in a comment.
 
 ## 2. Naming
 
@@ -401,12 +414,12 @@ a pointer press that sets the level), the twin of the C control in `samples/CApi
   import what one layer needs by name (`import ferroobjects::{fontSize as setFontSize}`).
 - **The selection trims the bindings, not yet the library**: the library is still the full
   build (`type-tables`); trimming it with the same manifest is phase 2 of #636.
-- **Hand-written files keep their annotations** (`core.osp`, `runtime.osp`), so a build prints
-  their redundant-annotation lints (about 80); they are few and do not slow it down.
 - **Memo elements are built.** A memo element is skipped by the writer and the library, but
   the view builds it: Osprey 0.29 cannot call a function held in a value whose effects it
   does not track, so a lazy element (a function that builds the subtree only when the version
   changed) is left for a later version of the compiler.
 - **CI** checks that the generated files are up to date and runs the Rust and C tests of the
-  frame layer; the Osprey samples are built and run locally (the Osprey compiler is not
-  installed on the runners yet).
+  frame layer; on macOS the C ABI workflow builds every sample of
+  `samples/CApi/osprey-bindings` with the pinned Osprey release (0.40.1) against the debug
+  library and runs its scenario, and type-checks the full bindings with the runtime under
+  `--check --analyse --warnings-as-errors` with the default settings.

@@ -212,6 +212,88 @@ class OspreyTests(unittest.TestCase):
         self.assertIn("type Orientation = OrientationHorizontal | OrientationVertical", abi)
         self.assertIn(f"fn apiFingerprint() = {OSPREY_MODEL()['fingerprint']}", abi)
 
+    def test_abi_declares_every_function_of_the_header(self):
+        header = OSPREY.read_header()
+        abi = self.text["abi.osp"]
+        self.assertEqual(OSPREY.missing_functions(abi, header), ([], []))
+        self.assertEqual(len(OSPREY.declared_externs(abi)), len(OSPREY.header_functions(header)) + 1)
+        # A function left out fails the generation (and so `--check`).
+        dropped = re.sub(r"^extern fn ferro_set_str16\(.*\n", "", abi, flags=re.M)
+        self.assertEqual(OSPREY.missing_functions(dropped, header), (["ferro_set_str16"], []))
+
+    def test_c11_bool_is_bool_and_passes_through(self):
+        abi = self.text["abi.osp"]
+        self.assertIn("extern fn ferro_set_bool(object: int, property: int, value: bool) -> int32", abi)
+        self.assertIn("extern fn ferro_get_bool_or(object: int, property: int, fallback: bool) -> bool", abi)
+        self.assertIn("extern fn ferro_is_ui_thread() -> bool", abi)
+        runtime = [OSPREY.read_runtime(name) for name in ("core.osp", "runtime.osp")]
+        for text in [text for _, text in self.files] + runtime:
+            self.assertNotRegex(text, r"\bint8\b|toInt8", "a C11 bool is an Osprey bool, with no conversion")
+        objects = self.text["objects.osp"]
+        self.assertRegex(objects, r"ferro_set_bool\(object: object, property: \d+, value: value\)")
+        self.assertRegex(objects, r"ferro_get_bool_or\(object: object, property: \d+, fallback: false\)\n")
+
+    def test_pointers_and_callbacks_are_typed(self):
+        abi = self.text["abi.osp"]
+        self.assertIn("extern fn ferro_subscribe_data(object: int, event: int, function: fn(Ptr, int, int) -> int,"
+                      " userData: Ptr, release: fn(Ptr) -> Unit) -> int", abi)
+        self.assertIn("extern fn ferro_app_set_wake(wake: fn(int) -> Unit, token: int) -> int32", abi)
+        self.assertIn("extern fn ferro_class_on_measure(classId: int, callback: fn(Ptr, int, float, float, Ptr, Ptr)"
+                      " -> int32) -> int32", abi)
+        self.assertIn("extern fn ferro_get_str(object: int, property: int, buffer: Ptr, capacity: int, length: Ptr)"
+                      " -> int32", abi)
+        self.assertIn("extern fn ferro_get_cstr(object: int, property: int) -> Ptr", abi)
+        self.assertIn("extern fn ferro_view_native_handle(view: int, handleArg: Ptr) -> int32", abi)
+        self.assertIn("extern fn ferro_type_button() -> int", abi)
+
+    def test_imports_name_what_each_file_uses(self):
+        abi = self.text["abi.osp"]
+        provided = OSPREY.provided_names(abi)
+        runtime = OSPREY.read_runtime("runtime.osp")
+        for name, text in [("objects.osp", self.text["objects.osp"]), ("views.osp", self.text["views.osp"]),
+                           ("runtime.osp", runtime)]:
+            self.assertNotIn("import ferroui::*", text, name)
+            imported = OSPREY.imported_names(text)
+            self.assertTrue(imported, name)
+            code = OSPREY.code_of(re.sub(r"^import .*$", "", text, flags=re.M))
+            for member in imported:
+                self.assertIn(member, provided, f"{name} imports {member}, which ferroui does not declare")
+                self.assertRegex(code, rf"(?<![\w.]){member}\b", f"{name} imports {member} and does not use it")
+        self.assertIn("ferro_frame_bool", OSPREY.imported_names(runtime))
+        self.assertIn("failure", OSPREY.imported_names(runtime))
+        # Every selection declares what the shared runtime imports.
+        model, names = OSPREY.load_model()
+        for _, manifest_path in OSPREY.targets()[1:]:
+            with open(manifest_path, encoding="utf-8") as f:
+                files, _ = OSPREY.outputs(json.load(f), model, names)
+            missing = set(OSPREY.imported_names(runtime)) - OSPREY.provided_names(dict(files)["abi.osp"])
+            self.assertFalse(missing, manifest_path)
+        for path, text in OSPREY.runtime_outputs(model, names):
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), text, f"{path}: its import is stale")
+
+    def test_the_runtime_keeps_only_the_annotations_inference_needs(self):
+        # The analyzer of Osprey reports an annotation that inference derives, and an unused
+        # binding. The ones kept: a value only interpolated or only converted with `toInt`/
+        # `toInt32` (inference would widen it), the unused token of a callback (its C type), and
+        # an element read by field (`element.elementType`).
+        kept = {"report": {"what", "result"}, "dispatchStart": {"_token"}, "run": {"registered"},
+                "controlClass": {"base"}, "writeFull": {"element"}, "writeElement": {"element"},
+                "seekElement": {"element"}}
+        for name in ("core.osp", "runtime.osp"):
+            for line in OSPREY.read_runtime(name).split("\n"):
+                found = re.match(r"fn (\w+)(?:<\w+>)?\((.*?)\)(.*?)=", line)
+                if not found:
+                    continue
+                function, params, rest = found.groups()
+                self.assertNotIn("->", rest, f"{name}: the return type of {function} is inferred")
+                annotated = {p.split(":")[0].strip() for p in re.split(r",\s*(?![^<]*>)", params) if ":" in p}
+                self.assertEqual(annotated, kept.get(function, set()), f"{name}: {line}")
+            text = OSPREY.read_runtime(name)
+            self.assertNotRegex(text, r"\b(?:overflow|divideByZero|remainderByZero) (?:op|lhs)\b",
+                                "an unused handler parameter starts with `_`")
+            self.assertNotIn("Success { value } =>", text, "an unused field of a pattern is `_`")
+
     def test_the_generated_files_are_up_to_date(self):
         model, names = OSPREY.load_model()
         for directory, manifest_path in OSPREY.targets():
