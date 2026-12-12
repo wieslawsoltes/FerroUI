@@ -107,6 +107,10 @@
     </Border>
   </Design.PreviewWith>
 
+  <ControlTheme x:Key="NavigationViewPathIconTheme" TargetType="PathIcon">
+    <Setter Property="Template" Value="{StaticResource PathIconUnscaledTemplate}" />
+  </ControlTheme>
+
   <!-- The search button of the closed compact pane (PaneAutoSuggestButton), with the
        NavigationViewItem brushes of the Button.Resources of the template. -->
   <ControlTheme x:Key="NavigationViewPaneSearchButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
@@ -613,11 +617,10 @@
                                           Foreground="{TemplateBinding Foreground}"
                                           Background="{DynamicResource NavigationViewItemIconBackground}">
                           <ContentPresenter.Styles>
-                            <!-- A path icon as WinUI's, unscaled, so that the Viewbox scales its geometry as WinUI's does (PI-3). -->
+                            <!-- Use the geometry's natural extent in the Viewbox (PI-3). An
+                                 explicit Theme on the icon takes precedence over this default. -->
                             <Style Selector="PathIcon">
-                              <Setter Property="Width" Value="NaN" />
-                              <Setter Property="Height" Value="NaN" />
-                              <Setter Property="Template" Value="{StaticResource PathIconUnscaledTemplate}" />
+                              <Setter Property="Theme" Value="{StaticResource NavigationViewPathIconTheme}" />
                             </Style>
                           </ContentPresenter.Styles>
                         </ContentPresenter>
