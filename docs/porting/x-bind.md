@@ -68,7 +68,8 @@ As it was before X6, which removed the adapter and moved the importer onto the c
   type into `XamlIlBindingPathNode`, element by element).
 - **The two back ends of the compiler**: the Rust emitter writes a path as builder calls with typed
   accessors (`rust_emitter/emitter.rs`, `binding_path` and `path_element`: `builder.ferro_property`,
-  `rt::path_property` with the typed getter and setter of a plain property, `builder.element_name`
+  `rt::typed_path_property` with the typed getter and setter of a plain property (#1492; the
+  by-name `rt::path_property` for a static one), `builder.element_name`
   with the name scope of the document, `rt::path_indexer`, `rt::path_command`); the interpreter makes
   the same calls with the invokers of the run-time type system (`runtime/framework/binding_path.rs`).
   The emitter's corpus (`tests/FerroUI.Markup.Xaml.UnitTests/emitter/`) compares the trees the two
@@ -190,8 +191,8 @@ let provided_0 = rt::provide_value_invoked(&context, rt::property_value(::ferrou
 rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 8, 30)?;
 ```
 
-A plain property of a class is `rt::path_property(&builder, ...)` with its typed getter and
-setter, as for `{CompiledBinding}`. Nothing is looked up by name when the binding runs. Functions
+A plain property of a class is `rt::typed_path_property(&builder, ...)` with its typed getter and
+setter, as for `{CompiledBinding}` (#1492). Nothing is looked up by name when the binding runs. Functions
 (X2) become a path element with a generated closure over the typed arguments; events (X4) a
 generated handler that calls the typed method.
 
@@ -362,7 +363,7 @@ of their forms (`BasicTests`, `TwoWayTests` in X1; `FunctionTests`, `CastingTest
   };
   let path_2 = {
       let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-      let builder = rt::path_property(&builder, /* Model */);
+      let builder = rt::typed_path_property(&builder, /* Model */);
       let builder = rt::path_function(&builder, <XBindModel as MarkupTyped>::MARKUP, "Greet",
           ::std::vec![
               ::ferroui_base::data::PathFunctionArgument::Path(path_1.clone()),
@@ -435,7 +436,7 @@ of their forms (`BasicTests`, `TwoWayTests` in X1; `FunctionTests`, `CastingTest
   ```rust
   let path_0 = {
       let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-      let builder = rt::path_property(&builder, /* Current */);
+      let builder = rt::typed_path_property(&builder, /* Current */);
       let builder = rt::path_event_handler(&builder, <XBindModel as MarkupTyped>::MARKUP, "Poke",
           |this, _arguments| { XBindModel::__markup_Poke_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
       builder.build()
