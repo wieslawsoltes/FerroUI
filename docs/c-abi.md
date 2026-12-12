@@ -1817,37 +1817,198 @@ replaced sink and the sink of before restored; message templates; the location o
 and without the feature; the window calls refused for an element without a window. `abi_test.c`
 tests the same from C.
 
-## 27. Headless capture
+## 27. Headless rendering and tests
 
-A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
-committed golden. With the environment variable `FERROUI_HEADLESS=1`, `ferro_app_run` sets the
-application up on the headless platform (`ferroui-headless`) instead of the platform of the
-operating system. It draws with Skia on the CPU at one pixel per unit, and the embedded Inter family
-(`ferroui-fonts-inter`) is the default font, so neither a graphics device nor a font of the machine
-reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
-start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+A host that tests what it draws needs the pixels and the accessibility tree, not a window on a
+desktop: a screenshot to compare with a committed golden, the same on every machine and in
+continuous integration without a display (#2042). The headless API runs an application on the
+headless platform of the framework (`ferroui-headless`), renders it deterministically, drives it step
+by step (frames, the clock, input), hands its frames out through the shared-buffer pattern of section
+20.1 without a copy, and compares them.
 
-The headless platform and the fonts are in the library built with the feature `headless`, which the
-full library has (a default feature). The by-use and per-application libraries (sections 16 and 17)
-leave it out, so an application that never captures does not carry them; there `FERROUI_HEADLESS=1`
-makes `ferro_app_run` return `FERRO_NOT_SUPPORTED` rather than open a window on the platform of the
-machine, and so does the capture.
+The calls are the group `headless` (`ferro_headless_*`) of the selection of an application (section
+17), which a manifest without `abi` leaves out: an application that ships asks for it by name, so
+the per-application libraries do not carry it. The headless platform, Skia on the CPU and the
+embedded Inter family are in the library built with the feature `headless`, which the full library
+has; a library without it answers every call of the group with `FERRO_NOT_SUPPORTED`.
 
-| Function | What it does |
+### 27.1 Two ways to run headless
+
+| Call | What it does |
 | --- | --- |
-| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file |
+| `ferro_headless_init(theme, accent)` | sets the framework up on the calling thread on the headless platform and returns: no loop runs, the caller drives the thread (the mode of a test) |
+| `ferro_app_run` with `FERROUI_HEADLESS=1` | runs an application as usual (the start callback, `ferro_show`, timers, `ferro_quit`) on the headless platform, under the loop and the clock of the machine (the self-test of an application) |
 
-It refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one (`FERRO_INVALID_ARGUMENT`), a handle
-that is not a window (`FERRO_TYPE_MISMATCH`), a window that is not shown (`FERRO_INVALID_STATE`) and
-any platform other than the headless one (`FERRO_NOT_SUPPORTED`). A file that cannot be written is
-`FERRO_ERROR` with the reason in `ferro_last_error`. Two captures of the same window in the same state
-write the same bytes. UI thread only.
+`ferro_headless_init` makes the calling thread the UI thread (any thread: the headless platform has
+no main-thread rule), sets the application up with the Fluent theme in the variant `theme`
+(`FERRO_THEME_LIGHT` or `FERRO_THEME_DARK`) and the accent colour `accent` (`0xAARRGGBB`; `0` is
+`FERRO_HEADLESS_ACCENT`, `0xFF0078D7`), and returns. It is the host-driven mode (section 19) on the
+headless platform: once per process, never after `ferro_app_run` or `ferro_app_init_hosted`
+(`FERRO_INVALID_STATE`). Windows are created with `ferro_create` and shown with `ferro_show`; the
+queued work runs with `ferro_run_jobs`. `FERROUI_HEADLESS=1` takes the same setup with the light theme
+and the default accent.
 
-`samples/CApi/capture_test.c` (`make -C samples/CApi test-capture`) captures a window, captures it
-again unchanged, changes its text and its width, and checks each refusal.
+### 27.2 Deterministic rendering
 
-**To validate.** Byte-identical captures of the same window across macOS, Windows and Linux; text in
-scripts Inter does not cover falls back to the fonts of the machine.
+Everything that reaches the pixels is fixed, so the same steps give the same pixels on macOS,
+Windows and Linux:
+
+- **The rasteriser** is Skia on the CPU, at one pixel per unit unless a window is scaled; no GPU and
+  no graphics device of the machine is involved. This is the deliberate renderer of tests, not a
+  fallback: a window of the platform of the system still renders on the GPU.
+- **Fonts.** The embedded Inter family is the default font.
+- **Text** is drawn as the outlines of its glyphs, read from the bytes of the font in font units
+  (`skrifa`, the feature `outline-text` of `ferroui-skia`) and filled by Skia's own rasteriser: no
+  font scaler of the system is involved, neither for the glyph masks nor for the outlines (their
+  rounding differs: FreeType's outlines gave different edges than CoreText's and DirectWrite's in
+  the first run of the goldens on three systems). Text is unhinted, antialiased in grey (never
+  subpixel), with a fixed contrast (`0`) and gamma (`1`) and its baseline on the pixel grid. A
+  simulated bold or oblique (a family without that face) keeps Skia's outlines.
+- **The theme** is the variant and the accent given; the colour settings of the platform are fixed,
+  never the system's.
+- **The clock** (`ferro_headless_init` only) is manual: frames render when the caller asks, and the
+  animations of the framework, the runs of `ferro_animation_start` (section 32) and the time of input
+  events follow a time the caller advances (`ferro_headless_advance`).
+
+Not fixed: text in a script Inter does not cover falls back to the fonts of the machine, and timers
+(`ferro_timer_start`) keep the time of the machine.
+
+### 27.3 Windows, frames and the clock
+
+| Call | What it does |
+| --- | --- |
+| `ferro_headless_resize(window, width, height, scale)` | the size of the client area in units and the render scaling (`2.0`: a display of twice the density); the next frame has `ceil(width * scale)` by `ceil(height * scale)` pixels |
+| `ferro_headless_render(window)` | runs the queued work, lays out and renders every headless window whose content changed; returns the number of the last frame of `window` (`1` for its first; unchanged when nothing changed) |
+| `ferro_headless_advance(seconds)` | advances the clock, then runs the work and renders as above |
+| `ferro_headless_time()` | the time of the clock in seconds (NaN, recorded, when the clock is the machine's) |
+
+### 27.4 Input and focus
+
+The input calls go through the input of the window as the platform's does (hit testing, pointer
+capture, click counts, routed events with their tunnel and bubble routes), run the queued work and
+render before and after. Their shapes are the ones the fields of section 30.1 read back.
+
+| Call | What it simulates |
+| --- | --- |
+| `ferro_headless_pointer(window, action, x, y, button, modifiers)` | the mouse at `x`, `y` (units of the client area): `FERRO_HEADLESS_PRESS` or `_RELEASE` of `FERRO_BUTTON_LEFT`, `_RIGHT` or `_MIDDLE`, or `FERRO_HEADLESS_MOVE` (button `0`) |
+| `ferro_headless_wheel(window, x, y, delta_x, delta_y, modifiers)` | the wheel, in lines (a notch is `1`) |
+| `ferro_headless_touch(window, action, contact, x, y, modifiers)` | the touch contact `contact` (any number the caller picks; several at once are multi-touch): `_PRESS`, `_MOVE`, `_RELEASE`, `_CANCEL`; the handlers see `FERRO_POINTER_TOUCH` with an ID per contact |
+| `ferro_headless_key(window, action, key, physical_key, modifiers, device)` | `_PRESS` or `_RELEASE` of `key` (the value of `Key`, as `FERRO_EVENT_KEY` reads it) at `physical_key` (`0` for none) from `FERRO_KEY_DEVICE_KEYBOARD`, `_GAMEPAD` or `_REMOTE` |
+| `ferro_headless_text(window, text, length)` | text typed or committed by an input method, to the focused element |
+| `ferro_headless_focused(window, &focused)` | the focused element (a handle, one reference counted), `0` for none |
+
+`modifiers` combine `FERRO_MODIFIER_ALT`, `_CONTROL`, `_SHIFT` and `_META`. The arrows of a gamepad
+or a remote move the focus by directional (XY) navigation, which keeps it inside an open dialog or
+popup (#2037); `ferro_focus_move(from, direction)` (section 30.2) moves it directly.
+
+### 27.5 The accessibility tree
+
+`ferro_headless_accessibility(window, buffer, capacity, &length)` writes the tree a screen reader
+reads (the automation peers of the controls, section 31) as JSON, with the length and the
+too-small rule of `ferro_get_str`. One object per element, in the order of the tree:
+
+```json
+{"role":"Window","class":"Window","bounds":[0,0,240,120],"enabled":true,"focusable":true,"focused":false,
+ "children":[{"role":"Button","name":"Save","class":"Button","bounds":[0,0,100,32],"enabled":true,
+ "focusable":true,"focused":true}]}
+```
+
+`role` is the control type, `id` the automation ID, `bounds` `[x, y, width, height]` in units of the
+window; `help`, `value`, `range` (`[minimum, value, maximum]`), `toggle`, `expand`, `selected` and
+`children` come when the element has them. The keys are always in this order, numbers have at most
+two decimals and empty texts are left out, so two snapshots of the same state are the same bytes: a
+golden snapshot is compared as text.
+
+### 27.6 Frames as shared buffers, captures and PNG
+
+The last frame of a headless window is locked as any object with memory (section 28.1):
+`ferro_buffer_lock(window, FERRO_BUFFER_READ, &buffer)` maps the memory of the frame itself, with no
+copy, whatever its size. The frame is read only (`FERRO_NOT_SUPPORTED` for a lock that writes), its
+`generation` is the frame number, `ferro_buffer_generation(window)` reads it without a lock, and the
+memory stays valid until the release even while the window renders new frames (a new frame does not
+reuse the memory of a locked one). `ferro_buffer_field` serves a language without structures, as
+for a bitmap. Before the first frame a lock is `FERRO_INVALID_STATE`.
+
+| Call | What it does |
+| --- | --- |
+| `ferro_headless_capture(element, scale)` | renders one element alone into a new bitmap (`ceil(width * scale)` by `ceil(height * scale)` pixels), read without a copy |
+| `ferro_headless_png_write(object, path, length)` | writes a frame or a bitmap as a PNG file |
+| `ferro_headless_png_encode(object, data, capacity, &length)` | the same into the caller's bytes, with the too-small rule of `ferro_get_str` |
+| `ferro_headless_png_read(path, length)` | a bitmap of an image file, a golden to compare with |
+| `ferro_window_capture_png(window, path, length)` | renders the shown window and writes its frame as a PNG in one call (#2115) |
+
+PNG encoding is the one copy of the pixels, made only when a file or bytes are asked for; the same
+pixels give the same bytes.
+
+### 27.7 Comparing with goldens
+
+`ferro_headless_compare(actual, expected, tolerance, &diff)` compares two frames or bitmaps in
+place, without a copy, and returns the number of pixels whose colour differs by more than
+`tolerance` (`0` to `255`) in a channel: `0` is a match. A tolerance of `0` is an exact comparison; a
+test that accepts a few pixels compares the count with its own limit. With `diff` not `NULL` it also
+makes a bitmap of the differences (red over a faded copy of `actual`) for the report. Pixels are
+compared as premultiplied RGBA, so a frame (BGRA) and a PNG read back (RGBA) are equal when their
+colours are; 32-bit formats only, and images of different sizes are `FERRO_INVALID_ARGUMENT` with
+the sizes in `ferro_last_error`.
+
+A golden test of a scene:
+
+```c
+ferro_headless_init(FERRO_THEME_LIGHT, 0);
+FerroHandle window = ferro_create(ferro_type_id("Window", -1));
+/* ... content ... */
+ferro_show(window);
+ferro_headless_resize(window, 320, 200, 1.0);
+ferro_headless_render(window);
+
+FerroHandle golden = ferro_headless_png_read("goldens/form.png", -1);
+if (golden == 0) {                                  /* first run, or an update */
+    ferro_headless_png_write(window, "goldens/form.png", -1);
+} else {
+    FerroHandle diff = 0;
+    int64_t differing = ferro_headless_compare(window, golden, 0, &diff);
+    if (differing != 0) {
+        ferro_headless_png_write(window, "out/form.actual.png", -1);
+        ferro_headless_png_write(diff, "out/form.diff.png", -1);
+    }
+}
+```
+
+An accessibility snapshot is compared as text with its golden (25.5). `samples/CApi/headless_test.c`
+(`make -C samples/CApi test-headless`) and `samples/CApi/python/headless_test.py` run such a scenario
+from C and from Python, against the goldens in `samples/CApi/goldens`.
+
+### 27.8 Ownership and threads
+
+- Every call is a UI-thread call (`FERRO_WRONG_THREAD` elsewhere); the thread of `ferro_headless_init`
+  is the UI thread.
+- Handles that come back (`ferro_headless_focused`, `ferro_headless_capture`, `ferro_headless_png_read`,
+  the diff of `ferro_headless_compare`) carry one reference each, released with `ferro_release`.
+- The memory of a locked frame or bitmap is plain memory until its release: another thread may read
+  it (a comparison of its own, an encoder) and the release is posted to the UI thread with
+  `ferro_post`.
+- A comparison or an encoding reads an object the caller locked for reading as it is, and refuses one
+  locked for writing (`FERRO_INVALID_STATE`).
+
+### 27.9 Performance
+
+Locking a frame costs the same whatever its size: the lock hands out the memory the renderer wrote.
+A comparison reads both images once, in place, row by row, with a comparison of memory for rows of
+the same layout. `src/FerroUI.CApi/benches/headless.rs` (`cargo bench -p ferroui-capi --bench
+headless`) measures, on frames of 800 by 600 pixels: a lock and release, a render and lock after a
+change, a comparison of equal and of different frames, a comparison with the image of the
+differences, and a PNG encoding.
+
+### 27.10 Tests
+
+`src/FerroUI.CApi/headless_tests/main.rs` (`cargo test -p ferroui-capi --test headless`, a process of
+its own) runs the API through the exported functions: the setup and its checks; a frame locked read
+only with its number; two windows of the same content compared equal, a PNG written, read back and
+compared equal, a change counted with its diff image; the mouse, a tap, the focus, typed text,
+Shift+Tab and gamepad keys; the clock; an element captured alone; the accessibility tree and its
+stability. It also renders the golden scenes of `samples/CApi/goldens` and compares them exactly:
+the workflow `capi.yml` runs it on macOS, Linux and Windows, so a golden made on one machine is
+proved on the three.
 
 ## 28. Images and memory shared with the language
 

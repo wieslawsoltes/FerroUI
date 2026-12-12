@@ -3881,6 +3881,7 @@ dependencies = [
  "ferroui-vulkan",
  "skia-bindings",
  "skia-safe",
+ "skrifa 0.44.0",
  "smallvec",
  "url",
 ]

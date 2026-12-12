@@ -7,8 +7,8 @@
 
 use ferroui_base::input::{Key, PhysicalKey};
 use ferroui_capi::*;
-use std::cell::Cell;
 use std::ffi::c_char;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 fn text_arg(text: &str) -> (*const c_char, i64) {
     (text.as_ptr().cast(), text.len() as i64)
@@ -134,12 +134,11 @@ fn accessibility(window: FerroHandle) -> String {
     String::from_utf8(buffer[..length as usize].to_vec()).unwrap()
 }
 
-thread_local! {
-    static CLICKS: Cell<i64> = const { Cell::new(0) };
-}
+/// The clicks of the button of the input scenario.
+static CLICKS: AtomicI64 = AtomicI64::new(0);
 
 unsafe extern "C" fn clicked(_token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
-    CLICKS.with(|clicks| clicks.set(clicks.get() + 1));
+    CLICKS.fetch_add(1, Ordering::Relaxed);
     0
 }
 
@@ -243,13 +242,13 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_MOVE, 50.0, 16.0, 0, 0), "move");
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 50.0, 16.0, FERRO_BUTTON_LEFT, 0), "press");
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_RELEASE, 50.0, 16.0, FERRO_BUTTON_LEFT, 0), "release");
-    assert_eq!(CLICKS.with(Cell::get), 1, "the mouse clicks the button");
+    assert_eq!(CLICKS.load(Ordering::Relaxed), 1, "the mouse clicks the button");
 
     ok(ferro_headless_touch(window, FERRO_HEADLESS_PRESS, 7, 40.0, 10.0, 0), "touch down");
     assert_eq!(ferro_headless_touch(window, FERRO_HEADLESS_PRESS, 7, 40.0, 10.0, 0), FERRO_INVALID_STATE);
     ok(ferro_headless_touch(window, FERRO_HEADLESS_RELEASE, 7, 40.0, 10.0, 0), "touch up");
     assert_eq!(ferro_headless_touch(window, FERRO_HEADLESS_MOVE, 7, 40.0, 10.0, 0), FERRO_NOT_FOUND);
-    assert_eq!(CLICKS.with(Cell::get), 2, "a tap clicks the button");
+    assert_eq!(CLICKS.load(Ordering::Relaxed), 2, "a tap clicks the button");
 
     // The text box gets the focus from a click, and typed text.
     ok(ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 20.0, 48.0, FERRO_BUTTON_LEFT, 0), "press the text box");
