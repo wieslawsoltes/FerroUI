@@ -425,6 +425,15 @@ impl Compositor {
         )
     }
 
+    /// The graphics device the compositor renders with (`None` for a compositor that renders
+    /// without one, in software, or once its graphics are released). Work that renders off screen
+    /// on the GPU of a window (the raster pages of printing) makes a backend context of its own
+    /// for this device. Read from the render interface of the server, which holds the device, so
+    /// that a compositor keeps no second handle to it. Not from upstream.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.with_server(|server| server.render_interface().platform_graphics())
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn build(
         render_loop: Arc<dyn IRenderLoop>,

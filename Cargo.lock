@@ -1941,6 +1941,7 @@ dependencies = [
  "ferroui-pretext",
  "ferroui-pretext-layout",
  "ferroui-pretext-media",
+ "ferroui-printing",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",

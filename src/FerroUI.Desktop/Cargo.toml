@@ -47,6 +47,10 @@ platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # (`ferroui-native/alerts`). Opt-in on the desktop, so an application that does not use them links
 # none of it; without it the dialogs are drawn by the framework.
 alerts = ["ferroui-native/alerts"]
+# What printing (`ferroui-printing`) needs of the backend: the path data of the Skia geometries for
+# the vector output of the pages (`ferroui-skia/printing`). Off by default: an application that does
+# not print links none of it.
+printing = ["ferroui-skia?/printing"]
 # The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
