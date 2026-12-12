@@ -81,13 +81,22 @@ fn the_header_declares_every_export() {
         "ferro_view_native_handle",
         "ferro_view_set_bounds",
         "ferro_view_close",
+        "ferro_operation_status",
+        "ferro_operation_on_complete",
+        "ferro_operation_release",
         "ferro_set_values",
         "ferro_get_values",
         "ferro_subscribe_values",
     ] {
         assert!(header.contains(&format!("{name}(")), "the header declares {name}");
     }
-    for name in ["typedef uint64_t FerroHandle;", "typedef int32_t FerroStatus;", "#define FERRO_WRONG_THREAD -7", "} FerroValueData;"] {
+    for name in [
+        "typedef uint64_t FerroHandle;",
+        "typedef int32_t FerroStatus;",
+        "#define FERRO_WRONG_THREAD -7",
+        "#define FERRO_PENDING 1",
+        "} FerroValueData;",
+    ] {
         assert!(header.contains(name), "the header has {name}");
     }
 }

@@ -24,7 +24,7 @@
 //!   against 100 setter calls, a load of a watched value against a getter, and a value bound in
 //!   a frame of 100 elements changed by a store and an apply against the frame written again.
 //!
-//! - tagged values (section 26, with the feature `values`): 100 writes and 100 reads in one batch
+//! - tagged values (section 27, with the feature `values`): 100 writes and 100 reads in one batch
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
 //!   as single calls and as a frame, and a handler that receives the values of an event.
 //!
@@ -60,6 +60,12 @@ mod hand_written;
 mod harness;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "collections")]
+#[path = "call_overhead/collections.rs"]
+mod collections;
+#[cfg(feature = "operations")]
+#[path = "call_overhead/operations.rs"]
+mod operations;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};

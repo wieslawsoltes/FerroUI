@@ -1,4 +1,4 @@
-//! The shapes of tagged values (#2110, docs/c-abi.md, section 26): [`FerroValue`] and the
+//! The shapes of tagged values (#2110, docs/c-abi.md, section 27): [`FerroValue`] and the
 //! records of a batch. Types and constants only, in every library (they cost no code); the calls
 //! that use them are `tagged.rs`, behind the feature `values`.
 

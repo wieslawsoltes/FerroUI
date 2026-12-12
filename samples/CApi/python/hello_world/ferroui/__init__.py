@@ -312,7 +312,7 @@ def check_library():
         raise FerroError(-1, "the library was built for another selection")
 
 
-# ---- tagged values (docs/c-abi.md, section 26): many properties in one call ----------------------
+# ---- tagged values (docs/c-abi.md, section 27): many properties in one call ----------------------
 
 class _Text(_c.Structure):
     _fields_ = [("data", _c.c_char_p), ("length", _I)]

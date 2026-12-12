@@ -157,7 +157,9 @@ C_TYPES = {
     "double*": "out_f64",
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
-    # Tagged values (docs/c-abi.md, section 26).
+    "const uint8_t**": "out_bytes",
+    "const int64_t*": "i64_array",
+    # Tagged values (docs/c-abi.md, section 27).
     "FerroValueRecord*": "value_records",
     "const FerroValue*": "value",
     "FerroValue*": "out_value",
@@ -234,11 +236,17 @@ def param_of(text):
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
             "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
             "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn")
-            and kind not in HAND_WRITTEN_CALLBACKS else "callback:" + kind}
+            and kind not in CALLBACKS else "callback:" + kind}
 
 
-# The callback types of the hand-written parts of #2081 (tagged values, ...).
-HAND_WRITTEN_CALLBACKS = ("FerroEventValuesFn",)
+# The callback types added after the list above: the asynchronous operations (#2073).
+CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
+             # The templates and commands of items controls (#2071).
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn",
+             # The log sink (#2079).
+             "FerroLogFn",
+             # Tagged values (#2110).
+             "FerroEventValuesFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------
@@ -328,7 +336,7 @@ SIGNAL_LAYOUT = {
     "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
 }
 
-# Tagged values (docs/c-abi.md, section 26): `FerroValue`, 40 bytes, a kind and a union of the
+# Tagged values (docs/c-abi.md, section 27): `FerroValue`, 40 bytes, a kind and a union of the
 # value at offset 8, and `FerroValueRecord`, 64 bytes, what `ferro_set_values` and
 # `ferro_get_values` take. A language without unions writes the members at their offsets.
 VALUE_LAYOUT = {

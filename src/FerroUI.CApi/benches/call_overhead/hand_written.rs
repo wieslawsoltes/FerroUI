@@ -1,7 +1,7 @@
 //! The cases of the hand-written parts of #2081 that `registered.rs` lists among the data paths,
 //! each against the calls it replaces (the `rust` column of its line is those calls):
 //!
-//! - tagged values (#2110, docs/c-abi.md, section 26): 100 writes and 100 reads in one batch
+//! - tagged values (#2110, docs/c-abi.md, section 27): 100 writes and 100 reads in one batch
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch
 //!   against a frame, and a handler with the values of an event against one with scalars.
 //!
