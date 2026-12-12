@@ -207,7 +207,7 @@ pub(crate) struct Callbacks {
     /// The automation of the instances (`automation.rs`): the callback, the control type and the
     /// patterns.
     #[cfg(feature = "accessibility")]
-    pub(crate) automation: Cell<crate::automation::FerroAutomationFn>,
+    pub(crate) automation: Cell<crate::FerroAutomationFn>,
     #[cfg(feature = "accessibility")]
     pub(crate) automation_type: Cell<i32>,
     #[cfg(feature = "accessibility")]
