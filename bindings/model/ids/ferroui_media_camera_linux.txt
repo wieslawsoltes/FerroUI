@@ -1,4 +1,0 @@
-# The stable IDs of the items of `ferroui_media_camera_linux` (append-only; written by ferroui-capi-gen).
-1	enum ferroui_media_camera_linux::LinuxCameraProfile
-2	struct ferroui_media_camera_linux::LinuxCameraProvider
-3	constructor ferroui_media_camera_linux::LinuxCameraProvider::new

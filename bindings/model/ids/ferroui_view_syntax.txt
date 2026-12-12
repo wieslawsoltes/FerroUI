@@ -1,7 +1,0 @@
-# The stable IDs of the items of `ferroui_view_syntax` (append-only; written by ferroui-capi-gen).
-1	function ferroui_view_syntax::parse
-2	enum ferroui_view_syntax::Node
-3	struct ferroui_view_syntax::ElementNode
-4	enum ferroui_view_syntax::Attribute
-5	function ferroui_view_syntax::snake_case
-6	function ferroui_view_syntax::macro_path_start

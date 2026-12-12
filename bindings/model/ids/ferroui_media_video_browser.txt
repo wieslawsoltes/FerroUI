@@ -1,2 +1,0 @@
-# The stable IDs of the items of `ferroui_media_video_browser` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_media_video_browser::BrowserVideoProvider

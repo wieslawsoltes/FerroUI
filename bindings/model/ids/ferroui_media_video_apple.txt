@@ -1,3 +1,0 @@
-# The stable IDs of the items of `ferroui_media_video_apple` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_media_video_apple::AppleVideoProvider
-2	function ferroui_media_video_apple::native_live_sessions

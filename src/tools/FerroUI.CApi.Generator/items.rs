@@ -354,7 +354,7 @@ impl ApiItem {
     /// The item as one JSON object of a crate file of the model.
     pub fn to_json(&self, id: i64) -> Json {
         let mut value = Json::object()
-            .with("id", id)
+            .with_some("id", (id != 0).then_some(id))
             .with("kind", self.kind)
             .with("name", &self.name)
             .with("path", &self.path)
@@ -391,17 +391,22 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
         .as_ref()
         .and_then(|lib| lib.parent())
         .map(|dir| dir.to_path_buf());
-    let location = |module: usize, tokens: &dyn quote::ToTokens| -> String {
+    // The file only: a line number would change the model with every edit above the item.
+    let root = crate_dir.clone();
+    let location = |module: usize, _tokens: &dyn quote::ToTokens| -> String {
         let file = &code.files[code.modules[module].file];
-        let relative = crate_dir
+        let relative = root
             .as_ref()
-            .and_then(|dir| file.path.strip_prefix(dir).ok())
-            .map(|path| path.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_else(|| file.path.to_string_lossy().replace('\\', "/"));
-        let line = crate::code::extent(&tokens.to_token_stream())
-            .map(|(start, _)| start.line)
-            .unwrap_or(0);
-        format!("{relative}:{line}")
+            .and_then(|dir| file.path.strip_prefix(dir).ok());
+        match relative {
+            Some(path) => path.to_string_lossy().replace('\\', "/"),
+            // A file outside the crate's directory (`#[path]`): its name, never a machine path.
+            None => file
+                .path
+                .file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .unwrap_or_default(),
+        }
     };
     let module_path = |module: usize| {
         std::iter::once(ident.to_string())

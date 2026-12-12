@@ -11,9 +11,9 @@ parts that build them.
 ## 1. Two stages
 
 1. **The extractor** (`ferroui-capi-gen extract`, `src/tools/FerroUI.CApi.Generator`) reads the
-   Rust code of every public crate of the workspace (published, with a library) and writes API
-   model format 2: one file per crate with every item of its public API, and the append-only ID
-   tables. It builds nothing.
+   Rust code of every public crate of the workspace (published, with a library) into API model
+   format 2: every item of the public API, with its signature, documentation and file. It builds
+   nothing.
 2. **The generators** read the model: the typed functions of the C ABI, the bindings of every
    language (bindings/README.md) and the reference documentation.
 
@@ -21,15 +21,24 @@ parts that build them.
 (`bindings/model/ferroui-api.json`) from what it hands over and from the C header, as before.
 
 ```sh
-python3 scripts/generate_api_model.py           # runs the extractor, writes every file of the model
-python3 scripts/generate_api_model.py --check   # fails when a file is stale (CI runs it)
+python3 scripts/generate_api_model.py           # runs the extractor, writes the generated ABI and the model
+python3 scripts/generate_api_model.py --check   # fails when the generated ABI changes (CI runs it)
+cargo run --profile fast-release -p ferroui-capi-gen -- extract --full-model target/capi-model  # every item
 cargo run --profile fast-release -p ferroui-capi-gen -- coverage                   # the coverage by crate
 cargo run --profile fast-release -p ferroui-capi-gen -- coverage --crate ferroui_controls --list pending,exportable
 ```
 
-A change of the public API of any crate (a function, a type, its documentation) changes the
-model: run the first command and commit what it writes. The extractor reads the 69,000 items of
-the workspace in about 12 seconds.
+**Only the generated ABI is committed.** The repository holds what the C ABI depends on: the area
+crates with their generated functions and headers (section 7), the append-only ID tables of the
+generated items, and the main file of the model. A pull request trips the check only when the
+generated ABI changes: a generated function, C struct, constant or ID is added, removed or
+changed. A doc comment, the place of an item, or a public item the ABI does not export (yet)
+changes nothing that is committed. The model of every item, with its documentation and file, is
+written on request (`--full-model <dir>`): for the reference documentation (#2106), the bindings
+and the coverage waves. The extractor reads the 69,000 items of the workspace in about 12
+seconds. When the check fails, `python3 scripts/generate_api_model.py` writes what changed (it
+runs the tool with cargo; nothing of the workspace is built), and CI uploads the same files as the
+artifact `generated-c-abi`.
 
 ### 1.1 Why `syn`, and not rustdoc JSON
 
@@ -49,10 +58,13 @@ macros make are not in the model (section 5).
 `bindings/model/ferroui-api.json` keeps every key of format 1 (bindings/README.md, "The model")
 and adds:
 
-- `crates`: each member of the workspace, with the file of its items and their counts, or why
-  it has none (not published, a program, a procedural macro crate);
-- `coverage`: the items of every public crate by what the ABI does with them (section 2.4);
-- `model_fingerprint`: a hash of the ID tables of the items.
+- `generated_areas`: the generated areas (section 7.1), each with its crate, feature, header, C
+  structs, functions and the areas it uses (the `areas` of format 1 are the groups of calls of
+  the core, docs/c-abi.md, section 17.1);
+- `model_fingerprint`: a hash of the ID tables of the generated items.
+
+The format-1 sections keep their documentation, as they did before format 2: the bindings show
+it.
 
 The classes, properties, events and enumerations of format 1 come from the extractor's facts of
 the object model of `ferroui-base` and `ferroui-controls` (the classes the generic calls reach),
@@ -63,15 +75,15 @@ parentheses on two lines. It is held out of the model and the event table for no
 main and no C library grows: #2242 adds it together with a pay-for-use table of event names.
 Every run prints the held event, and a held event the facts no longer have fails the run.
 
-### 2.2 The file of a crate
+### 2.2 The file of a crate (the full model, on request)
 
-`bindings/model/crates/<crate>.json`: the crate (`crate`, `package`, `id`, `dir`, `features`),
+`ferroui-capi-gen extract --full-model <dir>` writes `<dir>/<crate>.json` (not committed): the crate (`crate`, `package`, `id`, `dir`, `features`),
 the `counts` of its items, its `reexports` of items of other crates, and its `items`, one per
 line:
 
 | Key | What it holds |
 | --- | --- |
-| `id` | The stable ID: the crate ID times 2^20 plus the item ID (section 2.3). |
+| `id` | For a generated item, its stable ID: the crate ID times 2^20 plus the item ID (section 2.3). |
 | `kind` | `function`, `method`, `constructor`, `static_method`, `assoc_const`, `struct`, `enum`, `union`, `trait`, `trait_method`, `const`, `static`, `type_alias`, `class`, `macro`. |
 | `name`, `path` | The name, and the shortest public path (`ferroui_controls::Button::click`); `paths` holds the other public paths. |
 | `module` | The module the item is written in, when it is not the one of its path (a re-export). |
@@ -81,13 +93,14 @@ line:
 | `deprecated` | Set for a deprecated item. |
 | `signature` | Of a function: `receiver` (`&self`, `&mut self`, `self`, `self: <type>`), `params` and `output` (each with its `name`, its `type` as written and its `shape` when the shape reads otherwise, section 3), `async`, `const`, `unsafe`, `generics`, `abi`. |
 | `fields`, `variants`, `generics`, `repr`, `derives`, `implements`, `supertraits`, `base`, `target`, `type`, `value` | What the kind has: the fields of a struct, the members of an enumeration with their values, the traits a type implements, the base of a class, the target of an alias, the type and value of a constant. |
-| `location` | The file (relative to the crate) and the line. |
+| `location` | The file, relative to the crate (no line: a line number would change with every edit above the item). |
 | `doc` | The documentation, as Markdown. |
 
 ### 2.3 Stable IDs
 
-`bindings/model/ids/crates.txt` numbers the crates and `bindings/model/ids/<crate>.txt` the
-items of each crate by their key (`<kind> <path>`); `types.txt`, `properties.txt` and
+`bindings/model/ids/crates.txt` numbers the crates that have generated items and
+`bindings/model/ids/<crate>.txt` the generated items of each by their key (`<kind> <path>`): an
+item gets its ID when it is first generated. `types.txt`, `properties.txt` and
 `events.txt` number the names the generic calls intern. Every table is append-only: an ID is
 never given to another key, a key that goes away keeps its line, and a new key gets the next ID.
 The tables started from the IDs of format 1 (the order of the sorted names), so no ID of format
@@ -140,9 +153,12 @@ are conversions is not generic at the boundary.
 
 ## 4. CI
 
-The conventions job runs the extractor with `--check` (the crate files and ID tables) and the
-script with `--check` (the main file, `api_ids.rs`, the tables of the generic calls), then the
-generators of the bindings and their tests.
+The conventions job builds the extractor alone (`cargo run -p ferroui-capi-gen`: `syn` and `toml`,
+no crate of the workspace) and runs it with `--check` (the area crates, their headers and the ID
+tables) and the script with `--check` (the main file, `api_ids.rs`, the tables of the generic
+calls), then the generators of the bindings and their tests. On a failure it says which command
+writes the files again and uploads them as the artifact `generated-c-abi`. The extractor is in no
+default build: nothing depends on it.
 
 ## 5. Limits
 
@@ -231,6 +247,10 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | `Duration` | microseconds, `int64_t`. |
 | `Result<T, E>` | the status: `FERRO_ERROR` with the text of the error in `ferro_last_error()`. |
 
+**Comments.** The header says of each function what it calls, its status and its thread. The
+documentation of the framework item is in the reference documentation (#2106), not in the
+committed header, so an edit of a doc comment does not change the generated ABI.
+
 **Names.** `ferro_<type>_<member>` for a member, `ferro_<area>_<function>` for a free function;
 a name another generated function took gets the area in front. The generator never emits a name
 of the hand-written core: the functions, types and constants of `ferroui-capi` and those
@@ -270,7 +290,7 @@ measured against the copying form in `src/FerroUI.CApi.Base/benches/memory_shape
 | Rust | C | Copies |
 | --- | --- | --- |
 | `&[T]` (numbers, `bool`) | `const T* name, int64_t name_count`: a borrowed view for the call | none |
-| `&mut [T]` | `T* name, int64_t name_count`: changed in place | none |
+| `&mut [T]` | `T* name, int64_t name_count`: changed in place, after the other inputs (an in-out parameter) | none |
 | `Vec<T>` in | `const T* name, int64_t name_count` | one, into the framework's storage |
 | `&[S]`, `Vec<S>` of value structs | `const Ferro<Area><S>* name, int64_t name_count` | one conversion |
 | `[T; N]` in | `const T* name` (N items) | the N items |
@@ -303,3 +323,72 @@ duplicates them.
 `cargo bench -p ferroui-capi-base --bench memory_shapes` measures each form against the copying
 form of the same data (M1, nanoseconds per call). The numbers are in the pull request of #2097
 and in docs/c-abi.md, section 13.6.
+
+## 9. Callbacks, events, asynchronous calls and interfaces
+
+The dynamic parts of the API (#2098).
+
+### 9.1 Closures
+
+A closure parameter (`impl Fn(A) -> R`, `Box<dyn Fn>`, `Rc<dyn Fn>`, `&dyn Fn`, a type parameter
+bound by `Fn`) becomes a C function pointer, its user data and a release function, the shape of
+`ferro_subscribe_data`:
+
+```c
+FerroStatus ferro_base_register_resting_buffers(bool (*release)(void*), void* release_data,
+                                                FerroReleaseFn release_release);
+```
+
+The function is called with the user data first, then the arguments (numbers, `bool`,
+enumerations as `int32_t`, text as a pointer and a length). The framework owns the closure: when
+it drops it, the release function is called with the user data, once. The user data is released
+at once when the call fails, whatever the failure (the callback is taken before every check), so
+a language never leaks what it passed. A closure that must be `Send` or `Sync`, or that takes or
+returns other shapes, is left with its reason in the model.
+
+### 9.2 Routed events
+
+Every routed event of a class of an area has a typed subscription that calls the hand-written
+`ferro_subscribe_data` with the ID of the event as a constant (no name is looked up):
+
+```c
+FerroStatus ferro_button_subscribe_click(FerroHandle object, FerroEventDataFn function, void* user_data,
+                                         FerroReleaseFn release, int64_t* subscription);
+```
+
+`ferro_unsubscribe(subscription)` ends it and releases the user data.
+
+The members of the argument types of the events become accessors of the event being handled,
+called from inside a handler. They have no handle: the arguments are those of the event the
+handler runs for. The handled flag is one of them:
+
+```c
+FerroStatus ferro_event_routed_event_args_handled(bool* out);
+FerroStatus ferro_event_routed_event_args_set_handled(bool value);
+FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+```
+
+Outside a handler they return `FERRO_INVALID_STATE`, and they return `FERRO_TYPE_MISMATCH` for an
+event whose arguments are of another kind.
+
+### 9.3 Asynchronous calls
+
+An `async fn`, or a function that returns a future, becomes an operation of the completion
+pattern of #2073 (`ferro_operation_*`). The call returns an operation ID; its result, its
+cancellation and its progress are read through that pattern. The generator emits them once the
+pattern is on `main`. Until then the model gives these items that reason.
+
+### 9.4 Interfaces and observables
+
+A trait a foreign language implements becomes a callback table, a `#[repr(C)]` struct of function
+pointers with user data and a release function (the shape of `ferro_class_register`), and an
+adapter that implements the trait over it. The first traits in line are those the coverage report
+lists most often, such as `AnyValue`, `IBrush` and `IDataTemplate`. They are generated with the
+coverage waves (#2099 to #2102); their reasons are in the model. Observables (`IObservable`) get
+a subscribe and dispose pair in the same way.
+
+### 9.5 Errors of a foreign function
+
+A callback reports a failure through its return value. Nothing unwinds across the boundary in
+either direction: a panic of the framework inside a callback's caller is the status of the
+generated function.

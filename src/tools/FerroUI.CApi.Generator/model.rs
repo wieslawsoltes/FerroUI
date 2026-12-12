@@ -1,7 +1,8 @@
-//! The files of model format 2 this tool writes: one file per public crate
-//! (`bindings/model/crates/<crate>.json`) with the items of its API, the ID tables
-//! (`bindings/model/ids/`), and the summary that `scripts/generate_api_model.py` reads to compose
-//! the main file of the model (`bindings/model/ferroui-api.json`).
+//! The files of model format 2 this tool writes. Committed: the append-only ID tables of the
+//! generated items (`bindings/model/ids/`), the files of the areas, and the summary that
+//! `scripts/generate_api_model.py` reads to compose the main file of the model
+//! (`bindings/model/ferroui-api.json`). On request (`--full-model <dir>`): one file per public
+//! crate with every item of its API, its documentation and its file.
 
 use crate::api::Workspace;
 use crate::facts::Facts;
@@ -12,7 +13,7 @@ use crate::json::Json;
 use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
 use std::collections::BTreeMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// Counts by name (of a status or a kind).
@@ -40,53 +41,90 @@ fn read_optional(path: &Path) -> Option<String> {
 }
 
 /// Extracts the API of every public crate of the workspace at `root`.
+///
+/// Only what the generated ABI depends on is committed (#2107): the files of the areas, the
+/// append-only ID tables of the items that are generated, and (through the summary) the main
+/// file of the model. A change of a public item that is not part of the generated ABI, of its
+/// documentation or of where it is written changes none of them. The model of every item, with
+/// its documentation and file, is written on request ([`Extraction::write_full_model`]) for the
+/// reference documentation and the coverage waves.
 pub fn extract(root: &Path) -> Result<Extraction, String> {
     let members = discover(root)?;
     let workspace = Workspace::load(&members);
     let values = value_structs(&workspace);
     let ids_dir = root.join("bindings/model/ids");
-    let mut crate_table = IdTable::parse(
-        read_optional(&ids_dir.join("crates.txt")).as_deref(),
-        "The stable IDs of the crates of the API model (append-only; written by ferroui-capi-gen).",
-    );
-    let mut items = Vec::new();
-    let mut crate_ids = Vec::new();
-    let mut files = Vec::new();
     let mut notes = Vec::new();
+    let mut items: Vec<Vec<(i64, ApiItem)>> = Vec::new();
     for (index, api) in workspace.crates.iter().enumerate() {
-        let ident = &api.info.ident;
-        let crate_id = crate_table.id(ident);
-        let table_path = ids_dir.join(format!("{ident}.txt"));
-        let mut table = IdTable::parse(
-            read_optional(&table_path).as_deref(),
-            &format!("The stable IDs of the items of `{ident}` (append-only; written by ferroui-capi-gen)."),
+        items.push(
+            crate_items(&workspace, index, &values)
+                .into_iter()
+                .map(|item| (0, item))
+                .collect(),
         );
-        let crate_items = crate_items(&workspace, index, &values);
-        let with_ids: Vec<(i64, ApiItem)> = crate_items
-            .into_iter()
-            .map(|item| (item_id(crate_id, table.id(&item.key())), item))
-            .collect();
-        notes.extend(table.notes.iter().map(|note| format!("{ident}: {note}")));
         notes.extend(
             api.code
                 .warnings
                 .iter()
-                .map(|warning| format!("{ident}: {warning}")),
+                .map(|warning| format!("{}: {warning}", api.info.ident)),
         );
+    }
+    // The typed functions of the areas (#2096): their files, and the status of what they cover.
+    let hand_written = hand_written_names(root, &workspace, &items);
+    // The routed events of the classes, with the IDs the generic calls give them.
+    let events = Facts::read(root)?.routed_events();
+    let event_ids: HashMap<String, i64> = read_optional(&ids_dir.join("events.txt"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('\t'))
+        .filter_map(|(id, name)| Some((name.to_string(), id.parse().ok()?)))
+        .collect();
+    let generated = generate(
+        &workspace,
+        &mut items,
+        &values,
+        &hand_written,
+        &events,
+        &event_ids,
+    );
+    // The stable IDs of what the generated ABI exports: the crates that have generated items,
+    // and those items.
+    let mut crate_table = IdTable::parse(
+        read_optional(&ids_dir.join("crates.txt")).as_deref(),
+        "The stable IDs of the crates of the generated C ABI (append-only; written by ferroui-capi-gen).",
+    );
+    let mut files = Vec::new();
+    let mut crate_ids = vec![0; workspace.crates.len()];
+    for (index, api) in workspace.crates.iter().enumerate() {
+        if !items[index]
+            .iter()
+            .any(|(_, item)| item.status == Status::Generated)
+        {
+            continue;
+        }
+        let ident = &api.info.ident;
+        let crate_id = crate_table.id(ident);
+        crate_ids[index] = crate_id;
+        let mut table = IdTable::parse(
+            read_optional(&ids_dir.join(format!("{ident}.txt"))).as_deref(),
+            &format!("The stable IDs of the generated items of `{ident}` (append-only; written by ferroui-capi-gen)."),
+        );
+        for (id, item) in items[index].iter_mut() {
+            if item.status == Status::Generated {
+                *id = item_id(crate_id, table.id(&item.key()));
+            }
+        }
+        notes.extend(table.notes.iter().map(|note| format!("{ident}: {note}")));
         files.push((format!("bindings/model/ids/{ident}.txt"), table.text()));
-        crate_ids.push(crate_id);
-        items.push(with_ids);
     }
     notes.extend(crate_table.notes.iter().cloned());
     files.push((
         "bindings/model/ids/crates.txt".to_string(),
         crate_table.text(),
     ));
-    // The typed functions of the areas (#2096): their files, and the status of what they cover.
-    let hand_written = hand_written_names(root, &workspace, &items);
-    let generated = generate(&workspace, &mut items, &values, &hand_written);
     files.extend(generated.files.iter().cloned());
-    let mut extraction = Extraction {
+    Ok(Extraction {
         members,
         workspace,
         generated,
@@ -94,15 +132,7 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         crate_ids,
         files,
         notes,
-    };
-    for index in 0..extraction.workspace.crates.len() {
-        let text = extraction.crate_file(index).lines();
-        let ident = extraction.workspace.crates[index].info.ident.clone();
-        extraction
-            .files
-            .push((format!("bindings/model/crates/{ident}.json"), text));
-    }
-    Ok(extraction)
+    })
 }
 
 impl Extraction {
@@ -122,7 +152,10 @@ impl Extraction {
             )
             .with("crate", &api.info.ident)
             .with("package", &api.info.package)
-            .with("id", i64::from(self.crate_ids[index]))
+            .with_some(
+                "id",
+                (self.crate_ids[index] != 0).then(|| i64::from(self.crate_ids[index])),
+            )
             .with("dir", &api.info.dir)
             .with("features", api.info.features.clone())
             .with("counts", self.counts(index))
@@ -187,8 +220,6 @@ impl Extraction {
                     .with("dir", &member.dir);
                 match index {
                     Some(index) => {
-                        entry.set("id", i64::from(self.crate_ids[index]));
-                        entry.set("file", format!("crates/{}.json", member.ident));
                         entry.set("counts", self.counts(index));
                     }
                     None => entry.set(
@@ -226,6 +257,21 @@ impl Extraction {
             .with("facts", facts.to_json())
     }
 
+    /// Writes the model of every item of every public crate, with its documentation and file
+    /// (`<directory>/<crate>.json`): not committed, for the reference documentation (#2106), the
+    /// bindings of the coverage waves and CI's artifact.
+    pub fn write_full_model(&self, directory: &Path) -> Result<usize, String> {
+        std::fs::create_dir_all(directory)
+            .map_err(|error| format!("{}: {error}", directory.display()))?;
+        for index in 0..self.workspace.crates.len() {
+            let ident = &self.workspace.crates[index].info.ident;
+            let path = directory.join(format!("{ident}.json"));
+            std::fs::write(&path, self.crate_file(index).lines())
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        Ok(self.workspace.crates.len())
+    }
+
     /// Compares the files with the ones on disk, or writes them; also removes the crate files of
     /// crates that are gone. Returns the paths that were (or would be) changed.
     pub fn write(&self, root: &Path, check: bool) -> Result<Vec<String>, String> {
@@ -245,24 +291,29 @@ impl Extraction {
                     .map_err(|error| format!("{}: {error}", path.display()))?;
             }
         }
-        let crates_dir = root.join("bindings/model/crates");
-        if let Ok(entries) = std::fs::read_dir(&crates_dir) {
-            let kept: Vec<PathBuf> = self
-                .files
-                .iter()
-                .map(|(relative, _)| root.join(relative))
-                .collect();
+        // Files of the model the tool no longer writes: the crate files of the committed model
+        // of before, and the ID tables of crates without generated items.
+        let kept: Vec<PathBuf> = self
+            .files
+            .iter()
+            .map(|(relative, _)| root.join(relative))
+            .collect();
+        let kept_tables = ["types.txt", "properties.txt", "events.txt"];
+        for (directory, extension) in [
+            ("bindings/model/crates", "json"),
+            ("bindings/model/ids", "txt"),
+        ] {
+            let Ok(entries) = std::fs::read_dir(root.join(directory)) else {
+                continue;
+            };
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path
-                    .extension()
-                    .is_some_and(|extension| extension == "json")
+                let name = entry.file_name().to_string_lossy().to_string();
+                if path.extension().is_some_and(|found| found == extension)
                     && !kept.contains(&path)
+                    && !kept_tables.contains(&name.as_str())
                 {
-                    changed.push(format!(
-                        "bindings/model/crates/{}",
-                        entry.file_name().to_string_lossy()
-                    ));
+                    changed.push(format!("{directory}/{name}"));
                     if !check {
                         std::fs::remove_file(&path)
                             .map_err(|error| format!("{}: {error}", path.display()))?;

@@ -18,8 +18,9 @@ use ferroui_base::{FerroObject, ObjectType, Ref};
 use std::ffi::c_char;
 
 pub use crate::{
-    FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
-    FERRO_NOT_FOUND, FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+    FerroEventDataFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_BUFFER_TOO_SMALL,
+    FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NULL_POINTER,
+    FERRO_OK, FERRO_TYPE_MISMATCH,
 };
 
 /// The failure of a generated function: a status and its message.
@@ -374,5 +375,80 @@ impl<T> SliceOut<T> {
         // SAFETY: the buffer has room for the items, and they do not overlap the caller's buffer.
         unsafe { std::ptr::copy_nonoverlapping(items.as_ptr(), self.buffer, items.len()) };
         Ok(())
+    }
+}
+
+/// Calls `read` with the arguments of the routed event being handled as a `T` (the typed
+/// accessors of event arguments): [`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE) outside a
+/// handler, [`FERRO_TYPE_MISMATCH`] for an event whose arguments are of another kind.
+#[inline]
+pub fn event_args<T: 'static, R>(read: impl FnOnce(&T) -> R) -> Outcome<R> {
+    Ok(crate::event_data::with_args(read)?)
+}
+
+/// The failure a hand-written call of the ABI reported with `code`: its message is the one that
+/// call recorded.
+#[cold]
+#[inline]
+pub fn reported(code: i64) -> Fault {
+    let code = FerroStatus::try_from(code).unwrap_or(FERRO_ERROR);
+    Fault(Error::new(code, crate::error::last_message()))
+}
+
+/// A function of the caller with its user data (a closure parameter of the framework): the user
+/// data is released with `release` when the framework drops the closure, or at once when the
+/// function is `NULL`.
+pub struct Callback<F: Copy> {
+    function: F,
+    user_data: *mut std::ffi::c_void,
+    release: crate::FerroReleaseFn,
+}
+
+/// The callback of a function pointer, its user data and its release function.
+///
+/// # Safety
+/// `release` (when not `NULL`) may be called with `user_data` once, on the UI thread.
+#[inline]
+pub unsafe fn callback<F: Copy>(
+    function: Option<F>,
+    user_data: *mut std::ffi::c_void,
+    release: crate::FerroReleaseFn,
+) -> Outcome<Callback<F>> {
+    match function {
+        Some(function) => Ok(Callback {
+            function,
+            user_data,
+            release,
+        }),
+        None => {
+            if let Some(release) = release {
+                // SAFETY: the caller gave the release function for this user data.
+                unsafe { release(user_data) };
+            }
+            Err(fault(FERRO_NULL_POINTER, "a function argument is NULL"))
+        }
+    }
+}
+
+impl<F: Copy> Callback<F> {
+    /// The function.
+    #[inline]
+    pub fn function(&self) -> F {
+        self.function
+    }
+
+    /// The user data the function is called with.
+    #[inline]
+    pub fn user_data(&self) -> *mut std::ffi::c_void {
+        self.user_data
+    }
+}
+
+impl<F: Copy> Drop for Callback<F> {
+    fn drop(&mut self) {
+        if let Some(release) = self.release {
+            // SAFETY: the caller gave the release function for this user data; it runs once.
+            unsafe { release(self.user_data) };
+        }
     }
 }

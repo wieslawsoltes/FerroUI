@@ -1,9 +1,0 @@
-# The stable IDs of the items of `ferroui_harfbuzz` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_harfbuzz::HarfBuzzPlatform
-2	trait ferroui_harfbuzz::HarfBuzzApplicationExtensions
-3	trait_method ferroui_harfbuzz::HarfBuzzApplicationExtensions::use_harfbuzz
-4	struct ferroui_harfbuzz::HarfBuzzTextShaper
-5	struct ferroui_harfbuzz::HarfBuzzTypeface
-6	static_method ferroui_harfbuzz::HarfBuzzPlatform::initialize
-7	constructor ferroui_harfbuzz::HarfBuzzTextShaper::new
-8	constructor ferroui_harfbuzz::HarfBuzzTypeface::new

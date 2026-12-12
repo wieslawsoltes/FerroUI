@@ -1,7 +1,0 @@
-# The stable IDs of the items of `ferroui_fonts_inter` (append-only; written by ferroui-capi-gen).
-1	function ferroui_fonts_inter::register_assets
-2	const ferroui_fonts_inter::ASSEMBLY_NAME
-3	trait ferroui_fonts_inter::AppBuilderExtension
-4	trait_method ferroui_fonts_inter::AppBuilderExtension::with_inter_font
-5	struct ferroui_fonts_inter::InterFontCollection
-6	constructor ferroui_fonts_inter::InterFontCollection::new

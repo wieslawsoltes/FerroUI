@@ -1,1 +1,0 @@
-# The stable IDs of the items of `ferroui_textmate_grammars` (append-only; written by ferroui-capi-gen).

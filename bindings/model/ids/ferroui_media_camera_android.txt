@@ -1,8 +1,0 @@
-# The stable IDs of the items of `ferroui_media_camera_android` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_media_camera_android::AndroidCameraProvider
-2	struct ferroui_media_camera_android::AndroidCameraContext
-3	method ferroui_media_camera_android::AndroidCameraContext::java
-4	method ferroui_media_camera_android::AndroidCameraContext::source
-5	method ferroui_media_camera_android::AndroidCameraContext::generation
-6	method ferroui_media_camera_android::AndroidCameraContext::declared_untagged_color
-7	method ferroui_media_camera_android::AndroidCameraContext::counters

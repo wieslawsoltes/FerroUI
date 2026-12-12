@@ -27,15 +27,18 @@ applies the casing of its language.
 
 Model format 2 (#2095, docs/c-abi-generator.md): the Rust code is read by the
 extractor `ferroui-capi-gen` (src/tools/FerroUI.CApi.Generator, a Rust tool built
-on `syn`), which writes the file of every public crate
-(`bindings/model/crates/<crate>.json`: every item of its public API) and the
-append-only ID tables of the items (`bindings/model/ids/`), and hands this
-script a summary: the facts of the object model the generic calls reach
-(classes, properties, events and enumerations of the base crate and the
-controls), the crates and the coverage. This script composes the main file from
-the summary and the C header. The IDs of types, properties and events are kept
-in append-only tables too (`bindings/model/ids/types.txt`, `properties.txt`,
-`events.txt`): an ID never changes once given, and a new name gets the next one.
+on `syn`), which writes the generated C ABI (the area crates and their headers,
+and the append-only ID tables of the generated items, `bindings/model/ids/`) and
+hands this script a summary: the facts of the object model the generic calls
+reach (classes, properties, events and enumerations of the base crate and the
+controls) and the generated areas. This script composes the main file from the
+summary and the C header. Only what the generated ABI depends on is committed:
+the documentation and the files of the items, and the items the ABI does not
+export, are in the full model the extractor writes on request
+(`ferroui-capi-gen extract --full-model <dir>`). The IDs of types, properties and
+events are kept in append-only tables too (`bindings/model/ids/types.txt`,
+`properties.txt`, `events.txt`): an ID never changes once given, and a new name
+gets the next one.
 
 How to run (from the repository root; Python 3, standard library only, and
 cargo for the extractor):
@@ -625,14 +628,14 @@ def build(summary=None):
         "properties": out_properties,
         "events": out_events,
         "enums": out_enums,
-        # Format 2: the crates of the workspace (each public one with the file of its items), the
-        # coverage of their items by the ABI, and the fingerprint of the ID tables of the items.
+        # Format 2: what the generated ABI depends on, and nothing else (a doc comment or a public
+        # item the ABI does not export changes none of it): the fingerprint of the ID tables of
+        # the generated items, and the areas with their generated functions. The model of every
+        # item of every crate is `ferroui-capi-gen extract --full-model <dir>` (not committed).
         "model_fingerprint": summary["model_fingerprint"],
         # The generated areas of the ABI (docs/c-abi-generator.md, section 7): each one's crate,
         # Cargo feature, header, C structs and functions.
         "generated_areas": summary.get("areas", []),
-        "coverage": summary["coverage"],
-        "crates": summary["crates"],
     }
     return document, (type_names, property_names, event_names, fingerprint)
 

@@ -3307,369 +3307,210 @@ typedef struct FerroBasePushClipPayload {
 extern "C" {
 #endif
 
-// The value at a segment: `from` and `to` interpolated linearly with the progress of the segment.
-//
 // Calls `ferroui_base::animation::interpolate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_interpolate(double from, double to, double progress, double* out);
 
-// Sets every counter of this thread to zero.
-//
 // Calls `ferroui_base::diagnostics::perf_counters::reset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_reset(void);
 
-// Encodes a case-sensitive application identifier as a lowercase MIME name.
-// The representation also records whether the payload is UTF-8 or raw bytes.
-//
 // Calls `ferroui_base::input::platform::web_clipboard_format::to_web_clipboard_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_to_web_clipboard_format(const char* identifier, int64_t identifier_length, bool text, char* buffer, int64_t capacity, int64_t* length);
 
-// The text an input method is given for a masked field.
-// 
-// An input method can be another process, so it never gets the real text. Each character
-// becomes a mask of the same UTF-16 length, so that the offsets of a selection or of an edit
-// that the input method reports still address the real text.
-//
 // Calls `ferroui_base::input::text_input::masked_surrounding_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_masked_surrounding_text(const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length);
 
-// The rubber band of a pull past an edge: `(1 - 1 / (pull * 0.55 / dimension + 1)) * dimension`,
-// the distance shown for a pull, which approaches `dimension`. The rubber band of the scroll
-// views of iOS and macOS with the viewport as the dimension, and of the composition
-// `InteractionTracker` with its overpan limit.
-//
 // Calls `ferroui_base::input::rubber_band_distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_rubber_band_distance(double pull, double dimension, double* out);
 
-// The inverse of [`rubber_band_distance`].
-//
 // Calls `ferroui_base::input::rubber_band_pull`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_rubber_band_pull(double distance, double dimension, double* out);
 
-// The name of the uniform of the parameter `parameter`: the name with every
-// `-` written `_`.
-//
 // Calls `ferroui_base::media::effects::shader_uniform_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_shader_uniform_name(const char* parameter, int64_t parameter_length, char* buffer, int64_t capacity, int64_t* length);
 
-// Whether `uniform` is the name of the uniform of the parameter `parameter`
-// ([`shader_uniform_name`]), without allocating.
-//
 // Calls `ferroui_base::media::effects::shader_uniform_name_matches`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_shader_uniform_name_matches(const char* uniform, int64_t uniform_length, const char* parameter, int64_t parameter_length, bool* out);
 
-// Registers the effects of this module with [`CustomEffectRegistry`], once
-// per process. The registry calls it the first time it is used; a name an
-// application registered before keeps the application's effect.
-//
 // Calls `ferroui_base::media::effects::library::register_library_effects`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_register_library_effects(void);
 
-// `GetTintOpacityModifier`: how much of the tint opacity a colour keeps.
-// Pure white keeps 45 %, pure black 85 %, grey 90 %; the suppression grows
-// linearly with the distance of the value from 50 % and shrinks as the
-// saturation grows.
-//
 // Calls `ferroui_base::media::tint_opacity_modifier`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_tint_opacity_modifier(FerroBaseColor tint_color, double* out);
 
-// `GetLuminosityColor`: the colour of the luminosity blend for a tint
-// colour whose alpha is the tint opacity the user set. With a luminosity
-// opacity it is the tint colour at that opacity; without one, the tint
-// colour with its value clamped to 12.5 %..96.5 %, at an opacity mapped
-// from the tint opacity onto 15 %..103 % (at most 100 %).
-//
 // Calls `ferroui_base::media::luminosity_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_luminosity_color(FerroBaseColor tint_color, bool has_luminosity_opacity, double luminosity_opacity, FerroBaseColor* out);
 
-// Converts a UTF-16 code unit index into `text` to the UTF-8 byte offset of
-// the same position. An index inside a surrogate pair maps to the start of
-// that character; an index past the end maps to `text.len()`.
-//
 // Calls `ferroui_base::media::text_formatting::utf16_index_to_utf8`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_utf16_index_to_utf8(const char* text, int64_t text_length, int64_t utf16_index, int64_t* out);
 
-// Converts a UTF-8 byte offset into `text` to the UTF-16 code unit index of
-// the same position. An offset inside a character maps to the start of that
-// character; an offset past the end maps to the UTF-16 length.
-//
 // Calls `ferroui_base::media::text_formatting::utf8_index_to_utf16`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_utf8_index_to_utf16(const char* text, int64_t text_length, int64_t utf8_index, int64_t* out);
 
-// Whether the render interface of the application can render with OpenGL
-// ([`IPlatformRenderInterface::supports_open_gl`]); `true` before one is registered.
-//
 // Calls `ferroui_base::platform::render_interface_supports_open_gl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_render_interface_supports_open_gl(bool* out);
 
-// Whether the character separates directories on the current platform.
-//
 // Calls `ferroui_base::platform::storage::file_io::path::is_directory_separator`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_is_directory_separator(uint32_t c, bool* out);
 
-// The file name and extension of a path (`Path.GetFileName`).
-//
 // Calls `ferroui_base::platform::storage::file_io::path::get_file_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_get_file_name(const char* path, int64_t path_length, char* buffer, int64_t capacity, int64_t* length);
 
-// The extension of a path including the period, or an empty string
-// (`Path.GetExtension`).
-//
 // Calls `ferroui_base::platform::storage::file_io::path::get_extension`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_get_extension(const char* path, int64_t path_length, char* buffer, int64_t capacity, int64_t* length);
 
-// Whether the path has an extension (`Path.HasExtension`).
-//
 // Calls `ferroui_base::platform::storage::file_io::path::has_extension`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_has_extension(const char* path, int64_t path_length, bool* out);
 
-// The directory part of a path, or `None` when the path is empty or is a
-// root (`Path.GetDirectoryName`). Separators are not normalized.
-//
+// Calls `ferroui_base::platform::storage::file_io::path::change_extension`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_change_extension(const char* path, int64_t path_length, bool has_extension, const char* extension, int64_t extension_length, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_base::platform::storage::file_io::path::get_directory_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_get_directory_name(const char* path, int64_t path_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Where a surface brush puts the whole content of a surface of
-// `natural_size` in the area `area`: the content is sized by `stretch`
-// (`None` keeps the natural size, `Fill` takes the size of the area,
-// `Uniform` fits it inside, `UniformToFill` covers the area), then placed so
-// that `horizontal_ratio` / `vertical_ratio` of the free space (negative
-// when the content is larger) is left of / above it: 0 aligns the left or
-// top edges, 0.5 centres, 1 aligns the right or bottom edges. `None` for an
-// empty surface or area.
-//
 // Calls `ferroui_base::rendering::composition::brushes::surface_brush_content_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_surface_brush_content_rect(FerroBaseSize natural_size, FerroBaseRect area, int32_t stretch, double horizontal_ratio, double vertical_ratio, FerroBaseRect* out, bool* present);
 
-// Converts the `BlurAmount` of a Win2D blur (the standard deviation of the
-// Gaussian, in device independent pixels) to the radius of the blur effect
-// of the drawing contexts, which both backends turn into a standard
-// deviation as `0.288675 * radius + 0.5`. An amount of 0.5 or less is no
-// blur.
-//
 // Calls `ferroui_base::rendering::composition::effects::blur_amount_to_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_blur_amount_to_radius(double blur_amount, double* out);
 
-// The default colours of Mica of a kind in a theme (`ResetProperties`).
-// 
-// Deviation (winui-materials.md): the controllers of the Windows App SDK
-// do not publish their defaults; these are the values they report, to be
-// confirmed on Windows.
-//
 // Calls `ferroui_base::rendering::composition::system_backdrops::mica_default_colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_mica_default_colors(int32_t kind, int32_t theme, FerroBaseSystemBackdropColors* out);
 
-// The default colours of desktop acrylic of a kind in a theme (see
-// [`mica_default_colors`]).
-//
 // Calls `ferroui_base::rendering::composition::system_backdrops::desktop_acrylic_default_colors`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_desktop_acrylic_default_colors(int32_t kind, int32_t theme, FerroBaseSystemBackdropColors* out);
 
-// `result > IntersectionResult.Empty`.
-//
 // Calls `ferroui_base::rendering::composition::hit_testing::is_hit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_is_hit(int32_t result_, bool* out);
 
-// The transform of a WinUI clip or brush from its own properties, in the
-// space of an area of `size`: the anchor point is relative to the size,
-// then the transform matrix, the scale and the rotation about the center
-// point and the offset apply, as for a visual. `None` for the identity.
-//
 // Calls `ferroui_base::rendering::composition::server::composition_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_composition_transform(FerroBaseVector size, FerroBaseVector anchor_point, FerroBaseVector center_point, FerroBaseMatrix transform_matrix, FerroBaseVector scale, float rotation_angle, FerroBaseVector offset, FerroBaseMatrix* out, bool* present);
 
-// The rectangle an inset clip leaves visible on an area of `size`: `(left,
-// top, size.x - right, size.y - bottom)`, empty when the insets overlap.
-//
 // Calls `ferroui_base::rendering::composition::server::inset_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_inset_rect(FerroBaseVector size, double left, double top, double right, double bottom, FerroBaseRect* out);
 
-// `N.L` of a flat visual facing +Z for a distant light shining in
-// `direction`: `-z / |direction|`, 0 for a light from behind or a zero
-// direction.
-//
 // Calls `ferroui_base::rendering::composition::server::distant_light_incidence`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_distant_light_incidence(FerroBaseVector3D direction, double* out);
 
-// Where `point` is in the cones of a spot light at `position` shining in
-// `direction`: 1 inside the inner cone, 0 outside the outer cone, a smooth
-// step between. The angles are from the direction to the edge of the cone;
-// an inner angle wider than the outer one is the outer one.
-//
 // Calls `ferroui_base::rendering::composition::server::spot_light_cone`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_spot_light_cone(FerroBaseVector3D position, FerroBaseVector3D direction, double inner_cone_angle, double outer_cone_angle, FerroBasePoint point, double* out);
 
-// Maps the view box `(offset, size)` onto `area`: the view box is sized by
-// `stretch` and placed by the alignment ratios, as a surface brush lays
-// out its surface (see [`surface_brush_content_rect`]). `None` when the
-// view box or the area is empty.
-//
 // Calls `ferroui_base::rendering::composition::server::view_box_mapping`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_view_box_mapping(FerroBaseVector offset, FerroBaseVector size, FerroBaseRect area, int32_t stretch, double horizontal_ratio, double vertical_ratio, FerroBaseViewBoxMapping* out, bool* present);
 
-// Local-space subtree bounds of the visual whose projective transform is currently
-// being applied via `IDrawingContextImpl::set_transform`, if available.
-//
 // Calls `ferroui_base::rendering::composition::server::perspective_bounds_hint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_perspective_bounds_hint(FerroBaseRect* out, bool* present);
 
-// How many times a scene was handed to a drawing context that cannot draw 3D scenes (it drew
-// nothing), since the process started. Steps D3 and later of the port give every backend a way
-// to draw them; until then this counts the gap.
-//
 // Calls `ferroui_base::rendering::scene3d::scenes_not_drawn`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_scenes_not_drawn(uint64_t* out);
 
-// Returns the smaller of two doubles; NaN is propagated and `-0.0 < +0.0`.
-// 
-// `f64::min` ignores NaN operands, which is not what the layout and geometry code
-// ported into this crate expects.
-//
 // Calls `ferroui_base::utilities::math_utilities::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_min(double val1, double val2, double* out);
 
-// Returns the larger of two doubles; NaN is propagated and `+0.0 > -0.0`.
-//
 // Calls `ferroui_base::utilities::math_utilities::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_max(double val1, double val2, double* out);
 
-// Returns the smaller of two floats; NaN is propagated and `-0.0 < +0.0`.
-//
 // Calls `ferroui_base::utilities::math_utilities::min_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_min_f32(float val1, float val2, float* out);
 
-// Returns the larger of two floats; NaN is propagated and `+0.0 > -0.0`.
-//
 // Calls `ferroui_base::utilities::math_utilities::max_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_max_f32(float val1, float val2, float* out);
 
-// Equality in which NaN equals NaN (and `0.0 == -0.0`), as opposed to `==`.
-//
 // Calls `ferroui_base::utilities::math_utilities::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_equals(double a, double b, bool* out);
 
-// The job: every registered buffer of the thread that is empty is taken down to
-// [`RESTING_BUFFER_BYTES`], and the allocator gives its free pages back.
-//
+// Calls `ferroui_base::utilities::register_resting_buffers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_base_register_resting_buffers(bool (*release)(void*), void* release_data, FerroReleaseFn release_release);
+
 // Calls `ferroui_base::utilities::release_resting_buffers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_release_resting_buffers(void);
 
-// Asks the allocator of the system to give the pages it keeps free back to the system, where
-// the platform has such a call: `malloc_zone_pressure_relief` on Apple platforms, `malloc_trim`
-// with the GNU C library. Elsewhere it does nothing. A program with an allocator of its own is
-// not affected by it.
-//
 // Calls `ferroui_base::utilities::release_free_pages`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_release_free_pages(void);
 
-// Registers the namespaces and the types of this crate with the table of
-// known types ([`TypeInfo::find`]). Cheap and idempotent; nothing is
-// initialised until a type is used or looked into.
-//
 // Calls `ferroui_base::register_types`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_base_register_types(void);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::BoxShadowAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadow_animator_interpolate_core(double progress, const FerroBaseBoxShadow* old_value, const FerroBaseBoxShadow* new_value, FerroBaseBoxShadow* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::ColorAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_animator_interpolate_core(double progress, const FerroBaseColor* old_value, const FerroBaseColor* new_value, FerroBaseColor* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::CornerRadiusAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_animator_interpolate_core(double progress, const FerroBaseCornerRadius* old_value, const FerroBaseCornerRadius* new_value, FerroBaseCornerRadius* out);
 
-// The effect animator is part of the default animator registrations;
-// there is nothing to do to make it available.
-//
 // Calls `ferroui_base::animation::animators::EffectAnimator::ensure_registered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_effect_animator_ensure_registered(void);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::PointAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_animator_interpolate_core(double progress, const FerroBasePoint* old_value, const FerroBasePoint* new_value, FerroBasePoint* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::RectAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_animator_interpolate_core(double progress, const FerroBaseRect* old_value, const FerroBaseRect* new_value, FerroBaseRect* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::RelativePointAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_animator_interpolate_core(double progress, const FerroBaseRelativePoint* old_value, const FerroBaseRelativePoint* new_value, FerroBaseRelativePoint* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::RelativeScalarAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_scalar_animator_interpolate_core(double progress, const FerroBaseRelativeScalar* old_value, const FerroBaseRelativeScalar* new_value, FerroBaseRelativeScalar* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::SizeAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_animator_interpolate_core(double progress, const FerroBaseSize* old_value, const FerroBaseSize* new_value, FerroBaseSize* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::ThicknessAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_animator_interpolate_core(double progress, const FerroBaseThickness* old_value, const FerroBaseThickness* new_value, FerroBaseThickness* out);
 
-// Interpolates between two values using the specified progress.
-//
 // Calls `ferroui_base::animation::animators::VectorAnimator::interpolate_core`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_animator_interpolate_core(double progress, const FerroBaseVector* old_value, const FerroBaseVector* new_value, FerroBaseVector* out);
@@ -3678,19 +3519,10 @@ FerroStatus ferro_vector_animator_interpolate_core(double progress, const FerroB
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animatable_new(FerroHandle* out);
 
-// Enables transitions for the object.
-// 
-// This is called when the object is attached to the visual tree, so
-// that transitions do not run on its initial property values.
-//
 // Calls `ferroui_base::animation::Animatable::enable_transitions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animatable_enable_transitions(FerroHandle object);
 
-// Disables transitions for the object.
-// 
-// This is called when the object is detached from the visual tree.
-//
 // Calls `ferroui_base::animation::Animatable::disable_transitions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animatable_disable_transitions(FerroHandle object);
@@ -3699,15 +3531,10 @@ FerroStatus ferro_animatable_disable_transitions(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_new(FerroHandle* out);
 
-// Retain forward fill at animation priority. Cancelling playback or removing
-// the animation's style restores the underlying value and its binding.
-//
 // Calls `ferroui_base::animation::Animation::set_fill_at_animation_priority`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_set_fill_at_animation_priority(FerroHandle object, bool retain);
 
-// The speed multiple for this animation.
-//
 // Calls `ferroui_base::animation::Animation::speed_ratio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_speed_ratio(FerroHandle object, double* out);
@@ -3716,14 +3543,10 @@ FerroStatus ferro_animation_speed_ratio(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_set_speed_ratio(FerroHandle object, double value);
 
-// Whether a setter in this animation uses an explicit or registered application animator.
-//
 // Calls `ferroui_base::animation::Animation::uses_custom_animators`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_uses_custom_animators(FerroHandle object, bool* out);
 
-// Whether the value of this key frame applies before its cue.
-//
 // Calls `ferroui_base::animation::AnimatorKeyFrame::fill_before`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animator_key_frame_fill_before(FerroHandle object, bool* out);
@@ -3732,8 +3555,6 @@ FerroStatus ferro_animator_key_frame_fill_before(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animator_key_frame_set_fill_before(FerroHandle object, bool value);
 
-// Whether the value of this key frame applies after its cue.
-//
 // Calls `ferroui_base::animation::AnimatorKeyFrame::fill_after`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animator_key_frame_fill_after(FerroHandle object, bool* out);
@@ -3746,54 +3567,34 @@ FerroStatus ferro_animator_key_frame_set_fill_after(FerroHandle object, bool val
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_frame_new(FerroHandle* out);
 
-// The key spline of this key frame.
-//
 // Calls `ferroui_base::animation::KeyFrame::key_spline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_frame_key_spline(FerroHandle object, FerroHandle* out);
 
-// Sets the key spline of this key frame. Panics when the spline is not
-// valid; it is stored nevertheless.
-//
 // Calls `ferroui_base::animation::KeyFrame::set_key_spline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_frame_set_key_spline(FerroHandle object, FerroHandle value);
 
-// Creates a key spline with the default control points `(0, 0)` and
-// `(1, 1)`.
-//
 // Calls `ferroui_base::animation::KeySpline::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_new(FerroHandle* out);
 
-// Creates a key spline with the given control points. The points are
-// not validated here; see [`is_valid`](Self::is_valid).
-//
 // Calls `ferroui_base::animation::KeySpline::with_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_with_points(double x1, double y1, double x2, double y2, FerroHandle* out);
 
-// Parses a key spline from four numbers.
-//
 // Calls `ferroui_base::animation::KeySpline::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_parse(const char* value, int64_t value_length_, FerroHandle* out);
 
-// X coordinate of the first control point.
-//
 // Calls `ferroui_base::animation::KeySpline::control_point_x1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_control_point_x1(FerroHandle object, double* out);
 
-// Sets the X coordinate of the first control point. Panics when the
-// value is outside `[0, 1]`.
-//
 // Calls `ferroui_base::animation::KeySpline::set_control_point_x1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_set_control_point_x1(FerroHandle object, double value);
 
-// Y coordinate of the first control point.
-//
 // Calls `ferroui_base::animation::KeySpline::control_point_y1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_control_point_y1(FerroHandle object, double* out);
@@ -3802,21 +3603,14 @@ FerroStatus ferro_key_spline_control_point_y1(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_set_control_point_y1(FerroHandle object, double value);
 
-// X coordinate of the second control point.
-//
 // Calls `ferroui_base::animation::KeySpline::control_point_x2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_control_point_x2(FerroHandle object, double* out);
 
-// Sets the X coordinate of the second control point. Panics when the
-// value is outside `[0, 1]`.
-//
 // Calls `ferroui_base::animation::KeySpline::set_control_point_x2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_set_control_point_x2(FerroHandle object, double value);
 
-// Y coordinate of the second control point.
-//
 // Calls `ferroui_base::animation::KeySpline::control_point_y2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_control_point_y2(FerroHandle object, double* out);
@@ -3825,53 +3619,34 @@ FerroStatus ferro_key_spline_control_point_y2(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_set_control_point_y2(FerroHandle object, double value);
 
-// Calculates the spline progress from a linear progress.
-//
 // Calls `ferroui_base::animation::KeySpline::get_spline_progress`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_get_spline_progress(FerroHandle object, double linear_progress, double* out);
 
-// Checks whether the spline control points are valid: both X values
-// within `[0, 1]`.
-//
 // Calls `ferroui_base::animation::KeySpline::is_valid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_spline_is_valid(FerroHandle object, bool* out);
 
-// A description of the transition for diagnostics.
-//
 // Calls `ferroui_base::animation::TransitionBase::debug_display`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transition_base_debug_display(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// Creates an empty resource dictionary.
-//
 // Calls `ferroui_base::controls::ResourceDictionary::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_dictionary_new(FerroHandle* out);
 
-// The number of resources in the dictionary itself.
-//
 // Calls `ferroui_base::controls::ResourceDictionary::count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_dictionary_count(FerroHandle object, int64_t* out);
 
-// Removes all resources of the dictionary itself.
-//
 // Calls `ferroui_base::controls::ResourceDictionary::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_dictionary_clear(FerroHandle object);
 
-// Ensures that the dictionary can hold up to `capacity` resources
-// without further expansion of its backing storage.
-//
 // Calls `ferroui_base::controls::ResourceDictionary::ensure_capacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_dictionary_ensure_capacity(FerroHandle object, int64_t capacity_);
 
-// Notifies the owner, if any, that the resources of the provider have
-// changed.
-//
 // Calls `ferroui_base::controls::ResourceProvider::raise_resources_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_resource_provider_raise_resources_changed(FerroHandle object);
@@ -3880,25 +3655,14 @@ FerroStatus ferro_resource_provider_raise_resources_changed(FerroHandle object);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_new(int32_t sequence_number, FerroBaseResourcesChangedEventArgs* out);
 
-// Creates event arguments with the next sequence number.
-//
 // Calls `ferroui_base::controls::ResourcesChangedEventArgs::create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_create(FerroBaseResourcesChangedEventArgs* out);
 
-// The sequence number of the last arguments [`create`](Self::create)
-// made on this thread; 0 before the first.
-//
 // Calls `ferroui_base::controls::ResourcesChangedEventArgs::last_sequence_number`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_last_sequence_number(int32_t* out);
 
-// Whether these arguments describe a change made after the moment at
-// which `sequence_number` was the
-// [`last_sequence_number`](Self::last_sequence_number). Arguments that
-// [`create`](Self::create) did not number (the default, sequence number
-// 0) are newer than any moment.
-//
 // Calls `ferroui_base::controls::ResourcesChangedEventArgs::is_newer_than`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_resources_changed_event_args_is_newer_than(const FerroBaseResourcesChangedEventArgs* this, int32_t sequence_number, bool* out);
@@ -3907,8 +3671,6 @@ FerroStatus ferro_resources_changed_event_args_is_newer_than(const FerroBaseReso
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_text_environment_font_size(FerroHandle target_, double size, double* out);
 
-// The element the recognizer is attached to.
-//
 // Calls `ferroui_base::input::gesture_recognizers::GestureRecognizer::target`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gesture_recognizer_target(FerroHandle object, FerroHandle* out);
@@ -3917,20 +3679,14 @@ FerroStatus ferro_gesture_recognizer_target(FerroHandle object, FerroHandle* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pinch_gesture_recognizer_new(FerroHandle* out);
 
-// Creates a recognizer for pulls from the top.
-//
 // Calls `ferroui_base::input::gesture_recognizers::PullGestureRecognizer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pull_gesture_recognizer_new(FerroHandle* out);
 
-// Creates a recognizer for pulls in the given direction.
-//
 // Calls `ferroui_base::input::gesture_recognizers::PullGestureRecognizer::with_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pull_gesture_recognizer_with_direction(int32_t pull_direction, FerroHandle* out);
 
-// The direction the target is pulled in.
-//
 // Calls `ferroui_base::input::gesture_recognizers::PullGestureRecognizer::pull_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pull_gesture_recognizer_pull_direction(FerroHandle object, int32_t* out);
@@ -3943,8 +3699,6 @@ FerroStatus ferro_pull_gesture_recognizer_set_pull_direction(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_new(FerroHandle* out);
 
-// Whether the content can be scrolled horizontally.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_horizontally_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_can_horizontally_scroll(FerroHandle object, bool* out);
@@ -3953,8 +3707,6 @@ FerroStatus ferro_scroll_gesture_recognizer_can_horizontally_scroll(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_set_can_horizontally_scroll(FerroHandle object, bool value);
 
-// Whether the content can be scrolled vertically.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::can_vertically_scroll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_can_vertically_scroll(FerroHandle object, bool* out);
@@ -3963,8 +3715,6 @@ FerroStatus ferro_scroll_gesture_recognizer_can_vertically_scroll(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_set_can_vertically_scroll(FerroHandle object, bool value);
 
-// Whether scroll inertia is enabled.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::is_scroll_inertia_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_is_scroll_inertia_enabled(FerroHandle object, bool* out);
@@ -3973,8 +3723,6 @@ FerroStatus ferro_scroll_gesture_recognizer_is_scroll_inertia_enabled(FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_set_is_scroll_inertia_enabled(FerroHandle object, bool value);
 
-// The minimum distance the pointer must move before scrolling starts.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::scroll_start_distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_scroll_start_distance(FerroHandle object, int32_t* out);
@@ -3983,37 +3731,22 @@ FerroStatus ferro_scroll_gesture_recognizer_scroll_start_distance(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_set_scroll_start_distance(FerroHandle object, int32_t value);
 
-// The extent of the scrollable content, if known.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::extent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_extent(FerroHandle object, FerroBaseSize* out, bool* present);
 
-// The current scroll offset, if known.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_offset(FerroHandle object, FerroBaseVector* out, bool* present);
 
-// The size of the viewport, if known.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::viewport`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_viewport(FerroHandle object, FerroBaseSize* out, bool* present);
 
-// Whether a contact is being tracked or its scroll inertia is still active.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_is_active(FerroHandle object, bool* out);
 
-// Cancels the current contact or released inertia and raises one ended
-// event for an active scroll. No subsequent inertia frame is delivered.
-// 
-// This releases only capture owned by this recognizer. A host changing its
-// coordinate space can capture the canceled contact elsewhere to absorb
-// its remaining pointer events. It does not change scroll configuration.
-//
 // Calls `ferroui_base::input::gesture_recognizers::ScrollGestureRecognizer::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scroll_gesture_recognizer_cancel(FerroHandle object, bool* out);
@@ -4022,8 +3755,6 @@ FerroStatus ferro_scroll_gesture_recognizer_cancel(FerroHandle object, bool* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_new(FerroHandle* out);
 
-// Whether horizontal swipes are tracked.
-//
 // Calls `ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer::can_horizontally_swipe`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_can_horizontally_swipe(FerroHandle object, bool* out);
@@ -4032,8 +3763,6 @@ FerroStatus ferro_swipe_gesture_recognizer_can_horizontally_swipe(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_set_can_horizontally_swipe(FerroHandle object, bool value);
 
-// Whether vertical swipes are tracked.
-//
 // Calls `ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer::can_vertically_swipe`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_can_vertically_swipe(FerroHandle object, bool* out);
@@ -4042,10 +3771,6 @@ FerroStatus ferro_swipe_gesture_recognizer_can_vertically_swipe(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_set_can_vertically_swipe(FerroHandle object, bool value);
 
-// The minimum pointer movement in pixels before a swipe is recognized.
-// A value of 0 (the default) uses half of the platform's touch tap
-// size.
-//
 // Calls `ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer::threshold`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_threshold(FerroHandle object, double* out);
@@ -4054,9 +3779,6 @@ FerroStatus ferro_swipe_gesture_recognizer_threshold(FerroHandle object, double*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_set_threshold(FerroHandle object, double value);
 
-// Whether mouse pointer events trigger swipe gestures. Defaults to
-// false; touch and pen are always enabled.
-//
 // Calls `ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer::is_mouse_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_is_mouse_enabled(FerroHandle object, bool* out);
@@ -4065,9 +3787,6 @@ FerroStatus ferro_swipe_gesture_recognizer_is_mouse_enabled(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_set_is_mouse_enabled(FerroHandle object, bool value);
 
-// Whether this recognizer responds to pointer events. Defaults to
-// true.
-//
 // Calls `ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_swipe_gesture_recognizer_is_enabled(FerroHandle object, bool* out);
@@ -4084,8 +3803,6 @@ FerroStatus ferro_xy_focus_helpers_is_allowed_xy_navigation_mode(FerroHandle vis
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xy_focus_helpers_find_xy_search_root(FerroHandle visual, bool has_key_device_type, int32_t key_device_type, FerroHandle* out);
 
-// The kind of pointer state change the raw event type represents.
-//
 // Calls `ferroui_base::input::raw::RawPointerEventType::to_update_kind`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_raw_pointer_event_type_to_update_kind(int32_t this, int32_t* out);
@@ -4094,8 +3811,6 @@ FerroStatus ferro_raw_pointer_event_type_to_update_kind(int32_t this, int32_t* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_selection_new(int32_t start, int32_t end, FerroBaseTextSelection* out);
 
-// A rectangle already expressed in the semantic owner's coordinates.
-//
 // Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_text_bounds_new(FerroBaseRect rectangle, FerroBaseTextInputMethodTextBounds* out);
@@ -4104,201 +3819,178 @@ FerroStatus ferro_text_input_method_text_bounds_new(FerroBaseRect rectangle, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_text_bounds_with_transform(FerroBaseRect rectangle, FerroBaseMatrix transform, FerroBaseTextInputMethodTextBounds* out);
 
-// The actual fragment corners, in the semantic owner's coordinates.
-//
 // Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_text_bounds_corners(const FerroBaseTextInputMethodTextBounds* this, FerroBasePoint* buffer, int64_t capacity, int64_t* count);
 
-// The actual fragment corners, in the semantic owner's coordinates.
-//
 // Calls `ferroui_base::input::text_input::TextInputMethodTextBounds::corners`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_method_text_bounds_corners_view(const FerroBaseTextInputMethodTextBounds* this, FerroSlice* out);
 
-// The first input scope of a control, the one a platform with a single hint uses.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_effective_input_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_effective_input_scope(FerroHandle ferro_object, int32_t* out, bool* present);
 
-// The content type that best matches the first input scope of a control, or its
-// `ContentType` without one: for a platform that has content types and no input scopes.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_effective_content_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_effective_content_type(FerroHandle ferro_object, int32_t* out);
 
-// Sets the value of the attached `ContentType` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_content_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_content_type(FerroHandle ferro_object, int32_t value);
 
-// Gets the value of the attached `ContentType` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_content_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_content_type(FerroHandle ferro_object, int32_t* out);
 
-// Sets the value of the attached `ReturnKeyType` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_return_key_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_return_key_type(FerroHandle ferro_object, int32_t value);
 
-// Gets the value of the attached `ReturnKeyType` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_return_key_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_return_key_type(FerroHandle ferro_object, int32_t* out);
 
-// Sets the value of the attached `Multiline` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_multiline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_multiline(FerroHandle ferro_object, bool value);
 
-// Gets the value of the attached `Multiline` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_multiline`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_multiline(FerroHandle ferro_object, bool* out);
 
-// Sets the value of the attached `Lowercase` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_lowercase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_lowercase(FerroHandle ferro_object, bool value);
 
-// Gets the value of the attached `Lowercase` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_lowercase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_lowercase(FerroHandle ferro_object, bool* out);
 
-// Sets the value of the attached `Uppercase` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_uppercase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_uppercase(FerroHandle ferro_object, bool value);
 
-// Gets the value of the attached `Uppercase` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_uppercase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_uppercase(FerroHandle ferro_object, bool* out);
 
-// Sets the value of the attached `AutoCapitalization` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_auto_capitalization`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_auto_capitalization(FerroHandle ferro_object, bool value);
 
-// Gets the value of the attached `AutoCapitalization` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_auto_capitalization`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_auto_capitalization(FerroHandle ferro_object, bool* out);
 
-// Sets the value of the attached `IsSensitive` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_is_sensitive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_is_sensitive(FerroHandle ferro_object, bool value);
 
-// Gets the value of the attached `IsSensitive` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_is_sensitive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_is_sensitive(FerroHandle ferro_object, bool* out);
 
-// Sets the value of the attached `ShowSuggestions` property on a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::set_show_suggestions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_set_show_suggestions(FerroHandle ferro_object, bool has_value, bool value);
 
-// Gets the value of the attached `ShowSuggestions` property of a control.
-//
 // Calls `ferroui_base::input::text_input::TextInputOptions::get_show_suggestions`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_input_options_get_show_suggestions(FerroHandle ferro_object, bool* out, bool* present);
 
-// The name of the cursor type.
-//
+// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_try_get_position(FerroHandle relative_to, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::set_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_set_placement_rect(FerroHandle relative_to, FerroBaseRect rect);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::try_get_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_try_get_placement_rect(FerroHandle relative_to, FerroBaseRect* out, bool* present);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::clear_placement_rect`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_clear_placement_rect(void);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::is_holding`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_is_holding(bool* out);
+
+// Calls `ferroui_base::input::ContextRequestedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_context_requested_event_args_pointer_type(int32_t* out, bool* present);
+
 // Calls `ferroui_base::input::StandardCursorType::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_cursor_type_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Parses the name of a cursor type, ignoring case.
-//
 // Calls `ferroui_base::input::StandardCursorType::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_standard_cursor_type_parse(const char* s, int64_t s_length, int32_t* out, bool* present);
 
-// The name of the kind.
-//
 // Calls `ferroui_base::input::DataFormatKind::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_format_kind_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Gets a value indicating whether the given element can be used as
-// the target of a drag-and-drop operation.
-//
 // Calls `ferroui_base::input::DragDrop::get_allow_drop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drag_drop_get_allow_drop(FerroHandle interactive, bool* out);
 
-// Sets a value indicating whether the given element can be used as
-// the target of a drag-and-drop operation.
-//
 // Calls `ferroui_base::input::DragDrop::set_allow_drop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drag_drop_set_allow_drop(FerroHandle interactive, bool value);
 
-// Whether an element is a focus scope.
-//
+// Calls `ferroui_base::input::FocusChangingEventArgs::new_focused_element`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_focus_changing_event_args_new_focused_element(FerroHandle* out);
+
+// Calls `ferroui_base::input::FocusChangingEventArgs::canceled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_focus_changing_event_args_canceled(bool* out);
+
+// Calls `ferroui_base::input::FocusChangingEventArgs::try_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_focus_changing_event_args_try_cancel(bool* out);
+
 // Calls `ferroui_base::input::FocusManager::get_is_focus_scope`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_focus_manager_get_is_focus_scope(FerroHandle e, bool* out);
 
-// Whether an element can receive focus: it is focusable, effectively
-// enabled and visible.
-//
 // Calls `ferroui_base::input::FocusManager::can_focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_focus_manager_can_focus(FerroHandle e, bool* out);
 
-// Retrieves the first element that can receive focus based on the
-// specified scope.
-//
 // Calls `ferroui_base::input::FocusManager::find_first_focusable_element_in`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_focus_manager_find_first_focusable_element_in(FerroHandle search_scope, FerroHandle* out);
 
-// Retrieves the last element that can receive focus based on the
-// specified scope.
-//
 // Calls `ferroui_base::input::FocusManager::find_last_focusable_element_in`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_focus_manager_find_last_focusable_element_in(FerroHandle search_scope, FerroHandle* out);
+
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::holding_state`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_holding_routed_event_args_holding_state(int32_t* out);
+
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_holding_routed_event_args_position(FerroBasePoint* out);
+
+// Calls `ferroui_base::input::HoldingRoutedEventArgs::pointer_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_holding_routed_event_args_pointer_type(int32_t* out);
 
 // Calls `ferroui_base::input::InputElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_new(FerroHandle* out);
 
-// Releases the current snapshot of captures, respecting capture-changing
-// cancellation. A handler may transfer another pointer before it is
-// visited; that pointer is not released from its new owner. A new capture
-// installed during notification is outside this snapshot.
-//
 // Calls `ferroui_base::input::InputElement::release_pointer_captures`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_release_pointer_captures(FerroHandle object);
 
-// Whether the control can receive focus.
-//
 // Calls `ferroui_base::input::InputElement::focusable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_focusable(FerroHandle object, bool* out);
@@ -4315,8 +4007,6 @@ FerroStatus ferro_input_element_allow_focus_on_interaction(FerroHandle object, b
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_allow_focus_on_interaction(FerroHandle object, bool value);
 
-// Whether the control is enabled for user interaction.
-//
 // Calls `ferroui_base::input::InputElement::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_enabled(FerroHandle object, bool* out);
@@ -4325,21 +4015,14 @@ FerroStatus ferro_input_element_is_enabled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_is_enabled(FerroHandle object, bool value);
 
-// Whether keyboard focus is anywhere within the element or its visual
-// tree child elements.
-//
 // Calls `ferroui_base::input::InputElement::is_keyboard_focus_within`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_keyboard_focus_within(FerroHandle object, bool* out);
 
-// Whether the control is focused.
-//
 // Calls `ferroui_base::input::InputElement::is_focused`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_focused(FerroHandle object, bool* out);
 
-// Whether the control is considered for hit testing.
-//
 // Calls `ferroui_base::input::InputElement::is_hit_test_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_hit_test_visible(FerroHandle object, bool* out);
@@ -4348,14 +4031,10 @@ FerroStatus ferro_input_element_is_hit_test_visible(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_is_hit_test_visible(FerroHandle object, bool value);
 
-// Whether the pointer is currently over the control.
-//
 // Calls `ferroui_base::input::InputElement::is_pointer_over`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_pointer_over(FerroHandle object, bool* out);
 
-// Whether the control is included in tab navigation.
-//
 // Calls `ferroui_base::input::InputElement::is_tab_stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_tab_stop(FerroHandle object, bool* out);
@@ -4364,15 +4043,10 @@ FerroStatus ferro_input_element_is_tab_stop(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_is_tab_stop(FerroHandle object, bool value);
 
-// Whether this control and all its parents are enabled.
-//
 // Calls `ferroui_base::input::InputElement::is_effectively_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_is_effectively_enabled(FerroHandle object, bool* out);
 
-// A value that determines the order in which elements receive focus
-// when the user navigates through controls by pressing the Tab key.
-//
 // Calls `ferroui_base::input::InputElement::tab_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_tab_index(FerroHandle object, int32_t* out);
@@ -4381,79 +4055,46 @@ FerroStatus ferro_input_element_tab_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_tab_index(FerroHandle object, int32_t value);
 
-// Focuses the control, with an unspecified navigation method and no
-// key modifiers. Returns whether the control was focused.
-//
 // Calls `ferroui_base::input::InputElement::focus`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_focus(FerroHandle object, bool* out);
 
-// Updates the `is_effectively_enabled` property based on the parent's
-// `is_effectively_enabled`.
-//
 // Calls `ferroui_base::input::InputElement::update_is_effectively_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_update_is_effectively_enabled(FerroHandle object);
 
-// The interactive effect the element routes its pointer input to (#455, E7, not from
-// upstream): its `Effect` when that is an interactive custom effect class
-// ([`Effect::construct_interactive`]).
-//
 // Calls `ferroui_base::input::InputElement::interactive_effect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_interactive_effect(FerroHandle object, FerroHandle* out);
 
-// Gets whether the holding gesture is enabled on an element.
-//
 // Calls `ferroui_base::input::InputElement::get_is_holding_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_get_is_holding_enabled(FerroHandle element, bool* out);
 
-// Sets whether the holding gesture is enabled on an element.
-//
 // Calls `ferroui_base::input::InputElement::set_is_holding_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_is_holding_enabled(FerroHandle element, bool value);
 
-// Gets whether the holding gesture can be performed with the mouse on
-// an element.
-//
 // Calls `ferroui_base::input::InputElement::get_is_hold_with_mouse_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_get_is_hold_with_mouse_enabled(FerroHandle element, bool* out);
 
-// Sets whether the holding gesture can be performed with the mouse on
-// an element.
-//
 // Calls `ferroui_base::input::InputElement::set_is_hold_with_mouse_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_set_is_hold_with_mouse_enabled(FerroHandle element, bool value);
 
-// Returns the topmost active input element at a point on the element,
-// in the element's coordinates. Only enabled elements are considered.
-//
 // Calls `ferroui_base::input::InputElement::input_hit_test`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_input_hit_test(FerroHandle object, FerroBasePoint p, FerroHandle* out);
 
-// Returns the topmost active input element at a point on the element,
-// in the element's coordinates.
-// 
-// `enabled_elements_only` tells whether only enabled elements should
-// be considered.
-//
 // Calls `ferroui_base::input::InputElement::input_hit_test_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_element_input_hit_test_with(FerroHandle object, FerroBasePoint p, bool enabled_elements_only, FerroHandle* out);
 
-// Setter for the `IsInputMethodEnabled` attached property.
-//
 // Calls `ferroui_base::input::InputMethod::set_is_input_method_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_method_set_is_input_method_enabled(FerroHandle target_, bool value);
 
-// Getter for the `IsInputMethodEnabled` attached property.
-//
 // Calls `ferroui_base::input::InputMethod::get_is_input_method_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_method_get_is_input_method_enabled(FerroHandle target_, bool* out);
@@ -4486,60 +4127,38 @@ FerroStatus ferro_input_scope_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_scope_with_name_value(int32_t value, FerroHandle* out);
 
-// Converts one name, matching WinUI CInputScope::Create. The legacy
-// FerroUI shortcut names remain accepted on this object converter.
-//
 // Calls `ferroui_base::input::InputScope::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_input_scope_parse(const char* value, int64_t value_length_, FerroHandle* out);
 
-// The public WinUI symbolic name.
-//
 // Calls `ferroui_base::input::InputScopeNameValue::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_scope_name_value_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Converts only defined WinUI values, never manufacturing an invalid enum.
-//
 // Calls `ferroui_base::input::InputScopeNameValue::from_raw`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_scope_name_value_from_raw(int32_t value, int32_t* out, bool* present);
 
-// Parses a public symbolic name or a defined numeric value.
-//
 // Calls `ferroui_base::input::InputScopeNameValue::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_scope_name_value_parse(const char* value, int64_t value_length_, int32_t* out);
 
-// Best matching existing FerroUI content type for hosts without this exact
-// scope. The original scope remains in TextInputOptions for richer hosts.
-//
 // Calls `ferroui_base::input::InputScopeNameValue::content_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_scope_name_value_content_type(int32_t this, int32_t* out);
 
-// The numeric value of the member.
-//
 // Calls `ferroui_base::input::Key::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_value(int32_t this, int32_t* out);
 
-// The member with the given numeric value, if one is defined.
-//
 // Calls `ferroui_base::input::Key::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_from_value(int32_t value, int32_t* out, bool* present);
 
-// The name of the member. For values with several names this is the
-// first one declared.
-//
 // Calls `ferroui_base::input::Key::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Parses a member name (ignoring case, aliases included) or the
-// numeric value of a defined member.
-//
 // Calls `ferroui_base::input::Key::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_parse(const char* s, int64_t s_length, int32_t* out);
@@ -4548,279 +4167,346 @@ FerroStatus ferro_key_parse(const char* s, int64_t s_length, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_key_binding_new(FerroHandle* out);
 
-// Whether an ASCII character is acceptable as a key symbol: control
-// characters other than backspace, tab, return and escape are not.
-//
 // Calls `ferroui_base::input::KeySymbolHelper::is_allowed_ascii_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_symbol_helper_is_allowed_ascii_key_symbol(uint32_t c, bool* out);
 
-// Gets the `TabIndex` attached property for an element.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::get_tab_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_get_tab_index(FerroHandle element, int32_t* out);
 
-// Sets the `TabIndex` attached property for an element.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::set_tab_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_set_tab_index(FerroHandle element, int32_t value);
 
-// Gets the `TabNavigation` attached property for a container.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::get_tab_navigation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_get_tab_navigation(FerroHandle element, int32_t* out);
 
-// Sets the `TabNavigation` attached property for a container.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::set_tab_navigation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_set_tab_navigation(FerroHandle element, int32_t value);
 
-// Gets the `TabOnceActiveElement` attached property for a container.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::get_tab_once_active_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_get_tab_once_active_element(FerroHandle element, FerroHandle* out);
 
-// Sets the `TabOnceActiveElement` attached property for a container.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::set_tab_once_active_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_set_tab_once_active_element(FerroHandle element, FerroHandle value);
 
-// Sets the `IsTabStop` attached property for an element.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::set_is_tab_stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_set_is_tab_stop(FerroHandle element, bool value);
 
-// Gets the `IsTabStop` attached property for an element.
-//
 // Calls `ferroui_base::input::KeyboardNavigation::get_is_tab_stop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_get_is_tab_stop(FerroHandle element, bool* out);
 
-// Gets the next control in the specified navigation direction.
-// 
-// Returns the next element in the specified direction, or `None` if
-// `element` was the last in the requested direction.
-// 
-// Panics for directions other than next, previous, up, down, left and
-// right.
-//
 // Calls `ferroui_base::input::KeyboardNavigationHandler::get_next`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_navigation_handler_get_next(FerroHandle element, int32_t direction, FerroHandle* out);
 
-// Forgets the primary mouse device, so that tests start with a fresh
-// one.
-//
 // Calls `ferroui_base::input::MouseDevice::reset_primary_for_unit_tests`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mouse_device_reset_primary_for_unit_tests(void);
 
-// Checks whether a navigation direction is a tab movement.
-//
 // Calls `ferroui_base::input::NavigationDirection::is_tab`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_navigation_direction_is_tab(int32_t this, bool* out);
 
-// Checks whether a navigation direction is a directional movement.
-//
 // Calls `ferroui_base::input::NavigationDirection::is_directional`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_navigation_direction_is_directional(int32_t this, bool* out);
 
-// The numeric value of the member.
-//
 // Calls `ferroui_base::input::PhysicalKey::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_value(int32_t this, int32_t* out);
 
-// The member with the given numeric value, if one is defined.
-//
 // Calls `ferroui_base::input::PhysicalKey::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_from_value(int32_t value, int32_t* out, bool* present);
 
-// The name of the member. For values with several names this is the
-// first one declared.
-//
 // Calls `ferroui_base::input::PhysicalKey::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Parses a member name (ignoring case, aliases included) or the
-// numeric value of a defined member.
-//
 // Calls `ferroui_base::input::PhysicalKey::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_parse(const char* s, int64_t s_length, int32_t* out);
 
-// Maps a physical key to a corresponding key, if possible, on a QWERTY
-// keyboard. Returns [`Key::None`] when there is none.
-//
 // Calls `ferroui_base::input::PhysicalKey::to_qwerty_key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_to_qwerty_key(int32_t this, int32_t* out);
 
-// Maps a physical key to a corresponding key symbol, if possible, on a
-// QWERTY keyboard. `use_shift_modifier` indicates whether the Shift key
-// is considered pressed.
-//
 // Calls `ferroui_base::input::PhysicalKey::to_qwerty_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_physical_key_to_qwerty_key_symbol(int32_t this, bool use_shift_modifier, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Returns a pointer identifier that is not in use.
-//
+// Calls `ferroui_base::input::PinchEventArgs::scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pinch_event_args_scale(double* out);
+
+// Calls `ferroui_base::input::PinchEventArgs::scale_origin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pinch_event_args_scale_origin(FerroBasePoint* out);
+
+// Calls `ferroui_base::input::PinchEventArgs::angle`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pinch_event_args_angle(double* out);
+
+// Calls `ferroui_base::input::PinchEventArgs::angle_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pinch_event_args_angle_delta(double* out);
+
 // Calls `ferroui_base::input::Pointer::get_next_free_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_get_next_free_id(int32_t* out);
 
-// The mouse button whose state the update changed.
-//
+// Calls `ferroui_base::input::PointerDeltaEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_delta_event_args_delta(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::PointerEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_event_args_timestamp(uint64_t* out);
+
+// Calls `ferroui_base::input::PointerEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+
+// Calls `ferroui_base::input::PointerEventArgs::try_get_position_precise`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_event_args_try_get_position_precise(FerroHandle relative_to, FerroBasePoint* out, bool* present);
+
+// Calls `ferroui_base::input::PointerEventArgs::prevent_gesture_recognition`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_event_args_prevent_gesture_recognition(void);
+
+// Calls `ferroui_base::input::PointerEventArgs::properties`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_event_args_properties(FerroBasePointerPointProperties* out);
+
+// Calls `ferroui_base::input::PointerPressedEventArgs::click_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_pressed_event_args_click_count(int32_t* out);
+
+// Calls `ferroui_base::input::PointerReleasedEventArgs::initial_press_mouse_button`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_released_event_args_initial_press_mouse_button(int32_t* out);
+
+// Calls `ferroui_base::input::PointerCaptureChangingEventArgs::capture_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_capture_changing_event_args_capture_source(int32_t* out);
+
 // Calls `ferroui_base::input::PointerUpdateKind::get_mouse_button`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_update_kind_get_mouse_button(int32_t this, int32_t* out);
 
-// Whether the fingers are on the trackpad: `Began` or `Changed`.
-//
+// Calls `ferroui_base::input::PointerWheelEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_wheel_event_args_delta(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::PointerWheelEventArgs::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pointer_wheel_event_args_gesture(FerroBasePointerWheelGesture* out, bool* present);
+
 // Calls `ferroui_base::input::PointerWheelPhase::is_contact`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_wheel_phase_is_contact(int32_t this, bool* out);
 
-// Whether the system scrolls on by its own momentum: `MomentumBegan` or `MomentumChanged`.
-//
 // Calls `ferroui_base::input::PointerWheelPhase::is_momentum`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_wheel_phase_is_momentum(int32_t this, bool* out);
 
-// Whether the event ends the contact or the momentum.
-//
 // Calls `ferroui_base::input::PointerWheelPhase::is_end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pointer_wheel_phase_is_end(int32_t this, bool* out);
 
-// Returns a new gesture identifier.
-//
+// Calls `ferroui_base::input::PullGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pull_gesture_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::PullGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pull_gesture_event_args_delta(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::PullGestureEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pull_gesture_event_args_pull_direction(int32_t* out);
+
+// Calls `ferroui_base::input::PullGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pull_gesture_ended_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::PullGestureEndedEventArgs::pull_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_pull_gesture_ended_event_args_pull_direction(int32_t* out);
+
 // Calls `ferroui_base::input::ScrollGestureEventArgs::get_next_free_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scroll_gesture_event_args_get_next_free_id(int32_t* out);
 
-// The kind `Platform` stands for: the physics of the system ([`PlatformScrolling::current`]).
-// Any other kind is itself.
-//
+// Calls `ferroui_base::input::ScrollGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_delta(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::is_inertial`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_is_inertial(bool* out);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::inertia_velocity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_inertia_velocity(FerroBaseVector* out, bool* present);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_should_end_scroll_gesture(bool* out);
+
+// Calls `ferroui_base::input::ScrollGestureEventArgs::set_should_end_scroll_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_event_args_set_should_end_scroll_gesture(bool value);
+
+// Calls `ferroui_base::input::ScrollGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_ended_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::ScrollGestureInertiaStartingEventArgs::inertia`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_scroll_gesture_inertia_starting_event_args_inertia(FerroBaseVector* out);
+
 // Calls `ferroui_base::input::ScrollPhysicsKind::resolve`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scroll_physics_kind_resolve(int32_t this, int32_t* out);
 
-// The effect `Platform` stands for: the effect of the system
-// ([`PlatformScrolling::current`]), `None` for a reported `Platform`. Any other effect is
-// itself.
-//
 // Calls `ferroui_base::input::OverscrollEffect::resolve`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_effect_resolve(int32_t this, int32_t* out);
 
-// The scale of the content along the axis of an overscroll of `distance` past an edge of a
-// viewport `viewport` long, about that edge: 1 plus the stretch vector of Android's
-// `EdgeEffect.dampStretchVector` for the distance as a share of the viewport, which the
-// stretch shader of Android magnifies the content by at the edge. At most 1.032.
-//
 // Calls `ferroui_base::input::OverscrollEffect::stretch_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_effect_stretch_scale(double distance, double viewport, double* out);
 
-// The opacity of the glow of an overscroll of `distance` past an edge of a viewport
-// `viewport` long: `EdgeEffect.onPull` raises it by 0.8 times each pulled share of the
-// viewport, up to 0.15.
-//
 // Calls `ferroui_base::input::OverscrollEffect::glow_opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_effect_glow_opacity(double distance, double viewport, double* out);
 
-// The scale of the glow away from the edge for an overscroll of `distance`, from 0 to 1:
-// `EdgeEffect.onPull`, `max(0, 1 - 1 / sqrt(distance) - 0.3) / 0.7`.
-//
 // Calls `ferroui_base::input::OverscrollEffect::glow_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_effect_glow_scale(double distance, double* out);
 
-// An overscroll at `distance` that does not move.
-//
 // Calls `ferroui_base::input::OverscrollMotion::at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_motion_at(double distance, FerroBaseOverscrollMotion* out);
 
-// Whether the content is at the edge and does not move.
-//
 // Calls `ferroui_base::input::OverscrollMotion::is_at_rest`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_overscroll_motion_is_at_rest(const FerroBaseOverscrollMotion* this, bool* out);
 
-// The physics with the deceleration rate `deceleration_rate` per millisecond.
-//
 // Calls `ferroui_base::input::AppleScrollPhysics::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_apple_scroll_physics_new(double deceleration_rate, FerroBaseAppleScrollPhysics* out);
 
-// The physics with the friction `friction`.
-//
 // Calls `ferroui_base::input::AndroidScrollPhysics::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_scroll_physics_new(double friction, FerroBaseAndroidScrollPhysics* out);
 
-// `SplineOverScroller.DECELERATION_RATE`: `ln 0.78 / ln 0.9`.
-//
 // Calls `ferroui_base::input::AndroidScrollPhysics::deceleration_rate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_scroll_physics_deceleration_rate(double* out);
 
-// `getSplineFlingDuration`, in seconds.
-//
 // Calls `ferroui_base::input::AndroidScrollPhysics::fling_duration`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_scroll_physics_fling_duration(const FerroBaseAndroidScrollPhysics* this, double velocity, int64_t* out);
 
-// `SplineOverScroller.SPLINE_POSITION`, computed once on first use as Android computes it
-// (single precision, the same bisection).
-//
 // Calls `ferroui_base::input::AndroidScrollPhysics::spline_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_scroll_physics_spline_position(float* buffer, int64_t capacity, int64_t* count);
 
-// `SplineOverScroller.SPLINE_POSITION`, computed once on first use as Android computes it
-// (single precision, the same bisection).
-//
 // Calls `ferroui_base::input::AndroidScrollPhysics::spline_position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_android_scroll_physics_spline_position_view(FerroSlice* out);
+
+// Calls `ferroui_base::input::SwipeGestureEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::SwipeGestureEventArgs::delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_event_args_delta(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::SwipeGestureEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_event_args_velocity(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::SwipeGestureEventArgs::swipe_direction`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_event_args_swipe_direction(int32_t* out);
+
+// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_ended_event_args_id(int32_t* out);
+
+// Calls `ferroui_base::input::SwipeGestureEndedEventArgs::velocity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_swipe_gesture_ended_event_args_velocity(FerroBaseVector* out);
+
+// Calls `ferroui_base::input::TappedEventArgs::timestamp`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_tapped_event_args_timestamp(uint64_t* out);
+
+// Calls `ferroui_base::input::TappedEventArgs::get_position`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_tapped_event_args_get_position(FerroHandle relative_to, FerroBasePoint* out);
+
+// Calls `ferroui_base::input::TextInputEventArgs::is_from_input_method`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_text_input_event_args_is_from_input_method(bool* out);
+
+// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_cancel_routed_event_args_cancel(bool* out);
+
+// Calls `ferroui_base::interactivity::CancelRoutedEventArgs::set_cancel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_cancel_routed_event_args_set_cancel(bool value);
 
 // Calls `ferroui_base::interactivity::Interactive::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_new(FerroHandle* out);
 
-// The interactive parent of the object for bubbling and tunneling
-// events.
-//
 // Calls `ferroui_base::interactivity::Interactive::get_interactive_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_get_interactive_parent(FerroHandle object, FerroHandle* out);
 
-// Aligns a rect in a constraining rect according to horizontal and
-// vertical alignment settings.
-//
+// Calls `ferroui_base::interactivity::RoutedEventArgs::handled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_routed_event_args_handled(bool* out);
+
+// Calls `ferroui_base::interactivity::RoutedEventArgs::set_handled`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_routed_event_args_set_handled(bool value);
+
+// Calls `ferroui_base::interactivity::RoutedEventArgs::source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_routed_event_args_source(FerroHandle* out);
+
+// Calls `ferroui_base::interactivity::RoutedEventArgs::is_source`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only. In a handler of the event.
+FerroStatus ferro_event_routed_event_args_is_source(FerroHandle object_, bool* out);
+
 // Calls `ferroui_base::layout::LayoutExtensions::align`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_extensions_align(FerroBaseRect rect, FerroBaseRect constraint, int32_t horizontal_alignment, int32_t vertical_alignment, FerroBaseRect* out);
 
-// Calculates a control's size based on its width, height, min-width,
-// min-height, max-width and max-height.
-//
 // Calls `ferroui_base::layout::LayoutHelper::apply_layout_constraints`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_apply_layout_constraints(FerroHandle control, FerroBaseSize constraints, FerroBaseSize* out);
@@ -4829,101 +4515,62 @@ FerroStatus ferro_layout_helper_apply_layout_constraints(FerroHandle control, Fe
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_measure_child_with_border(FerroHandle control, FerroBaseSize available_size, FerroBaseThickness padding, FerroBaseThickness border_thickness, FerroBaseSize* out);
 
-// Measures a child with padding, returning the desired size including
-// the padding.
-//
 // Calls `ferroui_base::layout::LayoutHelper::measure_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_measure_child(FerroHandle control, FerroBaseSize available_size, FerroBaseThickness padding, FerroBaseSize* out);
 
-// Arranges a child inside padding and a border.
-//
 // Calls `ferroui_base::layout::LayoutHelper::arrange_child_with_border`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_arrange_child_with_border(FerroHandle child, FerroBaseSize available_size, FerroBaseThickness padding, FerroBaseThickness border_thickness, FerroBaseSize* out);
 
-// Arranges a child inside padding.
-//
 // Calls `ferroui_base::layout::LayoutHelper::arrange_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_arrange_child(FerroHandle child, FerroBaseSize available_size, FerroBaseThickness padding, FerroBaseSize* out);
 
-// Invalidates measure for the control and all of its visual descendants.
-//
 // Calls `ferroui_base::layout::LayoutHelper::invalidate_self_and_children_measure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_invalidate_self_and_children_measure(FerroHandle control);
 
-// Obtains the layout scale of the given control, based on its layout
-// root.
-//
 // Calls `ferroui_base::layout::LayoutHelper::get_layout_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_get_layout_scale(FerroHandle control, double* out);
 
-// Rounds a layout size to physical pixels using WinUI layout precision.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_winui_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_winui_size(FerroBaseSize size, double scale, FerroBaseSize* out);
 
-// An arranged origin under WinUI rounding.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_winui_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_winui_point(FerroBasePoint origin, double scale, FerroBasePoint* out);
 
-// Rounds a size to an integer number of device pixels, rounding up.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_layout_size_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_layout_size_up(FerroBaseSize size, double dpi_scale, FerroBaseSize* out);
 
-// Rounds a thickness to integer numbers of device pixels.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_layout_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_layout_thickness(FerroBaseThickness thickness, double dpi_scale, FerroBaseThickness* out);
 
-// Rounds a point to integer device pixels.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_layout_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_layout_point(FerroBasePoint point, double dpi_scale, FerroBasePoint* out);
 
-// Calculates the value to be used for layout rounding at high DPI by
-// rounding the value up or down to the nearest pixel.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_layout_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_layout_value(double value, double dpi_scale, double* out);
 
-// Calculates the value to be used for layout rounding at high DPI by
-// rounding the value up to the nearest pixel.
-//
 // Calls `ferroui_base::layout::LayoutHelper::round_layout_value_up`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_round_layout_value_up(double value, double dpi_scale, double* out);
 
-// Validates a render/layout scaling value, normalizing values close to
-// one to exactly one. Panics on invalid values.
-//
 // Calls `ferroui_base::layout::LayoutHelper::validate_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_helper_validate_scaling(double scaling, double* out);
 
-// Gets the available size constraint passed in the previous layout pass.
-// 
-// Returns the previous control measure constraint, if any.
-//
 // Calls `ferroui_base::layout::LayoutInformation::get_previous_measure_constraint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_information_get_previous_measure_constraint(FerroHandle control, FerroBaseSize* out, bool* present);
 
-// Gets the control bounds used in the previous layout arrange pass.
-// 
-// Returns the previous control arrange bounds, if any.
-//
 // Calls `ferroui_base::layout::LayoutInformation::get_previous_arrange_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_information_get_previous_arrange_bounds(FerroHandle control, FerroBaseRect* out, bool* present);
@@ -4932,17 +4579,10 @@ FerroStatus ferro_layout_information_get_previous_arrange_bounds(FerroHandle con
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_new(FerroHandle* out);
 
-// Executes a layout pass.
-// 
-// You should not usually need to call this method explicitly: the layout
-// manager schedules layout passes itself.
-//
 // Calls `ferroui_base::layout::Layoutable::update_layout`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_update_layout(FerroHandle object);
 
-// The width of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_width(FerroHandle object, double* out);
@@ -4951,8 +4591,6 @@ FerroStatus ferro_layoutable_width(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_width(FerroHandle object, double value);
 
-// The height of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_height(FerroHandle object, double* out);
@@ -4961,8 +4599,6 @@ FerroStatus ferro_layoutable_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_height(FerroHandle object, double value);
 
-// The minimum width of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::min_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_min_width(FerroHandle object, double* out);
@@ -4971,8 +4607,6 @@ FerroStatus ferro_layoutable_min_width(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_min_width(FerroHandle object, double value);
 
-// The maximum width of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::max_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_max_width(FerroHandle object, double* out);
@@ -4981,8 +4615,6 @@ FerroStatus ferro_layoutable_max_width(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_max_width(FerroHandle object, double value);
 
-// The minimum height of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::min_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_min_height(FerroHandle object, double* out);
@@ -4991,8 +4623,6 @@ FerroStatus ferro_layoutable_min_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_min_height(FerroHandle object, double value);
 
-// The maximum height of the element.
-//
 // Calls `ferroui_base::layout::Layoutable::max_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_max_height(FerroHandle object, double* out);
@@ -5001,8 +4631,6 @@ FerroStatus ferro_layoutable_max_height(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_max_height(FerroHandle object, double value);
 
-// The margin around the element.
-//
 // Calls `ferroui_base::layout::Layoutable::margin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_margin(FerroHandle object, FerroBaseThickness* out);
@@ -5011,8 +4639,6 @@ FerroStatus ferro_layoutable_margin(FerroHandle object, FerroBaseThickness* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_margin(FerroHandle object, FerroBaseThickness value);
 
-// The element's preferred horizontal alignment in its parent.
-//
 // Calls `ferroui_base::layout::Layoutable::horizontal_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_horizontal_alignment(FerroHandle object, int32_t* out);
@@ -5021,8 +4647,6 @@ FerroStatus ferro_layoutable_horizontal_alignment(FerroHandle object, int32_t* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_horizontal_alignment(FerroHandle object, int32_t value);
 
-// The element's preferred vertical alignment in its parent.
-//
 // Calls `ferroui_base::layout::Layoutable::vertical_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_vertical_alignment(FerroHandle object, int32_t* out);
@@ -5031,27 +4655,18 @@ FerroStatus ferro_layoutable_vertical_alignment(FerroHandle object, int32_t* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_vertical_alignment(FerroHandle object, int32_t value);
 
-// The size that this element computed during the measure pass of the
-// layout process.
-//
 // Calls `ferroui_base::layout::Layoutable::desired_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_desired_size(FerroHandle object, FerroBaseSize* out);
 
-// Whether the control's layout measure is valid.
-//
 // Calls `ferroui_base::layout::Layoutable::is_measure_valid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_is_measure_valid(FerroHandle object, bool* out);
 
-// Whether the control's layout arrange is valid.
-//
 // Calls `ferroui_base::layout::Layoutable::is_arrange_valid`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_is_arrange_valid(FerroHandle object, bool* out);
 
-// Whether the control's layout should be snapped to pixel boundaries.
-//
 // Calls `ferroui_base::layout::Layoutable::use_layout_rounding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_use_layout_rounding(FerroHandle object, bool* out);
@@ -5068,50 +4683,26 @@ FerroStatus ferro_layoutable_use_winui_measure_rounding(FerroHandle object, bool
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_set_use_winui_measure_rounding(FerroHandle object, bool value);
 
-// The available size passed in the previous layout pass, if any.
-//
 // Calls `ferroui_base::layout::Layoutable::previous_measure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_previous_measure(FerroHandle object, FerroBaseSize* out, bool* present);
 
-// The rect passed in the previous layout pass, if any.
-//
 // Calls `ferroui_base::layout::Layoutable::previous_arrange`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_previous_arrange(FerroHandle object, FerroBaseRect* out, bool* present);
 
-// Carries out a measure of the control.
-// 
-// What most measures of a pass are, an element offered the size it was measured at or one
-// inside its hold, is the test below and nothing more, where the element is measured from;
-// the measure itself is out of line (`measure_at`), as the arrangement is. Which of the two
-// a caller gets is said here and not left to where a build puts its code (section 9.80).
-//
 // Calls `ferroui_base::layout::Layoutable::measure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_measure(FerroHandle object, FerroBaseSize available_size);
 
-// Arranges the control and its children.
-// 
-// For an element that stays where it is, which most are in a pass, this is the test below
-// and nothing more, where the element is arranged from; everything else is out of line
-// (`arrange_at`), as with `measure`. A rectangle that is not one was never the rectangle an
-// element was arranged at, so it is told there.
-//
 // Calls `ferroui_base::layout::Layoutable::arrange`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_arrange(FerroHandle object, FerroBaseRect rect);
 
-// Invalidates the measurement of the control and queues a new layout
-// pass.
-//
 // Calls `ferroui_base::layout::Layoutable::invalidate_measure`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_invalidate_measure(FerroHandle object);
 
-// Invalidates the arrangement of the control and queues a new layout
-// pass.
-//
 // Calls `ferroui_base::layout::Layoutable::invalidate_arrange`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layoutable_invalidate_arrange(FerroHandle object);
@@ -5120,269 +4711,158 @@ FerroStatus ferro_layoutable_invalidate_arrange(FerroHandle object);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_min_max_new(FerroHandle e, FerroBaseMinMax* out);
 
-// Checks if given log level is enabled.
-//
 // Calls `ferroui_base::logging::Logger::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_logger_is_enabled(int32_t level, const char* area, int64_t area_length, bool* out);
 
-// The logical parent of the element.
-//
 // Calls `ferroui_base::StyledElement::get_logical_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_get_logical_parent(FerroHandle object, FerroHandle* out);
 
-// Whether the element is a logical ancestor of `target`.
-//
 // Calls `ferroui_base::StyledElement::is_logical_ancestor_of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_is_logical_ancestor_of(FerroHandle object, FerroHandle target_, bool* out);
 
-// Initializes a new instance of the [`Color`] struct.
-//
 // Calls `ferroui_base::media::Color::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_new(uint8_t a, uint8_t r, uint8_t g, uint8_t b, FerroBaseColor* out);
 
-// Creates a [`Color`] from alpha, red, green and blue components.
-//
 // Calls `ferroui_base::media::Color::from_argb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_from_argb(uint8_t a, uint8_t r, uint8_t g, uint8_t b, FerroBaseColor* out);
 
-// Creates an opaque [`Color`] from red, green and blue components.
-//
 // Calls `ferroui_base::media::Color::from_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_from_rgb(uint8_t r, uint8_t g, uint8_t b, FerroBaseColor* out);
 
-// Creates a [`Color`] from an integer in `0xAARRGGBB` layout.
-//
 // Calls `ferroui_base::media::Color::from_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_from_uint32(uint32_t value, FerroBaseColor* out);
 
-// Parses a color string: `#rgb`, `#argb`, `#rrggbb`, `#aarrggbb`,
-// `rgb()`/`rgba()`, `hsl()`/`hsla()`, `hsv()`/`hsva()` or a known color name.
-//
 // Calls `ferroui_base::media::Color::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_parse(const char* s, int64_t s_length, FerroBaseColor* out);
 
-// Parses a color string, returning `None` when it is not a valid color.
-//
 // Calls `ferroui_base::media::Color::try_parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_try_parse(const char* s, int64_t s_length, FerroBaseColor* out, bool* present);
 
-// Returns the integer representation of the color in `0xAARRGGBB` layout.
-//
 // Calls `ferroui_base::media::Color::to_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_to_uint32(const FerroBaseColor* this, uint32_t* out);
 
-// Returns the HSL color model equivalent of this RGB color.
-//
 // Calls `ferroui_base::media::Color::to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_to_hsl(const FerroBaseColor* this, FerroBaseHslColor* out);
 
-// Returns the HSV color model equivalent of this RGB color.
-//
 // Calls `ferroui_base::media::Color::to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_to_hsv(const FerroBaseColor* this, FerroBaseHsvColor* out);
 
-// Check if two colors are equal.
-//
 // Calls `ferroui_base::media::Color::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_equals(const FerroBaseColor* this, FerroBaseColor other, bool* out);
 
-// Converts the given RGBA color component values to their HSL color equivalent.
-//
 // Calls `ferroui_base::media::Color::rgb_to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_rgb_to_hsl(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha, FerroBaseHslColor* out);
 
-// Converts the given RGBA color component values to their HSL color equivalent.
-// Warning: no bounds checks or clamping is done on the input component values;
-// they are assumed to be within the 0..1 range. The result is not clamped either.
-//
 // Calls `ferroui_base::media::Color::normalized_rgb_to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_normalized_rgb_to_hsl(double r, double g, double b, double a, FerroBaseHslColor* out);
 
-// Converts the given RGBA color component values to their HSV color equivalent.
-//
 // Calls `ferroui_base::media::Color::rgb_to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_rgb_to_hsv(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha, FerroBaseHsvColor* out);
 
-// Converts the given RGBA color component values to their HSV color equivalent.
-// Warning: no bounds checks or clamping is done on the input component values;
-// they are assumed to be within the 0..1 range. The result is not clamped either.
-//
 // Calls `ferroui_base::media::Color::normalized_rgb_to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_normalized_rgb_to_hsv(double r, double g, double b, double a, FerroBaseHsvColor* out);
 
-// A matrix from the twenty members of WinUI's `Matrix5x4`, in the order
-// `M11, M12, M13, M14, M21, ..., M54`.
-//
 // Calls `ferroui_base::media::ColorMatrix::from_matrix5x4`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_from_matrix5x4(const float* m, FerroBaseColorMatrix* out);
 
-// The saturation matrix of Win2D's `SaturationEffect` (the
-// `saturate` colour matrix of SVG): 0 is grey, 1 changes nothing,
-// values above 1 saturate more.
-//
 // Calls `ferroui_base::media::ColorMatrix::saturation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_saturation(float saturation, FerroBaseColorMatrix* out);
 
-// Win2D's `LuminanceToAlphaEffect`: the luminance of the colour becomes
-// its alpha, the colour black.
-//
 // Calls `ferroui_base::media::ColorMatrix::luminance_to_alpha`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_luminance_to_alpha(FerroBaseColorMatrix* out);
 
-// Win2D's `TintEffect`: each channel multiplied by the channel of
-// `tint` (red, green, blue, alpha from 0 to 1).
-//
 // Calls `ferroui_base::media::ColorMatrix::tint`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_tint(const float* tint, FerroBaseColorMatrix* out);
 
-// Win2D's `InvertEffect`: each colour channel `c` becomes `1 - c`; the
-// alpha is kept.
-//
 // Calls `ferroui_base::media::ColorMatrix::invert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_invert(FerroBaseColorMatrix* out);
 
-// Win2D's `GrayscaleEffect`: each colour channel becomes
-// `0.299 R + 0.587 G + 0.114 B`.
-//
 // Calls `ferroui_base::media::ColorMatrix::grayscale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_grayscale(FerroBaseColorMatrix* out);
 
-// Win2D's `SepiaEffect`: the identity at intensity 0, the sepia
-// matrix (red `0.393 R + 0.769 G + 0.189 B`, green `0.349 R + 0.686 G
-// + 0.168 B`, blue `0.272 R + 0.534 G + 0.131 B`) at 1, and the
-// interpolation of the two in between; the intensity is clamped to
-// 0..1, the alpha kept.
-//
 // Calls `ferroui_base::media::ColorMatrix::sepia`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_sepia(float intensity, FerroBaseColorMatrix* out);
 
-// The matrix `self + (to - self) * t`, member by member.
-//
 // Calls `ferroui_base::media::ColorMatrix::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_lerp(const FerroBaseColorMatrix* this, const FerroBaseColorMatrix* to, float t, FerroBaseColorMatrix* out);
 
-// The matrix that scales each channel and adds an offset:
-// `out = in * scale + offset`, channel by channel.
-//
 // Calls `ferroui_base::media::ColorMatrix::scale_and_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_scale_and_offset(const float* scale, const float* offset, FerroBaseColorMatrix* out);
 
-// Whether the matrix changes nothing.
-//
 // Calls `ferroui_base::media::ColorMatrix::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_is_identity(const FerroBaseColorMatrix* this, bool* out);
 
-// The matrix that applies `self`, then `next`.
-//
 // Calls `ferroui_base::media::ColorMatrix::then`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_then(const FerroBaseColorMatrix* this, const FerroBaseColorMatrix* next, FerroBaseColorMatrix* out);
 
-// Applies the matrix to a colour with straight alpha, each channel from
-// 0 to 1. The result is clamped to 0..1.
-//
 // Calls `ferroui_base::media::ColorMatrix::apply`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_apply(const FerroBaseColorMatrix* this, const float* color, float* buffer, int64_t capacity, int64_t* count);
 
-// Applies the matrix to a colour with straight alpha, each channel from
-// 0 to 1. The result is clamped to 0..1.
-//
 // Calls `ferroui_base::media::ColorMatrix::apply`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_apply_view(const FerroBaseColorMatrix* this, const float* color, FerroSlice* out);
 
-// Applies the matrix to a premultiplied colour, each channel from 0 to
-// 1, in `mode`; the result is premultiplied, clamped to 0..1, its colour
-// channels no larger than its alpha.
-//
 // Calls `ferroui_base::media::ColorMatrix::apply_premultiplied`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_apply_premultiplied(const FerroBaseColorMatrix* this, const float* color, int32_t mode, float* buffer, int64_t capacity, int64_t* count);
 
-// Applies the matrix to a premultiplied colour, each channel from 0 to
-// 1, in `mode`; the result is premultiplied, clamped to 0..1, its colour
-// channels no larger than its alpha.
-//
 // Calls `ferroui_base::media::ColorMatrix::apply_premultiplied`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_apply_premultiplied_view(const FerroBaseColorMatrix* this, const float* color, int32_t mode, FerroSlice* out);
 
-// Applies the matrix in `mode` to premultiplied RGBA pixels of eight
-// bits a channel, in place.
-//
 // Calls `ferroui_base::media::ColorMatrix::apply_to_rgba8`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this, uint8_t* pixels, int64_t pixels_count, int32_t mode);
+FerroStatus ferro_color_matrix_apply_to_rgba8(const FerroBaseColorMatrix* this, int32_t mode, uint8_t* pixels, int64_t pixels_count);
 
-// Applies the matrix to premultiplied RGBA pixels of eight bits a
-// channel, in place: each pixel is unpremultiplied, transformed and
-// premultiplied again (the straight alpha mode).
-//
 // Calls `ferroui_base::media::ColorMatrix::apply_to_premultiplied_rgba8`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_apply_to_premultiplied_rgba8(const FerroBaseColorMatrix* this, uint8_t* pixels, int64_t pixels_count);
 
-// The matrix in the row-major 4 x 5 form of Skia and SVG: a row per
-// output channel, its last column the offset.
-//
 // Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_to_row_major_4x5(const FerroBaseColorMatrix* this, float* buffer, int64_t capacity, int64_t* count);
 
-// The matrix in the row-major 4 x 5 form of Skia and SVG: a row per
-// output channel, its last column the offset.
-//
 // Calls `ferroui_base::media::ColorMatrix::to_row_major_4x5`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_matrix_to_row_major_4x5_view(const FerroBaseColorMatrix* this, FerroSlice* out);
 
-// Initializes a new instance of the [`HslColor`] struct. Components are
-// clamped to their ranges and a hue of 360 becomes 0.
-//
 // Calls `ferroui_base::media::HslColor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_new(double alpha, double hue, double saturation, double lightness, FerroBaseHslColor* out);
 
-// Initializes a new instance of the [`HslColor`] struct.
-// 
-// This constructor exists only for internal use where performance is critical.
-// Whether or not the channel values are in the correct range must be known:
-// when `clamp_values` is `false` the components are stored as given.
-//
 // Calls `ferroui_base::media::HslColor::new_with_clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_new_with_clamp(double alpha, double hue, double saturation, double lightness, bool clamp_values, FerroBaseHslColor* out);
 
-// Initializes a new instance of the [`HslColor`] struct from an RGB color.
-//
 // Calls `ferroui_base::media::HslColor::from_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_from_color(FerroBaseColor color, FerroBaseHslColor* out);
@@ -5391,77 +4871,46 @@ FerroStatus ferro_hsl_color_from_color(FerroBaseColor color, FerroBaseHslColor* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_equals(const FerroBaseHslColor* this, FerroBaseHslColor other, bool* out);
 
-// Returns the RGB color model equivalent of this HSL color.
-//
 // Calls `ferroui_base::media::HslColor::to_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_to_rgb(const FerroBaseHslColor* this, FerroBaseColor* out);
 
-// Returns the HSV color model equivalent of this HSL color.
-//
 // Calls `ferroui_base::media::HslColor::to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_to_hsv(const FerroBaseHslColor* this, FerroBaseHsvColor* out);
 
-// Parses an HSL color string (`hsl(h, s, l)` or `hsla(h, s, l, a)`).
-//
 // Calls `ferroui_base::media::HslColor::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_parse(const char* s, int64_t s_length, FerroBaseHslColor* out);
 
-// Parses an HSL color string (`hsl(h, s, l)` or `hsla(h, s, l, a)`),
-// returning `None` when it is not valid. Saturation, lightness and alpha may
-// be given as fractions or percentages.
-//
 // Calls `ferroui_base::media::HslColor::try_parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_try_parse(const char* s, int64_t s_length, FerroBaseHslColor* out, bool* present);
 
-// Creates an [`HslColor`] from alpha, hue, saturation and lightness (clamped).
-//
 // Calls `ferroui_base::media::HslColor::from_ahsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_from_ahsl(double a, double h, double s, double l, FerroBaseHslColor* out);
 
-// Creates an opaque [`HslColor`] from hue, saturation and lightness (clamped).
-//
 // Calls `ferroui_base::media::HslColor::from_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_from_hsl(double h, double s, double l, FerroBaseHslColor* out);
 
-// Converts the given HSLA color component values to their RGB color equivalent.
-// 
-// The hue is wrapped into `[0, 360)`; the other components are clamped to `0..1`.
-//
 // Calls `ferroui_base::media::HslColor::hsl_to_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_hsl_to_rgb(double hue, double saturation, double lightness, double alpha, FerroBaseColor* out);
 
-// Converts the given HSLA color component values to their HSV color equivalent.
-//
 // Calls `ferroui_base::media::HslColor::hsl_to_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsl_color_hsl_to_hsv(double hue, double saturation, double lightness, double alpha, FerroBaseHsvColor* out);
 
-// Initializes a new instance of the [`HsvColor`] struct. Components are
-// clamped to their ranges and a hue of 360 becomes 0.
-//
 // Calls `ferroui_base::media::HsvColor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_new(double alpha, double hue, double saturation, double value, FerroBaseHsvColor* out);
 
-// Initializes a new instance of the [`HsvColor`] struct.
-// 
-// This constructor exists only for internal use where performance is critical.
-// Whether or not the channel values are in the correct range must be known:
-// when `clamp_values` is `false` the components are stored as given.
-//
 // Calls `ferroui_base::media::HsvColor::new_with_clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_new_with_clamp(double alpha, double hue, double saturation, double value, bool clamp_values, FerroBaseHsvColor* out);
 
-// Initializes a new instance of the [`HsvColor`] struct from an RGB color.
-//
 // Calls `ferroui_base::media::HsvColor::from_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_from_color(FerroBaseColor color, FerroBaseHsvColor* out);
@@ -5470,67 +4919,42 @@ FerroStatus ferro_hsv_color_from_color(FerroBaseColor color, FerroBaseHsvColor* 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_equals(const FerroBaseHsvColor* this, FerroBaseHsvColor other, bool* out);
 
-// Returns the RGB color model equivalent of this HSV color.
-//
 // Calls `ferroui_base::media::HsvColor::to_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_to_rgb(const FerroBaseHsvColor* this, FerroBaseColor* out);
 
-// Returns the HSL color model equivalent of this HSV color.
-//
 // Calls `ferroui_base::media::HsvColor::to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_to_hsl(const FerroBaseHsvColor* this, FerroBaseHslColor* out);
 
-// Parses an HSV color string (`hsv(h, s, v)` or `hsva(h, s, v, a)`).
-//
 // Calls `ferroui_base::media::HsvColor::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_parse(const char* s, int64_t s_length, FerroBaseHsvColor* out);
 
-// Parses an HSV color string (`hsv(h, s, v)` or `hsva(h, s, v, a)`),
-// returning `None` when it is not valid. Saturation, value and alpha may be
-// given as fractions or percentages.
-//
 // Calls `ferroui_base::media::HsvColor::try_parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_try_parse(const char* s, int64_t s_length, FerroBaseHsvColor* out, bool* present);
 
-// Creates an [`HsvColor`] from alpha, hue, saturation and value (clamped).
-//
 // Calls `ferroui_base::media::HsvColor::from_ahsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_from_ahsv(double a, double h, double s, double v, FerroBaseHsvColor* out);
 
-// Creates an opaque [`HsvColor`] from hue, saturation and value (clamped).
-//
 // Calls `ferroui_base::media::HsvColor::from_hsv`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_from_hsv(double h, double s, double v, FerroBaseHsvColor* out);
 
-// Converts the given HSVA color component values to their RGB color equivalent.
-// 
-// The hue is wrapped into `[0, 360)`; the other components are clamped to `0..1`.
-//
 // Calls `ferroui_base::media::HsvColor::hsv_to_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_hsv_to_rgb(double hue, double saturation, double value, double alpha, FerroBaseColor* out);
 
-// Converts the given HSVA color component values to their HSL color equivalent.
-//
 // Calls `ferroui_base::media::HsvColor::hsv_to_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hsv_color_hsv_to_hsl(double hue, double saturation, double value, double alpha, FerroBaseHslColor* out);
 
-// Gets the name of the known color with the given ARGB value. When several
-// names share the value, the first one in declaration order is returned.
-//
 // Calls `ferroui_base::media::KnownColors::get_known_color_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_colors_get_known_color_name(uint32_t rgb, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Same as [`get_known_color_name`](Self::get_known_color_name).
-//
 // Calls `ferroui_base::media::KnownColors::try_get_known_color_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_colors_try_get_known_color_name(uint32_t rgb, char* buffer, int64_t capacity, int64_t* length, bool* present);
@@ -5539,8 +4963,6 @@ FerroStatus ferro_known_colors_try_get_known_color_name(uint32_t rgb, char* buff
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_blur_effect_new(FerroHandle* out);
 
-// The blur radius.
-//
 // Calls `ferroui_base::media::BlurEffect::radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_blur_effect_radius(FerroHandle object, double* out);
@@ -5549,40 +4971,26 @@ FerroStatus ferro_blur_effect_radius(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_blur_effect_set_radius(FerroHandle object, double value);
 
-// Whether a custom effect is registered as `name` (ignoring case, `-`
-// and `_`).
-//
 // Calls `ferroui_base::media::CustomEffectRegistry::is_registered`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_custom_effect_registry_is_registered(const char* name, int64_t name_length, bool* out);
 
-// The name in a custom-effect invocation, without resolving it in this process.
-// A designer can forward an invocation to the application that owns its registry.
-//
 // Calls `ferroui_base::media::CustomEffectRegistry::invocation_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_custom_effect_registry_invocation_name(const char* s, int64_t s_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// The name of the type in SkSL.
-//
 // Calls `ferroui_base::media::effects::ShaderUniformType::sksl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_uniform_type_sksl(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The name of the type in WGSL.
-//
 // Calls `ferroui_base::media::effects::ShaderUniformType::wgsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_uniform_type_wgsl(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The number of scalars of the type.
-//
 // Calls `ferroui_base::media::effects::ShaderUniformType::components`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shader_uniform_type_components(int32_t this, int64_t* out);
 
-// The blur radius of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowEffectBase::blur_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_base_blur_radius(FerroHandle object, double* out);
@@ -5591,8 +4999,6 @@ FerroStatus ferro_drop_shadow_effect_base_blur_radius(FerroHandle object, double
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_base_set_blur_radius(FerroHandle object, double value);
 
-// The color of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowEffectBase::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_base_color(FerroHandle object, FerroBaseColor* out);
@@ -5601,8 +5007,6 @@ FerroStatus ferro_drop_shadow_effect_base_color(FerroHandle object, FerroBaseCol
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_base_set_color(FerroHandle object, FerroBaseColor value);
 
-// The opacity of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowEffectBase::opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_base_opacity(FerroHandle object, double* out);
@@ -5615,8 +5019,6 @@ FerroStatus ferro_drop_shadow_effect_base_set_opacity(FerroHandle object, double
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_new(FerroHandle* out);
 
-// The horizontal offset of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowEffect::offset_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_offset_x(FerroHandle object, double* out);
@@ -5625,8 +5027,6 @@ FerroStatus ferro_drop_shadow_effect_offset_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_set_offset_x(FerroHandle object, double value);
 
-// The vertical offset of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowEffect::offset_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_effect_offset_y(FerroHandle object, double* out);
@@ -5639,8 +5039,6 @@ FerroStatus ferro_drop_shadow_effect_set_offset_y(FerroHandle object, double val
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_new(FerroHandle* out);
 
-// The distance of the shadow from the content.
-//
 // Calls `ferroui_base::media::DropShadowDirectionEffect::shadow_depth`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_shadow_depth(FerroHandle object, double* out);
@@ -5649,8 +5047,6 @@ FerroStatus ferro_drop_shadow_direction_effect_shadow_depth(FerroHandle object, 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_set_shadow_depth(FerroHandle object, double value);
 
-// The direction of the shadow, in degrees.
-//
 // Calls `ferroui_base::media::DropShadowDirectionEffect::direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_direction(FerroHandle object, double* out);
@@ -5659,164 +5055,102 @@ FerroStatus ferro_drop_shadow_direction_effect_direction(FerroHandle object, dou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_set_direction(FerroHandle object, double value);
 
-// The horizontal offset of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowDirectionEffect::offset_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_offset_x(FerroHandle object, double* out);
 
-// The vertical offset of the shadow.
-//
 // Calls `ferroui_base::media::DropShadowDirectionEffect::offset_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drop_shadow_direction_effect_offset_y(FerroHandle object, double* out);
 
-// Whether the effect is a custom effect class
-// ([`construct_custom`](Self::construct_custom)).
-//
 // Calls `ferroui_base::media::Effect::is_custom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_effect_is_custom(FerroHandle object, bool* out);
 
-// Whether the effect is an interactive custom effect class
-// ([`construct_interactive`](Self::construct_interactive)).
-//
 // Calls `ferroui_base::media::Effect::is_interactive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_effect_is_interactive(FerroHandle object, bool* out);
 
-// Raises the invalidated notification.
-//
 // Calls `ferroui_base::media::Effect::raise_invalidated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_effect_raise_invalidated(FerroHandle object);
 
-// How many image handles were released so far (the last clone of each
-// dropped). A backend that keeps uploads by identity looks for the dead
-// [weak handles](EffectImageWeak) of its entries when this changes, on
-// the thread that owns the uploads.
-//
 // Calls `ferroui_base::media::effects::EffectImage::release_generation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_effect_image_release_generation(uint64_t* out);
 
-// The colour of the tint node: white mixed with the colour by the
-// strength, opaque.
-//
 // Calls `ferroui_base::media::effects::library::TintEffect::tint_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tint_effect_tint_color(const FerroBaseTintEffect* this, FerroBaseColor* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::TintEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tint_effect_matrix(const FerroBaseTintEffect* this, FerroBaseColorMatrix* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::GrayscaleEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grayscale_effect_matrix(const FerroBaseGrayscaleEffect* this, FerroBaseColorMatrix* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::SepiaEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sepia_effect_matrix(const FerroBaseSepiaEffect* this, FerroBaseColorMatrix* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::SaturationEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_saturation_effect_matrix(const FerroBaseSaturationEffect* this, FerroBaseColorMatrix* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::BrightnessContrastEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_brightness_contrast_effect_matrix(const FerroBaseBrightnessContrastEffect* this, FerroBaseColorMatrix* out);
 
-// The colour matrix of the effect.
-//
 // Calls `ferroui_base::media::effects::library::InvertEffect::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_invert_effect_matrix(const FerroBaseInvertEffect* this, FerroBaseColorMatrix* out);
 
-// The colour of the halo: the colour with its alpha times the
-// intensity.
-//
 // Calls `ferroui_base::media::effects::library::GlowEffect::halo_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glow_effect_halo_color(const FerroBaseGlowEffect* this, FerroBaseColor* out);
 
-// The kernel, row by row.
-//
 // Calls `ferroui_base::media::effects::library::SharpenEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sharpen_effect_kernel(const FerroBaseSharpenEffect* this, float* buffer, int64_t capacity, int64_t* count);
 
-// The kernel, row by row.
-//
 // Calls `ferroui_base::media::effects::library::SharpenEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sharpen_effect_kernel_view(const FerroBaseSharpenEffect* this, FerroSlice* out);
 
-// The kernel, row by row.
-//
 // Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_edge_detect_effect_kernel(const FerroBaseEdgeDetectEffect* this, float* buffer, int64_t capacity, int64_t* count);
 
-// The kernel, row by row.
-//
 // Calls `ferroui_base::media::effects::library::EdgeDetectEffect::kernel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_edge_detect_effect_kernel_view(const FerroBaseEdgeDetectEffect* this, FerroSlice* out);
 
-// A new ripple at `center` (clamped to the area) of `strength` (clamped
-// to 0..1).
-//
 // Calls `ferroui_base::media::effects::library::RippleWave::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ripple_wave_new(FerroBasePoint center, double strength, FerroBaseRippleWave* out);
 
-// Whether the ripple is there.
-//
 // Calls `ferroui_base::media::effects::library::RippleWave::is_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ripple_wave_is_active(const FerroBaseRippleWave* this, bool* out);
 
-// The ripple aged by `delta` (an active ripple only).
-//
 // Calls `ferroui_base::media::effects::library::RippleWave::advance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ripple_wave_advance(const FerroBaseRippleWave* this, double delta, FerroBaseRippleWave* out);
 
-// Ages the ripples by `seconds` (what each frame of the animation clock
-// does); whether the effect still moves (a ripple is there or the
-// pointer is pressed).
-//
 // Calls `ferroui_base::media::effects::library::InteractiveWaterRippleEffect::advance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_water_ripple_effect_advance(FerroHandle object, double seconds, bool* out);
 
-// Whether the frames of the animation clock run.
-//
 // Calls `ferroui_base::media::effects::library::InteractiveWaterRippleEffect::is_animating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_water_ripple_effect_is_animating(FerroHandle object, bool* out);
 
-// Advances the flame by `seconds` (what each frame of the animation
-// clock does): its phase, and its strength up while pressed and down
-// after; whether it still burns.
-//
 // Calls `ferroui_base::media::effects::library::InteractiveBurningFlameEffect::advance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_burning_flame_effect_advance(FerroHandle object, double seconds, bool* out);
 
-// Whether the frames of the animation clock run.
-//
 // Calls `ferroui_base::media::effects::library::InteractiveBurningFlameEffect::is_animating`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_interactive_burning_flame_effect_is_animating(FerroHandle object, bool* out);
@@ -5825,8 +5159,6 @@ FerroStatus ferro_interactive_burning_flame_effect_is_animating(FerroHandle obje
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_new(FerroHandle* out);
 
-// The rectangular area that the bitmap is cropped to.
-//
 // Calls `ferroui_base::media::imaging::CroppedBitmap::source_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_source_rect(FerroHandle object, FerroBasePixelRect* out);
@@ -5835,8 +5167,6 @@ FerroStatus ferro_cropped_bitmap_source_rect(FerroHandle object, FerroBasePixelR
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_set_source_rect(FerroHandle object, FerroBasePixelRect value);
 
-// The size of the image, in device independent pixels.
-//
 // Calls `ferroui_base::media::imaging::CroppedBitmap::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cropped_bitmap_size(FerroHandle object, FerroBaseSize* out);
@@ -5861,11 +5191,6 @@ FerroStatus ferro_interpolation_utilities_interpolate_decomposed_transforms(cons
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_new(FerroHandle* out);
 
-// Whether the arc should follow the longer path around an ellipse
-// rather than the shorter one.
-// 
-// `true` to draw the arc greater than 180 degrees; otherwise, `false`.
-//
 // Calls `ferroui_base::media::ArcSegment::is_large_arc`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_is_large_arc(FerroHandle object, bool* out);
@@ -5874,8 +5199,6 @@ FerroStatus ferro_arc_segment_is_large_arc(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_set_is_large_arc(FerroHandle object, bool value);
 
-// The destination point where the arc ends.
-//
 // Calls `ferroui_base::media::ArcSegment::point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_point(FerroHandle object, FerroBasePoint* out);
@@ -5884,12 +5207,6 @@ FerroStatus ferro_arc_segment_point(FerroHandle object, FerroBasePoint* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_set_point(FerroHandle object, FerroBasePoint value);
 
-// The rotation angle (in degrees) of the ellipse that specifies the
-// path of the arc; positive values are clockwise.
-// 
-// This will rotate the entire arc relative to the X-axis and is not
-// commonly used.
-//
 // Calls `ferroui_base::media::ArcSegment::rotation_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_rotation_angle(FerroHandle object, double* out);
@@ -5898,8 +5215,6 @@ FerroStatus ferro_arc_segment_rotation_angle(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_set_rotation_angle(FerroHandle object, double value);
 
-// The radii of the ellipse whose path is used to draw the arc.
-//
 // Calls `ferroui_base::media::ArcSegment::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_size(FerroHandle object, FerroBaseSize* out);
@@ -5908,9 +5223,6 @@ FerroStatus ferro_arc_segment_size(FerroHandle object, FerroBaseSize* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_set_size(FerroHandle object, FerroBaseSize value);
 
-// The sweep direction which indicates whether the arc is drawn in the
-// Clockwise or Counterclockwise direction.
-//
 // Calls `ferroui_base::media::ArcSegment::sweep_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_arc_segment_sweep_direction(FerroHandle object, int32_t* out);
@@ -5923,8 +5235,6 @@ FerroStatus ferro_arc_segment_set_sweep_direction(FerroHandle object, int32_t va
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_new(FerroHandle* out);
 
-// The first control point of the curve.
-//
 // Calls `ferroui_base::media::BezierSegment::point1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_point1(FerroHandle object, FerroBasePoint* out);
@@ -5933,8 +5243,6 @@ FerroStatus ferro_bezier_segment_point1(FerroHandle object, FerroBasePoint* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_set_point1(FerroHandle object, FerroBasePoint value);
 
-// The second control point of the curve.
-//
 // Calls `ferroui_base::media::BezierSegment::point2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_point2(FerroHandle object, FerroBasePoint* out);
@@ -5943,8 +5251,6 @@ FerroStatus ferro_bezier_segment_point2(FerroHandle object, FerroBasePoint* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_set_point2(FerroHandle object, FerroBasePoint value);
 
-// The end point of the curve.
-//
 // Calls `ferroui_base::media::BezierSegment::point3`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_point3(FerroHandle object, FerroBasePoint* out);
@@ -5953,22 +5259,14 @@ FerroStatus ferro_bezier_segment_point3(FerroHandle object, FerroBasePoint* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bezier_segment_set_point3(FerroHandle object, FerroBasePoint value);
 
-// Parses a `BoxShadow` string: `[inset] offset-x offset-y [blur [spread]] color`,
-// or `none`.
-//
 // Calls `ferroui_base::media::BoxShadow::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadow_parse(const char* s, int64_t s_length, FerroBaseBoxShadow* out);
 
-// Transforms the specified bounding rectangle to account for the shadow's
-// offset, spread, and blur.
-//
 // Calls `ferroui_base::media::BoxShadow::transform_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_box_shadow_transform_bounds(const FerroBaseBoxShadow* this, FerroBaseRect rect, FerroBaseRect* out);
 
-// The opacity of the brush.
-//
 // Calls `ferroui_base::media::Brush::opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_brush_opacity(FerroHandle object, double* out);
@@ -5977,8 +5275,6 @@ FerroStatus ferro_brush_opacity(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_brush_set_opacity(FerroHandle object, double value);
 
-// The origin of the brush [`transform`](Self::transform).
-//
 // Calls `ferroui_base::media::Brush::transform_origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_brush_transform_origin(FerroHandle object, FerroBaseRelativePoint* out);
@@ -5991,8 +5287,6 @@ FerroStatus ferro_brush_set_transform_origin(FerroHandle object, FerroBaseRelati
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_conic_gradient_brush_new(FerroHandle* out);
 
-// The center point of the gradient.
-//
 // Calls `ferroui_base::media::ConicGradientBrush::center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_conic_gradient_brush_center(FerroHandle object, FerroBaseRelativePoint* out);
@@ -6001,8 +5295,6 @@ FerroStatus ferro_conic_gradient_brush_center(FerroHandle object, FerroBaseRelat
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_conic_gradient_brush_set_center(FerroHandle object, FerroBaseRelativePoint value);
 
-// The angle of the start and end of the sweep, measured from above the center point.
-//
 // Calls `ferroui_base::media::ConicGradientBrush::angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_conic_gradient_brush_angle(FerroHandle object, double* out);
@@ -6011,14 +5303,10 @@ FerroStatus ferro_conic_gradient_brush_angle(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_conic_gradient_brush_set_angle(FerroHandle object, double value);
 
-// Creates a dash style without dashes.
-//
 // Calls `ferroui_base::media::DashStyle::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dash_style_new(FerroHandle* out);
 
-// How far in the dash sequence the stroke will start.
-//
 // Calls `ferroui_base::media::DashStyle::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dash_style_offset(FerroHandle object, double* out);
@@ -6031,14 +5319,10 @@ FerroStatus ferro_dash_style_set_offset(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_new(FerroHandle* out);
 
-// Creates an ellipse geometry filling the given bounds.
-//
 // Calls `ferroui_base::media::EllipseGeometry::with_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_with_rect(FerroBaseRect rect, FerroHandle* out);
 
-// A rect that defines the bounds of the ellipse. When set, this takes priority over the other properties that define an ellipse using a center point and X/Y-axis radii.
-//
 // Calls `ferroui_base::media::EllipseGeometry::rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_rect(FerroHandle object, FerroBaseRect* out);
@@ -6047,8 +5331,6 @@ FerroStatus ferro_ellipse_geometry_rect(FerroHandle object, FerroBaseRect* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_set_rect(FerroHandle object, FerroBaseRect value);
 
-// A double that defines the radius in the X-axis of the ellipse. In other words, the horizontal half-extent of the ellipse.
-//
 // Calls `ferroui_base::media::EllipseGeometry::radius_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_radius_x(FerroHandle object, double* out);
@@ -6057,8 +5339,6 @@ FerroStatus ferro_ellipse_geometry_radius_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_set_radius_x(FerroHandle object, double value);
 
-// A double that defines the radius in the Y-axis of the ellipse. In other words, the vertical half-extent of the ellipse.
-//
 // Calls `ferroui_base::media::EllipseGeometry::radius_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_radius_y(FerroHandle object, double* out);
@@ -6067,8 +5347,6 @@ FerroStatus ferro_ellipse_geometry_radius_y(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_set_radius_y(FerroHandle object, double value);
 
-// A point that defines the center of the ellipse.
-//
 // Calls `ferroui_base::media::EllipseGeometry::center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_center(FerroHandle object, FerroBasePoint* out);
@@ -6077,126 +5355,66 @@ FerroStatus ferro_ellipse_geometry_center(FerroHandle object, FerroBasePoint* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ellipse_geometry_set_center(FerroHandle object, FerroBasePoint value);
 
-// The number of subscribers to the changes of the geometry (a
-// diagnostics member, used by tests to verify that subscriptions are
-// released).
-//
 // Calls `ferroui_base::media::Geometry::changed_subscriber_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_changed_subscriber_count(FerroHandle object, int64_t* out);
 
-// The geometry's bounding rectangle.
-//
 // Calls `ferroui_base::media::Geometry::bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_bounds(FerroHandle object, FerroBaseRect* out);
 
-// A transform to apply to the geometry.
-//
 // Calls `ferroui_base::media::Geometry::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_transform(FerroHandle object, FerroHandle* out);
 
-// Creates a geometry from a string of path data.
-//
 // Calls `ferroui_base::media::Geometry::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_parse(const char* s, int64_t s_length, FerroHandle* out);
 
-// Indicates whether the geometry's fill contains the specified point.
-//
 // Calls `ferroui_base::media::Geometry::fill_contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_fill_contains(FerroHandle object, FerroBasePoint point, bool* out);
 
-// Gets the relation between this geometry's fill and another one's.
-//
 // Calls `ferroui_base::media::Geometry::get_fill_intersection_result`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_get_fill_intersection_result(FerroHandle object, FerroHandle geometry, int32_t* out, bool* present);
 
-// Invalidates the platform implementation of the geometry.
-//
 // Calls `ferroui_base::media::Geometry::invalidate_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_invalidate_geometry(FerroHandle object);
 
-// The geometry's total length as if all its contours are placed in a
-// straight line.
-//
 // Calls `ferroui_base::media::Geometry::contour_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_contour_length(FerroHandle object, double* out);
 
-// Attempts to get the corresponding point at the specified distance.
-//
 // Calls `ferroui_base::media::Geometry::try_get_point_at_distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_try_get_point_at_distance(FerroHandle object, double distance, FerroBasePoint* out, bool* present);
 
-// Attempts to get the corresponding path segment given by the two
-// distances specified. Imagine it like snipping a part of the current
-// geometry.
-//
 // Calls `ferroui_base::media::Geometry::try_get_segment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_try_get_segment(FerroHandle object, double start_distance, double stop_distance, bool start_on_begin_figure, FerroHandle* out);
 
-// Calculates the keypoints of a rounded rectangle based on the algorithm in WinUI.
-// These keypoints may then be drawn or transformed into other types.
-// 
-// * `outer_bounds` - The outer bounds of the rounded rectangle.
-//   This should be the overall bounds and size of the shape/control without any
-//   corner radii or border thickness adjustments.
-// * `border_thickness` - The unadjusted border thickness of the rounded rectangle.
-// * `corner_radius` - The unadjusted corner radii of the rounded rectangle.
-//   The corner radius is defined to be the middle of the border stroke (center of the border).
-// * `sizing` - The sizing mode used to calculate the final rounded rectangle size.
-// 
-// Returns new rounded rectangle keypoints.
-//
 // Calls `ferroui_base::media::GeometryBuilder::calculate_rounded_corners_rectangle_win_ui`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_geometry_builder_calculate_rounded_corners_rectangle_win_ui(FerroBaseRect outer_bounds, FerroBaseThickness border_thickness, FerroBaseCornerRadius corner_radius, int32_t sizing, FerroBaseRoundedRectKeypoints* out);
 
-// Initializes a new instance of the [`RoundedRectKeypoints`] struct.
-//
 // Calls `ferroui_base::media::RoundedRectKeypoints::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_keypoints_new(FerroBaseRoundedRectKeypoints* out);
 
-// Initializes a new instance of the [`RoundedRectKeypoints`] struct.
-// 
-// * `rounded_rect` - An existing [`RoundedRect`] to initialize keypoints with.
-//
 // Calls `ferroui_base::media::RoundedRectKeypoints::from_rounded_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_keypoints_from_rounded_rect(FerroBaseRoundedRect rounded_rect, FerroBaseRoundedRectKeypoints* out);
 
-// Gets a value indicating whether the rounded rectangle is actually rounded on
-// any corner. If false the key points represent a simple rectangle.
-//
 // Calls `ferroui_base::media::RoundedRectKeypoints::is_rounded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_keypoints_is_rounded(const FerroBaseRoundedRectKeypoints* this, bool* out);
 
-// Converts the keypoints into a simple rectangle (with no corners).
-// This is equivalent to the outer rectangle with zero corner radii.
-// 
-// Warning: This will force the keypoints into a simple rectangle without
-// any rounded corners. Use [`is_rounded`](Self::is_rounded) to determine if corner
-// information is otherwise available.
-//
 // Calls `ferroui_base::media::RoundedRectKeypoints::to_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_keypoints_to_rect(const FerroBaseRoundedRectKeypoints* this, FerroBaseRect* out);
 
-// Converts the keypoints into a rounded rectangle with elliptical corner radii.
-// 
-// Elliptical corner radius (represented by [`Vector`]) is more powerful
-// than circular corner radius (represented by a [`CornerRadius`]).
-// Elliptical is a superset of circular.
-//
 // Calls `ferroui_base::media::RoundedRectKeypoints::to_rounded_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_keypoints_to_rounded_rect(const FerroBaseRoundedRectKeypoints* this, FerroBaseRoundedRect* out);
@@ -6205,9 +5423,6 @@ FerroStatus ferro_rounded_rect_keypoints_to_rounded_rect(const FerroBaseRoundedR
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_group_new(FerroHandle* out);
 
-// How the intersecting areas of the children are combined. The default
-// is [`FillRule::EvenOdd`].
-//
 // Calls `ferroui_base::media::GeometryGroup::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_group_fill_rule(FerroHandle object, int32_t* out);
@@ -6216,9 +5431,6 @@ FerroStatus ferro_geometry_group_fill_rule(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_group_set_fill_rule(FerroHandle object, int32_t value);
 
-// The brush's spread method that defines how to draw a gradient that
-// doesn't fill the bounds of the destination control.
-//
 // Calls `ferroui_base::media::GradientBrush::spread_method`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_brush_spread_method(FerroHandle object, int32_t* out);
@@ -6231,14 +5443,10 @@ FerroStatus ferro_gradient_brush_set_spread_method(FerroHandle object, int32_t v
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_stop_new(FerroHandle* out);
 
-// Creates a gradient stop with the given color and offset.
-//
 // Calls `ferroui_base::media::GradientStop::with_color_and_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_stop_with_color_and_offset(FerroBaseColor color, double offset, FerroHandle* out);
 
-// The gradient stop offset.
-//
 // Calls `ferroui_base::media::GradientStop::offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_stop_offset(FerroHandle object, double* out);
@@ -6247,8 +5455,6 @@ FerroStatus ferro_gradient_stop_offset(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_stop_set_offset(FerroHandle object, double value);
 
-// The gradient stop color.
-//
 // Calls `ferroui_base::media::GradientStop::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_gradient_stop_color(FerroHandle object, FerroBaseColor* out);
@@ -6261,74 +5467,34 @@ FerroStatus ferro_gradient_stop_set_color(FerroHandle object, FerroBaseColor val
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_theme_shadow_new(FerroHandle* out);
 
-// `ThemeShadow.IsDropShadowMode`: whether theme shadows are drawn as drop
-// shadows around their casters (`true` in WinUI 3, whose projected
-// shadows are disabled: `CThemeShadow::IsDropShadowMode`).
-//
 // Calls `ferroui_base::media::ThemeShadow::is_drop_shadow_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_theme_shadow_is_drop_shadow_mode(bool* out);
 
-// Whether the receivers were set (WinUI's `HasCustomReceivers`): the
-// projected mode casts the shadow on the root and the popups otherwise.
-//
 // Calls `ferroui_base::media::ThemeShadow::has_custom_receivers`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_theme_shadow_has_custom_receivers(FerroHandle object, bool* out);
 
-// The theme of `element`.
-//
 // Calls `ferroui_base::media::ThemeShadowTheme::of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_theme_shadow_theme_of(FerroHandle element, int32_t* out);
 
-// `GetDropShadowRecipe(translationZ, theme)`: no shadow below an
-// elevation of 2; up to 16 a directional shadow only, of the opacity
-// `min(elevation / 100 + 0.06, 0.14)` in the light theme and 0.26 in the
-// dark one; above 16 also an ambient shadow, blurred by a third of the
-// elevation and moved down by 2, of the opacity 0.15 (light) or 0.37
-// (dark), the directional one 0.19 (light) or 0.37 (dark). The
-// directional shadow is blurred by the elevation and moved down by half
-// of it. The corner radii are zero; see
-// [`with_corner_radius`](Self::with_corner_radius).
-// 
-// A high contrast theme has no shadow: both opacities are zero.
-//
 // Calls `ferroui_base::media::DropShadowRecipe::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_new(float translation_z, int32_t theme, FerroBaseDropShadowRecipe* out);
 
-// The recipe with the corner radii of the rounded rectangle that casts
-// the shadow.
-//
 // Calls `ferroui_base::media::DropShadowRecipe::with_corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_with_corner_radius(const FerroBaseDropShadowRecipe* this, double radius_x, double radius_y, FerroBaseDropShadowRecipe* out);
 
-// Whether the recipe draws anything.
-//
 // Calls `ferroui_base::media::DropShadowRecipe::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_is_visible(const FerroBaseDropShadowRecipe* this, bool* out);
 
-// The two shadows as the box shadows of the rounded rectangle the shadow
-// is drawn around, the ambient first (`CreateDropShadowVisual` puts it
-// at the bottom). Each is blurred by one more than its radius, because
-// the rectangle is one pixel smaller on each side than the element
-// (`CreateDropShadowVisual` shrinks the dummy shape so that the
-// antialiased edge of the element lies over the shadow).
-//
 // Calls `ferroui_base::media::DropShadowRecipe::box_shadows`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_box_shadows(const FerroBaseDropShadowRecipe* this, FerroBaseBoxShadow* buffer, int64_t capacity, int64_t* count);
 
-// The two shadows as the box shadows of the rounded rectangle the shadow
-// is drawn around, the ambient first (`CreateDropShadowVisual` puts it
-// at the bottom). Each is blurred by one more than its radius, because
-// the rectangle is one pixel smaller on each side than the element
-// (`CreateDropShadowVisual` shrinks the dummy shape so that the
-// antialiased edge of the element lies over the shadow).
-//
 // Calls `ferroui_base::media::DropShadowRecipe::box_shadows`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drop_shadow_recipe_box_shadows_view(const FerroBaseDropShadowRecipe* this, FerroSlice* out);
@@ -6337,14 +5503,10 @@ FerroStatus ferro_drop_shadow_recipe_box_shadows_view(const FerroBaseDropShadowR
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_geometry_new(FerroHandle* out);
 
-// Creates a line geometry between the given points.
-//
 // Calls `ferroui_base::media::LineGeometry::with_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_geometry_with_points(FerroBasePoint start_point, FerroBasePoint end_point, FerroHandle* out);
 
-// The start point of the line.
-//
 // Calls `ferroui_base::media::LineGeometry::start_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_geometry_start_point(FerroHandle object, FerroBasePoint* out);
@@ -6353,8 +5515,6 @@ FerroStatus ferro_line_geometry_start_point(FerroHandle object, FerroBasePoint* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_geometry_set_start_point(FerroHandle object, FerroBasePoint value);
 
-// The end point of the line.
-//
 // Calls `ferroui_base::media::LineGeometry::end_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_geometry_end_point(FerroHandle object, FerroBasePoint* out);
@@ -6367,8 +5527,6 @@ FerroStatus ferro_line_geometry_set_end_point(FerroHandle object, FerroBasePoint
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_segment_new(FerroHandle* out);
 
-// The end point of the line.
-//
 // Calls `ferroui_base::media::LineSegment::point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_line_segment_point(FerroHandle object, FerroBasePoint* out);
@@ -6381,8 +5539,6 @@ FerroStatus ferro_line_segment_set_point(FerroHandle object, FerroBasePoint valu
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linear_gradient_brush_new(FerroHandle* out);
 
-// The start point for the gradient.
-//
 // Calls `ferroui_base::media::LinearGradientBrush::start_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linear_gradient_brush_start_point(FerroHandle object, FerroBaseRelativePoint* out);
@@ -6391,8 +5547,6 @@ FerroStatus ferro_linear_gradient_brush_start_point(FerroHandle object, FerroBas
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linear_gradient_brush_set_start_point(FerroHandle object, FerroBaseRelativePoint value);
 
-// The end point for the gradient.
-//
 // Calls `ferroui_base::media::LinearGradientBrush::end_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_linear_gradient_brush_end_point(FerroHandle object, FerroBaseRelativePoint* out);
@@ -6405,14 +5559,10 @@ FerroStatus ferro_linear_gradient_brush_set_end_point(FerroHandle object, FerroB
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_matrix_transform_new(FerroHandle* out);
 
-// Creates a transform with the given matrix.
-//
 // Calls `ferroui_base::media::MatrixTransform::with_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_matrix_transform_with_matrix(FerroBaseMatrix matrix, FerroHandle* out);
 
-// The matrix.
-//
 // Calls `ferroui_base::media::MatrixTransform::matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_matrix_transform_matrix(FerroHandle object, FerroBaseMatrix* out);
@@ -6421,14 +5571,10 @@ FerroStatus ferro_matrix_transform_matrix(FerroHandle object, FerroBaseMatrix* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_matrix_transform_set_matrix(FerroHandle object, FerroBaseMatrix value);
 
-// Creates a figure with an empty segments collection.
-//
 // Calls `ferroui_base::media::PathFigure::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_new(FerroHandle* out);
 
-// Whether the figure is closed.
-//
 // Calls `ferroui_base::media::PathFigure::is_closed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_is_closed(FerroHandle object, bool* out);
@@ -6437,8 +5583,6 @@ FerroStatus ferro_path_figure_is_closed(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_set_is_closed(FerroHandle object, bool value);
 
-// Whether the figure is filled.
-//
 // Calls `ferroui_base::media::PathFigure::is_filled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_is_filled(FerroHandle object, bool* out);
@@ -6447,8 +5591,6 @@ FerroStatus ferro_path_figure_is_filled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_set_is_filled(FerroHandle object, bool value);
 
-// The start point of the figure.
-//
 // Calls `ferroui_base::media::PathFigure::start_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_start_point(FerroHandle object, FerroBasePoint* out);
@@ -6457,21 +5599,14 @@ FerroStatus ferro_path_figure_start_point(FerroHandle object, FerroBasePoint* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_figure_set_start_point(FerroHandle object, FerroBasePoint value);
 
-// Creates a path geometry with an empty figures collection.
-//
 // Calls `ferroui_base::media::PathGeometry::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_new(FerroHandle* out);
 
-// Parses the specified path data to a path geometry.
-//
 // Calls `ferroui_base::media::PathGeometry::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_parse(const char* path_data, int64_t path_data_length, FerroHandle* out);
 
-// How the intersecting areas contained in the path geometry are
-// combined. The default value is [`FillRule::EvenOdd`].
-//
 // Calls `ferroui_base::media::PathGeometry::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_fill_rule(FerroHandle object, int32_t* out);
@@ -6480,8 +5615,6 @@ FerroStatus ferro_path_geometry_fill_rule(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_geometry_set_fill_rule(FerroHandle object, int32_t value);
 
-// Whether the segment is stroked.
-//
 // Calls `ferroui_base::media::PathSegment::is_stroked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_segment_is_stroked(FerroHandle object, bool* out);
@@ -6490,20 +5623,14 @@ FerroStatus ferro_path_segment_is_stroked(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_path_segment_set_is_stroked(FerroHandle object, bool value);
 
-// Creates a pen with default values.
-//
 // Calls `ferroui_base::media::Pen::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_new(FerroHandle* out);
 
-// Creates a solid pen with the color given as an `0xAARRGGBB` value.
-//
 // Calls `ferroui_base::media::Pen::from_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_from_uint32(uint32_t color, double thickness, FerroHandle* out);
 
-// The stroke thickness.
-//
 // Calls `ferroui_base::media::Pen::thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_thickness(FerroHandle object, double* out);
@@ -6512,8 +5639,6 @@ FerroStatus ferro_pen_thickness(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_set_thickness(FerroHandle object, double value);
 
-// The type of shape to use on both ends of a line.
-//
 // Calls `ferroui_base::media::Pen::line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_line_cap(FerroHandle object, int32_t* out);
@@ -6522,8 +5647,6 @@ FerroStatus ferro_pen_line_cap(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_set_line_cap(FerroHandle object, int32_t value);
 
-// A value describing how to join consecutive line or curve segments.
-//
 // Calls `ferroui_base::media::Pen::line_join`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_line_join(FerroHandle object, int32_t* out);
@@ -6532,9 +5655,6 @@ FerroStatus ferro_pen_line_join(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_set_line_join(FerroHandle object, int32_t value);
 
-// The limit of the ratio of the miter length to half this pen's
-// thickness.
-//
 // Calls `ferroui_base::media::Pen::miter_limit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_miter_limit(FerroHandle object, double* out);
@@ -6543,14 +5663,10 @@ FerroStatus ferro_pen_miter_limit(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_pen_set_miter_limit(FerroHandle object, double value);
 
-// Creates a segment with an empty points collection.
-//
 // Calls `ferroui_base::media::PolyBezierSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_poly_bezier_segment_new(FerroHandle* out);
 
-// Creates a segment with an empty points collection.
-//
 // Calls `ferroui_base::media::PolyLineSegment::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_poly_line_segment_new(FerroHandle* out);
@@ -6559,8 +5675,6 @@ FerroStatus ferro_poly_line_segment_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_geometry_new(FerroHandle* out);
 
-// Whether the geometry is filled.
-//
 // Calls `ferroui_base::media::PolylineGeometry::is_filled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_geometry_is_filled(FerroHandle object, bool* out);
@@ -6569,8 +5683,6 @@ FerroStatus ferro_polyline_geometry_is_filled(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_geometry_set_is_filled(FerroHandle object, bool value);
 
-// How the intersecting areas of the geometry are combined.
-//
 // Calls `ferroui_base::media::PolylineGeometry::fill_rule`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_polyline_geometry_fill_rule(FerroHandle object, int32_t* out);
@@ -6579,8 +5691,6 @@ FerroStatus ferro_polyline_geometry_fill_rule(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_bezier_segment_new(FerroHandle* out);
 
-// The control point of the curve.
-//
 // Calls `ferroui_base::media::QuadraticBezierSegment::point1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_bezier_segment_point1(FerroHandle object, FerroBasePoint* out);
@@ -6589,8 +5699,6 @@ FerroStatus ferro_quadratic_bezier_segment_point1(FerroHandle object, FerroBaseP
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_bezier_segment_set_point1(FerroHandle object, FerroBasePoint value);
 
-// The end point of the curve.
-//
 // Calls `ferroui_base::media::QuadraticBezierSegment::point2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quadratic_bezier_segment_point2(FerroHandle object, FerroBasePoint* out);
@@ -6603,8 +5711,6 @@ FerroStatus ferro_quadratic_bezier_segment_set_point2(FerroHandle object, FerroB
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_new(FerroHandle* out);
 
-// The start point for the gradient.
-//
 // Calls `ferroui_base::media::RadialGradientBrush::center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_center(FerroHandle object, FerroBaseRelativePoint* out);
@@ -6613,8 +5719,6 @@ FerroStatus ferro_radial_gradient_brush_center(FerroHandle object, FerroBaseRela
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_set_center(FerroHandle object, FerroBaseRelativePoint value);
 
-// The location of the two-dimensional focal point that defines the beginning of the gradient.
-//
 // Calls `ferroui_base::media::RadialGradientBrush::gradient_origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_gradient_origin(FerroHandle object, FerroBaseRelativePoint* out);
@@ -6623,8 +5727,6 @@ FerroStatus ferro_radial_gradient_brush_gradient_origin(FerroHandle object, Ferr
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_set_gradient_origin(FerroHandle object, FerroBaseRelativePoint value);
 
-// The horizontal radius of the outermost circle of the radial gradient.
-//
 // Calls `ferroui_base::media::RadialGradientBrush::radius_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_radius_x(FerroHandle object, FerroBaseRelativeScalar* out);
@@ -6633,8 +5735,6 @@ FerroStatus ferro_radial_gradient_brush_radius_x(FerroHandle object, FerroBaseRe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_set_radius_x(FerroHandle object, FerroBaseRelativeScalar value);
 
-// The vertical radius of the outermost circle of the radial gradient.
-//
 // Calls `ferroui_base::media::RadialGradientBrush::radius_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_radial_gradient_brush_radius_y(FerroHandle object, FerroBaseRelativeScalar* out);
@@ -6647,20 +5747,14 @@ FerroStatus ferro_radial_gradient_brush_set_radius_y(FerroHandle object, FerroBa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_new(FerroHandle* out);
 
-// Creates a rectangle geometry with the given bounds.
-//
 // Calls `ferroui_base::media::RectangleGeometry::with_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_with_rect(FerroBaseRect rect, FerroHandle* out);
 
-// Creates a rectangle geometry with the given bounds and corner radii.
-//
 // Calls `ferroui_base::media::RectangleGeometry::with_rect_and_radii`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_with_rect_and_radii(FerroBaseRect rect, double radius_x, double radius_y, FerroHandle* out);
 
-// The x-axis radius of the ellipse that is used to round the corners of the rectangle. Corner radii are represented by an ellipse so this is the horizontal axis width of the ellipse.
-//
 // Calls `ferroui_base::media::RectangleGeometry::radius_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_radius_x(FerroHandle object, double* out);
@@ -6669,8 +5763,6 @@ FerroStatus ferro_rectangle_geometry_radius_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_set_radius_x(FerroHandle object, double value);
 
-// The y-axis radius of the ellipse that is used to round the corners of the rectangle. Corner radii are represented by an ellipse so this is the vertical axis height of the ellipse.
-//
 // Calls `ferroui_base::media::RectangleGeometry::radius_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_radius_y(FerroHandle object, double* out);
@@ -6679,8 +5771,6 @@ FerroStatus ferro_rectangle_geometry_radius_y(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_set_radius_y(FerroHandle object, double value);
 
-// The bounds of the rectangle.
-//
 // Calls `ferroui_base::media::RectangleGeometry::rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_rect(FerroHandle object, FerroBaseRect* out);
@@ -6689,70 +5779,42 @@ FerroStatus ferro_rectangle_geometry_rect(FerroHandle object, FerroBaseRect* out
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rectangle_geometry_set_rect(FerroHandle object, FerroBaseRect value);
 
-// Gets the value of the `BitmapInterpolationMode` render option for a
-// visual.
-//
 // Calls `ferroui_base::media::RenderOptions::get_bitmap_interpolation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_get_bitmap_interpolation_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `BitmapInterpolationMode` render option for a
-// visual.
-//
 // Calls `ferroui_base::media::RenderOptions::set_bitmap_interpolation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_set_bitmap_interpolation_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `BitmapBlendingMode` render option for a
-// visual.
-//
 // Calls `ferroui_base::media::RenderOptions::get_bitmap_blending_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_get_bitmap_blending_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `BitmapBlendingMode` render option for a
-// visual.
-//
 // Calls `ferroui_base::media::RenderOptions::set_bitmap_blending_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_set_bitmap_blending_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `EdgeMode` render option for a visual.
-//
 // Calls `ferroui_base::media::RenderOptions::get_edge_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_get_edge_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `EdgeMode` render option for a visual.
-//
 // Calls `ferroui_base::media::RenderOptions::set_edge_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_set_edge_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `TextRenderingMode` render option for a visual.
-// Superseded by the text options.
-//
 // Calls `ferroui_base::media::RenderOptions::get_text_rendering_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_get_text_rendering_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `TextRenderingMode` render option for a visual.
-// Superseded by the text options.
-//
 // Calls `ferroui_base::media::RenderOptions::set_text_rendering_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_set_text_rendering_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `RequiresFullOpacityHandling` render option for
-// a visual.
-//
 // Calls `ferroui_base::media::RenderOptions::get_requires_full_opacity_handling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_get_requires_full_opacity_handling(FerroHandle visual, bool* out, bool* present);
 
-// Sets the value of the `RequiresFullOpacityHandling` render option for
-// a visual.
-//
 // Calls `ferroui_base::media::RenderOptions::set_requires_full_opacity_handling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_render_options_set_requires_full_opacity_handling(FerroHandle visual, bool has_value, bool value);
@@ -6761,20 +5823,14 @@ FerroStatus ferro_render_options_set_requires_full_opacity_handling(FerroHandle 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_new(FerroHandle* out);
 
-// Creates a rotation of `angle` degrees.
-//
 // Calls `ferroui_base::media::RotateTransform::with_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_with_angle(double angle, FerroHandle* out);
 
-// Creates a rotation of `angle` degrees around the given center.
-//
 // Calls `ferroui_base::media::RotateTransform::with_angle_and_center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_with_angle_and_center(double angle, double center_x, double center_y, FerroHandle* out);
 
-// The angle of rotation, in degrees.
-//
 // Calls `ferroui_base::media::RotateTransform::angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_angle(FerroHandle object, double* out);
@@ -6783,8 +5839,6 @@ FerroStatus ferro_rotate_transform_angle(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_set_angle(FerroHandle object, double value);
 
-// The x-coordinate of the rotation center point. The default is 0.
-//
 // Calls `ferroui_base::media::RotateTransform::center_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_center_x(FerroHandle object, double* out);
@@ -6793,8 +5847,6 @@ FerroStatus ferro_rotate_transform_center_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_set_center_x(FerroHandle object, double value);
 
-// The y-coordinate of the rotation center point. The default is 0.
-//
 // Calls `ferroui_base::media::RotateTransform::center_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate_transform_center_y(FerroHandle object, double* out);
@@ -6811,8 +5863,6 @@ FerroStatus ferro_scale_transform_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scale_transform_with_scale(double scale_x, double scale_y, FerroHandle* out);
 
-// The horizontal scale.
-//
 // Calls `ferroui_base::media::ScaleTransform::scale_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scale_transform_scale_x(FerroHandle object, double* out);
@@ -6821,8 +5871,6 @@ FerroStatus ferro_scale_transform_scale_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scale_transform_set_scale_x(FerroHandle object, double value);
 
-// The vertical scale.
-//
 // Calls `ferroui_base::media::ScaleTransform::scale_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_scale_transform_scale_y(FerroHandle object, double* out);
@@ -6839,8 +5887,6 @@ FerroStatus ferro_skew_transform_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_skew_transform_with_angles(double angle_x, double angle_y, FerroHandle* out);
 
-// The skew angle on the x axis, in degrees.
-//
 // Calls `ferroui_base::media::SkewTransform::angle_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_skew_transform_angle_x(FerroHandle object, double* out);
@@ -6849,8 +5895,6 @@ FerroStatus ferro_skew_transform_angle_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_skew_transform_set_angle_x(FerroHandle object, double value);
 
-// The skew angle on the y axis, in degrees.
-//
 // Calls `ferroui_base::media::SkewTransform::angle_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_skew_transform_angle_y(FerroHandle object, double* out);
@@ -6863,26 +5907,18 @@ FerroStatus ferro_skew_transform_set_angle_y(FerroHandle object, double value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_new(FerroHandle* out);
 
-// Creates a brush with the given color.
-//
 // Calls `ferroui_base::media::SolidColorBrush::with_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_with_color(FerroBaseColor color, FerroHandle* out);
 
-// Creates a brush with the given color and opacity.
-//
 // Calls `ferroui_base::media::SolidColorBrush::with_color_and_opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_with_color_and_opacity(FerroBaseColor color, double opacity, FerroHandle* out);
 
-// Creates a brush with the color given as an `0xAARRGGBB` value.
-//
 // Calls `ferroui_base::media::SolidColorBrush::from_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_from_uint32(uint32_t color, FerroHandle* out);
 
-// The color of the brush.
-//
 // Calls `ferroui_base::media::SolidColorBrush::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_color(FerroHandle object, FerroBaseColor* out);
@@ -6891,8 +5927,6 @@ FerroStatus ferro_solid_color_brush_color(FerroHandle object, FerroBaseColor* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_set_color(FerroHandle object, FerroBaseColor value);
 
-// Parses a brush string.
-//
 // Calls `ferroui_base::media::SolidColorBrush::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_solid_color_brush_parse(const char* s, int64_t s_length, FerroHandle* out);
@@ -6901,21 +5935,14 @@ FerroStatus ferro_solid_color_brush_parse(const char* s, int64_t s_length, Ferro
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stream_geometry_new(FerroHandle* out);
 
-// Creates a stream geometry from a string of path data.
-//
 // Calls `ferroui_base::media::StreamGeometry::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_stream_geometry_parse(const char* s, int64_t s_length, FerroHandle* out);
 
-// Parses a matrix string (`m11,m12,m21,m22,m31,m32` or a transform
-// operation list) to a transform.
-//
 // Calls `ferroui_base::media::Transform::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transform_parse(const char* s, int64_t s_length, FerroHandle* out);
 
-// Raises the changed notification.
-//
 // Calls `ferroui_base::media::Transform::raise_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_transform_raise_changed(FerroHandle object);
@@ -6932,8 +5959,6 @@ FerroStatus ferro_translate_transform_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_translate_transform_with_offset(double x, double y, FerroHandle* out);
 
-// The horizontal offset.
-//
 // Calls `ferroui_base::media::TranslateTransform::x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_translate_transform_x(FerroHandle object, double* out);
@@ -6942,8 +5967,6 @@ FerroStatus ferro_translate_transform_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_translate_transform_set_x(FerroHandle object, double value);
 
-// The vertical offset.
-//
 // Calls `ferroui_base::media::TranslateTransform::y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_translate_transform_y(FerroHandle object, double* out);
@@ -6952,22 +5975,6 @@ FerroStatus ferro_translate_transform_y(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_translate_transform_set_y(FerroHandle object, double value);
 
-// Registers the effects of the in-app material for the prewarm of the
-// GPU programs (`effects::register_effect_prewarm`, #437), under
-// [`ACRYLIC_PREWARM_EFFECTS`]: the translucent material over the
-// backdrop (the blur, the luminosity and colour blends, the noise), and
-// the same cross-faded with the fallback colour (the cross-fade of a
-// change of the material policy). The opaque material and the window
-// acrylic are fills and the noise, which these draw too. The colours
-// are those of `AcrylicInAppFillColorDefaultBrush` of the dark theme:
-// the programs depend on the blends and the layers, not on the
-// colours.
-// 
-// A theme that draws acrylic calls it when it is created, so that the
-// programs are made after the first frame of a window rather than when
-// a flyout or a pane first shows the material; creating a brush calls
-// it too. Calls after the first do nothing.
-//
 // Calls `ferroui_base::media::AcrylicBrush::register_effect_prewarm`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_register_effect_prewarm(void);
@@ -7024,51 +6031,30 @@ FerroStatus ferro_acrylic_brush_always_use_fallback(FerroHandle object, bool* ou
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_set_always_use_fallback(FerroHandle object, bool value);
 
-// `GetEffectiveTintColor`: the tint colour with its alpha times the
-// tint opacity (and the tint opacity modifier when no luminosity
-// opacity is set).
-//
 // Calls `ferroui_base::media::AcrylicBrush::effective_tint_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_effective_tint_color(FerroHandle object, FerroBaseColor* out);
 
-// `GetEffectiveLuminosityColor`: the luminosity colour of the tint at
-// the tint opacity the user set.
-//
 // Calls `ferroui_base::media::AcrylicBrush::effective_luminosity_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_effective_luminosity_color(FerroHandle object, FerroBaseColor* out);
 
-// Whether the brush draws the material now (rather than its fallback
-// colour).
-//
 // Calls `ferroui_base::media::AcrylicBrush::is_using_acrylic_brush`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_is_using_acrylic_brush(FerroHandle object, bool* out);
 
-// Whether the cross-fade between the material and the fallback colour
-// is running.
-//
 // Calls `ferroui_base::media::AcrylicBrush::is_waiting_for_fallback_animation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_acrylic_brush_is_waiting_for_fallback_animation(FerroHandle object, bool* out);
 
-// Whether materials are disabled by the policy.
-//
 // Calls `ferroui_base::media::MaterialPolicy::is_disabled_by_policy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_is_disabled_by_policy(bool* out);
 
-// Reads the settings of the platform again and tells the listeners
-// when the state changes.
-//
 // Calls `ferroui_base::media::MaterialPolicy::update_policy_status`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_update_policy_status(void);
 
-// `SimulateDisabledByPolicy`: whether a test makes the policy disable
-// materials.
-//
 // Calls `ferroui_base::media::MaterialPolicy::simulate_disabled_by_policy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_simulate_disabled_by_policy(bool* out);
@@ -7077,8 +6063,6 @@ FerroStatus ferro_material_policy_simulate_disabled_by_policy(bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_set_simulate_disabled_by_policy(bool value);
 
-// `IgnoreAreEffectsFast`: whether slow effects are ignored.
-//
 // Calls `ferroui_base::media::MaterialPolicy::ignore_are_effects_fast`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_ignore_are_effects_fast(bool* out);
@@ -7087,10 +6071,6 @@ FerroStatus ferro_material_policy_ignore_are_effects_fast(bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_set_ignore_are_effects_fast(bool value);
 
-// Whether the effects of the renderer are fast enough for materials
-// (WinUI's `CompositionCapabilities.AreEffectsFast`); `true` unless a
-// platform or the application says otherwise.
-//
 // Calls `ferroui_base::media::MaterialPolicy::are_effects_fast`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_are_effects_fast(bool* out);
@@ -7099,34 +6079,18 @@ FerroStatus ferro_material_policy_are_effects_fast(bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_set_are_effects_fast(bool value);
 
-// Whether the platform permits transparency effects, as the policy last
-// read it ([`IPlatformSettings::transparency_enabled`]; `true` without
-// platform settings).
-//
 // Calls `ferroui_base::media::MaterialPolicy::transparency_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_transparency_enabled(bool* out);
 
-// Whether the energy saver is on, as the policy last read it
-// ([`IPlatformSettings::energy_saver_enabled`]; `false` without platform
-// settings).
-//
 // Calls `ferroui_base::media::MaterialPolicy::energy_saver_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_energy_saver_enabled(bool* out);
 
-// Whether a window of the application is active: the acrylic of the
-// host backdrop falls back to its colour while none is (WinUI's
-// `AcrylicBrush` follows the activation of its window). `true` until a
-// window says otherwise.
-//
 // Calls `ferroui_base::media::MaterialPolicy::is_window_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_is_window_active(bool* out);
 
-// Records whether a window of the application is active, and tells the
-// listeners when it changed (the windows of `ferroui-controls` call it).
-//
 // Calls `ferroui_base::media::MaterialPolicy::set_window_active`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_material_policy_set_window_active(bool active);
@@ -7135,8 +6099,6 @@ FerroStatus ferro_material_policy_set_window_active(bool active);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_new(FerroHandle* out);
 
-// The scale that is applied to the bitmap.
-//
 // Calls `ferroui_base::media::BitmapCache::render_at_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_render_at_scale(FerroHandle object, double* out);
@@ -7145,8 +6107,6 @@ FerroStatus ferro_bitmap_cache_render_at_scale(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_set_render_at_scale(FerroHandle object, double value);
 
-// Whether the bitmap is rendered with pixel snapping.
-//
 // Calls `ferroui_base::media::BitmapCache::snaps_to_device_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_snaps_to_device_pixels(FerroHandle object, bool* out);
@@ -7155,8 +6115,6 @@ FerroStatus ferro_bitmap_cache_snaps_to_device_pixels(FerroHandle object, bool* 
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_set_snaps_to_device_pixels(FerroHandle object, bool value);
 
-// Whether the bitmap is rendered with ClearType activated.
-//
 // Calls `ferroui_base::media::BitmapCache::enable_clear_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_enable_clear_type(FerroHandle object, bool* out);
@@ -7165,8 +6123,6 @@ FerroStatus ferro_bitmap_cache_enable_clear_type(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_bitmap_cache_set_enable_clear_type(FerroHandle object, bool value);
 
-// Parses a cache mode: the only known mode is `BitmapCache`.
-//
 // Calls `ferroui_base::media::CacheMode::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_cache_mode_parse(const char* s, int64_t s_length, FerroHandle* out);
@@ -7175,8 +6131,6 @@ FerroStatus ferro_cache_mode_parse(const char* s, int64_t s_length, FerroHandle*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_brush_new(FerroHandle* out);
 
-// The drawing to draw.
-//
 // Calls `ferroui_base::media::DrawingBrush::drawing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_brush_drawing(FerroHandle object, FerroHandle* out);
@@ -7185,8 +6139,6 @@ FerroStatus ferro_drawing_brush_drawing(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_group_new(FerroHandle* out);
 
-// The opacity the children are drawn with.
-//
 // Calls `ferroui_base::media::DrawingGroup::opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_group_opacity(FerroHandle object, double* out);
@@ -7195,14 +6147,10 @@ FerroStatus ferro_drawing_group_opacity(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_group_set_opacity(FerroHandle object, double value);
 
-// The transform applied to the children.
-//
 // Calls `ferroui_base::media::DrawingGroup::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_group_transform(FerroHandle object, FerroHandle* out);
 
-// The geometry the children are clipped to.
-//
 // Calls `ferroui_base::media::DrawingGroup::clip_geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_group_clip_geometry(FerroHandle object, FerroHandle* out);
@@ -7211,31 +6159,18 @@ FerroStatus ferro_drawing_group_clip_geometry(FerroHandle object, FerroHandle* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_image_new(FerroHandle* out);
 
-// Raises the invalidated notification.
-//
 // Calls `ferroui_base::media::DrawingImage::raise_invalidated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_image_raise_invalidated(FerroHandle object);
 
-// The drawing content.
-//
 // Calls `ferroui_base::media::DrawingImage::drawing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_image_drawing(FerroHandle object, FerroHandle* out);
 
-// A rectangular region of the drawing, in device independent pixels, to
-// display when rendering this image.
-// 
-// This value can be used to display only part of the drawing, or to
-// surround it with empty space. If `None`, the bounds of the drawing
-// are used.
-//
 // Calls `ferroui_base::media::DrawingImage::viewbox`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_image_viewbox(FerroHandle object, FerroBaseRect* out, bool* present);
 
-// The size of the image, in device independent pixels.
-//
 // Calls `ferroui_base::media::DrawingImage::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_drawing_image_size(FerroHandle object, FerroBaseSize* out);
@@ -7244,8 +6179,6 @@ FerroStatus ferro_drawing_image_size(FerroHandle object, FerroBaseSize* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_new(FerroHandle* out);
 
-// The background source mode.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::background_source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_background_source(FerroHandle object, int32_t* out);
@@ -7254,8 +6187,6 @@ FerroStatus ferro_experimental_acrylic_material_background_source(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_background_source(FerroHandle object, int32_t value);
 
-// The tint color of the material.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::tint_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_tint_color(FerroHandle object, FerroBaseColor* out);
@@ -7264,8 +6195,6 @@ FerroStatus ferro_experimental_acrylic_material_tint_color(FerroHandle object, F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_tint_color(FerroHandle object, FerroBaseColor value);
 
-// The tint opacity of the material.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::tint_opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_tint_opacity(FerroHandle object, double* out);
@@ -7274,8 +6203,6 @@ FerroStatus ferro_experimental_acrylic_material_tint_opacity(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_tint_opacity(FerroHandle object, double value);
 
-// The fallback color if acrylic is unavailable.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::fallback_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_fallback_color(FerroHandle object, FerroBaseColor* out);
@@ -7284,8 +6211,6 @@ FerroStatus ferro_experimental_acrylic_material_fallback_color(FerroHandle objec
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_fallback_color(FerroHandle object, FerroBaseColor value);
 
-// The opacity of the material layer.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::material_opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_material_opacity(FerroHandle object, double* out);
@@ -7294,8 +6219,6 @@ FerroStatus ferro_experimental_acrylic_material_material_opacity(FerroHandle obj
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_material_opacity(FerroHandle object, double value);
 
-// How much of the platform's own transparency is compensated for.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::platform_transparency_compensation_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_platform_transparency_compensation_level(FerroHandle object, double* out);
@@ -7304,8 +6227,6 @@ FerroStatus ferro_experimental_acrylic_material_platform_transparency_compensati
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_set_platform_transparency_compensation_level(FerroHandle object, double value);
 
-// Raises the invalidated notification.
-//
 // Calls `ferroui_base::media::ExperimentalAcrylicMaterial::raise_invalidated`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_experimental_acrylic_material_raise_invalidated(FerroHandle object);
@@ -7314,8 +6235,6 @@ FerroStatus ferro_experimental_acrylic_material_raise_invalidated(FerroHandle ob
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_drawing_new(FerroHandle* out);
 
-// The geometry that describes the shape of this drawing.
-//
 // Calls `ferroui_base::media::GeometryDrawing::geometry`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_geometry_drawing_geometry(FerroHandle object, FerroHandle* out);
@@ -7332,8 +6251,6 @@ FerroStatus ferro_image_brush_new(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_drawing_new(FerroHandle* out);
 
-// The region in which the image is drawn.
-//
 // Calls `ferroui_base::media::ImageDrawing::rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_drawing_rect(FerroHandle object, FerroBaseRect* out);
@@ -7342,36 +6259,14 @@ FerroStatus ferro_image_drawing_rect(FerroHandle object, FerroBaseRect* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_image_drawing_set_rect(FerroHandle object, FerroBaseRect value);
 
-// Calculates scaling based on a [`Stretch`] value.
-// 
-// * `stretch` - The stretch mode.
-// * `destination_size` - The size of the destination viewport.
-// * `source_size` - The size of the source.
-// * `stretch_direction` - The stretch direction (upstream default:
-//   [`StretchDirection::Both`]).
-// 
-// Returns a vector with the X and Y scaling factors.
-//
 // Calls `ferroui_base::media::MediaExtensions::calculate_scaling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_media_extensions_calculate_scaling(int32_t stretch, FerroBaseSize destination_size, FerroBaseSize source_size, int32_t stretch_direction, FerroBaseVector* out);
 
-// Calculates a scaled size based on a [`Stretch`] value.
-// 
-// * `stretch` - The stretch mode.
-// * `destination_size` - The size of the destination viewport.
-// * `source_size` - The size of the source.
-// * `stretch_direction` - The stretch direction (upstream default:
-//   [`StretchDirection::Both`]).
-// 
-// Returns the size of the stretched source.
-//
 // Calls `ferroui_base::media::MediaExtensions::calculate_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_media_extensions_calculate_size(int32_t stretch, FerroBaseSize destination_size, FerroBaseSize source_size, int32_t stretch_direction, FerroBaseSize* out);
 
-// The horizontal alignment of a tile in the destination.
-//
 // Calls `ferroui_base::media::TileBrush::alignment_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_alignment_x(FerroHandle object, int32_t* out);
@@ -7380,8 +6275,6 @@ FerroStatus ferro_tile_brush_alignment_x(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_set_alignment_x(FerroHandle object, int32_t value);
 
-// The vertical alignment of a tile in the destination.
-//
 // Calls `ferroui_base::media::TileBrush::alignment_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_alignment_y(FerroHandle object, int32_t* out);
@@ -7390,8 +6283,6 @@ FerroStatus ferro_tile_brush_alignment_y(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_set_alignment_y(FerroHandle object, int32_t value);
 
-// The rectangle on the destination in which to paint a tile.
-//
 // Calls `ferroui_base::media::TileBrush::destination_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_destination_rect(FerroHandle object, FerroBaseRelativeRect* out);
@@ -7400,8 +6291,6 @@ FerroStatus ferro_tile_brush_destination_rect(FerroHandle object, FerroBaseRelat
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_set_destination_rect(FerroHandle object, FerroBaseRelativeRect value);
 
-// The rectangle of the source image that will be displayed.
-//
 // Calls `ferroui_base::media::TileBrush::source_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_source_rect(FerroHandle object, FerroBaseRelativeRect* out);
@@ -7410,9 +6299,6 @@ FerroStatus ferro_tile_brush_source_rect(FerroHandle object, FerroBaseRelativeRe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_set_source_rect(FerroHandle object, FerroBaseRelativeRect value);
 
-// A value controlling how the source rectangle will be stretched to
-// fill the destination rect.
-//
 // Calls `ferroui_base::media::TileBrush::stretch`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_stretch(FerroHandle object, int32_t* out);
@@ -7421,8 +6307,6 @@ FerroStatus ferro_tile_brush_stretch(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_set_stretch(FerroHandle object, int32_t value);
 
-// The brush's tile mode.
-//
 // Calls `ferroui_base::media::TileBrush::tile_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_tile_brush_tile_mode(FerroHandle object, int32_t* out);
@@ -7435,14 +6319,10 @@ FerroStatus ferro_tile_brush_set_tile_mode(FerroHandle object, int32_t value);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_brush_new(FerroHandle* out);
 
-// The visual to draw.
-//
 // Calls `ferroui_base::media::VisualBrush::visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_brush_visual(FerroHandle object, FerroHandle* out);
 
-// `FallbackColor`.
-//
 // Calls `ferroui_base::media::XamlCompositionBrushBase::fallback_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_fallback_color(FerroHandle object, FerroBaseColor* out);
@@ -7451,10 +6331,6 @@ FerroStatus ferro_xaml_composition_brush_base_fallback_color(FerroHandle object,
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_set_fallback_color(FerroHandle object, FerroBaseColor value);
 
-// Whether the composition brush shows what is behind the window (a host
-// backdrop): where the window of the element is opaque, the platform
-// shows nothing behind it, and the fallback colour is painted instead.
-//
 // Calls `ferroui_base::media::XamlCompositionBrushBase::needs_transparent_window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_needs_transparent_window(FerroHandle object, bool* out);
@@ -7463,54 +6339,34 @@ FerroStatus ferro_xaml_composition_brush_base_needs_transparent_window(FerroHand
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_set_needs_transparent_window(FerroHandle object, bool value);
 
-// Whether the brush is connected (`OnConnected` was called and
-// `OnDisconnected` was not since).
-//
 // Calls `ferroui_base::media::XamlCompositionBrushBase::is_connected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_is_connected(FerroHandle object, bool* out);
 
-// `XamlLight.AddTargetBrush(id, this)`: the XAML lights of id `id`
-// light the brush.
-//
 // Calls `ferroui_base::media::XamlCompositionBrushBase::add_light_target_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_add_light_target_id(FerroHandle object, const char* id, int64_t id_length);
 
-// `XamlLight.RemoveTargetBrush(id, this)`.
-//
 // Calls `ferroui_base::media::XamlCompositionBrushBase::remove_light_target_id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_composition_brush_base_remove_light_target_id(FerroHandle object, const char* id, int64_t id_length);
 
-// The id of the light (`GetId`).
-//
 // Calls `ferroui_base::media::XamlLight::id`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_light_id(FerroHandle object, char* buffer, int64_t capacity, int64_t* length);
 
-// The element whose `Lights` holds the light, while it is connected.
-//
 // Calls `ferroui_base::media::XamlLight::host`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_light_host(FerroHandle object, FerroHandle* out);
 
-// Whether the light is connected to an element.
-//
 // Calls `ferroui_base::media::XamlLight::is_connected`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_light_is_connected(FerroHandle object, bool* out);
 
-// `AddTargetElement(id, element)`: the XAML lights of id `id` light
-// `element` (its content and its subtree) where it is in the subtree of
-// the element that holds them.
-//
 // Calls `ferroui_base::media::XamlLight::add_target_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_light_add_target_element(const char* id, int64_t id_length, FerroHandle element);
 
-// `RemoveTargetElement(id, element)`.
-//
 // Calls `ferroui_base::media::XamlLight::remove_target_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_xaml_light_remove_target_element(const char* id, int64_t id_length, FerroHandle element);
@@ -7519,50 +6375,34 @@ FerroStatus ferro_xaml_light_remove_target_element(const char* id, int64_t id_le
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_collection_key_new(int32_t style, FerroBaseFontWeight weight, int32_t stretch, FerroBaseFontCollectionKey* out);
 
-// Whether the path has a font file extension (`.ttf`, `.otf`, `.ttc`).
-//
 // Calls `ferroui_base::media::fonts::FontFamilyLoader::is_font_file`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_family_loader_is_font_file(const char* file_path, int64_t file_path_length, bool* out);
 
-// Decodes `bytes`.
-//
 // Calls `ferroui_base::media::fonts::tables::Encoding::get_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_encoding_get_string(int32_t this, const uint8_t* bytes, int64_t bytes_count, char* buffer, int64_t capacity, int64_t* length);
 
-// Converts encoding ID to text encoding.
-//
 // Calls `ferroui_base::media::fonts::tables::EncodingIDExtensions::as_encoding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_encoding_id_extensions_as_encoding(FerroBaseEncodingIDs id, int32_t* out);
 
-// Converts encoding ID to text encoding.
-//
 // Calls `ferroui_base::media::fonts::tables::EncodingIDs::as_encoding`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_encoding_i_ds_as_encoding(const FerroBaseEncodingIDs* this, int32_t* out);
 
-// Creates the version from a raw 32-bit Version16Dot16 value.
-//
 // Calls `ferroui_base::media::fonts::tables::FontVersion::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_version_new(uint32_t value, FerroBaseFontVersion* out);
 
-// Creates the version from major and minor components.
-//
 // Calls `ferroui_base::media::fonts::tables::FontVersion::from_parts`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_version_from_parts(uint16_t major, uint16_t minor, FerroBaseFontVersion* out);
 
-// Converts the version to a floating-point representation.
-//
 // Calls `ferroui_base::media::fonts::tables::FontVersion::to_float`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_version_to_float(const FerroBaseFontVersion* this, float* out);
 
-// Returns the raw 32-bit Version16Dot16 value.
-//
 // Calls `ferroui_base::media::fonts::tables::FontVersion::to_uint32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_version_to_uint32(const FerroBaseFontVersion* this, uint32_t* out);
@@ -7591,158 +6431,94 @@ FerroStatus ferro_horizontal_glyph_metric_new(uint16_t advance_width, int16_t le
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vertical_glyph_metric_new(uint16_t advance_height, int16_t top_side_bearing, FerroBaseVerticalGlyphMetric* out);
 
-// Whether every code unit of `text` is below [`Self::FIRST_RIGHT_TO_LEFT`]: in a paragraph
-// whose embedding level is 0 every level of such a text is 0. No character opens an
-// embedding (X1-X8), the start of the one level run is L, so every European number has an L
-// or the start before it and becomes L (W7), with the separators and terminators next to it
-// (W4, W5); what is left is neutral and takes the embedding direction (W6, N0-N2), and L
-// keeps the even level (I1).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::BidiAlgorithm::is_left_to_right_text`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bidi_algorithm_is_left_to_right_text(const uint16_t* text, int64_t text_count, bool* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `LeftToRight` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::BidiClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bidi_class_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `None` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::BidiPairedBracketType::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_bidi_paired_bracket_type_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Ambiguous` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::EastAsianWidthClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_east_asian_width_class_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Other` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::GeneralCategory::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_general_category_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Other` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::GraphemeBreakClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_grapheme_break_class_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `OpenPunctuation` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::LineBreakClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_line_break_class_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Unknown` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::Script::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_script_from_u32(uint32_t value, int32_t* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Other` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::SentenceBreakClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sentence_break_class_from_u32(uint32_t value, int32_t* out);
 
-// Gets the [`GeneralCategory`] for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_general_category`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_general_category(uint32_t codepoint, int32_t* out);
 
-// Gets the [`Script`] for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_script`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_script(uint32_t codepoint, int32_t* out);
 
-// Gets the [`BidiClass`] for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_bi_di_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_bi_di_class(uint32_t codepoint, int32_t* out);
 
-// Gets the [`BidiPairedBracketType`] for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_bi_di_paired_bracket_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_bi_di_paired_bracket_type(uint32_t codepoint, int32_t* out);
 
-// Gets the line break class for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_line_break_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_line_break_class(uint32_t codepoint, int32_t* out);
 
-// Gets the word break class for a Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_word_break_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_word_break_class(uint32_t codepoint, int32_t* out);
 
-// Gets the grapheme break type for the Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_grapheme_cluster_break`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_grapheme_cluster_break(uint32_t codepoint, int32_t* out);
 
-// Gets the sentence break class for the Unicode codepoint (UAX #29).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_sentence_break_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_sentence_break_class(uint32_t codepoint, int32_t* out);
 
-// Gets whether the codepoint has the Unicode `Emoji` property.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_is_emoji`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_is_emoji(uint32_t codepoint, bool* out);
 
-// Gets whether the codepoint has the Unicode `Emoji_Presentation` property, i.e. whether
-// it defaults to an emoji presentation when no variation selector is present.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_has_emoji_presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_has_emoji_presentation(uint32_t codepoint, bool* out);
 
-// Gets whether the codepoint has the Unicode `Default_Ignorable_Code_Point` property.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_is_default_ignorable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_is_default_ignorable(uint32_t codepoint, bool* out);
 
-// Gets the EastAsianWidth class for the Unicode codepoint.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::get_east_asian_width_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_get_east_asian_width_class(uint32_t codepoint, int32_t* out);
 
-// Determines whether the given codepoint's Script_Extensions property (UAX #24) contains
-// the supplied script. When the codepoint has no explicit Script_Extensions entry the
-// extensions set is taken to be the singleton of the codepoint's primary
-// [`Script`] property.
-//
 // Calls `ferroui_base::media::text_formatting::unicode::UnicodeData::has_script_extension`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unicode_data_has_script_extension(uint32_t codepoint, int32_t script, bool* out);
 
-// Converts the numeric value stored in the generated tries (the cast upstream performs).
-// Values outside of the enum map to `Other` (value 0).
-//
 // Calls `ferroui_base::media::text_formatting::unicode::WordBreakClass::from_u32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_word_break_class_from_u32(uint32_t value, int32_t* out);
@@ -7763,949 +6539,594 @@ FerroStatus ferro_text_tab_stop_new(double position, int32_t alignment, int32_t 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_tab_error_message(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The line spacing in the design em size (`descent - ascent + line_gap`).
-//
 // Calls `ferroui_base::media::FontMetrics::line_spacing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_metrics_line_spacing(const FerroBaseFontMetrics* this, int32_t* out);
 
-// The stretch for a width class in `1..=9` (C# `(FontStretch)value`).
-//
 // Calls `ferroui_base::media::FontStretch::from_i32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_stretch_from_i32(int32_t value, int32_t* out, bool* present);
 
-// Parses a stretch name, ignoring case (C# `Enum.TryParse(token, true, ..)`).
-//
 // Calls `ferroui_base::media::FontStretch::try_parse_ignore_case`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_stretch_try_parse_ignore_case(const char* s, int64_t s_length, int32_t* out, bool* present);
 
-// Parses a style name, ignoring case (C# `Enum.TryParse(token, true, ..)`).
-//
 // Calls `ferroui_base::media::FontStyle::try_parse_ignore_case`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_style_try_parse_ignore_case(const char* s, int64_t s_length, int32_t* out, bool* present);
 
-// The numeric weight (C# `(int)weight`).
-//
 // Calls `ferroui_base::media::FontWeight::value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_weight_value(const FerroBaseFontWeight* this, int32_t* out);
 
-// Parses a weight name, ignoring case (C# `Enum.TryParse(token, true, ..)`
-// restricted to names; numbers are handled by [`FromStr`]).
-//
 // Calls `ferroui_base::media::FontWeight::try_parse_ignore_case`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_font_weight_try_parse_ignore_case(const char* s, int64_t s_length, FerroBaseFontWeight* out, bool* present);
 
-// Creates a text decoration with default values (an underline).
-//
 // Calls `ferroui_base::media::TextDecoration::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_new(FerroHandle* out);
 
-// Gets the location.
-//
 // Calls `ferroui_base::media::TextDecoration::location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_location(FerroHandle object, int32_t* out);
 
-// Sets the location.
-//
 // Calls `ferroui_base::media::TextDecoration::set_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_location(FerroHandle object, int32_t value);
 
-// Gets the units in which the thickness of the text decoration is expressed.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_thickness_unit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_thickness_unit(FerroHandle object, int32_t* out);
 
-// Sets the units in which the thickness of the text decoration is expressed.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_thickness_unit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_thickness_unit(FerroHandle object, int32_t value);
 
-// Gets a value that specifies the distance within the dash pattern where a dash begins.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_dash_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_dash_offset(FerroHandle object, double* out);
 
-// Sets a value that specifies the distance within the dash pattern where a dash begins.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_dash_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_dash_offset(FerroHandle object, double value);
 
-// Gets the thickness of the text decoration.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_thickness(FerroHandle object, double* out);
 
-// Sets the thickness of the text decoration.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_thickness(FerroHandle object, double value);
 
-// Gets a value that describes the shape at the ends of a line.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_line_cap(FerroHandle object, int32_t* out);
 
-// Sets a value that describes the shape at the ends of a line.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_line_cap(FerroHandle object, int32_t value);
 
-// The stroke's offset.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_offset(FerroHandle object, double* out);
 
-// Sets the stroke's offset.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_offset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_offset(FerroHandle object, double value);
 
-// Gets the units in which the offset value is expressed.
-//
 // Calls `ferroui_base::media::TextDecoration::stroke_offset_unit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_stroke_offset_unit(FerroHandle object, int32_t* out);
 
-// Sets the units in which the offset value is expressed.
-//
 // Calls `ferroui_base::media::TextDecoration::set_stroke_offset_unit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_decoration_set_stroke_offset_unit(FerroHandle object, int32_t value);
 
-// Merges this instance with `other`: every unspecified value of `self`
-// is taken from `other`.
-//
 // Calls `ferroui_base::media::TextOptions::merge_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_merge_with(const FerroBaseTextOptions* this, FerroBaseTextOptions other, FerroBaseTextOptions* out);
 
-// Gets the text options of a visual.
-//
 // Calls `ferroui_base::media::TextOptions::get_text_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_get_text_options(FerroHandle visual, FerroBaseTextOptions* out);
 
-// Sets the text options of a visual.
-//
 // Calls `ferroui_base::media::TextOptions::set_text_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_text_options(FerroHandle visual, FerroBaseTextOptions value);
 
-// Gets the value of the `TextRenderingMode` text option for a visual.
-//
 // Calls `ferroui_base::media::TextOptions::get_text_rendering_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_get_text_rendering_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `TextRenderingMode` text option for a visual.
-//
 // Calls `ferroui_base::media::TextOptions::set_text_rendering_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_text_rendering_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `TextHintingMode` text option for a visual.
-//
 // Calls `ferroui_base::media::TextOptions::get_text_hinting_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_get_text_hinting_mode(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `TextHintingMode` text option for a visual.
-//
 // Calls `ferroui_base::media::TextOptions::set_text_hinting_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_text_hinting_mode(FerroHandle visual, int32_t value);
 
-// Gets the value of the `BaselinePixelAlignment` text option for a
-// visual.
-//
 // Calls `ferroui_base::media::TextOptions::get_baseline_pixel_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_get_baseline_pixel_alignment(FerroHandle visual, int32_t* out);
 
-// Sets the value of the `BaselinePixelAlignment` text option for a
-// visual.
-//
 // Calls `ferroui_base::media::TextOptions::set_baseline_pixel_alignment`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_options_set_baseline_pixel_alignment(FerroHandle visual, int32_t value);
 
-// Whether the top of the box of a line is the cap height above the baseline.
-//
 // Calls `ferroui_base::media::TextLineBounds::trims_top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_line_bounds_trims_top(int32_t this, bool* out);
 
-// Whether the bottom of the box of a line is the baseline.
-//
 // Calls `ferroui_base::media::TextLineBounds::trims_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_line_bounds_trims_bottom(int32_t this, bool* out);
 
-// Creates a 3x2 matrix from the specified components.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_new(float m11, float m12, float m21, float m22, float m31, float m32, FerroBaseMatrix3x2* out);
 
-// Gets a value that indicates whether the current matrix is the identity matrix.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_is_identity(const FerroBaseMatrix3x2* this, bool* out);
 
-// Gets the translation component of this matrix.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_translation(const FerroBaseMatrix3x2* this, FerroBaseVector2* out);
 
-// Sets the translation component of this matrix.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::set_translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_set_translation(FerroBaseMatrix3x2* this, FerroBaseVector2 value);
 
-// Creates a rotation matrix using the given rotation in radians.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_rotation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_rotation(float radians, FerroBaseMatrix3x2* out);
 
-// Creates a rotation matrix using the specified rotation in radians and a center point.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_rotation_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_rotation_at(float radians, FerroBaseVector2 center_point, FerroBaseMatrix3x2* out);
 
-// Creates a scaling matrix from the specified vector scale.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_scale(FerroBaseVector2 scales, FerroBaseMatrix3x2* out);
 
-// Creates a scaling matrix from the specified X and Y components.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_scale_xy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_scale_xy(float x_scale, float y_scale, FerroBaseMatrix3x2* out);
 
-// Creates a scaling matrix that scales uniformly with the given scale.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_scale_uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_scale_uniform(float scale, FerroBaseMatrix3x2* out);
 
-// Creates a scaling matrix from the specified vector scale with an offset
-// from the specified center point.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_scale_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_scale_at(FerroBaseVector2 scales, FerroBaseVector2 center_point, FerroBaseMatrix3x2* out);
 
-// Creates a skew matrix from the specified angles in radians.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_skew`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_skew(float radians_x, float radians_y, FerroBaseMatrix3x2* out);
 
-// Creates a skew matrix from the specified angles in radians and a center point.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_skew_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_skew_at(float radians_x, float radians_y, FerroBaseVector2 center_point, FerroBaseMatrix3x2* out);
 
-// Creates a translation matrix from the specified 2-dimensional vector.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_translation(FerroBaseVector2 position, FerroBaseMatrix3x2* out);
 
-// Creates a translation matrix from the specified X and Y components.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::create_translation_xy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_create_translation_xy(float x_position, float y_position, FerroBaseMatrix3x2* out);
 
-// Calculates the determinant for this matrix.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::get_determinant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_get_determinant(const FerroBaseMatrix3x2* this, float* out);
 
-// Tries to invert the specified matrix. Returns `None` when the matrix is
-// singular; see [`Matrix3x2::invert_or_nan`] for the value the reference
-// runtime stores in that case.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::invert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_invert(FerroBaseMatrix3x2 matrix, FerroBaseMatrix3x2* out, bool* present);
 
-// Inverts the specified matrix; a singular matrix gives a matrix whose
-// components are all NaN (the `out` value of the reference runtime).
-//
 // Calls `ferroui_base::numerics::Matrix3x2::invert_or_nan`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_invert_or_nan(FerroBaseMatrix3x2 matrix, FerroBaseMatrix3x2* out);
 
-// Performs a linear interpolation from one matrix to a second matrix
-// based on a value that specifies the weighting of the second matrix.
-//
 // Calls `ferroui_base::numerics::Matrix3x2::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix3x2_lerp(FerroBaseMatrix3x2 matrix1, FerroBaseMatrix3x2 matrix2, float amount, FerroBaseMatrix3x2* out);
 
-// Creates a 4x4 matrix from the specified components, given in row order.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_new(float m11, float m12, float m13, float m14, float m21, float m22, float m23, float m24, float m31, float m32, float m33, float m34, float m41, float m42, float m43, float m44, FerroBaseMatrix4x4* out);
 
-// Creates a 4x4 matrix from the specified 3x2 matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::from_matrix3x2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_from_matrix3x2(FerroBaseMatrix3x2 value, FerroBaseMatrix4x4* out);
 
-// Indicates whether the current matrix is the identity matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_is_identity(const FerroBaseMatrix4x4* this, bool* out);
 
-// Gets the translation component of this matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_translation(const FerroBaseMatrix4x4* this, FerroBaseVector3* out);
 
-// Sets the translation component of this matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::set_translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_set_translation(FerroBaseMatrix4x4* this, FerroBaseVector3 value);
 
-// Creates a matrix that rotates around an arbitrary (unit) vector.
-// 
-// As in the reference runtime, the matrix is built from the quaternion
-// of the rotation.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_from_axis_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_from_axis_angle(FerroBaseVector3 axis, float angle, FerroBaseMatrix4x4* out);
 
-// Creates a rotation matrix from the specified quaternion rotation value.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_from_quaternion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_from_quaternion(FerroBaseQuaternion quaternion, FerroBaseMatrix4x4* out);
 
-// Creates a rotation matrix from the specified yaw, pitch, and roll.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_from_yaw_pitch_roll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_from_yaw_pitch_roll(float yaw, float pitch, float roll, FerroBaseMatrix4x4* out);
 
-// Creates a view matrix: a camera at `camera_position` that looks at
-// `camera_target`, with `camera_up_vector` as the direction that is up
-// from the camera's point of view (right-handed).
-// 
-// As in the reference runtime, nothing is validated: a target at the
-// position of the camera, or an up vector parallel to the direction of
-// view, gives NaN components.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_look_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_look_at(FerroBaseVector3 camera_position, FerroBaseVector3 camera_target, FerroBaseVector3 camera_up_vector, FerroBaseMatrix4x4* out);
 
-// Creates a perspective projection matrix based on a field of view,
-// aspect ratio, and near and far view plane distances (right-handed,
-// with a depth range of zero to one).
-// 
-// `field_of_view` is the field of view in the y direction, in radians.
-// A far plane at positive infinity is accepted and gives the limit of
-// the matrix (`m33` is -1 and `m43` is `-near_plane_distance`).
-// 
-// # Panics
-// Panics where the reference runtime throws an
-// `ArgumentOutOfRangeException`: when `field_of_view` is less than or
-// equal to zero or greater than or equal to pi, when
-// `near_plane_distance` or `far_plane_distance` is less than or equal to
-// zero, and when `near_plane_distance` is greater than or equal to
-// `far_plane_distance`.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_perspective_field_of_view`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_perspective_field_of_view(float field_of_view, float aspect_ratio, float near_plane_distance, float far_plane_distance, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the X axis.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_x(float radians, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the X axis from a center point.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_x_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_x_at(float radians, FerroBaseVector3 center_point, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the Y axis.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_y(float radians, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the Y axis from a center point.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_y_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_y_at(float radians, FerroBaseVector3 center_point, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the Z axis.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_z`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_z(float radians, FerroBaseMatrix4x4* out);
 
-// Creates a matrix for rotating points around the Z axis from a center point.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_rotation_z_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_rotation_z_at(float radians, FerroBaseVector3 center_point, FerroBaseMatrix4x4* out);
 
-// Creates a scaling matrix from the specified vector scale.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_scale(FerroBaseVector3 scales, FerroBaseMatrix4x4* out);
 
-// Creates a scaling matrix from the specified X, Y, and Z components.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_scale_xyz`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_scale_xyz(float x_scale, float y_scale, float z_scale, FerroBaseMatrix4x4* out);
 
-// Creates a uniform scaling matrix that scales equally on each axis.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_scale_uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_scale_uniform(float scale, FerroBaseMatrix4x4* out);
 
-// Creates a scaling matrix with a center point.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_scale_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_scale_at(FerroBaseVector3 scales, FerroBaseVector3 center_point, FerroBaseMatrix4x4* out);
 
-// Creates a translation matrix from the specified 3-dimensional vector.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_translation(FerroBaseVector3 position, FerroBaseMatrix4x4* out);
 
-// Creates a translation matrix from the specified X, Y, and Z components.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::create_translation_xyz`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_create_translation_xyz(float x_position, float y_position, float z_position, FerroBaseMatrix4x4* out);
 
-// Calculates the determinant of the current 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::get_determinant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_get_determinant(const FerroBaseMatrix4x4* this, float* out);
 
-// Tries to invert the specified matrix. Returns `None` when the matrix is
-// singular; see [`Matrix4x4::invert_or_nan`] for the value the reference
-// runtime stores in that case.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::invert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_invert(FerroBaseMatrix4x4 matrix, FerroBaseMatrix4x4* out, bool* present);
 
-// Inverts the specified matrix; a singular matrix gives a matrix whose
-// components are all NaN (the `out` value of the reference runtime).
-//
 // Calls `ferroui_base::numerics::Matrix4x4::invert_or_nan`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_invert_or_nan(FerroBaseMatrix4x4 matrix, FerroBaseMatrix4x4* out);
 
-// Performs a linear interpolation from one matrix to a second matrix
-// based on a value that specifies the weighting of the second matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_lerp(FerroBaseMatrix4x4 matrix1, FerroBaseMatrix4x4 matrix2, float amount, FerroBaseMatrix4x4* out);
 
-// Transposes the rows and columns of a matrix.
-//
 // Calls `ferroui_base::numerics::Matrix4x4::transpose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix4x4_transpose(FerroBaseMatrix4x4 matrix, FerroBaseMatrix4x4* out);
 
-// Constructs a quaternion from the specified components.
-//
 // Calls `ferroui_base::numerics::Quaternion::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_new(float x, float y, float z, float w, FerroBaseQuaternion* out);
 
-// Creates a quaternion from the specified vector and rotation parts.
-//
 // Calls `ferroui_base::numerics::Quaternion::from_vector3`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_from_vector3(FerroBaseVector3 vector_part, float scalar_part, FerroBaseQuaternion* out);
 
-// Gets a value that indicates whether the current instance is the identity quaternion.
-//
 // Calls `ferroui_base::numerics::Quaternion::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_is_identity(const FerroBaseQuaternion* this, bool* out);
 
-// Concatenates two quaternions: the result represents the `value1`
-// rotation followed by the `value2` rotation.
-//
 // Calls `ferroui_base::numerics::Quaternion::concatenate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_concatenate(FerroBaseQuaternion value1, FerroBaseQuaternion value2, FerroBaseQuaternion* out);
 
-// Returns the conjugate of a specified quaternion.
-//
 // Calls `ferroui_base::numerics::Quaternion::conjugate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_conjugate(FerroBaseQuaternion value, FerroBaseQuaternion* out);
 
-// Creates a quaternion from a unit vector and an angle to rotate around the vector.
-//
 // Calls `ferroui_base::numerics::Quaternion::create_from_axis_angle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_create_from_axis_angle(FerroBaseVector3 axis, float angle, FerroBaseQuaternion* out);
 
-// Creates a quaternion from the specified rotation matrix.
-//
 // Calls `ferroui_base::numerics::Quaternion::create_from_rotation_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_create_from_rotation_matrix(FerroBaseMatrix4x4 matrix, FerroBaseQuaternion* out);
 
-// Creates a new quaternion from the given yaw, pitch, and roll.
-//
 // Calls `ferroui_base::numerics::Quaternion::create_from_yaw_pitch_roll`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_create_from_yaw_pitch_roll(float yaw, float pitch, float roll, FerroBaseQuaternion* out);
 
-// Calculates the dot product of two quaternions.
-//
 // Calls `ferroui_base::numerics::Quaternion::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_dot(FerroBaseQuaternion quaternion1, FerroBaseQuaternion quaternion2, float* out);
 
-// Returns the inverse of a quaternion.
-//
 // Calls `ferroui_base::numerics::Quaternion::inverse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_inverse(FerroBaseQuaternion value, FerroBaseQuaternion* out);
 
-// Calculates the length of the quaternion.
-//
 // Calls `ferroui_base::numerics::Quaternion::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_length(const FerroBaseQuaternion* this, float* out);
 
-// Calculates the squared length of the quaternion.
-//
 // Calls `ferroui_base::numerics::Quaternion::length_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_length_squared(const FerroBaseQuaternion* this, float* out);
 
-// Performs a linear interpolation between two quaternions based on a
-// value that specifies the weighting of the second quaternion. The
-// result is normalized.
-//
 // Calls `ferroui_base::numerics::Quaternion::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_lerp(FerroBaseQuaternion quaternion1, FerroBaseQuaternion quaternion2, float amount, FerroBaseQuaternion* out);
 
-// Divides each component of a specified quaternion by its length.
-//
 // Calls `ferroui_base::numerics::Quaternion::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_normalize(FerroBaseQuaternion value, FerroBaseQuaternion* out);
 
-// Interpolates between two quaternions, using spherical linear interpolation.
-//
 // Calls `ferroui_base::numerics::Quaternion::slerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_quaternion_slerp(FerroBaseQuaternion quaternion1, FerroBaseQuaternion quaternion2, float amount, FerroBaseQuaternion* out);
 
-// Creates a vector from its components.
-//
 // Calls `ferroui_base::numerics::Vector2::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_new(float x, float y, FerroBaseVector2* out);
 
-// Creates a vector whose components all have the same value.
-//
 // Calls `ferroui_base::numerics::Vector2::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_from_value(float value, FerroBaseVector2* out);
 
-// Returns a vector whose elements are the absolute values of each of the
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector2::abs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_abs(FerroBaseVector2 value, FerroBaseVector2* out);
 
-// Restricts a vector between a minimum and a maximum value
-// (`min(max(value, min), max)`, so `max` wins when the bounds are inverted).
-//
 // Calls `ferroui_base::numerics::Vector2::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_clamp(FerroBaseVector2 value1, FerroBaseVector2 min, FerroBaseVector2 max, FerroBaseVector2* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::numerics::Vector2::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_distance(FerroBaseVector2 value1, FerroBaseVector2 value2, float* out);
 
-// Returns the Euclidean distance squared between two specified points.
-//
 // Calls `ferroui_base::numerics::Vector2::distance_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_distance_squared(FerroBaseVector2 value1, FerroBaseVector2 value2, float* out);
 
-// Returns the dot product of two vectors.
-//
 // Calls `ferroui_base::numerics::Vector2::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_dot(FerroBaseVector2 value1, FerroBaseVector2 value2, float* out);
 
-// Returns the length of the vector.
-//
 // Calls `ferroui_base::numerics::Vector2::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_length(const FerroBaseVector2* this, float* out);
 
-// Returns the length of the vector squared.
-//
 // Calls `ferroui_base::numerics::Vector2::length_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_length_squared(const FerroBaseVector2* this, float* out);
 
-// Performs a linear interpolation between two vectors based on the given weighting.
-//
 // Calls `ferroui_base::numerics::Vector2::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_lerp(FerroBaseVector2 value1, FerroBaseVector2 value2, float amount, FerroBaseVector2* out);
 
-// Returns a vector whose elements are the maximum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector2::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_max(FerroBaseVector2 value1, FerroBaseVector2 value2, FerroBaseVector2* out);
 
-// Returns a vector whose elements are the minimum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector2::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_min(FerroBaseVector2 value1, FerroBaseVector2 value2, FerroBaseVector2* out);
 
-// Returns a vector with the same direction as the specified vector, but
-// with a length of one (NaN components for a zero-length vector).
-//
 // Calls `ferroui_base::numerics::Vector2::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_normalize(FerroBaseVector2 value, FerroBaseVector2* out);
 
-// Returns a vector whose elements are the square root of each of a
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector2::square_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_square_root(FerroBaseVector2 value, FerroBaseVector2* out);
 
-// Transforms a vector by a specified 3x2 matrix.
-//
 // Calls `ferroui_base::numerics::Vector2::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_transform(FerroBaseVector2 position, FerroBaseMatrix3x2 matrix, FerroBaseVector2* out);
 
-// Transforms a vector by a specified 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector2::transform_matrix4x4`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_transform_matrix4x4(FerroBaseVector2 position, FerroBaseMatrix4x4 matrix, FerroBaseVector2* out);
 
-// Transforms a vector by the specified rotation.
-//
 // Calls `ferroui_base::numerics::Vector2::transform_quaternion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_transform_quaternion(FerroBaseVector2 value, FerroBaseQuaternion rotation, FerroBaseVector2* out);
 
-// Transforms a vector normal by the given 3x2 matrix.
-//
 // Calls `ferroui_base::numerics::Vector2::transform_normal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector2_transform_normal(FerroBaseVector2 normal, FerroBaseMatrix3x2 matrix, FerroBaseVector2* out);
 
-// Creates a vector from its components.
-//
 // Calls `ferroui_base::numerics::Vector3::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_new(float x, float y, float z, FerroBaseVector3* out);
 
-// Creates a vector whose components all have the same value.
-//
 // Calls `ferroui_base::numerics::Vector3::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_from_value(float value, FerroBaseVector3* out);
 
-// Creates a vector from a [`Vector2`] and a Z component.
-//
 // Calls `ferroui_base::numerics::Vector3::from_vector2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_from_vector2(FerroBaseVector2 value, float z, FerroBaseVector3* out);
 
-// Returns a vector whose elements are the absolute values of each of the
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector3::abs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_abs(FerroBaseVector3 value, FerroBaseVector3* out);
 
-// Restricts a vector between a minimum and a maximum value
-// (`min(max(value, min), max)`, so `max` wins when the bounds are inverted).
-//
 // Calls `ferroui_base::numerics::Vector3::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_clamp(FerroBaseVector3 value1, FerroBaseVector3 min, FerroBaseVector3 max, FerroBaseVector3* out);
 
-// Computes the cross product of two vectors.
-//
 // Calls `ferroui_base::numerics::Vector3::cross`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_cross(FerroBaseVector3 vector1, FerroBaseVector3 vector2, FerroBaseVector3* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::numerics::Vector3::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_distance(FerroBaseVector3 value1, FerroBaseVector3 value2, float* out);
 
-// Returns the Euclidean distance squared between two specified points.
-//
 // Calls `ferroui_base::numerics::Vector3::distance_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_distance_squared(FerroBaseVector3 value1, FerroBaseVector3 value2, float* out);
 
-// Returns the dot product of two vectors.
-//
 // Calls `ferroui_base::numerics::Vector3::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_dot(FerroBaseVector3 vector1, FerroBaseVector3 vector2, float* out);
 
-// Returns the length of the vector.
-//
 // Calls `ferroui_base::numerics::Vector3::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_length(const FerroBaseVector3* this, float* out);
 
-// Returns the length of the vector squared.
-//
 // Calls `ferroui_base::numerics::Vector3::length_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_length_squared(const FerroBaseVector3* this, float* out);
 
-// Performs a linear interpolation between two vectors based on the given weighting.
-//
 // Calls `ferroui_base::numerics::Vector3::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_lerp(FerroBaseVector3 value1, FerroBaseVector3 value2, float amount, FerroBaseVector3* out);
 
-// Returns a vector whose elements are the maximum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector3::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_max(FerroBaseVector3 value1, FerroBaseVector3 value2, FerroBaseVector3* out);
 
-// Returns a vector whose elements are the minimum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector3::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_min(FerroBaseVector3 value1, FerroBaseVector3 value2, FerroBaseVector3* out);
 
-// Returns a vector with the same direction as the specified vector, but
-// with a length of one (NaN components for a zero-length vector).
-//
 // Calls `ferroui_base::numerics::Vector3::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_normalize(FerroBaseVector3 value, FerroBaseVector3* out);
 
-// Returns a vector whose elements are the square root of each of a
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector3::square_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_square_root(FerroBaseVector3 value, FerroBaseVector3* out);
 
-// Transforms a vector by a specified 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector3::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_transform(FerroBaseVector3 position, FerroBaseMatrix4x4 matrix, FerroBaseVector3* out);
 
-// Transforms a vector by the specified rotation.
-//
 // Calls `ferroui_base::numerics::Vector3::transform_quaternion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_transform_quaternion(FerroBaseVector3 value, FerroBaseQuaternion rotation, FerroBaseVector3* out);
 
-// Transforms a vector normal by the given 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector3::transform_normal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_transform_normal(FerroBaseVector3 normal, FerroBaseMatrix4x4 matrix, FerroBaseVector3* out);
 
-// Creates a vector from its components.
-//
 // Calls `ferroui_base::numerics::Vector4::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_new(float x, float y, float z, float w, FerroBaseVector4* out);
 
-// Creates a vector whose components all have the same value.
-//
 // Calls `ferroui_base::numerics::Vector4::from_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_from_value(float value, FerroBaseVector4* out);
 
-// Creates a vector from a [`Vector2`] and the Z and W components.
-//
 // Calls `ferroui_base::numerics::Vector4::from_vector2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_from_vector2(FerroBaseVector2 value, float z, float w, FerroBaseVector4* out);
 
-// Creates a vector from a [`Vector3`] and a W component.
-//
 // Calls `ferroui_base::numerics::Vector4::from_vector3`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_from_vector3(FerroBaseVector3 value, float w, FerroBaseVector4* out);
 
-// Returns a vector whose elements are the absolute values of each of the
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector4::abs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_abs(FerroBaseVector4 value, FerroBaseVector4* out);
 
-// Restricts a vector between a minimum and a maximum value
-// (`min(max(value, min), max)`, so `max` wins when the bounds are inverted).
-//
 // Calls `ferroui_base::numerics::Vector4::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_clamp(FerroBaseVector4 value1, FerroBaseVector4 min, FerroBaseVector4 max, FerroBaseVector4* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::numerics::Vector4::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_distance(FerroBaseVector4 value1, FerroBaseVector4 value2, float* out);
 
-// Returns the Euclidean distance squared between two specified points.
-//
 // Calls `ferroui_base::numerics::Vector4::distance_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_distance_squared(FerroBaseVector4 value1, FerroBaseVector4 value2, float* out);
 
-// Returns the dot product of two vectors.
-//
 // Calls `ferroui_base::numerics::Vector4::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_dot(FerroBaseVector4 vector1, FerroBaseVector4 vector2, float* out);
 
-// Returns the length of the vector.
-//
 // Calls `ferroui_base::numerics::Vector4::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_length(const FerroBaseVector4* this, float* out);
 
-// Returns the length of the vector squared.
-//
 // Calls `ferroui_base::numerics::Vector4::length_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_length_squared(const FerroBaseVector4* this, float* out);
 
-// Performs a linear interpolation between two vectors based on the given weighting.
-//
 // Calls `ferroui_base::numerics::Vector4::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_lerp(FerroBaseVector4 value1, FerroBaseVector4 value2, float amount, FerroBaseVector4* out);
 
-// Returns a vector whose elements are the maximum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector4::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_max(FerroBaseVector4 value1, FerroBaseVector4 value2, FerroBaseVector4* out);
 
-// Returns a vector whose elements are the minimum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::numerics::Vector4::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_min(FerroBaseVector4 value1, FerroBaseVector4 value2, FerroBaseVector4* out);
 
-// Returns a vector with the same direction as the specified vector, but
-// with a length of one (NaN components for a zero-length vector).
-//
 // Calls `ferroui_base::numerics::Vector4::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_normalize(FerroBaseVector4 vector, FerroBaseVector4* out);
 
-// Returns a vector whose elements are the square root of each of a
-// specified vector's elements.
-//
 // Calls `ferroui_base::numerics::Vector4::square_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_square_root(FerroBaseVector4 value, FerroBaseVector4* out);
 
-// Transforms a four-dimensional vector by a specified 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector4::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform(FerroBaseVector4 vector, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
 
-// Transforms a three-dimensional vector (with an implied `w` of one) by
-// a specified 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector4::transform_vector3`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform_vector3(FerroBaseVector3 position, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
 
-// Transforms a two-dimensional vector (with an implied `z` of zero and
-// `w` of one) by a specified 4x4 matrix.
-//
 // Calls `ferroui_base::numerics::Vector4::transform_vector2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector4_transform_vector2(FerroBaseVector2 position, FerroBaseMatrix4x4 matrix, FerroBaseVector4* out);
@@ -8766,9 +7187,6 @@ FerroStatus ferro_ltrb_rect_to_rect(const FerroBaseLtrbRect* this, FerroBaseRect
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_rect_inflate(const FerroBaseLtrbRect* this, FerroBaseThickness thickness, FerroBaseLtrbRect* out);
 
-// The axis-aligned bounding box of the rectangle transformed by
-// `matrix`.
-//
 // Calls `ferroui_base::platform::LtrbRect::top_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_rect_top_left(const FerroBaseLtrbRect* this, FerroBasePoint* out);
@@ -8793,8 +7211,6 @@ FerroStatus ferro_ltrb_rect_transform_to_aabb(const FerroBaseLtrbRect* this, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_rect_union(const FerroBaseLtrbRect* this, FerroBaseLtrbRect rect, FerroBaseLtrbRect* out);
 
-// Whether the rectangle contains another one, edges included.
-//
 // Calls `ferroui_base::platform::LtrbRect::contains_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_rect_contains_rect(const FerroBaseLtrbRect* this, FerroBaseLtrbRect rect, bool* out);
@@ -8827,9 +7243,6 @@ FerroStatus ferro_ltrb_pixel_rect_to_pixel_rect(const FerroBaseLtrbPixelRect* th
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_pixel_rect_union(const FerroBaseLtrbPixelRect* this, FerroBaseLtrbPixelRect rect, FerroBaseLtrbPixelRect* out);
 
-// Converts a logical rectangle to the smallest pixel rectangle that
-// contains it at the given scaling.
-//
 // Calls `ferroui_base::platform::LtrbPixelRect::from_rect_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ltrb_pixel_rect_from_rect_with_dpi(FerroBaseLtrbRect rect, double scaling, FerroBaseLtrbPixelRect* out);
@@ -8854,26 +7267,18 @@ FerroStatus ferro_ltrb_pixel_rect_from_rect_unscaled(FerroBaseLtrbRect rect, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_platform_graphics_drm_format_new(uint32_t format, uint64_t modifier, FerroBasePlatformGraphicsDrmFormat* out);
 
-// A misspelled word that starts at `start` and is `length` UTF-16 code units long.
-//
 // Calls `ferroui_base::platform::SpellingError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_spelling_error_new(int64_t start, int64_t length_, FerroBaseSpellingError* out);
 
-// The UTF-16 index after the last code unit of the word.
-//
 // Calls `ferroui_base::platform::SpellingError::end`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_spelling_error_end(const FerroBaseSpellingError* this, int64_t* out);
 
-// Removes the cached descriptor of the assembly with the given name.
-//
 // Calls `ferroui_base::platform::AssetLoader::invalidate_assembly_cache`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_asset_loader_invalidate_assembly_cache(const char* name, int64_t name_length);
 
-// Removes all cached assembly descriptors.
-//
 // Calls `ferroui_base::platform::AssetLoader::invalidate_assembly_cache_all`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_asset_loader_invalidate_assembly_cache_all(void);
@@ -8882,155 +7287,86 @@ FerroStatus ferro_asset_loader_invalidate_assembly_cache_all(void);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_effect_raster_region_new(FerroBaseRect bounds, FerroBaseMatrix transform, FerroBasePixelSize viewport, FerroBaseEffectRasterRegion* out, bool* present);
 
-// The form factor of the platform.
-//
 // Calls `ferroui_base::platform::RuntimePlatformInfo::form_factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_runtime_platform_info_form_factor(const FerroBaseRuntimePlatformInfo* this, int32_t* out);
 
-// The name of the member (`ToString`).
-//
 // Calls `ferroui_base::platform::notifications::AppNotificationSoundEvent::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_sound_event_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The sound event of a Windows notification (`ms-winsoundevent:`).
-//
 // Calls `ferroui_base::platform::notifications::AppNotificationSoundEvent::uri`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_sound_event_uri(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The `scenario` of a Windows notification; `None` for the default.
-//
 // Calls `ferroui_base::platform::notifications::AppNotificationScenario::toast_scenario`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_scenario_toast_scenario(int32_t this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Whether notifications can be shown (`IsSupported`): the application registered the
-// notification service of a platform that can show them.
-//
 // Calls `ferroui_base::platform::notifications::AppNotificationManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_app_notification_manager_is_supported(bool* out);
 
-// The name of the glyph, as the enumeration names it.
-//
 // Calls `ferroui_base::platform::notifications::BadgeNotificationGlyph::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_badge_notification_glyph_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// The `value` of the glyph in the XML of a badge of Windows (`<badge value="..."/>`).
-//
 // Calls `ferroui_base::platform::notifications::BadgeNotificationGlyph::badge_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_badge_notification_glyph_badge_value(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Whether the badge can be shown: the application registered the badge service of a
-// platform that can show it.
-//
 // Calls `ferroui_base::platform::notifications::BadgeNotificationManager::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_badge_notification_manager_is_supported(bool* out);
 
-// Whether the platform shows the jump list (`IsSupported`): the application registered the
-// jump list service of a platform that has one.
-//
 // Calls `ferroui_base::platform::jump_list::JumpList::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_is_supported(bool* out);
 
-// Calls the handlers of [`item_invoked`](Self::item_invoked) with the item's `arguments`, or
-// keeps them for the first handler when there is none: what a platform calls, on the UI
-// thread, when the user chooses an item.
-//
 // Calls `ferroui_base::platform::jump_list::JumpList::raise_item_invoked`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_jump_list_raise_item_invoked(const char* arguments, int64_t arguments_length);
 
-// Encodes a native bookmark of the given platform; `None` for an empty
-// one.
-// 
-// # Panics
-// Panics when the platform name is longer than the header, or does not
-// fit in the encoded bookmark.
-//
+// Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_storage_bookmark_helper_encode_bookmark(const uint8_t* platform, int64_t platform_count, bool has_native_bookmark, const char* native_bookmark, int64_t native_bookmark_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bookmark_bytes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_storage_bookmark_helper_encode_bookmark_bytes(const uint8_t* platform, int64_t platform_count, const uint8_t* native_bookmark_bytes, int64_t native_bookmark_bytes_count, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Encodes the local path of a file-system backed storage item as a
-// bookmark.
-// 
-// # Panics
-// Panics when the path is empty.
-//
 // Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::encode_bcl_bookmark`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_storage_bookmark_helper_encode_bcl_bookmark(const char* local_path, int64_t local_path_length, char* buffer, int64_t capacity, int64_t* length);
 
-// Decodes the bookmark of a file-system backed storage item into its
-// local path. Bookmarks of the format used before bookmarks were
-// encoded (plain paths) are accepted too.
-//
 // Calls `ferroui_base::platform::storage::file_io::StorageBookmarkHelper::try_decode_bcl_bookmark`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_storage_bookmark_helper_try_decode_bcl_bookmark(const char* native_bookmark, int64_t native_bookmark_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Interpolates each of the alpha, red, green and blue channels linearly.
-//
 // Calls `ferroui_base::rendering::composition::animations::ColorInterpolator::lerp_rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_interpolator_lerp_rgb(FerroBaseColor to, FerroBaseColor from, float progress, FerroBaseColor* out);
 
-// Interpolates in the HSL colour space, giving `from` at progress 0 and
-// `to` at progress 1 (the expression function `ColorLerpHSL` and the
-// `Hsl` colour space of a colour animation). Saturation, lightness and
-// alpha are interpolated linearly; the hue takes the shorter way around
-// the colour wheel, and the hue of an achromatic colour (black, white,
-// greys) is that of the other colour, so a grey turns into a colour
-// without passing through other hues.
-//
 // Calls `ferroui_base::rendering::composition::animations::ColorInterpolator::lerp_hsl`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_interpolator_lerp_hsl(FerroBaseColor from, FerroBaseColor to, float progress, FerroBaseColor* out);
 
-// Interpolates the red, green and blue channels in linear light (the
-// `RgbLinear` colour space): the channels are decoded with the sRGB
-// transfer function, interpolated, and encoded again. Alpha is
-// interpolated linearly.
-//
 // Calls `ferroui_base::rendering::composition::animations::ColorInterpolator::lerp_rgb_linear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_interpolator_lerp_rgb_linear(FerroBaseColor from, FerroBaseColor to, float progress, FerroBaseColor* out);
 
-// Interpolates in the HSL colour space of the linear-light colour (the
-// `HslLinear` colour space): the channels are decoded with the sRGB
-// transfer function, the colour is interpolated in HSL as
-// [`lerp_hsl`](Self::lerp_hsl) does, and the result is encoded again.
-//
 // Calls `ferroui_base::rendering::composition::animations::ColorInterpolator::lerp_hsl_linear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_interpolator_lerp_hsl_linear(FerroBaseColor from, FerroBaseColor to, float progress, FerroBaseColor* out);
 
-// `IsSupported`: whether the platform can draw Mica (Windows 11 and
-// macOS); elsewhere a controller shows the fallback colour.
-//
 // Calls `ferroui_base::rendering::composition::system_backdrops::MicaController::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_mica_controller_is_supported(bool* out);
 
-// `IsSupported`: whether the platform can draw desktop acrylic
-// (Windows and macOS, and where the platform blurs what is behind a
-// transparent window); elsewhere a controller shows the fallback
-// colour.
-//
 // Calls `ferroui_base::rendering::composition::system_backdrops::DesktopAcrylicController::is_supported`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_desktop_acrylic_controller_is_supported(bool* out);
 
-// The text of an operator, or the name of the expression type for the
-// types that are not operators.
-//
 // Calls `ferroui_base::rendering::composition::expressions::Expression::operator_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_expression_operator_name(int32_t t, char* buffer, int64_t capacity, int64_t* length);
@@ -9043,166 +7379,86 @@ FerroStatus ferro_constant_expression_new(float constant, FerroBaseConstantExpre
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyword_expression_new(int32_t keyword, FerroBaseKeywordExpression* out);
 
-// A light of the given channels.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_new(double r, double g, double b, FerroBaseLightColor* out);
 
-// The light of a colour at an intensity: the channels and the alpha of
-// the colour as fractions, times the intensity.
-// 
-// Deviation (winui-composition.md): the alpha of the colour of a light
-// scales it (a transparent light lights nothing); WinUI does not say.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::from_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_from_color(FerroBaseColor color, double intensity, FerroBaseLightColor* out);
 
-// The light times a factor.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_scale(const FerroBaseLightColor* this, double factor, FerroBaseLightColor* out);
 
-// The sum of two lights.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_add(const FerroBaseLightColor* this, FerroBaseLightColor other, FerroBaseLightColor* out);
 
-// The light between `self` (at 0) and `other` (at 1).
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::lerp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_lerp(const FerroBaseLightColor* this, FerroBaseLightColor other, double t, FerroBaseLightColor* out);
 
-// Every channel limited to 0..1.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::clamped`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_clamped(const FerroBaseLightColor* this, FerroBaseLightColor* out);
 
-// The light-map pixel that turns content into content lit by this
-// light under source-atop blending: premultiplied `(L - m, 1 - m)`, `m`
-// the smallest channel, as RGBA bytes.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_atop_pixel(const FerroBaseLightColor* this, uint8_t* buffer, int64_t capacity, int64_t* count);
 
-// The light-map pixel that turns content into content lit by this
-// light under source-atop blending: premultiplied `(L - m, 1 - m)`, `m`
-// the smallest channel, as RGBA bytes.
-//
 // Calls `ferroui_base::rendering::composition::server::LightColor::atop_pixel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_color_atop_pixel_view(const FerroBaseLightColor* this, FerroSlice* out);
 
-// The factor of the light at `distance`: none beyond the maximum
-// cutoff, `1 / (constant + linear * d + quadratic * d^2)` with the
-// distance raised to the minimum cutoff otherwise (1 when the
-// denominator is not positive).
-// 
-// Deviation (winui-composition.md): WinUI does not say how the cutoffs
-// apply; closer than the minimum cutoff the light is attenuated as at
-// the cutoff, beyond the maximum cutoff it lights nothing.
-//
 // Calls `ferroui_base::rendering::composition::server::LightAttenuation::factor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_attenuation_factor(const FerroBaseLightAttenuation* this, double distance, double* out);
 
-// The size of the light map of `rect` on the grid of 0.4: a cell per
-// [`LIGHT_MAP_CELL`] units, at least 2 and at most [`LIGHT_MAP_MAX_CELLS`].
-// The render walk uses [`size_for_scale`](Self::size_for_scale).
-//
 // Calls `ferroui_base::rendering::composition::server::LightMap::size_for`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_map_size_for(FerroBaseRect rect, FerroBasePixelSize* out);
 
-// The number of samples of the light map of `rect` along each side,
-// for a visual drawn `device_scale` device pixels per unit: a sample
-// every [`LIGHT_MAP_SAMPLE_SPACING`] device pixels, at least 2 and at
-// most [`LIGHT_MAP_MAX_SAMPLES`].
-//
 // Calls `ferroui_base::rendering::composition::server::LightMap::size_for_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_light_map_size_for_scale(FerroBaseRect rect, double device_scale, FerroBasePixelSize* out);
 
-// The line cap of the platform pen.
-// 
-// Deviation (winui-composition.md): the pens of FerroUI have no
-// triangle cap; `Triangle` is drawn as `Round`, the cap that comes
-// closest.
-//
 // Calls `ferroui_base::rendering::composition::CompositionStrokeCap::to_pen_line_cap`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_stroke_cap_to_pen_line_cap(int32_t this, int32_t* out);
 
-// The line join of the platform pen.
-// 
-// Deviation (winui-composition.md): the miter join of the platform pens
-// becomes a bevel beyond the miter limit, so `Miter` (cut at the limit
-// in WinUI) and `MiterOrBevel` both draw that join.
-//
 // Calls `ferroui_base::rendering::composition::CompositionStrokeLineJoin::to_pen_line_join`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_stroke_line_join_to_pen_line_join(int32_t this, int32_t* out);
 
-// `ElementCompositionPreview.SetIsTranslationEnabled`. Every composition visual has a
-// `Translation` property applied after its other transforms, so translation is always
-// enabled; the request is recorded and changes nothing else.
-//
 // Calls `ferroui_base::rendering::composition::ElementComposition::set_is_translation_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_composition_set_is_translation_enabled(FerroHandle visual, bool value);
 
-// Whether [`set_is_translation_enabled`](Self::set_is_translation_enabled) was called with
-// `true` for `visual`.
-//
 // Calls `ferroui_base::rendering::composition::ElementComposition::is_translation_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_composition_is_translation_enabled(FerroHandle visual, bool* out);
 
-// The interpolation mode of the drawing context that comes closest.
-// 
-// Deviation (winui-composition.md): the drawing contexts have one
-// quality setting, not separate minification, magnification and mip
-// filters. Nearest magnification maps to no interpolation, a linear
-// filter with linear mip filtering to the medium quality (mipmaps),
-// every other linear filter to the low quality (bilinear).
-//
 // Calls `ferroui_base::rendering::composition::CompositionBitmapInterpolationMode::to_bitmap_interpolation_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_composition_bitmap_interpolation_mode_to_bitmap_interpolation_mode(int32_t this, int32_t* out);
 
-// Computes the transform of a visual from its transform properties.
-// Returns `None` when the transform is the identity.
-//
 // Calls `ferroui_base::rendering::composition::MatrixUtils::compute_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_utils_compute_transform(FerroBaseVector size, FerroBaseVector anchor_point, FerroBaseVector3D center_point, FerroBaseMatrix transform_matrix, FerroBaseVector3D scale, float rotation_angle, FerroBaseQuaternion orientation, FerroBaseVector3D offset, FerroBaseMatrix* out, bool* present);
 
-// Converts a 3x3 matrix to the 4x4 matrix that leaves Z unchanged.
-//
 // Calls `ferroui_base::rendering::composition::MatrixUtils::to_matrix4x4`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_utils_to_matrix4x4(FerroBaseMatrix matrix, FerroBaseMatrix4x4* out);
 
-// Converts a 4x4 matrix to a 3x3 matrix, dropping the Z row and column.
-//
 // Calls `ferroui_base::rendering::composition::MatrixUtils::to_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_utils_to_matrix(FerroBaseMatrix4x4 matrix44, FerroBaseMatrix* out);
 
-// The eight corners of the box.
-//
 // Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scene3_d_bounds_corners(const FerroBaseScene3DBounds* this, FerroBaseVector3* buffer, int64_t capacity, int64_t* count);
 
-// The eight corners of the box.
-//
 // Calls `ferroui_base::rendering::scene3d::Scene3DBounds::corners`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scene3_d_bounds_corners_view(const FerroBaseScene3DBounds* this, FerroSlice* out);
@@ -9215,71 +7471,54 @@ FerroStatus ferro_tile_brush_calculator_calculate_translate(int32_t alignment_x,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_tile_brush_calculator_calculate_translate_sizes(int32_t alignment_x, int32_t alignment_y, FerroBaseSize source_size, FerroBaseSize destination_size, FerroBaseVector* out);
 
-// What the process does: see the type.
-//
 // Calls `ferroui_base::rendering::FirstFramePipelines::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_first_frame_pipelines_current(int32_t* out);
 
-// Chooses for the process, before the platform starts (an application, in its `main`). The
-// environment still decides when it says something.
-//
 // Calls `ferroui_base::rendering::FirstFramePipelines::set`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_first_frame_pipelines_set(int32_t value);
 
-// The value `text` names (`wait`, `prewarm`; case and surrounding space do not matter).
-//
 // Calls `ferroui_base::rendering::FirstFramePipelines::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_first_frame_pipelines_parse(const char* text, int64_t text_length, int32_t* out, bool* present);
 
-// Gets the name of the container.
-//
 // Calls `ferroui_base::styling::Container::get_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_get_name(FerroHandle layoutable, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Gets the container sizing behavior.
-//
+// Calls `ferroui_base::styling::Container::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_container_set_name(FerroHandle layoutable, bool has_name, const char* name, int64_t name_length);
+
 // Calls `ferroui_base::styling::Container::get_sizing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_get_sizing(FerroHandle layoutable, int32_t* out);
 
-// Sets the container sizing behavior.
-//
 // Calls `ferroui_base::styling::Container::set_sizing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_set_sizing(FerroHandle layoutable, int32_t sizing);
 
-// Reports the size of a container to its query provider, if it has
-// one. For layoutables that replace the core measure pass (the roots
-// of windows), which reports the size otherwise.
-//
 // Calls `ferroui_base::styling::Container::set_query_provider_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_set_query_provider_size(FerroHandle layoutable, double width, double height, int32_t sizing);
 
-// Creates a container without a query.
-//
 // Calls `ferroui_base::styling::ContainerQuery::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_container_query_new(FerroHandle* out);
 
-// The name of the container to query.
-//
 // Calls `ferroui_base::styling::ContainerQuery::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_container_query_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Creates a control theme without a target type.
-//
+// Calls `ferroui_base::styling::ContainerQuery::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_container_query_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_base::styling::ControlTheme::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_theme_new(FerroHandle* out);
 
-// A control theme that is the basis of the current theme.
-//
 // Calls `ferroui_base::styling::ControlTheme::based_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_theme_based_on(FerroHandle object, FerroHandle* out);
@@ -9288,20 +7527,14 @@ FerroStatus ferro_control_theme_based_on(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_control_theme_set_based_on(FerroHandle object, FerroHandle value);
 
-// Creates a style without a selector.
-//
 // Calls `ferroui_base::styling::Style::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_new(FerroHandle* out);
 
-// The parent style, if the style is a nested style.
-//
 // Calls `ferroui_base::styling::StyleBase::parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_base_parent(FerroHandle object, FerroHandle* out);
 
-// The dictionary of style resources.
-//
 // Calls `ferroui_base::styling::StyleBase::resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_base_resources(FerroHandle object, FerroHandle* out);
@@ -9310,40 +7543,26 @@ FerroStatus ferro_style_base_resources(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_base_set_resources(FerroHandle object, FerroHandle value);
 
-// Removes all setters from the style.
-//
 // Calls `ferroui_base::styling::StyleBase::clear_setters`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_base_clear_setters(FerroHandle object);
 
-// Removes all animations from the style.
-//
 // Calls `ferroui_base::styling::StyleBase::clear_animations`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_style_base_clear_animations(FerroHandle object);
 
-// Creates an empty styles collection.
-//
 // Calls `ferroui_base::styling::Styles::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_new(FerroHandle* out);
 
-// The number of styles.
-//
 // Calls `ferroui_base::styling::Styles::count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_count(FerroHandle object, int64_t* out);
 
-// Whether this collection (or any nested `Styles` collection) contains at least one concrete
-// style rule. A theme that exposes only `ControlTheme` resources has `false` here, allowing
-// subtree attachment to skip style candidate evaluation.
-//
 // Calls `ferroui_base::styling::Styles::has_any_rules`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_has_any_rules(FerroHandle object, bool* out);
 
-// The dictionary of style resources.
-//
 // Calls `ferroui_base::styling::Styles::resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_resources(FerroHandle object, FerroHandle* out);
@@ -9352,8 +7571,6 @@ FerroStatus ferro_styles_resources(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_set_resources(FerroHandle object, FerroHandle value);
 
-// Whether the collection or any of its styles has resources.
-//
 // Calls `ferroui_base::styling::Styles::has_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_has_resources(FerroHandle object, bool* out);
@@ -9374,180 +7591,106 @@ FerroStatus ferro_styles_remove_range(FerroHandle object, int64_t index, int64_t
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_remove_at(FerroHandle object, int64_t index);
 
-// Removes all styles from the collection.
-//
 // Calls `ferroui_base::styling::Styles::clear`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styles_clear(FerroHandle object);
 
-// Updates the actual theme variant of `target` from its requested
-// theme variant: a requested variant other than the default becomes the
-// actual one, otherwise the actual variant is inherited.
-// 
-// A theme variant root (the application, a top level that does not follow the
-// application) resolves to the platform's variant when it requests the default one. While
-// the platform asks for high contrast and a theme has set a
-// [high contrast variant](Self::high_contrast_variant), a root that requests the default,
-// the light or the dark variant resolves to the high contrast variant instead, as WinUI
-// selects its `HighContrast` theme dictionary whatever `RequestedTheme` says.
-//
 // Calls `ferroui_base::styling::ThemeVariant::update_actual_theme_variant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_theme_variant_update_actual_theme_variant(FerroHandle target_);
 
-// The text of `bytes` with the largest decimal unit that keeps the
-// number at least one, with at most one fractional digit, formatted
-// with the conventions of the current culture.
-// 
-// `separate` puts a space between the number and the unit; as in the
-// original, only a size of zero honours it.
-//
 // Calls `ferroui_base::utilities::ByteSizeHelper::to_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_byte_size_helper_to_string(uint64_t bytes, bool separate, char* buffer, int64_t capacity, int64_t* length);
 
-// Returns whether or not two doubles are "close", i.e. within a relative epsilon
-// of each other.
-//
 // Calls `ferroui_base::utilities::MathUtilities::are_close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_are_close(double value1, double value2, bool* out);
 
-// Returns whether or not two doubles are within the fixed epsilon `eps` of each other.
-//
 // Calls `ferroui_base::utilities::MathUtilities::are_close_eps`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_are_close_eps(double value1, double value2, double eps, bool* out);
 
-// Returns whether or not two floats are "close".
-//
 // Calls `ferroui_base::utilities::MathUtilities::are_close_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_are_close_f32(float value1, float value2, bool* out);
 
-// Returns whether the first double is strictly less than *and* not close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::less_than`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_less_than(double value1, double value2, bool* out);
 
-// Returns whether the first float is strictly less than *and* not close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::less_than_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_less_than_f32(float value1, float value2, bool* out);
 
-// Returns whether the first double is strictly greater than *and* not close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::greater_than`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_greater_than(double value1, double value2, bool* out);
 
-// Returns whether the first float is strictly greater than *and* not close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::greater_than_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_greater_than_f32(float value1, float value2, bool* out);
 
-// Returns whether the first double is less than or close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::less_than_or_close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_less_than_or_close(double value1, double value2, bool* out);
 
-// Returns whether the first float is less than or close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::less_than_or_close_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_less_than_or_close_f32(float value1, float value2, bool* out);
 
-// Returns whether the first double is greater than or close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::greater_than_or_close`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_greater_than_or_close(double value1, double value2, bool* out);
 
-// Returns whether the first float is greater than or close to the second.
-//
 // Calls `ferroui_base::utilities::MathUtilities::greater_than_or_close_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_greater_than_or_close_f32(float value1, float value2, bool* out);
 
-// Returns whether the double is "close" to 1. Same as `are_close(value, 1.0)` but faster.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_one`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_one(double value, bool* out);
 
-// Returns whether the float is "close" to 1.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_one_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_one_f32(float value, bool* out);
 
-// Returns whether the double is "close" to 0. Same as `are_close(value, 0.0)` but faster.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_zero`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_zero(double value, bool* out);
 
-// Returns whether the float is "close" to 0.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_zero_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_zero_f32(float value, bool* out);
 
-// Clamps a value between a minimum and maximum value. NaN is returned unchanged.
-// 
-// # Panics
-// Panics if `min > max` (a programmer error).
-//
 // Calls `ferroui_base::utilities::MathUtilities::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_clamp(double val, double min, double max, double* out);
 
-// Clamps a value between a minimum and maximum value. The bounds may be given
-// in either order.
-//
 // Calls `ferroui_base::utilities::MathUtilities::clamp_f32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_clamp_f32(float value, float min, float max, float* out);
 
-// Clamps a value between a minimum and maximum value.
-// 
-// # Panics
-// Panics if `min > max` (a programmer error).
-//
 // Calls `ferroui_base::utilities::MathUtilities::clamp_i32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_clamp_i32(int32_t val, int32_t min, int32_t max, int32_t* out);
 
-// Converts an angle in degrees to radians.
-//
 // Calls `ferroui_base::utilities::MathUtilities::deg2rad`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_deg2rad(double angle, double* out);
 
-// Converts an angle in gradians to radians.
-//
 // Calls `ferroui_base::utilities::MathUtilities::grad2rad`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_grad2rad(double angle, double* out);
 
-// Converts an angle in turns to radians.
-//
 // Calls `ferroui_base::utilities::MathUtilities::turn2rad`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_turn2rad(double angle, double* out);
 
-// Calculates the point of an angle (in radians) on an ellipse.
-//
 // Calls `ferroui_base::utilities::MathUtilities::get_ellipse_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_get_ellipse_point(FerroBasePoint centre, double radius_x, double radius_y, double angle, FerroBasePoint* out);
 
-// True for negative values (including `-0.0`), infinities and NaN.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_negative_or_non_finite`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_negative_or_non_finite(double d, bool* out);
@@ -9556,194 +7699,114 @@ FerroStatus ferro_math_utilities_is_negative_or_non_finite(double d, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_finite(double d, bool* out);
 
-// Classifies on which side of an edge a polygon lies: `1` when all of its
-// first `c_poly` points are on the positive side, `-1` when all are on the
-// negative side, `0` when it straddles (or touches) the edge.
-//
 // Calls `ferroui_base::utilities::MathUtilities::which_polygon_side_intersects`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_which_polygon_side_intersects(uint32_t c_poly, const FerroBaseVector* p_pt_poly, int64_t p_pt_poly_count, FerroBaseVector pt_current, FerroBaseVector vec_edge, int32_t* out);
 
-// Separating-axis test for two convex polygons.
-//
 // Calls `ferroui_base::utilities::MathUtilities::do_polygons_intersect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_do_polygons_intersect(uint32_t c_poly_a, const FerroBaseVector* p_pt_poly_a, int64_t p_pt_poly_a_count, uint32_t c_poly_b, const FerroBaseVector* p_pt_poly_b, int64_t p_pt_poly_b_count, bool* out);
 
-// Returns whether polygon A lies entirely inside convex polygon B.
-//
 // Calls `ferroui_base::utilities::MathUtilities::is_entirely_contained`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_math_utilities_is_entirely_contained(uint32_t c_poly_a, const FerroBaseVector* p_pt_poly_a, int64_t p_pt_poly_a_count, uint32_t c_poly_b, const FerroBaseVector* p_pt_poly_b, int64_t p_pt_poly_b_count, bool* out);
 
-// Converts the percent-encoded sequences of a string to the characters
-// they represent. Sequences that do not form valid UTF-8 are left as
-// they are.
-//
 // Calls `ferroui_base::utilities::UriExtensions::unescape_data_string`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_uri_extensions_unescape_data_string(const char* s, int64_t s_length, char* buffer, int64_t capacity, int64_t* length);
 
-// Whether `source` starts with `prefix` (`source.StartsWith(prefix,
-// comparison)`).
-//
+// Calls `ferroui_base::utilities::StringComparison::equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_string_comparison_equals(int32_t this, bool has_a, const char* a, int64_t a_length, bool has_b, const char* b, int64_t b_length, bool* out);
+
 // Calls `ferroui_base::utilities::StringComparison::starts_with`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_comparison_starts_with(int32_t this, const char* source, int64_t source_length, const char* prefix, int64_t prefix_length, bool* out);
 
-// The position of the first occurrence of `value` in `source` in
-// UTF-16 code units, or -1 (`source.IndexOf(value, comparison)`).
-//
 // Calls `ferroui_base::utilities::StringComparison::index_of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_comparison_index_of(int32_t this, const char* source, int64_t source_length, const char* value, int64_t value_length_, int32_t* out);
 
-// Whether `value` occurs in `source` (`source.Contains(value,
-// comparison)`).
-//
 // Calls `ferroui_base::utilities::StringComparison::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_string_comparison_contains(int32_t this, const char* source, int64_t source_length, const char* value, int64_t value_length_, bool* out);
 
-// The upper-case form of a character under the invariant simple case
-// mapping, the mapping of the ordinal comparison that ignores case: one
-// character maps to one character (no expansions: `ß` stays `ß`), no
-// culture is involved, and the dotless `ı` (U+0131) and the long `ſ`
-// (U+017F) keep their identity, as in the reference runtime.
-//
 // Calls `ferroui_base::utilities::CompareInfo::to_upper_ordinal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_compare_info_to_upper_ordinal(uint32_t c, uint32_t* out);
 
-// Whether `year` (1..=9999) is a leap year. Panics for other years.
-//
 // Calls `ferroui_base::utilities::DateTime::is_leap_year`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_is_leap_year(int32_t year, bool* out);
 
-// The number of days of `month` in `year`. Panics when the month is not
-// 1..=12 or the year not 1..=9999.
-//
 // Calls `ferroui_base::utilities::DateTime::days_in_month`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_date_time_days_in_month(int32_t year, int32_t month, int32_t* out);
 
-// The day for a numeric value 0..=6 (the C# cast `(DayOfWeek)value`);
-// `None` for values that name no day.
-//
 // Calls `ferroui_base::utilities::DayOfWeek::from_i32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_day_of_week_from_i32(int32_t value, int32_t* out, bool* present);
 
-// The numeric value (the C# cast `(int)day`).
-//
 // Calls `ferroui_base::utilities::DayOfWeek::to_i32`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_day_of_week_to_i32(int32_t this, int32_t* out);
 
-// The English name of the day, as `Enum.ToString()` gives it.
-//
 // Calls `ferroui_base::utilities::DayOfWeek::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_day_of_week_name(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
-// Creates transformed bounds.
-//
 // Calls `ferroui_base::visual_tree::TransformedBounds::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_transformed_bounds_new(FerroBaseRect bounds, FerroBaseRect clip, FerroBaseMatrix transform, FerroBaseTransformedBounds* out);
 
-// Whether the transformed bounds contain a point given in global
-// coordinates.
-//
 // Calls `ferroui_base::visual_tree::TransformedBounds::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_transformed_bounds_contains(const FerroBaseTransformedBounds* this, FerroBasePoint point, bool* out);
 
-// Calculates the distance from a visual's ancestor.
-// 
-// Returns the number of steps from the visual to the ancestor, or
-// `None` if this visual is not a descendent of `ancestor`. With no
-// ancestor given, never matches and returns `None`.
-//
 // Calls `ferroui_base::Visual::calculate_distance_from_ancestor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_calculate_distance_from_ancestor(FerroHandle object, FerroHandle ancestor, int64_t* out, bool* present);
 
-// Calculates the distance from a visual's root.
-//
 // Calls `ferroui_base::Visual::calculate_distance_from_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_calculate_distance_from_root(FerroHandle object, int64_t* out);
 
-// Tries to get the first common ancestor of two visuals.
-//
 // Calls `ferroui_base::Visual::find_common_visual_ancestor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_find_common_visual_ancestor(FerroHandle object, FerroHandle target_, FerroHandle* out);
 
-// Gets the bounds of the visual in the coordinate space of its root,
-// with the clip applied by its ancestors. Returns `None` if the visual
-// or one of its ancestors is invisible.
-//
 // Calls `ferroui_base::Visual::get_transformed_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_get_transformed_bounds(FerroHandle object, FerroBaseTransformedBounds* out, bool* present);
 
-// Gets the first visible visual at a point, in the coordinates of this
-// visual.
-//
 // Calls `ferroui_base::Visual::get_visual_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_get_visual_at(FerroHandle object, FerroBasePoint p, FerroHandle* out);
 
-// Gets the visual parent of the visual.
-//
 // Calls `ferroui_base::Visual::get_visual_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_get_visual_parent(FerroHandle object, FerroHandle* out);
 
-// The root visual of the presentation source the visual is attached
-// to.
-//
 // Calls `ferroui_base::Visual::get_visual_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_get_visual_root(FerroHandle object, FerroHandle* out);
 
-// Tests whether this visual is an ancestor of `target`.
-//
 // Calls `ferroui_base::Visual::is_visual_ancestor_of`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_visual_ancestor_of(FerroHandle object, FerroHandle target_, bool* out);
 
-// Converts a point from screen to client coordinates.
-// 
-// Panics if the visual does not belong to a visual tree.
-//
 // Calls `ferroui_base::Visual::point_to_client`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_point_to_client(FerroHandle object, FerroBasePixelPoint point, FerroBasePoint* out);
 
-// Converts a point from client to screen coordinates.
-// 
-// Panics if the visual does not belong to a visual tree.
-//
 // Calls `ferroui_base::Visual::point_to_screen`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_point_to_screen(FerroHandle object, FerroBasePoint point, FerroBasePixelPoint* out);
 
-// Returns a transform that transforms the visual's coordinates into
-// the coordinates of the specified `to` visual, or `None` if the
-// visuals don't share a common ancestor.
-//
 // Calls `ferroui_base::Visual::transform_to_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transform_to_visual(FerroHandle object, FerroHandle to, FerroBaseMatrix* out, bool* present);
 
-// Translates a point relative to this visual to coordinates that are
-// relative to the specified visual, or returns `None` if the visuals
-// don't share a common ancestor.
-//
 // Calls `ferroui_base::Visual::translate_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_translate_point(FerroHandle object, FerroBasePoint point, FerroHandle relative_to, FerroBasePoint* out, bool* present);
@@ -9752,35 +7815,22 @@ FerroStatus ferro_visual_translate_point(FerroHandle object, FerroBasePoint poin
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_new(FerroHandle* out);
 
-// Creates the union of the two geometries.
-//
 // Calls `ferroui_base::media::CombinedGeometry::with_geometries`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_with_geometries(FerroHandle geometry1, FerroHandle geometry2, FerroHandle* out);
 
-// Creates a combination of the two geometries with the given mode.
-//
 // Calls `ferroui_base::media::CombinedGeometry::with_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_with_mode(int32_t combine_mode, FerroHandle geometry1, FerroHandle geometry2, FerroHandle* out);
 
-// The first geometry that should be combined.
-//
 // Calls `ferroui_base::media::CombinedGeometry::geometry1`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_geometry1(FerroHandle object, FerroHandle* out);
 
-// The second geometry that should be combined.
-//
 // Calls `ferroui_base::media::CombinedGeometry::geometry2`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_geometry2(FerroHandle object, FerroHandle* out);
 
-// The method by which the two geometries (specified by the
-// [`geometry1`](Self::geometry1) and [`geometry2`](Self::geometry2)
-// properties) are combined. The default value is
-// [`GeometryCombineMode::Union`].
-//
 // Calls `ferroui_base::media::CombinedGeometry::geometry_combine_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_geometry_combine_mode(FerroHandle object, int32_t* out);
@@ -9789,1007 +7839,634 @@ FerroStatus ferro_combined_geometry_geometry_combine_mode(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_combined_geometry_set_geometry_combine_mode(FerroHandle object, int32_t value);
 
-// Initializes a [`CornerRadius`] from the four corner radii, clockwise from the top left.
-//
 // Calls `ferroui_base::CornerRadius::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_new(double top_left, double top_right, double bottom_right, double bottom_left, FerroBaseCornerRadius* out);
 
-// Initializes a [`CornerRadius`] with the same radius on every corner.
-//
 // Calls `ferroui_base::CornerRadius::uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_uniform(double uniform_radius, FerroBaseCornerRadius* out);
 
-// Initializes a [`CornerRadius`] from the radius of the top corners and the
-// radius of the bottom corners.
-//
 // Calls `ferroui_base::CornerRadius::top_bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_top_bottom(double top, double bottom, FerroBaseCornerRadius* out);
 
-// Gets a value indicating whether the instance has equal values for all
-// corners (NaN compares equal to NaN here).
-//
 // Calls `ferroui_base::CornerRadius::is_uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_is_uniform(const FerroBaseCornerRadius* this, bool* out);
 
-// Returns a boolean indicating whether the corner radius is equal to the other
-// given corner radius (exact comparison).
-//
 // Calls `ferroui_base::CornerRadius::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_equals(const FerroBaseCornerRadius* this, FerroBaseCornerRadius other, bool* out);
 
-// Parses a [`CornerRadius`] string: one, two or four numbers.
-//
 // Calls `ferroui_base::CornerRadius::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_corner_radius_parse(const char* s, int64_t s_length, FerroBaseCornerRadius* out);
 
-// Creates a plain object.
-//
 // Calls `ferroui_base::FerroObject::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_object_new(FerroHandle* out);
 
-// Initializes an affine [`Matrix`] (the third column is `0, 0, 1`).
-//
 // Calls `ferroui_base::Matrix::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_new(double scale_x, double skew_y, double skew_x, double scale_y, double offset_x, double offset_y, FerroBaseMatrix* out);
 
-// Initializes a full 3x3 [`Matrix`], given in row order.
-//
 // Calls `ferroui_base::Matrix::new_3x3`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_new_3x3(double scale_x, double skew_y, double persp_x, double skew_x, double scale_y, double persp_y, double offset_x, double offset_y, double persp_z, FerroBaseMatrix* out);
 
-// Returns whether the matrix is the multiplicative identity matrix or not.
-//
 // Calls `ferroui_base::Matrix::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_is_identity(const FerroBaseMatrix* this, bool* out);
 
-// Returns whether the matrix has an inverse.
-//
 // Calls `ferroui_base::Matrix::has_inverse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_has_inverse(const FerroBaseMatrix* this, bool* out);
 
-// Creates a rotation matrix using the given rotation in radians.
-//
 // Calls `ferroui_base::Matrix::create_rotation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_rotation(double radians, FerroBaseMatrix* out);
 
-// Creates a rotation matrix using the given rotation in radians around a center point.
-//
 // Calls `ferroui_base::Matrix::create_rotation_at`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_rotation_at(double radians, FerroBasePoint center, FerroBaseMatrix* out);
 
-// Creates a skew matrix from the given axis skew angles in radians.
-//
 // Calls `ferroui_base::Matrix::create_skew`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_skew(double x_angle, double y_angle, FerroBaseMatrix* out);
 
-// Creates a scale matrix from the given X and Y components.
-//
 // Calls `ferroui_base::Matrix::create_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_scale(double x_scale, double y_scale, FerroBaseMatrix* out);
 
-// Creates a scale matrix from the given vector scale.
-//
 // Calls `ferroui_base::Matrix::create_scale_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_scale_vector(FerroBaseVector scales, FerroBaseMatrix* out);
 
-// Creates a translation matrix from the given vector.
-//
 // Calls `ferroui_base::Matrix::create_translation_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_translation_vector(FerroBaseVector position, FerroBaseMatrix* out);
 
-// Creates a translation matrix from the given X and Y components.
-//
 // Calls `ferroui_base::Matrix::create_translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_create_translation(double x_position, double y_position, FerroBaseMatrix* out);
 
-// Converts an angle in degrees to radians.
-//
 // Calls `ferroui_base::Matrix::to_radians`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_to_radians(double angle, double* out);
 
-// Appends another matrix as post-multiplication operation.
-// Equivalent to `self * value`.
-//
 // Calls `ferroui_base::Matrix::append`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_append(const FerroBaseMatrix* this, FerroBaseMatrix value, FerroBaseMatrix* out);
 
-// Prepends another matrix as pre-multiplication operation.
-// Equivalent to `value * self`.
-//
 // Calls `ferroui_base::Matrix::prepend`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_prepend(const FerroBaseMatrix* this, FerroBaseMatrix value, FerroBaseMatrix* out);
 
-// Calculates the determinant for this matrix.
-//
 // Calls `ferroui_base::Matrix::get_determinant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_get_determinant(const FerroBaseMatrix* this, double* out);
 
-// Transforms the point with the matrix.
-//
 // Calls `ferroui_base::Matrix::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_transform(const FerroBaseMatrix* this, FerroBasePoint p, FerroBasePoint* out);
 
-// Returns a boolean indicating whether the matrix is equal to the other given
-// matrix (exact comparison of every element).
-//
 // Calls `ferroui_base::Matrix::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_equals(const FerroBaseMatrix* this, FerroBaseMatrix other, bool* out);
 
-// Determines if the current matrix contains perspective (non-affine) transforms.
-//
 // Calls `ferroui_base::Matrix::contains_perspective`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_contains_perspective(const FerroBaseMatrix* this, bool* out);
 
-// Attempts to invert the matrix. Returns `None` when it is not invertible.
-//
 // Calls `ferroui_base::Matrix::try_invert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_try_invert(const FerroBaseMatrix* this, FerroBaseMatrix* out, bool* present);
 
-// Inverts the matrix.
-// 
-// # Panics
-// Panics if the matrix is not invertible; use [`try_invert`](Self::try_invert)
-// when that is a possibility.
-//
 // Calls `ferroui_base::Matrix::invert`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_invert(const FerroBaseMatrix* this, FerroBaseMatrix* out);
 
-// Parses a [`Matrix`] string: six (affine) or nine comma/space separated values.
-// 
-// Nine values are given in the order `m11, m12, m21, m22, m31, m32, m13, m23, m33`.
-//
 // Calls `ferroui_base::Matrix::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_parse(const char* s, int64_t s_length, FerroBaseMatrix* out);
 
-// Decomposes the given matrix into translation, rotation, scale and skew.
-// Returns `None` for singular matrices and matrices containing perspective.
-//
 // Calls `ferroui_base::Matrix::try_decompose_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_matrix_try_decompose_transform(FerroBaseMatrix matrix, FerroBaseMatrixDecomposed* out, bool* present);
 
-// Initializes a new instance of the [`PixelPoint`] structure.
-//
 // Calls `ferroui_base::PixelPoint::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_new(int32_t x, int32_t y, FerroBasePixelPoint* out);
 
-// Parses a [`PixelPoint`] string (`"x, y"`).
-//
 // Calls `ferroui_base::PixelPoint::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_parse(const char* s, int64_t s_length, FerroBasePixelPoint* out);
 
-// Returns a boolean indicating whether the point is equal to the other given point.
-//
 // Calls `ferroui_base::PixelPoint::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_equals(const FerroBasePixelPoint* this, FerroBasePixelPoint other, bool* out);
 
-// Returns a new [`PixelPoint`] with the same Y co-ordinate and the specified X co-ordinate.
-//
 // Calls `ferroui_base::PixelPoint::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_with_x(const FerroBasePixelPoint* this, int32_t x, FerroBasePixelPoint* out);
 
-// Returns a new [`PixelPoint`] with the same X co-ordinate and the specified Y co-ordinate.
-//
 // Calls `ferroui_base::PixelPoint::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_with_y(const FerroBasePixelPoint* this, int32_t y, FerroBasePixelPoint* out);
 
-// Converts the [`PixelPoint`] to a device-independent [`Point`] using the
-// specified scaling factor.
-//
 // Calls `ferroui_base::PixelPoint::to_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_to_point(const FerroBasePixelPoint* this, double scale, FerroBasePoint* out);
 
-// Converts the [`PixelPoint`] to a device-independent [`Point`] using the
-// specified per-axis scaling factor.
-//
 // Calls `ferroui_base::PixelPoint::to_point_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_to_point_vector(const FerroBasePixelPoint* this, FerroBaseVector scale, FerroBasePoint* out);
 
-// Converts the [`PixelPoint`] to a device-independent [`Point`] using the
-// specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelPoint::to_point_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_to_point_with_dpi(const FerroBasePixelPoint* this, double dpi, FerroBasePoint* out);
 
-// Converts the [`PixelPoint`] to a device-independent [`Point`] using the
-// specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelPoint::to_point_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_to_point_with_dpi_vector(const FerroBasePixelPoint* this, FerroBaseVector dpi, FerroBasePoint* out);
 
-// Converts a [`Point`] to device pixels using the specified scaling factor.
-//
 // Calls `ferroui_base::PixelPoint::from_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_from_point(FerroBasePoint point, double scale, FerroBasePixelPoint* out);
 
-// Converts a [`Point`] to device pixels using the specified per-axis scaling factor.
-//
 // Calls `ferroui_base::PixelPoint::from_point_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_from_point_vector(FerroBasePoint point, FerroBaseVector scale, FerroBasePixelPoint* out);
 
-// Converts a [`Point`] to device pixels using the specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelPoint::from_point_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_from_point_with_dpi(FerroBasePoint point, double dpi, FerroBasePixelPoint* out);
 
-// Converts a [`Point`] to device pixels using the specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelPoint::from_point_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_point_from_point_with_dpi_vector(FerroBasePoint point, FerroBaseVector dpi, FerroBasePixelPoint* out);
 
-// Initializes a new instance of the [`PixelRect`] structure.
-//
 // Calls `ferroui_base::PixelRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_new(int32_t x, int32_t y, int32_t width, int32_t height, FerroBasePixelRect* out);
 
-// Initializes a [`PixelRect`] at the origin with the given size.
-//
 // Calls `ferroui_base::PixelRect::from_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_size(FerroBasePixelSize size, FerroBasePixelRect* out);
 
-// Initializes a [`PixelRect`] from its position and size.
-//
 // Calls `ferroui_base::PixelRect::from_position_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_position_size(FerroBasePixelPoint position, FerroBasePixelSize size, FerroBasePixelRect* out);
 
-// Initializes a [`PixelRect`] from its top left and bottom right corners.
-//
 // Calls `ferroui_base::PixelRect::from_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_points(FerroBasePixelPoint top_left, FerroBasePixelPoint bottom_right, FerroBasePixelRect* out);
 
-// Gets the position of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_position(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Gets the size of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_size(const FerroBasePixelRect* this, FerroBasePixelSize* out);
 
-// Gets the right position of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_right(const FerroBasePixelRect* this, int32_t* out);
 
-// Gets the bottom position of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_bottom(const FerroBasePixelRect* this, int32_t* out);
 
-// Gets the top left point of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::top_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_top_left(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Gets the top right point of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::top_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_top_right(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Gets the bottom left point of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::bottom_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_bottom_left(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Gets the bottom right point of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::bottom_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_bottom_right(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Gets the center point of the rectangle.
-//
 // Calls `ferroui_base::PixelRect::center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_center(const FerroBasePixelRect* this, FerroBasePixelPoint* out);
 
-// Determines whether a point is in the bounds of the rectangle (edges inclusive).
-//
 // Calls `ferroui_base::PixelRect::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_contains(const FerroBasePixelRect* this, FerroBasePixelPoint p, bool* out);
 
-// Determines whether a point is in the bounds of the rectangle, exclusive of
-// the rectangle's bottom/right edge.
-//
 // Calls `ferroui_base::PixelRect::contains_exclusive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_contains_exclusive(const FerroBasePixelRect* this, FerroBasePixelPoint p, bool* out);
 
-// Determines whether the rectangle fully contains another rectangle.
-//
 // Calls `ferroui_base::PixelRect::contains_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_contains_rect(const FerroBasePixelRect* this, FerroBasePixelRect r, bool* out);
 
-// Centers another rectangle in this rectangle.
-//
 // Calls `ferroui_base::PixelRect::center_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_center_rect(const FerroBasePixelRect* this, FerroBasePixelRect rect, FerroBasePixelRect* out);
 
-// Returns a boolean indicating whether the rect is equal to the other given rect.
-//
 // Calls `ferroui_base::PixelRect::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_equals(const FerroBasePixelRect* this, FerroBasePixelRect other, bool* out);
 
-// Gets the intersection of two rectangles, or an empty (default) rectangle if
-// they do not overlap.
-//
 // Calls `ferroui_base::PixelRect::intersect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_intersect(const FerroBasePixelRect* this, FerroBasePixelRect rect, FerroBasePixelRect* out);
 
-// Determines whether a rectangle intersects with this rectangle.
-//
 // Calls `ferroui_base::PixelRect::intersects`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_intersects(const FerroBasePixelRect* this, FerroBasePixelRect rect, bool* out);
 
-// Translates the rectangle by an offset.
-//
 // Calls `ferroui_base::PixelRect::translate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_translate(const FerroBasePixelRect* this, FerroBasePixelVector offset, FerroBasePixelRect* out);
 
-// Gets the union of two rectangles. A rectangle whose width and height are
-// both zero is ignored.
-//
 // Calls `ferroui_base::PixelRect::union`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_union(const FerroBasePixelRect* this, FerroBasePixelRect rect, FerroBasePixelRect* out);
 
-// Returns a new [`PixelRect`] with the specified X position.
-//
 // Calls `ferroui_base::PixelRect::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_with_x(const FerroBasePixelRect* this, int32_t x, FerroBasePixelRect* out);
 
-// Returns a new [`PixelRect`] with the specified Y position.
-//
 // Calls `ferroui_base::PixelRect::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_with_y(const FerroBasePixelRect* this, int32_t y, FerroBasePixelRect* out);
 
-// Returns a new [`PixelRect`] with the specified width.
-//
 // Calls `ferroui_base::PixelRect::with_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_with_width(const FerroBasePixelRect* this, int32_t width, FerroBasePixelRect* out);
 
-// Returns a new [`PixelRect`] with the specified height.
-//
 // Calls `ferroui_base::PixelRect::with_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_with_height(const FerroBasePixelRect* this, int32_t height, FerroBasePixelRect* out);
 
-// Converts the [`PixelRect`] to a device-independent [`Rect`] using the
-// specified scaling factor.
-//
 // Calls `ferroui_base::PixelRect::to_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_to_rect(const FerroBasePixelRect* this, double scale, FerroBaseRect* out);
 
-// Converts the [`PixelRect`] to a device-independent [`Rect`] using the
-// specified per-axis scaling factor.
-//
 // Calls `ferroui_base::PixelRect::to_rect_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_to_rect_vector(const FerroBasePixelRect* this, FerroBaseVector scale, FerroBaseRect* out);
 
-// Converts the [`PixelRect`] to a device-independent [`Rect`] using the
-// specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelRect::to_rect_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_to_rect_with_dpi(const FerroBasePixelRect* this, double dpi, FerroBaseRect* out);
 
-// Converts the [`PixelRect`] to a device-independent [`Rect`] using the
-// specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelRect::to_rect_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_to_rect_with_dpi_vector(const FerroBasePixelRect* this, FerroBaseVector dpi, FerroBaseRect* out);
 
-// Converts a [`Rect`] to device pixels using the specified scaling factor.
-// The top left is truncated and the bottom right is rounded up.
-//
 // Calls `ferroui_base::PixelRect::from_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_rect(FerroBaseRect rect, double scale, FerroBasePixelRect* out);
 
-// Converts a [`Rect`] to device pixels using the specified per-axis scaling factor.
-//
 // Calls `ferroui_base::PixelRect::from_rect_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_rect_vector(FerroBaseRect rect, FerroBaseVector scale, FerroBasePixelRect* out);
 
-// Converts a [`Rect`] to device pixels using the specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelRect::from_rect_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_rect_with_dpi(FerroBaseRect rect, double dpi, FerroBasePixelRect* out);
 
-// Converts a [`Rect`] to device pixels using the specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelRect::from_rect_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_from_rect_with_dpi_vector(FerroBaseRect rect, FerroBaseVector dpi, FerroBasePixelRect* out);
 
-// Parses a [`PixelRect`] string (`"x, y, width, height"`).
-//
 // Calls `ferroui_base::PixelRect::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_rect_parse(const char* s, int64_t s_length, FerroBasePixelRect* out);
 
-// Initializes a new instance of the [`PixelSize`] structure.
-//
 // Calls `ferroui_base::PixelSize::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_new(int32_t width, int32_t height, FerroBasePixelSize* out);
 
-// Gets the aspect ratio of the size.
-//
 // Calls `ferroui_base::PixelSize::aspect_ratio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_aspect_ratio(const FerroBasePixelSize* this, double* out);
 
-// Parses a [`PixelSize`] string (`"width, height"`).
-//
 // Calls `ferroui_base::PixelSize::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_parse(const char* s, int64_t s_length, FerroBasePixelSize* out);
 
-// Tries to parse a [`PixelSize`] string. Every kind of malformed input yields
-// `None` (the reference implementation raises a format error for some of them,
-// e.g. trailing tokens; there is no such distinction here).
-//
 // Calls `ferroui_base::PixelSize::try_parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_try_parse(const char* source, int64_t source_length, FerroBasePixelSize* out, bool* present);
 
-// Returns a boolean indicating whether the size is equal to the other given size.
-//
 // Calls `ferroui_base::PixelSize::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_equals(const FerroBasePixelSize* this, FerroBasePixelSize other, bool* out);
 
-// Returns a new [`PixelSize`] with the same height and the specified width.
-//
 // Calls `ferroui_base::PixelSize::with_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_with_width(const FerroBasePixelSize* this, int32_t width, FerroBasePixelSize* out);
 
-// Returns a new [`PixelSize`] with the same width and the specified height.
-//
 // Calls `ferroui_base::PixelSize::with_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_with_height(const FerroBasePixelSize* this, int32_t height, FerroBasePixelSize* out);
 
-// Converts the [`PixelSize`] to a device-independent [`Size`] using the
-// specified scaling factor.
-//
 // Calls `ferroui_base::PixelSize::to_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_to_size(const FerroBasePixelSize* this, double scale, FerroBaseSize* out);
 
-// Converts the [`PixelSize`] to a device-independent [`Size`] using the
-// specified per-axis scaling factor.
-//
 // Calls `ferroui_base::PixelSize::to_size_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_to_size_vector(const FerroBasePixelSize* this, FerroBaseVector scale, FerroBaseSize* out);
 
-// Converts the [`PixelSize`] to a device-independent [`Size`] using the
-// specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelSize::to_size_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_to_size_with_dpi(const FerroBasePixelSize* this, double dpi, FerroBaseSize* out);
 
-// Converts the [`PixelSize`] to a device-independent [`Size`] using the
-// specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelSize::to_size_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_to_size_with_dpi_vector(const FerroBasePixelSize* this, FerroBaseVector dpi, FerroBaseSize* out);
 
-// Converts a [`Size`] to device pixels using the specified scaling factor,
-// rounding up.
-//
 // Calls `ferroui_base::PixelSize::from_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size(FerroBaseSize size, double scale, FerroBasePixelSize* out);
 
-// A tolerant ceiling variant of [`from_size`](Self::from_size): a value within
-// `1e-6` of an integer snaps to that integer, otherwise it is rounded up.
-// This prevents floating-point artifacts (e.g. `24.0000001`) from producing an
-// extra pixel while still guaranteeing the pixel size covers the logical size.
-//
 // Calls `ferroui_base::PixelSize::from_size_ceiling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size_ceiling(FerroBaseSize size, double scale, FerroBasePixelSize* out);
 
-// Converts a [`Size`] to device pixels using the specified per-axis scaling
-// factor, rounding up.
-//
 // Calls `ferroui_base::PixelSize::from_size_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size_vector(FerroBaseSize size, FerroBaseVector scale, FerroBasePixelSize* out);
 
-// Converts a [`Size`] to device pixels using the specified dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelSize::from_size_with_dpi`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size_with_dpi(FerroBaseSize size, double dpi, FerroBasePixelSize* out);
 
-// Converts a [`Size`] to device pixels using the specified per-axis dots per inch (DPI).
-//
 // Calls `ferroui_base::PixelSize::from_size_with_dpi_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_size_from_size_with_dpi_vector(FerroBaseSize size, FerroBaseVector dpi, FerroBasePixelSize* out);
 
-// Initializes a new instance of the [`PixelVector`] structure.
-//
 // Calls `ferroui_base::PixelVector::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_new(int32_t x, int32_t y, FerroBasePixelVector* out);
 
-// Length of the vector. The squared length is computed in (wrapping) 32-bit
-// integer arithmetic, so very large vectors yield NaN or a wrapped length.
-//
 // Calls `ferroui_base::PixelVector::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_length(const FerroBasePixelVector* this, double* out);
 
-// Check if two vectors are equal (bitwise).
-//
 // Calls `ferroui_base::PixelVector::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_equals(const FerroBasePixelVector* this, FerroBasePixelVector other, bool* out);
 
-// Check if two vectors are nearly equal (numerically). For integer components
-// this is the same as equality.
-// 
-// # Panics
-// Panics if a component difference is `i32::MIN`, whose absolute value is not
-// representable.
-//
 // Calls `ferroui_base::PixelVector::nearly_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_nearly_equals(const FerroBasePixelVector* this, FerroBasePixelVector other, bool* out);
 
-// Returns a new vector with the specified X component.
-//
 // Calls `ferroui_base::PixelVector::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_with_x(const FerroBasePixelVector* this, int32_t x, FerroBasePixelVector* out);
 
-// Returns a new vector with the specified Y component.
-//
 // Calls `ferroui_base::PixelVector::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_pixel_vector_with_y(const FerroBasePixelVector* this, int32_t y, FerroBasePixelVector* out);
 
-// Initializes a new instance of the [`Point`] structure.
-//
 // Calls `ferroui_base::Point::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_new(double x, double y, FerroBasePoint* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::Point::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_distance(FerroBasePoint value1, FerroBasePoint value2, double* out);
 
-// Parses a [`Point`] string (`"x, y"` or `"x y"`).
-//
 // Calls `ferroui_base::Point::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_parse(const char* s, int64_t s_length, FerroBasePoint* out);
 
-// Returns a boolean indicating whether the point is equal to the other given
-// point (bitwise equality of the coordinates is *not* required: this is `==`).
-//
 // Calls `ferroui_base::Point::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_equals(const FerroBasePoint* this, FerroBasePoint other, bool* out);
 
-// Returns a boolean indicating whether the point is equal to the other given
-// point (numerically, within a relative epsilon).
-//
 // Calls `ferroui_base::Point::nearly_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_nearly_equals(const FerroBasePoint* this, FerroBasePoint other, bool* out);
 
-// Transforms the point by a matrix.
-//
 // Calls `ferroui_base::Point::transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_transform(const FerroBasePoint* this, FerroBaseMatrix transform, FerroBasePoint* out);
 
-// Returns a new point with the specified X coordinate.
-//
 // Calls `ferroui_base::Point::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_with_x(const FerroBasePoint* this, double x, FerroBasePoint* out);
 
-// Returns a new point with the specified Y coordinate.
-//
 // Calls `ferroui_base::Point::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_point_with_y(const FerroBasePoint* this, double y, FerroBasePoint* out);
 
-// Initializes a new instance of the [`Rect`] structure.
-//
 // Calls `ferroui_base::Rect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_new(double x, double y, double width, double height, FerroBaseRect* out);
 
-// Initializes a [`Rect`] at the origin with the given size.
-//
 // Calls `ferroui_base::Rect::from_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_from_size(FerroBaseSize size, FerroBaseRect* out);
 
-// Initializes a [`Rect`] from its position and size.
-//
 // Calls `ferroui_base::Rect::from_position_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_from_position_size(FerroBasePoint position, FerroBaseSize size, FerroBaseRect* out);
 
-// Initializes a [`Rect`] from its top left and bottom right corners.
-//
 // Calls `ferroui_base::Rect::from_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_from_points(FerroBasePoint top_left, FerroBasePoint bottom_right, FerroBaseRect* out);
 
-// Gets the position of the rectangle.
-//
 // Calls `ferroui_base::Rect::position`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_position(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Gets the size of the rectangle.
-//
 // Calls `ferroui_base::Rect::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_size(const FerroBaseRect* this, FerroBaseSize* out);
 
-// Gets the right position of the rectangle.
-//
 // Calls `ferroui_base::Rect::right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_right(const FerroBaseRect* this, double* out);
 
-// Gets the bottom position of the rectangle.
-//
 // Calls `ferroui_base::Rect::bottom`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_bottom(const FerroBaseRect* this, double* out);
 
-// Gets the left position.
-//
 // Calls `ferroui_base::Rect::left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_left(const FerroBaseRect* this, double* out);
 
-// Gets the top position.
-//
 // Calls `ferroui_base::Rect::top`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_top(const FerroBaseRect* this, double* out);
 
-// Gets the top left point of the rectangle.
-//
 // Calls `ferroui_base::Rect::top_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_top_left(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Gets the top right point of the rectangle.
-//
 // Calls `ferroui_base::Rect::top_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_top_right(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Gets the bottom left point of the rectangle.
-//
 // Calls `ferroui_base::Rect::bottom_left`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_bottom_left(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Gets the bottom right point of the rectangle.
-//
 // Calls `ferroui_base::Rect::bottom_right`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_bottom_right(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Gets the center point of the rectangle.
-//
 // Calls `ferroui_base::Rect::center`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_center(const FerroBaseRect* this, FerroBasePoint* out);
 
-// Determines whether a point is in the bounds of the rectangle (edges inclusive).
-//
 // Calls `ferroui_base::Rect::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_contains(const FerroBaseRect* this, FerroBasePoint p, bool* out);
 
-// Determines whether a point is in the bounds of the rectangle, exclusive of
-// the rectangle's bottom/right edge.
-//
 // Calls `ferroui_base::Rect::contains_exclusive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_contains_exclusive(const FerroBaseRect* this, FerroBasePoint p, bool* out);
 
-// Determines whether the rectangle fully contains another rectangle.
-//
 // Calls `ferroui_base::Rect::contains_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_contains_rect(const FerroBaseRect* this, FerroBaseRect r, bool* out);
 
-// Centers another rectangle in this rectangle.
-//
 // Calls `ferroui_base::Rect::center_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_center_rect(const FerroBaseRect* this, FerroBaseRect rect, FerroBaseRect* out);
 
-// Inflates the rectangle by the same amount on every side.
-//
 // Calls `ferroui_base::Rect::inflate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_inflate(const FerroBaseRect* this, double thickness, FerroBaseRect* out);
 
-// Inflates the rectangle.
-//
 // Calls `ferroui_base::Rect::inflate_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_inflate_thickness(const FerroBaseRect* this, FerroBaseThickness thickness, FerroBaseRect* out);
 
-// Deflates the rectangle by the same amount on every side.
-//
 // Calls `ferroui_base::Rect::deflate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_deflate(const FerroBaseRect* this, double thickness, FerroBaseRect* out);
 
-// Deflates the rectangle by a [`Thickness`]. The deflated rectangle size
-// cannot be less than 0.
-//
 // Calls `ferroui_base::Rect::deflate_thickness`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_deflate_thickness(const FerroBaseRect* this, FerroBaseThickness thickness, FerroBaseRect* out);
 
-// Returns a boolean indicating whether the rect is equal to the other given
-// rect (exact comparison).
-//
 // Calls `ferroui_base::Rect::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_equals(const FerroBaseRect* this, FerroBaseRect other, bool* out);
 
-// Gets the intersection of two rectangles, or an empty (default) rectangle
-// if they do not overlap.
-//
 // Calls `ferroui_base::Rect::intersect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_intersect(const FerroBaseRect* this, FerroBaseRect rect, FerroBaseRect* out);
 
-// Determines whether a rectangle intersects with this rectangle.
-//
 // Calls `ferroui_base::Rect::intersects`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_intersects(const FerroBaseRect* this, FerroBaseRect rect, bool* out);
 
-// Returns the axis-aligned bounding box of a transformed rectangle.
-//
 // Calls `ferroui_base::Rect::transform_to_aabb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_transform_to_aabb(const FerroBaseRect* this, FerroBaseMatrix matrix, FerroBaseRect* out);
 
-// Translates the rectangle by an offset.
-//
 // Calls `ferroui_base::Rect::translate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_translate(const FerroBaseRect* this, FerroBaseVector offset, FerroBaseRect* out);
 
-// Normalizes the rectangle so both the width and height are positive, without
-// changing its location: positive-size rects are returned unchanged, negative
-// sizes are flipped. A rect with any NaN edge becomes the default rect.
-//
 // Calls `ferroui_base::Rect::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_normalize(const FerroBaseRect* this, FerroBaseRect* out);
 
-// Gets the union of two rectangles. A rectangle whose width and height are
-// both zero is ignored.
-//
 // Calls `ferroui_base::Rect::union`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_union(const FerroBaseRect* this, FerroBaseRect rect, FerroBaseRect* out);
 
-// Returns a new [`Rect`] with the specified X position.
-//
 // Calls `ferroui_base::Rect::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_with_x(const FerroBaseRect* this, double x, FerroBaseRect* out);
 
-// Returns a new [`Rect`] with the specified Y position.
-//
 // Calls `ferroui_base::Rect::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_with_y(const FerroBaseRect* this, double y, FerroBaseRect* out);
 
-// Returns a new [`Rect`] with the specified width.
-//
 // Calls `ferroui_base::Rect::with_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_with_width(const FerroBaseRect* this, double width, FerroBaseRect* out);
 
-// Returns a new [`Rect`] with the specified height.
-//
 // Calls `ferroui_base::Rect::with_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_with_height(const FerroBaseRect* this, double height, FerroBaseRect* out);
 
-// Parses a [`Rect`] string (`"x, y, width, height"`).
-//
 // Calls `ferroui_base::Rect::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_parse(const char* s, int64_t s_length, FerroBaseRect* out);
 
-// This method should be used internally to check for the rect emptiness.
-// Once a dedicated "empty" value exists this is the single place to update.
-//
 // Calls `ferroui_base::Rect::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rect_is_empty(const FerroBaseRect* this, bool* out);
 
-// Initializes a new instance of the [`RelativePoint`] structure.
-//
 // Calls `ferroui_base::RelativePoint::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_new(double x, double y, int32_t unit, FerroBaseRelativePoint* out);
 
-// Initializes a new instance of the [`RelativePoint`] structure from a [`Point`].
-//
 // Calls `ferroui_base::RelativePoint::from_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_from_point(FerroBasePoint point, int32_t unit, FerroBaseRelativePoint* out);
 
-// Checks if the [`RelativePoint`] equals another point.
-//
 // Calls `ferroui_base::RelativePoint::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_equals(const FerroBaseRelativePoint* this, FerroBaseRelativePoint p, bool* out);
 
-// Converts a [`RelativePoint`] into pixels, using `size` as the size of the
-// visual the point is relative to.
-//
 // Calls `ferroui_base::RelativePoint::to_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_to_pixels(const FerroBaseRelativePoint* this, FerroBaseSize size, FerroBasePoint* out);
 
-// Converts a [`RelativePoint`] into pixels, using `rect` as the bounding
-// rectangle the point is relative to.
-//
 // Calls `ferroui_base::RelativePoint::to_pixels_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_to_pixels_rect(const FerroBaseRelativePoint* this, FerroBaseRect rect, FerroBasePoint* out);
 
-// Parses a [`RelativePoint`] string: `"x, y"` (absolute) or `"x%, y%"` (relative).
-//
 // Calls `ferroui_base::RelativePoint::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_point_parse(const char* s, int64_t s_length, FerroBaseRelativePoint* out);
 
-// Initializes a new instance of the [`RelativeRect`] structure.
-//
 // Calls `ferroui_base::RelativeRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_new(double x, double y, double width, double height, int32_t unit, FerroBaseRelativeRect* out);
 
-// Initializes a [`RelativeRect`] from a [`Rect`].
-//
 // Calls `ferroui_base::RelativeRect::from_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_from_rect(FerroBaseRect rect, int32_t unit, FerroBaseRelativeRect* out);
 
-// Initializes a [`RelativeRect`] at the origin with the given size.
-//
 // Calls `ferroui_base::RelativeRect::from_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_from_size(FerroBaseSize size, int32_t unit, FerroBaseRelativeRect* out);
 
-// Initializes a [`RelativeRect`] from its position and size.
-//
 // Calls `ferroui_base::RelativeRect::from_position_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_from_position_size(FerroBasePoint position, FerroBaseSize size, int32_t unit, FerroBaseRelativeRect* out);
 
-// Initializes a [`RelativeRect`] from its top left and bottom right corners.
-//
 // Calls `ferroui_base::RelativeRect::from_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_from_points(FerroBasePoint top_left, FerroBasePoint bottom_right, int32_t unit, FerroBaseRelativeRect* out);
 
-// Checks if the [`RelativeRect`] equals another rectangle.
-//
 // Calls `ferroui_base::RelativeRect::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_equals(const FerroBaseRelativeRect* this, FerroBaseRelativeRect p, bool* out);
 
-// Converts a [`RelativeRect`] into pixels, using `size` as the size of the
-// visual the rectangle is relative to.
-//
 // Calls `ferroui_base::RelativeRect::to_pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_to_pixels(const FerroBaseRelativeRect* this, FerroBaseSize size, FerroBaseRect* out);
 
-// Converts a [`RelativeRect`] into pixels, using `bounding_box` as the box the
-// rectangle is relative to.
-//
 // Calls `ferroui_base::RelativeRect::to_pixels_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_to_pixels_rect(const FerroBaseRelativeRect* this, FerroBaseRect bounding_box, FerroBaseRect* out);
 
-// Parses a [`RelativeRect`] string: four numbers (absolute) or four
-// percentages (relative).
-//
 // Calls `ferroui_base::RelativeRect::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_rect_parse(const char* s, int64_t s_length, FerroBaseRelativeRect* out);
@@ -10802,15 +8479,10 @@ FerroStatus ferro_relative_scalar_new(double scalar, int32_t unit, FerroBaseRela
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_scalar_equals(const FerroBaseRelativeScalar* this, FerroBaseRelativeScalar other, bool* out);
 
-// Converts the scalar into a final value, using `size` as the size the scalar
-// is relative to.
-//
 // Calls `ferroui_base::RelativeScalar::to_value`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_scalar_to_value(const FerroBaseRelativeScalar* this, double size, double* out);
 
-// Parses a [`RelativeScalar`] string: `"n"` (absolute) or `"n%"` (relative).
-//
 // Calls `ferroui_base::RelativeScalar::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_relative_scalar_parse(const char* s, int64_t s_length, FerroBaseRelativeScalar* out);
@@ -10819,15 +8491,10 @@ FerroStatus ferro_relative_scalar_parse(const char* s, int64_t s_length, FerroBa
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_new(FerroHandle* out);
 
-// Creates a transform with the given rotation angles (in degrees),
-// rotation center and depth.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::with_values`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_with_values(double angle_x, double angle_y, double angle_z, double center_x, double center_y, double center_z, double depth, FerroHandle* out);
 
-// The rotation around the X-axis, in degrees.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::angle_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_angle_x(FerroHandle object, double* out);
@@ -10836,8 +8503,6 @@ FerroStatus ferro_rotate3_d_transform_angle_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_angle_x(FerroHandle object, double value);
 
-// The rotation around the Y-axis, in degrees.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::angle_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_angle_y(FerroHandle object, double* out);
@@ -10846,8 +8511,6 @@ FerroStatus ferro_rotate3_d_transform_angle_y(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_angle_y(FerroHandle object, double value);
 
-// The rotation around the Z-axis, in degrees.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::angle_z`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_angle_z(FerroHandle object, double* out);
@@ -10856,8 +8519,6 @@ FerroStatus ferro_rotate3_d_transform_angle_z(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_angle_z(FerroHandle object, double value);
 
-// The X-coordinate of the rotation center.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::center_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_center_x(FerroHandle object, double* out);
@@ -10866,8 +8527,6 @@ FerroStatus ferro_rotate3_d_transform_center_x(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_center_x(FerroHandle object, double value);
 
-// The Y-coordinate of the rotation center.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::center_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_center_y(FerroHandle object, double* out);
@@ -10876,8 +8535,6 @@ FerroStatus ferro_rotate3_d_transform_center_y(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_center_y(FerroHandle object, double value);
 
-// The Z-coordinate of the rotation center.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::center_z`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_center_z(FerroHandle object, double* out);
@@ -10886,8 +8543,6 @@ FerroStatus ferro_rotate3_d_transform_center_z(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_center_z(FerroHandle object, double value);
 
-// The focal length of the camera.
-//
 // Calls `ferroui_base::media::Rotate3DTransform::depth`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_depth(FerroHandle object, double* out);
@@ -10896,44 +8551,30 @@ FerroStatus ferro_rotate3_d_transform_depth(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_rotate3_d_transform_set_depth(FerroHandle object, double value);
 
-// Initializes a [`RoundedRect`] from elliptical corner radii, clockwise from the top left.
-//
 // Calls `ferroui_base::RoundedRect::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_new(FerroBaseRect rect, FerroBaseVector radii_top_left, FerroBaseVector radii_top_right, FerroBaseVector radii_bottom_right, FerroBaseVector radii_bottom_left, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] from circular corner radii, clockwise from the top left.
-//
 // Calls `ferroui_base::RoundedRect::from_radii`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_radii(FerroBaseRect rect, double radius_top_left, double radius_top_right, double radius_bottom_right, double radius_bottom_left, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] with the same elliptical radii on every corner.
-//
 // Calls `ferroui_base::RoundedRect::from_uniform_radii`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_uniform_radii(FerroBaseRect rect, FerroBaseVector radii, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] with the same X and Y radius on every corner.
-//
 // Calls `ferroui_base::RoundedRect::from_radius_xy`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_radius_xy(FerroBaseRect rect, double radius_x, double radius_y, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] with the same circular radius on every corner.
-//
 // Calls `ferroui_base::RoundedRect::from_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_radius(FerroBaseRect rect, double radius, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] without rounded corners.
-//
 // Calls `ferroui_base::RoundedRect::from_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_rect(FerroBaseRect rect, FerroBaseRoundedRect* out);
 
-// Initializes a [`RoundedRect`] from bounds and a [`CornerRadius`].
-//
 // Calls `ferroui_base::RoundedRect::from_corner_radius`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_from_corner_radius(FerroBaseRect bounds, FerroBaseCornerRadius radius, FerroBaseRoundedRect* out);
@@ -10942,14 +8583,10 @@ FerroStatus ferro_rounded_rect_from_corner_radius(FerroBaseRect bounds, FerroBas
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_equals(const FerroBaseRoundedRect* this, FerroBaseRoundedRect other, bool* out);
 
-// Gets a value indicating whether any corner has a non-zero radius.
-//
 // Calls `ferroui_base::RoundedRect::is_rounded`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_is_rounded(const FerroBaseRoundedRect* this, bool* out);
 
-// Gets a value indicating whether all corners have the same radii.
-//
 // Calls `ferroui_base::RoundedRect::is_uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_is_uniform(const FerroBaseRoundedRect* this, bool* out);
@@ -10962,80 +8599,50 @@ FerroStatus ferro_rounded_rect_inflate(const FerroBaseRoundedRect* this, double 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_deflate(const FerroBaseRoundedRect* this, double dx, double dy, FerroBaseRoundedRect* out);
 
-// This method should be used internally to check for the rect emptiness.
-// Once a dedicated "empty" value exists this is the single place to update.
-//
 // Calls `ferroui_base::RoundedRect::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_is_empty(const FerroBaseRoundedRect* this, bool* out);
 
-// Determines whether a point is inside the rounded rectangle, exclusive of the
-// bottom/right edge. Elliptical corners are approximated by circles using the
-// smaller of the two radii.
-//
 // Calls `ferroui_base::RoundedRect::contains_exclusive`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_rounded_rect_contains_exclusive(const FerroBaseRoundedRect* this, FerroBasePoint p, bool* out);
 
-// Initializes a new instance of the [`Size`] structure.
-//
 // Calls `ferroui_base::Size::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_new(double width, double height, FerroBaseSize* out);
 
-// Gets the aspect ratio of the size.
-//
 // Calls `ferroui_base::Size::aspect_ratio`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_aspect_ratio(const FerroBaseSize* this, double* out);
 
-// Parses a [`Size`] string (`"width, height"` or `"width height"`).
-//
 // Calls `ferroui_base::Size::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_parse(const char* s, int64_t s_length, FerroBaseSize* out);
 
-// Constrains the size: each dimension becomes the smaller of this size's and
-// the constraint's.
-//
 // Calls `ferroui_base::Size::constrain`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_constrain(const FerroBaseSize* this, FerroBaseSize constraint, FerroBaseSize* out);
 
-// Deflates the size by a [`Thickness`]. The result never has negative dimensions.
-//
 // Calls `ferroui_base::Size::deflate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_deflate(const FerroBaseSize* this, FerroBaseThickness thickness, FerroBaseSize* out);
 
-// Returns a boolean indicating whether the size is equal to the other given
-// size (exact comparison of the dimensions).
-//
 // Calls `ferroui_base::Size::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_equals(const FerroBaseSize* this, FerroBaseSize other, bool* out);
 
-// Returns a boolean indicating whether the size is equal to the other given
-// size (numerically, within a relative epsilon).
-//
 // Calls `ferroui_base::Size::nearly_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_nearly_equals(const FerroBaseSize* this, FerroBaseSize other, bool* out);
 
-// Inflates the size by a [`Thickness`].
-//
 // Calls `ferroui_base::Size::inflate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_inflate(const FerroBaseSize* this, FerroBaseThickness thickness, FerroBaseSize* out);
 
-// Returns a new [`Size`] with the same height and the specified width.
-//
 // Calls `ferroui_base::Size::with_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_with_width(const FerroBaseSize* this, double width, FerroBaseSize* out);
 
-// Returns a new [`Size`] with the same width and the specified height.
-//
 // Calls `ferroui_base::Size::with_height`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_size_with_height(const FerroBaseSize* this, double height, FerroBaseSize* out);
@@ -11044,65 +8651,38 @@ FerroStatus ferro_size_with_height(const FerroBaseSize* this, double height, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_new(FerroHandle* out);
 
-// The name of the styled element.
-// 
-// An element's name is used to uniquely identify it within its name
-// scope. Once the element has been styled its name may not be changed.
-//
 // Calls `ferroui_base::StyledElement::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_name(FerroHandle object, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
-// Whether the name of the styled element is `name`, without a copy of the name (the name
-// selectors of styles test it for every element they are evaluated on).
-//
 // Calls `ferroui_base::StyledElement::has_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_has_name(FerroHandle object, const char* name, int64_t name_length, bool* out);
 
-// Adds or removes a pseudoclass. Removing one from an element whose classes were never made
-// makes nothing: an element without classes holds none to remove. An addition (FerroUI
-// deviation, desktop-performance.md section 9.21): every input element removed its focus,
-// pointer-over and disabled pseudoclasses when constructed, which made its collection of
-// classes (three allocations) whether it would ever have a class or not.
-//
+// Calls `ferroui_base::StyledElement::set_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_styled_element_set_name(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
+
 // Calls `ferroui_base::StyledElement::set_pseudo_class`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_set_pseudo_class(FerroHandle object, const char* name, int64_t name_length, bool value);
 
-// Whether the element has finished initialization.
-// 
-// For more information about when this happens, see the `initialized`
-// event.
-//
 // Calls `ferroui_base::StyledElement::is_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_is_initialized(FerroHandle object, bool* out);
 
-// The styles for the styled element.
-// 
-// Styles for the entire application are added to the application's
-// styles collection.
-//
 // Calls `ferroui_base::StyledElement::styles`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_styles(FerroHandle object, FerroHandle* out);
 
-// Whether the styles collection of the element has been created.
-//
 // Calls `ferroui_base::StyledElement::is_styles_initialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_is_styles_initialized(FerroHandle object, bool* out);
 
-// The styled element's resource dictionary.
-//
 // Calls `ferroui_base::StyledElement::resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_resources(FerroHandle object, FerroHandle* out);
 
-// The resource dictionary of the element if it has been created; unlike `resources`, this
-// does not create one.
-//
 // Calls `ferroui_base::StyledElement::resources_if_created`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_resources_if_created(FerroHandle object, FerroHandle* out);
@@ -11111,299 +8691,182 @@ FerroStatus ferro_styled_element_resources_if_created(FerroHandle object, FerroH
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_set_resources(FerroHandle object, FerroHandle value);
 
-// The theme to be applied to the element.
-// 
-// By default the theme is looked up as a resource keyed by the element's
-// style key; setting this property takes precedence over that lookup.
-//
 // Calls `ferroui_base::StyledElement::theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_theme(FerroHandle object, FerroHandle* out);
 
-// Whether the element or its styles have resources.
-//
 // Calls `ferroui_base::StyledElement::has_resources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_has_resources(FerroHandle object, bool* out);
 
-// The styled element whose lookless template this element is part of.
-//
 // Calls `ferroui_base::StyledElement::templated_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_templated_parent(FerroHandle object, FerroHandle* out);
 
-// The number of logical children, without creating the collection.
-//
 // Calls `ferroui_base::StyledElement::logical_children_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_logical_children_count(FerroHandle object, int64_t* out);
 
-// Whether the element is attached to a rooted logical tree.
-//
 // Calls `ferroui_base::StyledElement::is_attached_to_logical_tree`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_is_attached_to_logical_tree(FerroHandle object, bool* out);
 
-// The styled element's logical parent.
-//
 // Calls `ferroui_base::StyledElement::parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_parent(FerroHandle object, FerroHandle* out);
 
-// Applies styling to the control if the control is initialized and
-// styling is not already applied.
-// 
-// The styling system will automatically apply styling when required, so
-// this method need only be called by tests or in rare special cases.
-// 
-// Returns true if styling is applied to the control, false if the
-// control is still initializing.
-//
 // Calls `ferroui_base::StyledElement::apply_styling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_apply_styling(FerroHandle object, bool* out);
 
-// As [`apply_styling`](Self::apply_styling), reporting a style or
-// control theme that cannot be applied (two setters for the same
-// property: the invalid operation of the managed original) instead of
-// panicking. After an error the styling pass is ended and the element
-// is not marked as styled, as when the managed original throws.
-//
 // Calls `ferroui_base::StyledElement::try_apply_styling`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_try_apply_styling(FerroHandle object, bool* out);
 
-// Signals the end of a batch of initialization
-// ([`try_end_init`](Self::try_end_init)). A style or control theme that
-// cannot be applied panics with the message of the error.
-//
 // Calls `ferroui_base::StyledElement::end_init`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_end_init(FerroHandle object);
 
-// Marks the element as initialized and raises the initialization
-// notifications, if initialization is complete.
-//
 // Calls `ferroui_base::StyledElement::initialize_if_needed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_initialize_if_needed(FerroHandle object);
 
-// The theme in effect for the element: the `Theme` property if set,
-// otherwise the control theme resource keyed by the element's style key
-// that is visible to the element (a resource holding a
-// `Ref<ControlTheme>`).
-//
 // Calls `ferroui_base::StyledElement::get_effective_theme`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_get_effective_theme(FerroHandle object, FerroHandle* out);
 
-// Notifies the element, and with `propagate` its children, that the
-// resources visible to it have changed.
-//
 // Calls `ferroui_base::StyledElement::notify_resources_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_styled_element_notify_resources_changed(FerroHandle object, FerroBaseResourcesChangedEventArgs e, bool propagate);
 
-// Initializes a new instance of the [`Thickness`] structure from the four sides.
-//
 // Calls `ferroui_base::Thickness::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_new(double left, double top, double right, double bottom, FerroBaseThickness* out);
 
-// Initializes a [`Thickness`] with the same length on every side.
-//
 // Calls `ferroui_base::Thickness::uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_uniform(double uniform_length, FerroBaseThickness* out);
 
-// Initializes a [`Thickness`] from the thickness on the left and right, and
-// the thickness on the top and bottom.
-//
 // Calls `ferroui_base::Thickness::symmetric`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_symmetric(double horizontal, double vertical, FerroBaseThickness* out);
 
-// Gets a value indicating whether all sides are equal (NaN compares equal to NaN here).
-//
 // Calls `ferroui_base::Thickness::is_uniform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_is_uniform(const FerroBaseThickness* this, bool* out);
 
-// Parses a [`Thickness`] string: one, two or four numbers.
-//
 // Calls `ferroui_base::Thickness::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_parse(const char* s, int64_t s_length, FerroBaseThickness* out);
 
-// Returns a boolean indicating whether the thickness is equal to the other
-// given thickness (exact comparison of the sides).
-//
 // Calls `ferroui_base::Thickness::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_thickness_equals(const FerroBaseThickness* this, FerroBaseThickness other, bool* out);
 
-// The dotted namespace registered for a Rust module path; see
-// [`namespace`](Self::namespace).
-//
 // Calls `ferroui_base::TypeInfo::namespace_of_module`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_info_namespace_of_module(const char* module_path, int64_t module_path_length, char* buffer, int64_t capacity, int64_t* length);
 
-// Initializes a new instance of the [`Vector`] structure.
-//
 // Calls `ferroui_base::Vector::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_new(double x, double y, FerroBaseVector* out);
 
-// Parses a [`Vector`] string (`"x, y"` or `"x y"`).
-//
 // Calls `ferroui_base::Vector::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_parse(const char* s, int64_t s_length, FerroBaseVector* out);
 
-// Length of the vector.
-//
 // Calls `ferroui_base::Vector::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_length(const FerroBaseVector* this, double* out);
 
-// Squared length of the vector.
-//
 // Calls `ferroui_base::Vector::squared_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_squared_length(const FerroBaseVector* this, double* out);
 
-// Check if two vectors are equal (exact comparison of the components).
-//
 // Calls `ferroui_base::Vector::equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_equals(const FerroBaseVector* this, FerroBaseVector other, bool* out);
 
-// Check if two vectors are nearly equal (numerically).
-//
 // Calls `ferroui_base::Vector::nearly_equals`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_nearly_equals(const FerroBaseVector* this, FerroBaseVector other, bool* out);
 
-// Returns a new vector with the specified X component.
-//
 // Calls `ferroui_base::Vector::with_x`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_with_x(const FerroBaseVector* this, double x, FerroBaseVector* out);
 
-// Returns a new vector with the specified Y component.
-//
 // Calls `ferroui_base::Vector::with_y`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_with_y(const FerroBaseVector* this, double y, FerroBaseVector* out);
 
-// Returns a normalized version of this vector. A zero-length vector yields NaN components.
-//
 // Calls `ferroui_base::Vector::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_normalize(const FerroBaseVector* this, FerroBaseVector* out);
 
-// Returns a negated version of this vector.
-//
 // Calls `ferroui_base::Vector::negate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_negate(const FerroBaseVector* this, FerroBaseVector* out);
 
-// Returns the dot product of two vectors.
-//
 // Calls `ferroui_base::Vector::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_dot(FerroBaseVector a, FerroBaseVector b, double* out);
 
-// Returns the cross product of two vectors.
-//
 // Calls `ferroui_base::Vector::cross`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_cross(FerroBaseVector a, FerroBaseVector b, double* out);
 
-// Normalizes the given vector (static form of [`normalize`](Self::normalize)).
-//
 // Calls `ferroui_base::Vector::normalize_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_normalize_vector(FerroBaseVector vector, FerroBaseVector* out);
 
-// Divides the first vector by the second, component-wise.
-//
 // Calls `ferroui_base::Vector::divide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_divide(FerroBaseVector a, FerroBaseVector b, FerroBaseVector* out);
 
-// Divides the vector by the given scalar.
-//
 // Calls `ferroui_base::Vector::divide_scalar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_divide_scalar(FerroBaseVector vector, double scalar, FerroBaseVector* out);
 
-// Multiplies the first vector by the second, component-wise.
-//
 // Calls `ferroui_base::Vector::multiply`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_multiply(FerroBaseVector a, FerroBaseVector b, FerroBaseVector* out);
 
-// Multiplies the vector by the given scalar.
-//
 // Calls `ferroui_base::Vector::multiply_scalar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_multiply_scalar(FerroBaseVector vector, double scalar, FerroBaseVector* out);
 
-// Adds the second to the first vector.
-//
 // Calls `ferroui_base::Vector::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_add(FerroBaseVector a, FerroBaseVector b, FerroBaseVector* out);
 
-// Subtracts the second from the first vector.
-//
 // Calls `ferroui_base::Vector::subtract`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_subtract(FerroBaseVector a, FerroBaseVector b, FerroBaseVector* out);
 
-// Negates the vector (static form of [`negate`](Self::negate)).
-//
 // Calls `ferroui_base::Vector::negate_vector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_negate_vector(FerroBaseVector vector, FerroBaseVector* out);
 
-// Returns a vector whose elements are the absolute values of each of the
-// specified vector's elements.
-//
 // Calls `ferroui_base::Vector::abs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_abs(const FerroBaseVector* this, FerroBaseVector* out);
 
-// Restricts a vector between a minimum and a maximum value.
-//
 // Calls `ferroui_base::Vector::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_clamp(FerroBaseVector value, FerroBaseVector min, FerroBaseVector max, FerroBaseVector* out);
 
-// Returns a vector whose elements are the maximum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::Vector::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_max(FerroBaseVector left, FerroBaseVector right, FerroBaseVector* out);
 
-// Returns a vector whose elements are the minimum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::Vector::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_min(FerroBaseVector left, FerroBaseVector right, FerroBaseVector* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::Vector::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_distance(FerroBaseVector value1, FerroBaseVector value2, double* out);
 
-// Returns the Euclidean distance squared between two specified points.
-//
 // Calls `ferroui_base::Vector::distance_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector_distance_squared(FerroBaseVector value1, FerroBaseVector value2, double* out);
@@ -11412,135 +8875,86 @@ FerroStatus ferro_vector_distance_squared(FerroBaseVector value1, FerroBaseVecto
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_new(double x, double y, double z, FerroBaseVector3D* out);
 
-// Parses a [`Vector3D`] string (`"x, y, z"`).
-//
 // Calls `ferroui_base::Vector3D::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_parse(const char* s, int64_t s_length, FerroBaseVector3D* out);
 
-// Calculates the dot product of two vectors.
-//
 // Calls `ferroui_base::Vector3D::dot`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_dot(FerroBaseVector3D vector1, FerroBaseVector3D vector2, double* out);
 
-// Adds the second to the first vector.
-//
 // Calls `ferroui_base::Vector3D::add`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_add(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Subtracts the second from the first vector.
-//
 // Calls `ferroui_base::Vector3D::substract`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_substract(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Multiplies the first vector by the second, component-wise.
-//
 // Calls `ferroui_base::Vector3D::multiply`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_multiply(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Multiplies the vector by the given scalar.
-//
 // Calls `ferroui_base::Vector3D::multiply_scalar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_multiply_scalar(FerroBaseVector3D left, double right, FerroBaseVector3D* out);
 
-// Divides the first vector by the second, component-wise.
-//
 // Calls `ferroui_base::Vector3D::divide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_divide(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Divides the vector by the given scalar.
-//
 // Calls `ferroui_base::Vector3D::divide_scalar`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_divide_scalar(FerroBaseVector3D left, double right, FerroBaseVector3D* out);
 
-// Returns a vector whose elements are the absolute values of each of the
-// specified vector's elements.
-//
 // Calls `ferroui_base::Vector3D::abs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_abs(const FerroBaseVector3D* this, FerroBaseVector3D* out);
 
-// Restricts a vector between a minimum and a maximum value.
-//
 // Calls `ferroui_base::Vector3D::clamp`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_clamp(FerroBaseVector3D value, FerroBaseVector3D min, FerroBaseVector3D max, FerroBaseVector3D* out);
 
-// Returns a vector whose elements are the maximum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::Vector3D::max`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_max(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Returns a vector whose elements are the minimum of each of the pairs of
-// elements in two specified vectors.
-//
 // Calls `ferroui_base::Vector3D::min`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_min(FerroBaseVector3D left, FerroBaseVector3D right, FerroBaseVector3D* out);
 
-// Length of the vector.
-//
 // Calls `ferroui_base::Vector3D::length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_length(const FerroBaseVector3D* this, double* out);
 
-// The square of the length of the vector.
-//
 // Calls `ferroui_base::Vector3D::length_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_length_squared(const FerroBaseVector3D* this, double* out);
 
-// Makes the vector a unit vector of the same direction (WPF's `Normalize`). The components
-// are first divided by the largest of their magnitudes, so the length does not overflow. The
-// zero vector becomes `NaN` components, as in WPF.
-//
 // Calls `ferroui_base::Vector3D::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_normalize(FerroBaseVector3D* this);
 
-// Reverses the direction of the vector.
-//
 // Calls `ferroui_base::Vector3D::negate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_negate(FerroBaseVector3D* this);
 
-// The dot product of two vectors (WPF's name for [`dot`](Self::dot)).
-//
 // Calls `ferroui_base::Vector3D::dot_product`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_dot_product(FerroBaseVector3D vector1, FerroBaseVector3D vector2, double* out);
 
-// The cross product of two vectors: perpendicular to both, in the right-handed sense.
-//
 // Calls `ferroui_base::Vector3D::cross_product`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_cross_product(FerroBaseVector3D vector1, FerroBaseVector3D vector2, FerroBaseVector3D* out);
 
-// The angle between two vectors, in degrees, from 0 to 180. The angle is computed from the
-// length of the difference of the unit vectors, which is precise also near 0 and 180 degrees
-// where the arc cosine of the dot product is not.
-//
 // Calls `ferroui_base::Vector3D::angle_between`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_angle_between(FerroBaseVector3D vector1, FerroBaseVector3D vector2, double* out);
 
-// Computes the squared Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::Vector3D::distance_squared`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_distance_squared(FerroBaseVector3D value1, FerroBaseVector3D value2, double* out);
 
-// Computes the Euclidean distance between the two given points.
-//
 // Calls `ferroui_base::Vector3D::distance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vector3_d_distance(FerroBaseVector3D value1, FerroBaseVector3D value2, double* out);
@@ -11549,20 +8963,14 @@ FerroStatus ferro_vector3_d_distance(FerroBaseVector3D value1, FerroBaseVector3D
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_new(FerroHandle* out);
 
-// The bounds of the control relative to its parent.
-//
 // Calls `ferroui_base::Visual::bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_bounds(FerroHandle object, FerroBaseRect* out);
 
-// Sets the bounds of the control. Called by the layout system.
-//
 // Calls `ferroui_base::Visual::set_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_bounds(FerroHandle object, FerroBaseRect value);
 
-// Whether the control should be clipped to its bounds.
-//
 // Calls `ferroui_base::Visual::clip_to_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_clip_to_bounds(FerroHandle object, bool* out);
@@ -11571,20 +8979,14 @@ FerroStatus ferro_visual_clip_to_bounds(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_clip_to_bounds(FerroHandle object, bool value);
 
-// The geometry clip for this visual.
-//
 // Calls `ferroui_base::Visual::clip`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_clip(FerroHandle object, FerroHandle* out);
 
-// The cache mode of the visual.
-//
 // Calls `ferroui_base::Visual::cache_mode`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_cache_mode(FerroHandle object, FerroHandle* out);
 
-// The transform origin of the control.
-//
 // Calls `ferroui_base::Visual::render_transform_origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_render_transform_origin(FerroHandle object, FerroBaseRelativePoint* out);
@@ -11593,14 +8995,10 @@ FerroStatus ferro_visual_render_transform_origin(FerroHandle object, FerroBaseRe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_render_transform_origin(FerroHandle object, FerroBaseRelativePoint value);
 
-// Whether this control and all its parents are visible.
-//
 // Calls `ferroui_base::Visual::is_effectively_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_effectively_visible(FerroHandle object, bool* out);
 
-// Whether this control is visible.
-//
 // Calls `ferroui_base::Visual::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_visible(FerroHandle object, bool* out);
@@ -11609,8 +9007,6 @@ FerroStatus ferro_visual_is_visible(FerroHandle object, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_is_visible(FerroHandle object, bool value);
 
-// The opacity of the control.
-//
 // Calls `ferroui_base::Visual::opacity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_opacity(FerroHandle object, double* out);
@@ -11619,32 +9015,18 @@ FerroStatus ferro_visual_opacity(FerroHandle object, double* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_opacity(FerroHandle object, double value);
 
-// The manipulation transform of the visual (not upstream): a transform its parent applies
-// to it after its render transform and before its position, about its top left corner. The
-// scroll presenter of a zooming scroll viewer scales its content this way (WinUI applies the
-// zoom of DirectManipulation to the content of a scroll viewer); it takes part in rendering,
-// hit testing and the transforms between visuals as the render transform does. `None` by
-// default.
-//
 // Calls `ferroui_base::Visual::manipulation_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_manipulation_transform(FerroHandle object, FerroBaseMatrix* out, bool* present);
 
-// Whether the control is mirrored relative to its parent because of its
-// flow direction.
-//
 // Calls `ferroui_base::Visual::has_mirror_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_has_mirror_transform(FerroHandle object, bool* out);
 
-// Sets the mirror transform flag.
-//
 // Calls `ferroui_base::Visual::set_has_mirror_transform`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_has_mirror_transform(FerroHandle object, bool value);
 
-// The text flow direction.
-//
 // Calls `ferroui_base::Visual::flow_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_flow_direction(FerroHandle object, int32_t* out);
@@ -11653,24 +9035,14 @@ FerroStatus ferro_visual_flow_direction(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_flow_direction(FerroHandle object, int32_t value);
 
-// Gets the value of the attached `FlowDirection` property on a visual.
-//
 // Calls `ferroui_base::Visual::get_flow_direction`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_get_flow_direction(FerroHandle visual, int32_t* out);
 
-// Sets the value of the attached `FlowDirection` property on a visual.
-//
 // Calls `ferroui_base::Visual::set_flow_direction_on`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_flow_direction_on(FerroHandle visual, int32_t value);
 
-// The Z index of the control.
-// 
-// Controls with a higher Z index appear in front of controls with a
-// lower one. Among controls with the same value, order of appearance in
-// the visual children decides.
-//
 // Calls `ferroui_base::Visual::z_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_z_index(FerroHandle object, int32_t* out);
@@ -11679,67 +9051,34 @@ FerroStatus ferro_visual_z_index(FerroHandle object, int32_t* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_z_index(FerroHandle object, int32_t value);
 
-// The number of visual children, without creating the collection.
-//
 // Calls `ferroui_base::Visual::visual_children_count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_visual_children_count(FerroHandle object, int64_t* out);
 
-// The root of the visual tree, if the control is attached to one.
-//
 // Calls `ferroui_base::Visual::visual_root`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_visual_root(FerroHandle object, FerroHandle* out);
 
-// Whether the visual has a composition visual of its own now. A visual attached to a tree
-// that has none is shown by the composition visual of the nearest visual above it that has
-// one: what the visual draws is an item of that composition visual
-// ([`has_composition_item`](Self::has_composition_item)), and the composition visuals of
-// the visuals under it are its children (docs/porting/desktop-performance.md, sections
-// 9.41 and 9.42).
-//
 // Calls `ferroui_base::Visual::has_composition_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_has_composition_visual(FerroHandle object, bool* out);
 
-// Whether what the visual draws is shown now by the composition visual of the nearest
-// visual above it that has one, as an item of it: the visual has no composition visual of
-// its own (docs/porting/desktop-performance.md, section 9.42).
-//
 // Calls `ferroui_base::Visual::has_composition_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_has_composition_item(FerroHandle object, bool* out);
 
-// Whether visuals get their composition visuals on demand (the default), or each of them
-// when it is attached to a visual tree.
-//
 // Calls `ferroui_base::Visual::composition_visuals_on_demand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_composition_visuals_on_demand(bool* out);
 
-// Sets whether visuals get their composition visuals on demand. With `false` every visual
-// has a composition visual from the moment it is attached to a visual tree, as upstream.
-// It applies to the visuals attached from then on; it is meant to be set once, before the
-// first window.
-//
 // Calls `ferroui_base::Visual::set_composition_visuals_on_demand`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_composition_visuals_on_demand(bool value);
 
-// Whether the element holds a lights collection.
-//
 // Calls `ferroui_base::Visual::has_lights`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_has_lights(FerroHandle object, bool* out);
 
-// `UIElement.Translation`: the translation of the composition visual of the visual, applied
-// after its render transform. Zero until set.
-// 
-// As in WinUI the translation is not a styled property; setting it hands the `Translation`
-// of the composition visual to this facade, which writes it whenever the visual is
-// rendered again. While it was never set, the application may animate the `Translation` of
-// the composition visual itself.
-//
 // Calls `ferroui_base::Visual::translation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_translation(FerroHandle object, FerroBaseVector3D* out);
@@ -11748,197 +9087,102 @@ FerroStatus ferro_visual_translation(FerroHandle object, FerroBaseVector3D* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_translation(FerroHandle object, FerroBaseVector3D value);
 
-// Whether the composition visual of the visual is hidden by requests of the composition
-// API (see [`add_composition_hide_request`](Self::add_composition_hide_request)).
-//
 // Calls `ferroui_base::Visual::is_hidden_by_composition`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_hidden_by_composition(FerroHandle object, bool* out);
 
-// Hides the composition visual of the visual until the matching
-// [`remove_composition_hide_request`](Self::remove_composition_hide_request), whatever
-// `IsVisible` says. Requests are counted. A connected animation hides its source and
-// destination this way while it shows them through visual surfaces, which render a hidden
-// visual (WinUI hides the element's visual with `SetConnectedAnimationRunning`).
-//
 // Calls `ferroui_base::Visual::add_composition_hide_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_add_composition_hide_request(FerroHandle object);
 
-// Ends a request of [`add_composition_hide_request`](Self::add_composition_hide_request).
-//
 // Calls `ferroui_base::Visual::remove_composition_hide_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_remove_composition_hide_request(FerroHandle object);
 
-// Whether presentation owners have suppressed this visual and its descendants in all
-// render paths. Suppression changes no styled property, layout or logical visibility.
-// It also applies to immediate bitmap and visual-brush captures; composition-only
-// hiding remains independently capturable for connected animations.
-//
 // Calls `ferroui_base::Visual::is_render_suppressed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_render_suppressed(FerroHandle object, bool* out);
 
-// Suppresses drawing until a matching remove request. Independent owners may hold
-// requests concurrently. Input behavior is deliberately separate: editors that suppress
-// presentation may additionally install their own temporary hit-test policy.
-//
 // Calls `ferroui_base::Visual::add_render_suppression_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_add_render_suppression_request(FerroHandle object);
 
-// Releases one request without changing another owner's suppression or authored values.
-// Removing a request when none is active is harmless.
-//
 // Calls `ferroui_base::Visual::remove_render_suppression_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_remove_render_suppression_request(FerroHandle object);
 
-// Whether the composition visual of the visual is kept visible by requests of the
-// composition API although `IsVisible` is `false` (see
-// [`add_composition_show_request`](Self::add_composition_show_request)).
-//
 // Calls `ferroui_base::Visual::is_shown_by_composition`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_shown_by_composition(FerroHandle object, bool* out);
 
-// Keeps the composition visual of the visual visible until the matching
-// [`remove_composition_show_request`](Self::remove_composition_show_request), whatever
-// `IsVisible` says. Requests are counted. An implicit hide animation keeps the element
-// visible this way until it completes. A hide request wins over a show request.
-//
 // Calls `ferroui_base::Visual::add_composition_show_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_add_composition_show_request(FerroHandle object);
 
-// Ends a request of [`add_composition_show_request`](Self::add_composition_show_request).
-//
 // Calls `ferroui_base::Visual::remove_composition_show_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_remove_composition_show_request(FerroHandle object);
 
-// Whether any child has a non-default Z index.
-//
 // Calls `ferroui_base::Visual::has_non_uniform_z_index_children`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_has_non_uniform_z_index_children(FerroHandle object, bool* out);
 
-// Whether this control is attached to a visual root.
-//
 // Calls `ferroui_base::Visual::is_attached_to_visual_tree`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_is_attached_to_visual_tree(FerroHandle object, bool* out);
 
-// The control's parent visual.
-//
 // Calls `ferroui_base::Visual::visual_parent`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_visual_parent(FerroHandle object, FerroHandle* out);
 
-// Invalidates the visual and queues a repaint.
-//
 // Calls `ferroui_base::Visual::invalidate_visual`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_invalidate_visual(FerroHandle object);
 
-// Invalidates the composition properties of this visual (its render transform and opacity)
-// but not its drawing: the renderer synchronizes the properties without calling `render`
-// again. A FerroUI addition (docs/porting/desktop-performance.md, section 9.5): upstream
-// invalidates the visual, which records its drawing again.
-//
 // Calls `ferroui_base::Visual::invalidate_composition_properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_invalidate_composition_properties(FerroHandle object);
 
-// `UIElement.Rotation`: the rotation of the element in degrees, clockwise, around
-// [`rotation_axis`](Self::rotation_axis) through [`center_point`](Self::center_point). Zero
-// until set.
-// 
-// Around the Z axis it is the `RotationAngle` of the composition visual (in radians);
-// around another axis it is the `Orientation` of the composition visual, a quaternion.
-// While neither the rotation nor its axis was set, both are left to the application.
-//
 // Calls `ferroui_base::Visual::rotation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_rotation(FerroHandle object, float* out);
 
-// Sets [`rotation`](Self::rotation).
-//
 // Calls `ferroui_base::Visual::set_rotation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_rotation(FerroHandle object, float value);
 
-// `UIElement.RotationAxis`: the axis [`rotation`](Self::rotation) turns the element around.
-// The Z axis `(0, 0, 1)` until set.
-// 
-// Deviation (winui-composition.md): the renderers are 2D, so a rotation around another axis
-// shows only its projection on the plane of the element (no perspective). A zero axis is
-// taken as the Z axis.
-//
 // Calls `ferroui_base::Visual::rotation_axis`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_rotation_axis(FerroHandle object, FerroBaseVector3* out);
 
-// Sets [`rotation_axis`](Self::rotation_axis).
-//
 // Calls `ferroui_base::Visual::set_rotation_axis`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_rotation_axis(FerroHandle object, FerroBaseVector3 value);
 
-// `UIElement.Scale`: the scale of the element around [`center_point`](Self::center_point),
-// the `Scale` of its composition visual. `(1, 1, 1)` until set.
-//
 // Calls `ferroui_base::Visual::scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_scale(FerroHandle object, FerroBaseVector3* out);
 
-// Sets [`scale`](Self::scale).
-//
 // Calls `ferroui_base::Visual::set_scale`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_scale(FerroHandle object, FerroBaseVector3 value);
 
-// `UIElement.CenterPoint`: the point, in the coordinates of the element, that
-// [`scale`](Self::scale) and [`rotation`](Self::rotation) are around; the `CenterPoint` of
-// its composition visual. The origin until set.
-//
 // Calls `ferroui_base::Visual::center_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_center_point(FerroHandle object, FerroBaseVector3* out);
 
-// Sets [`center_point`](Self::center_point).
-//
 // Calls `ferroui_base::Visual::set_center_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_center_point(FerroHandle object, FerroBaseVector3 value);
 
-// `UIElement.TransformMatrix`: a transform of the element in addition to the other facades.
-// The identity until set.
-// 
-// The composition visual has a 2D `TransformMatrix`, which the renderer fills with the
-// render transform of the element; the 2D affine part of this matrix (`M11`, `M12`, `M21`,
-// `M22`, `M41`, `M42`) is applied after the render transform.
-// 
-// Deviation (winui-composition.md): WinUI applies `TransformMatrix` after the other facade
-// transforms; the composition visual applies its `TransformMatrix` before `Scale`,
-// `RotationAngle`, `Orientation` and `Translation`, so here the matrix acts before those
-// facades. The 3D part of the matrix is ignored.
-//
 // Calls `ferroui_base::Visual::transform_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_transform_matrix(FerroHandle object, FerroBaseMatrix4x4* out);
 
-// Sets [`transform_matrix`](Self::transform_matrix).
-//
 // Calls `ferroui_base::Visual::set_transform_matrix`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_transform_matrix(FerroHandle object, FerroBaseMatrix4x4 value);
 
-// `UIElement.Shadow`: the shadow the element casts, a
-// [`ThemeShadow`](crate::media::ThemeShadow) (the one shadow there is).
-// The shadow of a popup is cast by the child of the popup.
-//
 // Calls `ferroui_base::Visual::shadow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_shadow(FerroHandle object, FerroHandle* out);
@@ -11947,21 +9191,217 @@ FerroStatus ferro_visual_shadow(FerroHandle object, FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_shadow(FerroHandle object, FerroHandle value);
 
-// For a popup (WinUI's `Popup`, whose `Shadow` is cast by its child):
-// whether the shadow of this visual is cast by its child rather than by
-// itself.
-//
 // Calls `ferroui_base::Visual::set_theme_shadow_delegated_to_child`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_theme_shadow_delegated_to_child(FerroHandle object, bool value);
 
-// For the child of a popup: the popup whose `Shadow` the child casts as
-// its own (`NeedsDropShadowVisual`: "Child of Popup with Shadow is
-// implicitly a shadow caster").
-//
 // Calls `ferroui_base::Visual::set_theme_shadow_popup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_set_theme_shadow_popup(FerroHandle object, FerroHandle popup);
+
+// Subscribes `function` to the routed event `GotFocus` of a `InputElement` (event ID 27, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::got_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_got_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `GettingFocus` of a `InputElement` (event ID 26, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::getting_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_getting_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `LostFocus` of a `InputElement` (event ID 39, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::lost_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_lost_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `LosingFocus` of a `InputElement` (event ID 38, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::losing_focus_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_losing_focus(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `KeyDown` of a `InputElement` (event ID 35, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::key_down_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_key_down(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `KeyUp` of a `InputElement` (event ID 36, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::key_up_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_key_up(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextInput` of a `InputElement` (event ID 93, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::text_input_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_text_input(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `TextInputMethodClientRequested` of a `InputElement` (event ID 94, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::text_input_method_client_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_text_input_method_client_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerEntered` of a `InputElement` (event ID 53, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_entered_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_entered(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerExited` of a `InputElement` (event ID 55, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_exited_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_exited(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerMoved` of a `InputElement` (event ID 57, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_moved_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_moved(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerPressed` of a `InputElement` (event ID 58, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_pressed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_pressed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerReleased` of a `InputElement` (event ID 59, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_released_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_released(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerCaptureChanging` of a `InputElement` (event ID 51, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_capture_changing_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_capture_changing(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerCaptureLost` of a `InputElement` (event ID 52, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_capture_lost_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_capture_lost(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerWheelChanged` of a `InputElement` (event ID 63, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_wheel_changed_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_wheel_changed(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextRequested` of a `InputElement` (event ID 13, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::context_requested_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_context_requested(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ContextCanceled` of a `InputElement` (event ID 11, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::context_canceled_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_context_canceled(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Pinch` of a `InputElement` (event ID 49, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pinch_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pinch(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PinchEnded` of a `InputElement` (event ID 50, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pinch_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pinch_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PullGesture` of a `InputElement` (event ID 64, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pull_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pull_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PullGestureEnded` of a `InputElement` (event ID 65, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pull_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pull_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SwipeGesture` of a `InputElement` (event ID 84, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::swipe_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_swipe_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `SwipeGestureEnded` of a `InputElement` (event ID 85, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::swipe_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_swipe_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGesture` of a `InputElement` (event ID 74, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGestureInertiaStarting` of a `InputElement` (event ID 76, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_inertia_starting_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture_inertia_starting(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `ScrollGestureEnded` of a `InputElement` (event ID 75, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::scroll_gesture_ended_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_scroll_gesture_ended(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureMagnify` of a `InputElement` (event ID 60, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_magnify_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_magnify(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureRotate` of a `InputElement` (event ID 61, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_rotate_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_rotate(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `PointerTouchPadGestureSwipe` of a `InputElement` (event ID 62, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::pointer_touch_pad_gesture_swipe_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_pointer_touch_pad_gesture_swipe(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Tapped` of a `InputElement` (event ID 86, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `RightTapped` of a `InputElement` (event ID 72, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::right_tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_right_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `Holding` of a `InputElement` (event ID 28, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::holding_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_holding(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
+
+// Subscribes `function` to the routed event `DoubleTapped` of a `InputElement` (event ID 16, no name is looked up): it is called on the UI thread with `user_data`, the sender (borrowed for the call) and 0, and a result of 1 marks the event handled. `release` (may be NULL) is called with `user_data` when the subscription ends (`ferro_unsubscribe` with the subscription written to `subscription`, or the object goes away), and at once when the call fails.
+//
+// Calls `ferroui_base::input::InputElement::double_tapped_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_input_element_subscribe_double_tapped(FerroHandle object, FerroEventDataFn function, void* user_data, FerroReleaseFn release, int64_t* subscription);
 
 #ifdef __cplusplus
 }

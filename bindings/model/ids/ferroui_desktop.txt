@@ -1,8 +1,0 @@
-# The stable IDs of the items of `ferroui_desktop` (append-only; written by ferroui-capi-gen).
-1	trait ferroui_desktop::AppBuilderDesktopExtensions
-2	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_detect
-3	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_spell_checker
-4	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_app_notifications
-5	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_badge_notifications
-6	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_jump_list
-7	function ferroui_desktop::register_platform_app_notifications

@@ -9,8 +9,8 @@ same facts and a new language is one backend:
    ID table that is compiled into the library (`src/FerroUI.CApi/api_ids.rs`). Since format 2
    (#2095) the Rust code of every public crate is read by the extractor `ferroui-capi-gen`
    (`src/tools/FerroUI.CApi.Generator`, built on `syn`; the script runs it), which also writes
-   the file of each crate (`bindings/model/crates/<crate>.json`: every item of its public API)
-   and the append-only ID tables (`bindings/model/ids/`); docs/c-abi-generator.md.
+   the generated C ABI and the append-only ID tables of its items (`bindings/model/ids/`), and on
+   request the model of every item of every crate (`--full-model`); docs/c-abi-generator.md.
 2. **Backends**, one per language, that read only the model and write the files of their
    language: the full bindings (`bindings/<language>/full/`) and the **selection** of each
    application from its manifest (`ferroui.json`: the classes it uses, with their bases, and
@@ -46,9 +46,8 @@ the ABI are shaped by (performance and idiom in each language) is docs/bindings-
 
 ## The model
 
-The main file is one JSON document (format 2, which keeps every key of format 1 and adds
-`crates`, `coverage` and `model_fingerprint`; the items of every crate are in the crate files,
-docs/c-abi-generator.md, section 2):
+The main file is one JSON document (format 2, which keeps every key of format 1 and adds `areas`
+and `model_fingerprint`; docs/c-abi-generator.md, section 2):
 
 | Key | What it holds |
 | --- | --- |
@@ -61,9 +60,8 @@ docs/c-abi-generator.md, section 2):
 | `properties` | Each property name the ABI resolves: stable `id`, `name` (`Owner.Name` for an attached property), `words`, and its `declarations`: the owner, the kind (`styled`, `direct`, `attached`), the `value` (`kind`, the Rust type, `nullable`, the enumeration or class), `default` (the Rust expression of the registration, informative), `read_only`, `doc`. |
 | `events` | Each routed event name: stable `id`, `name`, `words`, `declarations` (owner, argument type, whether `ferro_raise` can raise it, `doc`), the `value_property` a frame reads as its value (`Text` for `TextChanged`), and the dispatch styles it supports. |
 | `enums` | Each enumeration a property uses: `name`, `words`, `rust_path`, `members` (`name`, `words`, `value`, `doc`), `doc`. |
-| `crates` | Each member of the workspace: `name`, `package`, `dir`; a public crate has its `id`, the `file` of its items (`crates/<crate>.json`) and the `counts` of its items by what the ABI does with them; another member says why it is `skipped`. |
-| `coverage` | The items of every public crate by what the ABI does with them: `generated`, `covered` (by the generic calls), `exportable`, `pending`, `excluded`. |
-| `model_fingerprint` | A hash of the ID tables of the items (`bindings/model/ids/`). |
+| `areas` | The generated areas of the C ABI: each one's crate, Cargo feature, header, C structs and generated functions (the selection of an application picks from them). |
+| `model_fingerprint` | A hash of the ID tables of the generated items (`bindings/model/ids/`). |
 
 **Names are words.** `FontSize` is stored with `["font", "size"]`, `IsHitTestVisible` with
 `["is", "hit", "test", "visible"]`. A backend applies the casing of its language

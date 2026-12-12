@@ -1,5 +1,0 @@
-# The stable IDs of the items of `ferroui_media_camera_windows` (append-only; written by ferroui-capi-gen).
-1	struct ferroui_media_camera_windows::WindowsCameraProvider
-2	function ferroui_media_camera_windows::synthetic_photo_jobs_started
-3	static_method ferroui_media_camera_windows::WindowsCameraProvider::new
-4	static_method ferroui_media_camera_windows::WindowsCameraProvider::synthetic

@@ -1,7 +1,7 @@
 //! `ferroui-capi-gen`: the generator of the C ABI (docs/c-abi-generator.md).
 //!
 //! ```text
-//! ferroui-capi-gen extract  [--root <dir>] [--check] [--summary <file>]
+//! ferroui-capi-gen extract  [--root <dir>] [--check] [--summary <file>] [--full-model <dir>]
 //! ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>]
 //! ```
 
@@ -12,9 +12,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage:
-  ferroui-capi-gen extract  [--root <dir>] [--check] [--summary <file>]
-      writes the crate files and ID tables of the model (bindings/model/), or with --check
-      fails when one is stale; --summary writes what scripts/generate_api_model.py reads
+  ferroui-capi-gen extract  [--root <dir>] [--check] [--summary <file>] [--full-model <dir>]
+      writes the generated C ABI (the area crates, their headers, the ID tables of
+      bindings/model/ids/), or with --check fails when the generated ABI would change;
+      --summary writes what scripts/generate_api_model.py reads; --full-model writes the
+      model of every item of every crate (documentation and files included, not committed)
   ferroui-capi-gen coverage [--root <dir>] [--crate <name>] [--list <status,...>]
       the coverage of the public API by the C ABI, per crate; --list prints the items with
       one of the statuses (generated, covered, exportable, pending, excluded) and the reasons";
@@ -24,6 +26,7 @@ struct Options {
     root: PathBuf,
     check: bool,
     summary: Option<PathBuf>,
+    full_model: Option<PathBuf>,
     only_crate: Option<String>,
     list: Option<Vec<Status>>,
 }
@@ -36,6 +39,7 @@ fn parse() -> Result<Options, String> {
         root: workspace::default_root(),
         check: false,
         summary: None,
+        full_model: None,
         only_crate: None,
         list: None,
     };
@@ -47,6 +51,11 @@ fn parse() -> Result<Options, String> {
             "--check" => options.check = true,
             "--summary" => {
                 options.summary = Some(PathBuf::from(args.next().ok_or("--summary needs a file")?))
+            }
+            "--full-model" => {
+                options.full_model = Some(PathBuf::from(
+                    args.next().ok_or("--full-model needs a directory")?,
+                ))
             }
             "--crate" => options.only_crate = Some(args.next().ok_or("--crate needs a name")?),
             "--list" => {
@@ -82,6 +91,18 @@ fn run(options: &Options) -> Result<bool, String> {
             let changed = extraction.write(&options.root, options.check)?;
             for path in &changed {
                 println!("{} {path}", if options.check { "stale:" } else { "wrote" });
+            }
+            if options.check && !changed.is_empty() {
+                eprintln!(
+                    "the generated C ABI changes with this code (a function, C struct or ID is added, removed or \
+                     changed): write it again with\n    python3 scripts/generate_api_model.py\nfrom the root of the \
+                     checkout (it runs this tool with cargo; nothing of the workspace is built), and commit the files \
+                     above. CI also uploads them as the artifact `generated-c-abi`."
+                );
+            }
+            if let Some(directory) = &options.full_model {
+                let count = extraction.write_full_model(directory)?;
+                eprintln!("the model of {count} crates is in {}", directory.display());
             }
             if let Some(path) = &options.summary {
                 let facts = Facts::read(&options.root)?;
