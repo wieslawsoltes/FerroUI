@@ -1892,6 +1892,16 @@ extern fn ferro_composition_stop(object: int, property: string, length: int) -> 
 // before `ferro_app_run` has started (or the host-driven mode was set up,
 // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only.
 extern fn ferro_show(window: int) -> int32
+// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8,
+// `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing
+// the file. Lays the window out and renders it first, so the frame holds every change made
+// before the call. Only while [`ferro_app_run`] runs on the headless platform
+// (`FERROUI_HEADLESS=1`), whose pixels are the same on every machine:
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
+// [`FERRO_INVALID_STATE`] for a window that is not shown and
+// [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. UI thread only. #
+// Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_window_capture_png(window: int, path: string, length: int) -> int32
 // Closes the window `window`, as its close button does. UI thread only.
 extern fn ferro_close(window: int) -> int32
 // Ends the main loop of [`ferro_app_run`] once the work at hand is done; the open windows are
@@ -1934,6 +1944,21 @@ extern fn ferro_automation_changed(object: int, query: int32) -> int32
 // element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`]
 // with `NULL` and `0` ends the live region. UI thread only.
 extern fn ferro_automation_announce(object: int, text: string, length: int, politeness: int32) -> int32
+// Sets the framework up on the calling thread on the headless platform, for tests and for
+// rendering without a window server: makes it the UI thread
+// ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the
+// variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour
+// `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the
+// caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work
+// ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the
+// calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 27.2): the
+// same steps give the same pixels on every machine. Once per process, and not after
+// [`ferro_app_run`](crate::ferro_app_run) or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
+// ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)).
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature
+// `headless`. UI thread only.
+extern fn ferro_headless_init(theme: int32, accent: int) -> int32
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and

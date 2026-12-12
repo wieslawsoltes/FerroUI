@@ -10,6 +10,7 @@ use ferroui_base::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
 use std::any::Any;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 /// How the font of a text blob is configured: the options the blob is
@@ -52,6 +53,25 @@ fn create_font(font: &Font, text_options: TextOptions) -> Font {
     font.set_baseline_snap(baseline_snap);
 
     font
+}
+
+/// Whether glyphs are drawn as their outlines (`set_text_as_outlines`).
+static TEXT_AS_OUTLINES: AtomicBool = AtomicBool::new(false);
+
+/// Draws text as the outlines of its glyphs, filled by Skia's own rasteriser, instead of the glyph
+/// masks of the font scaler of the platform (a FerroUI addition, #2042). The headless API of the
+/// C ABI turns it on for its deterministic renderer: CoreText, DirectWrite and FreeType rasterise
+/// glyphs each in their own way, while the outlines of a glyph, read at the units-per-em size of
+/// its font, are the font's own integer coordinates on every platform, so the same text gives the
+/// same pixels on macOS, Windows and Linux. It holds for the process; a GPU renderer is never
+/// asked for it.
+pub fn set_text_as_outlines(value: bool) {
+    TEXT_AS_OUTLINES.store(value, Ordering::Relaxed);
+}
+
+/// Whether text is drawn as outlines ([`set_text_as_outlines`]).
+pub fn text_as_outlines() -> bool {
+    TEXT_AS_OUTLINES.load(Ordering::Relaxed)
 }
 
 /// The font the bounds of a run's glyphs are measured with: the font of the run at its size.
@@ -243,6 +263,10 @@ impl GlyphRunImpl {
         );
         let text_options = Self::resolve_text_options(text_options, render_options);
         let origin = skia_safe::Point::new(origin.x as f32, origin.y as f32);
+        if text_as_outlines() {
+            self.draw_outlines(canvas, origin, paint);
+            return;
+        }
         // One lock for the draw (the cached blob was looked up and then asked for again, two locks a draw):
         // the blob that is cached, or the one made and cached now, or none on the first draw. A lock-free slot
         // for the first blob was considered and left out: a slot that std can clear from `&self` needs a lock
@@ -266,6 +290,31 @@ impl GlyphRunImpl {
         };
         if let Some(text_blob) = text_blob {
             canvas.draw_text_blob(text_blob, origin, paint);
+        }
+    }
+}
+
+impl GlyphRunImpl {
+    /// Draws the glyphs as their outlines ([`set_text_as_outlines`]): each outline is read at the
+    /// units-per-em size of the font, where its points are the integer coordinates of the font on
+    /// every platform, and scaled to the size of the run by the canvas, unhinted and antialiased.
+    fn draw_outlines(&self, canvas: &skia_safe::Canvas, origin: skia_safe::Point, paint: &skia_safe::Paint) {
+        let units = self.font.typeface().units_per_em().filter(|units| *units > 0).unwrap_or(2048) as f32;
+        let mut unit_font = self.font.clone();
+        unit_font.set_size(units);
+        unit_font.set_hinting(FontHinting::None);
+        unit_font.set_subpixel(true);
+        unit_font.set_linear_metrics(true);
+        let scale = self.font.size() / units;
+        let mut paint = paint.clone();
+        paint.set_anti_alias(true);
+        for (glyph, position) in self.glyph_indices.iter().zip(&self.glyph_positions) {
+            let Some(path) = unit_font.get_path(*glyph) else { continue };
+            canvas.save();
+            canvas.translate(skia_safe::Vector::new(origin.x + position.x, origin.y + position.y));
+            canvas.scale((scale, scale));
+            canvas.draw_path(&path, &paint);
+            canvas.restore();
         }
     }
 }

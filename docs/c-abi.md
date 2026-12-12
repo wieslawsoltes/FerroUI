@@ -1040,11 +1040,12 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26), `images` (section 28), `drawing` (section 29), `input` (section 30), `accessibility` (section
-31), `animations`, `transitions` and `composition-animations` (section 32); the core calls are
-always there). Each of the later groups is also an area: a feature of `ferroui-capi` of the same
-name, all of them in the feature `areas`, which is on by default; a library built by use names the
-areas it needs, so that a program that does not use one links nothing of it. The generator writes:
+26), `headless` (section 27), `images` (section 28), `drawing` (section 29), `input` (section 30),
+`accessibility` (section 31), `animations`, `transitions` and `composition-animations` (section 32);
+the core calls are always there). Each of the later groups is also an area: a feature of
+`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
+library built by use names the areas it needs, so that a program that does not use one links nothing
+of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1815,6 +1816,38 @@ flags)` and `ferro_diagnostics_overlays(element)` set and read the debug overlay
 replaced sink and the sink of before restored; message templates; the location of a failure with
 and without the feature; the window calls refused for an element without a window. `abi_test.c`
 tests the same from C.
+
+## 27. Headless capture
+
+A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
+committed golden. With the environment variable `FERROUI_HEADLESS=1`, `ferro_app_run` sets the
+application up on the headless platform (`ferroui-headless`) instead of the platform of the
+operating system. It draws with Skia on the CPU at one pixel per unit, and the embedded Inter family
+(`ferroui-fonts-inter`) is the default font, so neither a graphics device nor a font of the machine
+reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
+start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+
+The headless platform and the fonts are in the library built with the feature `headless`, which the
+full library has (a default feature). The by-use and per-application libraries (sections 16 and 17)
+leave it out, so an application that never captures does not carry them; there `FERROUI_HEADLESS=1`
+makes `ferro_app_run` return `FERRO_NOT_SUPPORTED` rather than open a window on the platform of the
+machine, and so does the capture.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file |
+
+It refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one (`FERRO_INVALID_ARGUMENT`), a handle
+that is not a window (`FERRO_TYPE_MISMATCH`), a window that is not shown (`FERRO_INVALID_STATE`) and
+any platform other than the headless one (`FERRO_NOT_SUPPORTED`). A file that cannot be written is
+`FERRO_ERROR` with the reason in `ferro_last_error`. Two captures of the same window in the same state
+write the same bytes. UI thread only.
+
+`samples/CApi/capture_test.c` (`make -C samples/CApi test-capture`) captures a window, captures it
+again unchanged, changes its text and its width, and checks each refusal.
+
+**To validate.** Byte-identical captures of the same window across macOS, Windows and Linux; text in
+scripts Inter does not cover falls back to the fonts of the machine.
 
 ## 28. Images and memory shared with the language
 

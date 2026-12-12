@@ -81,6 +81,8 @@ mod app;
 // Automation peers of classes written in another language (#2077).
 #[cfg(feature = "accessibility")]
 mod automation;
+// The headless API: deterministic rendering, frames, input and tests without a window server (#2042).
+mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -141,7 +143,7 @@ mod tree;
 mod types;
 mod values;
 
-pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show, ferro_window_capture_png};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
@@ -178,6 +180,7 @@ pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_e
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+pub use headless::*;
 #[cfg(feature = "drawing")]
 pub use geometry::*;
 pub use frame::{

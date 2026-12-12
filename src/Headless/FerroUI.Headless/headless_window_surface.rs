@@ -16,6 +16,7 @@ use ferroui_base::{PixelSize, Size, Vector};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 
 /// What a framebuffer is created with: the window implementation writes it
@@ -26,13 +27,53 @@ struct FramebufferMetrics {
     render_scaling: f64,
 }
 
-/// The pixels of a rendered frame.
+/// The pixels of a rendered frame. They are shared ([`Arc`]), so that a frame handed out without
+/// a copy ([`HeadlessFrame`]) stays valid while later frames replace it.
 struct RenderedFrame {
-    data: Vec<u8>,
+    data: Arc<Vec<u8>>,
     size: PixelSize,
     row_bytes: i32,
     dpi: Vector,
     format: PixelFormat,
+    number: u64,
+}
+
+/// A rendered frame of a headless window, shared without a copy (not from upstream, #2042): the
+/// pixels stay valid as long as the frame is held, while the window renders new frames.
+#[derive(Clone)]
+pub struct HeadlessFrame {
+    pixels: Arc<Vec<u8>>,
+    size: PixelSize,
+    row_bytes: i32,
+    format: PixelFormat,
+    number: u64,
+}
+
+impl HeadlessFrame {
+    /// The rows of pixels, `row_bytes` apart; premultiplied, every pixel opaque.
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+
+    /// The size in pixels.
+    pub fn size(&self) -> PixelSize {
+        self.size
+    }
+
+    /// The bytes from the start of one row to the start of the next.
+    pub fn row_bytes(&self) -> i32 {
+        self.row_bytes
+    }
+
+    /// The pixel format (the frame buffer format of the platform's options).
+    pub fn format(&self) -> PixelFormat {
+        self.format
+    }
+
+    /// The number of the frame: `1` for the first frame of the window, raised by every frame.
+    pub fn number(&self) -> u64 {
+        self.number
+    }
 }
 
 /// The framebuffer surface of a headless window.
@@ -42,6 +83,8 @@ pub(crate) struct HeadlessWindowSurface {
     metrics: Mutex<FramebufferMetrics>,
     /// `_lastRenderedFrame`, guarded by `_sync` upstream.
     last_rendered_frame: Mutex<Option<RenderedFrame>>,
+    /// The number of the last frame rendered (`0`: none yet).
+    frames: AtomicU64,
 }
 
 /// Locks a mutex of the surface. A panic of the other thread leaves plain
@@ -57,6 +100,7 @@ impl HeadlessWindowSurface {
             frame_buffer_format,
             metrics: Mutex::new(FramebufferMetrics { client_size, render_scaling }),
             last_rendered_frame: Mutex::new(None),
+            frames: AtomicU64::new(0),
         })
     }
 
@@ -126,6 +170,19 @@ impl HeadlessWindowSurface {
             frame.dpi,
             frame.row_bytes,
         ))
+    }
+
+    /// The last rendered frame, shared without a copy (not from upstream, #2042).
+    pub(crate) fn last_frame(&self) -> Option<HeadlessFrame> {
+        let last_rendered_frame = guard(&self.last_rendered_frame);
+        let frame = last_rendered_frame.as_ref()?;
+        Some(HeadlessFrame {
+            pixels: frame.data.clone(),
+            size: frame.size,
+            row_bytes: frame.row_bytes,
+            format: frame.format,
+            number: frame.number,
+        })
     }
 
     /// The part of `Dispose` that releases the last rendered frame.
@@ -204,8 +261,15 @@ impl ILockedFramebuffer for HeadlessWindowFramebuffer {
             return;
         };
 
-        let frame =
-            RenderedFrame { data, size: self.size, row_bytes: self.row_bytes, dpi: self.dpi, format: self.format };
+        let number = self.surface.frames.fetch_add(1, Ordering::Relaxed) + 1;
+        let frame = RenderedFrame {
+            data: Arc::new(data),
+            size: self.size,
+            row_bytes: self.row_bytes,
+            dpi: self.dpi,
+            format: self.format,
+            number,
+        };
         let old = guard(&self.surface.last_rendered_frame).replace(frame);
         drop(old);
     }
@@ -252,7 +316,8 @@ mod tests {
             let frame = guard(&surface.last_rendered_frame);
             let frame = frame.as_ref().unwrap();
             assert_eq!(PixelSize::new(8, 4), frame.size);
-            assert_eq!(vec![7u8; 32 * 4], frame.data);
+            assert_eq!(vec![7u8; 32 * 4], *frame.data);
+            assert_eq!(1, frame.number);
         }
 
         surface.dispose_last_rendered_frame();

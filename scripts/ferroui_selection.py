@@ -67,7 +67,13 @@ GROUPS = {
     "transitions": ("ferro_transition_",),
     # Animations of the composition visual, run by the compositor (section 32).
     "composition-animations": ("ferro_composition_",),
+    # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
+    # the capture of a window to PNG (section 27), which only the headless platform implements.
+    "headless": ("ferro_headless_", "ferro_window_capture_png"),
 }
+
+# The groups a manifest without `abi` leaves out: the calls of tests and tools, which an application
+# that ships asks for by name.
 
 
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
@@ -137,6 +143,9 @@ AREAS = [
     {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
      "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
      "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2904064,
+     "budget_rule": "2,639,227 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

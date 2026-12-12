@@ -5,6 +5,7 @@
 #   make -C samples/CApi run-pixels # a bitmap a timer paints in place, shown by an image and a control
 #   make -C samples/CApi run-knob  # knobs written in C, drawn with gradients, paths and text (knob.h)
 #   make -C samples/CApi test      # the C tests of the ABI (no window, no display)
+#   make -C samples/CApi test-capture # PNG captures on the headless platform (FERROUI_HEADLESS=1, no display)
 #   make -C samples/CApi run-cpp   # the hello world window in C++, over the generated bindings
 #   make -C samples/CApi test-cpp  # the tests of the C++ bindings (no window, no display)
 #   make -C samples/CApi bench-cpp # the cost of the C++ bindings against the C calls
@@ -57,9 +58,9 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
-.PHONY: all library run run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-build bench-cpp clean
+.PHONY: all library test-capture run run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-build bench-cpp clean
 
-all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test
+all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test
 
 library:
 	cd $(ROOT) && $(CARGO) build --locked -p ferroui-capi $(CARGO_FLAGS)
@@ -79,6 +80,10 @@ $(OUT)/binding_test_cpp: cpp/binding_test/main.cpp $(ROOT)/bindings/cpp/full/fer
 $(OUT)/call_overhead_cpp: cpp/call_overhead/main.cpp $(ROOT)/bindings/cpp/full/ferroui.hpp $(INCLUDE)/ferroui.h library
 	mkdir -p $(OUT)
 	$(CXX) $(CXXFLAGS) $(WARNINGS) -I$(ROOT)/bindings/cpp/full -I$(INCLUDE) $< -o $@ $(LIBS)
+
+test-capture: $(OUT)/capture_test
+	rm -rf $(OUT)/captures && mkdir -p $(OUT)/captures
+	FERROUI_HEADLESS=1 $(OUT)/capture_test $(OUT)/captures
 
 run: $(OUT)/hello_world
 	$(OUT)/hello_world

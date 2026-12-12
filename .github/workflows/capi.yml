@@ -192,6 +192,8 @@ jobs:
         run: make -C samples/CApi all
       - name: C tests of the ABI
         run: make -C samples/CApi test
+      - name: PNG captures on the headless platform
+        run: make -C samples/CApi test-capture
       - name: The hello world for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
@@ -284,6 +286,9 @@ jobs:
             libglib2.0-0 libgtk-3-0 libvulkan1 mesa-vulkan-drivers
       - name: Build the hello world
         run: make -C samples/CApi all
+      # No display: the headless platform needs none (docs/c-abi.md, section 27).
+      - name: PNG captures on the headless platform
+        run: make -C samples/CApi test-capture
       - name: The hello world for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000

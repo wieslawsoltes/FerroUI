@@ -66,7 +66,7 @@ pub use font_manager_impl::FontManagerImpl;
 pub use framebuffer_render_target::FramebufferRenderTarget;
 pub use geometry_group_impl::GeometryGroupImpl;
 pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};
-pub use glyph_run_impl::GlyphRunImpl;
+pub use glyph_run_impl::{set_text_as_outlines, text_as_outlines, GlyphRunImpl};
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
