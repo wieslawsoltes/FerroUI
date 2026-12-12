@@ -4,7 +4,7 @@ description: >
   `setup`, after the toolchain and cache steps and before the first cargo command: builds the
   compiler wrapper and sets RUSTC_WORKSPACE_WRAPPER for the steps after it, so every compilation of
   a member of the workspace keeps its diagnostics. `check`, the last step of the job (with
-  `if: ${{ !cancelled() }}`): fails on a warning that docs/warnings does not list, and keeps the
+  run unless the run was cancelled): fails on a warning that docs/warnings does not list, and keeps the
   report of the job as the artifact `warnings-<job>`.
 inputs:
   step:
