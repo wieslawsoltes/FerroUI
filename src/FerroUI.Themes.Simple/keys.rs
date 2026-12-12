@@ -15,6 +15,7 @@ ferroui_base::theme_keys! {
         SplitViewPaneAnimationOpenDuration, StringFormatConverter, SymbolThemeFontFamily, TableViewColumnHeaderResizerTemplate,
         TextBoxClearButtonData, TextCaretHandleDrawing, TextCaretHandlePath, TextSelectionHandleDrawing,
         TextSelectionHandlePath, ToggleSwitchPostContentMargin, ToggleSwitchPreContentMargin, TopCornerRadiusFilterConverter,
+        TouchTextBoxContextFlyout,
     ;
     ::ferroui_base::CornerRadius =>
         TabbedPageTabItemHeaderCornerRadius, TabbedPageTabItemHeaderIndicatorCornerRadius, TabbedPageTabStripCornerRadius,
@@ -25,7 +26,8 @@ ferroui_base::theme_keys! {
         SimpleExpanderToggleButtonLeftTheme, SimpleExpanderToggleButtonRightTheme, SimpleExpanderToggleButtonTheme, SimpleExpanderToggleButtonUpTheme,
         SimpleMenuScrollViewer, SimplePasswordBoxRevealButtonTheme, SimpleSplitButtonComponent, SimpleTextBoxClearButtonTheme,
         SimpleTimePickerFlyoutButton, SimpleTopLevelMenuItem, SimpleTreeViewItemToggleButtonTheme, SliderRepeatTrackTheme,
-        TabbedPageTabControlTheme, TabbedPageTabItemTheme, TableViewScrollViewerTheme,
+        TabbedPageTabControlTheme, TabbedPageTabItemTheme, TableViewScrollViewerTheme, TouchMenuFlyoutPresenter,
+        TouchMenuItem,
     ;
     ::ferroui_base::Thickness =>
         DatePickerFlyoutPresenterItemPadding, DatePickerFlyoutPresenterMonthPadding, DatePickerHostMonthPadding, DatePickerHostPadding,
@@ -70,8 +72,8 @@ ferroui_base::theme_keys! {
         StringScrollBarLeftEdge, StringScrollBarPageDown, StringScrollBarPageLeft, StringScrollBarPageRight,
         StringScrollBarPageUp, StringScrollBarRightEdge, StringScrollBarScrollDown, StringScrollBarScrollHere,
         StringScrollBarScrollLeft, StringScrollBarScrollRight, StringScrollBarScrollUp, StringScrollBarTop,
-        StringTextFlyoutCopyText, StringTextFlyoutCutText, StringTextFlyoutPasteText, StringTimePickerHourText,
-        StringTimePickerMinuteText, StringTimePickerSecondText,
+        StringTextFlyoutCopyText, StringTextFlyoutCutText, StringTextFlyoutPasteText, StringTextFlyoutSelectAllText,
+        StringTimePickerHourText, StringTimePickerMinuteText, StringTimePickerSecondText,
     ;
     f64 =>
         CaptionButtonHeight, CaptionButtonWidth, DatePickerFlyoutPresenterAcceptDismissHostGridHeight, DatePickerFlyoutPresenterHighlightHeight,

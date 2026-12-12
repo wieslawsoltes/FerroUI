@@ -41,8 +41,9 @@ ferroui_base::theme_keys! {
         TitleBarLeftHeaderVerticalAlignment, TitleBarRightHeaderHorizontalAlignment, TitleBarRightHeaderVerticalAlignment, ToggleButtonCheckedStateBackgroundSizing,
         ToggleButtonForegroundCheckedDisabled, ToggleSwitchFillOffDisabled, ToggleSwitchFillOffPointerOver, ToggleSwitchFillOffPressed,
         ToggleSwitchStrokeOffDisabled, ToggleSwitchStrokeOffPointerOver, ToggleSwitchStrokeOffPressed, TopCornerRadiusFilterConverter,
-        TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TreeViewItemIndentationConverter, TreeViewItemPresenterMargin,
-        TreeViewItemPresenterPadding, WinUIRichEditBoxContextFlyout, WinUIThemeShadow,
+        TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TouchPasswordBoxContextFlyout, TouchTextBoxContextFlyout,
+        TreeViewItemIndentationConverter, TreeViewItemPresenterMargin, TreeViewItemPresenterPadding, WinUIRichEditBoxContextFlyout,
+        WinUIThemeShadow,
     ;
     ::ferroui_base::CornerRadius =>
         ComboBoxDropDownButtonBackgroundCornerRadius, ComboBoxHiglightBorderCornerRadius, ComboBoxItemCornerRadius, ComboBoxItemPillCornerRadius,
@@ -101,8 +102,8 @@ ferroui_base::theme_keys! {
         TabbedPageTabControlTheme, TabbedPageTabItemTheme, TableViewColumnHeaderResizerStyle, TableViewScrollViewerStyle,
         TextBlockButtonStyle, TextBoxDeleteButtonStyle, TimePickerFlyoutButtonStyle, TitleBarBackButtonStyle,
         TitleBarPaneToggleButtonStyle, TitleContentControlStyle, TitleLargeTextBlockStyle, TitleTextBlockStyle,
-        ToggleButtonRevealStyle, TooltipDataValidationErrors, TreeViewItemExpandCollapseChevron, WindowCaptionButton,
-        WindowChromeStyle, WindowDrawnDecorationsCloseButton,
+        ToggleButtonRevealStyle, TooltipDataValidationErrors, TouchMenuFlyoutPresenter, TouchMenuItem,
+        TreeViewItemExpandCollapseChevron, WindowCaptionButton, WindowChromeStyle, WindowDrawnDecorationsCloseButton,
     ;
     ::ferroui_base::Thickness =>
         AppBarBottomBorderThemeThickness, AppBarBottomThemePadding, AppBarButtonContentViewboxCollapsedMargin, AppBarButtonContentViewboxCompactMargin,
