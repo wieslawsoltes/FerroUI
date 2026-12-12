@@ -345,6 +345,49 @@ internal static class Program
         }
     }
 
+    private static void TestHostedLoop()
+    {
+        // Before FerroHost.Init(), Pump must fail with FerroException (FERRO_INVALID_STATE).
+        var preInitFailed = false;
+        try
+        {
+            FerroHost.Pump(0);
+        }
+        catch (FerroException)
+        {
+            preInitFailed = true;
+        }
+        Check(preInitFailed, "FerroHost.Pump before init fails");
+
+        // On Linux desktop builds without DISPLAY, skip platform-bound hosted init unless explicitly requested.
+        if (OperatingSystem.IsLinux()
+            && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY"))
+            && Environment.GetEnvironmentVariable("FERROUI_TEST_HOSTED") != "1")
+        {
+            return;
+        }
+
+        FerroHost.Init();
+        var kind = FerroHost.LoopKind();
+        Check(kind == FerroLoopKind.System || kind == FerroLoopKind.Pumped, "FerroHost.LoopKind valid");
+
+        // Drain any work left queued by earlier tests so the next post transitions the queue from idle.
+        FerroHost.Pump(0);
+        var wakes = 0;
+        FerroHost.SetWake(() => System.Threading.Interlocked.Increment(ref wakes));
+        var pumped = false;
+        var worker = new System.Threading.Thread(() => Ferro.Post(() => pumped = true));
+        worker.Start();
+        worker.Join();
+        var wakeMs = FerroHost.NextWake();
+        Check(wakeMs >= 0, "FerroHost.NextWake non-negative");
+        FerroHost.Pump(0);
+        Check(pumped, "FerroHost.Pump executed posted work");
+        Check(wakes >= 1, "FerroHost wake callback fired");
+        FerroHost.SetWake(null);
+        _ = FerroHost.TryGetWaitHandle(out _);
+    }
+
     private static int Main()
     {
         Ferro.Init();
@@ -359,6 +402,7 @@ internal static class Program
         TestSignals();
         TestFramesAndDispatcher();
         TestJobsTimersAndMarkup();
+        TestHostedLoop();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

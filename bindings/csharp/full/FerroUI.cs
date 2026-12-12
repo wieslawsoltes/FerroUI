@@ -109,6 +109,16 @@ namespace FerroUI.Bindings
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_subscribe_data(ulong handle, long eventId, void* function, void* data, void* release);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_unsubscribe(long subscription);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_run(void* options, void* start, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_init_hosted(long flags);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_pump(long timeoutMs);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_next_wake();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_set_wake(void* wake, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_wait_handle();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_loop_kind();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_view_create(void* parent, long kind);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_native_handle(ulong view, void** handle);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_set_bounds(ulong view, double x, double y, double width, double height);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_close(ulong view);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_quit();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_post_data(void* function, void* data);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_run_jobs();
@@ -339,6 +349,151 @@ namespace FerroUI.Bindings
             {
                 Fail((int)value);
             }
+        }
+
+        internal static global::System.Action WakeAction;
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static void WakeCallback(long token)
+        {
+            try
+            {
+                WakeAction?.Invoke();
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: the wake callback failed: " + error.Message);
+            }
+        }
+    }
+
+    /// <summary>Flags for <see cref="FerroHost.Init"/>.</summary>
+    [global::System.Flags]
+    public enum FerroHostedFlags : long
+    {
+        None = 0,
+        GLib = 1,
+    }
+
+    /// <summary>Event loop ownership mode reported by <see cref="FerroHost.LoopKind"/>.</summary>
+    public enum FerroLoopKind : long
+    {
+        System = 0,
+        Pumped = 1,
+    }
+
+    /// <summary>Native parent kind passed to <see cref="FerroHost.CreateView"/>.</summary>
+    public enum FerroViewKind : long
+    {
+        Detached = 0,
+        NSView = 1,
+        Hwnd = 2,
+        X11 = 3,
+        Android = 4,
+    }
+
+    /// <summary>A host-embedded FerroUI view created by <see cref="FerroHost.CreateView"/>.</summary>
+    public readonly unsafe struct FerroView : IFerroObject, global::System.IDisposable
+    {
+        public FerroView(ulong handle) { Handle = handle; }
+
+        public ulong Handle { get; }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(FerroView self) => new FerroObject(self.Handle);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+
+        /// <summary>The native platform view pointer (NSView*, HWND, X11 Window, or Android FerroView handle).</summary>
+        public global::System.IntPtr NativeHandle
+        {
+            get
+            {
+                void* native = null;
+                Native.Check(Native.ferro_view_native_handle(Handle, &native));
+                return (global::System.IntPtr)native;
+            }
+        }
+
+        public void SetBounds(double x, double y, double width, double height) =>
+            Native.Check(Native.ferro_view_set_bounds(Handle, x, y, width, height));
+
+        public void Close() => Native.Check(Native.ferro_view_close(Handle));
+
+        public void Dispose()
+        {
+            if (Handle != 0)
+            {
+                Close();
+                Native.Check(Native.ferro_release(Handle));
+            }
+        }
+    }
+
+    /// <summary>Host-driven event loop and embedded view API (docs/c-abi.md, section 19), for desktop and mobile CoreCLR hosts.</summary>
+    public static unsafe class FerroHost
+    {
+        /// <summary>Returned by <see cref="NextWake"/> when no timer or queued job is scheduled.</summary>
+        public const long WakeNone = long.MaxValue;
+
+        /// <summary>Initializes FerroUI in host-driven mode on the calling UI thread without running a blocking loop.</summary>
+        public static void Init(FerroHostedFlags flags = FerroHostedFlags.None)
+        {
+            Ferro.CheckLibrary();
+            Native.RegisterTypes();
+            Native.Check(Native.ferro_app_init_hosted((long)flags));
+        }
+
+        /// <summary>Runs one step of the UI-thread dispatcher (posted work, due timers, layout, rendering, and platform events).</summary>
+        public static void Pump(long timeoutMs = 0) => Native.Check(Native.ferro_app_pump(timeoutMs));
+
+        /// <summary>Milliseconds until the UI thread next needs <see cref="Pump"/>, or <see cref="WakeNone"/>.</summary>
+        public static long NextWake()
+        {
+            var ms = Native.ferro_app_next_wake();
+            Native.CheckResult(ms);
+            return ms;
+        }
+
+        /// <summary>Registers (or clears with <c>null</c>) a cross-thread wake callback signaling the host loop to call <see cref="Pump"/>.</summary>
+        public static void SetWake(global::System.Action onWake)
+        {
+            Native.WakeAction = onWake;
+            void* fn = onWake == null ? null : (void*)(delegate* unmanaged<long, void>)&Native.WakeCallback;
+            Native.Check(Native.ferro_app_set_wake(fn, 0));
+        }
+
+        /// <summary>Returns the waitable platform descriptor when supported (Linux non-GLib), or <c>false</c> otherwise.</summary>
+        public static bool TryGetWaitHandle(out long descriptor)
+        {
+            var handle = Native.ferro_app_wait_handle();
+            if (handle < 0)
+            {
+                descriptor = -1;
+                return false;
+            }
+            descriptor = handle;
+            return true;
+        }
+
+        /// <summary>Reports whether the system loop or explicit <see cref="Pump"/> calls deliver platform events.</summary>
+        public static FerroLoopKind LoopKind()
+        {
+            var kind = Native.ferro_app_loop_kind();
+            Native.CheckResult(kind);
+            return (FerroLoopKind)kind;
+        }
+
+        /// <summary>Creates an embedded FerroUI view attached to <paramref name="parent"/> (or detached when <see cref="FerroViewKind.Detached"/>).</summary>
+        public static FerroView CreateView(global::System.IntPtr parent, FerroViewKind kind)
+        {
+            var handle = Native.ferro_view_create((void*)parent, (long)kind);
+            if (handle == 0)
+            {
+                throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+            }
+            return new FerroView(handle);
         }
     }
 

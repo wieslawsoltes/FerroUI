@@ -10,9 +10,10 @@
 #   make -C samples/CApi test-go   # the tests of the Go bindings (no window, no display)
 #   make -C samples/CApi run-dart  # the hello world window in Dart (needs a Dart SDK; not on macOS)
 #   make -C samples/CApi test-dart # the tests of the Dart bindings (no window, no display)
-#   make -C samples/CApi run-csharp   # the hello world window in C# (needs a .NET SDK)
-#   make -C samples/CApi test-csharp  # the tests of the C# bindings (no window, no display)
-#   make -C samples/CApi bench-csharp # the cost of calls from C# (csharp/call_overhead)
+#   make -C samples/CApi run-csharp          # the hello world window in C# (needs a .NET SDK)
+#   make -C samples/CApi test-csharp         # the tests of the C# bindings (no window, no display)
+#   make -C samples/CApi test-csharp-hosted  # the host-driven C# CoreCLR sample (no window, no display)
+#   make -C samples/CApi bench-csharp        # the cost of calls from C# (csharp/call_overhead)
 #   make -C samples/CApi run-python  # the hello world window in Python (ctypes, no other package)
 #   make -C samples/CApi test-python # the tests of the Python bindings (no window, no display)
 #   make -C samples/CApi run-swift   # the hello world window in Swift (needs a Swift toolchain)
@@ -56,7 +57,7 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread
 
-.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
+.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig bench bench-build bench-cpp bench-csharp bench-csharp-build clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/abi_test
 
@@ -117,6 +118,9 @@ run-csharp: library
 
 test-csharp: library
 	cd csharp/binding_test && FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run
+
+test-csharp-hosted: library
+	cd csharp/hosted_sample && FERROUI_LIBRARY=$(LIBRARY_FILE) $(DOTNET) run
 
 bench-csharp-build: library
 	mkdir -p $(OUT)/csharp_call_overhead
