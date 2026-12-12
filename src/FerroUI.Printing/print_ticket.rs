@@ -742,3 +742,19 @@ impl PrintTicket {
         }
     }
 }
+
+impl PrintTicket {
+    /// The ticket in the Print Schema of Windows (WPF's `PrintTicket` XML), to save and to hand
+    /// to Windows' print path; FerroUI's own settings (margins, scaling, pages per sheet, page
+    /// ranges) are parameters of its namespace, which other readers ignore.
+    pub fn to_print_schema(&self) -> String {
+        crate::print_schema::to_print_schema(self)
+    }
+
+    /// Reads a ticket saved with [`to_print_schema`](Self::to_print_schema), or written by WPF or
+    /// Windows (the features a `PrintTicket` has).
+    pub fn from_print_schema(xml: &str) -> Result<PrintTicket, crate::PrintTicketParseError> {
+        crate::print_schema::from_print_schema(xml)
+    }
+}
+

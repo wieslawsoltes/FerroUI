@@ -18,8 +18,8 @@ use std::io;
 use std::rc::Rc;
 
 /// A spooler with one printer that takes Letter and A4, and records what it prints.
-struct FakeSpooler {
-    printed: RefCell<Vec<(String, PrintTicket, usize)>>,
+pub(crate) struct FakeSpooler {
+    pub(crate) printed: RefCell<Vec<(String, PrintTicket, usize)>>,
 }
 
 impl IPrintSpooler for FakeSpooler {
@@ -61,8 +61,11 @@ fn the_managed_provider_prints_to_the_printers_of_its_spooler() {
     let provider = ManagedPrintProvider::with_spooler(None, Some(spooler.clone()));
 
     let printers = ready(provider.get_printers_async()).unwrap();
-    assert_eq!(vec!["ferroui:save-as-pdf", "office"], printers.iter().map(|p| p.id.as_str()).collect::<Vec<_>>());
-    assert!(!printers[0].is_default && printers[1].is_default, "the spooler's default printer is the default");
+    assert_eq!(
+        vec!["ferroui:save-as-pdf", "ferroui:save-as-xps", "ferroui:save-as-png", "office"],
+        printers.iter().map(|p| p.id.as_str()).collect::<Vec<_>>()
+    );
+    assert!(!printers[0].is_default && printers[3].is_default, "the spooler's default printer is the default");
     let capabilities = ready(provider.get_capabilities_async(None)).unwrap();
     assert_eq!(2, capabilities.page_media_size_capability.len(), "the default printer's");
 

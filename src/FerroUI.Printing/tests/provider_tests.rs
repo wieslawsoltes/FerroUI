@@ -112,8 +112,9 @@ fn the_managed_provider_has_the_pdf_printer_and_its_capabilities() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let provider = ManagedPrintProvider::with_spooler(None, None);
     let printers = ready(provider.get_printers_async()).unwrap();
-    assert_eq!(1, printers.len());
+    assert_eq!(3, printers.len(), "PDF, XPS and images");
     assert!(printers[0].is_save_as_pdf() && printers[0].is_virtual && printers[0].is_default);
+    assert!(printers.iter().all(PrinterInfo::is_file_printer));
     assert_eq!(PrintCapabilities::pdf(), ready(provider.get_capabilities_async(None)).unwrap());
     assert_eq!(PrintCapabilities::pdf(), ready(provider.get_capabilities_async(Some(&printers[0]))).unwrap());
     let other = PrinterInfo::new("queue", "Office");

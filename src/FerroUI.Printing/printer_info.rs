@@ -47,6 +47,13 @@ pub struct PrinterInfo {
 /// The identifier of the printer that saves PDF files through the storage provider.
 pub const SAVE_AS_PDF_PRINTER_ID: &str = "ferroui:save-as-pdf";
 
+/// The identifier of the printer that saves XPS documents through the storage provider.
+pub const SAVE_AS_XPS_PRINTER_ID: &str = "ferroui:save-as-xps";
+
+/// The identifier of the printer that saves the pages as PNG images through the storage
+/// provider.
+pub const SAVE_AS_PNG_PRINTER_ID: &str = "ferroui:save-as-png";
+
 impl PrinterInfo {
     /// A printer with an identifier and the name a dialog shows.
     pub fn new(id: impl Into<String>, display_name: impl Into<String>) -> Self {
@@ -71,5 +78,20 @@ impl PrinterInfo {
     /// Whether the printer is the one that saves PDF files through the storage provider.
     pub fn is_save_as_pdf(&self) -> bool {
         self.id == SAVE_AS_PDF_PRINTER_ID
+    }
+
+    /// The virtual printer that saves the document as an XPS document.
+    pub fn save_as_xps() -> Self {
+        Self { id: SAVE_AS_XPS_PRINTER_ID.to_string(), display_name: "Save as XPS".to_string(), ..Self::save_as_pdf() }
+    }
+
+    /// The virtual printer that saves the pages as PNG images, one file a page, in a folder.
+    pub fn save_as_png() -> Self {
+        Self { id: SAVE_AS_PNG_PRINTER_ID.to_string(), display_name: "Save as images".to_string(), ..Self::save_as_pdf() }
+    }
+
+    /// Whether the printer is one of the file printers of FerroUI (PDF, XPS, PNG images).
+    pub fn is_file_printer(&self) -> bool {
+        matches!(self.id.as_str(), SAVE_AS_PDF_PRINTER_ID | SAVE_AS_XPS_PRINTER_ID | SAVE_AS_PNG_PRINTER_ID)
     }
 }

@@ -195,3 +195,87 @@ impl ferroui_base::platform::storage::IStorageFile for MemoryFile {
         Box::pin(std::future::ready(Ok(writer)))
     }
 }
+
+/// A folder in memory that a print job writes images to.
+pub(crate) struct MemoryFolder {
+    pub files: RefCell<Vec<Rc<MemoryFile>>>,
+}
+
+impl MemoryFolder {
+    pub(crate) fn new() -> Rc<Self> {
+        Rc::new(Self { files: RefCell::new(Vec::new()) })
+    }
+}
+
+impl ferroui_base::reactive::IDisposable for MemoryFolder {
+    fn dispose(&self) {}
+}
+
+impl ferroui_base::platform::storage::IStorageItem for MemoryFolder {
+    fn name(&self) -> String {
+        "Pages".to_string()
+    }
+
+    fn path(&self) -> ferroui_base::utilities::UriRef {
+        ferroui_base::utilities::UriRef::parse("file:///Pages/").expect("a folder URI")
+    }
+
+    fn get_basic_properties_async(&self) -> LocalBoxFuture<ferroui_base::platform::storage::StorageItemProperties> {
+        Box::pin(std::future::ready(ferroui_base::platform::storage::StorageItemProperties::default()))
+    }
+
+    fn can_bookmark(&self) -> bool {
+        false
+    }
+
+    fn save_bookmark_async(&self) -> LocalBoxFuture<Option<String>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn get_parent_async(&self) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFolder>>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn delete_async(&self) -> LocalBoxFuture<std::io::Result<()>> {
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn move_async(
+        &self,
+        _destination: Rc<dyn ferroui_base::platform::storage::IStorageFolder>,
+    ) -> LocalBoxFuture<std::io::Result<Option<Rc<dyn ferroui_base::platform::storage::IStorageItem>>>> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+}
+
+impl ferroui_base::platform::storage::IStorageFolder for MemoryFolder {
+    fn get_items_async(&self) -> LocalBoxFuture<std::io::Result<Vec<Rc<dyn ferroui_base::platform::storage::IStorageItem>>>> {
+        let items: Vec<Rc<dyn ferroui_base::platform::storage::IStorageItem>> =
+            self.files.borrow().iter().map(|file| file.clone() as Rc<dyn ferroui_base::platform::storage::IStorageItem>).collect();
+        Box::pin(std::future::ready(Ok(items)))
+    }
+
+    fn get_folder_async(&self, _name: &str) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFolder>>> {
+        Box::pin(std::future::ready(None))
+    }
+
+    fn get_file_async(&self, name: &str) -> LocalBoxFuture<Option<Rc<dyn ferroui_base::platform::storage::IStorageFile>>> {
+        let file = self
+            .files
+            .borrow()
+            .iter()
+            .find(|file| file.name == name)
+            .map(|file| file.clone() as Rc<dyn ferroui_base::platform::storage::IStorageFile>);
+        Box::pin(std::future::ready(file))
+    }
+
+    fn create_file_async(&self, name: &str) -> LocalBoxFuture<std::io::Result<Option<Rc<dyn ferroui_base::platform::storage::IStorageFile>>>> {
+        let file = MemoryFile::new(name);
+        self.files.borrow_mut().push(file.clone());
+        Box::pin(std::future::ready(Ok(Some(file as Rc<dyn ferroui_base::platform::storage::IStorageFile>))))
+    }
+
+    fn create_folder_async(&self, _name: &str) -> LocalBoxFuture<std::io::Result<Option<Rc<dyn ferroui_base::platform::storage::IStorageFolder>>>> {
+        Box::pin(std::future::ready(Ok(None)))
+    }
+}
