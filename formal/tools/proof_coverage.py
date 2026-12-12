@@ -86,7 +86,7 @@ SYMBOL_PATTERNS: dict[str, re.Pattern[str]] = {
 }
 
 LEAN_THEOREM_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)", re.M)
-ALIGNED_PREFIXES = ("Src/", "Bindings/", "Components/", "External/", "Native/", "Tools/", "Core/", "Catalogs/", "Registry/")
+ALIGNED_PREFIXES = ("Src/", "Bindings/", "Components/", "External/", "Native/", "Tools/", "Core/", "Catalogs/", "Registry/", "Api/", "Interconnected/", "Performance/")
 
 
 def norm(path: str) -> str:

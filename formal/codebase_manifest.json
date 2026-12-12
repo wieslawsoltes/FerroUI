@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 37,
+      "fileCount": 39,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -315,7 +315,7 @@
     {
       "path": "src/FerroUI.Controls.ColorPicker",
       "domain": "controlsAndThemes",
-      "fileCount": 70,
+      "fileCount": 71,
       "primaryLaw": "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"
     },
     {
@@ -405,7 +405,7 @@
     {
       "path": "src/FerroUI.Controls.WebView",
       "domain": "controlsAndThemes",
-      "fileCount": 21,
+      "fileCount": 23,
       "primaryLaw": "FerroLean.DirectControlsThemes.controls_webview_closed_permanently_blocks_engine"
     },
     {
@@ -987,7 +987,7 @@
     {
       "path": "src/Markup/FerroUI.Markup.Xaml.Loader",
       "domain": "markupAndReload",
-      "fileCount": 162,
+      "fileCount": 163,
       "primaryLaw": "FerroLean.DirectToolingText.markup_xaml_loader_diagnostic_bands_disjoint"
     },
     {

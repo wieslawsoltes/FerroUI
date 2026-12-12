@@ -341,6 +341,17 @@ private def handleLine (line : String) : String :=
     toString (FerroLean.DirectToolingText.tmPackAttrs (l.toNat?.getD 0) (t.toNat?.getD 0) (b.toNat?.getD 0) (s.toNat?.getD 0) (f.toNat?.getD 0) (bg.toNat?.getD 0))
   | ["x11_density", d] =>
     toString (FerroLean.DirectMediaPlatform.x11GuessDensity (d.toNat?.getD 100))
+  | ["virtualized_cap", total, vpH, itemH, buf] =>
+    toString (FerroLean.Performance.VirtualizationLayoutAndDataComplexity.realizedCount
+      (total.toNat?.getD 0) (vpH.toNat?.getD 0) (itemH.toNat?.getD 1) (buf.toNat?.getD 0))
+  | ["avl_min_nodes", h] =>
+    toString (FerroLean.Performance.VirtualizationLayoutAndDataComplexity.avlMinNodes (h.toNat?.getD 0))
+  | ["capi_gen_handle", slot, gen] =>
+    toString (FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.packGenHandle
+      (slot.toNat?.getD 0) (gen.toNat?.getD 0))
+  | ["scratch_next_cap", cap, len] =>
+    toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
+      (cap.toNat?.getD 0) (len.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

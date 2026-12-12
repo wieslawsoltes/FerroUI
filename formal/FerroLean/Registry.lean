@@ -69,6 +69,8 @@ import FerroLean.Registry.Phase9P9Part33
 import FerroLean.Registry.Phase9P9Part34
 import FerroLean.Registry.PlatformOs
 import FerroLean.Registry.TextAndEdit
+import FerroLean.Registry.Phase11UpstreamAndBindings
+import FerroLean.Registry.Phase11ApiInterconnectedPerf
 
 namespace FerroLean.Registry
 
@@ -143,7 +145,9 @@ def allLaws : List LawEntry := List.flatten [
   lawsPhase9P9Part33,
   lawsPhase9P9Part34,
   lawsPlatformOs,
-  lawsTextAndEdit
+  lawsTextAndEdit,
+  lawsPhase11UpstreamAndBindings,
+  lawsPhase11ApiInterconnectedPerf
 ]
 
 end FerroLean.Registry

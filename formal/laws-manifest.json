@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9521,
-  "totalTheorems": 11270,
+  "lawCount": 9567,
+  "totalTheorems": 11355,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95213,6 +95213,466 @@
     "sourceLines": "L284-L304",
     "summary": "Pretext bidi embedding-level parity partitions LTR (even) and RTL (odd) strictly.",
     "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.ControlsColorPicker.ColorPicker.color_picker_display_mode_repr_bijection",
+    "leanModule": "FerroLean.Src.FerroUI.ControlsColorPicker.ColorPicker",
+    "leanFile": "formal/FerroLean/Src/FerroUI/ControlsColorPicker/ColorPicker.lean",
+    "subsystem": "Controls/ColorPicker",
+    "sourceFile": "src/FerroUI.Controls.ColorPicker/color_picker/color_picker_display_mode.rs",
+    "sourceLines": "L1-L39",
+    "summary": "ColorPickerDisplayMode #[repr(i32)] DropDown=0/Inline=1 round-trip bijection and out-of-range rejection.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.ControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants",
+    "leanModule": "FerroLean.Src.FerroUI.ControlsWebView.Engines",
+    "leanFile": "formal/FerroLean/Src/FerroUI/ControlsWebView/Engines.lean",
+    "subsystem": "Controls/WebView",
+    "sourceFile": "src/FerroUI.Controls.WebView/engines/android_frames.rs",
+    "sourceLines": "L1-L90",
+    "summary": "Android WebView frame producer SOURCE=0x57454256, 8ms poll, FRAME_DRAWN=20, and 64-bit shared GL context guard.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.ControlsWebView.Engines.android_input_frame_host_protocol_and_keycodes",
+    "leanModule": "FerroLean.Src.FerroUI.ControlsWebView.Engines",
+    "leanFile": "formal/FerroLean/Src/FerroUI/ControlsWebView/Engines.lean",
+    "subsystem": "Controls/WebView",
+    "sourceFile": "src/FerroUI.Controls.WebView/engines/android_input.rs",
+    "sourceLines": "L1-L95",
+    "summary": "Android WebView FrameHost pointer/device/button/meta/keycode disjoint protocol and positive clamped page dimensions.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.MarkupXamlLoader.Root.built_in_types_namespace_hint_guard",
+    "leanModule": "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root",
+    "leanFile": "formal/FerroLean/Src/Markup/FerroUIMarkupXamlLoader/Root.lean",
+    "subsystem": "Markup/XamlLoader",
+    "sourceFile": "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs",
+    "sourceLines": "L1-L55",
+    "summary": "Unresolved built-in type hints only fire on the default FerroUI XML namespace for known crates.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Bindings.CrossLanguageAbi.python_binding_ctypes_abi_version_and_handle_width",
+    "leanModule": "FerroLean.Bindings.CrossLanguageAbi",
+    "leanFile": "formal/FerroLean/Bindings/CrossLanguageAbi.lean",
+    "subsystem": "Bindings/Python",
+    "sourceFile": "bindings/python/full/ferroui/__init__.py",
+    "sourceLines": "L1-L65",
+    "summary": "Python ctypes C-ABI binding enforces ABI version 1, 8-byte u64 handles, and fail-closed FerroError on non-zero status.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/include/ferroui.h",
+    "sourceLines": "L1-L280",
+    "summary": "FERRO_ABI_VERSION=1 and all 17 ferro_status codes 0..-16 partition error iff status < 0.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_ui_thread_and_init_gate_sound",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/thread.rs",
+    "sourceLines": "L1-L120",
+    "summary": "UI-thread affinity guard returns FERRO_NOT_INITIALIZED (-8) or FERRO_WRONG_THREAD (-7) fail-closed.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_property_get_str_buffer_contract",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/include/ferroui.h",
+    "sourceLines": "L1-L300",
+    "summary": "ferro_get_str buffer sizing succeeds iff requiredLen <= cap, else FERRO_BUFFER_TOO_SMALL (-14).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_property_set_and_retain_release_invariants",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/include/ferroui.h",
+    "sourceLines": "L1-L300",
+    "summary": "Property write enforces FERRO_READ_ONLY (-10) & validation (-11); retain/release preserves refcount.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_draw_push_pop_stack_balance",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/include/ferroui.h",
+    "sourceLines": "L1-L300",
+    "summary": "ferro_draw_push_*/pop stack depth never underflows and restores exact depth on balanced pops.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiSurfaceCore.capi_view_and_layout_bounds_nonneg",
+    "leanModule": "FerroLean.Api.CApiSurfaceCore",
+    "leanFile": "formal/FerroLean/Api/CApiSurfaceCore.lean",
+    "subsystem": "Api/CApi",
+    "sourceFile": "src/FerroUI.CApi/include/ferroui.h",
+    "sourceLines": "L1-L300",
+    "summary": "ferro_view_set_bounds and ferro_layout_measure/arrange guarantee non-negative clamped extents.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiFramesSignalsControls.capi_frame_wire_alignment_and_nesting",
+    "leanModule": "FerroLean.Api.CApiFramesSignalsControls",
+    "leanFile": "formal/FerroLean/Api/CApiFramesSignalsControls.lean",
+    "subsystem": "Api/CApiFrames",
+    "sourceFile": "src/FerroUI.CApi/frame.rs",
+    "sourceLines": "L1-L120",
+    "summary": "C-ABI frame wire format enforces 2B header, 8B alignment, 12 opcodes, and balanced open/close depth.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiFramesSignalsControls.capi_signals_version_monotone_and_take_changed_idempotent",
+    "leanModule": "FerroLean.Api.CApiFramesSignalsControls",
+    "leanFile": "formal/FerroLean/Api/CApiFramesSignalsControls.lean",
+    "subsystem": "Api/CApiSignals",
+    "sourceFile": "src/FerroUI.CApi/signals.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Signal table v1 (5 kinds, 7 fields) advances version monotonically and drains dirty idempotently.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiFramesSignalsControls.capi_foreign_control_callback_status_partition",
+    "leanModule": "FerroLean.Api.CApiFramesSignalsControls",
+    "leanFile": "formal/FerroLean/Api/CApiFramesSignalsControls.lean",
+    "subsystem": "Api/CApiControls",
+    "sourceFile": "src/FerroUI.CApi/foreign.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Foreign control callbacks (4 bases, 10 hooks) partition 0=ok, 1=handled, <0=error cleanly.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
+    "leanModule": "FerroLean.Api.CApiFramesSignalsControls",
+    "leanFile": "formal/FerroLean/Api/CApiFramesSignalsControls.lean",
+    "subsystem": "Api/CanonicalModel",
+    "sourceFile": "src/FerroUI.CApi/api_types.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Canonical 1-based contiguous class/property/event IDs map bijectively to 0-based table indices.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+    "leanModule": "FerroLean.Api.CApiFramesSignalsControls",
+    "leanFile": "formal/FerroLean/Api/CApiFramesSignalsControls.lean",
+    "subsystem": "Api/SizeGate",
+    "sourceFile": "src/FerroUI.CApi/lib.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Zero generated global roots bounds linked C-ABI footprint strictly to application-referenced entrypoints.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.PropertyStylingBindingAnimation.value_store_priority_lattice_composition",
+    "leanModule": "FerroLean.Interconnected.PropertyStylingBindingAnimation",
+    "leanFile": "formal/FerroLean/Interconnected/PropertyStylingBindingAnimation.lean",
+    "subsystem": "Interconnected/PropertyStyling",
+    "sourceFile": "src/FerroUI.Base/data/binding_priority.rs",
+    "sourceLines": "L1-L80",
+    "summary": "ValueStore lattice composes Animation(-1) > Local(0) > Style(3) > Inherited(4) across styling & animation.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.PropertyStylingBindingAnimation.dynamic_data_to_selection_bounds_conservation",
+    "leanModule": "FerroLean.Interconnected.PropertyStylingBindingAnimation",
+    "leanFile": "formal/FerroLean/Interconnected/PropertyStylingBindingAnimation.lean",
+    "subsystem": "Interconnected/DataBinding",
+    "sourceFile": "src/FerroUI.Base/data/binding_priority.rs",
+    "sourceLines": "L1-L80",
+    "summary": "DynamicData add/remove deltas conserve collection cardinality and keep clamped SelectionModel index in bounds.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.PropertyStylingBindingAnimation.style_trigger_deactivate_restores_base",
+    "leanModule": "FerroLean.Interconnected.PropertyStylingBindingAnimation",
+    "leanFile": "formal/FerroLean/Interconnected/PropertyStylingBindingAnimation.lean",
+    "subsystem": "Interconnected/Styling",
+    "sourceFile": "src/FerroUI.Base/data/binding_priority.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Deactivating a StyleTrigger restores the underlying Local/Style property value cleanly.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.LayoutHitTestInputRouting.hit_test_aabb_union_pruning_sound",
+    "leanModule": "FerroLean.Interconnected.LayoutHitTestInputRouting",
+    "leanFile": "formal/FerroLean/Interconnected/LayoutHitTestInputRouting.lean",
+    "subsystem": "Interconnected/LayoutHitTest",
+    "sourceFile": "src/FerroUI.Base/input/input_element.rs",
+    "sourceLines": "L1-L120",
+    "summary": "CompositionHitTestAabbTree union pruning has zero false negatives across child visual AABBs.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.LayoutHitTestInputRouting.layout_measure_to_arrange_bounds",
+    "leanModule": "FerroLean.Interconnected.LayoutHitTestInputRouting",
+    "leanFile": "formal/FerroLean/Interconnected/LayoutHitTestInputRouting.lean",
+    "subsystem": "Interconnected/Layout",
+    "sourceFile": "src/FerroUI.Base/input/input_element.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Layoutable Measure -> Arrange constraint clamping stays idempotently within [minSz, maxSz].",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.LayoutHitTestInputRouting.event_route_tunnel_bubble_symmetry_and_handled_sticky",
+    "leanModule": "FerroLean.Interconnected.LayoutHitTestInputRouting",
+    "leanFile": "formal/FerroLean/Interconnected/LayoutHitTestInputRouting.lean",
+    "subsystem": "Interconnected/InputRouting",
+    "sourceFile": "src/FerroUI.Base/input/input_element.rs",
+    "sourceLines": "L1-L120",
+    "summary": "Tunnel + Bubble routing visits symmetric 2*(depth+1) slots and Handled=true is monotone sticky.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.reload_protocol_token_fencing_asymmetric",
+    "leanModule": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner",
+    "leanFile": "formal/FerroLean/Interconnected/MarkupLoaderHotReloadDesigner.lean",
+    "subsystem": "Interconnected/HotReload",
+    "sourceFile": "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs",
+    "sourceLines": "L1-L60",
+    "summary": "ReloadProtocol (revision, seq) fencing is irreflexive and asymmetric, rejecting stale/duplicate frames.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.hot_reload_2pc_atomic_commit_or_exact_rollback",
+    "leanModule": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner",
+    "leanFile": "formal/FerroLean/Interconnected/MarkupLoaderHotReloadDesigner.lean",
+    "subsystem": "Interconnected/HotReload",
+    "sourceFile": "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs",
+    "sourceLines": "L1-L60",
+    "summary": "HotReload two-phase commit applies staged snapshot on ok or rolls back to exact pre-reload state.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner.rsx_source_map_span_shift_preserves_order_and_length",
+    "leanModule": "FerroLean.Interconnected.MarkupLoaderHotReloadDesigner",
+    "leanFile": "formal/FerroLean/Interconnected/MarkupLoaderHotReloadDesigner.lean",
+    "subsystem": "Interconnected/Designer",
+    "sourceFile": "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs",
+    "sourceLines": "L1-L60",
+    "summary": "RSX source-map delta shift preserves exact span length and disjointness across edits.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.TextRopeShapingEditRendering.rope_edit_anchor_translation_bounds_and_monotone",
+    "leanModule": "FerroLean.Interconnected.TextRopeShapingEditRendering",
+    "leanFile": "formal/FerroLean/Interconnected/TextRopeShapingEditRendering.lean",
+    "subsystem": "Interconnected/TextStack",
+    "sourceFile": "src/FerroUI.Edit/lib.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Utf16Rope -> OffsetChangeMap -> TextAnchorTree edit translation preserves [0, postEditLen] bounds & order.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.TextRopeShapingEditRendering.line_manager_selection_and_glyph_cluster_bounds",
+    "leanModule": "FerroLean.Interconnected.TextRopeShapingEditRendering",
+    "leanFile": "formal/FerroLean/Interconnected/TextRopeShapingEditRendering.lean",
+    "subsystem": "Interconnected/TextStack",
+    "sourceFile": "src/FerroUI.Edit/lib.rs",
+    "sourceLines": "L1-L80",
+    "summary": "LineManager >=1 line invariant and normalized FerroUI.Edit selection stay bounded within document length.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.progpu_drawing_context_rrect4_batch_and_gradient_cache_bounds",
+    "leanModule": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CompositorBackendsPlatformProGpuBridge.lean",
+    "subsystem": "Interconnected/FerroProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L2090-L2215",
+    "summary": "PendingRRect4 MAX_BATCH=4096 and 4096-slot gradient brush dedup (CACHE_MASK=4095) stay strictly in bounds.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.progpu_scene_builder_four_section_wire_layout",
+    "leanModule": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CompositorBackendsPlatformProGpuBridge.lean",
+    "subsystem": "Interconnected/FerroProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/scene.rs",
+    "sourceLines": "L1485-L1505",
+    "summary": "SceneBuilder 4-section 8-byte aligned scene packet matches progpu_native_scene_header with zero overlap.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.browser_deferred_present_copy_fuses_to_single_submit",
+    "leanModule": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CompositorBackendsPlatformProGpuBridge.lean",
+    "subsystem": "Interconnected/BrowserProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/layer.rs",
+    "sourceLines": "L30-L80",
+    "summary": "Deferred ProGpuLayer + set_present_copy fuses k+1 submits into 1 encoder/QueueSubmit/submitPacket.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.webgpu_bridge_u32_fast_path_and_aba_pipeline_safety",
+    "leanModule": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CompositorBackendsPlatformProGpuBridge.lean",
+    "subsystem": "Interconnected/BrowserWebGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+    "sourceLines": "L1-L95",
+    "summary": "progpuWebGpuBridge.ts 4-byte aligned Uint32Array fast-path & ABA-safe async pipeline generation tracking.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.skia_vello_downscale_mipmap_threshold",
+    "leanModule": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CompositorBackendsPlatformProGpuBridge.lean",
+    "subsystem": "Interconnected/SkiaVello",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Skia/Vello default interpolation switches to mipmaps strictly below half device pixel size (2*dst < src).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_generational_handle_pack_bijection_and_aba_immunity",
+    "leanModule": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CApiCrossLanguageBindingsBridge.lean",
+    "subsystem": "Interconnected/CApiBindings",
+    "sourceFile": "src/FerroUI.CApi/ids.rs",
+    "sourceLines": "L1-L90",
+    "summary": "64-bit generational handle packing (slot, gen) round-trips bijectively and guarantees ABA immunity.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_thread_local_error_isolation",
+    "leanModule": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CApiCrossLanguageBindingsBridge.lean",
+    "subsystem": "Interconnected/CApiBindings",
+    "sourceFile": "src/FerroUI.CApi/error.rs",
+    "sourceLines": "L1-L90",
+    "summary": "Thread-local ferro_last_error updates never interfere across distinct concurrent foreign threads.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.capi_all_eight_bindings_abi_parity",
+    "leanModule": "FerroLean.Interconnected.CApiCrossLanguageBindingsBridge",
+    "leanFile": "formal/FerroLean/Interconnected/CApiCrossLanguageBindingsBridge.lean",
+    "subsystem": "Interconnected/CApiBindings",
+    "sourceFile": "src/FerroUI.CApi/lib.rs",
+    "sourceLines": "L1-L90",
+    "summary": "All 8 generated bindings (cpp, csharp, dart, go, osprey, python, swift, zig) share ABI v1 and 8B handles.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.virtualizing_panel_realization_independent_of_total_items",
+    "leanModule": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity",
+    "leanFile": "formal/FerroLean/Performance/VirtualizationLayoutAndDataComplexity.lean",
+    "subsystem": "Performance/Virtualization",
+    "sourceFile": "src/FerroUI.Base/ferro_object.rs",
+    "sourceLines": "L1-L80",
+    "summary": "VirtualizingStackPanel/ItemsRepeater/TreeDataGrid realized controls <= O(viewport), independent of N.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.dynamic_data_pager_window_bounded_by_page_size",
+    "leanModule": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity",
+    "leanFile": "formal/FerroLean/Performance/VirtualizationLayoutAndDataComplexity.lean",
+    "subsystem": "Performance/Data",
+    "sourceFile": "src/FerroUI.Base/ferro_object.rs",
+    "sourceLines": "L1-L80",
+    "summary": "DynamicData Pager/Virtualiser slice length is strictly <= pageSize regardless of total dataset size N.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.utf16_rope_avl_exponential_min_nodes",
+    "leanModule": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity",
+    "leanFile": "formal/FerroLean/Performance/VirtualizationLayoutAndDataComplexity.lean",
+    "subsystem": "Performance/RopeAVL",
+    "sourceFile": "src/FerroUI.Base/ferro_object.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Inductive AVL Fibonacci proof: 2^k <= avlMinNodes (2*k+1), guaranteeing O(log N) Utf16Rope height.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.text_anchor_tree_lazy_shift_exact_and_o1",
+    "leanModule": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity",
+    "leanFile": "formal/FerroLean/Performance/VirtualizationLayoutAndDataComplexity.lean",
+    "subsystem": "Performance/TextAnchor",
+    "sourceFile": "src/FerroUI.Base/ferro_object.rs",
+    "sourceLines": "L1-L80",
+    "summary": "TextAnchorTree lazy subtree offset shift does 1 O(1) write instead of M eager writes with exact positions.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.dispatcher_priority_queue_fixed_bucket_scan",
+    "leanModule": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity",
+    "leanFile": "formal/FerroLean/Performance/VirtualizationLayoutAndDataComplexity.lean",
+    "subsystem": "Performance/Dispatcher",
+    "sourceFile": "src/FerroUI.Base/ferro_object.rs",
+    "sourceLines": "L1-L80",
+    "summary": "DispatcherPriorityQueue inspects <= 13 fixed priority buckets independent of queued job count Q.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.llvm_size_pass_additive_strict_ir_reduction",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/BinarySize",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Inductive proof: FerroUISizePass strictly reduces LLVM IR size by additive sum >= g across g merge groups.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.webgpu_bridge_upload_scratch_bounded_overalloc",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+    "sourceLines": "L1-L95",
+    "summary": "progpuWebGpuBridge.ts piecewise uploadScratch growth caps large-upload over-allocation at exactly 1 MiB.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.progpu_rrect4_4096_batch_and_32b_bandwidth",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L2090-L2215",
+    "summary": "PendingRRect4 4096-batching cuts draw calls to ceil(n/4096) and 32B NativeUiBatch cuts bandwidth 2x.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.uleb128_compact_wire_bounds",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/Wire",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/scene.rs",
+    "sourceLines": "L1-L80",
+    "summary": "ULEB128 encodes <128 in 1B, <16384 in <=2B, <2097152 in <=3B (up to 4-8x tighter than fixed u32/u64).",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.bounded_cache_eviction_never_exceeds_cap",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/Cache",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/scene.rs",
+    "sourceLines": "L450-L725",
+    "summary": "Bounded cache eviction invariants keep StaticViewLocator <= 64 and GradientBrushCache <= 4096 forever.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.vello_prefix_scan_halving_strictly_decreases",
+    "leanModule": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf",
+    "leanFile": "formal/FerroLean/Performance/BinarySizeWireCacheAndRenderingPerf.lean",
+    "subsystem": "Performance/GpuCompute",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/gpu.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Vello parallel prefix scan halving step (n+1)/2 < n guarantees logarithmic ceil(log2 N) stage depth.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
   }
   ]
 }

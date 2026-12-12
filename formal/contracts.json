@@ -65336,6 +65336,111 @@
       "law": "FerroLean.Src.Tools.RichTextOracle.Probes.rich_text_oracle_main_cli_exit_codes_and_fail_closed",
       "pattern": "return\\ ExitCode::from\\(2\\);",
       "note": "L36: Unknown probe returns ExitCode::from(2) in RichTextOracle CLI"
+    },
+    {
+      "id": "color-picker-display-mode-repr",
+      "file": "src/FerroUI.Controls.ColorPicker/color_picker/color_picker_display_mode.rs",
+      "law": "FerroLean.ControlsColorPicker.ColorPicker.color_picker_display_mode_repr_bijection",
+      "pattern": "pub enum ColorPickerDisplayMode[\\s\\S]*?DropDown = 0[\\s\\S]*?Inline = 1",
+      "note": "ColorPickerDisplayMode #[repr(i32)] DropDown=0, Inline=1"
+    },
+    {
+      "id": "webview-android-frames-shared-gl",
+      "file": "src/FerroUI.Controls.WebView/engines/android_frames.rs",
+      "law": "FerroLean.ControlsWebView.Engines.android_frames_shared_gl_context_and_poll_invariants",
+      "pattern": "const SOURCE: u64 = 0x5745_4256;[\\s\\S]*?Duration::from_millis\\(8\\)[\\s\\S]*?context >= \\(1 << 32\\)",
+      "note": "Android WebView frame producer SOURCE=WEBV, 8ms poll, 64-bit shared GL context guard"
+    },
+    {
+      "id": "webview-android-input-protocol",
+      "file": "src/FerroUI.Controls.WebView/engines/android_input.rs",
+      "law": "FerroLean.ControlsWebView.Engines.android_input_frame_host_protocol_and_keycodes",
+      "pattern": "POINTER_CANCELLED: i32 = 6;[\\s\\S]*?DEVICE_PEN: i32 = 2;[\\s\\S]*?const BUTTON_TERTIARY: i32 = 4;",
+      "note": "Android WebView pointer/device/button protocol constants matching FrameHost.java"
+    },
+    {
+      "id": "webview-android-frame-host-java",
+      "file": "src/FerroUI.Controls.WebView/java/org/ferroui/webview/FrameHost.java",
+      "law": "FerroLean.ControlsWebView.Engines.android_input_frame_host_protocol_and_keycodes",
+      "pattern": "static final int POINTER_CANCELLED = 6;[\\s\\S]*?static final int FRAME_DRAWN = 20;[\\s\\S]*?pageWidth = Math\\.max\\(1, width\\);",
+      "note": "Java FrameHost pointer/callback codes and positive clamped page dimensions"
+    },
+    {
+      "id": "markup-xaml-loader-built-in-types",
+      "file": "src/Markup/FerroUI.Markup.Xaml.Loader/built_in_types.rs",
+      "law": "FerroLean.MarkupXamlLoader.Root.built_in_types_namespace_hint_guard",
+      "pattern": "include_str!\\(\\\"built_in_types\\.txt\\\"\\)[\\s\\S]*?pub\\(crate\\) fn unresolved_type_hint",
+      "note": "Built-in default XML namespace unresolved type hint lookup"
+    },
+    {
+      "id": "bindings-python-ctypes-abi",
+      "file": "bindings/python/full/ferroui/__init__.py",
+      "law": "FerroLean.Bindings.CrossLanguageAbi.python_binding_ctypes_abi_version_and_handle_width",
+      "pattern": "class FerroError\\(Exception\\):[\\s\\S]*?_H = _c\\.c_uint64[\\s\\S]*?\\\"ferro_abi_version\\\"",
+      "note": "Python ctypes C-ABI binding handle width, error class, and ABI version check"
+    },
+    {
+      "id": "p11-ferro-canonical-api-model",
+      "file": "bindings/model/ferroui-api.json",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",
+      "pattern": "\\\"abi_version\\\":\\s*1[\\s\\S]*?\\\"byte_order\\\":\\s*\\\"little-endian\\\"[\\s\\S]*?\\\"layout_version\\\":\\s*1",
+      "note": "Canonical cross-language FerroUI API model ABI v1, little-endian frames, signal table v1"
+    },
+    {
+      "id": "p11-ferro-capi-header-abi-status",
+      "file": "src/FerroUI.CApi/include/ferroui.h",
+      "law": "FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version",
+      "pattern": "#define FERRO_ABI_VERSION 1[\\s\\S]*?#define FERRO_START_FAILED -16[\\s\\S]*?ferro_signal_table",
+      "note": "ferroui.h ABI v1, 17 status codes 0..-16, and signal table export"
+    },
+    {
+      "id": "p11-ferro-capi-size-gate-script",
+      "file": "scripts/capi/size_gate.py",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+      "pattern": "ROOT_PATTERNS = \\[[\\s\\S]*?def generated_files\\(",
+      "note": "C-ABI zero global-root pay-for-use size gate script (PR #2121)"
+    },
+    {
+      "id": "p11-ic-ferro-progpu-rrect4-batch",
+      "file": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+      "law": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.progpu_drawing_context_rrect4_batch_and_gradient_cache_bounds",
+      "pattern": "struct PendingRRect4[\\s\\S]*?const MAX_BATCH: usize = 4096;",
+      "note": "PR #2243 PendingRRect4 4096-instance batching in ProGpuDrawingContext"
+    },
+    {
+      "id": "p11-ic-ferro-progpu-scene-dedup-and-wire",
+      "file": "src/ProGPU/FerroUI.ProGPU/scene.rs",
+      "law": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.progpu_scene_builder_four_section_wire_layout",
+      "pattern": "const CACHE_MASK: usize = 4095;[\\s\\S]*?let command_offset = align8\\(size_of::<progpu_native_scene_header>\\(\\)\\);",
+      "note": "PR #2243 4096-slot gradient brush cache & 4-section 8-byte aligned scene packet"
+    },
+    {
+      "id": "p11-ic-ferro-progpu-deferred-present",
+      "file": "src/ProGPU/FerroUI.ProGPU/layer.rs",
+      "law": "FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge.browser_deferred_present_copy_fuses_to_single_submit",
+      "pattern": "engine\\.set_present_copy\\(texture\\.raw\\(\\), dst_tex\\);",
+      "note": "PR #2243 deferred ProGpuLayer recording fused with swapchain present copy"
+    },
+    {
+      "id": "p11-perf-browser-webgpu-bridge-scratch",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "law": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.webgpu_bridge_upload_scratch_bounded_overalloc",
+      "pattern": "const PGPU_FLAG_ASYNC_PIPELINES = 1;[\\s\\S]*?ensureUploadScratch\\(length: number\\)[\\s\\S]*?8 \\* 1024 \\* 1024[\\s\\S]*?1048576",
+      "note": "PR #2243 progpuWebGpuBridge.ts piecewise uploadScratch growth & async pipeline flag"
+    },
+    {
+      "id": "p11-perf-browser-dispatcher-helper",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/singleThreadedDispatcher.ts",
+      "law": "FerroLean.Performance.VirtualizationLayoutAndDataComplexity.dispatcher_priority_queue_fixed_bucket_scan",
+      "pattern": "export class SingleThreadedDispatcherHelper",
+      "note": "PR #2225 browser single-threaded dispatcher priority signal helper"
+    },
+    {
+      "id": "p11-perf-llvm-size-pass-additive",
+      "file": "tools/ferroui-llvm-pass/FerroUISizePass.cpp",
+      "law": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.llvm_size_pass_additive_strict_ir_reduction",
+      "pattern": "struct FerroMergeSimilarFunctionsPass[\\s\\S]*?PreservedAnalyses run\\(",
+      "note": "FerroUISizePass LLVM IR function merging size pass"
     }
   ]
 }

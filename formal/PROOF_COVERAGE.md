@@ -9,36 +9,36 @@
 | **Codebase Crates (Direct Self-Anchored Laws)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Codebase Crates (Direct Live Contracts)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Shipped Production Submodules (Proven)** | 671 | 671 | **100.0%** | `[##################]` |
-| **Shipped Production Source Files (Proven)** | 9359 | 9359 | **100.0%** | `[##################]` |
-| **Public Symbols in Proven Files** | 74651 | 74651 | **100.0%** | `[##################]` |
+| **Shipped Production Source Files (Proven)** | 9363 | 9363 | **100.0%** | `[##################]` |
+| **Public Symbols in Proven Files** | 74688 | 74688 | **100.0%** | `[##################]` |
 | **All Units Combined Submodules (Shipped + Dev)** | 672 | 672 | **100.0%** | `[##################]` |
-| **All Units Combined Files (Shipped + Dev)** | 9361 | 9361 | **100.0%** | `[##################]` |
-| **All Units Combined Public Symbols** | 74652 | 74652 | **100.0%** | `[##################]` |
+| **All Units Combined Files (Shipped + Dev)** | 9365 | 9365 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 74689 | 74689 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9521` registered (`11270` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9399`
-- **Proof Module Hygiene**: `1436` proof modules (`1565` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.4` lines, median `29.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
+- **Kernel-Audited Laws**: `9567` registered (`11355` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9414`
+- **Proof Module Hygiene**: `1446` proof modules (`1577` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.6` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
 
 | Domain | Crates | Submodules Proven | Submodule % | Prod Files Proven | Laws | Contracts |
 |---|---:|---:|---:|---:|---:|---:|
-| `controlsAndThemes` | 41 | 231 / 231 | **100.0%** | 2479 / 2479 (100.0%) | 2502 | 2484 |
-| `coreFramework` | 9 | 38 / 38 | **100.0%** | 1627 / 1627 (100.0%) | 1711 | 1639 |
-| `dataReactiveDi` | 11 | 53 / 53 | **100.0%** | 1094 / 1094 (100.0%) | 1097 | 1094 |
+| `controlsAndThemes` | 41 | 231 / 231 | **100.0%** | 2482 / 2482 (100.0%) | 2505 | 2488 |
+| `coreFramework` | 9 | 38 / 38 | **100.0%** | 1627 / 1627 (100.0%) | 1722 | 1639 |
+| `dataReactiveDi` | 11 | 53 / 53 | **100.0%** | 1094 / 1094 (100.0%) | 1111 | 1095 |
 | `designerAndDevTools` | 19 | 73 / 73 | **100.0%** | 1029 / 1029 (100.0%) | 1033 | 1034 |
 | `dockAndGrid` | 25 | 70 / 70 | **100.0%** | 868 / 868 (100.0%) | 869 | 868 |
-| `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 554 | 549 |
-| `markupAndReload` | 18 | 45 / 45 | **100.0%** | 435 / 435 (100.0%) | 447 | 439 |
+| `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 565 | 552 |
+| `markupAndReload` | 18 | 45 / 45 | **100.0%** | 436 / 436 (100.0%) | 451 | 440 |
 | `mediaAndCamera` | 26 | 34 / 34 | **100.0%** | 91 / 91 (100.0%) | 92 | 93 |
-| `platformOs` | 15 | 54 / 54 | **100.0%** | 884 / 884 (100.0%) | 885 | 884 |
-| `textAndEdit` | 12 | 30 / 30 | **100.0%** | 305 / 305 (100.0%) | 312 | 306 |
+| `platformOs` | 15 | 54 / 54 | **100.0%** | 884 / 884 (100.0%) | 885 | 886 |
+| `textAndEdit` | 12 | 30 / 30 | **100.0%** | 305 / 305 (100.0%) | 314 | 306 |
 
 ## Core Crates Submodule Matrix
 
 | Core Crate | Submodules Proven | Submodule % | Prod Files Proven | Laws | Contracts | Lean Proof Modules |
 |---|---:|---:|---:|---:|---:|---|
 | `src/FerroUI` | 1 / 1 | **100.0%** | 1 / 1 | 1 | 1 | `FerroLean.Src.FerroUI.Facade` |
-| `src/FerroUI.Base` | 24 / 24 | **100.0%** | 1491 / 1491 | 1566 | 1503 | `FerroLean.Src.FerroUI.Base.Animation`, `FerroLean.Src.FerroUI.Base.AnimationP9Files1`, `FerroLean.Src.FerroUI.Base.AnimationP9Files2` (+92) |
+| `src/FerroUI.Base` | 24 / 24 | **100.0%** | 1491 / 1491 | 1577 | 1503 | `FerroLean.Interconnected.LayoutHitTestInputRouting`, `FerroLean.Interconnected.PropertyStylingBindingAnimation`, `FerroLean.Performance.VirtualizationLayoutAndDataComplexity` (+95) |
 | `src/FerroUI.Controls` | 52 / 52 | **100.0%** | 885 / 885 | 901 | 887 | `FerroLean.Src.FerroUI.Controls.Animation`, `FerroLean.Src.FerroUI.Controls.AnimationP9Files`, `FerroLean.Src.FerroUI.Controls.AnnotatedScrollBar` (+120) |
 | `src/FerroUI.View` | 4 / 4 | **100.0%** | 42 / 42 | 51 | 42 | `FerroLean.Src.FerroUI.View.Behavior`, `FerroLean.Src.FerroUI.View.BehaviorP9Files`, `FerroLean.Src.FerroUI.View.RootP9Files1` (+5) |
 | `src/FerroUI.DynamicData` | 9 / 9 | **100.0%** | 457 / 457 | 458 | 457 | `FerroLean.Src.FerroUI.DynamicData.Aggregation`, `FerroLean.Src.FerroUI.DynamicData.AggregationP9Files`, `FerroLean.Src.FerroUI.DynamicData.Binding` (+27) |
@@ -46,11 +46,11 @@
 | `src/FerroUI.ReactiveUI` | 18 / 18 | **100.0%** | 303 / 303 | 303 | 303 | `FerroLean.Src.FerroUI.ReactiveUI.Activation`, `FerroLean.Src.FerroUI.ReactiveUI.ActivationP9Files`, `FerroLean.Src.FerroUI.ReactiveUI.Binding` (+39) |
 | `src/Markup/FerroUI.Markup` | 3 / 3 | **100.0%** | 19 / 19 | 22 | 20 | `FerroLean.Src.Markup.FerroUI.Markup.DataP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.MarkupP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.RootP9Files` (+3) |
 | `src/Markup/FerroUI.Markup.Xaml` | 9 / 9 | **100.0%** | 95 / 95 | 95 | 95 | `FerroLean.Src.Markup.FerroUI.Markup.Xaml.ConvertersP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.DataP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.DiagnosticsP9Files` (+14) |
-| `src/Markup/FerroUI.Markup.Xaml.Loader` | 6 / 6 | **100.0%** | 131 / 131 | 131 | 131 | `FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.BackEndP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.CompilerExtensionsP9Files1`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.CompilerExtensionsP9Files2` (+10) |
+| `src/Markup/FerroUI.Markup.Xaml.Loader` | 6 / 6 | **100.0%** | 132 / 132 | 135 | 132 | `FerroLean.Interconnected.MarkupLoaderHotReloadDesigner`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.BackEndP9Files`, `FerroLean.Src.Markup.FerroUI.Markup.Xaml.Loader.CompilerExtensionsP9Files1` (+11) |
 | `src/Markup/FerroUI.Markup.Syntax` | 3 / 3 | **100.0%** | 12 / 12 | 12 | 12 | `FerroLean.Src.Markup.FerroUI.Markup.Syntax.RootP9Files`, `FerroLean.Src.Markup.FerroUIMarkupSyntax.BindingExpressionGrammar`, `FerroLean.Src.Markup.FerroUIMarkupSyntax.Root` (+1) |
 | `external/XamlX/src/XamlX` | 9 / 9 | **100.0%** | 75 / 75 | 81 | 76 | `FerroLean.External.XamlX.Ast`, `FerroLean.External.XamlX.Compiler`, `FerroLean.External.XamlX.Diagnostics` (+16) |
 | `src/FerroUI.Edit.Core` | 11 / 11 | **100.0%** | 101 / 101 | 106 | 101 | `FerroLean.Src.FerroUI.Edit.Core.CompletionP9Files`, `FerroLean.Src.FerroUI.Edit.Core.DocumentP9Files`, `FerroLean.Src.FerroUI.Edit.Core.EditingP9Files` (+17) |
-| `src/FerroUI.Edit` | 2 / 2 | **100.0%** | 95 / 95 | 95 | 95 | `FerroLean.Src.FerroUI.Edit.Automation`, `FerroLean.Src.FerroUI.Edit.AutomationP9Files`, `FerroLean.Src.FerroUI.Edit.Root` (+4) |
+| `src/FerroUI.Edit` | 2 / 2 | **100.0%** | 95 / 95 | 97 | 95 | `FerroLean.Interconnected.TextRopeShapingEditRendering`, `FerroLean.Src.FerroUI.Edit.Automation`, `FerroLean.Src.FerroUI.Edit.AutomationP9Files` (+5) |
 | `src/Skia/FerroUI.Skia` | 5 / 5 | **100.0%** | 93 / 93 | 93 | 93 | `FerroLean.Src.Skia.FerroUI.Skia.GpuP9Files1`, `FerroLean.Src.Skia.FerroUI.Skia.GpuP9Files2`, `FerroLean.Src.Skia.FerroUI.Skia.HelpersP9Files` (+7) |
 | `src/Vello/FerroUI.Vello` | 6 / 6 | **100.0%** | 80 / 80 | 81 | 80 | `FerroLean.Src.Vello.FerroUI.Vello.DrawingContextImplP9Files`, `FerroLean.Src.Vello.FerroUI.Vello.GpuP9Files`, `FerroLean.Src.Vello.FerroUI.Vello.HelpersP9Files` (+10) |
 | `src/Dock/FerroDock.Model` | 8 / 8 | **100.0%** | 212 / 212 | 212 | 212 | `FerroLean.Src.Dock.FerroDockModel.Adapters`, `FerroLean.Src.Dock.FerroDockModel.AdaptersP9Files`, `FerroLean.Src.Dock.FerroDockModel.Collections` (+17) |
@@ -79,7 +79,7 @@
 | `src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI` | `controlsAndThemes` | yes | 2/2 (100%) | 13/13 | 13 | 13 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive` | `controlsAndThemes` | yes | 2/2 (100%) | 9/9 | 9 | 9 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactivity` | `controlsAndThemes` | yes | 13/13 (100%) | 71/71 | 71 | 72 | 26 |
-| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 113/113 | 113 | 113 | 12 |
+| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 113/113 | 113 | 115 | 12 |
 | `src/Browser/FerroUI.Browser.Brotli` | `platformOs` | yes | 1/1 (100%) | 2/2 | 2 | 2 | 2 |
 | `src/Dock/FerroDock.Controls.DeferredContentControl` | `dockAndGrid` | yes | 1/1 (100%) | 12/12 | 12 | 12 | 2 |
 | `src/Dock/FerroDock.Controls.ProportionalStackPanel` | `dockAndGrid` | yes | 2/2 (100%) | 16/16 | 16 | 16 | 3 |
@@ -106,13 +106,13 @@
 | `src/Dock/FerroDock.Settings` | `dockAndGrid` | yes | 1/1 (100%) | 9/9 | 9 | 9 | 2 |
 | `src/FerroUI` | `coreFramework` | yes | 1/1 (100%) | 1/1 | 1 | 1 | 1 |
 | `src/FerroUI.AnimatedVisuals` | `coreFramework` | yes | 2/2 (100%) | 27/27 | 27 | 27 | 4 |
-| `src/FerroUI.Base` | `coreFramework` | yes | 24/24 (100%) | 1491/1491 | 1566 | 1503 | 95 |
+| `src/FerroUI.Base` | `coreFramework` | yes | 24/24 (100%) | 1491/1491 | 1577 | 1503 | 98 |
 | `src/FerroUI.Build.Scan` | `coreFramework` | yes | 2/2 (100%) | 23/23 | 23 | 23 | 4 |
 | `src/FerroUI.Build.Tasks` | `coreFramework` | yes | 2/2 (100%) | 17/17 | 17 | 17 | 4 |
-| `src/FerroUI.CApi` | `dataReactiveDi` | yes | 2/2 (100%) | 22/22 | 23 | 22 | 3 |
+| `src/FerroUI.CApi` | `dataReactiveDi` | yes | 2/2 (100%) | 22/22 | 37 | 23 | 6 |
 | `src/FerroUI.Controls` | `controlsAndThemes` | yes | 52/52 (100%) | 885/885 | 901 | 887 | 123 |
 | `src/FerroUI.Controls.Charts` | `controlsAndThemes` | yes | 1/1 (100%) | 23/23 | 23 | 24 | 2 |
-| `src/FerroUI.Controls.ColorPicker` | `controlsAndThemes` | yes | 11/11 (100%) | 60/60 | 60 | 60 | 22 |
+| `src/FerroUI.Controls.ColorPicker` | `controlsAndThemes` | yes | 11/11 (100%) | 61/61 | 61 | 61 | 22 |
 | `src/FerroUI.Controls.ContextHelp` | `controlsAndThemes` | yes | 1/1 (100%) | 13/13 | 13 | 13 | 2 |
 | `src/FerroUI.Controls.FlipView` | `controlsAndThemes` | yes | 1/1 (100%) | 6/6 | 6 | 6 | 2 |
 | `src/FerroUI.Controls.Icons` | `controlsAndThemes` | yes | 1/1 (100%) | 9/9 | 9 | 9 | 2 |
@@ -127,7 +127,7 @@
 | `src/FerroUI.Controls.Repeater` | `controlsAndThemes` | yes | 3/3 (100%) | 58/58 | 58 | 58 | 7 |
 | `src/FerroUI.Controls.SplitMenu` | `controlsAndThemes` | yes | 1/1 (100%) | 5/5 | 5 | 5 | 2 |
 | `src/FerroUI.Controls.TeachingTip` | `controlsAndThemes` | yes | 1/1 (100%) | 7/7 | 7 | 7 | 2 |
-| `src/FerroUI.Controls.WebView` | `controlsAndThemes` | yes | 2/2 (100%) | 19/19 | 19 | 19 | 4 |
+| `src/FerroUI.Controls.WebView` | `controlsAndThemes` | yes | 2/2 (100%) | 21/21 | 21 | 22 | 4 |
 | `src/FerroUI.Controls.Wizard` | `controlsAndThemes` | yes | 1/1 (100%) | 12/12 | 12 | 12 | 2 |
 | `src/FerroUI.DependencyInjection` | `dataReactiveDi` | yes | 1/1 (100%) | 8/8 | 9 | 8 | 2 |
 | `src/FerroUI.Designer` | `designerAndDevTools` | yes | 7/7 (100%) | 377/377 | 377 | 377 | 25 |
@@ -146,7 +146,7 @@
 | `src/FerroUI.Diagnostics` | `designerAndDevTools` | yes | 2/2 (100%) | 76/76 | 76 | 76 | 6 |
 | `src/FerroUI.Dialogs` | `controlsAndThemes` | yes | 2/2 (100%) | 24/24 | 24 | 24 | 4 |
 | `src/FerroUI.DynamicData` | `dataReactiveDi` | yes | 9/9 (100%) | 457/457 | 458 | 457 | 30 |
-| `src/FerroUI.Edit` | `textAndEdit` | yes | 2/2 (100%) | 95/95 | 95 | 95 | 7 |
+| `src/FerroUI.Edit` | `textAndEdit` | yes | 2/2 (100%) | 95/95 | 97 | 95 | 8 |
 | `src/FerroUI.Edit.Core` | `textAndEdit` | yes | 11/11 (100%) | 101/101 | 106 | 101 | 20 |
 | `src/FerroUI.Fonts.Inter` | `textAndEdit` | yes | 1/1 (100%) | 5/5 | 5 | 5 | 2 |
 | `src/FerroUI.Fonts.Web` | `textAndEdit` | yes | 2/2 (100%) | 18/18 | 18 | 18 | 4 |
@@ -224,13 +224,13 @@
 | `src/Markup/FerroUI.Markup` | `markupAndReload` | yes | 3/3 (100%) | 19/19 | 22 | 20 | 6 |
 | `src/Markup/FerroUI.Markup.Syntax` | `markupAndReload` | yes | 3/3 (100%) | 12/12 | 12 | 12 | 4 |
 | `src/Markup/FerroUI.Markup.Xaml` | `markupAndReload` | yes | 9/9 (100%) | 95/95 | 95 | 95 | 17 |
-| `src/Markup/FerroUI.Markup.Xaml.Loader` | `markupAndReload` | yes | 6/6 (100%) | 131/131 | 131 | 131 | 13 |
+| `src/Markup/FerroUI.Markup.Xaml.Loader` | `markupAndReload` | yes | 6/6 (100%) | 132/132 | 135 | 132 | 14 |
 | `src/Markup/FerroUI.Markup.Xaml.WinUI` | `markupAndReload` | yes | 3/3 (100%) | 10/10 | 10 | 10 | 5 |
 | `src/Pretext/FerroUI.Pretext` | `textAndEdit` | yes | 1/1 (100%) | 12/12 | 12 | 12 | 2 |
 | `src/Pretext/FerroUI.Pretext.Contracts` | `textAndEdit` | yes | 1/1 (100%) | 4/4 | 4 | 4 | 2 |
 | `src/Pretext/FerroUI.Pretext.Layout` | `textAndEdit` | yes | 1/1 (100%) | 5/5 | 5 | 5 | 2 |
 | `src/Pretext/FerroUI.Pretext.Media` | `textAndEdit` | yes | 1/1 (100%) | 3/3 | 3 | 3 | 2 |
-| `src/ProGPU/FerroUI.ProGPU` | `graphicsAndGpu` | yes | 1/1 (100%) | 38/38 | 39 | 38 | 3 |
+| `src/ProGPU/FerroUI.ProGPU` | `graphicsAndGpu` | yes | 1/1 (100%) | 38/38 | 50 | 41 | 5 |
 | `src/ProGPU/FerroUI.ProGPU.Rust` | `graphicsAndGpu` | yes | 1/1 (100%) | 33/33 | 33 | 33 | 3 |
 | `src/ProTranslate/FerroUI.ProTranslate` | `markupAndReload` | yes | 1/1 (100%) | 10/10 | 10 | 10 | 2 |
 | `src/ProTranslate/FerroUI.ProTranslate.Build` | `markupAndReload` | yes | 1/1 (100%) | 3/3 | 3 | 3 | 2 |

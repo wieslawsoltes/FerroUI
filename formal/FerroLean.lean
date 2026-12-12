@@ -33,3 +33,13 @@ import FerroLean.Src.CoverageP9
 import FerroLean.Src.Tools.RichTextOracle.Probes
 import FerroLean.Tools.LlvmSizePass
 import FerroLean.Bindings.CrossLanguageAbi
+import FerroLean.Api.CApiSurfaceCore
+import FerroLean.Api.CApiFramesSignalsControls
+import FerroLean.Interconnected.PropertyStylingBindingAnimation
+import FerroLean.Interconnected.LayoutHitTestInputRouting
+import FerroLean.Interconnected.MarkupLoaderHotReloadDesigner
+import FerroLean.Interconnected.TextRopeShapingEditRendering
+import FerroLean.Interconnected.CompositorBackendsPlatformProGpuBridge
+import FerroLean.Interconnected.CApiCrossLanguageBindingsBridge
+import FerroLean.Performance.VirtualizationLayoutAndDataComplexity
+import FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf

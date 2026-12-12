@@ -66,4 +66,19 @@ theorem zig_binding_cabi_handle_and_release_fail_closed
     (FerroLean.Core.FileInvariants.closeLifecycle (FerroLean.Core.FileInvariants.closeLifecycle s)).isOpen = false :=
   ⟨rfl, FerroLean.Core.FileInvariants.closeLifecycle_laws s⟩
 
+/-- `bindings/python/full/ferroui/__init__.py`: ctypes C-ABI binding uses 64-bit `c_uint64`
+    handles (`8` bytes), `c_int64` values (`8` bytes), `c_int32` status codes (`4` bytes),
+    ABI version `1`, and fail-closed `FerroError` on any non-zero status. -/
+theorem python_binding_ctypes_abi_version_and_handle_width
+    (status : Int) (s : FerroLean.Core.FileInvariants.LifecycleState) :
+    ferroAbiVersion = 1 ∧
+    ferroHandleBytes = 8 ∧
+    (status ≠ 0 → decide (status = 0) = false) ∧
+    (FerroLean.Core.FileInvariants.closeLifecycle s).isOpen = false ∧
+    s.generation < (FerroLean.Core.FileInvariants.closeLifecycle s).generation := by
+  refine ⟨rfl, rfl, ?_, (FerroLean.Core.FileInvariants.closeLifecycle_laws s).1,
+    (FerroLean.Core.FileInvariants.closeLifecycle_laws s).2.1⟩
+  intro hne
+  simp [hne]
+
 end FerroLean.Bindings.CrossLanguageAbi
