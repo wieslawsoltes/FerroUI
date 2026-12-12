@@ -4792,8 +4792,8 @@
     "operations"
    ],
    "default": false,
-   "budget_bytes": 20480,
-   "budget_rule": "17,744 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 28672,
+   "budget_rule": "24,147 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "services",
@@ -4813,8 +4813,8 @@
     "services"
    ],
    "default": false,
-   "budget_bytes": 188416,
-   "budget_rule": "168,736 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 176128,
+   "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "collections",
@@ -4833,8 +4833,8 @@
     "collections"
    ],
    "default": false,
-   "budget_bytes": 368640,
-   "budget_rule": "333,520 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 348160,
+   "budget_rule": "313,633 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "theming",
@@ -4851,8 +4851,8 @@
     "theming"
    ],
    "default": false,
-   "budget_bytes": 94208,
-   "budget_rule": "84,224 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 86016,
+   "budget_rule": "75,325 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "system",
@@ -4874,8 +4874,8 @@
     "system"
    ],
    "default": false,
-   "budget_bytes": 40960,
-   "budget_rule": "34,144 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 28672,
+   "budget_rule": "25,879 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
