@@ -627,12 +627,38 @@ pub struct FerroApi {
     pub app_set_clock: Option<unsafe extern "C" fn(clock: FerroClockFn, token: i64) -> FerroStatus>,
     /// [`ferro_compiled_load`](crate::ferro_compiled_load).
     pub compiled_load: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, names: *const *const c_char, count: i64, elements: *mut FerroHandle) -> FerroHandle>,
+    /// [`ferro_buffer_lock`](crate::ferro_buffer_lock).
+    pub buffer_lock: Option<unsafe extern "C" fn(object: FerroHandle, access: i32, buffer: *mut FerroBuffer) -> i64>,
+    /// [`ferro_buffer_field`](crate::ferro_buffer_field).
+    pub buffer_field: Option<unsafe extern "C" fn(lock: i64, field: i32) -> i64>,
+    /// [`ferro_buffer_release`](crate::ferro_buffer_release).
+    pub buffer_release: Option<unsafe extern "C" fn(lock: i64) -> FerroStatus>,
+    /// [`ferro_buffer_generation`](crate::ferro_buffer_generation).
+    pub buffer_generation: Option<unsafe extern "C" fn(object: FerroHandle) -> i64>,
+    /// [`ferro_buffer_read`](crate::ferro_buffer_read).
+    pub buffer_read: Option<unsafe extern "C" fn(object: FerroHandle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: *mut u8, capacity: i64) -> FerroStatus>,
+    /// [`ferro_buffer_write`](crate::ferro_buffer_write).
+    pub buffer_write: Option<unsafe extern "C" fn(object: FerroHandle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: *const u8, length: i64) -> FerroStatus>,
+    /// [`ferro_bitmap_create`](crate::ferro_bitmap_create).
+    pub bitmap_create: Option<unsafe extern "C" fn(width: i32, height: i32, format: i32, alpha: i32) -> FerroHandle>,
+    /// [`ferro_bitmap_from_pixels`](crate::ferro_bitmap_from_pixels).
+    pub bitmap_from_pixels: Option<unsafe extern "C" fn(width: i32, height: i32, format: i32, alpha: i32, stride: i32, pixels: *const u8, length: i64) -> FerroHandle>,
+    /// [`ferro_bitmap_decode`](crate::ferro_bitmap_decode).
+    pub bitmap_decode: Option<unsafe extern "C" fn(data: *const u8, length: i64, flags: i32) -> FerroHandle>,
+    /// [`ferro_bitmap_pixel_width`](crate::ferro_bitmap_pixel_width).
+    pub bitmap_pixel_width: Option<unsafe extern "C" fn(bitmap: FerroHandle) -> i64>,
+    /// [`ferro_bitmap_pixel_height`](crate::ferro_bitmap_pixel_height).
+    pub bitmap_pixel_height: Option<unsafe extern "C" fn(bitmap: FerroHandle) -> i64>,
+    /// [`ferro_bitmap_native_format`](crate::ferro_bitmap_native_format).
+    pub bitmap_native_format: Option<unsafe extern "C" fn() -> i64>,
+    /// [`ferro_draw_image`](crate::ferro_draw_image).
+    pub draw_image: Option<unsafe extern "C" fn(context: i64, image: FerroHandle, source_x: f64, source_y: f64, source_width: f64, source_height: f64, x: f64, y: f64, width: f64, height: f64, interpolation: i32) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 291;
+pub(crate) const ENTRIES: i32 = 304;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1078,4 +1104,30 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, app_set_clock, ferro_app_set_clock);
     #[cfg(feature = "compiled-markup")]
     entry!(table, compiled_load, ferro_compiled_load);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_lock, ferro_buffer_lock);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_field, ferro_buffer_field);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_release, ferro_buffer_release);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_generation, ferro_buffer_generation);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_read, ferro_buffer_read);
+    #[cfg(feature = "images")]
+    entry!(table, buffer_write, ferro_buffer_write);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_create, ferro_bitmap_create);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_from_pixels, ferro_bitmap_from_pixels);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_decode, ferro_bitmap_decode);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_pixel_width, ferro_bitmap_pixel_width);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_pixel_height, ferro_bitmap_pixel_height);
+    #[cfg(feature = "images")]
+    entry!(table, bitmap_native_format, ferro_bitmap_native_format);
+    #[cfg(feature = "images")]
+    entry!(table, draw_image, ferro_draw_image);
 }
