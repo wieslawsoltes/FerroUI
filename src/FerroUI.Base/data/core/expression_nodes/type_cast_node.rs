@@ -73,7 +73,7 @@ impl ExpressionNode for TypeCastNode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{StaticType, StyledElement};
+    use crate::StyledElement;
 
     trait INamed {}
 

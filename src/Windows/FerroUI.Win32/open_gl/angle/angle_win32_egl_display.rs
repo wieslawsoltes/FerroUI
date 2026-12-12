@@ -2,7 +2,9 @@
 //! the Direct3D 11 platform with a device ANGLE creates, and over a
 //! Direct3D 11 device this backend creates on the adapter it chooses.
 
-use super::angle_display_lifetime::{DisplayCache, SharedDisplay};
+#[cfg(windows)]
+use super::angle_display_lifetime::DisplayCache;
+use super::angle_display_lifetime::SharedDisplay;
 use super::Win32AngleEglInterface;
 use std::sync::Arc;
 
