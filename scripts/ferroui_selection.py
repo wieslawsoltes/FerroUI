@@ -67,8 +67,9 @@ GROUPS = {
     "transitions": ("ferro_transition_",),
     # Animations of the composition visual, run by the compositor (section 32).
     "composition-animations": ("ferro_composition_",),
-    # The headless API: deterministic rendering, frames, input and the testing calls (#2042).
-    "headless": ("ferro_headless_",),
+    # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
+    # the capture of a window to PNG (section 27), which only the headless platform implements.
+    "headless": ("ferro_headless_", "ferro_window_capture_png"),
 }
 
 # The groups a manifest without `abi` leaves out: the calls of tests and tools, which an application
