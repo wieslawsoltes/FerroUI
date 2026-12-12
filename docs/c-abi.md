@@ -2394,12 +2394,16 @@ A geometry is an object of the framework (`StreamGeometry`, `RectangleGeometry`,
 | `ferro_path_line_to`, `_quadratic_to`, `_cubic_to`, `_arc_to` | the segments of the figure |
 | `ferro_path_end_figure(path, closed)` | ends the figure |
 | `ferro_path_finish(path)` | the geometry of the path; the token is gone |
-| `ferro_geometry_rectangle`, `_ellipse`, `_parse` | a rounded rectangle, an ellipse, path markup |
+| `ferro_geometry_rectangle`, `_ellipse` | a rounded rectangle, an ellipse |
 | `ferro_geometry_combine(first, second, mode)` | `FERRO_COMBINE_UNION`, `_INTERSECT`, `_XOR`, `_EXCLUDE` |
-| `ferro_geometry_bounds(geometry, &rect)`, `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the fill, of the stroke |
+| `ferro_geometry_stroke_bounds(geometry, pen, &rect)` | the bounds of the stroke |
 | `ferro_geometry_contains(geometry, x, y)`, `ferro_geometry_stroke_contains(geometry, pen, x, y)` | `1` or `0`: hit testing of the fill and of the stroke |
 | `ferro_draw_geometry(context, geometry, brush, pen)` | fills and strokes it in a render callback |
 | `ferro_draw_push_geometry_clip(context, geometry)` | clips what is drawn next, until `ferro_draw_pop` |
+
+The bounds of the fill of a geometry and a geometry from path markup are calls of the generated
+ABI: `ferro_geometry_bounds` and `ferro_geometry_parse` of the area `base` (docs/c-abi-generator.md),
+which take and give the same handles.
 
 A path token is checked as a lock token is (section 32.1): a finished path is `FERRO_NOT_FOUND`.
 The commands are kept by the library until the finish, which builds the geometry with the renderer

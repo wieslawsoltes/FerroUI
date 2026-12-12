@@ -2553,21 +2553,6 @@
     "doc": "The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure (the failure recorded). UI thread only."
    },
    {
-    "name": "ferro_geometry_parse",
-    "returns": "handle",
-    "params": [
-     {
-      "name": "data",
-      "type": "utf8"
-     },
-     {
-      "name": "length",
-      "type": "i64"
-     }
-    ],
-    "doc": "The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI thread only."
-   },
-   {
     "name": "ferro_geometry_combine",
     "returns": "handle",
     "params": [
@@ -2585,21 +2570,6 @@
      }
     ],
     "doc": "Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference counted, or `0` on a failure (the failure recorded). UI thread only."
-   },
-   {
-    "name": "ferro_geometry_bounds",
-    "returns": "status",
-    "params": [
-     {
-      "name": "geometry",
-      "type": "handle"
-     },
-     {
-      "name": "bounds",
-      "type": "FerroRect*"
-     }
-    ],
-    "doc": "Writes the bounds of the fill of a geometry into `bounds`. UI thread only."
    },
    {
     "name": "ferro_geometry_stroke_bounds",
