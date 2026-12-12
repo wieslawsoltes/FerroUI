@@ -93,12 +93,13 @@ def link_environment():
 LINK_ENV = None
 
 
-def run(command, cwd=None, capture=False):
+def run(command, cwd=None, capture=False, environment=None):
     global LINK_ENV
     if LINK_ENV is None:
         LINK_ENV = link_environment()
-    print("+ " + " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=cwd, env=LINK_ENV, text=True, stdout=subprocess.PIPE if capture else None,
+    print("+ " + "".join(f"{name}={value} " for name, value in sorted((environment or {}).items())) + " ".join(command),
+          flush=True)
+    result = subprocess.run(command, cwd=cwd, env=dict(LINK_ENV, **(environment or {})), text=True, stdout=subprocess.PIPE if capture else None,
                             stderr=subprocess.STDOUT if capture else None, check=False)
     if result.returncode != 0:
         if capture:
@@ -113,10 +114,11 @@ def has_by_use(source):
         return re.search(r"^type-tables\s*=", file.read(), re.M) is not None
 
 
-def build(source, profile, mode, options, features=None):
+def build(source, profile, mode, options, features=None, environment=None):
     """Builds the library of a mode and returns its native libraries (the link line of a static
     program, after the archive). `features` are added to the features of the mode (the features
-    of an area, for its pay-for-use row)."""
+    of an area, for its pay-for-use row), and `environment` to the variables of the build (those
+    of the selection of the row, `selection_environment`)."""
     cargo = os.environ.get("CARGO", "cargo")
     # Touch the root of the crate so that rustc runs and prints the native libraries.
     os.utime(os.path.join(source, "src", "FerroUI.CApi", "lib.rs"))
@@ -125,7 +127,7 @@ def build(source, profile, mode, options, features=None):
     for value in options.cargo_config:
         command += ["--config", value]
     command += ["--", "--print", "native-static-libs"]
-    output = run(command, cwd=source, capture=True)
+    output = run(command, cwd=source, capture=True, environment=environment)
     # Without the colours of a terminal (`CARGO_TERM_COLOR=always` on CI), whose escape sequences
     # would end the last library of the line (`-lm` followed by a reset).
     output = re.sub(r"\x1b\[[0-9;]*m", "", output)
@@ -156,16 +158,18 @@ def area_features(area):
     return sorted(set(features))
 
 
-def area_archive(source, directory, profile, options, features, cache):
-    """The by-use archive with `features` added, built once per set of features: (archive, native
-    libraries). The plain by-use archive is the one of the libraries of the samples, of the static
-    programs and of the core row; an area's row is built with exactly its own features, so that
-    its growth is what the area costs, and nothing of another area."""
-    key = tuple(features)
+def area_archive(source, directory, profile, options, features, cache, environment=None):
+    """The by-use archive with `features` added, built once per set of features and variables:
+    (archive, native libraries). The plain by-use archive is the one of the libraries of the
+    samples, of the static programs and of the core row; an area's row is built with exactly its
+    own features, so that its growth is what the area costs, and nothing of another area, and with
+    the variables of its selection (`environment`), as the library of a manifest is."""
+    key = (tuple(features), tuple(sorted((environment or {}).items()))) if environment else tuple(features)
     if key not in cache:
-        native = build(source, profile, "by-use", options, list(features))
+        native = build(source, profile, "by-use", options, list(features), environment)
         target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(source, "target")
-        out = os.path.join(directory, "areas", "-".join(features))
+        name = "-".join(features) + (f"-{len(cache)}" if environment else "")
+        out = os.path.join(directory, "areas", name)
         os.makedirs(out, exist_ok=True)
         archive = os.path.join(out, "libferroui_capi.a")
         shutil.copy(os.path.join(target, profile, "libferroui_capi.a"), archive)
@@ -306,7 +310,8 @@ def measure_mode(source, profile, mode, work, options):
         os.remove(link_map)
     if mode == "by-use":
         apps = measure_apps(source, directory, archive, native,
-                            lambda features, cache: area_archive(source, directory, profile, options, features, cache))
+                            lambda features, cache, environment=None: area_archive(
+                                source, directory, profile, options, features, cache, environment))
         if apps:
             result["apps"] = apps
     return result
@@ -384,6 +389,27 @@ def link_app(name, manifest, source, directory, archive, native):
     }
 
 
+def selection_environment(source, manifest, directory, name):
+    """The variables a library of `manifest` is built with (`environment` of the `selection.json`
+    the tree's `app_library.py` writes, its function table `table.txt` as a path), when they name
+    a function table (docs/c-abi.md, section 28): an area row built with the features of the table
+    holds the calls of its selection, as the library of an application does, not every call. Empty
+    for a tree without tables, whose area rows build as before."""
+    out = os.path.join(directory, "apps", name)
+    os.makedirs(out, exist_ok=True)
+    run([sys.executable, os.path.join(source, "scripts", "capi", "app_library.py"), manifest, "--out", out], cwd=source,
+        capture=True)
+    path = os.path.join(out, "selection.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as file:
+        environment = json.load(file).get("environment", {})
+    if "FERROUI_CAPI_TABLE" not in environment:
+        return {}
+    return {name: os.path.join(out, value) if name == "FERROUI_CAPI_TABLE" else value
+            for name, value in environment.items()}
+
+
 def measure_apps(source, directory, archive, native, archive_with=None):
     """The cases of the size gate on the by-use archive of the tree: the libraries of `APPS`, and
     the pay-for-use rows of the areas of its model. Nothing for a tree without
@@ -413,7 +439,11 @@ def measure_apps(source, directory, archive, native, archive_with=None):
             json.dump({"classes": classes, "abi": [] if area is None else [area["name"]]}, file)
         row_archive, row_native = archive, native
         if features and archive_with is not None:
-            row_archive, row_native = archive_with(features, cache)
+            environment = selection_environment(source, manifest, directory, f"pay-for-use-{label}")
+            if environment:
+                row_archive, row_native = archive_with(features, cache, environment)
+            else:
+                row_archive, row_native = archive_with(features, cache)
         linked = link_app(f"pay-for-use-{label}", manifest, source, directory, row_archive, row_native)
         pay_for_use[label] = {"dylib_stripped": linked["dylib_stripped"], "sections": linked.get("sections"),
                               "exports": linked["exports"],

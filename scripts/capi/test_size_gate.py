@@ -161,6 +161,47 @@ ferroui-base = { workspace = true }
             self.assertEqual(result["pay_for_use"]["services"]["features"], ["operations", "services"])
 
 
+    def test_an_area_row_with_a_function_table_is_built_with_its_selection(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "tree"
+            (source / "scripts" / "capi").mkdir(parents=True)
+            # An app_library.py that writes the selection of a library with a function table.
+            (source / "scripts" / "capi" / "app_library.py").write_text(
+                "import json, os, sys\n"
+                "out = sys.argv[sys.argv.index('--out') + 1]\n"
+                "open(os.path.join(out, 'selection.json'), 'w').write(json.dumps({'environment': "
+                "{'FERROUI_CAPI_SELECTION': '7', 'FERROUI_CAPI_TABLE': 'table.txt', 'FERROUI_CAPI_GROUPS': 'api'}}))\n",
+                encoding="utf-8")
+            (source / "bindings" / "model").mkdir(parents=True)
+            areas = [{"name": "api", "features": ["api-table"]}]
+            (source / "bindings" / "model" / "ferroui-api.json").write_text(json.dumps({"areas": areas}), encoding="utf-8")
+            for manifest in size_report.APPS.values():
+                (source / manifest).parent.mkdir(parents=True, exist_ok=True)
+                (source / manifest).write_text('{"classes": ["Window"]}', encoding="utf-8")
+            seen = []
+
+            def link_app(name, manifest, source_, directory, archive, native):
+                return {"dylib_stripped": 1000, "exports": 1, "root_problems": []}
+
+            def archive_with(features, cache, environment=None):
+                seen.append((features, environment))
+                return "api.a", []
+
+            saved = size_report.link_app
+            size_report.link_app = link_app
+            try:
+                size_report.measure_apps(str(source), folder, "by-use.a", [], archive_with)
+            finally:
+                size_report.link_app = saved
+            [(features, environment)] = seen
+            self.assertEqual(features, ["api-table"])
+            self.assertEqual(environment["FERROUI_CAPI_GROUPS"], "api")
+            self.assertEqual(environment["FERROUI_CAPI_TABLE"],
+                             os.path.join(folder, "apps", "pay-for-use-api", "table.txt"), "the table as a path")
+
+
 class SelectionFeatureTests(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(ROOT / "scripts"))
