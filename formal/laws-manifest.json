@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9576,
-  "totalTheorems": 11383,
+  "lawCount": 9587,
+  "totalTheorems": 11394,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95762,6 +95762,116 @@
     "sourceFile": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
     "sourceLines": "L1-L80",
     "summary": "Inductive proof that Skia/Vello/ProGPU 2D mipmap pyramids satisfy 3 * totalPixels <= 4 * basePixels (<= 4/3x VRAM).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_collections_list_kinds_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiCollections",
+    "sourceFile": "src/FerroUI.CApi/collections.rs",
+    "sourceLines": "L1-L60",
+    "summary": "FERRO_LIST_KEYS(0) != FERRO_LIST_TEXT(1) and bounded collection indexing.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_diagnostics_log_levels_ordered_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiDiagnostics",
+    "sourceFile": "src/FerroUI.CApi/diagnostics.rs",
+    "sourceLines": "L1-L60",
+    "summary": "FERRO_LOG_VERBOSE..FATAL (0..5) are distinct and monotone under min-level filtering.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_operation_progress_before_completion_order",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiOperations",
+    "sourceFile": "src/FerroUI.CApi/operation.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Async operation phase ordering keeps progress strictly prior to terminal completion.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_services_storage_provider_fail_closed",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiServices",
+    "sourceFile": "src/FerroUI.CApi/services.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Storage provider canceled and not_supported outcomes fail closed with negative error codes.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_system_screen_and_window_event_codes_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiSystem",
+    "sourceFile": "src/FerroUI.CApi/system.rs",
+    "sourceLines": "L1-L60",
+    "summary": "Screen rect kinds (0,1) and window lifecycle events (1..4) are pairwise distinct.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_theming_variant_length_guard",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiTheming",
+    "sourceFile": "src/FerroUI.CApi/theming.rs",
+    "sourceLines": "L1-L60",
+    "summary": "Theming C-string length validation rejects negative lengths fail-closed.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_top_level_handle_null_guard",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiTopLevel",
+    "sourceFile": "src/FerroUI.CApi/top_level.rs",
+    "sourceLines": "L1-L20",
+    "summary": "top_level_of rejects null handle 0 fail-closed.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_transfer_format_and_drag_flags_disjoint",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP12.lean",
+    "subsystem": "Api/CApiTransfer",
+    "sourceFile": "src/FerroUI.CApi/transfer.rs",
+    "sourceLines": "L1-L60",
+    "summary": "Transfer format kinds (0..3) are distinct and COPY(1)/MOVE(2) drag flags are bit-disjoint.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12.webview_linux_wpe_dmabuf_frame_host_invariants",
+    "leanModule": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/Controls/WebView/WpeLinuxP12.lean",
+    "subsystem": "Platform/WebViewWpe",
+    "sourceFile": "src/FerroUI.Controls.WebView/engines/linux_wpe.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Linux WPE DMA-BUF frame dimensions stay >=1x1, 4B RGBA stride aligned, fail-closed on destroy.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12.webview_wpe_input_modifier_bitflags_disjoint",
+    "leanModule": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/Controls/WebView/WpeLinuxP12.lean",
+    "subsystem": "Platform/WebViewWpe",
+    "sourceFile": "src/FerroUI.Controls.WebView/engines/wpe_input.rs",
+    "sourceLines": "L1-L60",
+    "summary": "WPE keyboard/button modifier bitflags (1<<0..3, 1<<20..21) are pairwise bit-disjoint.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.Wayland.NativeControlHostP12.wayland_native_control_host_descriptor_and_lifecycle",
+    "leanModule": "FerroLean.Src.FerroUI.Wayland.NativeControlHostP12",
+    "leanFile": "formal/FerroLean/Src/FerroUI/Wayland/NativeControlHostP12.lean",
+    "subsystem": "Platform/Wayland",
+    "sourceFile": "src/FerroUI.Wayland/wayland_native_control_host.rs",
+    "sourceLines": "L1-L80",
+    "summary": "Wayland frame-only native control host preserves non-negative caret bounds and fail-closed lifecycle.",
     "axioms": ["Quot.sound", "propext"]
   }
   ]

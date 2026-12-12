@@ -65764,6 +65764,72 @@
       "file": "src/FerroUI.Build.Scan/examples/xml_prefix_cleanup.rs",
       "pattern": "fn\\s+resolves_alone\\(&self",
       "law": "FerroLean.Performance.SectionBytesAndMipmapBounds.xml_prefix_cleanup_safe_idempotent_and_shorter"
+    },
+    {
+      "id": "p12.capi_collections",
+      "file": "src/FerroUI.CApi/collections.rs",
+      "pattern": "pub const FERRO_LIST_KEYS:\\s*i64\\s*=\\s*0",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_collections_list_kinds_distinct"
+    },
+    {
+      "id": "p12.capi_diagnostics",
+      "file": "src/FerroUI.CApi/diagnostics.rs",
+      "pattern": "pub const FERRO_LOG_FATAL:\\s*i64\\s*=\\s*5",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_diagnostics_log_levels_ordered_distinct"
+    },
+    {
+      "id": "p12.capi_operation",
+      "file": "src/FerroUI.CApi/operation.rs",
+      "pattern": "pub\\(crate\\) struct Outcome",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_operation_progress_before_completion_order"
+    },
+    {
+      "id": "p12.capi_services",
+      "file": "src/FerroUI.CApi/services.rs",
+      "pattern": "fn not_supported\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_services_storage_provider_fail_closed"
+    },
+    {
+      "id": "p12.capi_system",
+      "file": "src/FerroUI.CApi/system.rs",
+      "pattern": "pub const FERRO_WINDOW_RESIZED:\\s*i64\\s*=\\s*4",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_system_screen_and_window_event_codes_distinct"
+    },
+    {
+      "id": "p12.capi_theming",
+      "file": "src/FerroUI.CApi/theming.rs",
+      "pattern": "pub extern \\\"C\\\" fn ferro_theme_variant\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_theming_variant_length_guard"
+    },
+    {
+      "id": "p12.capi_top_level",
+      "file": "src/FerroUI.CApi/top_level.rs",
+      "pattern": "pub\\(crate\\) fn top_level_of\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_top_level_handle_null_guard"
+    },
+    {
+      "id": "p12.capi_transfer",
+      "file": "src/FerroUI.CApi/transfer.rs",
+      "pattern": "pub const FERRO_DRAG_MOVE:\\s*i64\\s*=\\s*2",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP12.capi_transfer_format_and_drag_flags_disjoint"
+    },
+    {
+      "id": "p12.webview_linux_wpe",
+      "file": "src/FerroUI.Controls.WebView/engines/linux_wpe.rs",
+      "pattern": "const WAYLAND_FRAME_HOST:\\s*&str\\s*=\\s*\\\"FerroUI\\.WaylandFrameHost\\\"",
+      "law": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12.webview_linux_wpe_dmabuf_frame_host_invariants"
+    },
+    {
+      "id": "p12.webview_wpe_input",
+      "file": "src/FerroUI.Controls.WebView/engines/wpe_input.rs",
+      "pattern": "pub\\(crate\\) const WPE_MODIFIER_BUTTON_RIGHT:\\s*u32\\s*=\\s*1\\s*<<\\s*21",
+      "law": "FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12.webview_wpe_input_modifier_bitflags_disjoint"
+    },
+    {
+      "id": "p12.wayland_native_host",
+      "file": "src/FerroUI.Wayland/wayland_native_control_host.rs",
+      "pattern": "pub const FRAME_HOST_DESCRIPTOR:\\s*&str\\s*=\\s*\\\"FerroUI\\.WaylandFrameHost\\\"",
+      "law": "FerroLean.Src.FerroUI.Wayland.NativeControlHostP12.wayland_native_control_host_descriptor_and_lifecycle"
     }
   ]
 }
