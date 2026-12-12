@@ -16,6 +16,7 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 };
 
 const TYPES: &[&TypeInfo] = &[
+    <crate::ManagedPrintDialog as StaticType>::TYPE,
     <crate::PrintDocument as StaticType>::TYPE,
     <crate::PrintPreview as StaticType>::TYPE,
     <crate::PrintPreviewPage as StaticType>::TYPE,

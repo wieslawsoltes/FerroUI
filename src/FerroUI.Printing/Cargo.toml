@@ -43,6 +43,8 @@ ferroui-controls = { workspace = true }
 ferroui-markup-xaml = { workspace = true }
 # The streams of the PDF writer (FlateDecode).
 flate2 = { workspace = true }
+# The one-shot channel the managed print dialogs wait on.
+ferroui-system = { workspace = true }
 
 [build-dependencies]
 ferroui-build = { workspace = true }

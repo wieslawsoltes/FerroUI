@@ -5,6 +5,8 @@ mod support;
 
 #[path = "tests/capabilities_tests.rs"]
 mod capabilities_tests;
+#[path = "tests/dialog_tests.rs"]
+mod dialog_tests;
 #[path = "tests/document_tests.rs"]
 mod document_tests;
 #[path = "tests/job_tests.rs"]

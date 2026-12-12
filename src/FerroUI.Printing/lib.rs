@@ -31,6 +31,10 @@
 //!   images, transparency, text with embedded subset fonts and ToUnicode maps); the
 //!   [`ManagedPrintProvider`] saves it through the storage provider, [`print_to_pdf`] gives the
 //!   bytes.
+//! - [`ManagedPrintDialog`]: the print and page setup dialogs FerroUI draws, over a
+//!   [`PrintDialogModel`] that edits a ticket against the capabilities of the chosen printer,
+//!   with a preview; the managed provider shows them in a window, or over the content of a top
+//!   level that has no windows.
 //! - [`PrintPreview`]: a document as it prints with a ticket, with zoom, page navigation, one
 //!   or two pages or a grid, and thumbnails; [`render_page_image`] prints a page to an image.
 //!
@@ -62,9 +66,11 @@ ferroui_markup_xaml::include_compiled_xaml!();
 #[cfg(any(test, feature = "document-assets"))]
 mod assets;
 
+mod dialog_host;
 mod document_paginator;
 mod i_print_provider;
 mod managed_output;
+mod managed_print_dialog;
 mod managed_print_provider;
 mod markup;
 mod page_rasterizer;
@@ -74,6 +80,7 @@ mod page_template;
 mod pdf;
 mod print_capabilities;
 mod print_document;
+mod print_dialog_model;
 mod print_document_source;
 mod print_job;
 mod print_preview;
@@ -90,6 +97,7 @@ mod themes;
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
 pub use managed_output::print_to_pdf;
+pub use managed_print_dialog::{ManagedPrintDialog, MANAGED_PRINT_DIALOG_STRINGS};
 pub use managed_print_provider::ManagedPrintProvider;
 pub use page_rasterizer::{plan_bands, render_page_image, BandRect, PageBand, PageRasterizer, RasterLimits};
 pub use page_recording::{
@@ -104,6 +112,7 @@ pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetti
 pub use print_document::{
     AddPagesEventArgs, GetPreviewPageEventArgs, PaginateEventArgs, PreviewPageCountType, PrintDocument,
 };
+pub use print_dialog_model::{PrintDialogError, PrintDialogModel, PrintPageRangeMode};
 pub use print_document_source::{IPrintDocumentSource, PageCount, PrintPage};
 pub use print_job::{PrintError, PrintJob, PrintJobProgress, PrintJobResult, PrintJobStatus};
 pub use print_preview::{PrintPreview, PrintPreviewLayout, PrintPreviewPage, PrintPreviewZoomMode};
