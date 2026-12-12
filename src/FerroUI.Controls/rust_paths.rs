@@ -126,6 +126,7 @@ ferroui_base::ferro_rust_paths! {
         crate::PivotPanel,
         crate::PlatformDialog,
         crate::PlatformFeedback,
+        crate::PlatformPicker,
         crate::ProgressBar,
         crate::ProgressBarTemplateSettings,
         crate::ProgressRing,

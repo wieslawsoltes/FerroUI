@@ -8,7 +8,10 @@ use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::utilities::{CultureInfo, DateTimeOffset, HandlerList};
+use crate::calendar::CalendarIdentifiers;
+use crate::PlatformPicker;
+use ferroui_base::platform::{DatePickRequest, PlatformPickerKind};
+use ferroui_base::utilities::{CultureInfo, DateTime, DateTimeOffset, HandlerList};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, FerroObject, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElementImpl, StyledProperty, StyledPropertyOptions,
@@ -549,6 +552,9 @@ impl DatePicker {
     }
 
     fn on_flyout_button_clicked(&self) {
+        if self.try_show_platform_picker() {
+            return;
+        }
         let Some(presenter) = self.presenter.borrow().clone() else {
             panic!("No DatePickerPresenter found.");
         };
@@ -582,5 +588,34 @@ impl DatePicker {
     /// Clears the selected date.
     pub fn clear(&self) {
         self.set_current_value(Self::selected_date_property(), None);
+    }
+
+    /// Shows the date picker of the platform in place of the drawn one (`PlatformPicker`,
+    /// #1852): the platform has one and is to be used, and the picker shows a whole date (a
+    /// picker of the platform cannot hide the day, the month or the year). The picked date keeps
+    /// the time of day and the offset of the selected one.
+    pub(crate) fn try_show_platform_picker(&self) -> bool {
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Date) else {
+            return false;
+        };
+        if !(self.day_visible() && self.month_visible() && self.year_visible()) {
+            return false;
+        }
+        let current = self.selected_date().unwrap_or_else(DateTimeOffset::now);
+        let weak = self.to_ref().downgrade();
+        pickers.pick_date(DatePickRequest {
+            anchor: PlatformPicker::anchor(self),
+            date: current.date(),
+            min_date: DateTime::try_new(self.min_year().year(), 1, 1),
+            max_date: DateTime::try_new(self.max_year().year(), 12, 31),
+            first_day_of_week: None,
+            calendar_identifier: CalendarIdentifiers::GREGORIAN.to_string(),
+            culture: CultureInfo::current_formatting(),
+            completed: Box::new(move |date| {
+                let (Some(this), Some(date)) = (weak.upgrade(), date) else { return };
+                let picked = DateTimeOffset::from_date_time_offset(date.date().add(current.time_of_day()), current.offset());
+                this.set_current_value(Self::selected_date_property(), Some(picked));
+            }),
+        })
     }
 }
