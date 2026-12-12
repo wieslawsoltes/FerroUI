@@ -1,14 +1,15 @@
-//! Animations (docs/c-abi.md, section 24; #2078): key-frame animations of the properties of an
+//! Animations (docs/c-abi.md, section 25; #2078): key-frame animations of the properties of an
 //! element, with easing, a duration, a delay, iterations, a direction and a fill, started, paused,
-//! resumed, sought and stopped from another language, with a completion callback; transitions on
-//! property changes; animations of the composition visual of an element, run by the compositor;
-//! and a clock the language advances, for tests.
+//! resumed, sought and stopped from another language, with a completion callback, and a clock the
+//! language advances, for tests. Transitions are in `transitions.rs` and the animations of the
+//! composition visual in `composition_animations.rs`, areas of their own.
 //!
 //! An animation is an object with a handle ([`AnimationObject`], a class of this crate): it keeps
 //! its settings and its key frames by property ID, and becomes an animation of the framework (the
 //! one of styles and markup) for the class of the element it starts on. Each start is a run with
 //! a clock of its own, which pauses, resumes and seeks the run alone.
 
+use crate::animation_values::seconds;
 use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;
 use crate::ids::{self, Property};
@@ -16,22 +17,16 @@ use crate::thread::{self, UiCell};
 use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
 use ferroui_base::animation::easings::Easing;
 use ferroui_base::animation::{
-    Animatable, Animation, BoolTransition, BoxShadowsTransition, BrushTransition, ColorTransition,
-    CornerRadiusTransition, Cue, DoubleTransition, FillMode, FloatTransition, IClock, IGlobalClock, ITransition,
-    IntegerTransition, IterationCount, KeyFrame, PlayState, PlaybackBehavior, PlaybackDirection, PointTransition,
-    RelativePointTransition, SignedDuration, SizeTransition, ThicknessTransition, Transitions, VectorTransition,
+    Animatable, Animation, Cue, FillMode, IClock, IGlobalClock, IterationCount, KeyFrame, PlayState, PlaybackBehavior,
+    PlaybackDirection, SignedDuration,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
-use ferroui_base::media::{BoxShadows, Color, IBrush};
 use ferroui_base::reactive::{IDisposable, IObservable, IObserver, LightweightSubject, Observable, ObservableError};
-use ferroui_base::rendering::composition::animations::AnimationIterationBehavior;
-use ferroui_base::rendering::composition::{ElementComposition, ICompositionObjectAnimations, ScalarKeyFrameAnimation};
 use ferroui_base::styling::Setter;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, BoxedValue, CornerRadius, FerroLocator, FerroObject, FerroObjectImpl,
-    FerroProperty, LocatorExtensions, Point, Ref, RelativePoint, Size, Thickness, Vector, Visual,
+    ferro_class, ferro_impl_classes, instantiate, BoxedValue, FerroLocator, FerroObject, FerroObjectImpl, FerroProperty,
+    LocatorExtensions, Ref,
 };
-use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -92,33 +87,6 @@ fn animation_of(animation: FerroHandle) -> Result<Ref<AnimationObject>> {
     handles::get(animation)?
         .cast::<AnimationObject>()
         .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object is not an animation"))
-}
-
-fn seconds(value: f64, what: &str) -> Result<f64> {
-    if (0.0..86_400.0).contains(&value) {
-        Ok(value)
-    } else {
-        Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{what} is a number of seconds from 0 to a day")))
-    }
-}
-
-/// The easing of a name (`CubicEaseOut`, `LinearEasing`, any easing of the framework) or of the four
-/// control points of a spline (`0.25,0.1,0.25,1`).
-///
-/// # Safety
-/// `text` is a string as `ferro_set_str` documents.
-unsafe fn easing(text: *const c_char, length: i64) -> Result<Option<Easing>> {
-    if text.is_null() {
-        return Ok(None);
-    }
-    // SAFETY: the caller passes a string as `ferro_set_str` documents.
-    let text = unsafe { crate::strings::borrowed(text, length) }?.trim();
-    if text.is_empty() {
-        return Ok(None);
-    }
-    Easing::parse(text)
-        .map(Some)
-        .map_err(|error| Error::new(FERRO_INVALID_ARGUMENT, format!("{text} is not an easing: {error}")))
 }
 
 /// An animation of `duration` seconds without key frames, linear, once, forward, filling nothing:
@@ -200,7 +168,7 @@ pub unsafe extern "C" fn ferro_animation_key_frame_str(
 pub unsafe extern "C" fn ferro_animation_set_easing(animation: FerroHandle, easing: *const c_char, length: i64) -> FerroStatus {
     status(|| {
         // SAFETY: the caller passes a string as `ferro_set_str` documents.
-        let easing = unsafe { self::easing(easing, length) }?;
+        let easing = unsafe { crate::animation_values::easing(easing, length) }?;
         animation_of(animation)?.settings.borrow_mut().easing = easing;
         Ok(())
     })
@@ -611,184 +579,6 @@ pub extern "C" fn ferro_animation_clock_attach(object: FerroHandle, attach: bool
             .with(|runs| runs.manual.clone())?
             .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the manual clock is off"))?;
         animatable.set_clock(Some(manual as Rc<dyn IClock>));
-        Ok(())
-    })
-}
-
-// ---- transitions ------------------------------------------------------------------------------
-
-/// A transition of the framework for the value type of `property`, over `duration` after `delay`
-/// with `easing`.
-fn transition_for(
-    property: &'static FerroProperty,
-    duration: SignedDuration,
-    delay: SignedDuration,
-    easing: Option<Easing>,
-) -> Result<Rc<dyn ITransition>> {
-    let id = property.property_type();
-    macro_rules! of {
-        ($($value:ty => $transition:ty),* $(,)?) => {
-            $(
-                if id == TypeId::of::<$value>() {
-                    let transition = <$transition>::with_property(property, duration);
-                    transition.set_delay(delay);
-                    if let Some(easing) = easing {
-                        transition.set_easing(easing);
-                    }
-                    return Ok(transition.into());
-                }
-            )*
-        };
-    }
-    of! {
-        f64 => DoubleTransition,
-        f32 => FloatTransition,
-        i32 => IntegerTransition,
-        bool => BoolTransition,
-        Color => ColorTransition,
-        Thickness => ThicknessTransition,
-        CornerRadius => CornerRadiusTransition,
-        Point => PointTransition,
-        Size => SizeTransition,
-        Vector => VectorTransition,
-        RelativePoint => RelativePointTransition,
-        BoxShadows => BoxShadowsTransition,
-        Option<Rc<dyn IBrush>> => BrushTransition,
-    }
-    Err(Error::new(
-        FERRO_NOT_SUPPORTED,
-        format!("the property {} of type {} has no transition", property.name(), property.property_type_name()),
-    ))
-}
-
-/// Makes the changes of `property` of the element `object` animate instead of jumping: over
-/// `duration` seconds after `delay`, with the easing `easing` (as [`ferro_animation_set_easing`]),
-/// whoever sets the value (the language, a style, a binding). Numbers, colours, brushes,
-/// thicknesses, corner radii, points, sizes and shadows have transitions. UI thread only.
-#[no_mangle]
-#[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_transition_add(
-    object: FerroHandle,
-    property: i64,
-    duration: f64,
-    delay: f64,
-    easing: *const c_char,
-    easing_length: i64,
-) -> FerroStatus {
-    status(|| {
-        let duration = seconds(duration, "a duration")?;
-        let delay = seconds(delay, "a delay")?;
-        // SAFETY: the caller passes a string as `ferro_set_str` documents.
-        let easing = unsafe { self::easing(easing, easing_length) }?;
-        let object = handles::get(object)?;
-        let animatable = object
-            .cast::<Animatable>()
-            .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object cannot be animated"))?;
-        let Property::Registered(property) = ids::property(object.get_type(), property)? else {
-            return Err(Error::new(FERRO_NOT_SUPPORTED, "only a registered property has transitions"));
-        };
-        let transition = transition_for(
-            property,
-            SignedDuration::from_seconds(duration),
-            SignedDuration::from_seconds(delay),
-            easing,
-        )?;
-        match animatable.transitions() {
-            Some(transitions) => transitions.add(transition),
-            None => animatable.set_transitions(Some(Transitions::from_items([transition]))),
-        }
-        Ok(())
-    })
-}
-
-/// Removes every transition of an element. UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_transition_clear(object: FerroHandle) -> FerroStatus {
-    status(|| {
-        let object = handles::get(object)?;
-        object
-            .cast::<Animatable>()
-            .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object cannot be animated"))?
-            .set_transitions(None);
-        Ok(())
-    })
-}
-
-// ---- composition ------------------------------------------------------------------------------
-
-/// Animates a property of the composition visual of an element (`Opacity`, `Offset.X`, `Scale.X`,
-/// `RotationAngleInDegrees`, `CenterPoint.X` ...: UTF-8, `length` bytes) through `count` key frames
-/// (`keys` from 0 to 1, `values` the scalars), over `duration` seconds, `iterations` times (`0`:
-/// forever), with an easing: run by the compositor on the render thread, with no work of the UI
-/// thread per frame (a meter, a spinner). [`FERRO_INVALID_STATE`] while the element is not in a
-/// shown window. UI thread only.
-#[no_mangle]
-#[allow(clippy::too_many_arguments)]
-pub unsafe extern "C" fn ferro_composition_animate(
-    object: FerroHandle,
-    property: *const c_char,
-    length: i64,
-    keys: *const f64,
-    values: *const f64,
-    count: i32,
-    duration: f64,
-    iterations: i32,
-    easing: *const c_char,
-    easing_length: i64,
-) -> FerroStatus {
-    status(|| {
-        // SAFETY: the caller passes strings as `ferro_set_str` documents.
-        let name = unsafe { crate::strings::borrowed(property, length) }?;
-        // SAFETY: as above.
-        let easing = unsafe { self::easing(easing, easing_length) }?;
-        if count < 1 || keys.is_null() || values.is_null() {
-            return Err(Error::new(FERRO_INVALID_ARGUMENT, "an animation has key frames"));
-        }
-        let duration = seconds(duration, "a duration")?;
-        if iterations < 0 {
-            return Err(Error::new(FERRO_INVALID_ARGUMENT, "the number of iterations is not negative"));
-        }
-        // SAFETY: the caller passes `count` keys and values.
-        let (keys, values) = unsafe {
-            (std::slice::from_raw_parts(keys, count as usize), std::slice::from_raw_parts(values, count as usize))
-        };
-        if keys.iter().chain(values).any(|value| !value.is_finite()) || keys.iter().any(|key| !(0.0..=1.0).contains(key)) {
-            return Err(Error::new(FERRO_INVALID_ARGUMENT, "the keys are from 0 to 1 and the values numbers"));
-        }
-        let object = handles::get(object)?;
-        let visual = object.cast::<Visual>().ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object is not a visual"))?;
-        let composition = ElementComposition::get_element_visual(&visual)
-            .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the element is not in a shown window yet"))?;
-        let animation = ScalarKeyFrameAnimation::new(composition.composition_object().compositor());
-        animation.set_duration(std::time::Duration::from_secs_f64(duration.max(0.001)));
-        if iterations == 0 {
-            animation.set_iteration_behavior(AnimationIterationBehavior::Forever);
-        } else {
-            animation.set_iteration_count(iterations);
-        }
-        for (key, value) in keys.iter().zip(values) {
-            match &easing {
-                Some(easing) => animation.insert_key_frame_with_easing(*key as f32, *value as f32, easing.as_rc().clone()),
-                None => animation.insert_key_frame(*key as f32, *value as f32),
-            }
-        }
-        composition.start_animation(name, &*animation);
-        Ok(())
-    })
-}
-
-/// Stops the composition animation of a property of the composition visual of an element. UI
-/// thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_composition_stop(object: FerroHandle, property: *const c_char, length: i64) -> FerroStatus {
-    status(|| {
-        // SAFETY: the caller passes a string as `ferro_set_str` documents.
-        let name = unsafe { crate::strings::borrowed(property, length) }?;
-        let object = handles::get(object)?;
-        let visual = object.cast::<Visual>().ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object is not a visual"))?;
-        let composition = ElementComposition::get_element_visual(&visual)
-            .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the element is not in a shown window yet"))?;
-        composition.stop_animation(name);
         Ok(())
     })
 }

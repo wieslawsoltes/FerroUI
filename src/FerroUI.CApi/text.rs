@@ -1,4 +1,4 @@
-//! Text for custom drawing (docs/c-abi.md, section 21; #2074): text measured and laid out with a
+//! Text for custom drawing (docs/c-abi.md, section 22; #2074): text measured and laid out with a
 //! font, a size, a weight, wrapping, trimming and alignment, its lines, hit testing between points
 //! and text positions, and the layout drawn in a render callback.
 //!

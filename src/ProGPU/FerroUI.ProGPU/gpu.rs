@@ -10,11 +10,15 @@ use progpu_native_sys::webgpu::*;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
+
+static NEXT_GPU_TEXTURE_ID: AtomicU64 = AtomicU64::new(1);
 
 /// A texture of `RGBA8Unorm` of the device (premultiplied content) with its view: the content of
 /// a layer or of an offscreen frame. Scenes of the same device sample it as an external image.
 pub(crate) struct GpuTexture {
+    id: u64,
     device: Rc<ProGpuDevice>,
     texture: WGPUTexture,
     view: WGPUTextureView,
@@ -30,6 +34,7 @@ impl GpuTexture {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target(width, height);
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -46,6 +51,7 @@ impl GpuTexture {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target_with_format(width, height, format);
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -68,6 +74,7 @@ impl GpuTexture {
         height: u32,
     ) -> Rc<Self> {
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -77,6 +84,10 @@ impl GpuTexture {
             format: WGPUTextureFormat_RGBA8Unorm,
             version: Cell::new(1),
         })
+    }
+
+    pub(crate) fn id(&self) -> u64 {
+        self.id
     }
 
     pub(crate) fn raw(&self) -> WGPUTexture {
@@ -151,6 +162,17 @@ pub(crate) enum PresentBlit {
     RenderAndCopy(u32, u32, Box<dyn FnOnce(WGPUTexture, Option<WGPUTextureView>, u32, u32) -> Box<dyn FnOnce()>>),
 }
 
+/// Direct present strategy passed from `ProGpuLayer::blit_replacing` into `BrowserWebGpuRenderTarget`.
+#[cfg(target_os = "emscripten")]
+pub(crate) enum BrowserPresentBlit {
+    /// Already rendered into `texture`; copy to swapchain.
+    Copy(Rc<GpuTexture>),
+    /// Deferred layer recording: renders into the backing texture and copies to the swapchain
+    /// inside ONE WebGPU command encoder + `wgpuQueueSubmit` via `progpu_native_engine_set_present_copy`
+    /// when sizes match (or clears uncovered swapchain texels via `dst_view` before copying on resize).
+    RenderAndCopy(Rc<GpuTexture>, Box<dyn FnOnce(WGPUTexture, WGPUTextureView, u32, u32)>),
+}
+
 /// What a drawing context recorded: the scene, the first error of the recording and the textures
 /// the scene samples.
 pub(crate) struct Recording {
@@ -169,10 +191,10 @@ pub(crate) struct Recording {
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
-    /// Direct layer-to-swapchain `copyTextureToTexture` blit requested by `ProGpuLayer::blit_replacing`
+    /// Direct layer-to-swapchain present blit requested by `ProGpuLayer::blit_replacing`
     /// on browser WebGPU targets whose backing layer matches the swapchain format.
     #[cfg(target_os = "emscripten")]
-    pub(crate) browser_present_copy: Option<Rc<GpuTexture>>,
+    pub(crate) browser_present_copy: Option<BrowserPresentBlit>,
 }
 
 impl Recording {
@@ -209,8 +231,6 @@ impl Recording {
         let stream = self.scene.build().map_err(|error| error.to_string())?;
         let stream_bytes = stream.len();
         let started = crate::perf::enabled().then(Instant::now);
-        let scene_metrics = engine.update_scene(stream)?;
-        let updated = started.map(|_| Instant::now());
         // The table of the engine is ordered by the identifiers of the resources.
         let mut images: Vec<ExternalImage> = self
             .images
@@ -226,20 +246,31 @@ impl Recording {
         images.sort_by_key(|image| image.resource_id);
         engine.bind_external_images(&images)?;
         let rendering = started.map(|_| Instant::now());
-        let frame_metrics = match self.frame_clear {
-            Some(clear) => {
-                let premul = progpu_native_sys::progpu::progpu_native_color {
+        let (effective_preserve, clear) = match self.frame_clear {
+            Some(clear) => (
+                false,
+                progpu_native_sys::progpu::progpu_native_color {
                     r: clear.r * clear.a,
                     g: clear.g * clear.a,
                     b: clear.b * clear.a,
                     a: clear.a,
-                };
-                engine.render_scene_cleared(scene_id, generation, view, width, height, false, premul)?
-            }
-            None => engine.render_scene(scene_id, generation, view, width, height, preserve)?,
+                },
+            ),
+            None => (preserve, progpu_native_sys::progpu::progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }),
         };
-        if let (Some(started), Some(updated), Some(rendering)) = (started, updated, rendering) {
-            crate::perf::scene(stream_bytes, updated - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
+        let frame_metrics = engine.render_scene_borrowed(
+            scene_id,
+            generation,
+            stream,
+            view,
+            width,
+            height,
+            effective_preserve,
+            clear,
+        )?;
+        if let (Some(started), Some(rendering)) = (started, rendering) {
+            let scene_metrics: progpu_native_sys::progpu::progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
+            crate::perf::scene(stream_bytes, rendering - started, &scene_metrics, rendering.elapsed(), &frame_metrics);
             if let Some(layers) = engine.layer_metrics() {
                 crate::perf::layers(&layers);
             }
@@ -252,13 +283,13 @@ impl Recording {
 }
 
 /// The most textures the pool of a device keeps that nothing draws with.
-const POOLED_TEXTURES: usize = 96;
+const POOLED_TEXTURES: usize = 32;
 
 /// Maximum aggregate pixel bytes kept in the pooled effect texture cache before evicting idle textures.
 #[cfg(target_os = "emscripten")]
-const POOLED_TEXTURE_MAX_BYTES: u64 = 64 * 1024 * 1024;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 32 * 1024 * 1024;
 #[cfg(not(target_os = "emscripten"))]
-const POOLED_TEXTURE_MAX_BYTES: u64 = 192 * 1024 * 1024;
+const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 
 /// The most scene builders the pool of a device keeps.
 const POOLED_SCENES: usize = 16;
