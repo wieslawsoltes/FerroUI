@@ -46,7 +46,7 @@ signatures (`int64_t`, `uint64_t` handles, `double`, `bool`, pointer and length 
 | --- | --- | --- |
 | C, C++, Zig | include `ferroui.h`, link the library | Optionally link-time optimisation across languages (docs/c-abi.md, 13.4) |
 | Rust | `extern "C"` declarations from the header, or `ferroui-capi` as a Rust library | A Rust application uses the framework directly, not the ABI |
-| C#, F# | `[LibraryImport]` with blittable signatures; `[SuppressGCTransition]` on setters, getters and signal calls | Pass `string` through `ferro_set_str16` (UTF-16, no transcoding) |
+| C#, F# | `[LibraryImport]` with blittable signatures; `[SuppressGCTransition]` **only** on callback-free leaf calls (`ferro_get_*_or`, `ferro_get_handle`, `ferro_retain`, signal reads, frame buffer writers) — **never** on writes, `ferro_release`, or `ferro_signals_apply` | Pass `string` through `ferro_set_str16` / `ferro_frame_str16` (UTF-16, no transcoding); use `FerroObject` parameters to avoid boxing |
 | Java, Kotlin | Foreign function API (Panama): `Linker.nativeLinker().downcallHandle(...)`, with `Linker.Option.critical(false)` on leaf calls | Keep the method handles in `static final` fields |
 | Swift | Import the header through a module map or a bridging header | Strings: `withCString` and a negative length, or the UTF-8 view and its count |
 | Dart | `@Native` declarations, `isLeaf: true` on leaf calls | Run the UI on the isolate whose thread called `ferro_init` |
@@ -282,3 +282,99 @@ every binding, for development.
 - Every negative status turned into your language's error; no exception crosses the boundary.
 - The benchmark of your binding (`src/FerroUI.CApi/benches/call_overhead.rs` and
   `samples/CApi/call_overhead.c` are the reference) shows the same ordering of paths.
+
+## 10. C# / .NET deployment modes, ReadyToRun, NativeAOT, and mobile CoreCLR hosting
+
+C# applications calling FerroUI (`bindings/csharp/full/FerroUI.cs` or a per-app selection) run
+over blittable `[LibraryImport]` signatures, non-boxing `readonly struct` wrappers with implicit
+`FerroObject` conversion, `[AggressiveInlining]` fluent extension methods over thin non-generic
+`Native` cores, direct shared-memory signals (`FerroSignalTable`), single-call byte-buffer frames
+(`FerroFrameBuffer`), and a single `[UnmanagedCallersOnly]` dispatcher (`FerroDispatcher`).
+
+### 10.1 Measured deployment matrix (.NET 10, macOS arm64, headless `ferroui_capi`)
+
+| Deployment mode | Build time | Publish size (`.tar.gz`) | Startup p50 / p90 | Peak RSS | Binding JITs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Self-contained JIT | 5.4 s | 83.2 MB (30.9 MB) | 127.2 / 345.6 ms | 43.0 MB | 107 |
+| Per-assembly R2R (default) | 8.2 s | 83.4 MB (31.0 MB) | 58.0 / 72.6 ms | 44.6 MB | 48 (`98%` generic fallbacks) |
+| **Untrimmed Composite R2R (avoid)** | 33.0 s | 96.1 MB (`App.r2r.dll` 58.3 MB) | 47.4 / 52.8 ms | 102.7 MB | 0 |
+| **Trimmed Composite R2R** (`FerroDeployMode=CoreClrCompositeR2R`) | 12.7 s | 24.4 MB (9.4 MB) | 41.2 / 47.7 ms | 39.3 MB | 0 |
+| **NativeAOT (dynamic)** (`FerroDeployMode=NativeAot`) | 10.6 s | 1.37 MB (0.64 MB) + native lib | 15.1 / 17.8 ms | 21.1 MB | 0 |
+| **NativeAOT (static `DirectPInvoke`)** | 12.9 s | 23.7 MB (7.47 MB, single binary) | 17.2 / 19.6 ms | 24.1 MB | 0 |
+
+Key takeaways from measurements:
+
+- **Never enable `PublishReadyToRunComposite=true` without `PublishTrimmed=true`.** Untrimmed
+  Composite R2R compiles the entire BCL into a 58 MB native blob (`33 s` build, `102.7 MB` RSS).
+- **Trimmed Composite R2R eliminates cross-assembly generic R2R fallback.** Standard per-assembly R2R
+  could not precompile `48/49` (`98%`) of FerroUI's `where T : struct, I...` binding extensions
+  across assembly boundaries; Trimmed Composite R2R drops binding JIT compilations to **0** and cuts
+  startup p90 by `7.2x` vs JIT (`345.6 -> 47.7 ms`) while preserving full reflection, dynamic
+  loading, plugins, and `1.84x` faster publish times than NativeAOT on 150+ control apps (`9.44 s`
+  vs `17.38 s`).
+- **Avoid blanket Crossgen2 `--optimize-space`.** Applying `--optimize-space` across all methods
+  regressed startup `2.2x` (`36.6 -> 79.1 ms`) while saving only `109 KB`. Prefer profile-guided
+  optimization (`.mibc`) and `.NET 11+` Partial Composite R2R (`FerroPartialReadyToRun=true`),
+  which precompiles only startup-hot methods and leaves cold methods as compact IL.
+- **Keep `[SuppressGCTransition]` strictly callback-free.** Writes (`ferro_set_*`), `ferro_release`
+  (which invokes `[UnmanagedCallersOnly] ReleaseHandler` when dropping the last handle of a
+  subscribed control), `ferro_signals_apply`, and `ferro_frame_commit*` can re-enter managed code
+  and must never carry `[SuppressGCTransition]`.
+
+### 10.2 Opt-in MSBuild presets (`bindings/csharp/FerroUI.Bindings.targets`)
+
+Import `bindings/csharp/FerroUI.Bindings.targets` in your `.csproj` and choose a mode at publish
+time (importing it is a no-op during normal `dotnet build`/`dotnet run`):
+
+```sh
+# 1. Trimmed Composite ReadyToRun (full .NET/reflection compatibility + fast startup)
+dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=CoreClrCompositeR2R
+
+# 2. Profile-guided / Partial Composite ReadyToRun (.mibc captured via scripts/capi/csharp_startup_mibc.sh)
+scripts/capi/csharp_startup_mibc.sh \
+  --app ./publish-jit/MyApp --ref-dir ./publish-jit --out ./startup.mibc
+dotnet publish -c Release -r osx-arm64 \
+  -p:FerroDeployMode=CoreClrCompositeR2R \
+  -p:FerroStartupMibc=./startup.mibc \
+  -p:FerroPartialReadyToRun=true \   # .NET 11+
+  -p:FerroStripIlBodies=true         # .NET 11+ (passes --strip-il-bodies to Crossgen2)
+
+# 3. NativeAOT dynamic (smallest managed host; loads libferroui_capi.{dylib,so,dll})
+dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=NativeAot
+
+# 4. NativeAOT single static executable (DirectPInvoke against libferroui_capi.a)
+dotnet publish -c Release -r osx-arm64 \
+  -p:FerroDeployMode=NativeAot \
+  -p:FerroStaticNativeLibrary=/path/to/libferroui_capi.a
+```
+
+On macOS, `FerroUI.Bindings.targets` automatically passes `-liconv` when `FerroStaticNativeLibrary`
+is set (required by `libferroui_capi.a`); on Linux it adds `-ldl`, `-lpthread`, and `-lm`. Pass
+any additional platform frameworks via `-p:FerroStaticLinkerArgs="..."` (see section 7 for
+`cargo rustc ... -- --print native-static-libs`).
+
+### 10.3 Host-driven loops and mobile CoreCLR hosting (`FerroHost` / `FerroView`)
+
+When a desktop or mobile host owns the UI thread loop (for example `.NET` on Android running on
+CoreCLR, or an embedded AppKit/Win32/X11/GTK host), initialize FerroUI in host-driven mode instead
+of `Ferro.RunApp`:
+
+```csharp
+FerroHost.Init();
+FerroHost.SetWake(() => PostToHostUiLoop(() => FerroHost.Pump(0)));
+
+using var view = FerroHost.CreateView(nativeParentHandle, FerroViewKind.Android);
+var root = TextBlock.Create().Text("Hosted in CoreCLR").FontSize(20);
+view.As<ContentControl>().Content(root);
+root.Release();
+```
+
+- On Android, `FerroApplication` loads `libferroui_capi.so` and sets up the Android platform; pass
+  `FerroView.getNativeHandle()` as `parent` with `FerroViewKind.Android`.
+- On macOS, Windows, and Linux, pass `NSView*` (`FerroViewKind.NSView`), `HWND`
+  (`FerroViewKind.Hwnd`), an X11 `Window` (`FerroViewKind.X11`), or `IntPtr.Zero` with
+  `FerroViewKind.Detached` and embed `view.NativeHandle` into the host window hierarchy.
+- When `FerroHost.LoopKind()` returns `FerroLoopKind.Pumped`, schedule `FerroHost.Pump(timeoutMs)`
+  whenever the wake callback fires or after `FerroHost.NextWake()` milliseconds.
+- See `samples/CApi/csharp/hosted_sample/` (`make -C samples/CApi test-csharp-hosted`) for a
+  runnable host-driven CoreCLR sample using a minimal core-only manifest (`"abi": []`).

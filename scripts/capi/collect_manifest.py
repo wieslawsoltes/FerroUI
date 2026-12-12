@@ -196,6 +196,12 @@ def read_dart(text, spellings, usage):
 
 def read_csharp(text, spellings, usage):
     code = LITERAL.sub('""', text)
+    if re.search(r"\bFerroSignal(?:Table|Kind|Binding)\b", code):
+        usage.groups.add("signals")
+    if re.search(r"\bFerro(?:FrameWriter|FrameBuffer|Dispatcher|DispatchSubscription)\b", code):
+        usage.groups.add("frames")
+    if re.search(r"\bFerro\.Raise\s*\(", code):
+        usage.groups.add("controls")
     for word in re.findall(r"\b([A-Z]\w*)\.Create\s*\(|\bAs<\s*([A-Z]\w*)\s*>", code):
         name = word[0] or word[1]
         if name in spellings.class_names:
