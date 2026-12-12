@@ -337,7 +337,7 @@ fn first_match_case_unknown_uri_and_default_owner_identity_follow_the_original_a
         let source = include("RiderDark");
         source.try_loaded().unwrap();
         source.set_source(Some(
-            UriRef::parse("FERRES://FERRODOCK.FERRO.THEMES.FLUENT/PRESETS/IDE/RIDERDARK.XAML")
+            UriRef::parse("FERRES://FERRODOCK/THEMES/FLUENT/PRESETS/IDE/RIDERDARK.XAML")
                 .unwrap(),
         ));
         custom

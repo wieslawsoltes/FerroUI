@@ -360,7 +360,8 @@ fn standalone_export_contains_original_control_owners_inheritance_and_no_unread_
         "/ferrodock.xamlmeta"
     )))
     .unwrap();
-    assert_eq!(model.name, "FerroDock.Model");
+    // The export of `ferrodock`, with the model metadata (#1578).
+    assert_eq!(model.name, "FerroDock");
     assert!(
         model.unread_value_types.is_empty(),
         "{:?}",
