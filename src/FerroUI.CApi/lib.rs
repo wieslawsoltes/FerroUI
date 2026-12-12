@@ -171,6 +171,8 @@ mod tree;
 mod types;
 // The shapes of tagged values (#2110): types and constants, in every library.
 mod value_types;
+// The C types of the areas of #2069-#2078 that the function table names, in every library.
+mod area_types;
 mod values;
 
 pub use api::*;
@@ -278,6 +280,7 @@ pub use theming::{
 #[cfg(feature = "values")]
 pub use tagged::{ferro_get_value, ferro_get_values, ferro_set_value, ferro_set_values, ferro_subscribe_values};
 pub use value_types::*;
+pub use area_types::*;
 #[cfg(feature = "drawing")]
 pub use text::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};

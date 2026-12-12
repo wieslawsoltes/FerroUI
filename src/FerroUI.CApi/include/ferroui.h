@@ -1022,11 +1022,11 @@ typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, Fer
 // ignored.
 typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
-// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// The memory of a locked object (`ferro_buffer_lock`): valid until `ferro_buffer_release`.
 // Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
 // up to the stride is padding.
 typedef struct {
-    // [`FERRO_BUFFER_LAYOUT`].
+    // `FERRO_BUFFER_LAYOUT`.
     uint32_t layout;
     // The pixel format (`FERRO_PIXEL_*`).
     int32_t format;
@@ -1053,7 +1053,7 @@ typedef struct {
     int64_t argb;
 } FerroGradientStop;
 
-// The size and the lines of a text layout ([`ferro_text_layout_metrics`]).
+// The size and the lines of a text layout (`ferro_text_layout_metrics`).
 typedef struct {
     // The width of the widest line, without its trailing white space.
     double width;
@@ -1071,7 +1071,7 @@ typedef struct {
     int32_t truncated;
 } FerroTextMetrics;
 
-// One line of a text layout ([`ferro_text_layout_line`]): where its text starts and how long it
+// One line of a text layout (`ferro_text_layout_line`): where its text starts and how long it
 // is (byte offsets into the UTF-8 text), and its box.
 typedef struct {
     int64_t start;
