@@ -733,12 +733,32 @@ pub struct FerroApi {
     pub text_measure: Option<unsafe extern "C" fn(text: *const c_char, length: i64, size: f64, width: *mut f64, height: *mut f64) -> FerroStatus>,
     /// [`ferro_draw_text_layout`](crate::ferro_draw_text_layout).
     pub draw_text_layout: Option<unsafe extern "C" fn(context: i64, layout: FerroHandle, x: f64, y: f64) -> FerroStatus>,
+    /// [`ferro_subscribe_routes`](crate::ferro_subscribe_routes).
+    pub subscribe_routes: Option<unsafe extern "C" fn(object: FerroHandle, event: i64, routes: i32, handled_too: bool, function: FerroEventFn, token: i64) -> i64>,
+    /// [`ferro_class_on_input`](crate::ferro_class_on_input).
+    pub class_on_input: Option<unsafe extern "C" fn(class_id: i64, callback: FerroInputFn) -> FerroStatus>,
+    /// [`ferro_class_set_text_input`](crate::ferro_class_set_text_input).
+    pub class_set_text_input: Option<unsafe extern "C" fn(class_id: i64, enabled: bool) -> FerroStatus>,
+    /// [`ferro_text_input_set_caret`](crate::ferro_text_input_set_caret).
+    pub text_input_set_caret: Option<unsafe extern "C" fn(object: FerroHandle, x: f64, y: f64, width: f64, height: f64) -> FerroStatus>,
+    /// [`ferro_event_value`](crate::ferro_event_value).
+    pub event_value: Option<unsafe extern "C" fn(field: i32) -> f64>,
+    /// [`ferro_event_text`](crate::ferro_event_text).
+    pub event_text: Option<unsafe extern "C" fn() -> *const c_char>,
+    /// [`ferro_event_set_handled`](crate::ferro_event_set_handled).
+    pub event_set_handled: Option<unsafe extern "C" fn(handled: bool) -> FerroStatus>,
+    /// [`ferro_event_source`](crate::ferro_event_source).
+    pub event_source: Option<unsafe extern "C" fn() -> FerroHandle>,
+    /// [`ferro_event_capture`](crate::ferro_event_capture).
+    pub event_capture: Option<unsafe extern "C" fn(object: FerroHandle) -> FerroStatus>,
+    /// [`ferro_focus_move`](crate::ferro_focus_move).
+    pub focus_move: Option<unsafe extern "C" fn(from: FerroHandle, direction: i32) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 344;
+pub(crate) const ENTRIES: i32 = 354;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1290,4 +1310,24 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, text_measure, ferro_text_measure);
     #[cfg(feature = "drawing")]
     entry!(table, draw_text_layout, ferro_draw_text_layout);
+    #[cfg(feature = "input")]
+    entry!(table, subscribe_routes, ferro_subscribe_routes);
+    #[cfg(feature = "input")]
+    entry!(table, class_on_input, ferro_class_on_input);
+    #[cfg(feature = "input")]
+    entry!(table, class_set_text_input, ferro_class_set_text_input);
+    #[cfg(feature = "input")]
+    entry!(table, text_input_set_caret, ferro_text_input_set_caret);
+    #[cfg(feature = "input")]
+    entry!(table, event_value, ferro_event_value);
+    #[cfg(feature = "input")]
+    entry!(table, event_text, ferro_event_text);
+    #[cfg(feature = "input")]
+    entry!(table, event_set_handled, ferro_event_set_handled);
+    #[cfg(feature = "input")]
+    entry!(table, event_source, ferro_event_source);
+    #[cfg(feature = "input")]
+    entry!(table, event_capture, ferro_event_capture);
+    #[cfg(feature = "input")]
+    entry!(table, focus_move, ferro_focus_move);
 }
