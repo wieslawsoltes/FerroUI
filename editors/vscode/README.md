@@ -2,10 +2,24 @@
 
 Edit FerroUI XAML and declarative Rust (`rsx!`) beside a native Vello/HarfBuzz preview. Drag controls from the Toolbox, inspect and edit properties, compare responsive variants in Stages, animate on the Timeline, and hot reload or inspect live desktop, browser, Android, and iOS apps. [VS Code user guides](../../docs/designer/vscode/README.md)
 
+## Visual showcase
+
+### Native Design Canvas, Toolbox, Outline & Properties
+![FerroUI Designer Workspace](media/showcase/designer-workspace.png)
+
+### Synchronized Split Editing (XAML / `rsx!` + Live Native Preview)
+![FerroUI Designer Split View](media/showcase/designer-split.png)
+
+### Responsive & Theme Comparison Stages
+![FerroUI Designer Preview Stages](media/showcase/designer-preview-stages.png)
+
+### Animation Timeline & Visual States
+![FerroUI Designer Animation Timeline](media/showcase/designer-animation.png)
+
 ## Quick start
 
 1. In desktop VS Code 1.102 or newer, install the platform-specific **FerroUI Designer** VSIX for your workspace host (bundles `ferroui-xaml-lsp` and `ferroui-designer-preview`). Install [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) for Rust language features.
-2. Open a trusted folder containing a FerroUI project or a standalone `.xaml` view (for example [DesignWorkflows.xaml](../../docs/designer/samples/DesignWorkflows.xaml)).
+2. Open a folder containing a FerroUI project or a standalone `.xaml` view (for example [DesignWorkflows.xaml](../../docs/designer/samples/DesignWorkflows.xaml)). In **untrusted workspaces**, declarative XAML syntax highlighting, language configuration, XAML/RSX snippets, and JSON schemas (`*.ferroui-scenario.json`, `*.ferroui-handoff.json`, `*.ferrostages`) remain active in limited mode; trust the workspace to enable native preview, LSP, MCP, collaboration, and Cargo tasks.
 3. Open a `.xaml` file or a `.rs` file containing `rsx!` and run **FerroUI: Open Designer** from the editor toolbar or Command Palette.
 4. Use **Select** mode to pick, drag, resize, align, and edit controls in **Properties**, **Outline**, **Toolbox**, **Styles & Themes**, **Resources**, and **Timeline**. Switch to **Interact** to test live input, focus order, and behaviors.
 
@@ -46,12 +60,12 @@ Set `ferroui.languageServer.path` and `ferroui.preview.path` in VS Code settings
 
 ## Requirements & configuration
 
-- **VS Code**: Desktop 1.102 or newer (trusted workspace required for native helpers and Cargo tasks).
+- **VS Code**: Desktop 1.102 or newer. Supports **limited mode** in untrusted workspaces (XAML syntax grammar, language configuration, XAML/RSX snippets, and JSON schemas stay active; native helpers, MCP, collaboration, and Cargo tasks stay paused until the workspace is trusted).
 - **Key settings**:
-  - `ferroui.languageServer.path` / `ferroui.preview.path`: Override bundled helper executables.
-  - `ferroui.types`: Override discovered project XAML schema metadata (`.xamlmeta`).
+  - `ferroui.languageServer.path` / `ferroui.preview.path`: Override bundled helper executables (trusted workspaces only).
+  - `ferroui.types`: Schema-validated custom XAML type and property metadata overrides for `ferroui-xaml-lsp`.
   - `ferroui.rsx.inlayHints`: Toggle type hints for mapped RSX literal fields.
-  - `ferroui.hotReload.targets` / `ferroui.hostedPreview.assembly`: Configure Cargo targets and markup assemblies for hot reload and App Preview.
-- **Troubleshooting**: Run **FerroUI: Check Extension Health** to verify native helpers, workspace trust, Cargo, and `rust-analyzer`, or click the **FerroUI XAML** status bar item / run **FerroUI: Show XAML Language Server Output** / **FerroUI: Show Designer Output**.
+  - `ferroui.hotReload.targets` / `ferroui.hostedPreview.assembly`: Configure Cargo targets and markup assemblies for hot reload and App Preview (trusted workspaces only).
+- **Troubleshooting**: Run **FerroUI: Check Extension Health** to verify workspace trust/mode, native helpers, Cargo, and `rust-analyzer`, or click the **FerroUI XAML** status bar item / run **FerroUI: Show XAML Language Server Output** / **FerroUI: Show Designer Output**.
 
 For full workflows, shortcuts, preview modes, and MCP reference, read the [VS Code user guides](../../docs/designer/vscode/README.md).

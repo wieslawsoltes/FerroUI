@@ -1657,7 +1657,9 @@ impl VirtualizingStackPanel {
 
         recycled.set_current_value(Visual::is_visible_property(), true);
         generator.prepare_item_container(&recycled, item, index);
-        self.add_internal_child(&recycled);
+        crate::presenters::ContentPresenter::with_recycled_container_reattach(|| {
+            self.add_internal_child(&recycled);
+        });
         // What is back in the tree has its composition visuals again; whatever left the element
         // while it was in the pool lets go of its own here (section 9.32).
         drop(kept);
@@ -1715,7 +1717,9 @@ impl VirtualizingStackPanel {
                     self.state.focused_index.set(index);
                 } else {
                     ferroui_base::perf_count!(ContainersRecycled);
-                    self.generator().clear_item_container(element);
+                    crate::presenters::ContentPresenter::with_recycled_container_clear(|| {
+                        self.generator().clear_item_container(element);
+                    });
                     self.push_to_recycle_pool(recycle_key, element);
                     element.set_current_value(Visual::is_visible_property(), false);
                     self.remove_pooled_child(recycle_key, element);
@@ -1738,7 +1742,9 @@ impl VirtualizingStackPanel {
                 self.remove_internal_child(element);
             }
             Some(recycle_key) => {
-                self.generator().clear_item_container(element);
+                crate::presenters::ContentPresenter::with_recycled_container_clear(|| {
+                    self.generator().clear_item_container(element);
+                });
                 self.push_to_recycle_pool(recycle_key, element);
                 element.set_current_value(Visual::is_visible_property(), false);
                 self.remove_pooled_child(recycle_key, element);
