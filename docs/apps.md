@@ -9,7 +9,7 @@ repository, so that a new application is cheap to set up and builds exactly as t
 |---|---|
 | The framework crates | path dependencies into the submodule (`FerroUI/src/...`) |
 | Workspace dependencies and their pinned versions | `[workspace.dependencies]` of FerroUI's `Cargo.toml`, copied by `scripts/apps/sync-workspace.py` |
-| Profiles (release and dist, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
+| Profiles (release, dist and dist-pgo, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
 | The cargo configuration of the browser target | FerroUI's `.cargo/config.toml`, included by the application's `.cargo/config.toml` |
 | Compiler cache and build-tool optimisation | FerroUI's opt-in `.cargo/compiler-cache.toml` and `.cargo/build-tools.toml` |
 | The browser site | `scripts/build-browser.sh` with `FERROUI_BROWSER_WORKSPACE` |
@@ -83,7 +83,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   of this repository (`FerroUI/samples/SampleSupport`, `SampleBuild`, `SampleTesting`) are path
   dependencies.
 - **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
-  and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14) and
+  and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14),
+  `dist-pgo` (hybrid thin-LTO + LLVM IRPGO profile with cold theme/dialog crates at `opt-level = "z"`
+  and parallel codegen; docs/binary-size.md, section 4.37) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
   crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
   `browser-unwind` (for a browser module that links code which throws exceptions; the input
@@ -212,6 +214,14 @@ in [docs/binary-size.md](binary-size.md#435-compiler-driven-oop-generics-and-roo
   run `FerroUI/scripts/ferroui-llvm-trim.py` on stable Rust to perform whole-program
   constant-parameterized generic merging (`ferroui-merge-similar`) and dead OOP root trimming
   (`ferroui-oop-trim`), reaching up to 30.0 % smaller stripped binaries and 35.1 % smaller `__text`.
+  Pass `--pgo-profile <full.profdata>` to protect hot functions from merging, mark zero-count cold
+  local functions `minsize` + `cold`, and emit exact post-pass symbol order files.
+- **LLVM IRPGO + hybrid thin-LTO (`--profile dist-pgo`) and startup symbol ordering:**
+  run `FerroUI/scripts/perf/pgo_build.py --profile dist-pgo` for three-stage profile-guided
+  compilation (`-10.7 %` to `-13.4 %` `__text` at `3x–8x` faster build time than fat-LTO `dist`;
+  `--crate-census <full.profdata>` ranks cold crates for `opt-level = "z"`), and combine with
+  `FerroUI/scripts/perf/gen_order_file.py` to hash-map two-tier startup profiles into linker symbol
+  order files (`-Wl,-order_file`, `-Wl,--symbol-ordering-file`, or `/ORDER:@`).
 
 ### The Graphite Metal ownership fix
 
