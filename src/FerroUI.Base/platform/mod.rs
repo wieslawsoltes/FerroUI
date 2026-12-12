@@ -23,6 +23,7 @@ mod pixel_format;
 mod platform_graphics_device_adapter_description;
 mod platform_graphics_external_memory;
 mod retained_framebuffer;
+mod i_share_impl;
 mod surface_orientation;
 mod system_navigation_manager_impl;
 
@@ -75,6 +76,7 @@ pub use platform_graphics_external_memory::{
 };
 pub use retained_framebuffer::RetainedFramebuffer;
 pub use surface_orientation::SurfaceOrientation;
+pub use i_share_impl::{IShareImpl, ShareError, ShareRequest, ShareResult, ShareUIOptions, ShareUITheme};
 pub use system_navigation_manager_impl::ISystemNavigationManagerImpl;
 
 // --- geometry contracts ---
