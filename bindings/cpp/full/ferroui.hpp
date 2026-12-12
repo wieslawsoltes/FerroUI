@@ -224,7 +224,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -289949477949417170;
+inline constexpr std::int64_t api_fingerprint = -899287299476857910;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// Background sources for acrylic.
