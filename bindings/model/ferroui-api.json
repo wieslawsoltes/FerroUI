@@ -5012,8 +5012,8 @@
     "images"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": null
+   "budget_bytes": 45056,
+   "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "drawing",
@@ -5039,8 +5039,8 @@
     "drawing"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": null
+   "budget_bytes": 61440,
+   "budget_rule": "53,514 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "input",
@@ -5061,8 +5061,8 @@
     "input"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": null
+   "budget_bytes": 53248,
+   "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "accessibility",
@@ -5075,8 +5075,8 @@
     "accessibility"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": null
+   "budget_bytes": 16384,
+   "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
