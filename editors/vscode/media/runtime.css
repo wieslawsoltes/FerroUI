@@ -39,7 +39,7 @@
 .runtime-main aside { display: grid; align-content: start; gap: 6px; min-inline-size: 0; }
 .runtime-inspect-section { background: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
 .runtime-inspect-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px; }
-.runtime-inspect-toolbar :is(select, input) { flex: 1 1 88px; }
+.runtime-inspect-toolbar :is(select, input) { flex: 1 1 88px; min-inline-size: 0; max-inline-size: 100%; }
 #runtime-tree, #runtime-details { min-block-size: 60px; overflow: auto; border-block-start: 1px solid var(--line); }
 #runtime-tree { max-block-size: 31vh; padding: 3px; }
 #runtime-tree, #runtime-tree [role=group] { list-style: none; margin: 0; }
