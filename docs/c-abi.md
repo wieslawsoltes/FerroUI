@@ -408,6 +408,9 @@ machine: the numbers say how large the overhead is, not its exact value.
   a library is shape 2.
 - **Values:** a `FerroValue` tagged union and `ferro_set_values` beside the scalar family, and
   event-specific arguments (`arg`) for pointer and key events.
+- **The generator (#2107):** the public API of every crate in API model format 2, read by the
+  extractor `ferroui-capi-gen` (#2095), and typed functions generated from it beside the generic
+  calls: docs/c-abi-generator.md.
 
 ## 12. Frames and generated bindings
 

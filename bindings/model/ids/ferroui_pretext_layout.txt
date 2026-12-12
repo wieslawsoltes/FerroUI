@@ -1,0 +1,23 @@
+# The stable IDs of the items of `ferroui_pretext_layout` (append-only; written by ferroui-capi-gen).
+1	enum ferroui_pretext_layout::LayoutError
+2	struct ferroui_pretext_layout::ColumnFlowLayout
+3	struct ferroui_pretext_layout::WrapMetrics
+4	struct ferroui_pretext_layout::PositionedLine
+5	struct ferroui_pretext_layout::RectObstacle
+6	struct ferroui_pretext_layout::CircleObstacle
+7	struct ferroui_pretext_layout::Interval
+8	struct ferroui_pretext_layout::ObstacleLayoutHelper
+9	struct ferroui_pretext_layout::PreparedTextMetrics
+10	static_method ferroui_pretext_layout::ColumnFlowLayout::layout_into_columns
+11	method ferroui_pretext_layout::RectObstacle::right
+12	method ferroui_pretext_layout::RectObstacle::bottom
+13	method ferroui_pretext_layout::Interval::width
+14	static_method ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots
+15	static_method ferroui_pretext_layout::ObstacleLayoutHelper::circle_interval_for_band
+16	static_method ferroui_pretext_layout::ObstacleLayoutHelper::ellipse_interval_for_band
+17	static_method ferroui_pretext_layout::ObstacleLayoutHelper::get_rect_intervals_for_band
+18	static_method ferroui_pretext_layout::ObstacleLayoutHelper::pick_slot
+19	static_method ferroui_pretext_layout::PreparedTextMetrics::measure_max_line_width
+20	static_method ferroui_pretext_layout::PreparedTextMetrics::collect_wrap_metrics
+21	static_method ferroui_pretext_layout::PreparedTextMetrics::find_tight_wrap_metrics
+22	static_method ferroui_pretext_layout::PreparedTextMetrics::is_end

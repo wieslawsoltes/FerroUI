@@ -1,0 +1,28 @@
+[package]
+name = "ferroui-capi-gen"
+description = "Tool: extracts the public API of every crate of the workspace into the API model of the C ABI (format 2) and generates the typed functions of the C ABI from it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Run from the repository root (docs/c-abi-generator.md):
+#   cargo run --locked --profile fast-release -p ferroui-capi-gen -- extract [--check]
+# `scripts/generate_api_model.py` runs it, and composes the main model file from what it extracts.
+[[bin]]
+name = "ferroui-capi-gen"
+path = "main.rs"
+
+[lib]
+path = "lib.rs"
+
+# The sources are read as text, without building any crate: `syn` parses a file into items, the
+# bodies of the declaration macros are read from their tokens, and `span-locations` gives the
+# tokens their place in the file, so that a type or a default value is recorded as it is written.
+[dependencies]
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+quote = { version = "1", default-features = false }
+syn = { version = "2", default-features = false, features = ["full", "parsing", "printing", "clone-impls"] }
+toml = "0.8"

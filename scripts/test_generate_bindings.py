@@ -72,12 +72,28 @@ class ModelTests(unittest.TestCase):
 
     def test_ids_are_the_order_of_the_tables(self):
         types, properties, events, fingerprint = self.tables
-        self.assertEqual([c["name"] for c in self.document["classes"]], types)
-        self.assertEqual([p["name"] for p in self.document["properties"]], properties)
-        self.assertEqual([e["name"] for e in self.document["events"]], events)
-        for index, entry in enumerate(self.document["properties"]):
-            self.assertEqual(entry["id"], index + 1)
+        for key, table in (("classes", types), ("properties", properties), ("events", events)):
+            for entry in self.document[key]:
+                self.assertEqual(entry["id"], table.index(entry["name"]) + 1, entry["name"])
+            ids = [entry["id"] for entry in self.document[key]]
+            self.assertEqual(ids, sorted(ids), key)
         self.assertEqual(self.document["fingerprint"], fingerprint)
+
+    def test_the_id_tables_only_grow(self):
+        names = ["A", "C"]
+        self.assertEqual(MODEL.extend_table(names, {"C", "B", "A", "D"}), ["A", "C", "B", "D"])
+        self.assertEqual(MODEL.table_text("types", ["A", "B"]).splitlines()[1:], ["1\tA", "2\tB"])
+
+    def test_format_2_lists_the_crates(self):
+        self.assertEqual(self.document["format"], 2)
+        crates = {entry["name"]: entry for entry in self.document["crates"]}
+        self.assertEqual(crates["ferroui_base"]["file"], "crates/ferroui_base.json")
+        self.assertIn("skipped", crates["ferroui-capi-gen".replace("-", "_")])
+        with open(os.path.join(MODEL.ROOT, "bindings", "model", "crates", "ferroui_controls.json"), encoding="utf-8") as file:
+            controls = json.load(file)
+        items = {item["path"]: item for item in controls["items"]}
+        self.assertEqual(items["ferroui_controls::Button"]["kind"], "class")
+        self.assertEqual(items["ferroui_controls::Button"]["abi"], "covered")
 
     def test_the_model_knows_the_controls_of_the_samples(self):
         classes = {c["name"]: c for c in self.document["classes"]}

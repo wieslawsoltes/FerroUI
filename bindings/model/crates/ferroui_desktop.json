@@ -1,0 +1,36 @@
+{
+ "format": 2,
+ "generated_by": "ferroui-capi-gen extract (src/tools/FerroUI.CApi.Generator)",
+ "crate": "ferroui_desktop",
+ "package": "ferroui-desktop",
+ "id": 98,
+ "dir": "src/FerroUI.Desktop",
+ "features": [
+  "alerts",
+  "default",
+  "direct2d",
+  "direct2d-runtime-shaders",
+  "platform-wheel-delta",
+  "quartz",
+  "quartz-metal",
+  "quartz-runtime-shaders",
+  "simulated-typefaces",
+  "skia",
+  "text-editor",
+  "trackpad-scroll",
+  "vello",
+  "vello-gpu",
+  "vello-hybrid"
+ ],
+ "counts": {"items":7,"generated":0,"covered":0,"exportable":1,"pending":6,"excluded":0},
+ "reexports": [],
+ "items": [
+  {"id":102760449,"kind":"trait","name":"AppBuilderDesktopExtensions","path":"ferroui_desktop::AppBuilderDesktopExtensions","module":"ferroui_desktop::app_builder_desktop_extensions","thread":"ui","abi":"pending","reason":"`use_platform_detect`: result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","location":"app_builder_desktop_extensions.rs:14","doc":"Selects the platform subsystems of a desktop application."},
+  {"id":102760450,"kind":"trait_method","name":"use_platform_detect","path":"ferroui_desktop::AppBuilderDesktopExtensions::use_platform_detect","thread":"ui","abi":"pending","reason":"result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","signature":{"receiver":"&self","params":[],"output":{"type":"AppBuilder","shape":"struct:ferroui_controls::AppBuilder"}},"location":"app_builder_desktop_extensions.rs:16","doc":"Configures the application for the operating system it runs on:\nThe native windowing backend with Skia and HarfBuzz by default. With the feature\n`vello` and without `skia`, the Vello backend and HarfBuzz.\nThe experimental `quartz` feature selects Core Graphics and Core Text\non macOS 13+ with Software surfaces. `quartz-metal` uses direct Metal GPU\nrendering and requires Metal window surfaces.\n\n# Panics\nPanics on an operating system whose windowing backend is not\nsupported yet (everything but macOS, Windows and Linux)."},
+  {"id":102760451,"kind":"trait_method","name":"use_platform_spell_checker","path":"ferroui_desktop::AppBuilderDesktopExtensions::use_platform_spell_checker","thread":"ui","abi":"pending","reason":"result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","signature":{"receiver":"&self","params":[],"output":{"type":"AppBuilder","shape":"struct:ferroui_controls::AppBuilder"}},"location":"app_builder_desktop_extensions.rs:28","doc":"Registers the spell checker of the operating system once the platform services are set\nup, so that a `TextBox` with `IsSpellCheckEnabled` underlines its misspelled words\n(#1261): `NSSpellChecker` on macOS, the spell checking API of Windows (Windows 8 and\nlater). Linux has no spell checker of the platform: spell checking is not available\nthere (`ferroui_base::platform::spell_checker()` is `None`), as without this call."},
+  {"id":102760452,"kind":"trait_method","name":"use_platform_app_notifications","path":"ferroui_desktop::AppBuilderDesktopExtensions::use_platform_app_notifications","thread":"ui","abi":"pending","reason":"result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","signature":{"receiver":"&self","params":[],"output":{"type":"AppBuilder","shape":"struct:ferroui_controls::AppBuilder"}},"location":"app_builder_desktop_extensions.rs:35","doc":"Registers the notification service of the operating system once the platform services\nare set up, so that `AppNotificationManager` shows the application's notifications in the\nnotification center of the system (#1276): the UserNotifications framework on macOS (an\napplication in a bundle), the toast notifications on Windows 10 and later (an application\nwith an application user model id) and the notification server of the desktop over D-Bus\non Linux. Without this call, or where the service cannot serve the application,\n`AppNotificationManager::is_supported()` is `false`."},
+  {"id":102760453,"kind":"trait_method","name":"use_platform_badge_notifications","path":"ferroui_desktop::AppBuilderDesktopExtensions::use_platform_badge_notifications","thread":"ui","abi":"pending","reason":"result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","signature":{"receiver":"&self","params":[],"output":{"type":"AppBuilder","shape":"struct:ferroui_controls::AppBuilder"}},"location":"app_builder_desktop_extensions.rs:44","doc":"Registers the badge service of the operating system once the platform services are set\nup, so that `BadgeNotificationManager` shows the badge of the application's icon (#1276):\nthe badge of the Dock tile on macOS and the badge of a packaged application (one with a\npackage identity) on the taskbar and the Start tile on Windows 10 and later. Linux has no\ncommon badge service: nothing is registered there. Without this call, or where the service\ncannot serve the application, `BadgeNotificationManager::is_supported()` is `false`."},
+  {"id":102760454,"kind":"trait_method","name":"use_platform_jump_list","path":"ferroui_desktop::AppBuilderDesktopExtensions::use_platform_jump_list","thread":"ui","abi":"pending","reason":"result: ferroui_controls::AppBuilder is an opaque struct: it needs a handle of its own","signature":{"receiver":"&self","params":[],"output":{"type":"AppBuilder","shape":"struct:ferroui_controls::AppBuilder"}},"location":"app_builder_desktop_extensions.rs:52","doc":"Registers the jump list service of the operating system once the platform services are\nset up, so that `JumpList` sets the shortcuts of the application's icon (#1276): the jump\nlist of the taskbar button and the Start menu entry on Windows and the dock menu on macOS.\nLinux has no list an application changes while it runs (the actions of a desktop entry\nare static): nothing is registered there. Without this call `JumpList::is_supported()` is\n`false`."},
+  {"id":102760455,"kind":"function","name":"register_platform_app_notifications","path":"ferroui_desktop::register_platform_app_notifications","module":"ferroui_desktop::app_builder_desktop_extensions","thread":"ui","abi":"exportable","signature":{"params":[],"output":{"shape":"unit"}},"location":"app_builder_desktop_extensions.rs:155","doc":"Registers the notification service of the operating system as\n[`AppBuilderDesktopExtensions::use_platform_app_notifications`] does, for an application that sets\nnotifications up after its start (the C ABI's `ferro_notifications_register`). Call it on the UI\nthread once the platform is set up."}
+ ]
+}

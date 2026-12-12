@@ -23,20 +23,37 @@ only the model (`bindings/<language>/generate.py`). This script writes
         which a binding compares with its own at start.
 
 Names are stored as words (`FontSize` -> ["font", "size"]): each backend
-applies the casing of its language. The metadata walk is
-`scripts/ferroui_metadata.py` (shared with the view builders).
+applies the casing of its language.
 
-How to run (from the repository root; Python 3, standard library only):
+Model format 2 (#2095, docs/c-abi-generator.md): the Rust code is read by the
+extractor `ferroui-capi-gen` (src/tools/FerroUI.CApi.Generator, a Rust tool built
+on `syn`), which writes the file of every public crate
+(`bindings/model/crates/<crate>.json`: every item of its public API) and the
+append-only ID tables of the items (`bindings/model/ids/`), and hands this
+script a summary: the facts of the object model the generic calls reach
+(classes, properties, events and enumerations of the base crate and the
+controls), the crates and the coverage. This script composes the main file from
+the summary and the C header. The IDs of types, properties and events are kept
+in append-only tables too (`bindings/model/ids/types.txt`, `properties.txt`,
+`events.txt`): an ID never changes once given, and a new name gets the next one.
 
-    python3 scripts/generate_api_model.py            # writes both files
+How to run (from the repository root; Python 3, standard library only, and
+cargo for the extractor):
+
+    python3 scripts/generate_api_model.py            # runs the extractor, writes every file
     python3 scripts/generate_api_model.py --check    # exit 1 if one is stale
+    python3 scripts/generate_api_model.py --summary <file>
+        # with a summary the extractor wrote (`ferroui-capi-gen extract --summary
+        # <file>`), without cargo; FERROUI_API_SUMMARY gives the same default
 """
 
 import argparse
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 import ferroui_metadata as meta
 from ferroui_selection import AREAS
@@ -46,11 +63,28 @@ MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
 ID_TABLE = os.path.join(ROOT, "src", "FerroUI.CApi", "api_ids.rs")
 HEADER = os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h")
 
-# The version of the format of the model file; a change that breaks a backend raises it.
-MODEL_FORMAT = 1
+IDS = os.path.join(ROOT, "bindings", "model", "ids")
+
+# The version of the format of the model file; a change that breaks a backend raises it. Format 2
+# keeps every key of format 1 and adds the crates, the coverage and the fingerprint of the ID
+# tables (`model_fingerprint`).
+MODEL_FORMAT = 2
+
+# The extractor, run from the repository root.
+EXTRACTOR = ["cargo", "run", "--locked", "--quiet", "--profile", "fast-release", "-p", "ferroui-capi-gen", "--",
+             "extract"]
 
 # The property a frame reads when an event fires, given to the message as its value
 # (`ferro_frame_on(event, tag, value_property)`): the text of a text box, the value of a range.
+# The routed events the facts have and the model leaves out for now, each with its issue: the
+# table of event names stays the one of main until the issue lands, and the event is reported on
+# every run. A held event the facts no longer have fails the run, so the list never outlives it.
+HELD_EVENTS = {
+    # main's walk of the text misses its accessor (parentheses on two lines); it is added with
+    # the pay-for-use table of event names, so that it costs nothing in the samples.
+    "TextInputMethodClientRequeryRequested": "#2242",
+}
+
 EVENT_VALUES = {
     "TextChanged": "Text",
     "TextChanging": "Text",
@@ -365,12 +399,90 @@ CONTROL_LAYOUT = {
 
 # ---- the model --------------------------------------------------------------------------------
 
-def build():
+def run_extractor(check):
+    """Runs `ferroui-capi-gen extract` (writing, or with `check` comparing, the crate files and
+    ID tables) and returns its summary and whether a file of it was stale."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "summary.json")
+        command = list(EXTRACTOR) + ["--summary", path] + (["--check"] if check else [])
+        if os.environ.get("CARGO"):
+            command[0] = os.environ["CARGO"]
+        result = subprocess.run(command, cwd=ROOT)
+        if result.returncode not in (0, 3):
+            raise SystemExit(f"the extractor failed ({' '.join(command)}): exit {result.returncode}")
+        with open(path, encoding="utf-8") as file:
+            return json.load(file), result.returncode == 3
+
+
+def read_summary(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def model_of(facts):
+    """The metadata model of the object model from the facts of the extractor."""
     model = meta.Model()
-    for directory, crate in meta.CRATES:
-        meta.read_paths(model, directory, crate)
-    for directory, crate in meta.CRATES:
-        meta.read_classes(model, directory, crate)
+    model.paths = dict(facts["paths"])
+    model.ambiguous = set(facts["ambiguous"])
+    model.bases = dict(facts["bases"])
+    model.crate_of = dict(facts["crate_of"])
+    model.creatable = set(facts["creatable"])
+    model.properties = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["properties"].items()}
+    model.read_only = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["read_only"].items()}
+    model.events = {owner: [tuple(entry) for entry in entries] for owner, entries in facts["events"].items()}
+    model.property_details = {(owner, snake): details for owner, snake, details in facts["property_details"]}
+    model.event_details = {(owner, snake): details for owner, snake, details in facts["event_details"]}
+    model.class_docs = dict(facts["class_docs"])
+    model.enums = {name: {"crate": entry["crate"], "members": [tuple(member) for member in entry["members"]],
+                          "doc": entry["doc"]} for name, entry in facts["enums"].items()}
+    model.left_out = list(facts["left_out"])
+    return model
+
+
+TABLE_HEADER = "The stable IDs of the {} of the API model (append-only; written by scripts/generate_api_model.py)."
+
+
+def read_table(name):
+    """The names of an append-only ID table, in the order of their IDs (the ID of `names[i]` is
+    `i + 1`)."""
+    path = os.path.join(IDS, f"{name}.txt")
+    if not os.path.exists(path):
+        return []
+    entries = []
+    for line in meta.read(path).split("\n"):
+        if not line or line.startswith("#"):
+            continue
+        number, key = line.split("\t", 1)
+        entries.append((int(number), key))
+    entries.sort()
+    names = [key for _, key in entries]
+    if [number for number, _ in entries] != list(range(1, len(entries) + 1)) or len(set(names)) != len(names):
+        raise SystemExit(f"bindings/model/ids/{name}.txt is not a table of the IDs 1..n of distinct names: "
+                         "after a merge, keep the lines of main and give the names of the branch the next IDs")
+    return names
+
+
+def extend_table(names, present):
+    """The table with the names of `present` it does not have appended, sorted."""
+    known = set(names)
+    return names + sorted(name for name in present if name not in known)
+
+
+def table_text(name, names):
+    lines = ["# " + TABLE_HEADER.format(name)]
+    lines += [f"{index + 1}\t{key}" for index, key in enumerate(names)]
+    return "\n".join(lines) + "\n"
+
+
+def build(summary=None):
+    """The model and the ID tables. `summary` is what the extractor hands over; when it is
+    `None`, the file of FERROUI_API_SUMMARY, else the extractor is run (writing its files)."""
+    if summary is None:
+        if os.environ.get("FERROUI_API_SUMMARY"):
+            summary = read_summary(os.environ["FERROUI_API_SUMMARY"])
+        else:
+            summary, _ = run_extractor(False)
+    model = model_of(summary["facts"])
 
     classes = sorted(name for name in model.bases if name not in model.ambiguous)
 
@@ -409,10 +521,14 @@ def build():
 
     events = {}
     own_events = {}
+    held = set()
     for owner in sorted(model.events):
         for snake, args in model.events[owner]:
             details = model.event_details.get((owner, snake), {})
             name = details.get("name") or pascal(snake)
+            if name in HELD_EVENTS:
+                held.add(name)
+                continue
             entry = events.setdefault(name, {"name": name, "words": words(name), "declarations": [],
                                              "value_property": EVENT_VALUES.get(name),
                                              "dispatch": ["token", "user_data", "frame_tag"]})
@@ -424,9 +540,18 @@ def build():
             })
             own_events.setdefault(owner, []).append(name)
 
-    type_names = classes
-    property_names = sorted(by_name)
-    event_names = sorted(events)
+    gone = sorted(set(HELD_EVENTS) - held)
+    if gone:
+        raise SystemExit(f"HELD_EVENTS names events the facts do not have any more: {gone}; remove them")
+    for name in sorted(held):
+        print(f"held: the routed event {name} is left out of the model and the event table ({HELD_EVENTS[name]})",
+              file=sys.stderr)
+
+    # Append-only: the names of the tables keep their IDs, a new name gets the next one. A name
+    # that went away keeps its ID (the library interns it, and nothing finds it).
+    type_names = extend_table(read_table("types"), classes)
+    property_names = extend_table(read_table("properties"), by_name)
+    event_names = extend_table(read_table("events"), events)
     fingerprint = fnv1a("\n".join(["types"] + type_names + ["properties"] + property_names + ["events"] + event_names))
 
     type_ids = {name: index + 1 for index, name in enumerate(type_names)}
@@ -434,7 +559,7 @@ def build():
     event_ids = {name: index + 1 for index, name in enumerate(event_names)}
 
     out_classes = []
-    for name in classes:
+    for name in sorted(classes, key=lambda name: type_ids[name]):
         is_control = name == "Control" or "Control" in meta.ancestors(model, name)
         out_classes.append({
             "id": type_ids[name],
@@ -452,13 +577,13 @@ def build():
         })
 
     out_properties = []
-    for name in property_names:
+    for name in sorted(by_name, key=lambda name: property_ids[name]):
         entry = by_name[name]
         entry["declarations"].sort(key=lambda d: d["owner"])
         out_properties.append({"id": property_ids[name], **entry})
 
     out_events = []
-    for name in event_names:
+    for name in sorted(events, key=lambda name: event_ids[name]):
         entry = events[name]
         entry["declarations"].sort(key=lambda d: d["owner"])
         out_events.append({"id": event_ids[name], **entry})
@@ -500,6 +625,11 @@ def build():
         "properties": out_properties,
         "events": out_events,
         "enums": out_enums,
+        # Format 2: the crates of the workspace (each public one with the file of its items), the
+        # coverage of their items by the ABI, and the fingerprint of the ID tables of the items.
+        "model_fingerprint": summary["model_fingerprint"],
+        "coverage": summary["coverage"],
+        "crates": summary["crates"],
     }
     return document, (type_names, property_names, event_names, fingerprint)
 
@@ -547,11 +677,20 @@ def write_or_check(path, text, check):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--summary", help="the summary of `ferroui-capi-gen extract --summary` (no cargo)")
     options = parser.parse_args()
-    document, tables = build()
+    stale = False
+    summary_path = options.summary or os.environ.get("FERROUI_API_SUMMARY")
+    if summary_path:
+        summary = read_summary(summary_path)
+    else:
+        summary, stale = run_extractor(options.check)
+    document, tables = build(summary)
     text = json.dumps(document, indent=1, ensure_ascii=False) + "\n"
-    stale = write_or_check(MODEL, text, options.check)
+    stale |= write_or_check(MODEL, text, options.check)
     stale |= write_or_check(ID_TABLE, id_table(*tables), options.check)
+    for name, names in zip(("types", "properties", "events"), tables[:3]):
+        stale |= write_or_check(os.path.join(IDS, f"{name}.txt"), table_text(name, names), options.check)
     if stale:
         sys.exit(1)
 

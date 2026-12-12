@@ -1,0 +1,21 @@
+{
+ "format": 2,
+ "generated_by": "ferroui-capi-gen extract (src/tools/FerroUI.CApi.Generator)",
+ "crate": "ferroui_media_video_apple",
+ "package": "ferroui-media-video-apple",
+ "id": 25,
+ "dir": "src/FerroUI.Media.Video.Apple",
+ "features": [
+  "controls",
+  "native-lifetime-tests"
+ ],
+ "counts": {"items":2,"generated":0,"covered":0,"exportable":1,"pending":1,"excluded":0},
+ "reexports": [
+  {"path":"ferroui_media_video_apple::AppleTextureImporter","target":"ferroui_media_apple::AppleTextureImporter"},
+  {"path":"ferroui_media_video_apple::frame_surface","target":"ferroui_media_apple::frame_surface"}
+ ],
+ "items": [
+  {"id":26214401,"kind":"struct","name":"AppleVideoProvider","path":"ferroui_media_video_apple::AppleVideoProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"device","type":"DeviceIdentity","shape":"data_enum:ferroui_base::rendering::composition::frames::DeviceIdentity","public":true},{"name":"device_generation","type":"u64","shape":"u64","public":true},{"name":"budget","type":"FrameBudget","shape":"struct:ferroui_base::rendering::composition::frames::FrameBudget","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs:18","doc":"Configure with the admitted compositor device identity, not a new private\ndevice. Decode acceleration remains Unknown unless independently profiled."},
+  {"id":26214402,"kind":"function","name":"native_live_sessions","path":"ferroui_media_video_apple::native_live_sessions","thread":"ui","abi":"exportable","cfg":["feature = \"native-lifetime-tests\""],"features":["native-lifetime-tests"],"signature":{"params":[],"output":{"type":"u64"}},"location":"lib.rs:264","doc":"Development-only ownership probe; counts AVFoundation bridge owners, not OS decoder pools."}
+ ]
+}

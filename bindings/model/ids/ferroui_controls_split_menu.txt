@@ -1,0 +1,7 @@
+# The stable IDs of the items of `ferroui_controls_split_menu` (append-only; written by ferroui-capi-gen).
+1	static ferroui_controls_split_menu::ASSEMBLY
+2	function ferroui_controls_split_menu::register_types
+3	class ferroui_controls_split_menu::SplitMenuFlyoutItem
+4	constructor ferroui_controls_split_menu::SplitMenuFlyoutItem::construct
+5	constructor ferroui_controls_split_menu::SplitMenuFlyoutItem::new
+6	method ferroui_controls_split_menu::SplitMenuFlyoutItem::invoke_primary

@@ -195,12 +195,21 @@ jobs:
       # FerroUI.Base and FerroUI.Controls (docs/declarative-ui.md, section 4).
       - name: Generated view builders are up to date
         run: python3 scripts/generate_view_builders.py --check
-      # The API model of the bindings and the stable ID table of ferroui-capi, written from the
-      # sources of the framework and the C header, and the Osprey bindings written from the model
-      # (bindings/README.md, docs/osprey.md).
+      # The extractor of the API model (src/tools/FerroUI.CApi.Generator, #2095) is a Rust tool.
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      # The API model of the bindings (format 2: the file of every public crate and the append-only
+      # ID tables, docs/c-abi-generator.md) and the stable ID table of ferroui-capi, written from the
+      # Rust code of the framework and the C header, and the bindings written from the model
+      # (bindings/README.md, docs/osprey.md). The extractor runs once; its summary is handed to the
+      # script and to the tests of the generators.
       - name: Generated API model and bindings are up to date
         run: |
-          python3 scripts/generate_api_model.py --check
+          cargo run --locked --quiet --profile fast-release -p ferroui-capi-gen -- \
+            extract --check --summary "$RUNNER_TEMP/api-summary.json" || {
+            echo "::error::the API model is stale: python3 scripts/generate_api_model.py (it runs the extractor)"
+            exit 1
+          }
+          python3 scripts/generate_api_model.py --check --summary "$RUNNER_TEMP/api-summary.json"
           python3 scripts/generate_osprey_bindings.py --check
           python3 scripts/generate_cpp_bindings.py --check
           python3 scripts/generate_go_bindings.py --check
@@ -210,6 +219,8 @@ jobs:
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
       - name: Tests of the binding generators
+        env:
+          FERROUI_API_SUMMARY: ${{ runner.temp }}/api-summary.json
         run: python3 scripts/test_generate_bindings.py
       # The XAML schema of the designer's language service, read from the markup metadata of the
       # framework crates: a new control or property changes it (#345, D3).

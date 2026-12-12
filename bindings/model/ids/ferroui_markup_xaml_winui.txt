@@ -1,0 +1,27 @@
+# The stable IDs of the items of `ferroui_markup_xaml_winui` (append-only; written by ferroui-capi-gen).
+1	function ferroui_markup_xaml_winui::migrate_winui_xaml
+2	const ferroui_markup_xaml_winui::WINUI_PRESENTATION_NAMESPACE
+3	enum ferroui_markup_xaml_winui::WinUIThemeResourcePolicy
+4	enum ferroui_markup_xaml_winui::WinUIXBindPolicy
+5	struct ferroui_markup_xaml_winui::WinUIXamlNamespaceMapping
+6	struct ferroui_markup_xaml_winui::WinUIXamlTypeMapping
+7	struct ferroui_markup_xaml_winui::WinUIXamlMemberMapping
+8	struct ferroui_markup_xaml_winui::WinUIXamlOptions
+9	struct ferroui_markup_xaml_winui::WinUIXamlSourceSpan
+10	enum ferroui_markup_xaml_winui::WinUIXamlDiagnosticSeverity
+11	struct ferroui_markup_xaml_winui::WinUIXamlDiagnostic
+12	struct ferroui_markup_xaml_winui::WinUIXamlEdit
+13	struct ferroui_markup_xaml_winui::WinUIXamlMigration
+14	struct ferroui_markup_xaml_winui::WinUIXamlMigrationError
+15	function ferroui_markup_xaml_winui::load_winui
+16	function ferroui_markup_xaml_winui::parse_winui
+17	function ferroui_markup_xaml_winui::parse_winui_as
+18	static ferroui_markup_xaml_winui::ASSEMBLY
+19	function ferroui_markup_xaml_winui::register_types
+20	constructor ferroui_markup_xaml_winui::WinUIXamlNamespaceMapping::new
+21	constructor ferroui_markup_xaml_winui::WinUIXamlTypeMapping::new
+22	constructor ferroui_markup_xaml_winui::WinUIXamlMemberMapping::new
+23	constructor ferroui_markup_xaml_winui::WinUIXamlOptions::new
+24	constructor ferroui_markup_xaml_winui::WinUIXamlOptions::for_winui_theme
+25	method ferroui_markup_xaml_winui::WinUIXamlMigration::has_errors
+26	method ferroui_markup_xaml_winui::WinUIXamlMigration::into_xaml

@@ -6,7 +6,11 @@ same facts and a new language is one backend:
 
 1. **The API model** (`bindings/model/ferroui-api.json`), language-neutral, built once from the
    metadata of the framework by `scripts/generate_api_model.py`. The script also writes the
-   ID table that is compiled into the library (`src/FerroUI.CApi/api_ids.rs`).
+   ID table that is compiled into the library (`src/FerroUI.CApi/api_ids.rs`). Since format 2
+   (#2095) the Rust code of every public crate is read by the extractor `ferroui-capi-gen`
+   (`src/tools/FerroUI.CApi.Generator`, built on `syn`; the script runs it), which also writes
+   the file of each crate (`bindings/model/crates/<crate>.json`: every item of its public API)
+   and the append-only ID tables (`bindings/model/ids/`); docs/c-abi-generator.md.
 2. **Backends**, one per language, that read only the model and write the files of their
    language: the full bindings (`bindings/<language>/full/`) and the **selection** of each
    application from its manifest (`ferroui.json`: the classes it uses, with their bases, and
@@ -42,7 +46,9 @@ the ABI are shaped by (performance and idiom in each language) is docs/bindings-
 
 ## The model
 
-The model is one JSON document (format 1):
+The main file is one JSON document (format 2, which keeps every key of format 1 and adds
+`crates`, `coverage` and `model_fingerprint`; the items of every crate are in the crate files,
+docs/c-abi-generator.md, section 2):
 
 | Key | What it holds |
 | --- | --- |
@@ -55,6 +61,9 @@ The model is one JSON document (format 1):
 | `properties` | Each property name the ABI resolves: stable `id`, `name` (`Owner.Name` for an attached property), `words`, and its `declarations`: the owner, the kind (`styled`, `direct`, `attached`), the `value` (`kind`, the Rust type, `nullable`, the enumeration or class), `default` (the Rust expression of the registration, informative), `read_only`, `doc`. |
 | `events` | Each routed event name: stable `id`, `name`, `words`, `declarations` (owner, argument type, whether `ferro_raise` can raise it, `doc`), the `value_property` a frame reads as its value (`Text` for `TextChanged`), and the dispatch styles it supports. |
 | `enums` | Each enumeration a property uses: `name`, `words`, `rust_path`, `members` (`name`, `words`, `value`, `doc`), `doc`. |
+| `crates` | Each member of the workspace: `name`, `package`, `dir`; a public crate has its `id`, the `file` of its items (`crates/<crate>.json`) and the `counts` of its items by what the ABI does with them; another member says why it is `skipped`. |
+| `coverage` | The items of every public crate by what the ABI does with them: `generated`, `covered` (by the generic calls), `exportable`, `pending`, `excluded`. |
+| `model_fingerprint` | A hash of the ID tables of the items (`bindings/model/ids/`). |
 
 **Names are words.** `FontSize` is stored with `["font", "size"]`, `IsHitTestVisible` with
 `["is", "hit", "test", "visible"]`. A backend applies the casing of its language
@@ -70,12 +79,14 @@ yet). A property name can have declarations of different kinds on different clas
 (`Height` is a number on `Layoutable` and a grid length on `RowDefinition`): the backend
 decides how to expose both.
 
-**Stable IDs.** Types, properties and events are numbered in the order of the model
-(sorted names, starting at 1). The library interns the names of the model in that order when
-it starts (`api_ids.rs`), so the ID of a name is the constant of the model and generated code
-calls `ferro_set_f64` with the ID of `FontSize` as a literal, with no lookup. A binding compares
-`ferro_api_fingerprint()` with the fingerprint it was generated with at start. Adding a
-property renumbers the IDs after it and changes the fingerprint; both the library and the
+**Stable IDs.** Types, properties and events are numbered by append-only tables
+(`bindings/model/ids/types.txt`, `properties.txt`, `events.txt`, starting at 1): a name keeps
+its ID for good, and a new name gets the next one (until format 2 the IDs were the order of the
+sorted names, which the tables started from). The library interns the names of the tables in
+that order when it starts (`api_ids.rs`), so the ID of a name is the constant of the model and
+generated code calls `ferro_set_f64` with the ID of `FontSize` as a literal, with no lookup. A
+binding compares `ferro_api_fingerprint()` with the fingerprint it was generated with at start.
+Adding a property appends to a table and changes the fingerprint; both the library and the
 bindings are generated in the same build, and a binding against another library refuses to
 start. Name lookup (`ferro_property_id("FontSize", -1)`) keeps working for names the model
 does not have.
