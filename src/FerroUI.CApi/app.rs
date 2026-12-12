@@ -15,6 +15,10 @@ use ferroui_base::Ref;
 use ferroui_controls::Window;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
+use std::sync::Mutex;
+
+/// The name [`ferro_app_set_name`] gives the application [`ferro_app_run`] sets up.
+static NAME: Mutex<Option<String>> = Mutex::new(None);
 
 /// The state of the application of the UI thread.
 #[derive(Default)]
@@ -91,6 +95,49 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
         ferroui_controls::WindowBaseImpl::show(&*window);
         Ok(())
     })
+}
+
+/// Names the application: the name the system shows for it (on macOS the application menu, its
+/// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name` is
+/// UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more
+/// than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+/// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
+/// they set up (the process name and the default application menu of macOS are made with it);
+/// called on the UI thread of an application that is set up, it renames it at once (what the
+/// system made with the earlier name stays). Any thread.
+///
+/// # Safety
+/// `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+#[no_mangle]
+pub unsafe extern "C" fn ferro_app_set_name(name: *const c_char, length: i64) -> FerroStatus {
+    status(|| {
+        // SAFETY: the caller passes a string as `ferro_set_str` documents.
+        let name = unsafe { crate::strings::borrowed(name, length) }?;
+        if name.trim().is_empty() {
+            return Err(Error::new(FERRO_INVALID_ARGUMENT, "the name is empty"));
+        }
+        let mut held = NAME.lock().map_err(|_| Error::new(crate::FERRO_ERROR, "the name is poisoned"))?;
+        *held = Some(name.to_owned());
+        drop(held);
+        // An application that is set up already is renamed on its UI thread.
+        if thread::check().is_ok() {
+            if let Some(app) = ferroui_controls::Application::current() {
+                app.set_name(Some(name.to_owned()));
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Gives the application a builder set up the name of [`ferro_app_set_name`], if one was set: the
+/// hook of `after_application_setup` of [`ferro_app_run`] and of
+/// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted).
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(dead_code))]
+pub(crate) fn apply_name(builder: &ferroui_controls::AppBuilder) {
+    let name = NAME.lock().ok().and_then(|name| name.clone());
+    if let (Some(app), Some(name)) = (builder.instance(), name) {
+        app.set_name(Some(name));
+    }
 }
 
 /// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
@@ -273,6 +320,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     APP.with(|app| app.headless.set(headless));
     let builder = AppBuilder::configure::<Application>();
     let builder = if headless { headless_platform(&builder)? } else { builder.use_platform_detect() };
+    let builder = builder.after_application_setup(apply_name);
     builder.start(
         |app, _| {
             app.styles().add(theme().as_style());
