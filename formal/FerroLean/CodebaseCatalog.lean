@@ -87,10 +87,10 @@ private def fcbChunk2 : List CodebaseUnit := [
 
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Data.anim_visuals_clock_bounded"⟩,
-  ⟨"src/FerroUI.Base", .coreFramework, 1810, "FerroLean.Data.base_dispatcher_priority_monotone"⟩,
+  ⟨"src/FerroUI.Base", .coreFramework, 1811, "FerroLean.Data.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 55, "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 37, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 72, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.Controls", .controlsAndThemes, 1222, "FerroLean.Controls.controls_selection_coerce_range_in_bounds"⟩,
   ⟨"src/FerroUI.Controls.Charts", .controlsAndThemes, 29, "FerroLean.DirectControlsThemes.controls_charts_axis_valid_implies_pos_span"⟩,
   ⟨"src/FerroUI.Controls.ColorPicker", .controlsAndThemes, 70, "FerroLean.DirectControlsThemes.controls_colorpicker_rec709_unity_and_monotone"⟩,

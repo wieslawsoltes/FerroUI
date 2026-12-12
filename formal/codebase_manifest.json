@@ -279,7 +279,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1810,
+      "fileCount": 1811,
       "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
     },
     {
@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 55,
+      "fileCount": 72,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {

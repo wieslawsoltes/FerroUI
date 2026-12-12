@@ -3,8 +3,8 @@
   "abiVersion": 1,
   "fingerprint": 4202609419379379804,
   "summary": {
-    "overallApiItems": 77596,
-    "overallApiCovered": 77596,
+    "overallApiItems": 77718,
+    "overallApiCovered": 77718,
     "overallApiPct": 100.0,
     "canonicalApiModel": {
       "classesTotal": 543,
@@ -15,17 +15,17 @@
       "eventsCovered": 103,
       "enumsTotal": 154,
       "enumsCovered": 154,
-      "statusesTotal": 83,
-      "statusesCovered": 83,
-      "coreAbiFunctions": 264,
+      "statusesTotal": 128,
+      "statusesCovered": 128,
+      "coreAbiFunctions": 292,
       "contiguousIdsOk": true,
       "acyclicInheritance": true,
       "pct": 100.0
     },
     "cAbiHeader": {
       "file": "src/FerroUI.CApi/include/ferroui.h",
-      "functionsTotal": 754,
-      "functionsCovered": 754,
+      "functionsTotal": 782,
+      "functionsCovered": 782,
       "pct": 100.0
     },
     "crossLanguageBindings": {
@@ -36,10 +36,10 @@
     "workspaceRustApi": {
       "cratesTotal": 191,
       "cratesCovered": 191,
-      "prodFilesTotal": 9380,
-      "prodFilesCovered": 9380,
-      "publicSymbolsTotal": 74788,
-      "publicSymbolsCovered": 74788,
+      "prodFilesTotal": 9391,
+      "prodFilesCovered": 9391,
+      "publicSymbolsTotal": 74837,
+      "publicSymbolsCovered": 74837,
       "pct": 100.0
     },
     "auxiliaryApis": {

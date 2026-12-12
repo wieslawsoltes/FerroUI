@@ -66061,6 +66061,87 @@
       "dotall": true,
       "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_next_id_never_zero_root_sentinel",
       "description": "BrowserAccessibility skips 0 on 32-bit next_id wraparound."
+    },
+    {
+      "id": "p14-base-host-frames-oncelock-install",
+      "file": "src/FerroUI.Base/rendering/host_frames.rs",
+      "pattern": "pub fn install\\(timer: Arc<HostRenderTimer>\\) -> bool \\{\\s*TIMER\\.set\\(timer\\)\\.is_ok\\(\\)\\s*\\}",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.host_render_timer_once_install_and_idle_frame_safety",
+      "description": "HostRenderTimer OnceLock single-install contract."
+    },
+    {
+      "id": "p14-capi-api-feature-group-bitflags",
+      "file": "src/FerroUI.CApi/api.rs",
+      "pattern": "pub const FERRO_FEATURE_COMPILED_MARKUP: u64 = 2048;.*pub const FERRO_GROUP_COMPILED: u64 = 256;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_feature_and_group_bitflags_disjoint",
+      "description": "FerroUI.CApi feature and group power-of-2 bitflags."
+    },
+    {
+      "id": "p14-capi-api-table-repr-c-size",
+      "file": "src/FerroUI.CApi/api_table.rs",
+      "pattern": "pub struct FerroApi \\{\\s*(?:///[^\\n]*\\n\\s*)*pub size: u32,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_api_table_append_only_prefix_monotone",
+      "description": "Append-only FerroApi repr(C) function table prefixed by size."
+    },
+    {
+      "id": "p14-capi-value-types-14-discriminants",
+      "file": "src/FerroUI.CApi/value_types.rs",
+      "pattern": "pub const FERRO_VALUE_NULL: i32 = 0;.*pub const FERRO_VALUE_UNSET: i32 = 13;",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_tagged_value_kinds_contiguous_14",
+      "description": "14 contiguous FERRO_VALUE_* tagged value discriminants."
+    },
+    {
+      "id": "p14-capi-tagged-target-handle-cache",
+      "file": "src/FerroUI.CApi/tagged.rs",
+      "pattern": "self\\.handle == handle && handles::is_handle_of\\(handle, handles::address\\(object\\)\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_tagged_target_cache_hit_iff_same_handle",
+      "description": "Tagged batch Target cache validates handle and live object address."
+    },
+    {
+      "id": "p14-capi-lifetimes-pending-swap-drain",
+      "file": "src/FerroUI.CApi/lifetimes.rs",
+      "pattern": "let mut node = PENDING\\.swap\\(null_mut\\(\\), Ordering::Acquire\\);",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_lifetimes_pending_queue_conservation",
+      "description": "Cross-thread lock-free PENDING release list swap-and-drain."
+    },
+    {
+      "id": "p14-capi-host-frames-nonneg-micros",
+      "file": "src/FerroUI.CApi/host_frames.rs",
+      "pattern": "Duration::from_micros\\(u64::try_from\\(time_us\\)\\.unwrap_or\\(0\\)\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_host_frames_clock_negative_micros_clamped",
+      "description": "ferro_app_frame clamps negative microsecond timestamps safely to 0."
+    },
+    {
+      "id": "p14-capi-host-types-asset-pending",
+      "file": "src/FerroUI.CApi/host_types.rs",
+      "pattern": "pub const FERRO_ASSET_PENDING: FerroStatus = 1;",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_host_types_asset_pending_disjoint_from_ok_and_errors",
+      "description": "FERRO_ASSET_PENDING = 1 constant disjoint from FERRO_OK and negative error statuses."
+    },
+    {
+      "id": "p14-capi-assets-borrowed-drop-release",
+      "file": "src/FerroUI.CApi/assets.rs",
+      "pattern": "if let Bytes::Borrowed \\{ release: Some\\(release\\), user_data, \\.\\. \\} = self",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_assets_borrowed_drop_releases_once",
+      "description": "Asset Bytes::Borrowed Drop invokes host release callback once."
+    },
+    {
+      "id": "p14-capi-compiled-load-count-null-guard",
+      "file": "src/FerroUI.CApi/compiled.rs",
+      "pattern": "if count > 0 && \\(names\\.is_null\\(\\) \\|\\| elements\\.is_null\\(\\)\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_compiled_load_validates_count_and_null_before_insert",
+      "description": "ferro_compiled_load rejects non-zero count with NULL arrays before inserting handles."
+    },
+    {
+      "id": "p14-capi-helpers-ferro-try-negative",
+      "file": "src/FerroUI.CApi/include/ferroui_helpers.h",
+      "pattern": "if \\(ferro_try_status_ < 0\\) return \\(FerroStatus\\)ferro_try_status_;",
+      "law": "FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_helpers_ferro_try_fails_iff_negative",
+      "description": "FERRO_TRY macro fails closed iff status < 0."
     }
   ]
 }
