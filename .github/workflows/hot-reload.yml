@@ -37,7 +37,7 @@ jobs:
           toolchain: 1.93.0
       - name: Linux build prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev clang lld xvfb libfontconfig1-dev libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev
+        run: sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete && sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev clang lld xvfb libfontconfig1-dev libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev
       - name: macOS build prerequisites
         if: runner.os == 'macOS'
         run: |
@@ -88,7 +88,7 @@ jobs:
           toolchain: 1.93.0
       - name: Linux catalog prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config clang lld xvfb xauth libfontconfig1-dev libfreetype6-dev fonts-dejavu-core libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev libegl1 libgl1-mesa-dri libgtk-3-0
+        run: sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete && sudo apt-get update && sudo apt-get install -y pkg-config clang lld xvfb xauth libfontconfig1-dev libfreetype6-dev fonts-dejavu-core libx11-dev libx11-xcb-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxkbcommon-dev libgl1-mesa-dev libegl1 libgl1-mesa-dri libgtk-3-0
       - name: Manifest tests
         run: cargo test --locked -p ferroui-build --lib
       - name: Property ownership and binding transaction regressions

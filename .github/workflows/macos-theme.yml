@@ -93,6 +93,9 @@ jobs:
           cache-on-failure: true
       - name: Native build dependencies
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config clang lld libssl-dev libfontconfig1-dev libfreetype6-dev \

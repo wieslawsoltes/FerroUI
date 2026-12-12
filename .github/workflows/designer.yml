@@ -179,6 +179,9 @@ jobs:
           components: clippy
       - name: Native fonts and the VS Code test display
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev fonts-dejavu-core \
             xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 \
@@ -275,6 +278,9 @@ jobs:
       - name: Linux native dependencies and display
         if: runner.os == 'Linux'
         run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev fonts-dejavu-core \
             xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 \
