@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9630,
-  "totalTheorems": 11488,
+  "lawCount": 9631,
+  "totalTheorems": 11489,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -96302,6 +96302,16 @@
     "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
     "sourceLines": "L5-L191",
     "summary": "Utf16Rope ideal leaf count ceil(N/512) <= N with formal counterexample witness for balance() unmerged leaves.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Platform.ios_pointer_interaction_shape_bounds",
+    "leanModule": "FerroLean.Src.IOS.FerroUIIOS.PointerInteraction",
+    "leanFile": "formal/FerroLean/Src/IOS/FerroUIIOS/PointerInteraction.lean",
+    "subsystem": "Platform/iOS",
+    "sourceFile": "src/iOS/FerroUI.iOS/ios_pointer_interaction.rs",
+    "sourceLines": "L43-L64",
+    "summary": "iPadOS pointer_shape clamps corner radius to [0, min(w,h)/2] (default 8) and produces positive beam length (default 18).",
     "axioms": ["Quot.sound", "propext"]
   }
   ]

@@ -1,6 +1,6 @@
 # FerroLean Verified Laws Catalog
 
-> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9630** (0 `sorry`, 0 custom axioms).
+> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9631** (0 `sorry`, 0 custom axioms).
 
 | Subsystem | Theorem | Proof Module | Rust Anchor | Axioms | Summary |
 |---|---|---|---|---|---|
@@ -9634,3 +9634,4 @@
 | Performance/MemoryCApi | `FerroLean.Performance.CApiHandlePoolMemory.capi_signal_table_exact_footprint_bound` | `FerroLean.Performance.CApiHandlePoolMemory` | `src/FerroUI.CApi/signals.rs:L155-L192` | `Quot.sound`, `propext` | Signal table static memory equals exact 20.25 * cap bytes (<= 339,738,624 bytes for cap <= 2^24). |
 | Performance/MemoryEdit | `FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant` | `FerroLean.Performance.EditUndoAndRopeMemory` | `src/FerroUI.Edit.Core/document/undo_stack.rs:L467-L505` | `propext` | UndoStack::replay calling enforce_limit preserves undoLen <= limit and redoLen <= limit inductively. |
 | Performance/MemoryEdit | `FerroLean.Performance.EditUndoAndRopeMemory.utf16_rope_leaf_packing_bound_and_balance_witness` | `FerroLean.Performance.EditUndoAndRopeMemory` | `src/FerroUI.Edit.Core/utils/rope.rs:L5-L191` | `Quot.sound`, `propext` | Utf16Rope ideal leaf count ceil(N/512) <= N with formal counterexample witness for balance() unmerged leaves. |
+| Platform/iOS | `FerroLean.Platform.ios_pointer_interaction_shape_bounds` | `FerroLean.Src.IOS.FerroUIIOS.PointerInteraction` | `src/iOS/FerroUI.iOS/ios_pointer_interaction.rs:L43-L64` | `Quot.sound`, `propext` | iPadOS pointer_shape clamps corner radius to [0, min(w,h)/2] (default 8) and produces positive beam length (default 18). |

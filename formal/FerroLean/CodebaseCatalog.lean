@@ -256,7 +256,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 20, "FerroLean.Graphics.direct2d_scene_fits_symmetric"⟩,
   ⟨"src/Windows/FerroUI.Win32", .platformOs, 165, "FerroLean.Platform.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 37, "FerroLean.Platform.winui_surrogate_pair_in_astral_range"⟩,
-  ⟨"src/iOS/FerroUI.iOS", .platformOs, 51, "FerroLean.Platform.ios_screen_bounds_preserves_area"⟩,
+  ⟨"src/iOS/FerroUI.iOS", .platformOs, 52, "FerroLean.Platform.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/MicroCom.CodeGenerator", .designerAndDevTools, 10, "FerroLean.DirectToolingText.microcom_codegen_vtable_slots_monotone_ge_iunknown"⟩,
   ⟨"src/tools/RichTextOracle", .designerAndDevTools, 2, "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"⟩
 ]

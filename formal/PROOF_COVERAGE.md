@@ -9,14 +9,14 @@
 | **Codebase Crates (Direct Self-Anchored Laws)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Codebase Crates (Direct Live Contracts)** | 191 | 191 | **100.0%** | `[##################]` |
 | **Shipped Production Submodules (Proven)** | 671 | 671 | **100.0%** | `[##################]` |
-| **Shipped Production Source Files (Proven)** | 9377 | 9377 | **100.0%** | `[##################]` |
-| **Public Symbols in Proven Files** | 74780 | 74780 | **100.0%** | `[##################]` |
+| **Shipped Production Source Files (Proven)** | 9378 | 9378 | **100.0%** | `[##################]` |
+| **Public Symbols in Proven Files** | 74787 | 74787 | **100.0%** | `[##################]` |
 | **All Units Combined Submodules (Shipped + Dev)** | 672 | 672 | **100.0%** | `[##################]` |
-| **All Units Combined Files (Shipped + Dev)** | 9379 | 9379 | **100.0%** | `[##################]` |
-| **All Units Combined Public Symbols** | 74781 | 74781 | **100.0%** | `[##################]` |
+| **All Units Combined Files (Shipped + Dev)** | 9380 | 9380 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 74788 | 74788 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9630` registered (`11488` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9452`
-- **Proof Module Hygiene**: `1459` proof modules (`1591` total `.lean` files), max `233` lines (budget `<= 300`), avg `62.2` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
+- **Kernel-Audited Laws**: `9631` registered (`11489` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9453`
+- **Proof Module Hygiene**: `1460` proof modules (`1592` total `.lean` files), max `233` lines (budget `<= 300`), avg `62.2` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
 
@@ -30,7 +30,7 @@
 | `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 571 | 552 |
 | `markupAndReload` | 18 | 45 / 45 | **100.0%** | 436 / 436 (100.0%) | 451 | 440 |
 | `mediaAndCamera` | 26 | 34 / 34 | **100.0%** | 91 / 91 (100.0%) | 92 | 93 |
-| `platformOs` | 15 | 54 / 54 | **100.0%** | 887 / 887 (100.0%) | 892 | 894 |
+| `platformOs` | 15 | 54 / 54 | **100.0%** | 888 / 888 (100.0%) | 893 | 895 |
 | `textAndEdit` | 12 | 30 / 30 | **100.0%** | 305 / 305 (100.0%) | 316 | 307 |
 
 ## Core Crates Submodule Matrix
@@ -248,7 +248,7 @@
 | `src/Windows/FerroUI.Direct2D` | `graphicsAndGpu` | yes | 1/1 (100%) | 18/18 | 19 | 19 | 2 |
 | `src/Windows/FerroUI.Win32` | `platformOs` | yes | 10/10 (100%) | 143/143 | 143 | 143 | 20 |
 | `src/Windows/FerroUI.WinUI` | `platformOs` | yes | 3/3 (100%) | 32/32 | 32 | 32 | 6 |
-| `src/iOS/FerroUI.iOS` | `platformOs` | yes | 5/5 (100%) | 48/48 | 48 | 48 | 10 |
+| `src/iOS/FerroUI.iOS` | `platformOs` | yes | 5/5 (100%) | 49/49 | 49 | 49 | 11 |
 | `src/tools/MicroCom.CodeGenerator` | `designerAndDevTools` | yes | 1/1 (100%) | 6/6 | 6 | 6 | 2 |
 | `src/tools/RichTextOracle` | `designerAndDevTools` | dev | 1/1 (100%) | 2/2 | 3 | 3 | 2 |
 

@@ -49,7 +49,8 @@ def lawsPhase13LayoutStyleRenderingMemory : List LawEntry := [
   LawEntry.mk "FerroLean.Performance.CApiHandlePoolMemory.capi_handles_checked_refcount_and_nonzero_gen_wrap" "Performance/MemoryCApi" "src/FerroUI.CApi/handles.rs" "L124-L185" "C-ABI handle insert uses checked_add(1) and release skips generation 0 on wraparound for ABA/null safety.",
   LawEntry.mk "FerroLean.Performance.CApiHandlePoolMemory.capi_signal_table_exact_footprint_bound" "Performance/MemoryCApi" "src/FerroUI.CApi/signals.rs" "L155-L192" "Signal table static memory equals exact 20.25 * cap bytes (<= 339,738,624 bytes for cap <= 2^24).",
   LawEntry.mk "FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant" "Performance/MemoryEdit" "src/FerroUI.Edit.Core/document/undo_stack.rs" "L467-L505" "UndoStack::replay calling enforce_limit preserves undoLen <= limit and redoLen <= limit inductively.",
-  LawEntry.mk "FerroLean.Performance.EditUndoAndRopeMemory.utf16_rope_leaf_packing_bound_and_balance_witness" "Performance/MemoryEdit" "src/FerroUI.Edit.Core/utils/rope.rs" "L5-L191" "Utf16Rope ideal leaf count ceil(N/512) <= N with formal counterexample witness for balance() unmerged leaves."
+  LawEntry.mk "FerroLean.Performance.EditUndoAndRopeMemory.utf16_rope_leaf_packing_bound_and_balance_witness" "Performance/MemoryEdit" "src/FerroUI.Edit.Core/utils/rope.rs" "L5-L191" "Utf16Rope ideal leaf count ceil(N/512) <= N with formal counterexample witness for balance() unmerged leaves.",
+  LawEntry.mk "FerroLean.Platform.ios_pointer_interaction_shape_bounds" "Platform/iOS" "src/iOS/FerroUI.iOS/ios_pointer_interaction.rs" "L43-L64" "iPadOS pointer_shape clamps corner radius to [0, min(w,h)/2] (default 8) and produces positive beam length (default 18)."
 ]
 
 end FerroLean.Registry

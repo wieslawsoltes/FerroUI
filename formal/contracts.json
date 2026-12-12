@@ -65971,6 +65971,13 @@
       "dotall": true,
       "law": "FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant",
       "description": "UndoStack::replay calls history.enforce_limit() to enforce size_limit inductively."
+    },
+    {
+      "id": "p13-ios-pointer-interaction-shape",
+      "file": "src/iOS/FerroUI.iOS/ios_pointer_interaction.rs",
+      "pattern": "pub fn pointer_shape\\(kind: PointerKind, rect: Rect, corner_radius: f64, font_size: f64\\) -> PointerShape",
+      "law": "FerroLean.Platform.ios_pointer_interaction_shape_bounds",
+      "description": "iPadOS pointer_shape bounds corner radius and beam length."
     }
   ]
 }
