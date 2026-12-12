@@ -8838,3 +8838,37 @@ build times (`1,204 s`):
   matching `fat_lto_dist` (`13.15 MB`) in `3.0×–7.8×` less build time (`docs/binary-size.md`,
   section 4.37).
 - `.github/workflows/perf.yml` exposes an opt-in `pgo` `workflow_dispatch` job on `macos-15`.
+
+### 9.111 Startup code layout: hash-mapped linker symbol ordering and BOLT (#2237)
+
+Passing raw `llvm-profdata` function names directly to Apple `ld64 -Wl,-order_file` or LLD
+`-Wl,--symbol-ordering-file` across PGO stages fails in Rust because `rustc` hashes `RUSTFLAGS`
+(`-C profile-generate` vs `-C profile-use`) into the trailing `17h<16hex>E` symbol disambiguator:
+raw matching resolved only **66 / 78,548 (0.08 %)** symbols on `ferroui-gui-bench`, yet even those
+66 matched symbols collapsed from a **14.10 MB / 51-page** span into **1 single 16 KB page**.
+
+Two complementary mechanisms eliminate this hash drift:
+
+1. **In-pass exact emission (`tools/ferroui-llvm-pass`, #2236):** `ferroui-emit-order` writes
+   post-pass `F.getName()` directly from `opt` during `scripts/ferroui-llvm-trim.py --order-file auto`.
+2. **Post-build hash-mapped ordering (`scripts/perf/gen_order_file.py`, #2237):** strips Rust
+   `17h<16hex>E` / v0 `Cs<id>_` / `.llvm.<hex>` suffixes to map two-tier `startup.profdata`
+   (Tier 1) and `full.profdata` (Tier 2) onto the exact `nm -n` text symbols of the unstripped PGO
+   binary, then passes `-Wl,-order_file,<path>` (macOS `ld64`),
+   `-Wl,--symbol-ordering-file=<path>` (Linux/Android `lld`), or `/ORDER:@<path>` (Windows
+   MSVC/LLD via `--format coff` / `--print-link-flag`) and measures hot `__text` span &
+   page count with `--measure-span`:
+
+```sh
+python3 scripts/perf/gen_order_file.py \
+  --binary target/release/ferroui-gui-bench \
+  --startup-profdata pgo/startup.profdata \
+  --full-profdata pgo/full.profdata \
+  --out pgo/startup.order
+python3 scripts/perf/gen_order_file.py \
+  --measure-span target/release/ferroui-gui-bench pgo/startup.order --page-size 16384
+```
+
+On Linux x86-64/arm64 and Android arm64, ELF binaries linked with `-C link-arg=-Wl,--emit-relocs`
+can additionally run post-link `llvm-bolt` (`--bolt-cmd` in `scripts/perf/gen_order_file.py`) for
+`ext-tsp` basic-block reordering, `hfsort+` function layout, and cold-block splitting.
