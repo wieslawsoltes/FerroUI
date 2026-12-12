@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "doc": "Findings of scripts/release/capi_conventions.py that are on purpose, each with its reason (docs/c-abi.md, section 20). The list only shrinks: an entry that finds nothing any more fails the check, and a new function meets every rule.",
+  "entries": [
+    {
+      "name": "ferro_clear",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_close",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_create",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_focus",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_get_cstr_or",
+      "rules": [
+        "string-length"
+      ],
+      "reason": "The fallback of a language whose strings are C strings and cannot be NULL (docs/c-abi.md, section 3): NUL-terminated on purpose, like the result it stands in for; ferro_get_str is the form with lengths."
+    },
+    {
+      "name": "ferro_init",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_post",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_quit",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_raise",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_release",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_retain",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_show",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_subscribe",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    },
+    {
+      "name": "ferro_unsubscribe",
+      "rules": [
+        "naming"
+      ],
+      "reason": "A core verb of layer 1 (docs/c-abi.md, sections 2 to 5), named before the ferro_<area>_<verb> scheme and called by every binding; renaming it breaks the ABI."
+    }
+  ]
+}

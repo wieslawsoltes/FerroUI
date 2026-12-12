@@ -3,7 +3,7 @@ use super::{
     ServerCompositionTarget, ServerCompositionVisual, ServerCompositorAnimations, ServerObjectId, VisualReadback,
 };
 use crate::platform::surfaces::IPlatformRenderSurface;
-use crate::platform::{IBitmapImpl, IPlatformGraphics, IRenderTarget, LtrbRect};
+use crate::platform::{IPlatformGraphics, IRenderTarget, LtrbRect};
 use crate::rendering::composition::transport::{
     BatchMarker, BatchObject, BatchStreamData, BatchStreamReader, CommittedBatch, CompositionBatch,
 };

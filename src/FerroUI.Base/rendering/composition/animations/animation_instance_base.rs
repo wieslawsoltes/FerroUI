@@ -3,7 +3,7 @@ use crate::rendering::composition::expressions::{
     BuiltInExpressionFfi, Expression, ExpressionKeywords, ExpressionObjectKey, ExpressionVariant, IExpressionObject,
 };
 use crate::rendering::composition::server::{
-    CompositionProperty, IAnimatedServerObject, IServerAnimatedPropertyHost, IServerClockItem, ServerCompositor,
+    CompositionProperty, IAnimatedServerObject, IServerClockItem, ServerCompositor,
     ServerExpressionObject, ServerObjectAnimations, ServerObjectId,
 };
 use std::cell::{Cell, RefCell};

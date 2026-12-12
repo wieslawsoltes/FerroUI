@@ -557,6 +557,8 @@ python3 scripts/perf/gate.py --quick --only frames,framework --frames-filter 'st
 python3 scripts/perf/gate.py --batch --base origin/main        # tier 2: a batch of stacks
 python3 scripts/perf/gate.py --only tdg --tdg-filter VirtualizationBenchmarks
 python3 scripts/perf/gate.py --only counters                   # the counter checks alone
+python3 scripts/perf/gate.py --only capi                       # the C ABI (docs/c-abi.md, section 13.5)
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/   # tier 1 of a C ABI change
 python3 scripts/perf/gate.py --only browser --browser-site target/browser/control-catalog-browser
 python3 scripts/perf/gate.py --dry-run                         # the plan and the commands
 ```
