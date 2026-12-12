@@ -4,7 +4,7 @@
 //! FerroUI share: the input methods that are reached over D-Bus (IBus,
 //! Fcitx), the platform settings of the settings portal, the mounted
 //! volumes, the file chooser portal, the menu exporter, the tray icon, the notifications
-//! (`org.freedesktop.Notifications`, #1276), and
+//! (`org.freedesktop.Notifications`, and the notification portal in a sandbox; #1276, #1868), and
 //! accessibility over AT-SPI (`at_spi`, `docs/porting/atspi.md`). `docs/porting/x11-platform.md` has the design (section 3 for
 //! D-Bus) and the stages.
 //!

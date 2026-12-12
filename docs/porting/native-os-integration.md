@@ -584,6 +584,73 @@ Tests: `app_notification_manager.rs` (the IDs and the activator, the registratio
 removals, the settings, the launch and the input, the times, the interface IDs), on every system;
 the XML in the XML document of the system, on Windows.
 
+#### Linux (#1868)
+
+`DBusAppNotificationManager` of `ferroui-freedesktop` (`dbus_app_notification_manager.rs`) is the
+service of #1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the
+stack extends it.
+
+- **Service.** Outside a sandbox the notification server of the desktop
+  (`org.freedesktop.Notifications`: `Notify`, `CloseNotification`, `GetCapabilities`,
+  `ActionInvoked`, `NotificationClosed`, and KDE's `NotificationReplied`), as in #1276. In a
+  Flatpak or Snap sandbox, where the server would not know the application, the notification portal
+  (`org.freedesktop.portal.Notification`: `AddNotification`, `RemoveNotification`, `ActionInvoked`,
+  and its `version`).
+- **Content.** As in #1276: the first text is the summary; the other texts, the attribution and the
+  status of the progress bar are the body; the sound event is `sound-name`, the progress bar
+  `value`. The body is escaped where the server reads markup (`body-markup`). The image is the first
+  of a `file:` URI among the hero image, the inline image and the logo override (`image-path`); the
+  logo override is also the icon of the application, and the portal is given the icon (the logo,
+  else the image) as bytes, of at most 4 MiB. Alarms, calls and urgent notifications are critical
+  (`urgent` on the portal), and so is the `High` priority (`high`); a suppressed display is of low
+  urgency without a sound (`low`); reminders, alarms and calls are resident, and a notification
+  with a scenario or inputs stays until it is closed. A muted notification plays no sound (`silent`
+  on version 2 of the portal).
+- **Activation.** The body and the buttons are actions. The first button whose input id names a
+  text box is the reply: `inline-reply`, with the placeholder of the text box, on servers that have
+  it, `im.reply-with-text` on version 2 of the portal, and a plain button elsewhere; its text
+  arrives in `user_input`. Every action of the portal carries its activation in its target. A
+  button with an invoke URI opens it with the launcher and activates nothing. While the service is
+  registered, an activation raises `AppNotificationManager::raise_notification_invoked` on the UI
+  thread. Outside a sandbox the activations are those of the notifications shown in this run: the
+  server signals the running process only, so the notification of an application that is no longer
+  running activates nothing.
+- **Launch activation in a Flatpak.** With an application ID (`FLATPAK_ID`), `register` makes the
+  process own that name on the session bus and serve `org.freedesktop.Application` at its path
+  (`/org/example/App`). Only `register` does it, which the application calls anyway, and
+  `unregister_all` releases the name and the object again; an application that never registers
+  does not take the name. The notifications shown afterwards are `app.ferroui-notification`
+  actions whose targets carry the activation (the arguments, the text box of the reply or the URI).
+  The portal then calls `ActivateAction` instead of emitting `ActionInvoked`, also for the
+  notifications of an earlier run, and when the application is not running D-Bus activation starts
+  it with the call: a process the bus started (`DBUS_STARTER_BUS_TYPE`) takes the name at once in
+  `register` and waits up to five seconds, on the D-Bus library's own thread, for that call, which
+  `take_launch_activation` gives to `AppNotificationManager::register` (raised through
+  `notification_invoked` and kept in `launch_activated_event_args`, as on Windows). An `Activate`
+  or `Open` call ends the wait without an activation, so an ordinary start by D-Bus activation does
+  not wait. The application's Flatpak is D-Bus activatable (`DBusActivatable=true` in its desktop
+  file, with the D-Bus service file the Flatpak tools generate from it); without that the
+  notifications still activate the running application. A reply text is taken after the target or
+  from the platform data, where the portal puts it.
+- **Order and replacement.** Calls go out one at a time (`DBusCallQueue`): a removal never
+  overtakes the notification it removes. A notification with the id, or the tag and group, of one
+  that is shown replaces it: `replaces_id` on the server; on the portal the same identifier (of the
+  tag and group, so also of an earlier run, or of the id in the session of the process). One that is
+  replaced before its call went out is never shown.
+- **Setting and removal.** Neither service says whether the user turned the notifications off, and
+  neither asks: `setting` is `Enabled` with a session bus and `Unsupported` without one, and
+  `request_permission` resolves at once, as the defaults of the contract do. The removals reach the
+  notifications shown in this run and return nothing; `unregister_all` removes them too.
+- **Not shown.** Combo boxes, the text boxes no button sends (and the one a button sends where
+  there are no replies), the styles, icons and tool tips of the buttons, the time stamp, the
+  expiration, the expiry on reboot, and on the portal the sound event.
+
+Tests: `dbus_app_notification_manager_tests.rs` (the content, the actions, the hints and the
+markup, the replacement and the removals, the activations and the inline reply through a double of
+the server; the identifiers, the payload of both versions, the activations and the replies through
+a double of the portal; the application of a Flatpak, its actions, the launch activation, the end of
+the wait and `unregister_all`), on every Unix system.
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
