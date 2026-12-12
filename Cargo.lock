@@ -2087,15 +2087,20 @@ dependencies = [
  "cbindgen",
  "ferroui-android",
  "ferroui-base",
+ "ferroui-browser",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
+ "ferroui-ios",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
  "ferroui-themes-fluent",
  "ferroui-x11",
+ "objc2",
  "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -2408,6 +2413,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml-loader",
  "ferroui-media",
+ "ferroui-media-android",
  "ferroui-media-controls",
  "ferroui-system",
  "ferroui-x11",

@@ -780,6 +780,51 @@ opt-level = "z"
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
 
+# Hybrid thin-LTO + LLVM IRPGO release profile (#2235, docs/binary-size.md, section 4.37):
+# inherits `release` (opt-level = 3, panic = "abort"), uses parallel thin LTO (`codegen-units = 16`)
+# for 3x-8x faster builds than `dist` fat LTO, strips symbols, and keeps cold theme/dialog/tooling
+# crates at `opt-level = "z"`. Drive Stage 1 / Stage 3 with `scripts/perf/pgo_build.py --profile dist-pgo`.
+[profile.dist-pgo]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+strip = "symbols"
+panic = "abort"
+
+# Compiled theme markup runs once at startup: keep theme crates optimised for size in `dist-pgo`
+# while hot layout/text/rendering crates stay at opt-level = 3 under LLVM IRPGO (#2235).
+[profile.dist-pgo.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-fluent]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-macos]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-themes-material]
+opt-level = "z"
+
+# Cold on-demand framework crates (dialogs, remote protocol, headless/VNC, diagnostics) are never on
+# the frame hot path: keep them optimised for size in `dist-pgo`, matching `dist` (#581, #2235).
+[profile.dist-pgo.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-headless]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-headless-vnc]
+opt-level = "z"
+
+[profile.dist-pgo.package.ferroui-diagnostics]
+opt-level = "z"
+
 # The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
 # WebAssembly module without its debug information.
 [profile.dev.package.ferroribbon-browser]
