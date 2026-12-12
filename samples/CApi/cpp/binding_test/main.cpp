@@ -234,7 +234,7 @@ static void test_diagnostics() {
     CHECK(ferro_last_error_location() != nullptr);
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
 static void test_images() {
     try {
         auto bitmap = Bitmap::create(8, 8);
