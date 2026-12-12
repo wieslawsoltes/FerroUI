@@ -385,7 +385,7 @@ VALUE_LAYOUT = {
         {"field": "value", "type": "value", "offset": 16}, {"field": "status", "type": "i32", "offset": 56},
         {"field": "reserved", "type": "i32", "offset": 60},
     ],
-
+}
 
 # Memory shared with the language (docs/c-abi.md, section 32): the one pattern of the ABI for a
 # buffer of pixels. A lock maps the memory of an object and describes it in `FerroBuffer` (the
