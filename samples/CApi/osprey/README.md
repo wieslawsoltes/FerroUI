@@ -24,8 +24,8 @@ prints one `script: ... ok` line per check, or `FAILED`.
 
 ## Building and running
 
-The samples need the Osprey compiler 0.29.0 (a release from
-<https://github.com/Nimblesite/osprey/releases/tag/v0.29.0>; Osprey compiles through clang) and the
+The samples need the Osprey compiler 0.39 or later (CI pins 0.39.2, a release from
+<https://github.com/Nimblesite/osprey/releases/tag/v0.39.2>; Osprey compiles through clang) and the
 dynamic library of the ABI with the desktop platform, in the default target directory of the
 workspace:
 

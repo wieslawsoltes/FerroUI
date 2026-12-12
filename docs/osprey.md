@@ -419,5 +419,7 @@ a pointer press that sets the level), the twin of the C control in `samples/CApi
   does not track, so a lazy element (a function that builds the subtree only when the version
   changed) is left for a later version of the compiler.
 - **CI** checks that the generated files are up to date and runs the Rust and C tests of the
-  frame layer; the Osprey samples are built and run locally (the Osprey compiler is not
-  installed on the runners yet).
+  frame layer; on macOS the C ABI workflow builds every sample of
+  `samples/CApi/osprey-bindings` with the pinned Osprey release (0.39.2) against the debug
+  library and runs its scenario, and type-checks the full bindings with the runtime under
+  `--check --analyse --warnings-as-errors` with the default settings.
