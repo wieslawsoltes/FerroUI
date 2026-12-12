@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9631,
-  "totalTheorems": 11489,
+  "lawCount": 9644,
+  "totalTheorems": 11518,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -96312,6 +96312,136 @@
     "sourceFile": "src/iOS/FerroUI.iOS/ios_pointer_interaction.rs",
     "sourceLines": "L43-L64",
     "summary": "iPadOS pointer_shape clamps corner radius to [0, min(w,h)/2] (default 8) and produces positive beam length (default 18).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.Utf16RopeHeavyBranchProof.avl_heavy_branch_linear_leaf_cap",
+    "leanModule": "FerroLean.Performance.Utf16RopeHeavyBranchProof",
+    "leanFile": "formal/FerroLean/Performance/Utf16RopeHeavyBranchProof.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L119-L202",
+    "summary": "Inductive proof: every AVL heavy-branch Utf16Rope satisfies 512 * leaves < 3 * totalLen (true O(N/512) bound).",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.Utf16RopeHeavyBranchProof.merge_or_branch_preserves_len_and_heavy",
+    "leanModule": "FerroLean.Performance.Utf16RopeHeavyBranchProof",
+    "leanFile": "formal/FerroLean/Performance/Utf16RopeHeavyBranchProof.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L119-L175",
+    "summary": "merge_or_branch in Utf16Rope::balance preserves exact length and the heavy-branch invariant on every rotation.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.Utf16RopeHeavyBranchProof.merge_or_branch_eliminates_tiny_branch_counterexample",
+    "leanModule": "FerroLean.Performance.Utf16RopeHeavyBranchProof",
+    "leanFile": "formal/FerroLean/Performance/Utf16RopeHeavyBranchProof.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L119-L130",
+    "summary": "merge_or_branch merges two 1-unit leaves into a single leaf, eliminating the 512x leaf-amplification counterexample.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.not_selector_in_template_preserves_previous",
+    "leanModule": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/LayoutStyleMemoryWave2Fixes.lean",
+    "subsystem": "Performance/Styling",
+    "sourceFile": "src/FerroUI.Base/styling/not_selector.rs",
+    "sourceLines": "L22-L26",
+    "summary": "NotSelector::in_template preserves template scope across both previous and argument selectors.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.control_theme_based_on_cycle_terminates",
+    "leanModule": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/LayoutStyleMemoryWave2Fixes.lean",
+    "subsystem": "Performance/Styling",
+    "sourceFile": "src/FerroUI.Base/styled_element.rs",
+    "sourceLines": "L1179-L1200",
+    "summary": "ControlTheme::based_on visited-set traversal terminates on cyclic theme graphs without stack overflow.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.object_pool_cas_bounded_and_overflow_free",
+    "leanModule": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/LayoutStyleMemoryWave2Fixes.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/object_pool.rs",
+    "sourceLines": "L71-L86",
+    "summary": "ObjectPool::return_item atomic CAS preserves count <= max_size and prevents i32::MAX overflow.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.release_burst_zst_never_spurious",
+    "leanModule": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/LayoutStyleMemoryWave2Fixes.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/resting.rs",
+    "sourceLines": "L65-L75",
+    "summary": "ReleaseAtRest release_burst! maps ZST item_bytes=0 to usize::MAX so Vec<()> never triggers spurious bursts.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.value_store_reparent_clears_inherited_lookups",
+    "leanModule": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/LayoutStyleMemoryWave2Fixes.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/property_store/value_store.rs",
+    "sourceLines": "L980-L1118",
+    "summary": "ValueStore clears inherited_lookups on reparent/detach to drop stale strong ancestor Rc references.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapVspWave2Fixes.grid_choose_zero_star_returns_some_true",
+    "leanModule": "FerroLean.Performance.GridWrapVspWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/GridWrapVspWave2Fixes.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/grid.rs",
+    "sourceLines": "L2683-L2704",
+    "summary": "Grid::choose guards min_ratio <= 0.0 -> Some(true), eliminating 0/0 NaN inversion on 0* definitions.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapVspWave2Fixes.wrap_panel_spacing_count_nonneg",
+    "leanModule": "FerroLean.Performance.GridWrapVspWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/GridWrapVspWave2Fixes.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/wrap_panel.rs",
+    "sourceLines": "L314-L355",
+    "summary": "WrapPanel::arrange clamps spacing_count >= 0 so all-invisible lines never subtract negative spacing.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapVspWave2Fixes.vsp_nearing_edge_symmetric_and_bug_witness",
+    "leanModule": "FerroLean.Performance.GridWrapVspWave2Fixes",
+    "leanFile": "formal/FerroLean/Performance/GridWrapVspWave2Fixes.lean",
+    "subsystem": "Performance/Virtualization",
+    "sourceFile": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+    "sourceLines": "L1908-L1935",
+    "summary": "VirtualizingStackPanel nearing_edge |= !has_reached_end is symmetric and never clobbers leading-edge measure.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.BrowserBridgeBoundedQueues.webgpu_bridge_queues_strictly_bounded_and_fail_closed",
+    "leanModule": "FerroLean.Performance.BrowserBridgeBoundedQueues",
+    "leanFile": "formal/FerroLean/Performance/BrowserBridgeBoundedQueues.lean",
+    "subsystem": "Performance/MemoryBrowser",
+    "sourceFile": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+    "sourceLines": "L488-L802",
+    "summary": "ProGpuWebGpuBridge bounds pendingPackets <= 64 and validationErrors <= 256 and fails closed on init failure.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_next_id_never_zero_root_sentinel",
+    "leanModule": "FerroLean.Performance.BrowserBridgeBoundedQueues",
+    "leanFile": "formal/FerroLean/Performance/BrowserBridgeBoundedQueues.lean",
+    "subsystem": "Performance/MemoryBrowser",
+    "sourceFile": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+    "sourceLines": "L660-L672",
+    "summary": "BrowserAccessibility::node_for skips 0 on 32-bit next_id wraparound to prevent root-sentinel collision.",
     "axioms": ["Quot.sound", "propext"]
   }
   ]

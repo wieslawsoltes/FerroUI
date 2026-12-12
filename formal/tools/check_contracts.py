@@ -33,12 +33,12 @@ def main() -> int:
             s = s[1:].lstrip()
         if s.startswith(r"\s*"):
             s = s[3:].lstrip()
-        return s.startswith(("//", r"\/\/", "/*", r"\/\*", "*", r"\*"))
+        return s.startswith(("//", r"\/\/", "/*", r"\/\*", "* ", r"\*\ ", "*\t", r"\*\t"))
 
     def _has_non_comment_code(src: str) -> bool:
         for ln in src.splitlines():
             t = ln.strip()
-            if not t or t.startswith(("//", "/*", "*", "*/", "#!")):
+            if not t or t.startswith(("//", "/*", "*/", "#!")) or t == "*" or t.startswith(("* ", "*\t")):
                 continue
             return True
         return False

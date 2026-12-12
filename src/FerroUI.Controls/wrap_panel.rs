@@ -329,6 +329,7 @@ impl LineArrangement<'_> {
                 }
             }
         }
+        let spacing_count = spacing_count.max(0);
 
         match line_items_alignment {
             WrapPanelItemsAlignment::Start => {}

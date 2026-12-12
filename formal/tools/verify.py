@@ -174,6 +174,16 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("clip_mask_uploads 0 5", "1"),
     ("capi_gen_advance 4294967295", "1"),
     ("undo_replay_fixed 5 5 5", "4 5"),
+    ("rope_merge_leaves 1 1", "1 1"),
+    ("rope_merge_leaves 300 300", "2 2"),
+    ("object_pool_cas 31 32", "32 1"),
+    ("object_pool_cas 2147483647 2147483647", "2147483647 0"),
+    ("wrap_spacing_fixed 0", "0"),
+    ("wrap_spacing_fixed 4", "3"),
+    ("vsp_nearing_edge 1 0 1 1", "1"),
+    ("webgpu_pending_cap 0 64", "64 1"),
+    ("webgpu_pending_cap 1 10", "0 0"),
+    ("a11y_next_id 4294967295", "1"),
 ]
 
 

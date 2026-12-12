@@ -487,6 +487,8 @@ export class ProGpuWebGpuBridge {
                     }
                     if (adapter == null) {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
+                        this.deviceLost = true;
+                        this.pendingPackets = [];
                         return false;
                     }
                     this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
@@ -505,6 +507,8 @@ export class ProGpuWebGpuBridge {
                 }
                 if (device == null) {
                     console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
+                    this.deviceLost = true;
+                    this.pendingPackets = [];
                     return false;
                 }
                 this.device = device;
@@ -512,7 +516,9 @@ export class ProGpuWebGpuBridge {
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
-                        this.validationErrors.push(msg);
+                        if (this.validationErrors.length < 256) {
+                            this.validationErrors.push(msg);
+                        }
                         console.error(`[ProGPU.WebGPU] uncapturederror: ${msg}`);
                     });
                 }
@@ -528,6 +534,8 @@ export class ProGpuWebGpuBridge {
                         this.readbackPipeline = undefined;
                         this.readbackGpuCanvas = undefined;
                         this.readbackGpuContext = undefined;
+                        this.readback2dCanvas = undefined;
+                        this.readback2dContext = undefined;
                         this.releaseResizeSnapshot();
                         for (const entry of this.canvases.values()) {
                             entry.configuredDevice = undefined;
@@ -785,6 +793,9 @@ export class ProGpuWebGpuBridge {
             if (magic !== PGPU_MAGIC || version !== PGPU_VERSION || totalLen > length) {
                 console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
                 return false;
+            }
+            if (this.pendingPackets.length >= 64) {
+                this.pendingPackets.shift();
             }
             this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
             void this.ensureInitialized();

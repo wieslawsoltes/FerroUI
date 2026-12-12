@@ -53,6 +53,10 @@ import FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf
 import FerroLean.Performance.MemoryPoolsAndWeakEvents
 import FerroLean.Performance.CApiHandlePoolMemory
 import FerroLean.Performance.EditUndoAndRopeMemory
+import FerroLean.Performance.Utf16RopeHeavyBranchProof
+import FerroLean.Performance.LayoutStyleMemoryWave2Fixes
+import FerroLean.Performance.GridWrapVspWave2Fixes
+import FerroLean.Performance.BrowserBridgeBoundedQueues
 import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12
 import FerroLean.Src.FerroUI.Wayland.NativeControlHostP12

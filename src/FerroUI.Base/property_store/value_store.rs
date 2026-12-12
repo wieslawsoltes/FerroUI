@@ -980,6 +980,7 @@ impl ValueStore {
         }
         crate::perf_count!(InheritanceAncestorChanges);
         inheritance_generation::advance();
+        self.inherited_lookups.borrow_mut().clear();
 
         // A list of the pool. The pool is not there any more while the
         // thread is torn down: a new list serves then.
@@ -1109,6 +1110,7 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
+            self.inherited_lookups.borrow_mut().clear();
             if self.inherited_value_count.get() > 0 {
                 return;
             }

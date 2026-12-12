@@ -395,6 +395,22 @@ private def handleLine (line : String) : String :=
     let st := FerroLean.Performance.EditUndoAndRopeMemory.undoReplayUndoFixed
       { undoLen := u.toNat?.getD 0, redoLen := r.toNat?.getD 0, limit := lim.toNat?.getD 0 }
     s!"{st.undoLen} {st.redoLen}"
+  | ["rope_merge_leaves", a, b] =>
+    let t := FerroLean.Performance.Utf16RopeHeavyBranchProof.mergeOrBranch (.leaf (a.toNat?.getD 0)) (.leaf (b.toNat?.getD 0))
+    s!"{FerroLean.Performance.Utf16RopeHeavyBranchProof.ropeLeaves t} {FerroLean.Performance.Utf16RopeHeavyBranchProof.ropeHeight t}"
+  | ["object_pool_cas", c, m] =>
+    let (c', ok) := FerroLean.Performance.LayoutStyleMemoryWave2Fixes.objectPoolCasReturn (c.toNat?.getD 0) (m.toNat?.getD 0)
+    s!"{c'} {if ok then 1 else 0}"
+  | ["wrap_spacing_fixed", vis] =>
+    toString (FerroLean.Performance.GridWrapVspWave2Fixes.wrapSpacingCountFixed (vis.toNat?.getD 0))
+  | ["vsp_nearing_edge", ns, rs, ne, re] =>
+    if FerroLean.Performance.GridWrapVspWave2Fixes.vspNearingEdgeFixed (ns == "1") (rs == "1") (ne == "1") (re == "1")
+    then "1" else "0"
+  | ["webgpu_pending_cap", lost, cur] =>
+    let (n, ok) := FerroLean.Performance.BrowserBridgeBoundedQueues.enqueuePendingPacket (lost == "1") (cur.toNat?.getD 0)
+    s!"{n} {if ok then 1 else 0}"
+  | ["a11y_next_id", id] =>
+    toString (FerroLean.Performance.BrowserBridgeBoundedQueues.nextA11yNodeId (id.toNat?.getD 0))
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

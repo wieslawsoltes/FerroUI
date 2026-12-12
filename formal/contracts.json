@@ -65978,6 +65978,89 @@
       "pattern": "pub fn pointer_shape\\(kind: PointerKind, rect: Rect, corner_radius: f64, font_size: f64\\) -> PointerShape",
       "law": "FerroLean.Platform.ios_pointer_interaction_shape_bounds",
       "description": "iPadOS pointer_shape bounds corner radius and beam length."
+    },
+    {
+      "id": "p14-rope-balance-merge-or-branch",
+      "file": "src/FerroUI.Edit.Core/utils/rope.rs",
+      "pattern": "fn merge_or_branch\\(left: Arc<Node>, right: Arc<Node>\\) -> Arc<Node>",
+      "law": "FerroLean.Performance.Utf16RopeHeavyBranchProof.avl_heavy_branch_linear_leaf_cap",
+      "description": "Utf16Rope::balance uses merge_or_branch so internal branches stay > LEAF_CAPACITY."
+    },
+    {
+      "id": "p14-not-selector-in-template-disjunction",
+      "file": "src/FerroUI.Base/styling/not_selector.rs",
+      "pattern": "self\\.previous\\.as_ref\\(\\)\\.is_some_and\\(Selector::in_template\\)\\s*\\|\\|\\s*self\\.argument\\.in_template\\(\\)",
+      "law": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.not_selector_in_template_preserves_previous",
+      "description": "NotSelector::in_template preserves template scope from previous selector."
+    },
+    {
+      "id": "p14-control-theme-based-on-cycle-guard",
+      "file": "src/FerroUI.Base/styled_element.rs",
+      "pattern": "if visited\\.contains\\(&ptr\\)\\s*\\{\\s*return Ok\\(\\(\\)\\);",
+      "dotall": true,
+      "law": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.control_theme_based_on_cycle_terminates",
+      "description": "ControlTheme::based_on traversal guards against cyclic theme references."
+    },
+    {
+      "id": "p14-object-pool-atomic-cas-overflow-guard",
+      "file": "src/FerroUI.Base/utilities/object_pool.rs",
+      "pattern": "current\\.checked_add\\(1\\).*compare_exchange_weak",
+      "dotall": true,
+      "law": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.object_pool_cas_bounded_and_overflow_free",
+      "description": "ObjectPool::return_item uses checked_add + CAS to prevent i32 overflow and overshoot."
+    },
+    {
+      "id": "p14-release-burst-zst-usize-max",
+      "file": "src/FerroUI.Base/utilities/resting.rs",
+      "pattern": "if item_bytes == 0 \\{ usize::MAX \\}",
+      "law": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.release_burst_zst_never_spurious",
+      "description": "ReleaseAtRest release_burst! maps ZST item_bytes == 0 to usize::MAX."
+    },
+    {
+      "id": "p14-value-store-reparent-clears-inherited-lookups",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "inheritance_generation::advance\\(\\);\\s*self\\.inherited_lookups\\.borrow_mut\\(\\)\\.clear\\(\\);",
+      "dotall": true,
+      "law": "FerroLean.Performance.LayoutStyleMemoryWave2Fixes.value_store_reparent_clears_inherited_lookups",
+      "description": "ValueStore::set_inheritance_parent clears inherited_lookups to release stale ancestor Rc refs."
+    },
+    {
+      "id": "p14-grid-choose-zero-star-guard",
+      "file": "src/FerroUI.Controls/grid.rs",
+      "pattern": "if min_ratio <= 0\\.0 \\{\\s*return Some\\(true\\);",
+      "dotall": true,
+      "law": "FerroLean.Performance.GridWrapVspWave2Fixes.grid_choose_zero_star_returns_some_true",
+      "description": "Grid::choose returns Some(true) when min_ratio <= 0.0 to prevent 0/0 NaN inversion."
+    },
+    {
+      "id": "p14-wrap-panel-spacing-count-clamp-nonneg",
+      "file": "src/FerroUI.Controls/wrap_panel.rs",
+      "pattern": "let spacing_count = spacing_count\\.max\\(0\\);",
+      "law": "FerroLean.Performance.GridWrapVspWave2Fixes.wrap_panel_spacing_count_nonneg",
+      "description": "WrapPanel::arrange clamps spacing_count >= 0 for all-invisible lines."
+    },
+    {
+      "id": "p14-vsp-nearing-edge-bitor-symmetric",
+      "file": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+      "pattern": "nearing_edge \\|= !self\\.state\\.has_reached_end\\.get\\(\\);",
+      "law": "FerroLean.Performance.GridWrapVspWave2Fixes.vsp_nearing_edge_symmetric_and_bug_witness",
+      "description": "VirtualizingStackPanel preserves nearing_edge across bidirectional viewport expansion."
+    },
+    {
+      "id": "p14-webgpu-bridge-bounded-pending-and-errors",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "pattern": "this\\.validationErrors\\.length < 256.*this\\.pendingPackets\\.length >= 64",
+      "dotall": true,
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.webgpu_bridge_queues_strictly_bounded_and_fail_closed",
+      "description": "ProGpuWebGpuBridge bounds pendingPackets <= 64 and validationErrors <= 256."
+    },
+    {
+      "id": "p14-browser-a11y-next-id-nonzero",
+      "file": "src/Browser/FerroUI.Browser/browser_accessibility.rs",
+      "pattern": "let next = id\\.wrapping_add\\(1\\);\\s*self\\.next_id\\.set\\(if next == 0 \\{ 1 \\} else \\{ next \\}\\);",
+      "dotall": true,
+      "law": "FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_next_id_never_zero_root_sentinel",
+      "description": "BrowserAccessibility skips 0 on 32-bit next_id wraparound."
     }
   ]
 }

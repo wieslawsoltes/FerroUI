@@ -757,6 +757,16 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
         ("clip_mask_uploads 0 5", "1"),
         ("capi_gen_advance 4294967295", "1"),
         ("undo_replay_fixed 5 5 5", "4 5"),
+        ("rope_merge_leaves 1 1", "1 1"),
+        ("rope_merge_leaves 300 300", "2 2"),
+        ("object_pool_cas 31 32", "32 1"),
+        ("object_pool_cas 2147483647 2147483647", "2147483647 0"),
+        ("wrap_spacing_fixed 0", "0"),
+        ("wrap_spacing_fixed 4", "3"),
+        ("vsp_nearing_edge 1 0 1 1", "1"),
+        ("webgpu_pending_cap 0 64", "64 1"),
+        ("webgpu_pending_cap 1 10", "0 0"),
+        ("a11y_next_id 4294967295", "1"),
     ] {
         queries.push(q.to_string());
         expected.push(exp.to_string());
@@ -816,4 +826,31 @@ fn lean_phase13_style_and_weak_event_fixes_match_oracle() {
     if let Some(lines) = query_lean_oracle(&queries) {
         assert_eq!(lines, vec!["2", "3"]);
     }
+}
+
+#[test]
+fn lean_phase14_not_in_template_object_pool_and_zst_burst() {
+    use crate::styling::Selectors;
+    use crate::utilities::{ObjectPool, ReleaseAtRest};
+    use crate::StyledElement;
+
+    // 1. NotSelector::in_template must preserve template scope from its previous selector.
+    let tpl_not = Selectors::of_type::<StyledElement>()
+        .template()
+        .of_type::<StyledElement>()
+        .not(Selectors::of_type::<crate::input::InputElement>());
+    assert!(tpl_not.in_template(), "NotSelector::in_template must preserve previous.in_template()");
+
+    // 2. ObjectPool CAS strictly respects max_size and never overflows.
+    let pool: ObjectPool<u32> = ObjectPool::new(|| 0u32, None, 2);
+    pool.return_item(1);
+    pool.return_item(2);
+    pool.return_item(3);
+    assert_eq!(pool.rent(), 2);
+    assert_eq!(pool.rent(), 1);
+    assert_eq!(pool.rent(), 0);
+
+    // 3. ReleaseAtRest::release_burst on ZST Vec<()> must not report a spurious burst.
+    let mut zst_vec: Vec<()> = Vec::new();
+    assert!(!zst_vec.release_burst());
 }

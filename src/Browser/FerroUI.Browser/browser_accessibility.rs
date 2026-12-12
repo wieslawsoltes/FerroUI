@@ -664,7 +664,8 @@ impl BrowserAccessibility {
             return node.id;
         }
         let id = self.next_id.get();
-        self.next_id.set(id + 1);
+        let next = id.wrapping_add(1);
+        self.next_id.set(if next == 0 { 1 } else { next });
         let weak = self.this.clone();
         let children_changed = peer.children_changed(move || {
             if let Some(this) = weak.upgrade() {

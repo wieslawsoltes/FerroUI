@@ -1926,7 +1926,7 @@ impl VirtualizingStackPanel {
                         // the list end and it won't change the result. This
                         // prevents redundant measure-arrange cycles when at
                         // list beginning.
-                        nearing_edge = !self.state.has_reached_end.get();
+                        nearing_edge |= !self.state.has_reached_end.get();
                     }
                 } else {
                     nearing_edge = true;
