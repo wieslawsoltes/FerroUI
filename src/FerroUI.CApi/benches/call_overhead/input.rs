@@ -5,7 +5,6 @@
 
 use crate::harness::{measure, Measured};
 use ferroui_base::input::{InputElement, Key, KeyEventArgs, KeyModifiers};
-use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_capi::*;
 use ferroui_controls::TextBlock;
 use std::cell::Cell;
