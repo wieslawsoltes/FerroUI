@@ -162,6 +162,54 @@ jobs:
         env:
           FERROUI_MARKUP: 1
         run: make -C samples/CApi test-swift CARGO_FLAGS="--no-default-features --features type-tables,markup,areas"
+      # The C# bindings under .NET 10 Trimmed Composite ReadyToRun and NativeAOT (#2234):
+      # reuses the already-built headless libferroui_capi.so without a desktop display.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: C# binding_test under .NET 10 Trimmed Composite ReadyToRun
+        env:
+          FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
+          FERROUI_MARKUP: 1
+          FERROUI_TEST_HOSTED: 1
+        run: |
+          dotnet publish samples/CApi/csharp/binding_test/binding_test.csproj \
+            -c Release -r linux-x64 \
+            -p:FerroTargetFramework=net10.0 \
+            -p:FerroDeployMode=CoreClrCompositeR2R \
+            -p:TreatWarningsAsErrors=true \
+            -p:NuGetAudit=false \
+            -o "$RUNNER_TEMP/csharp-r2r"
+          "$RUNNER_TEMP/csharp-r2r/binding_test"
+          rm -rf "$RUNNER_TEMP/csharp-r2r"
+      - name: C# hosted_sample (core-only abi=[]) under .NET 10 Trimmed Composite ReadyToRun
+        env:
+          FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
+        run: |
+          dotnet publish samples/CApi/csharp/hosted_sample/hosted_sample.csproj \
+            -c Release -r linux-x64 \
+            -p:FerroTargetFramework=net10.0 \
+            -p:FerroDeployMode=CoreClrCompositeR2R \
+            -p:TreatWarningsAsErrors=true \
+            -p:NuGetAudit=false \
+            -o "$RUNNER_TEMP/csharp-hosted-r2r"
+          "$RUNNER_TEMP/csharp-hosted-r2r/hosted_sample"
+          rm -rf "$RUNNER_TEMP/csharp-hosted-r2r"
+      - name: C# binding_test under .NET 10 NativeAOT
+        env:
+          FERROUI_LIBRARY: ${{ github.workspace }}/target/debug/libferroui_capi.so
+          FERROUI_MARKUP: 1
+          FERROUI_TEST_HOSTED: 1
+        run: |
+          dotnet publish samples/CApi/csharp/binding_test/binding_test.csproj \
+            -c Release -r linux-x64 \
+            -p:FerroTargetFramework=net10.0 \
+            -p:FerroDeployMode=NativeAot \
+            -p:TreatWarningsAsErrors=true \
+            -p:NuGetAudit=false \
+            -o "$RUNNER_TEMP/csharp-aot"
+          "$RUNNER_TEMP/csharp-aot/binding_test"
+          rm -rf "$RUNNER_TEMP/csharp-aot"
       # The cost of a call through the ABI against Rust (docs/c-abi.md, section 8): informative,
       # a shared runner is not a quiet machine.
       - name: Call overhead (informative)
@@ -321,7 +369,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Tests of the C# bindings
-        run: make -C samples/CApi test-csharp
+        run: xvfb-run -a make -C samples/CApi test-csharp
       - name: The C# hello world for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000

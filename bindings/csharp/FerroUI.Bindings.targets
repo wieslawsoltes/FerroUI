@@ -1,0 +1,70 @@
+<!--
+  Opt-in MSBuild deployment presets for FerroUI C# applications (docs/c-abi-languages.md, section 10).
+
+  Importing this file changes nothing unless FerroDeployMode (or FerroNativeLibrary) is set:
+
+    CoreClrCompositeR2R   Trimmed self-contained CoreCLR + Composite ReadyToRun (.NET 8/10/11+).
+                          Zero binding JIT fallbacks on generic wrapper extensions, 1.8x faster
+                          builds than NativeAOT at large control counts, full reflection/dynamic
+                          compatibility, and optional .mibc startup PGO / .NET 11+ Partial R2R.
+
+    NativeAot             NativeAOT single-file or dynamic binary. Supports static linking of
+                          libferroui_capi.a / ferroui_capi.lib via DirectPInvoke when
+                          FerroStaticNativeLibrary is set.
+
+  Example:
+    dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=CoreClrCompositeR2R
+    dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=CoreClrCompositeR2R -p:FerroStartupMibc=startup.mibc
+    dotnet publish -c Release -r osx-arm64 -p:FerroDeployMode=NativeAot -p:FerroStaticNativeLibrary=/path/to/libferroui_capi.a
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!-- CoreCLR Trimmed + Composite ReadyToRun (+ optional .mibc PGO & .NET 11+ Partial R2R) -->
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'CoreClrCompositeR2R'">
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
+    <TrimMode Condition="'$(TrimMode)' == ''">link</TrimMode>
+    <PublishReadyToRun Condition="'$(PublishReadyToRun)' == ''">true</PublishReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(PublishReadyToRunComposite)' == ''">true</PublishReadyToRunComposite>
+    <PublishReadyToRunEmitSymbols Condition="'$(PublishReadyToRunEmitSymbols)' == ''">false</PublishReadyToRunEmitSymbols>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <!-- .NET 11+ Partial Composite ReadyToRun (opt-in): compile hot methods from .mibc, keep cold methods as IL. -->
+    <PublishReadyToRunPartial Condition="'$(FerroPartialReadyToRun)' == 'true'">true</PublishReadyToRunPartial>
+    <!-- .NET 11+ opt-in: strip IL bodies of precompiled R2R methods to reduce assembly disk size. -->
+    <PublishReadyToRunCrossgen2ExtraArgs Condition="'$(FerroStripIlBodies)' == 'true' and '$(PublishReadyToRunCrossgen2ExtraArgs)' == ''">--strip-il-bodies</PublishReadyToRunCrossgen2ExtraArgs>
+    <PublishReadyToRunCrossgen2ExtraArgs Condition="'$(FerroStripIlBodies)' == 'true' and '$(PublishReadyToRunCrossgen2ExtraArgs)' != '' and !$(PublishReadyToRunCrossgen2ExtraArgs.Contains('--strip-il-bodies'))">$(PublishReadyToRunCrossgen2ExtraArgs);--strip-il-bodies</PublishReadyToRunCrossgen2ExtraArgs>
+    <!--
+      NOTE: Do NOT pass blanket - -optimize-space (measured 2.2x slower startup for ~109 KB saved).
+      Crossgen2 - -hot-cold-splitting is opt-in because .NET 10 PE emitters reject it on some targets.
+    -->
+    <PublishReadyToRunCrossgen2ExtraArgs Condition="'$(FerroReadyToRunHotColdSplitting)' == 'true' and '$(PublishReadyToRunCrossgen2ExtraArgs)' == ''">--hot-cold-splitting</PublishReadyToRunCrossgen2ExtraArgs>
+    <PublishReadyToRunCrossgen2ExtraArgs Condition="'$(FerroReadyToRunHotColdSplitting)' == 'true' and '$(PublishReadyToRunCrossgen2ExtraArgs)' != '' and !$(PublishReadyToRunCrossgen2ExtraArgs.Contains('--hot-cold-splitting'))">$(PublishReadyToRunCrossgen2ExtraArgs);--hot-cold-splitting</PublishReadyToRunCrossgen2ExtraArgs>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(FerroDeployMode)' == 'CoreClrCompositeR2R' and '$(FerroStartupMibc)' != '' and Exists('$(FerroStartupMibc)')">
+    <PublishReadyToRunPgoFiles Include="$(FerroStartupMibc)" />
+  </ItemGroup>
+
+  <!-- NativeAOT (dynamic or static DirectPInvoke against libferroui_capi.a / ferroui_capi.lib) -->
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'NativeAot'">
+    <PublishAot Condition="'$(PublishAot)' == ''">true</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <StripSymbols Condition="'$(StripSymbols)' == ''">true</StripSymbols>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(FerroDeployMode)' == 'NativeAot' and '$(FerroStaticNativeLibrary)' != ''">
+    <DirectPInvoke Include="ferroui_capi" />
+    <NativeLibrary Include="$(FerroStaticNativeLibrary)" />
+    <LinkerArg Condition="$(RuntimeIdentifier.StartsWith('osx')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX')))" Include="-liconv" />
+    <LinkerArg Condition="$(RuntimeIdentifier.StartsWith('linux')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')))" Include="-ldl" />
+    <LinkerArg Condition="$(RuntimeIdentifier.StartsWith('linux')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')))" Include="-lpthread" />
+    <LinkerArg Condition="$(RuntimeIdentifier.StartsWith('linux')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')))" Include="-lm" />
+    <LinkerArg Condition="'$(FerroStaticLinkerArgs)' != ''" Include="$(FerroStaticLinkerArgs)" />
+  </ItemGroup>
+
+  <!-- Optional dynamic library staging beside the published executable -->
+  <ItemGroup Condition="'$(FerroNativeLibrary)' != '' and Exists('$(FerroNativeLibrary)')">
+    <None Include="$(FerroNativeLibrary)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

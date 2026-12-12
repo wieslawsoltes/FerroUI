@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(FerroTargetFramework)' != ''">$(FerroTargetFramework)</TargetFramework>
+    <TargetFramework Condition="'$(FerroTargetFramework)' == ''">net8.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <Import Project="../../../../bindings/csharp/FerroUI.Bindings.targets" />
 </Project>

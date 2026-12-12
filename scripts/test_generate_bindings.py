@@ -481,7 +481,10 @@ class CSharpTests(unittest.TestCase):
             "ferro_signal_free", "ferro_signal_set_str", "ferro_signal_bind", "ferro_signal_watch",
             "ferro_signal_unbind", "ferro_signals_apply", "ferro_frame_commit",
             "ferro_frame_commit_bytes", "ferro_frame_dispatcher", "ferro_frame_dispatch",
-            "ferro_frame_clear",
+            "ferro_frame_clear", "ferro_app_init_hosted", "ferro_app_pump",
+            "ferro_app_next_wake", "ferro_app_set_wake", "ferro_app_wait_handle",
+            "ferro_app_loop_kind", "ferro_view_create", "ferro_view_native_handle",
+            "ferro_view_set_bounds", "ferro_view_close",
         }
         suppressed = set()
         for line in self.text.split("\n"):
@@ -508,6 +511,8 @@ class CSharpTests(unittest.TestCase):
             "public static FerroObject LoadMarkup(",
             "public static FerroObject FindMarkup(",
             "public static void Quit()",
+            "public static unsafe class FerroHost",
+            "public readonly unsafe struct FerroView",
         ):
             self.assertIn(symbol, self.text)
 
@@ -713,6 +718,8 @@ class ManifestTests(unittest.TestCase):
                       os.path.join(samples, "dart", "hello_world", "ferroui.json")))
         cases.append(([os.path.join(samples, "csharp", "hello_world", "Program.cs")],
                       os.path.join(samples, "csharp", "hello_world", "ferroui.json")))
+        cases.append(([os.path.join(samples, "csharp", "hosted_sample", "Program.cs")],
+                      os.path.join(samples, "csharp", "hosted_sample", "ferroui.json")))
         for manifest in glob.glob(os.path.join(samples, "osprey-bindings", "*", "ferroui.json")):
             cases.append(([os.path.dirname(manifest)], manifest))
         self.assertGreater(len(cases), 5)
