@@ -459,6 +459,54 @@ fn setting_width_should_resize_window_impl() {
 }
 
 #[test]
+fn pointer_popup_resizes_at_its_original_anchor() {
+    use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
+    use ferroui_base::input::{InputManager, MouseDevice, RawInputModifiers};
+
+    let services = TestServices::styled_window().with_input_manager(Rc::new(InputManager::new()));
+    let _app = UnitTestApplication::start(services);
+    let owner = Window::new();
+    owner.show();
+    let window = owner.upcast::<TopLevel>();
+    let platform = window_impl_of(&window);
+    let input = platform.input().unwrap();
+    let mouse = MouseDevice::new();
+    let move_pointer = |position| {
+        input(Rc::new(RawPointerEventArgs::new(
+            mouse.clone(),
+            0,
+            window.input_root(),
+            RawPointerEventType::Move,
+            position,
+            RawInputModifiers::NONE,
+        )));
+    };
+    move_pointer(Point::new(40.0, 60.0));
+
+    let popup_impl = MockWindowingPlatform::create_popup_mock(platform);
+    let positioner = Rc::new(RecordingPositioner::default());
+    popup_impl.setup_popup_positioner(Some(positioner.clone()));
+
+    let target = create_target(&window, Some(popup_impl));
+    target.set_width(160.0);
+    target.set_height(30.0);
+    target.configure_position(PopupPositionRequest::new(window.clone().upcast(), PlacementMode::Pointer));
+    target.show();
+    let original_anchor = positioner.updates.borrow().last().unwrap().anchor_rectangle;
+    assert_eq!(Rect::new(40.0, 60.0, 1.0, 1.0), original_anchor);
+
+    move_pointer(Point::new(90.0, 80.0));
+    assert_eq!(Some(Visual::point_to_screen(&window, Point::new(90.0, 80.0))), window.last_pointer_position());
+    target.set_height(46.0);
+    target.layout_manager().execute_layout_pass();
+
+    let updates = positioner.updates.borrow();
+    let resized = updates.last().unwrap();
+    assert_eq!(Size::new(160.0, 46.0), resized.size);
+    assert_eq!(original_anchor, resized.anchor_rectangle);
+}
+
+#[test]
 fn popup_anchor_rect_should_account_for_decoration_inset() {
     use crate::platform::PlatformRequestedDrawnDecoration;
     use crate::SizeToContent;

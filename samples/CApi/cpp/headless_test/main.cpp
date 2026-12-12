@@ -1,5 +1,5 @@
 // A golden test of a scene from C++ through the headless API of the C++ bindings (docs/c-abi.md,
-// section 26): the scene `form` of samples/CApi/goldens, built call for call as the Rust tests build
+// section 27): the scene `form` of samples/CApi/goldens, built call for call as the Rust tests build
 // it, compared in place with the golden PNG and its accessibility tree with the golden snapshot. No
 // window and no display:
 //

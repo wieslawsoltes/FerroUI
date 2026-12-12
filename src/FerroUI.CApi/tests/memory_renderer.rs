@@ -1,5 +1,5 @@
 //! A renderer that keeps bitmaps in memory, for the tests and the benchmark of the shared-buffer
-//! pattern (docs/c-abi.md, section 21): the platform of an application draws them on the GPU, and
+//! pattern (docs/c-abi.md, section 28): the platform of an application draws them on the GPU, and
 //! these tests run without one. Included by `tests/images_tests.rs` and `benches/call_overhead.rs`.
 
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};

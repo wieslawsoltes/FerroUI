@@ -1,4 +1,4 @@
-//! Complete input events (docs/c-abi.md, section 23; #2070): what a routed event or an input
+//! Complete input events (docs/c-abi.md, section 30; #2070): what a routed event or an input
 //! callback of a class carries beyond a position, a button and a key name. A handler receives
 //! scalars only (section 5), so it reads the data of the event being handled from inside the
 //! handler, as `ferro_event_x` does: [`ferro_event_value`] reads one field (modifiers, key codes,

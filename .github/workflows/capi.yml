@@ -194,7 +194,7 @@ jobs:
         run: make -C samples/CApi test
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
-      # The headless API (docs/c-abi.md, section 26): the golden scenes compared exactly with
+      # The headless API (docs/c-abi.md, section 27): the golden scenes compared exactly with
       # samples/CApi/goldens, which the macOS, Linux and Windows jobs all check, so the same scene
       # gives the same pixels on the three. A difference writes what rendered to the artefact.
       - name: The headless API and its golden scenes
@@ -216,14 +216,14 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run
-      # A bitmap painted in place through the shared-buffer pattern (docs/c-abi.md, section 21),
+      # A bitmap painted in place through the shared-buffer pattern (docs/c-abi.md, section 28),
       # shown by an image and drawn by a control written in C, on the renderer of the platform.
       - name: The pixels sample for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
           FERROUI_SAMPLE_SCRIPT: 1
         run: make -C samples/CApi run-pixels
-      # Knobs written in C and drawn with gradients, paths, shadows and text layouts (section 22).
+      # Knobs written in C and drawn with gradients, paths, shadows and text layouts (section 29).
       - name: The knob sample for three seconds
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
@@ -304,7 +304,7 @@ jobs:
             libglib2.0-0 libgtk-3-0 libvulkan1 mesa-vulkan-drivers
       - name: Build the hello world
         run: make -C samples/CApi all
-      # No display: the headless platform needs none (docs/c-abi.md, section 26).
+      # No display: the headless platform needs none (docs/c-abi.md, section 27).
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
       - name: The headless API and its golden scenes
@@ -380,7 +380,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-csharp
 
-  # The golden scenes of the headless API on Windows (docs/c-abi.md, section 26): the third system of
+  # The golden scenes of the headless API on Windows (docs/c-abi.md, section 27): the third system of
   # the proof that a scene renders to the same pixels everywhere (macOS and Linux run them above).
   headless-windows:
     needs: gate
