@@ -30,7 +30,10 @@ use ferroui_base::media::{
     StreamGeometry, SweepDirection,
 };
 use ferroui_base::platform::IPlatformRenderInterface;
-use ferroui_base::{BoxedValue, FerroLocator, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect, Size};
+use ferroui_base::{
+    BoxedValue, FerroLocator, LocatorExtensions, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect,
+    Size,
+};
 use std::ffi::c_char;
 use std::rc::Rc;
 
