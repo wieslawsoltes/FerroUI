@@ -53,7 +53,8 @@ AREAS = [
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
      "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
-     "default": False, "budget_bytes": None, "budget_rule": None},
+     "default": False, "budget_bytes": 57344,
+     "budget_rule": "50,528 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

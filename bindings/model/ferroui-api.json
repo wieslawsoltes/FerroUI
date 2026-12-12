@@ -3013,8 +3013,8 @@
     "images"
    ],
    "default": false,
-   "budget_bytes": null,
-   "budget_rule": null
+   "budget_bytes": 57344,
+   "budget_rule": "50,528 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
