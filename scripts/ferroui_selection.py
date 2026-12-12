@@ -64,14 +64,14 @@ AREAS = [
      "budget_bytes": 98304,
      "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "operations", "prefixes": list(GROUPS["operations"]), "crate": None, "features": ["operations"],
-     "default": False, "budget_bytes": 20480,
-     "budget_rule": "17,744 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 28672,
+     "budget_rule": "24,147 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     {"name": "services", "prefixes": list(GROUPS["services"]), "crate": None, "features": ["services"],
-     "default": False, "budget_bytes": 188416,
-     "budget_rule": "168,736 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 176128,
+     "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     {"name": "collections", "prefixes": list(GROUPS["collections"]), "crate": None, "features": ["collections"],
-     "default": False, "budget_bytes": 368640,
-     "budget_rule": "333,520 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 348160,
+     "budget_rule": "313,633 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
