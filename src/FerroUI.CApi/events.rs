@@ -27,6 +27,14 @@ enum Callback {
     /// The one dispatcher of the thread ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)),
     /// with a tag.
     Dispatch(i64),
+    /// A handler that receives the values of the event
+    /// ([`ferro_subscribe_values`](crate::ferro_subscribe_values)).
+    #[cfg(feature = "values")]
+    Values {
+        function: unsafe extern "C" fn(i64, FerroHandle, *const crate::FerroValue, i64) -> i64,
+        token: i64,
+        value_property: i64,
+    },
 }
 
 /// The user data of a handler, released when the handler is dropped.
@@ -54,6 +62,10 @@ impl Callback {
                 Callback::Token { function, token } => function(*token, sender, arg),
                 Callback::Data(data) => (data.function)(data.user_data, sender, arg),
                 Callback::Dispatch(tag) => crate::frame::dispatch_tag(*tag, sender, arg),
+                #[cfg(feature = "values")]
+                Callback::Values { function, token, value_property } => {
+                    crate::tagged::call_with_values(*function, *token, sender, *value_property)
+                }
             }
         }
     }
@@ -207,6 +219,19 @@ pub extern "C" fn ferro_subscribe_data(
         };
         subscribe(object, event, Callback::Data(UserData { function, user_data, release }))
     })
+}
+
+/// [`ferro_subscribe_values`](crate::ferro_subscribe_values): a handler that receives the values of
+/// the event.
+#[cfg(feature = "values")]
+pub(crate) fn subscribe_values(
+    object: FerroHandle,
+    event: i64,
+    function: unsafe extern "C" fn(i64, FerroHandle, *const crate::FerroValue, i64) -> i64,
+    token: i64,
+    value_property: i64,
+) -> Result<i64> {
+    subscribe(object, event, Callback::Values { function, token, value_property })
 }
 
 unsafe extern "C" fn noop(_: *mut c_void, _: FerroHandle, _: i64) -> i64 {

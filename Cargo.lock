@@ -1847,17 +1847,57 @@ dependencies = [
  "cbindgen",
  "ferroui-android",
  "ferroui-base",
+ "ferroui-browser",
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
  "ferroui-diagnostics",
+ "ferroui-ios",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
  "ferroui-themes-fluent",
  "ferroui-x11",
+ "objc2",
  "serde_json",
  "url",
+]
+
+[[package]]
+name = "ferroui-capi-app"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+]
+
+[[package]]
+name = "ferroui-capi-base"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+]
+
+[[package]]
+name = "ferroui-capi-controls"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-controls",
+]
+
+[[package]]
+name = "ferroui-capi-gen"
+version = "0.7.0-preview.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "toml 0.8.23",
 ]
 
 [[package]]

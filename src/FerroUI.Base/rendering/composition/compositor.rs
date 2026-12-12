@@ -282,6 +282,9 @@ impl Compositor {
             .unwrap_or_default();
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
+        // The clock of a host that set one (#2113), else the time since the compositor was made.
+        #[cfg(feature = "host-frames")]
+        let clock = clock.or_else(crate::rendering::host_frames::clock);
         let clock = clock.unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
@@ -388,6 +391,11 @@ impl Compositor {
         let options = options
             .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
             .unwrap_or_default();
+        #[cfg(feature = "host-frames")]
+        let clock: Option<CompositorClock> = clock.or_else(|| {
+            let host = crate::rendering::host_frames::clock()?;
+            Some(Rc::new(move || host()) as CompositorClock)
+        });
         let clock = clock.unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
