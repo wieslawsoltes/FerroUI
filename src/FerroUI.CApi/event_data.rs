@@ -40,7 +40,7 @@ pub(crate) fn handling<R>(args: &dyn IRoutedEventArgs, body: impl FnOnce() -> R)
 }
 
 /// Calls `read` with the arguments of the current event.
-fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
+pub(crate) fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
     thread::check()?;
     let args = CURRENT.get().ok_or_else(|| {
         Error::new(FERRO_INVALID_STATE, "no routed event is being handled: call it from the handler of the event")
@@ -50,7 +50,7 @@ fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Res
     read(unsafe { &*args })
 }
 
-fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
+pub(crate) fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
     args.query_args(TypeId::of::<T>()).and_then(|args| args.downcast_ref::<T>())
 }
 

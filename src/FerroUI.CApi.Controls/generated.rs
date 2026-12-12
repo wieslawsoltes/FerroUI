@@ -28578,28 +28578,6 @@ pub extern "C" fn ferro_window_set_window_startup_location(object: FerroHandle, 
     })
 }
 
-/// Calls `ferroui_controls::Window::position` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_window_position(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelPoint) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        let receiver = shim::object::<::ferroui_controls::Window>(object)?;
-        let result = ::ferroui_controls::Window::position(&receiver);
-        out.set(::ferroui_capi_base::FerroBasePixelPoint::from_rust(&result));
-        Ok(())
-    })
-}
-
-/// Calls `ferroui_controls::Window::set_position` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub extern "C" fn ferro_window_set_position(object: FerroHandle, value: ::ferroui_capi_base::FerroBasePixelPoint) -> FerroStatus {
-    shim::run(|| {
-        let receiver = shim::object::<::ferroui_controls::Window>(object)?;
-        ::ferroui_controls::Window::set_position(&receiver, value.into_rust()?);
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_controls::Window::is_dialog` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_is_dialog(object: FerroHandle, out: *mut bool) -> FerroStatus {
