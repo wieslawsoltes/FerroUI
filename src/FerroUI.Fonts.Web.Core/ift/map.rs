@@ -333,15 +333,15 @@ impl PatchMap {
         ids.into_iter().map(|id| expand_template(&self.template, id))
     }
 
-    /// Sets the ignored bit of the first entry whose first URL is `url` ("Remove Entries from a
+    /// Sets the ignored bit of every entry whose first URL is `url` ("Remove Entries from a
     /// Patch Map", section 5.3.2). The length of the table does not change.
+    // FerroLean: ift_remove_entry_marks_all_matches
     pub(super) fn remove_entry(&self, table: &mut [u8], url: &str) -> Result<(), FontDecodeError> {
         for entry in &self.entries {
             let first = self.urls(entry).next().transpose()?;
             if first.as_deref() == Some(url) {
                 let flags = table.get_mut(entry.flags_offset as usize).ok_or(MALFORMED)?;
                 *flags |= IGNORED;
-                return Ok(());
             }
         }
         Ok(())

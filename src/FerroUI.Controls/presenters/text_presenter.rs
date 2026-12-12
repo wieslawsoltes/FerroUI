@@ -1411,7 +1411,8 @@ impl TextPresenter {
                     break;
                 }
 
-                if caret_index - text_line.new_line_length() == text_line.first_text_source_index() + text_line.length()
+                // FerroLean: line_content_end_reachable — text_line.length() includes new_line_length().
+                if caret_index + text_line.new_line_length() == text_line.first_text_source_index() + text_line.length()
                 {
                     break;
                 }

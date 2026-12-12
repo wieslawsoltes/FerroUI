@@ -9,7 +9,7 @@ import { build } from "esbuild";
 
 const bundled = await build({
     stdin: {
-        contents: 'export { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown } from "./modules/ferroui/editContext";',
+        contents: 'export { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown, isEditContextComposing, EditContextHelper } from "./modules/ferroui/editContext";',
         resolveDir: fileURLToPath(new URL("..", import.meta.url)),
         sourcefile: "edit-context-test.ts",
         loader: "ts",
@@ -20,7 +20,7 @@ const bundled = await build({
     platform: "node",
     target: "node22",
 });
-const { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown } =
+const { classifyTextUpdate, compositionRangeAt, widenComposition, composedText, clientRect, isPasteOfKeyDown, isEditContextComposing, EditContextHelper } =
     await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
 const update = (updateRangeStart, updateRangeEnd, text) => ({ updateRangeStart, updateRangeEnd, text });
@@ -86,4 +86,46 @@ test("the paste of a view with a context, dispatched at the selection of the doc
     assert.equal(isPasteOfKeyDown(body, { id: "view" }, body), false);
     const detached = { id: "view", editContext: null };
     assert.equal(isPasteOfKeyDown(body, detached, detached), false);
+});
+
+test("isEditContextComposing tracks active EditContext compositions across start, end, and detach", () => {
+    const listeners = new Map();
+    class FakeEditContext {
+        constructor() {
+            this.text = "";
+            this.selectionStart = 0;
+            this.selectionEnd = 0;
+        }
+        addEventListener(type, fn) { listeners.set(type, fn); }
+        updateText() {}
+        updateSelection() {}
+        updateControlBounds() {}
+        updateSelectionBounds() {}
+        updateCharacterBounds() {}
+    }
+    const prev = globalThis.EditContext;
+    globalThis.EditContext = FakeEditContext;
+    try {
+        const container = {
+            editContext: null,
+            getBoundingClientRect: () => ({}),
+            setAttribute() {},
+            removeAttribute() {},
+        };
+        const state = EditContextHelper.create(container, 1);
+        assert.ok(state);
+        assert.equal(isEditContextComposing(container), false);
+        assert.equal(isEditContextComposing(null), false);
+        listeners.get("compositionstart")({});
+        assert.equal(isEditContextComposing(container), true);
+        listeners.get("compositionend")({ data: "あ" });
+        assert.equal(isEditContextComposing(container), false);
+        listeners.get("compositionstart")({});
+        assert.equal(isEditContextComposing(container), true);
+        EditContextHelper.attach(state, false);
+        assert.equal(isEditContextComposing(container), false);
+    } finally {
+        if (prev === undefined) delete globalThis.EditContext;
+        else globalThis.EditContext = prev;
+    }
 });

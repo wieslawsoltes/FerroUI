@@ -150,6 +150,8 @@ pub use vector3d::Vector3D;
 mod ferro_object_tests;
 #[cfg(test)]
 mod flow_direction_tests;
+#[cfg(test)]
+mod lean_formal_tests;
 
 #[cfg(test)]
 mod tree_tests;

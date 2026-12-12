@@ -329,10 +329,11 @@ impl RealizedStackElements {
         }
 
         // Get the index within the realized elements collection.
-        let start_index = index - self.first_index();
-        let end_index = (start_index + count).min(self.count() as i32);
+        let raw_start = index - self.first_index();
+        let start_index = raw_start.max(0);
+        let end_index = (raw_start + count).min(self.count() as i32);
 
-        if start_index >= 0 && end_index > start_index {
+        if end_index > start_index {
             for i in start_index as usize..end_index as usize {
                 if let Some(element) = self.element_at(i) {
                     recycle_element(&element);

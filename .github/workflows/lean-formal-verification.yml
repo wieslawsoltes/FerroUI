@@ -1,0 +1,79 @@
+name: Lean Formal Verification
+
+on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'formal/**'
+      - 'src/**'
+      - 'components/**'
+      - 'external/XamlX/**'
+      - 'native/FerroUI.Native/**'
+      - 'Cargo.toml'
+      - '.github/workflows/lean-formal-verification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/**'
+      - 'src/**'
+      - 'components/**'
+      - 'external/XamlX/**'
+      - 'native/FerroUI.Native/**'
+      - 'Cargo.toml'
+      - '.github/workflows/lean-formal-verification.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: lean-formal-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  lean-verify:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Install Lean 4 toolchain (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run FerroLean proofs, contracts, 100% coverage, shipped-code change-proof gate, and oracle tests
+        run: |
+          BASE_ARGS=()
+          if [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            BASE_ARGS=(--base-ref "origin/${{ github.base_ref }}")
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            BASE_ARGS=(--base-ref "${{ github.event.before }}")
+          fi
+          python3 formal/tools/verify.py --all --write-laws "${BASE_ARGS[@]}"
+          git diff --exit-code -- formal/laws-manifest.json formal/LAWS.md

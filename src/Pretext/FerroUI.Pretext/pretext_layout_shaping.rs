@@ -438,7 +438,8 @@ fn slice_shaped_run(source: &PretextShapedRun, start: usize, end: usize) -> Pret
         .iter()
         .filter(|glyph| glyph.cluster >= start && glyph.cluster < end)
     {
-        let (origin_x, origin_y) = *origin.get_or_insert((glyph.x, glyph.y));
+        // FerroLean: pretext_slice_preserves_first_x_offset — preserve first glyph x_offset & baseline y.
+        let (origin_x, origin_y) = *origin.get_or_insert((glyph.x - glyph.x_offset, 0.0));
         let mapped_index = *font_map.entry(glyph.font_run_index).or_insert_with(|| {
             let index = font_runs.len();
             let font = source

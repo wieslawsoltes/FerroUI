@@ -1095,7 +1095,6 @@ impl TextLayout {
                 }
                 break;
             };
-            self.text_source_length += line.length();
             let has_real_content = line.length() > line.new_line_length();
 
             if !text_lines.is_empty() && self.max_height != f64::INFINITY
@@ -1122,6 +1121,8 @@ impl TextLayout {
                 }
                 break;
             }
+            // FerroLean: truncated_line_excluded_from_source_length
+            self.text_source_length += line.length();
             if line.has_overflowed() && !self.is_trimming_none() {
                 line = line.collapse(&[self.get_collapsing_properties(width, &properties)]);
             }

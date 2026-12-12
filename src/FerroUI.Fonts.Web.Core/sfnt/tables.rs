@@ -224,7 +224,11 @@ pub(super) fn parse_fvar(table: &[u8]) -> Option<u16> {
     if axes == 0 || axis_size != 20 || instance_size < 4 + axes * 4 {
         return None;
     }
-    if axes_offset + axes * 20 + instances * instance_size > table.len() {
+    // FerroLean: checked_mul_u32_no_wrap & checked_add_u32_no_wrap (32-bit/wasm32 safe)
+    let axes_bytes = axes.checked_mul(20)?;
+    let instances_bytes = instances.checked_mul(instance_size)?;
+    let required = axes_offset.checked_add(axes_bytes)?.checked_add(instances_bytes)?;
+    if required > table.len() {
         return None;
     }
     for index in 0..axes {
@@ -254,7 +258,7 @@ pub(super) fn valid_gvar(table: &[u8], axes: u16, glyphs: u16) -> bool {
         for index in 0..count {
             let value =
                 if long { table.u32_at(20 + index * 4)? as usize } else { table.u16_at(20 + index * 2)? as usize * 2 };
-            if value < previous || data + value > table.len() {
+            if value < previous || data.checked_add(value).is_none_or(|end| end > table.len()) {
                 return Some(false);
             }
             previous = value;

@@ -165,7 +165,11 @@ fn light_at(fragment: vec4<f32>) -> vec3<f32> {
         }
         let l = params.lights[i];
         let point = vec3<f32>(coord, 1.0);
-        let p = vec2<f32>(dot(l.to_x.xyz, point), dot(l.to_y.xyz, point)) / dot(l.to_w.xyz, point);
+        let w = dot(l.to_w.xyz, point);
+        if (abs(w) < 1.0e-12) {
+            continue;
+        }
+        let p = vec2<f32>(dot(l.to_x.xyz, point), dot(l.to_y.xyz, point)) / w;
         let pos = l.position.xyz;
         let to_light = vec3<f32>(pos.xy - p, pos.z);
         let d = length(to_light);

@@ -194,6 +194,10 @@ impl LinuxFrameStream {
         if !frame.is_ready() {
             return Ok(None);
         }
+        // FerroLean: media_linux_dmabuf_rejects_zero_height — prevent (rows - 1) underflow on empty frames.
+        if info.width == 0 || info.height == 0 {
+            return Ok(None);
+        }
         // The last row of a plane need not reach its pitch.
         let (width, height) = (u64::from(info.width), u64::from(info.height));
         let planes = (0..plane_count)

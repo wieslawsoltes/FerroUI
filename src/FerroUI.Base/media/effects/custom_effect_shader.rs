@@ -456,7 +456,8 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
     if (any(fragment.xy >= ferroui_pass.area.zw)) {
         return vec4<f32>(0.0);
     }
-    let source = clamp(effect(fragment.xy + ferroui_pass.area.xy), vec4<f32>(0.0), vec4<f32>(1.0));
+    let clamped = clamp(effect(fragment.xy + ferroui_pass.area.xy), vec4<f32>(0.0), vec4<f32>(1.0));
+    let source = vec4<f32>(min(clamped.rgb, vec3<f32>(clamped.a)), clamped.a);
     let destination = ferroui_content_texel(vec2<i32>(floor(fragment.xy)));
     return ferroui_blend(source, destination);
 }
@@ -471,7 +472,8 @@ fn fs_main(@builtin(position) fragment: vec4<f32>) -> @location(0) vec4<f32> {
     if (any(fragment.xy >= ferroui_pass.area.zw)) {
         return vec4<f32>(0.0);
     }
-    let source = clamp(effect(fragment.xy + ferroui_pass.area.xy), vec4<f32>(0.0), vec4<f32>(1.0));
+    let clamped = clamp(effect(fragment.xy + ferroui_pass.area.xy), vec4<f32>(0.0), vec4<f32>(1.0));
+    let source = vec4<f32>(min(clamped.rgb, vec3<f32>(clamped.a)), clamped.a);
     let destination = ferroui_content_texel(vec2<i32>(floor(fragment.xy)));
     return ferroui_blend(source * destination.a, destination);
 }

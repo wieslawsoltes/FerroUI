@@ -192,3 +192,8 @@ jobs:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' winui-gallery.yml ')
     uses: ./.github/workflows/winui-gallery.yml
+
+  lean-formal-verification:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' lean-formal-verification.yml ')
+    uses: ./.github/workflows/lean-formal-verification.yml

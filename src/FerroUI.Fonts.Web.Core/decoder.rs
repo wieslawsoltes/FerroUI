@@ -95,7 +95,9 @@ impl<D: AsRef<[u8]>> FontDecoder<D> {
             }
             Stage::Woff2(decoder) => {
                 if let Some(font) = decoder.step(budget)? {
-                    self.stage = Stage::SanitizeDecoded(Box::new(Sanitizer::new(font, self.options)?));
+                    // FerroLean: woff2_sanitize_face_index_zero — Woff2Decoder already extracted face_index.
+                    let options = SanitizeOptions { face_index: 0, ..self.options };
+                    self.stage = Stage::SanitizeDecoded(Box::new(Sanitizer::new(font, options)?));
                 }
                 Ok(None)
             }

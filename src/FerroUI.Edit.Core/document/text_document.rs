@@ -961,7 +961,8 @@ impl TextDocument {
     ) -> Result<(), DocumentError> {
         self.validate_mutation(0, 0)?;
         let mut edits: Vec<_> = edits.iter().collect();
-        edits.sort_by_key(|edit| edit.offset);
+        // FerroLean: canonical_edit_insert_before_replace — canonical (offset, length) order.
+        edits.sort_by_key(|edit| (edit.offset, edit.length));
         let validate = || -> Result<(), DocumentError> {
             let mut previous_end = 0;
             for (index, edit) in edits.iter().enumerate() {

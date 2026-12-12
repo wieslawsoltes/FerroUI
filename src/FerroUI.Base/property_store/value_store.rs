@@ -1674,8 +1674,12 @@ impl ValueStore {
                 let property = value.property();
                 value.finish_reevaluation(owner);
                 if value.can_remove() {
-                    self.remove_effective_value(owner, property);
-                    value.dispose_and_raise_unset(owner);
+                    if value.base_priority() == BindingPriority::Unset {
+                        self.remove_effective_value(owner, property);
+                        value.dispose_and_raise_unset(owner);
+                    } else {
+                        value.remove_animation(owner);
+                    }
                 }
                 value.unsubscribe_if_necessary();
             }

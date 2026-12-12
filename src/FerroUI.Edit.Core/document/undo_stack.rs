@@ -146,11 +146,13 @@ impl UndoHistory {
                 if !self.continued {
                     self.allow_continue = false;
                 }
+                self.enforce_limit();
                 return;
             }
             if pending.essential_count == 0 && !self.continued {
                 self.retired.append(&mut pending.changes);
                 self.allow_continue = false;
+                self.enforce_limit();
                 return;
             }
             if self.continued {

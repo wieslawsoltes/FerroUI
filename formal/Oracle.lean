@@ -1,0 +1,375 @@
+import FerroLean
+
+/-!
+  # FerroLean Executable Native Oracle (`ferroui-oracle`)
+
+  Runs formally verified FerroLean core functions over a simple line-delimited
+  command protocol (stdin -> stdout) so Rust differential tests in `ferroui-base`
+  and `ferroui-view` can cross-check thousands of edge cases and randomized inputs
+  directly against the Lean-proven specification in milliseconds!
+
+  Protocol (one query per line, space-separated tokens, single-line response):
+  - `frame_priority <prioI32> <frameType0..2>` -> `<encodedInt> <decodedPrioI32> <decodedType>`
+  - `reeval_fixed <vLocal> <vAnim>`            -> `<value> <prioI32> <basePrioI32>`
+  - `min_max <val> <min> <max>`                -> `<lo> <hi>` (values: `nan`, `inf`, or signed int)
+  - `align <mode0..3> <avail> <size>`          -> `<offset>`
+  - `grid_clamp <idx> <span> <count>`          -> `<clampedIdx> <clampedSpan>`
+  - `grid_classify <starU0|1> <autoU0|1> <starV0|1>` -> `<group1..4>`
+  - `grid_stars <avail> <w1,w2,...>`           -> `<a1,a2,...>`
+  - `patch_list <old1,old2,...> <new1,new2,...>` -> `<res1,res2,...>`
+  - `selector_meet <r1:0..4> <r2:0..4>`        -> `<rank0..4>`
+  - `nth_child <idx1> <step> <offset>`         -> `<0|1>`
+  - `can_focus <f0|1> <e0|1> <v0|1>`           -> `<0|1>`
+-/
+
+open FerroLean
+open FerroLean.Properties
+open FerroLean.Layout
+open FerroLean.Layout.Panels
+open FerroLean.Reactive
+open FerroLean.Xaml
+open FerroLean.Architecture
+open FerroLean.Shaders
+open FerroLean.Animation
+open FerroLean.Input
+open FerroLean.Virtualization
+open FerroLean.Media
+open FerroLean.Text
+
+private def parseFVal (s : String) : FVal :=
+  if s == "nan" then .nan
+  else if s == "inf" then .posInf
+  else .fin (s.toInt?.getD 0)
+
+private def showFVal : FVal → String
+  | .nan    => "nan"
+  | .posInf => "inf"
+  | .fin v  => toString v
+
+private def parsePrio (s : String) : BindingPriority :=
+  match s.toInt?.getD 2147483647 with
+  | -1 => .animation
+  | 0  => .localValue
+  | 1  => .styleTrigger
+  | 2  => .template
+  | 3  => .style
+  | 4  => .inherited
+  | _  => .unset
+
+private def parseFrameType (s : String) : FrameType :=
+  match s.toNat?.getD 0 with
+  | 0 => .style
+  | 1 => .templatedParentTheme
+  | _ => .theme
+
+private def parseAlignment (s : String) : Alignment :=
+  match s.toNat?.getD 0 with
+  | 0 => .stretch
+  | 1 => .start
+  | 2 => .center
+  | _ => .endAlign
+
+private def parseSelectorRank (s : String) : SelectorMatchResult :=
+  match s.toNat?.getD 0 with
+  | 0 => .neverThisType
+  | 1 => .neverThisInstance
+  | 2 => .sometimes
+  | 3 => .alwaysThisInstance
+  | _ => .alwaysThisType
+
+private def parseNatCsv (s : String) : List Nat :=
+  if s.isEmpty || s == "-" then []
+  else (s.splitOn ",").filterMap String.toNat?
+
+private def showNatCsv (xs : List Nat) : String :=
+  if xs.isEmpty then "-"
+  else String.intercalate "," (xs.map toString)
+
+private def handleLine (line : String) : String :=
+  let parts := (line.trim.splitOn " ").filter (fun s => !s.isEmpty)
+  match parts with
+  | ["ping"] => "pong"
+  | ["frame_priority", pStr, tStr] =>
+    let fp := framePriorityEncode (parsePrio pStr) (parseFrameType tStr)
+    let dp := framePriorityDecodePriority fp
+    let dt := framePriorityDecodeType fp
+    s!"{fp} {dp.toI32} {dt.toNat}"
+  | ["reeval_fixed", vlStr, vaStr] =>
+    let vl := vlStr.toInt?.getD 0
+    let va := vaStr.toInt?.getD 0
+    let animated := (EffectiveState.init vl .localValue).setValue va .animation
+    match reevaluateFixed (some animated) [] with
+    | some st => s!"{st.value} {st.priority.toI32} {st.basePriority.toI32}"
+    | none    => "none"
+  | ["min_max", vStr, mnStr, mxStr] =>
+    let (lo, hi) := calcMinMax (parseFVal vStr) (parseFVal mnStr) (parseFVal mxStr)
+    s!"{showFVal lo} {showFVal hi}"
+  | ["align", mStr, avStr, szStr] =>
+    let off := alignOffset (parseAlignment mStr) (avStr.toInt?.getD 0) (szStr.toInt?.getD 0)
+    toString off
+  | ["grid_clamp", iStr, sStr, cStr] =>
+    let i := iStr.toNat?.getD 0
+    let s := sStr.toNat?.getD 1
+    let c := cStr.toNat?.getD 0
+    s!"{clampGridIndex i c} {clampGridSpan i s c}"
+  | ["grid_classify", su, au, sv] =>
+    let g := classifyGridCell (su == "1") (au == "1") (sv == "1")
+    match g with
+    | .group1 => "1" | .group2 => "2" | .group3 => "3" | .group4 => "4"
+  | ["grid_stars", avStr, wsStr] =>
+    let av := avStr.toNat?.getD 0
+    let ws := parseNatCsv wsStr
+    showNatCsv (allocateStars ws av)
+  | ["patch_list", oldStr, newStr] =>
+    showNatCsv (patchListFixed (parseNatCsv oldStr) (parseNatCsv newStr))
+  | ["selector_meet", r1, r2] =>
+    toString (SelectorMatchResult.meet (parseSelectorRank r1) (parseSelectorRank r2)).rank
+  | ["nth_child", idxStr, stepStr, offStr] =>
+    let b := nthChildEval (idxStr.toInt?.getD 1) (stepStr.toInt?.getD 0) (offStr.toInt?.getD 0)
+    if b then "1" else "0"
+  | ["can_focus", f, e, v] =>
+    if canFocus (f == "1") (e == "1") (v == "1") then "1" else "0"
+  | ["coerce_offset", ext, vp, val] =>
+    toString (coerceOffset (ext.toInt?.getD 0) (vp.toInt?.getD 0) (val.toInt?.getD 0))
+  | ["extended_viewport", s, e, b, buf] =>
+    let (es, ee) := extendedViewport (s.toInt?.getD 0) (e.toInt?.getD 0) (b.toInt?.getD 0) (buf.toInt?.getD 0)
+    s!"{es} {ee}"
+  | ["items_replaced", first, len, idx, cnt] =>
+    let (rs, re) := itemsReplacedFixedRange (first.toInt?.getD 0) (len.toInt?.getD 0) (idx.toInt?.getD 0) (cnt.toInt?.getD 0)
+    s!"{rs} {re}"
+  | ["regular_snap", est, step, off] =>
+    toString (regularSnapPrevFixed (est.toInt?.getD 0) (step.toInt?.getD 1) (off.toInt?.getD 0))
+  | ["vello_reduction", d] =>
+    toString (reductionFor (d.toNat?.getD 0))
+  | ["std140_align", off, align] =>
+    toString (alignUp (off.toNat?.getD 0) (align.toNat?.getD 16))
+  | ["winui_corners", len, r1, r2] =>
+    let (k1, k2) := winuiEdgeKeypoints (len.toNat?.getD 0) (r1.toNat?.getD 0) (r2.toNat?.getD 0)
+    s!"{k1} {k2}"
+  | ["aff_mat_det", m11, m12, m21, m22] =>
+    let m : AffMat := ⟨m11.toInt?.getD 1, m12.toInt?.getD 0, m21.toInt?.getD 0, m22.toInt?.getD 1, 0, 0⟩
+    toString m.det
+  | ["shader_count"] =>
+    toString allFerroShaders.length
+  | ["text_unit_count"] =>
+    toString allFerroTextUnits.length
+  | ["utf16_surrogate", cp] =>
+    let c := cp.toNat?.getD 65536
+    let hi := utf16HighSurrogate c
+    let lo := utf16LowSurrogate c
+    s!"{hi} {lo} {utf16DecodeSurrogate hi lo}"
+  | ["char_offset_utf16", lensStr, offStr] =>
+    match charOffsetToUtf16 (parseNatCsv lensStr) (offStr.toNat?.getD 0) with
+    | some u => toString u
+    | none   => "none"
+  | ["lb_measure_clamp", raw, sh, wr] =>
+    toString (clampLineBreakMeasure (raw.toNat?.getD 0) (sh.toNat?.getD 0) (wr.toNat?.getD 0))
+  | ["with_bidi_glyphs", oldL, newL, gsStr] =>
+    showNatCsv (withBidiLevelGlyphs (oldL.toNat?.getD 0) (newL.toNat?.getD 0) (parseNatCsv gsStr))
+  | ["drawable_measure", meas, rlen, fits] =>
+    toString (drawableMeasureNext (meas.toNat?.getD 0) (rlen.toNat?.getD 1) (fits == "1"))
+  | ["caret_width", s, e] =>
+    toString (caretRectWidth (s.toInt?.getD 0) (e.toInt?.getD 0))
+  | ["word_break_fits", pos, mlen] =>
+    if wordBreakFits (pos.toNat?.getD 0) (mlen.toNat?.getD 0) then "1" else "0"
+  | ["pick_nearest", target, best, csStr] =>
+    toString (pickNearest (target.toNat?.getD 400) (best.toNat?.getD 400) (parseNatCsv csStr))
+  | ["password_select", isPwd, len, ws, we] =>
+    let (a, b) := selectWordRange (isPwd == "1") (len.toNat?.getD 0) (ws.toNat?.getD 0) (we.toNat?.getD 0)
+    s!"{a} {b}"
+  | ["line_content_end", c, f, l, nl] =>
+    if isAtLineContentEnd (c.toNat?.getD 0) (f.toNat?.getD 0) (l.toNat?.getD 0) (nl.toNat?.getD 0) then "1" else "0"
+  | ["core_text_range", s, e, l] =>
+    let (a, b) := normalizeCoreTextRange (s.toNat?.getD 0) (e.toNat?.getD 0) (l.toNat?.getD 0)
+    s!"{a} {b}"
+  | ["rope_combine", l1, b1, cr1, l2, b2, lf2] =>
+    let m1 : RopeMetrics := ⟨l1.toNat?.getD 0, b1.toNat?.getD 0, 0, false, cr1 == "1", false, false⟩
+    let m2 : RopeMetrics := ⟨l2.toNat?.getD 0, b2.toNat?.getD 0, 0, lf2 == "1", false, false, false⟩
+    let r := RopeMetrics.combine m1 m2
+    s!"{r.length} {r.breaks}"
+  | ["offset_change", off, eo, rem, ins, after] =>
+    let m := if after == "1" then AnchorMove.afterIns else AnchorMove.beforeIns
+    toString (applyChangeOffset (off.toNat?.getD 0) (eo.toNat?.getD 0) (rem.toNat?.getD 0) (ins.toNat?.getD 0) m)
+  | ["unicode_wildcard", pref, q] =>
+    let (lo, hi) := unicodeWildcardRange (pref.toNat?.getD 0) (q.toNat?.getD 0)
+    s!"{lo} {hi}"
+  | ["css_mirror_style", isItal, val] =>
+    let ax := if isItal == "1" then CssStyleAxis.italic else CssStyleAxis.oblique
+    toString (mirrorStyleSearch ax (val.toInt?.getD 0))
+  | ["sfnt_checksum", sum] =>
+    toString (sfntHeadAdjustment (sum.toNat?.getD 0))
+  | ["codebase_unit_count"] =>
+    toString FerroLean.allFerroCodebaseUnits.length
+  | ["dock_resize", t, n, d, tMin, tMax, nMin, nMax] =>
+    let (t', n') := FerroLean.Controls.dockResizeStep (t.toInt?.getD 0) (n.toInt?.getD 0) (d.toInt?.getD 0)
+      (tMin.toInt?.getD 0) (tMax.toInt?.getD 10000) (nMin.toInt?.getD 0) (nMax.toInt?.getD 10000)
+    s!"{t'} {n'}"
+  | ["tdg_cell_end", s, c, sz] =>
+    toString (FerroLean.Controls.tdgCellRangeEnd (s.toInt?.getD 0) (c.toInt?.getD 0) (sz.toInt?.getD 0))
+  | ["tdg_move_index", idx, oldI, newI, cnt] =>
+    toString (FerroLean.Controls.mapMovedIndex (idx.toNat?.getD 0) (oldI.toNat?.getD 0) (newI.toNat?.getD 0) (cnt.toNat?.getD 0))
+  | ["drag_effects", alt, shift, ctrl] =>
+    toString (FerroLean.Controls.dragEffectsOf (alt == "1") (shift == "1") (ctrl == "1"))
+  | ["selection_coerce", s, e, cnt] =>
+    match FerroLean.Controls.selectionCoerceRange (s.toInt?.getD 0) (e.toInt?.getD 0) (cnt.toInt?.getD 0) with
+    | some (lo, hi) => s!"{lo} {hi}"
+    | none => "-1 -1"
+  | ["hebrew_months", y] =>
+    toString (FerroLean.Controls.hebrewMonthsBefore (y.toInt?.getD 1))
+  | ["material_sheet", vp, sh] =>
+    let (e, p, h) := FerroLean.Controls.materialSheetAnchors (vp.toNat?.getD 0) (sh.toNat?.getD 0)
+    s!"{e} {p} {h}"
+  | ["dd_page", tot, reqP, reqS] =>
+    let (ps, p, sk, ln) := FerroLean.Data.ddPageWindow (tot.toNat?.getD 0) (reqP.toNat?.getD 1) (reqS.toNat?.getD 25)
+    s!"{ps} {p} {sk} {ln}"
+  | ["dd_move_win", st, sz, pr, cu] =>
+    if FerroLean.Data.ddMoveWithinWindow (st.toNat?.getD 0) (sz.toNat?.getD 0) (pr.toNat?.getD 0) (cu.toNat?.getD 0) then "1" else "0"
+  | ["rxui_cmd", uCan, inF] =>
+    let ce := FerroLean.Data.rxCmdCanExecute (uCan == "1") (inF.toNat?.getD 0)
+    let ie := FerroLean.Data.rxCmdIsExecuting (inF.toNat?.getD 0)
+    s!"{if ce then 1 else 0} {if ie then 1 else 0}"
+  | ["di_validate", pL, cL, root, val] =>
+    toString (FerroLean.Data.diValidateLifetime (pL.toNat?.getD 0) (cL.toNat?.getD 0) (root == "1") (val == "1"))
+  | ["capi_handle", idx, gen] =>
+    let h := FerroLean.Data.capiPackHandle (idx.toNat?.getD 0) (gen.toNat?.getD 1)
+    s!"{h} {FerroLean.Data.capiUnpackIdx h} {FerroLean.Data.capiUnpackGen h}"
+  | ["zigzag_encode", v] =>
+    toString (FerroLean.Tooling.zigzagEncode (v.toInt?.getD 0))
+  | ["zigzag_decode", u] =>
+    toString (FerroLean.Tooling.zigzagDecode (u.toNat?.getD 0))
+  | ["compact_f64_tag", k] =>
+    toString (FerroLean.Tooling.compactF64Tag (k.toInt?.getD 0))
+  | ["mcp_step", st, ev] =>
+    let e := match ev with
+      | "init" => FerroLean.Tooling.McpEvent.initialize
+      | "initialized" => FerroLean.Tooling.McpEvent.initialized
+      | "ping" => FerroLean.Tooling.McpEvent.ping
+      | "close" => FerroLean.Tooling.McpEvent.close
+      | _ => FerroLean.Tooling.McpEvent.method
+    let (s', ok) := FerroLean.Tooling.mcpStep (st.toNat?.getD 0) e
+    s!"{s'} {if ok then 1 else 0}"
+  | ["bson_step", dig, rd, len] =>
+    match FerroLean.Tooling.bsonCheckedAdvance (dig.toInt?.getD 0) (rd.toInt?.getD 0) (len.toInt?.getD 0) with
+    | some n => toString n
+    | none => "err"
+  | ["vnc_tight_len", n] =>
+    match FerroLean.Graphics.vncTightEncodeLen (n.toNat?.getD 0) with
+    | some bs => showNatCsv bs
+    | none => "err"
+  | ["vnc_pf_valid", bpp, d, rb, rs, gb, gs, bb, bs] =>
+    if FerroLean.Graphics.vncPixelFormatValid (bpp.toNat?.getD 0) (d.toNat?.getD 0) (rb.toNat?.getD 0) (rs.toNat?.getD 0)
+        (gb.toNat?.getD 0) (gs.toNat?.getD 0) (bb.toNat?.getD 0) (bs.toNat?.getD 0) then "1" else "0"
+  | ["vulkan_swap_count", minC, maxC] =>
+    toString (FerroLean.Graphics.vulkanClampImageCount (minC.toNat?.getD 2) (maxC.toNat?.getD 0))
+  | ["qr_plane_valid", w, h, rs, ps, len] =>
+    if FerroLean.Graphics.qrPlaneValid (w.toNat?.getD 0) (h.toNat?.getD 0) (rs.toNat?.getD 0) (ps.toNat?.getD 0) (len.toNat?.getD 0) then "1" else "0"
+  | ["headless_stride", w, bpp] =>
+    toString (FerroLean.Platform.headlessRowBytes (w.toNat?.getD 0) (bpp.toNat?.getD 4))
+  | ["wayland_geom", sw, sh, lp, tp, rp, bp] =>
+    let (x, y, w, h) := FerroLean.Platform.waylandWindowGeom (sw.toNat?.getD 0) (sh.toNat?.getD 0) (lp.toNat?.getD 0) (tp.toNat?.getD 0) (rp.toNat?.getD 0) (bp.toNat?.getD 0)
+    s!"{x} {y} {w} {h}"
+  | ["wayland_minmax", mnW, mnH, mxW, mxH] =>
+    let (a, b, c, d) := FerroLean.Platform.waylandMinMaxClamp (mnW.toNat?.getD 0) (mnH.toNat?.getD 0) (mxW.toNat?.getD 0) (mxH.toNat?.getD 0)
+    s!"{a} {b} {c} {d}"
+  | ["brotli_done", done, len] =>
+    toString (FerroLean.Platform.brotliDoneStep (done == "1") (len.toNat?.getD 0))
+  | ["reload_fnv1a64", s] =>
+    toString (FerroLean.Tooling.fnv1a64 (s.toUTF8.data.toList))
+  | ["reload_frame_id", step] =>
+    toString (FerroLean.Tooling.reloadFrameId (step.toNat?.getD 0))
+  | ["rsx_shift", before, ps, pe, rep] =>
+    match FerroLean.Tooling.rsxInvocationShift (before.toNat?.getD 0) (ps.toNat?.getD 0) (pe.toNat?.getD 0) (rep.toNat?.getD 0) with
+    | some v => toString v
+    | none => "err"
+  | ["preview_unpremul", c, a] =>
+    toString (FerroLean.Tooling.previewUnpremulChannel (c.toNat?.getD 0) (a.toNat?.getD 0))
+  | ["preview_gray", r, g, b] =>
+    toString (FerroLean.Tooling.previewDimmedGray (r.toNat?.getD 0) (g.toNat?.getD 0) (b.toNat?.getD 0))
+  | ["wcag_contrast", l1, l2] =>
+    let (num, den) := FerroLean.Tooling.wcagContrastPair (l1.toNat?.getD 0) (l2.toNat?.getD 0)
+    s!"{num} {den}"
+  | ["adaptive_qual", hw, hh, w, mn, mx] =>
+    if FerroLean.Tooling.adaptiveQualifies (hw == "1") (hh == "1") (w.toInt?.getD 0) (mn.toInt?.getD 0) (mx.toInt?.getD 0)
+    then "1" else "0"
+  | ["motion_loop_iters", kind, extra] =>
+    let spec := match kind with
+      | "once" => FerroLean.Tooling.MotionLoopSpec.once
+      | "inf" => FerroLean.Tooling.MotionLoopSpec.infinite
+      | _ => FerroLean.Tooling.MotionLoopSpec.count (extra.toNat?.getD 0)
+    match FerroLean.Tooling.motionTotalIterations spec with
+    | some n => toString n
+    | none => "inf"
+  | ["motion_row_index", y] =>
+    match FerroLean.Tooling.motionRowIndexAt (y.toNat?.getD 0) with
+    | some i => toString i
+    | none => "ruler"
+  | ["keytip_budget", pending, free, prefixes] =>
+    toString (FerroLean.Controls.singleCharKeyTipBudget (pending.toInt?.getD 0) (free.toInt?.getD 0) (prefixes.toInt?.getD 0))
+  | ["keytip_compat", a, b] =>
+    let parseList (s : String) : List Nat :=
+      if s.isEmpty then [] else (s.splitOn ",").map (fun x => x.toNat?.getD 0)
+    if FerroLean.Controls.tipsCompatible (parseList a) (parseList b) then "1" else "0"
+  | ["ribbon_reduce", canCol, cur, tgt, total, curW, nextW] =>
+    let parseSt (s : String) : FerroLean.Controls.RibbonGroupState :=
+      match s with
+      | "large" => .large
+      | "medium" => .medium
+      | "small" => .small
+      | _ => .collapsed
+    let stName (s : FerroLean.Controls.RibbonGroupState) : String :=
+      match s with
+      | .large => "large"
+      | .medium => "medium"
+      | .small => "small"
+      | .collapsed => "collapsed"
+    let (s', tot') := FerroLean.Controls.applyRibbonReduction (canCol == "1") (parseSt cur) (parseSt tgt) (total.toNat?.getD 0) (curW.toNat?.getD 0) (nextW.toNat?.getD 0)
+    s!"{stName s'} {tot'}"
+  | ["candidate_clamp", idx, cnt] =>
+    match FerroLean.Controls.clampCandidateIndex (idx.toNat?.getD 0) (cnt.toNat?.getD 0) with
+    | some n => toString n
+    | none => "none"
+  | ["mdi_clamp", pos, sz, avail] =>
+    let (x, w) := FerroLean.DirectDockBehaviors.clampMdiAxis (pos.toInt?.getD 0) (sz.toInt?.getD 0) (avail.toInt?.getD 0)
+    s!"{x} {w}"
+  | ["twist_delta", a, b] =>
+    toString (FerroLean.DirectControlsThemes.shortestTwistDelta (a.toInt?.getD 0) (b.toInt?.getD 0))
+  | ["cdp_depth", d] =>
+    match FerroLean.DirectToolingText.cdpNormDepth (d.toInt?.getD 0) with
+    | some n => toString n
+    | none => "err"
+  | ["tm_pack", l, t, b, s, f, bg] =>
+    toString (FerroLean.DirectToolingText.tmPackAttrs (l.toNat?.getD 0) (t.toNat?.getD 0) (b.toNat?.getD 0) (s.toNat?.getD 0) (f.toNat?.getD 0) (bg.toNat?.getD 0))
+  | ["x11_density", d] =>
+    toString (FerroLean.DirectMediaPlatform.x11GuessDensity (d.toNat?.getD 100))
+  | ["virtualized_cap", total, vpH, itemH, buf] =>
+    toString (FerroLean.Performance.VirtualizationLayoutAndDataComplexity.realizedCount
+      (total.toNat?.getD 0) (vpH.toNat?.getD 0) (itemH.toNat?.getD 1) (buf.toNat?.getD 0))
+  | ["avl_min_nodes", h] =>
+    toString (FerroLean.Performance.VirtualizationLayoutAndDataComplexity.avlMinNodes (h.toNat?.getD 0))
+  | ["capi_gen_handle", slot, gen] =>
+    toString (FerroLean.Interconnected.CApiCrossLanguageBindingsBridge.packGenHandle
+      (slot.toNat?.getD 0) (gen.toNat?.getD 0))
+  | ["scratch_next_cap", cap, len] =>
+    toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
+      (cap.toNat?.getD 0) (len.toNat?.getD 0))
+  | ["uses_edit_context", avail, masked, textInput] =>
+    if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
+      (avail == "1") (masked == "1") (textInput == "1") then "1" else "0"
+  | ["mipmap_total_pixels", base, levels] =>
+    toString (FerroLean.Performance.SectionBytesAndMipmapBounds.mipPyramidPixels
+      (base.toNat?.getD 0) (levels.toNat?.getD 0))
+  | ["section_total_bytes", t, r, d] =>
+    toString (FerroLean.Performance.SectionBytesAndMipmapBounds.sectionTotalBytes
+      (t.toNat?.getD 0) (r.toNat?.getD 0) (d.toNat?.getD 0))
+  | _ => s!"ERR unknown_command:{line.trim}"
+
+def main : IO Unit := do
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  repeat do
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let trimmed := line.trim
+    if !trimmed.isEmpty then
+      stdout.putStrLn (handleLine trimmed)
+      stdout.flush

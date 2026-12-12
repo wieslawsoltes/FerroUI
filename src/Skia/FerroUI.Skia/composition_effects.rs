@@ -125,7 +125,11 @@ half4 main(float2 coord) {
             break;
         }
         float3 point = float3(coord, 1.0);
-        float2 p = float2(dot(toLightX[i], point), dot(toLightY[i], point)) / dot(toLightW[i], point);
+        float w = dot(toLightW[i], point);
+        if (abs(w) < 1e-12) {
+            continue;
+        }
+        float2 p = float2(dot(toLightX[i], point), dot(toLightY[i], point)) / w;
         float3 pos = position[i].xyz;
         // point_light_incidence
         float3 toLight = float3(pos.xy - p, pos.z);
