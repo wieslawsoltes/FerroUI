@@ -307,10 +307,13 @@ impl FontFace {
         Some(Arc::new(face))
     }
 
-    pub fn from_bytes(bytes: &[u8], face_index: u32) -> Option<Arc<FontFace>> {
-        let owned: Arc<[u8]> = Arc::from(bytes);
-        let sfnt = SfntFace::new(owned, face_index).ok()?;
+    pub fn from_shared_bytes(bytes: Arc<[u8]>, face_index: u32) -> Option<Arc<FontFace>> {
+        let sfnt = SfntFace::new(bytes, face_index).ok()?;
         Self::from_sfnt(sfnt)
+    }
+
+    pub fn from_bytes(bytes: &[u8], face_index: u32) -> Option<Arc<FontFace>> {
+        Self::from_shared_bytes(Arc::from(bytes), face_index)
     }
 
     pub(crate) fn sfnt(&self) -> &SfntFace {
