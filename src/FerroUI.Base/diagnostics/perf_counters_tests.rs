@@ -9,7 +9,6 @@ use super::perf_counters::{self, PerfCounter, PerfCountersSnapshot};
 use crate::media::text_formatting::testing::TextTestScope;
 use crate::media::text_formatting::{TextLayout, TextLayoutOptions, TextRunCache};
 use crate::media::Typeface;
-use crate::reactive::IDisposable;
 use crate::styling::test_support::{boxed, Class1, Class3};
 use crate::styling::testing::try_attach;
 use crate::styling::{Selectors, Setter, Style};
