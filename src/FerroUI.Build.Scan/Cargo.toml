@@ -17,6 +17,11 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+# Removes the XML prefixes the default XML namespace makes redundant (#1282, #1283, #1284).
+[[example]]
+name = "xml_prefix_cleanup"
+path = "examples/xml_prefix_cleanup.rs"
+
 # The check of the default XML namespace (docs/porting/PORTING-GUIDE.md, ground rule 7).
 [[example]]
 name = "xml_namespaces"

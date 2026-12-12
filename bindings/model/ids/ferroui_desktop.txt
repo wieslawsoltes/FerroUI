@@ -5,3 +5,4 @@
 4	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_app_notifications
 5	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_badge_notifications
 6	trait_method ferroui_desktop::AppBuilderDesktopExtensions::use_platform_jump_list
+7	function ferroui_desktop::register_platform_app_notifications
