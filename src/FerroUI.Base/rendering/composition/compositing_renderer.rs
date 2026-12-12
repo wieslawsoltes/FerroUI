@@ -812,6 +812,10 @@ impl CompositingRenderer {
             }
             true
         });
+        let target_cap = deferred.len().max(256);
+        if deferred.capacity() > deferred.len().saturating_mul(2).max(1024) {
+            deferred.shrink_to(target_cap);
+        }
         drop(placements);
         drop(deferred);
         if !woken.is_empty() {

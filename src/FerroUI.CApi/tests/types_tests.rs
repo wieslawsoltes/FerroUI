@@ -128,7 +128,7 @@ fn generated() -> String {
         let function = if class.creatable { "entry" } else { "entry_static" };
         let _ = write!(
             text,
-            "\n/// Registers `{name}` ({what}) and returns its type ID, {id}.\n\
+            "\n/// Registers `{name}` ({what}) and returns its type ID, {id}. Never fails. Any thread.\n\
              #[no_mangle]\n\
              pub extern \"C\" fn {entry}() -> i64 {{\n\
              \x20   {function}::<::{path}>({id}, {units})\n\
