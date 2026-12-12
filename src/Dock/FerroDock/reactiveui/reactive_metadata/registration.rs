@@ -165,7 +165,16 @@ fn register_reference_identities() {
 // SDK-only consumers also compare original model interface views. General
 // controls register the same backend-independent identities when used alone.
 fn register_engine_interface_identities() {
-    use ferrodock_model::{controls::*, core::*};
+    // Named, not a glob: the build scan reads the types of the registrations below through
+    // the names a function imports, and a glob brings no name it knows.
+    use ferrodock_model::{
+        controls::{
+            IDockDock, IDocument, IDocumentDock, IGridDock, IGridDockSplitter, IMdiDocument,
+            IProportionalDock, IProportionalDockSplitter, IRootDock, ISplitViewDock, ISplitter,
+            IStackDock, ITool, IToolDock, IUniformGridDock, IWrapDock,
+        },
+        core::{IDock, IDockWindow, IDockingWindowState, IFactory, IGlobalTarget, ILocalTarget},
+    };
     fn shared<T: ?Sized + 'static>() {
         ValueTypes::register_reference_identity::<Rc<T>>(|value| Rc::as_ptr(value) as *const ());
     }

@@ -21,7 +21,11 @@ pub fn register_types() {
     };
     type NativePlatform =
         ferroui_markup_xaml::markup_extensions::OnPlatformExtensionOf<ferroui_base::Thickness>;
-    ValueTypes::register_reference::<NativePlatform>();
+    // The type written out, as the build scan reads it (it does not read the alias of a
+    // function).
+    ValueTypes::register_reference::<
+        ferroui_markup_xaml::markup_extensions::OnPlatformExtensionOf<ferroui_base::Thickness>,
+    >();
     MarkupType::register_table(&[
         crate::themes::browser::OnPlatformThicknessMetadata::MARKUP,
         crate::themes::browser::OnPlatformDoubleMetadata::MARKUP,
