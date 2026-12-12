@@ -4,7 +4,10 @@ library (`scripts/capi/app_library.py`) and the generators of bindings, so that 
 bindings of one manifest agree on its fingerprint.
 
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
-(`abi`, a subset of `GROUPS`; all of them when it is left out). The core calls (handles, IDs,
+(`abi`, a subset of `GROUPS`; when it is left out, the groups whose area is a default area,
+`"default": true` in `AREAS` and in the model). A group whose area is not a default one is exported
+only to the manifests that name it, so that a call added to the ABI does not grow the library of an
+application that does not use it (#2081, #2119). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
 `properties` and `events` the application uses, which narrow its generated bindings. A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
@@ -19,27 +22,40 @@ GROUPS = {
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
-}
-
-
-# The groups a manifest has only when it names them under `abi` (a manifest without `abi` has the
-# groups above, not these): the hand-written parts of #2081, each compiled by a Cargo feature of
-# `ferroui-capi` that a library for one application turns on only for its manifest
-# (docs/c-abi.md, section 17). The full library has every one of them (its default features).
-OPTIONAL_GROUPS = {
-    # Tagged values and batches of property values (section 26, #2110).
+    # Asynchronous operations (docs/c-abi.md, section 21).
+    "operations": ("ferro_operation_",),
+    # The platform services (docs/c-abi.md, section 22): data in several formats, the clipboard, drag and drop, the
+    # pickers, the launcher, notifications.
+    "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
+                 "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
+    # Lists, templates, the selection of items and commands (section 23); `ferro_selection_fingerprint` is a core
+    # call.
+    "collections": ("ferro_list_", "ferro_items_", "ferro_selection_count", "ferro_selection_index",
+                    "ferro_selection_select", "ferro_selection_deselect", "ferro_selection_clear", "ferro_command_"),
+    # Themes, resources, style classes and styles at run time (section 24).
+    "theming": ("ferro_theme_", "ferro_resource_", "ferro_resources_", "ferro_style_class_", "ferro_pseudo_class_",
+                "ferro_styles_"),
+    # Screens, windows and system settings (section 25). The window calls are named one by one: other `ferro_window_`
+    # calls belong to other groups.
+    "system": ("ferro_screen_", "ferro_screens_", "ferro_system_", "ferro_window_activate", "ferro_window_client_size",
+               "ferro_window_on_closing", "ferro_window_on_event", "ferro_window_position", "ferro_window_safe_area",
+               "ferro_window_set_position", "ferro_window_set_title_bar"),
+    # The log sink, failure locations, DevTools and the counters of a window (section 26).
+    "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
+    # Tagged values and batches of property values (section 27, #2110).
     "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
-    # The function table and feature discovery (section 27, #2111): the table of a library for one
+    # The function table and feature discovery (section 28, #2111): the table of a library for one
     # application holds the calls of its selection only.
     "api": ("ferro_get_api", "ferro_api_features"),
-    # Handle lifetimes for languages with a garbage collector (section 28, #2112).
+    # Handle lifetimes for languages with a garbage collector (section 29, #2112).
     "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
                   "ferro_handle_count", "ferro_handle_counts"),
-    # Assets served by the host (section 29, #2113).
+    # Assets served by the host (section 30, #2113).
     "assets": ("ferro_asset_",),
-    # Frames paced by the host and its clock (section 29, #2113).
+    # Frames paced by the host and its clock (section 30, #2113).
     "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
 }
+
 
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
 # that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
@@ -55,25 +71,57 @@ OPTIONAL_GROUPS = {
 # was first gated, plus 10 %, rounded up to 4 KiB. The growth is the bytes of the sections of the
 # library (`size_report.section_bytes`), not its file size, whose segments move in pages of 16 KiB
 # on macOS arm64. A budget is tightened, not loosened, unless a pull request says why.
+#
+# An area is a default area (`default`) when a manifest that leaves out `abi` has it: the areas of
+# before #2081. Every later area is named by the manifests that use it, and its calls are behind
+# the Cargo features of the area, so that a program that does not use it links none of them.
 AREAS = [
-    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
-     "budget_bytes": 65536, "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
-    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
-     "budget_bytes": 16384, "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
-    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
-     "budget_bytes": 98304, "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
-    # The hand-written parts of #2081: opt-in groups (`OPTIONAL_GROUPS`), each behind its feature.
-    {"name": "values", "prefixes": list(OPTIONAL_GROUPS["values"]), "crate": None, "features": ["values"],
-     "budget_bytes": 32768, "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
-    {"name": "api", "prefixes": list(OPTIONAL_GROUPS["api"]), "crate": None, "features": ["api-table"],
-     "budget_bytes": 4096, "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
-    {"name": "lifetimes", "prefixes": list(OPTIONAL_GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
-     "budget_bytes": 36864, "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
-    {"name": "assets", "prefixes": list(OPTIONAL_GROUPS["assets"]), "crate": None, "features": ["assets"],
-     "budget_bytes": 36864, "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
-    {"name": "host", "prefixes": list(OPTIONAL_GROUPS["host"]), "crate": None, "features": ["host-frames"],
-     "budget_bytes": 16384, "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows)"},
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 65536,
+     "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 16384,
+     "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
+     "budget_bytes": 98304,
+     "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
+    {"name": "operations", "prefixes": list(GROUPS["operations"]), "crate": None, "features": ["operations"],
+     "default": False, "budget_bytes": 28672,
+     "budget_rule": "24,147 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "services", "prefixes": list(GROUPS["services"]), "crate": None, "features": ["services"],
+     "default": False, "budget_bytes": 176128,
+     "budget_rule": "158,851 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "collections", "prefixes": list(GROUPS["collections"]), "crate": None, "features": ["collections"],
+     "default": False, "budget_bytes": 348160,
+     "budget_rule": "313,633 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "theming", "prefixes": list(GROUPS["theming"]), "crate": None, "features": ["theming"],
+     "default": False, "budget_bytes": 86016,
+     "budget_rule": "75,325 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "system", "prefixes": list(GROUPS["system"]), "crate": None, "features": ["system"],
+     "default": False, "budget_bytes": 28672,
+     "budget_rule": "25,879 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
+     "default": False, "budget_bytes": 12288,
+     "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "values", "prefixes": list(GROUPS["values"]), "crate": None, "features": ["values"],
+     "default": False, "budget_bytes": 32768,
+     "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "api", "prefixes": list(GROUPS["api"]), "crate": None, "features": ["api-table"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "assets", "prefixes": list(GROUPS["assets"]), "crate": None, "features": ["assets"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
+     "default": False, "budget_bytes": 16384,
+     "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
 ]
+
+# The groups a manifest without `abi` has.
+DEFAULT_GROUPS = tuple(sorted(area["name"] for area in AREAS if area.get("default")))
 
 
 def area_features(area):
@@ -87,7 +135,7 @@ def area_features(area):
 
 def group_of(function):
     """The group of a call of the ABI (`core` for the calls every application has)."""
-    for group, names in {**GROUPS, **OPTIONAL_GROUPS}.items():
+    for group, names in GROUPS.items():
         # A name that ends with `_` is a prefix, any other is one call.
         if any(function.startswith(name) if name.endswith("_") else function == name for name in names):
             return group
@@ -133,11 +181,10 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(GROUPS))
-        known = set(GROUPS) | set(OPTIONAL_GROUPS)
-        unknown = set(groups) - known
+        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
+        unknown = set(groups) - set(GROUPS)
         if unknown:
-            raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(known)})")
+            raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
         self.groups = sorted(set(groups))
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))

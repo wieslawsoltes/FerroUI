@@ -269,29 +269,6 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
-// Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0`
-// makes the bytes added to it the content of the asset, a negative status is its failure
-// (`message`, as UTF-8 with a length, is recorded; it may be `NULL`). The shape of the
-// completion of an operation of the ABI. UI thread only.
-extern fn ferro_asset_complete(request: int, code: int32, message: string, length: int) -> int32
-// Forgets what a fetch kept for `uri`: the next load asks the loader again. The memory is
-// given back once no stream reads it. [`FERRO_NOT_FOUND`] when nothing was kept. UI thread
-// only.
-extern fn ferro_asset_evict(uri: string, length: int) -> int32
-// Renders one frame at the time `time_us` of the host (microseconds, the clock of
-// [`ferro_app_set_clock`] when there is one): what the render loops have to do (animations,
-// the commit and the render of the compositors). Returns `1` when they want another frame (the
-// host schedules one for its next vertical sync), `0` when they are idle until the request
-// function is called again, or a negative status ([`FERRO_INVALID_STATE`] without
-// [`ferro_app_frames_from_host`]). UI thread only.
-extern fn ferro_app_frame(timeUs: int) -> int
-// Whether a render loop wants a frame now (the host schedules one while this is true). Never
-// fails. Any thread.
-extern fn ferro_app_wants_frame() -> int8
-// The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table
-// of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails.
-// Any thread.
-extern fn ferro_api_features() -> int
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -639,43 +616,6 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A
 // negative status for a name that is `NULL` or not UTF-8. Any thread.
 extern fn ferro_event_id(name: string, length: int) -> int
-// Gives back one reference to `object`, from any thread: on the UI thread at once, as
-// [`ferro_release`](crate::ferro_release); on another thread (a finalizer of a garbage
-// collector) the release is queued without a lock and runs on the UI thread, in a job posted
-// once per batch or in [`ferro_release_drain`]. A handle that is not valid is
-// [`FERRO_BAD_HANDLE`](crate::FERRO_BAD_HANDLE) on the UI thread and ignored when it is
-// queued. [`FERRO_NOT_INITIALIZED`](crate::FERRO_NOT_INITIALIZED) before there is a UI thread.
-// Any thread.
-extern fn ferro_release_any(object: int) -> int32
-// Gives back the releases other threads queued ([`ferro_release_any`], [`ferro_weak_free`])
-// now, for a host that wants them at a point of its own (the end of a frame, before it
-// measures leaks). The number given back, or a negative status. UI thread only.
-extern fn ferro_release_drain() -> int
-// The number of releases queued by other threads that the UI thread has not given back yet.
-// Never fails. Any thread.
-extern fn ferro_release_pending() -> int
-// A weak handle of `object`: a positive ID that does not keep the object alive and that
-// [`ferro_weak_get`] turns into a handle while the object lives, or a negative status. A
-// binding keeps it in a cache of wrappers that must not keep controls alive. Free it with
-// [`ferro_weak_free`]. UI thread only.
-extern fn ferro_weak_new(object: int) -> int
-// The handle of the object of the weak handle `weak`, with one reference counted (release it),
-// or `0` when the object is gone ([`FERRO_NOT_FOUND`], recorded) or the weak handle is not
-// valid. UI thread only.
-extern fn ferro_weak_get(weak: int) -> int
-// Frees the weak handle `weak`, from any thread (a finalizer queues it as
-// [`ferro_release_any`] does). [`FERRO_NOT_FOUND`] on the UI thread for a weak handle that is
-// not valid. Any thread.
-extern fn ferro_weak_free(weak: int) -> int32
-// The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not
-// an error) or on a failure (recorded). The pointer is owned by the caller, as it gave it: the
-// library never frees it, and it is the wrapper of the object until the destroy function runs.
-// One call, with no lookup by the binding: the identity of an object across every handle the
-// library gives for it. UI thread only.
-extern fn ferro_wrapper_get(object: int) -> Ptr
-// The number of live handles of the UI thread (handles made and not given back), or a negative
-// status. UI thread only.
-extern fn ferro_handle_count() -> int
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
 // NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
@@ -833,7 +773,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_asset_scheme, ferro_asset_add_bytes, ferro_asset_add_borrowed, ferro_asset_fetch, ferro_app_frames_from_host, ferro_app_set_clock, ferro_get_api, ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_wrapper_set, ferro_handle_counts, ferro_signal_table, ferro_set_values, ferro_set_value, ferro_get_values, ferro_get_value, ferro_subscribe_values, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

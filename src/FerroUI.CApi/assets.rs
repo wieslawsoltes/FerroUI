@@ -1,4 +1,4 @@
-//! Assets served by the host (#2113, docs/c-abi.md, section 29): fonts, images, markup and text
+//! Assets served by the host (#2113, docs/c-abi.md, section 30): fonts, images, markup and text
 //! that an application keeps in an archive, a virtual file system or on the network, under URI
 //! schemes of its own (`app://`, `pack://`).
 //!

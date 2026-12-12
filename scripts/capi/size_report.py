@@ -392,7 +392,7 @@ def link_app(name, manifest, source, directory, archive, native):
 def selection_environment(source, manifest, directory, name):
     """The variables a library of `manifest` is built with (`environment` of the `selection.json`
     the tree's `app_library.py` writes, its function table `table.txt` as a path), when they name
-    a function table (docs/c-abi.md, section 27): an area row built with the features of the table
+    a function table (docs/c-abi.md, section 28): an area row built with the features of the table
     holds the calls of its selection, as the library of an application does, not every call. Empty
     for a tree without tables, whose area rows build as before."""
     out = os.path.join(directory, "apps", name)
