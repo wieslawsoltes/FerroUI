@@ -42,19 +42,23 @@ GROUPS = {
 # is first measured). The API model carries them (`areas`).
 #
 # The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
-# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
-# pull request says why.
+# was first gated, plus 10 %, rounded up to 4 KiB. The growth is the bytes of the sections of the
+# library (`size_report.section_bytes`), not its file size, whose segments move in pages of 16 KiB
+# on macOS arm64. A budget is tightened, not loosened, unless a pull request says why.
 #
 # An area is a default area (`default`) when a manifest that leaves out `abi` has it: the areas of
 # before #2081. Every later area is named by the manifests that use it, and its calls are behind
 # the Cargo features of the area, so that a program that does not use it links none of them.
 AREAS = [
     {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 65536,
+     "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 16384,
+     "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [], "default": True,
-     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 98304,
+     "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "operations", "prefixes": list(GROUPS["operations"]), "crate": None, "features": ["operations"],
      "default": False, "budget_bytes": 20480,
      "budget_rule": "17,744 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
