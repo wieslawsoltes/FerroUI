@@ -9,7 +9,7 @@ package ferroui
 */
 import "C"
 
-// The fields of the event being handled (docs/c-abi.md, section 23).
+// The fields of the event being handled (docs/c-abi.md, section 30).
 const (
 	EventModifiers        int32 = 1
 	EventKey              int32 = 2

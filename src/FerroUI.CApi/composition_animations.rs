@@ -1,4 +1,4 @@
-//! Animations of the composition visual of an element (docs/c-abi.md, section 25; #2078): key
+//! Animations of the composition visual of an element (docs/c-abi.md, section 32; #2078): key
 //! frames of a scalar run by the compositor on the render thread, with no work of the UI thread per
 //! frame.
 

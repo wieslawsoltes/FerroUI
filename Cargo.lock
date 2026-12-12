@@ -2090,6 +2090,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
  "ferroui-fonts-inter",
  "ferroui-headless",
  "ferroui-markup-xaml",
@@ -2099,6 +2100,7 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-x11",
  "serde_json",
+ "url",
 ]
 
 [[package]]

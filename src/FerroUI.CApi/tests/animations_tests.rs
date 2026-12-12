@@ -1,4 +1,4 @@
-//! Animations (docs/c-abi.md, section 25; #2078): key frames with easing and timing, runs that are
+//! Animations (docs/c-abi.md, section 32; #2078): key frames with easing and timing, runs that are
 //! paused, resumed, sought, completed and stopped on the manual clock, transitions, composition
 //! animations, and the checks of the calls.
 

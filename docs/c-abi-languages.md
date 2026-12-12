@@ -121,6 +121,13 @@ code. To work in every language and stay fast:
 These costs are typical for each FFI, not measurements of FerroUI; each binding's benchmark
 measures its own (docs/bindings-design.md, section 2, item 7).
 
+**Asynchronous calls** (pickers, the clipboard, launching, permissions) return an operation ID
+with one completion callback of the same form (docs/c-abi.md, section 21). Wrap the pattern once in
+the idiom of your language: the start call makes a `Task`, a `Future` or a promise, the completion
+callback resolves it, and its drop or cancellation calls `ferro_operation_release` or
+`ferro_operation_cancel`. A language without closures dispatches on the token, or polls
+`ferro_operation_status`.
+
 ## 5. The signal table from your language
 
 `ferro_signal_table(capacity)` returns a table whose arrays stay at their addresses until the
@@ -267,12 +274,12 @@ way in every language, so an application does not call them raw:
 
 | Part | What the bindings have | Reference |
 | --- | --- | --- |
-| Bitmaps and the shared-buffer pattern (group `images`) | `Bitmap` (create, from pixels, decode, native format, pixel size, generation, write and read a rectangle) and `BufferLock`, whose memory is the bitmap's own (a `std::uint8_t*` row, a `Span<byte>`, a `[]byte`, a `Uint8List`, a ctypes array, an `UnsafeMutableBufferPointer`, a `[]u8`) and whose release is the end of a scope where the language has one (a destructor, `using`, `with`, `deinit`) | docs/c-abi.md, section 21 |
-| The data of the event being handled (core) | `Event` (or `event::`, `Event*` functions, `event*` in Zig): `value(field)`, `text()`, `set_handled`, the original element, `capture`, with the fields as constants, and `focus_move` | docs/c-abi.md, section 23 |
-| Animations (group `animations`) | `KeyFrameAnimation` (key frames, easing, timing, start), `AnimationRun` (pause, resume, seek, stop) and the manual clock | docs/c-abi.md, section 25 |
+| Bitmaps and the shared-buffer pattern (group `images`) | `Bitmap` (create, from pixels, decode, native format, pixel size, generation, write and read a rectangle) and `BufferLock`, whose memory is the bitmap's own (a `std::uint8_t*` row, a `Span<byte>`, a `[]byte`, a `Uint8List`, a ctypes array, an `UnsafeMutableBufferPointer`, a `[]u8`) and whose release is the end of a scope where the language has one (a destructor, `using`, `with`, `deinit`) | docs/c-abi.md, section 28 |
+| The data of the event being handled (core) | `Event` (or `event::`, `Event*` functions, `event*` in Zig): `value(field)`, `text()`, `set_handled`, the original element, `capture`, with the fields as constants, and `focus_move` | docs/c-abi.md, section 30 |
+| Animations (group `animations`) | `KeyFrameAnimation` (key frames, easing, timing, start), `AnimationRun` (pause, resume, seek, stop) and the manual clock | docs/c-abi.md, section 32 |
 
 A selection that leaves a group out of its manifest (`abi`) gets none of its wrappers, since a library
-built for it does not export the calls. The text, geometry and accessibility calls of sections 22 and 24
+built for it does not export the calls. The text, geometry and accessibility calls of sections 29 and 31
 serve classes written in another language, which the generated bindings of these languages do not
 make yet: Osprey declares them, and C calls them directly. Each binding test
 (`samples/CApi/<language>/binding_test`) exercises the wrappers.

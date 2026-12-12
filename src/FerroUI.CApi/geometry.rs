@@ -1,4 +1,4 @@
-//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 22; #2074): paths built
+//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 29; #2074): paths built
 //! figure by figure, shapes and path markup, combined geometries, their bounds and hit testing;
 //! linear, radial and conic gradients and brush objects as brushes of the drawing calls; strokes
 //! with caps, joins and dashes; shadows and effects of the drawing context.

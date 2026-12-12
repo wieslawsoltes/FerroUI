@@ -1,4 +1,4 @@
-//! The cost of the headless API's capture and comparison (docs/c-abi.md, section 26; #2042):
+//! The cost of the headless API's capture and comparison (docs/c-abi.md, section 27; #2042):
 //!
 //! - **lock a frame**: `ferro_buffer_lock` and `ferro_buffer_release` of the last frame of a
 //!   window, which share the frame's memory (no copy, whatever its size);

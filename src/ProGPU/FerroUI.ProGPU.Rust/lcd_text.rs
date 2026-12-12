@@ -36,6 +36,7 @@ impl ProGpuDrawingContext {
         placement: Placement,
         base: Point,
         color: progpu_native_color,
+        coverage_transfer: u32,
     ) -> bool {
         if self.viewport.width <= 0 || self.viewport.height <= 0 || self.viewport == UNKNOWN_VIEWPORT {
             return false;
@@ -110,7 +111,7 @@ impl ProGpuDrawingContext {
             enhanced_contrast: 0.0,
             cleartype_level: 1.0,
             dpi_scale: 1.0,
-            coverage_transfer: text_coverage_transfer(color),
+            coverage_transfer,
             reserved1: 0,
         };
         let result = self.scene().draw_rgb_glyph_run(resource, &draw, &tiles, image_rect(area), state);
