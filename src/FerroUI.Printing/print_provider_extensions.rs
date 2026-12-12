@@ -14,7 +14,7 @@ use ferroui_controls::{AppBuilder, TopLevel};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// The print provider of each top level of the thread, created on first use. An entry whose
     /// top level is gone is dropped at the next lookup.
     static PROVIDERS: RefCell<Vec<(WeakRef<TopLevel>, Rc<dyn IPrintProvider>)>> = const { RefCell::new(Vec::new()) };

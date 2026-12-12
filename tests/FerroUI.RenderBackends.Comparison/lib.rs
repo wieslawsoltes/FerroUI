@@ -227,6 +227,8 @@ mod codec_tests;
 mod custom_effect_tests;
 #[cfg(test)]
 mod effect_tests;
+#[cfg(all(test, target_os = "macos"))]
+mod printing_tests;
 #[cfg(all(test, any(feature = "progpu", feature = "progpu-rust")))]
 mod progpu_tests;
 #[cfg(test)]

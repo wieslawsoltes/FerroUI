@@ -1,0 +1,24 @@
+document visual: A5 Portrait, margins 48 48 48 48, 1 page(s)
+page 1 559.37x793.7
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M48,48 L511.37,48 L511.37,745.7 L48,745.7 Z
+    group [1 0 0 1 48 48] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L464,0 L464,698 L0,698 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L464,0 L464,698 L0,698 Z
+                group [1.93 0 0 1.93 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1
+                    group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L240,0 L240,361.37 L0,361.37 Z
+                      group [1 0 0 1 0 0] opacity 1
+                        fill #FFF3F3F3 NonZero M6.5,0.5 L233.5,0.5 C236.81,0.5 239.5,3.19 239.5,6.5 L239.5,113.5 C239.5,116.81 236.81,119.5 233.5,119.5 L6.5,119.5 C3.19,119.5 0.5,116.81 0.5,113.5 L0.5,6.5 C0.5,3.19 3.19,0.5 6.5,0.5 Z
+                        stroke #FF8A8A8A 1 Flat Miter NonZero M6.5,0.5 L233.5,0.5 C236.81,0.5 239.5,3.19 239.5,6.5 L239.5,113.5 C239.5,116.81 236.81,119.5 233.5,119.5 L6.5,119.5 C3.19,119.5 0.5,116.81 0.5,113.5 L0.5,6.5 C0.5,3.19 3.19,0.5 6.5,0.5 Z
+                        group [1 0 0 1 11 11] opacity 1
+                          group [1 0 0 1 0 0] opacity 1
+                            group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L218,0 L218,14 L0,14 Z
+                              group [1 0 0 1 0 0] opacity 1
+                                glyphs "Test Sans" 12 at 0,10.2 #FF000000 17 glyphs, last at 96,0: "Quarterly revenue"
+                          group [1 0 0 1 49 20] opacity 1
+                            fill #FF0063B1 NonZero M0,0 L120,0 L120,12 L0,12 Z
+                          group [1 0 0 1 19 38] opacity 1
+                            fill #FF107C10 NonZero M0,0 L180,0 L180,12 L0,12 Z
