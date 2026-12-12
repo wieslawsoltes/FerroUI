@@ -39,6 +39,12 @@ platform-wheel-delta = []
 # feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
 # it the dialogs are drawn by the framework.
 alerts = []
+# The color and font panels as the pickers of the picker controls (#1855): FrnPickerPanels.mm, the
+# IFrnPickerPanels of the top-level and its picker feature. Off by default, so an application
+# without them links none of it (on macOS the panels are an option of `UseSystemPicker` anyway); it
+# turns the feature on through the crate it depends on (`ferroui-desktop/system-pickers`,
+# `ferroui/system-pickers`). Without it the controls show their drawn flyouts.
+system-pickers = []
 # The scroll gestures of a trackpad (#1842): the view sends the wheel events with the phases of the
 # contact and of the momentum (FrnView.mm, `IFrnTopLevelScrollPhaseEvents`), and the wheel events
 # carry the gesture (`ferroui-base/trackpad-scroll`) that the scroll viewers scroll and rubber-band

@@ -9,6 +9,9 @@
 #if FRN_ALERTS
 #include "FrnAlerts.h"
 #endif
+#if FRN_SYSTEM_PICKERS
+#include "FrnPickerPanels.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
@@ -394,6 +397,44 @@ void TopLevelImpl::DismissAlert() {
     }
 }
 #endif // FRN_ALERTS
+
+// The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
+#if FRN_SYSTEM_PICKERS
+HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        NSColor* color = [NSColor colorWithSRGBRed:((argb >> 16) & 0xFF) / 255.0
+                                             green:((argb >> 8) & 0xFF) / 255.0
+                                              blue:(argb & 0xFF) / 255.0
+                                             alpha:((argb >> 24) & 0xFF) / 255.0];
+        [[FrnPickerPanels shared] showColor:color showsAlpha:showsAlpha events:events];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        NSString* family = familyName != nullptr ? [NSString stringWithUTF8String:familyName] : nil;
+        [[FrnPickerPanels shared] showFontFamily:family size:size events:events];
+        return S_OK;
+    }
+}
+
+void TopLevelImpl::ClosePickerPanel() {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        [[FrnPickerPanels shared] close];
+    }
+}
+#endif // FRN_SYSTEM_PICKERS
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

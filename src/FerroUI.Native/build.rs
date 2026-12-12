@@ -144,6 +144,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The color and font panels of the `system-pickers` feature (FrnPickerPanels.mm and the
+        // IFrnPickerPanels of the top-level).
+        if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {
+            b.define("FRN_SYSTEM_PICKERS", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
