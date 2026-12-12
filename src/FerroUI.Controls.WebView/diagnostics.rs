@@ -119,14 +119,15 @@ impl WebViewDiagnostics {
                 row(
                     "airspace: GpuSurface",
                     Partial,
-                    "a composition controller renders into a DirectComposition visual of the host \
-                     window and takes the forwarded mouse; FerroUI content does not draw over it \
-                     until the window's own composition tree takes that visual",
+                    "a composition controller renders into a visual that Windows.Graphics.Capture \
+                     captures into D3D11 textures shared by NT handles, shown in FerroUI's scene \
+                     on Direct2D, Vello and ProGPU (#1752); without the capture of visuals, a \
+                     DirectComposition visual of the host window",
                 ),
                 row(
                     "airspace: Offscreen",
-                    NotImplemented,
-                    "falls back to Embedded; a CPU copy of the frames is not used",
+                    Partial,
+                    "the same capture into FerroUI's scene; without it, falls back to Embedded",
                 ),
                 row("snapshots", Implemented, "CapturePreview as PNG"),
                 row(

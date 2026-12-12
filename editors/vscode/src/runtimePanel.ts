@@ -59,11 +59,13 @@ export class RuntimePanel implements vscode.Disposable {
         ];
     }
 
-    show(): void {
+    get viewColumn(): vscode.ViewColumn | undefined { return this.panel?.viewColumn; }
+
+    show(column: vscode.ViewColumn = vscode.ViewColumn.Beside): void {
         if (!this.panel) {
             const summary = this.pinned && this.connections.describe(this.pinned);
             const title = summary ? `Live App · ${summary.label}` : 'FerroUI Live App';
-            const panel = vscode.window.createWebviewPanel('ferroui.liveApp', title, vscode.ViewColumn.Beside,
+            const panel = vscode.window.createWebviewPanel('ferroui.liveApp', title, column,
                 { ...webviewOptions(this.context.extensionUri), retainContextWhenHidden: true });
             panel.webview.html = runtimeHtml(panel.webview, this.context.extensionUri);
             panel.webview.onDidReceiveMessage((message: FromRuntime) => { void this.receive(message); });

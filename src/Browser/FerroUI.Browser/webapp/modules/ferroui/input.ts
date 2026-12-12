@@ -8,6 +8,7 @@ import {
     restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
+import { isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
 
 enum RawInputModifiers {
@@ -106,7 +107,9 @@ export class InputHelper {
 
         globalThis.document.addEventListener("paste", args => {
             const paste = this.clipboardPaste;
-            if (!paste || args.target !== paste.keyDown.target) {
+            // Not in the original (#1871): the paste of a view element with an EditContext goes
+            // to the selection of the document, not to the element (isPasteOfKeyDown).
+            if (!paste || !isPasteOfKeyDown(args.target, paste.keyDown.target, globalThis.document.activeElement)) {
                 return;
             }
 
@@ -603,8 +606,10 @@ export class InputHelper {
 
         // Not in the original: the events of the textarea of a connection client bubble here too.
         // They belong to its own protocol (subscribeConnectionTextEvents), never to this path.
+        // Not in the original (#1871): the view element with an EditContext reports its text through
+        // the context (editContext.ts); its own input and composition events are not this path's.
         const compositionStartHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             clearCompositionCommit();
             invalidateReplacement();
             composing = true;
@@ -613,7 +618,7 @@ export class InputHelper {
         element.addEventListener("compositionstart", compositionStartHandler);
 
         const beforeInputHandler = (args: InputEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             if (isUnforwardedMaskedInsertion(element.type, args.inputType)) {
                 args.preventDefault();
                 return;
@@ -696,7 +701,7 @@ export class InputHelper {
         };
         const inputHandler = (event: Event) => {
             const args = event as InputEvent;
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             forwardInput(args);
             // Outside a composition a masked element holds only the mask the framework wrote.
             if (!composing && !args.isComposing) restoreMaskedText(element);
@@ -713,14 +718,14 @@ export class InputHelper {
         element.addEventListener("blur", clearCompositionCommit);
 
         const compositionUpdateHandler = (args: CompositionEvent) => {
-            if (composing && !isTextInputElement(args.target)) {
+            if (composing && !isTextInputElement(args.target) && !isEditContextTarget(args.target)) {
                 FerroExports.InputHelper?.OnCompositionUpdate(topLevelId, args.data);
             }
         };
         element.addEventListener("compositionupdate", compositionUpdateHandler);
 
         const compositionEndHandler = (args: CompositionEvent) => {
-            if (isTextInputElement(args.target)) return;
+            if (isTextInputElement(args.target) || isEditContextTarget(args.target)) return;
             const wasComposing = composing;
             composing = false;
             clearCompositionCommit();

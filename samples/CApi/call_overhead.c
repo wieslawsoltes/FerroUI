@@ -6,7 +6,12 @@
  * against 100 setters, a load of a watched value against the getter. No window: the thread is made the UI thread with
  * ferro_init. The median of 9 samples, in nanoseconds per operation.
  *
- *   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features" PROFILE=release
+ *   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
+ *
+ * As in the Rust benchmark (docs/c-abi.md, section 13.5), every case belongs to a group;
+ * CALL_OVERHEAD_FILTER is a list of parts separated by commas, and a case runs when
+ * "<group>/<name>" contains one of them; CALL_OVERHEAD_GATE=1 also prints a line per case for the
+ * performance gate (CAPI {...}, scripts/perf/gate.py --only capi).
  *
  * Built against the dynamic library, every call crosses into it; built against the static
  * library with link-time optimisation across the two languages (section 13), the small
@@ -15,6 +20,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,6 +56,41 @@ static double measure(operation run, int64_t iterations) {
     }
     qsort(samples, SAMPLES, sizeof samples[0], compare);
     return samples[SAMPLES / 2];
+}
+
+/* Whether the case `name` of `group` runs (CALL_OVERHEAD_FILTER). */
+static bool selected(const char *group, const char *name) {
+    const char *filter = getenv("CALL_OVERHEAD_FILTER");
+    if (filter == NULL) return true;
+    char key[160], part[160];
+    snprintf(key, sizeof key, "%s/%s", group, name);
+    while (*filter != '\0') {
+        size_t length = strcspn(filter, ",");
+        size_t start = 0;
+        while (start < length && filter[start] == ' ') start++;
+        size_t end = length;
+        while (end > start && filter[end - 1] == ' ') end--;
+        if (end > start && end - start < sizeof part) {
+            memcpy(part, filter + start, end - start);
+            part[end - start] = '\0';
+            if (strstr(key, part) != NULL) return true;
+        }
+        filter += length;
+        if (*filter == ',') filter++;
+    }
+    return false;
+}
+
+/* Measures and prints the case `name` of `group` when it is selected: a line of the table and,
+ * with CALL_OVERHEAD_GATE, a line of the gate. */
+static void run(const char *group, const char *name, operation op, int64_t iterations) {
+    if (!selected(group, name)) return;
+    double value = measure(op, iterations);
+    printf("%-44s %9.1f ns/op\n", name, value);
+    const char *gate = getenv("CALL_OVERHEAD_GATE");
+    if (gate != NULL && strcmp(gate, "0") != 0) {
+        printf("CAPI {\"language\":\"c\",\"group\":\"%s\",\"name\":\"%s\",\"abi\":%.3f}\n", group, name, value);
+    }
 }
 
 static FerroHandle text_block, root;
@@ -156,12 +197,12 @@ int main(void) {
     for (int n = 0; n < 100; n++) snprintf(labels[n], sizeof labels[n], "Item %d", n);
     ferro_frame_dispatcher(dispatcher);
     printf("call_overhead (C): the median of %d samples\n", SAMPLES);
-    printf("%-44s %9.1f ns/op\n", "write FontSize (double)", measure(write_font_size, 1000000));
-    printf("%-44s %9.1f ns/op\n", "read FontSize with a fallback", measure(read_font_size, 1000000));
-    printf("%-44s %9.1f ns/op\n", "call the frame dispatcher", measure(call_dispatcher, 1000000));
-    printf("%-44s %9.1f ns/op\n", "frame: 100 text blocks, one changes", measure(frame_100, 10000));
+    run("calls", "write FontSize (double)", write_font_size, 1000000);
+    run("calls", "read FontSize with a fallback", read_font_size, 1000000);
+    run("events", "call the frame dispatcher", call_dispatcher, 1000000);
+    run("frames", "frame: 100 text blocks, one changes", frame_100, 10000);
     ferro_frame_clear(root);
-    printf("%-44s %9.1f ns/op\n", "frame: 100 memo text blocks, one changes", measure(memo_frame_100, 10000));
+    run("frames", "frame: 100 memo text blocks, one changes", memo_frame_100, 10000);
     ferro_frame_clear(root);
 
     const FerroSignalTable *table = ferro_signal_table(1024);
@@ -171,7 +212,7 @@ int main(void) {
     ferro_signal_set_f64(size_slot, 12.0);
     ferro_signal_bind(size_slot, text_block, font_size);
     ferro_signals_apply();
-    printf("%-44s %9.1f ns/op\n", "signal: a store and an apply (FontSize)", measure(signal_store, 1000000));
+    run("signals", "signal: a store and an apply (FontSize)", signal_store, 1000000);
     for (int n = 0; n < 100; n++) {
         blocks[n] = ferro_create(text_type);
         slots[n] = ferro_signal_new(FERRO_SIGNAL_F64);
@@ -179,13 +220,12 @@ int main(void) {
         ferro_signal_bind(slots[n], blocks[n], font_size);
     }
     ferro_signals_apply();
-    printf("%-44s %9.1f ns/op\n", "100 setter calls", measure(setters_100, 10000));
-    printf("%-44s %9.1f ns/op\n", "signal: 100 stores and one apply", measure(signals_100, 10000));
+    run("signals", "100 setter calls", setters_100, 10000);
+    run("signals", "signal: 100 stores and one apply", signals_100, 10000);
     int64_t watched = ferro_signal_new(FERRO_SIGNAL_F64);
     ferro_signal_watch(watched, text_block, font_size);
     size_slot = watched;
-    printf("%-44s %9.1f ns/op\n", "signal: a load of a watched value", measure(signal_load, 1000000));
-
+    run("signals", "signal: a load of a watched value", signal_load, 1000000);
 
     return 0;
 }
