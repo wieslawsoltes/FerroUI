@@ -87,12 +87,14 @@ AREAS = [
      "features": ["accessibility"], "default": False, "budget_bytes": 40960,
      "budget_rule": "33,520 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "animations", "prefixes": list(GROUPS["animations"]), "crate": None, "features": ["animations"],
-     "default": False, "budget_bytes": 1409024,
-     "budget_rule": "1,278,336 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 1261568,
+     "budget_rule": "1,145,216 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "transitions", "prefixes": list(GROUPS["transitions"]), "crate": None, "features": ["transitions"],
-     "default": False, "budget_bytes": None, "budget_rule": None},
+     "default": False, "budget_bytes": 274432,
+     "budget_rule": "249,328 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
-     "features": ["composition-animations"], "default": False, "budget_bytes": None, "budget_rule": None},
+     "features": ["composition-animations"], "default": False, "budget_bytes": 20480,
+     "budget_rule": "16,688 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
