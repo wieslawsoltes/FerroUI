@@ -31,6 +31,8 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 # provider print to PDF saves through. `ferroui-controls` does not depend on this crate: hello world
 # links none of it.
 ferroui-controls = { workspace = true }
+# The streams of the PDF writer (FlateDecode).
+flate2 = { workspace = true }
 
 [build-dependencies]
 ferroui-build-scan = { workspace = true }
