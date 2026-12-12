@@ -23,8 +23,9 @@ fn fixture() -> (Compilation, Scan) {
         .find(|r| r["name"] == "generated-payloads")
         .unwrap();
     let c = fixture_input::compilation(&row["input"]);
+    // The model metadata is the module `model` of `ferrodock` (#1578).
     let scan = native_contracts::scan(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../FerroDock.Model.Ferro"),
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../FerroDock"),
     );
     (c, scan)
 }

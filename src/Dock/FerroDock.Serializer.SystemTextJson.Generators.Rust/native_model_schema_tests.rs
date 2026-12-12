@@ -41,7 +41,12 @@ fn fixture() -> (Compilation, Scan, ModelSet) {
     .into_iter()
     .map(str::to_owned)
     .collect();
-    let scan = scan_crate(&options);
+    let mut scan = scan_crate(&options);
+    // The scanned declarations of the module `reactiveui` carry its feature, which the
+    // compilation selects for the source declarations: the same selection here.
+    for declaration in &mut scan.model.types {
+        native_model_schemas::select_reactiveui_feature(&mut declaration.cfg);
+    }
     let (reactiveui, model) = (crate_root.join("reactiveui"), crate_root.join("model"));
     let errors: Vec<_> = scan
         .diagnostics_of(Severity::Error)
