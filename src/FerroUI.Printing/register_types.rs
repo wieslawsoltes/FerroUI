@@ -1,5 +1,5 @@
-//! The type table of this crate: its namespace, its classes and what it states about itself for
-//! markup.
+//! The type table of this crate: its namespace, its classes, what it states about itself for
+//! markup, its embedded assets and its compiled markup.
 
 use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
 use ferroui_base::{StaticType, TypeInfo};
@@ -15,16 +15,38 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     metadata: &[],
 };
 
-const TYPES: &[&TypeInfo] = &[<crate::PrintDocument as StaticType>::TYPE];
+const TYPES: &[&TypeInfo] = &[
+    <crate::PrintDocument as StaticType>::TYPE,
+    <crate::PrintPreview as StaticType>::TYPE,
+    <crate::PrintPreviewPage as StaticType>::TYPE,
+];
 
-/// Registers the types of this crate for markup: `<PrintDocument>` with no XML prefix.
+/// Registers the types of this crate for markup (`<PrintDocument>`, `<PrintPreview>` with no XML
+/// prefix), the theme documents as assets (with the feature `document-assets`) and the loader
+/// table of the compiled markup, which answers a load of a theme document by its URI and so links
+/// the styles of every theme. An application that constructs its styles in code uses the theme
+/// classes of the crate instead, which link one document each.
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        register_classes();
+        #[cfg(any(test, feature = "document-assets"))]
+        crate::assets::register();
+        crate::compiled_markup::register();
+    });
+}
+
+/// What [`register_types`] registers except the assets and the loader table of the compiled
+/// markup: what building a compiled document of the crate needs.
+pub(crate) fn register_classes() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        ferroui_markup_xaml::register_types();
         ferroui_controls::register_types();
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
         MarkupAssembly::register_table(&ASSEMBLY);
+        crate::markup::register();
     });
 }
