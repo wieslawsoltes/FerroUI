@@ -24,6 +24,25 @@
     "doc": "Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only."
    },
    {
+    "name": "ferro_window_capture_png",
+    "returns": "status",
+    "params": [
+     {
+      "name": "window",
+      "type": "handle"
+     },
+     {
+      "name": "path",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and renders it first, so the frame holds every change made before the call. Only while [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the same operating system version, processor architecture and fonts (docs/c-abi.md, section 27): [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform, [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. Only in a library built with the feature `headless` (the area `headless`). UI thread only. # Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
     "name": "ferro_close",
     "returns": "status",
     "params": [
@@ -5053,6 +5072,19 @@
    "default": false,
    "budget_bytes": 12288,
    "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "headless",
+   "prefixes": [
+    "ferro_window_capture_png"
+   ],
+   "crate": null,
+   "features": [
+    "headless"
+   ],
+   "default": false,
+   "budget_bytes": 2199552,
+   "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

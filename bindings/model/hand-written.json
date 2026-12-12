@@ -259,6 +259,7 @@
     "ferro_view_native_handle",
     "ferro_view_set_bounds",
     "ferro_window_activate",
+    "ferro_window_capture_png",
     "ferro_window_client_size",
     "ferro_window_on_closing",
     "ferro_window_on_event",

@@ -42,6 +42,8 @@ GROUPS = {
                "ferro_window_set_position", "ferro_window_set_title_bar"),
     # The log sink, failure locations, DevTools and the counters of a window (section 26).
     "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
+    # The PNG capture of a window on the headless platform (section 27).
+    "headless": ("ferro_window_capture_png",),
 }
 
 
@@ -91,6 +93,11 @@ AREAS = [
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
      "default": False, "budget_bytes": 12288,
      "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
+    # feature of its own, not one of `areas`, whose builds have no renderer.
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2199552,
+     "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
