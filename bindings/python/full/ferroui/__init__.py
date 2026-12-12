@@ -345,7 +345,7 @@ _focus_move = _fn("ferro_focus_move", _S, _H, _S)
 
 
 class Event:
-    """The event being handled (docs/c-abi.md, section 23): call these from inside a handler."""
+    """The event being handled (docs/c-abi.md, section 30): call these from inside a handler."""
 
     MODIFIERS = 1
     KEY = 2
@@ -459,7 +459,7 @@ def _value(result):
 
 
 class BufferLock:
-    """The memory of an object locked for `access` (docs/c-abi.md, section 21): `memory` is its
+    """The memory of an object locked for `access` (docs/c-abi.md, section 28): `memory` is its
     bytes (a ctypes array over the memory itself: no copy), `address` their address, rows `stride`
     bytes apart. Valid until `release`, or the end of a `with` block, which raises the generation of
     the content after a write and shows the new pixels."""
@@ -489,7 +489,7 @@ class BufferLock:
 
 
 class Bitmap(FerroObject):
-    """A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
+    """A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A
     writeable one is written in place through `lock()`."""
 
     __slots__ = ()
@@ -579,7 +579,7 @@ class AnimationRun:
 
 
 class KeyFrameAnimation(FerroObject):
-    """A key-frame animation (docs/c-abi.md, section 25)."""
+    """A key-frame animation (docs/c-abi.md, section 32)."""
 
     __slots__ = ()
 

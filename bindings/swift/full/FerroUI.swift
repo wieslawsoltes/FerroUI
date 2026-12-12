@@ -299,7 +299,7 @@ private let ferroEventSource = Library.function("ferro_event_source", (@conventi
 private let ferroEventCapture = Library.function("ferro_event_capture", (@convention(c) (UInt64) -> Int32).self)
 private let ferroFocusMove = Library.function("ferro_focus_move", (@convention(c) (UInt64, Int32) -> Int32).self)
 
-/// The event being handled (docs/c-abi.md, section 23): call these from inside a handler.
+/// The event being handled (docs/c-abi.md, section 30): call these from inside a handler.
 public enum Event {
     public static let modifiers: Int32 = 1
     public static let key: Int32 = 2
@@ -386,7 +386,7 @@ private func ferroValue(_ result: Int64) throws -> Int64 {
     return result
 }
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through `lock()`.
 public struct Bitmap: FerroObjectProtocol, Hashable {
     public static let bgra8888: Int32 = 1
@@ -445,7 +445,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
     }
 }
 
-/// The memory of an object locked (docs/c-abi.md, section 21): `memory` is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 28): `memory` is its bytes, the memory
 /// itself, rows `stride` bytes apart, valid until `release()` (or the end of the lock), which raises
 /// the generation of the content after a write and shows the new pixels.
 public final class BufferLock {
@@ -513,7 +513,7 @@ public struct AnimationRun {
     public func stop() throws { try ferroCheck(ferroAnimationStop(id)) }
 }
 
-/// A key-frame animation (docs/c-abi.md, section 25).
+/// A key-frame animation (docs/c-abi.md, section 32).
 public struct KeyFrameAnimation: FerroObjectProtocol, Hashable {
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }

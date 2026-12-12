@@ -227,7 +227,7 @@ protected:
 inline constexpr std::int64_t api_fingerprint = 4202609419379379804;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
-/// The event being handled (docs/c-abi.md, section 23): call these from inside a handler. The
+/// The event being handled (docs/c-abi.md, section 30): call these from inside a handler. The
 /// fields are the `FERRO_EVENT_*` constants of the C header.
 namespace current_event {
 
@@ -255,7 +255,7 @@ inline void focus_move(const Object& element, std::int32_t direction) {
     detail::check(ferro_focus_move(element.handle(), direction));
 }
 
-/// The memory of an object locked for `access` (docs/c-abi.md, section 21): the rows are read and
+/// The memory of an object locked for `access` (docs/c-abi.md, section 28): the rows are read and
 /// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
 /// back, which raises the generation of the content after a write and shows the new pixels.
 class BufferLock {
@@ -287,7 +287,7 @@ private:
     FerroBuffer buffer_{};
 };
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A
 /// writeable one is written in place through a `BufferLock`.
 class Bitmap final : public ObjectApi<Bitmap> {
 public:
@@ -360,7 +360,7 @@ private:
     std::int64_t id_;
 };
 
-/// A key-frame animation (docs/c-abi.md, section 25).
+/// A key-frame animation (docs/c-abi.md, section 32).
 class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
 public:
     using ObjectApi<KeyFrameAnimation>::ObjectApi;

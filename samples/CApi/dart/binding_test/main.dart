@@ -123,7 +123,7 @@ void testErrors() {
 }
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
 void testImages() {
   const notSupported = -12;
   try {
@@ -149,7 +149,7 @@ void testImages() {
   button.release();
 }
 
-// The data of the event being handled, from a handler (docs/c-abi.md, section 23).
+// The data of the event being handled, from a handler (docs/c-abi.md, section 30).
 void testEventData() {
   final button = Button();
   var handled = -1.0;
@@ -167,7 +167,7 @@ void testEventData() {
   button.release();
 }
 
-// An animation on the manual clock (docs/c-abi.md, section 25).
+// An animation on the manual clock (docs/c-abi.md, section 32).
 void testAnimations() {
   animationClockManual(true);
   final text = TextBlock();

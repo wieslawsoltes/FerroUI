@@ -616,7 +616,7 @@ def _word_count(prop):
     return len(prop["words"])
 
 
-# The data of the event being handled (docs/c-abi.md, section 23): read from inside a handler.
+# The data of the event being handled (docs/c-abi.md, section 30): read from inside a handler.
 INPUT = r"""
 final _ferroEventValue =
     _lib.lookupFunction<ffi.Double Function(ffi.Int32), double Function(int)>('ferro_event_value', isLeaf: true);
@@ -630,7 +630,7 @@ final _ferroEventCapture =
 final _ferroFocusMove =
     _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
 
-/// The event being handled (docs/c-abi.md, section 23): call these from inside a handler.
+/// The event being handled (docs/c-abi.md, section 30): call these from inside a handler.
 abstract final class Event {
   static const int modifiers = 1;
   static const int key = 2;
@@ -687,7 +687,7 @@ abstract final class Event {
 void focusMove(FerroObject element, int direction) => _check(_ferroFocusMove(element.handle, direction));
 """
 
-# Animations (docs/c-abi.md, section 25): the wrappers of the group of calls `animations`.
+# Animations (docs/c-abi.md, section 32): the wrappers of the group of calls `animations`.
 ANIMATIONS = r"""
 final _ferroAnimationCreate =
     _lib.lookupFunction<ffi.Uint64 Function(ffi.Double), int Function(double)>('ferro_animation_create');
@@ -717,7 +717,7 @@ extension type AnimationRun(int id) {
   void stop() => _check(_ferroAnimationStop(id));
 }
 
-/// A key-frame animation (docs/c-abi.md, section 25).
+/// A key-frame animation (docs/c-abi.md, section 32).
 extension type KeyFrameAnimation._(int handle) implements FerroObject {
   factory KeyFrameAnimation(double duration) {
     final handle = _ferroAnimationCreate(duration);
@@ -752,7 +752,7 @@ void animationClockManual(bool enabled) => _check(_ferroAnimationClockManual(ena
 void animationClockAdvance(double seconds) => _check(_ferroAnimationClockAdvance(seconds));
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 28): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
 /// The pixel formats, alpha formats and accesses of the shared-buffer pattern.
@@ -839,7 +839,7 @@ T _withBytes<T>(List<int> bytes, T Function(ffi.Pointer<ffi.Uint8>) call) {
   }
 }
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through [lock].
 extension type Bitmap._(int handle) implements FerroObject {
   /// A writeable bitmap, transparent.
@@ -883,7 +883,7 @@ extension type Bitmap._(int handle) implements FerroObject {
   }
 }
 
-/// The memory of an object locked (docs/c-abi.md, section 21): [memory] is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 28): [memory] is its bytes, the memory
 /// itself, rows [stride] bytes apart, valid until [release], which raises the generation of the
 /// content after a write and shows the new pixels.
 class BufferLock {

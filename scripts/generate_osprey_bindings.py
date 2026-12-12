@@ -64,7 +64,7 @@ import json
 import os
 import sys
 
-from ferroui_selection import DEFAULT_GROUPS, GROUPS, AppSelection, selected_names
+from ferroui_selection import GROUPS, AppSelection, group_of, selected_names
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -119,6 +119,13 @@ EXTERN_TYPES = {
     "callback:FerroEventFn": "fn(int, int, int) -> int",
     "callback:FerroStartFn": "fn(int) -> int",
     "callback:FerroPostFn": "fn(int) -> int",
+    # The completion and progress callbacks of an asynchronous operation (docs/c-abi.md, section 21).
+    "callback:FerroCompletionFn": "fn(int, int, int32) -> int",
+    "callback:FerroProgressFn": "fn(int, int, float) -> int",
+    # The templates and commands of items controls (docs/c-abi.md, section 23).
+    "callback:FerroTemplateFn": "fn(int, int, int) -> int",
+    "callback:FerroChildrenFn": "fn(int, int) -> int",
+    "callback:FerroCommandFn": "fn(int, int) -> int",
     # The callbacks of a control class (docs/c-abi.md, section 15): the data pointer of the
     # instance (unused by Osprey, whose controls keep their state in registered properties), the
     # handle, scalars, and the two `double *` of a layout result, which Osprey answers with
@@ -129,7 +136,7 @@ EXTERN_TYPES = {
     "callback:FerroNotifyFn": "fn(Ptr, int, int) -> int32",
     "callback:FerroPointerFn": "fn(Ptr, int, int32, float, float, int) -> int32",
     "callback:FerroKeyFn": "fn(Ptr, int, int32, int, int) -> int32",
-    # A `FerroBuffer *` (docs/c-abi.md, section 21): Osprey passes a null pointer and reads the
+    # A `FerroBuffer *` (docs/c-abi.md, section 28): Osprey passes a null pointer and reads the
     # fields of a lock with `ferro_buffer_field`.
     "buffer": "Ptr",
 }
@@ -298,7 +305,7 @@ class Selection:
         # The groups of calls beyond the core (`ferroui_selection.GROUPS`; a manifest without `abi`
         # has the default ones): a backend leaves out the wrappers of a group the selection does not
         # have, whose calls its library does not export.
-        self.groups = set(GROUPS) if manifest is None else set(manifest.get("abi", DEFAULT_GROUPS))
+        self.groups = set(GROUPS) if manifest is None else set(AppSelection(model, manifest).groups)
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint
@@ -385,6 +392,8 @@ def generate_abi(model, names, selection):
     lines.append("")
     skipped = []
     for function in model["abi"]["functions"]:
+        if group_of(function["name"]) not in ("core", *selection.groups):
+            continue
         params, ok = [], True
         for param in function["params"]:
             osprey = EXTERN_TYPES.get(param["type"])

@@ -102,7 +102,7 @@ fn testErrors() !void {
 }
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
 fn testImages() !void {
     const not_supported: i32 = -12;
     if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
@@ -135,7 +135,7 @@ fn readsTheEvent(_: ?*anyopaque, sender: ui.Handle, _: i64) callconv(.c) i64 {
     return 0;
 }
 
-// The data of the event being handled, from a handler (docs/c-abi.md, section 23).
+// The data of the event being handled, from a handler (docs/c-abi.md, section 30).
 fn testEventData() !void {
     const button = try ui.Button.create();
     _ = try button.on(ui.events.click, readsTheEvent, null);
@@ -145,7 +145,7 @@ fn testEventData() !void {
     try button.release();
 }
 
-// An animation on the manual clock (docs/c-abi.md, section 25).
+// An animation on the manual clock (docs/c-abi.md, section 32).
 fn testAnimations() !void {
     try ui.animationClockManual(true);
     const text = try ui.TextBlock.create();
