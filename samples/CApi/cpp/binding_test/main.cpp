@@ -232,6 +232,7 @@ static void test_diagnostics() {
     CHECK(ferro_log_set_sink(nullptr, 0, FERRO_LOG_VERBOSE) == FERRO_OK);
     CHECK(ferro_release(0) == FERRO_BAD_HANDLE);
     CHECK(ferro_last_error_location() != nullptr);
+}
 
 // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
 // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
