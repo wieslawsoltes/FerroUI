@@ -1592,6 +1592,11 @@ mod tests {
     fn the_toast_xml_is_well_formed_for_the_system() {
         use crate::win_rt::{HStringInterop, IXmlDocumentIO, NativeWinRTMethods};
         use ferroui_base::platform::notifications::{AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop};
+        // The first activation of the Windows Runtime on a thread without COM asks whether it is
+        // the UI thread, which creates the dispatcher of the thread. Outside of a scope of its
+        // own, the test thread would become the UI thread of the process, and the tests of the
+        // crate that are the UI thread on their own thread would fail.
+        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
         let image = "file:///C:/Windows/Web/Screen/img100.jpg";
         let notification = AppNotificationBuilder::new()
             .add_argument("a", "1;2=3%")
