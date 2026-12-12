@@ -15,8 +15,8 @@
 | **All Units Combined Files (Shipped + Dev)** | 9379 | 9379 | **100.0%** | `[##################]` |
 | **All Units Combined Public Symbols** | 74781 | 74781 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9587` registered (`11394` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9433`
-- **Proof Module Hygiene**: `1451` proof modules (`1582` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.7` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
+- **Kernel-Audited Laws**: `9588` registered (`11395` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9435`
+- **Proof Module Hygiene**: `1451` proof modules (`1582` total `.lean` files), max `233` lines (budget `<= 300`), avg `61.8` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
 
@@ -30,7 +30,7 @@
 | `graphicsAndGpu` | 15 | 43 / 43 | **100.0%** | 547 / 547 (100.0%) | 565 | 552 |
 | `markupAndReload` | 18 | 45 / 45 | **100.0%** | 436 / 436 (100.0%) | 451 | 440 |
 | `mediaAndCamera` | 26 | 34 / 34 | **100.0%** | 91 / 91 (100.0%) | 92 | 93 |
-| `platformOs` | 15 | 54 / 54 | **100.0%** | 887 / 887 (100.0%) | 891 | 892 |
+| `platformOs` | 15 | 54 / 54 | **100.0%** | 887 / 887 (100.0%) | 892 | 894 |
 | `textAndEdit` | 12 | 30 / 30 | **100.0%** | 305 / 305 (100.0%) | 314 | 306 |
 
 ## Core Crates Submodule Matrix
@@ -79,7 +79,7 @@
 | `src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI` | `controlsAndThemes` | yes | 2/2 (100%) | 13/13 | 13 | 13 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive` | `controlsAndThemes` | yes | 2/2 (100%) | 9/9 | 9 | 9 | 3 |
 | `src/Behaviors/FerroUI.Xaml.Interactivity` | `controlsAndThemes` | yes | 13/13 (100%) | 71/71 | 71 | 72 | 26 |
-| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 115/115 | 118 | 120 | 13 |
+| `src/Browser/FerroUI.Browser` | `platformOs` | yes | 5/5 (100%) | 115/115 | 119 | 122 | 13 |
 | `src/Browser/FerroUI.Browser.Brotli` | `platformOs` | yes | 1/1 (100%) | 2/2 | 2 | 2 | 2 |
 | `src/Dock/FerroDock.Controls.DeferredContentControl` | `dockAndGrid` | yes | 1/1 (100%) | 12/12 | 12 | 12 | 2 |
 | `src/Dock/FerroDock.Controls.ProportionalStackPanel` | `dockAndGrid` | yes | 2/2 (100%) | 16/16 | 16 | 16 | 3 |

@@ -54,7 +54,7 @@
       "missingAbiFuncsInHeader": [],
       "missingTypeEntriesInHeader": [],
       "statusMismatches": [],
-      "interconnectedLaws": 22,
+      "interconnectedLaws": 23,
       "performanceLaws": 14
     }
   },

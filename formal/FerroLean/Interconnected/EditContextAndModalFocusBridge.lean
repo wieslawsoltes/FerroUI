@@ -109,4 +109,30 @@ theorem accessibility_sync_focus_and_modal_containment
   have hne : focusedPeer ≠ 0 := by omega
   simp [hne]
 
+/-- `input.ts::isComposingKey` + `editContext.ts::isEditContextComposing`:
+    Chromium dispatches `keydown` with `event.isComposing = false` while an attached
+    `EditContext` is composing. Combining `domIsComposing || editContextComposing` ensures
+    keys pressed during `EditContext` composition always map to `"Process"` (`ImeProcessed`)
+    and never call `preventDefault`, preventing completion/snippet/newline leaks. -/
+def effectiveKeyComposing (domIsComposing editContextComposing : Bool) : Bool :=
+  domIsComposing || editContextComposing
+
+def keyMapsToImeProcess (domIsComposing editContextComposing : Bool) : Bool :=
+  effectiveKeyComposing domIsComposing editContextComposing
+
+def preventDefaultAllowed (domIsComposing editContextComposing handled : Bool) : Bool :=
+  if effectiveKeyComposing domIsComposing editContextComposing then false else handled
+
+theorem edit_context_keydown_composing_maps_to_ime_process
+    (domIsComposing editContextComposing handled : Bool) :
+    keyMapsToImeProcess false true = true ∧
+    preventDefaultAllowed false true handled = false ∧
+    (editContextComposing = true →
+      keyMapsToImeProcess domIsComposing editContextComposing = true ∧
+      preventDefaultAllowed domIsComposing editContextComposing handled = false) ∧
+    (keyMapsToImeProcess domIsComposing editContextComposing = false ↔
+      domIsComposing = false ∧ editContextComposing = false) := by
+  unfold keyMapsToImeProcess preventDefaultAllowed effectiveKeyComposing
+  cases domIsComposing <;> cases editContextComposing <;> cases handled <;> simp
+
 end FerroLean.Interconnected.EditContextAndModalFocusBridge

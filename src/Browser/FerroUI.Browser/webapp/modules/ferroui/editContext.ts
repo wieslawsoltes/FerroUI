@@ -101,10 +101,19 @@ interface EditContextLike extends EventTarget {
 type EditableElement = HTMLElement & { editContext?: EditContextLike | null };
 
 const OPTION_ATTRIBUTES = ["inputmode", "enterkeyhint", "autocapitalize"];
+const composingEditContexts = new WeakSet<EventTarget>();
 
 // Whether an event of the view element belongs to its `EditContext` (input.ts leaves those alone).
 export function isEditContextTarget(target: EventTarget | null): boolean {
     return !!(target as EditableElement | null)?.editContext;
+}
+
+// Whether an active IME composition is running inside the `EditContext` attached to `target`.
+// Chromium dispatches `keydown` on the EditContext host with `event.isComposing === false` while
+// `EditContext` is composing, so `input.ts` checks this alongside `KeyboardEvent.isComposing` to
+// map candidate-selection keys (such as Enter) to `"Process"` (`Key::ImeProcessed`).
+export function isEditContextComposing(target: EventTarget | null): boolean {
+    return target !== null && composingEditContexts.has(target);
 }
 
 // Whether a paste event belongs to the key down that started a read of the clipboard through it
@@ -160,6 +169,7 @@ export class EditContextHelper {
 
         context.addEventListener("compositionstart", () => {
             state.composition = compositionRangeAt(context.text, context.selectionStart, context.selectionEnd);
+            composingEditContexts.add(container);
             exports()?.OnCompositionStart(topLevelId);
         });
         context.addEventListener("textupdate", (event: Event) => {
@@ -185,6 +195,7 @@ export class EditContextHelper {
         context.addEventListener("compositionend", (event: Event) => {
             const range = state.composition;
             state.composition = null;
+            composingEditContexts.delete(container);
             const data = (event as CompositionEvent).data;
             const committed = typeof data === "string" ? data : range ? composedText(context.text, range) : "";
             exports()?.OnCompositionEnd(topLevelId, committed);
@@ -215,6 +226,7 @@ export class EditContextHelper {
         }
         state.attached = false;
         state.composition = null;
+        composingEditContexts.delete(state.container);
     }
 
     public static setText(state: EditContextState, text: string, start: number, end: number): void {

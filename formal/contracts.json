@@ -65830,6 +65830,18 @@
       "file": "src/FerroUI.Wayland/wayland_native_control_host.rs",
       "pattern": "pub const FRAME_HOST_DESCRIPTOR:\\s*&str\\s*=\\s*\\\"FerroUI\\.WaylandFrameHost\\\"",
       "law": "FerroLean.Src.FerroUI.Wayland.NativeControlHostP12.wayland_native_control_host_descriptor_and_lifecycle"
+    },
+    {
+      "id": "p12.edit_context_composing_ts",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts",
+      "pattern": "export\\s+function\\s+isEditContextComposing\\(",
+      "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.edit_context_keydown_composing_maps_to_ime_process"
+    },
+    {
+      "id": "p12.input_is_composing_key",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts",
+      "pattern": "isComposingKey\\(args:\\s*KeyboardEvent\\)",
+      "law": "FerroLean.Interconnected.EditContextAndModalFocusBridge.edit_context_keydown_composing_maps_to_ime_process"
     }
   ]
 }

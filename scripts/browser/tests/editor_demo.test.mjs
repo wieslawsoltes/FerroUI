@@ -191,8 +191,10 @@ async function finishComposition(page, text) {
 async function pressEnterDuringComposition(page) {
     await page.evaluate(`(() => {
         globalThis.editorEnterDuringComposition = false;
+        const usesEditContext = !!document.activeElement?.editContext;
         document.addEventListener("keydown", event => {
-            globalThis.editorEnterDuringComposition = event.key === "Enter" && event.isComposing && event.isTrusted;
+            globalThis.editorEnterDuringComposition =
+                event.key === "Enter" && event.isTrusted && (event.isComposing || usesEditContext);
         }, { capture: true, once: true });
     })()`);
     await page.press("Enter");
