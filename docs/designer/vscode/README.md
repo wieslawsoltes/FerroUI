@@ -7,7 +7,7 @@ FerroUI Designer brings native FerroUI XAML and declarative Rust (`rsx!`) visual
 ### Requirements
 
 - Desktop **VS Code 1.102** or newer.
-- A **trusted workspace** (required for running native preview/LSP helpers and Cargo tasks).
+- **Workspace trust**: Untrusted workspaces run in **limited mode** — XAML TextMate highlighting, language configuration, XAML/RSX snippets, and built-in JSON schemas (`*.ferroui-scenario.json`, `*.ferroui-handoff.json`, `*.ferrostages`) stay active without spawning any native processes. Trust the workspace to enable native preview (`ferroui-designer-preview`), the XAML language server (`ferroui-xaml-lsp`), MCP tools, collaboration rooms, and Cargo tasks.
 - [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (recommended for Rust IntelliSense and cross-language refactoring).
 
 ### Install a VSIX

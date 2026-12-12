@@ -107,6 +107,9 @@ export class ProjectInventory implements vscode.Disposable {
     }
 
     private native(folder: vscode.WorkspaceFolder): Promise<NativeProjectInventory> {
+        if (!vscode.workspace.isTrusted) {
+            return Promise.resolve({ files: [], truncated: false });
+        }
         const key = folder.uri.toString();
         let visit = this.roots.get(key);
         if (visit) return visit;
