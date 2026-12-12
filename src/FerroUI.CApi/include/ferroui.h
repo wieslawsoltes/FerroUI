@@ -2302,6 +2302,69 @@ typedef struct {
                                        const char *text,
                                        int64_t length,
                                        int32_t politeness);
+    // [`ferro_animation_create`](crate::ferro_animation_create).
+    FerroHandle (*animation_create)(double duration);
+    // [`ferro_animation_key_frame`](crate::ferro_animation_key_frame).
+    FerroStatus (*animation_key_frame)(FerroHandle animation,
+                                       double cue,
+                                       int64_t property,
+                                       double value);
+    // [`ferro_animation_key_frame_str`](crate::ferro_animation_key_frame_str).
+    FerroStatus (*animation_key_frame_str)(FerroHandle animation,
+                                           double cue,
+                                           int64_t property,
+                                           const char *text,
+                                           int64_t length);
+    // [`ferro_animation_set_easing`](crate::ferro_animation_set_easing).
+    FerroStatus (*animation_set_easing)(FerroHandle animation, const char *easing, int64_t length);
+    // [`ferro_animation_set_timing`](crate::ferro_animation_set_timing).
+    FerroStatus (*animation_set_timing)(FerroHandle animation,
+                                        double delay,
+                                        int64_t iterations,
+                                        int32_t direction,
+                                        int32_t fill,
+                                        double speed);
+    // [`ferro_animation_start`](crate::ferro_animation_start).
+    int64_t (*animation_start)(FerroHandle animation,
+                               FerroHandle target,
+                               FerroAnimationFn on_complete,
+                               int64_t token);
+    // [`ferro_animation_pause`](crate::ferro_animation_pause).
+    FerroStatus (*animation_pause)(int64_t run);
+    // [`ferro_animation_resume`](crate::ferro_animation_resume).
+    FerroStatus (*animation_resume)(int64_t run);
+    // [`ferro_animation_seek`](crate::ferro_animation_seek).
+    FerroStatus (*animation_seek)(int64_t run, double position);
+    // [`ferro_animation_stop`](crate::ferro_animation_stop).
+    FerroStatus (*animation_stop)(int64_t run);
+    // [`ferro_animation_clock_manual`](crate::ferro_animation_clock_manual).
+    FerroStatus (*animation_clock_manual)(bool enabled);
+    // [`ferro_animation_clock_advance`](crate::ferro_animation_clock_advance).
+    FerroStatus (*animation_clock_advance)(double seconds);
+    // [`ferro_animation_clock_attach`](crate::ferro_animation_clock_attach).
+    FerroStatus (*animation_clock_attach)(FerroHandle object, bool attach);
+    // [`ferro_transition_add`](crate::ferro_transition_add).
+    FerroStatus (*transition_add)(FerroHandle object,
+                                  int64_t property,
+                                  double duration,
+                                  double delay,
+                                  const char *easing,
+                                  int64_t easing_length);
+    // [`ferro_transition_clear`](crate::ferro_transition_clear).
+    FerroStatus (*transition_clear)(FerroHandle object);
+    // [`ferro_composition_animate`](crate::ferro_composition_animate).
+    FerroStatus (*composition_animate)(FerroHandle object,
+                                       const char *property,
+                                       int64_t length,
+                                       const double *keys,
+                                       const double *values,
+                                       int32_t count,
+                                       double duration,
+                                       int32_t iterations,
+                                       const char *easing,
+                                       int64_t easing_length);
+    // [`ferro_composition_stop`](crate::ferro_composition_stop).
+    FerroStatus (*composition_stop)(FerroHandle object, const char *property, int64_t length);
 } FerroApi;
 
 // The call succeeded.
