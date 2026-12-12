@@ -22,8 +22,9 @@
 //   has its effect, and text typed into a text box becomes its text;
 // - at the viewport of a phone with touch input (`start({ phone: true })`): a drag scrolls the home
 //   page with the finger, a flick scrolls it on after the finger is lifted (the inertia of the
-//   scroll gesture), and a text box focused by touch leaves the page at scale 1 (the input element of
-//   the text input method has text no mobile browser zooms into);
+//   scroll gesture), and a text box focused by touch leaves the page at scale 1 (the element that
+//   takes the text, the view with its EditContext in Chromium or else the input element of the text
+//   input method, has text no mobile browser zooms into);
 // - the native control demo (samples/ControlCatalog.Browser/embed_sample_browser.rs): the Native Embed
 //   page shows its two native controls, elements of the page over the view (a button of the page that
 //   counts the clicks it gets from real pointer events, and an iframe), and a check box of the page hides
@@ -571,14 +572,16 @@ check("a touch swipe scrolls the content with the finger and a flick scrolls it 
 }, { size: PHONE_SIZE, phone: true });
 
 check("a text box focused by touch on a phone leaves the page at scale 1", async (page) => {
-    // The text box hands the text input to a hidden input element of the page (the text input
-    // method), which takes the focus. A mobile browser zooms the page into a focused input whose
-    // text is smaller than 16 pixels (Safari on iOS always, Chrome on Android to a legible size), and
-    // the view takes every touch (`touch-action: none`), so the page cannot be pinched back to scale
-    // 1 when the keyboard hides. Headless Chrome shows no on-screen keyboard and so does not zoom
-    // itself: the check is that the input element has the size of text no mobile browser zooms into,
-    // that the page is at scale 1, and that the viewport element of the page asks the browser to
-    // resize the page for the keyboard, so that the view is laid out in what the keyboard leaves.
+    // The text box hands the text input to an element of the page, which takes the focus: in a
+    // browser with EditContext (Chromium, #1871) the element of the view with its context attached,
+    // elsewhere a hidden input element (the text input method). A mobile browser zooms the page into
+    // a focused input whose text is smaller than 16 pixels (Safari on iOS always, Chrome on Android
+    // to a legible size), and the view takes every touch (`touch-action: none`), so the page cannot
+    // be pinched back to scale 1 when the keyboard hides. Headless Chrome shows no on-screen keyboard
+    // and so does not zoom itself: the check is that the element that takes the text has the size of
+    // text no mobile browser zooms into, that the page is at scale 1, and that the viewport element
+    // of the page asks the browser to resize the page for the keyboard, so that the view is laid out
+    // in what the keyboard leaves.
     const viewport = await page.evaluate(`document.querySelector('meta[name="viewport"]').content`);
     assert(/interactive-widget=resizes-content/.test(viewport), `the viewport element of the page is "${viewport}"`);
     await page.clickElement(await page.element("the toggle button of the pane is shown", isPaneToggle));
@@ -595,14 +598,16 @@ check("a text box focused by touch on a phone leaves the page at scale 1", async
     await touch(page, "touchStart", cx, cy);
     await touch(page, "touchEnd");
     await page.until("the text box has the focus", (s) => s.focus?.type === "TextBox");
-    await page.waitFor(`document.activeElement?.classList.contains("ferroui-input-element")`, STATE_TIMEOUT);
+    await page.waitFor(`typeof EditContext === "function"
+        ? document.activeElement === document.getElementById("out") && !!document.getElementById("out").editContext
+        : document.activeElement?.classList.contains("ferroui-input-element")`, STATE_TIMEOUT);
     await sleep(500);
     const shown = JSON.parse(await page.evaluate(`JSON.stringify({ font: parseFloat(getComputedStyle(document.activeElement).fontSize),
         scale: visualViewport.scale, x: scrollX, y: scrollY })`));
-    measured(`the focused input element has text of ${shown.font} pixels; the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
-    assert(shown.font >= 16, `the focused input element has text of ${shown.font} pixels: a mobile browser zooms into it`);
+    measured(`the focused element that takes the text has text of ${shown.font} pixels; the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
+    assert(shown.font >= 16, `the focused element that takes the text has text of ${shown.font} pixels: a mobile browser zooms into it`);
     assert(shown.scale === 1 && shown.x === 0 && shown.y === 0, `the page is at scale ${shown.scale}, scrolled by ${shown.x}, ${shown.y}`);
-    // The input element takes the text that is typed.
+    // The element takes the text that is typed.
     await page.type("Ferro");
     await page.until(`the text box holds "Ferro"`, (s) => s.focus?.text === "Ferro");
     assert(page.errors.length === 0, `errors were logged:\n${page.errors.join("\n")}`);
