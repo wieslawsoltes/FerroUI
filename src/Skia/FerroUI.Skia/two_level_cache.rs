@@ -17,7 +17,7 @@ pub struct TwoLevelCache<TKey, TValue: Clone> {
     primary: Option<(TKey, TValue)>,
     secondary: Option<Vec<(TKey, TValue)>>,
     eviction_action: Option<EvictionAction<TValue>>,
-    comparer: KeyComparer<TKey>,
+    comparer: Option<KeyComparer<TKey>>,
 }
 
 impl<TKey: PartialEq + Clone + 'static, TValue: Clone> TwoLevelCache<TKey, TValue> {
@@ -58,7 +58,7 @@ impl<TKey: PartialEq + Clone + 'static, TValue: Clone> TwoLevelCache<TKey, TValu
             primary: None,
             secondary: None,
             eviction_action,
-            comparer: comparer.unwrap_or_else(|| Box::new(|a, b| a == b)),
+            comparer,
         }
     }
 }
@@ -69,18 +69,26 @@ impl<TKey: PartialEq + Clone + 'static, TValue: Clone> Default for TwoLevelCache
     }
 }
 
-impl<TKey: Clone, TValue: Clone> TwoLevelCache<TKey, TValue> {
+impl<TKey: PartialEq + Clone, TValue: Clone> TwoLevelCache<TKey, TValue> {
+    #[inline]
+    fn keys_equal(&self, a: &TKey, b: &TKey) -> bool {
+        match &self.comparer {
+            Some(cmp) => cmp(a, b),
+            None => a == b,
+        }
+    }
+
     /// Looks up the value stored for `key`.
     pub fn try_get(&self, key: &TKey) -> Option<TValue> {
         if let Some((primary_key, primary_value)) = &self.primary {
-            if (self.comparer)(primary_key, key) {
+            if self.keys_equal(primary_key, key) {
                 return Some(primary_value.clone());
             }
         }
 
         if let Some(secondary) = &self.secondary {
             for (secondary_key, value) in secondary {
-                if (self.comparer)(secondary_key, key) {
+                if self.keys_equal(secondary_key, key) {
                     return Some(value.clone());
                 }
             }
