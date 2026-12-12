@@ -926,6 +926,7 @@ static void test_diagnostics(void) {
     CHECK_STATUS(FERRO_INVALID_STATE, ferro_devtools_attach(button, NULL, 0));
     CHECK_STATUS(FERRO_OK, ferro_release(button));
     CHECK(log_records >= 0);
+}
 
 /* Images and the shared-buffer pattern (docs/c-abi.md, section 32): the layout of FerroBuffer, the
  * checks of a lock, and bitmaps, which need the renderer of an application (without one, as here,
