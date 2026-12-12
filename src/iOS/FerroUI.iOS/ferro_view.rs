@@ -108,6 +108,41 @@ define_class!(
             true
         }
 
+        #[unsafe(method(canPerformAction:withSender:))]
+        fn can_perform_action(&self, action: objc2::runtime::Sel, sender: Option<&objc2::runtime::AnyObject>) -> bool {
+            // The standard edit actions of the open text menu of the platform (#1795).
+            crate::ios_text_menu::responder_can_perform(
+                // SAFETY: the method of the superclass this one overrides.
+                || unsafe { msg_send![super(self), canPerformAction: action, withSender: sender] },
+                action,
+            )
+        }
+
+        #[unsafe(method(cut:))]
+        fn text_menu_cut(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(cut:));
+        }
+
+        #[unsafe(method(copy:))]
+        fn text_menu_copy(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(copy:));
+        }
+
+        #[unsafe(method(paste:))]
+        fn text_menu_paste(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(paste:));
+        }
+
+        #[unsafe(method(selectAll:))]
+        fn text_menu_select_all(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(selectAll:));
+        }
+
+        #[unsafe(method(delete:))]
+        fn text_menu_delete(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_text_menu::perform(objc2::sel!(delete:));
+        }
+
         #[unsafe(method(canResignFirstResponder))]
         fn can_resign_first_responder(&self) -> bool {
             true
@@ -631,6 +666,8 @@ pub struct TopLevelImpl {
     /// feature.
     #[cfg(feature = "alerts")]
     dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
+    /// The edit menu of the system (#1795).
+    text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -662,6 +699,7 @@ impl TopLevelImpl {
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             #[cfg(feature = "alerts")]
             dialog: OnceCell::new(),
+            text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -795,6 +833,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
             return Some(Rc::new(self.feedback.clone()));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
+            return Some(Rc::new(text_menu));
         }
 
         None
