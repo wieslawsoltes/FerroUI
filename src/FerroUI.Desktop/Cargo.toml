@@ -48,9 +48,10 @@ platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # none of it; without it the dialogs are drawn by the framework.
 alerts = ["ferroui-native/alerts"]
 # The share UI of the platform for `DataTransferManager` (#1848): the sharing service picker of
-# macOS (`ferroui-native/share`). Opt-in on the desktop, so an application that does not share
-# links none of it; without it `DataTransferManager::is_supported` is `false`.
-share = ["ferroui-native/share"]
+# macOS (`ferroui-native/share`) and the share UI of Windows (`ferroui-win32/share`). Opt-in on the
+# desktop, so an application that does not share links none of it; without it
+# `DataTransferManager::is_supported` is `false`.
+share = ["ferroui-native/share", "ferroui-win32/share"]
 # The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
 # edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
 # application that does not ask for them links none of it.
