@@ -113,7 +113,9 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
 /// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
 /// they set up (the process name and the default application menu of macOS are made with it);
 /// called on the UI thread of an application that is set up, it renames it at once (what the
-/// system made with the earlier name stays). Any thread.
+/// system made with the earlier name stays). A call on another thread while one of them sets the
+/// application up can come too late for that setup: the name is then given by the next call on
+/// the UI thread. Any thread.
 ///
 /// # Safety
 /// `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
