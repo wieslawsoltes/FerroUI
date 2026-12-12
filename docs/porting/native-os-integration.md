@@ -651,6 +651,71 @@ the server; the identifiers, the payload of both versions, the activations and t
 a double of the portal; the application of a Flatpak, its actions, the launch activation, the end of
 the wait and `unregister_all`), on every Unix system.
 
+#### Browser (#1868)
+
+`BrowserAppNotificationManager` of `ferroui-browser` (`browser_app_notification_manager.rs`) is the
+service of #1276, registered only by `use_platform_app_notifications()` of `BrowserAppBuilder`; the
+stack extends it. The page side is `NotificationHelper` of the script module
+(`webapp/modules/ferroui/notifications.ts`, with the data of `notificationData.ts`), reached through
+`interop::notification_helper`, and the click handler of the FerroUI service worker
+(`ferroui-sw.ts`). The clicks come back to a closure the service gives the page on its first
+`show` or `register`, so an application that does neither links and runs none of it.
+
+- **Show.** Where a service worker controls the page, the service worker's registration shows the
+  notification (`ServiceWorkerRegistration.showNotification`), with the buttons as its actions, as
+  many as the browser shows; this is the only way on Android, and on iOS and iPadOS, where
+  notifications are for web applications on the Home Screen. Elsewhere it is a `new Notification`,
+  without buttons, as in #1276, and where the browser refuses the constructor (Chrome on Android)
+  the registration of the page shows it.
+- **Content.** As in #1276: the first text is the title; the other texts and the attribution text
+  the body; a scenario other than the default, or inputs, keep the notification until the user
+  closes it (`requireInteraction`); a muted notification is `silent`; the time stamp is
+  `timestamp`. The stack adds: the hero image, else the inline image, is the image; a suppressed
+  display is `silent`; the icon of a button is the icon of its action; an image may also have a
+  relative URI, which the page resolves against its address, besides `http:`, `https:`, `data:`
+  and `blob:` (an image of another URI is left out).
+- **Tags.** The tag of the browser is made from the tag and the group of the application
+  (`ferroui:<group>:<tag>`, with `%` and `:` escaped, so that a group and a tag cannot run into each
+  other), so a notification replaces the one with its tag and group, also one an earlier page
+  showed through the service worker. A notification without a tag has a tag of its id in the page
+  that shows it (`ferroui#<page>#<id>`), as the ids start again in every page: it never replaces a
+  notification of an earlier page.
+- **Permission.** `setting` is `Notification.permission` (granted: `Enabled`; denied:
+  `DisabledForUser`; default: `NotDetermined`), and `Unsupported` without the Notifications API.
+  `register` asks the user when the user was not asked yet, as #1276 does. `request_permission`
+  calls `Notification.requestPermission()` within the call (older Safari answers through the
+  callback), so that it runs within the caller's user gesture, the only time browsers show the
+  prompt: call it from a click or key handler. `show` fails with `NotSupported` without the API and
+  with `Disabled` until the user allowed notifications, as in #1276, and with `Failed` when the page
+  refuses the notification.
+- **Clicks.** From the first `show` or `register` of the service, a click focuses the page and
+  raises `AppNotificationManager::raise_notification_invoked` with the arguments of the
+  notification or of its button, on the UI thread (the main thread of the page). Unlike the
+  wording of the contract, the browser reports clicks from the first show without `register`, and
+  `unregister` does not stop them, as #1276 did. A button
+  with an invoke URI opens the URI (`clients.openWindow`) and activates nothing. The FerroUI
+  service worker sends the clicks of its notifications to an open page of the application (a
+  message the page reports); with no page open it opens one at its scope with the arguments in the
+  fragment of the address (`#ferroui-notification=`, never sent to a server), which
+  `take_launch_activation` reads once and removes from the address (`history.replaceState`), so
+  `AppNotificationManager::register` raises it and keeps it in `launch_activated_event_args`. A
+  service worker of the application's own reports nothing unless it handles `notificationclick`
+  as `ferroui-sw.ts` does.
+- **Removal.** By id (the notifications of this page), tag, tag and group, group or all, from the
+  notifications of the page and from those of the service worker's registration, so a removal by
+  tag or group also reaches the notifications of an earlier page. The removals return nothing.
+  `unregister_all` removes every notification: a page cannot take its permission back.
+- **Not shown.** Text boxes and combo boxes (the Notifications API has no inputs), the progress
+  bar, sound events, the priority, the expiration, the expiry on reboot, the alternate texts of the
+  images, and the styles and tool tips of the buttons.
+
+Tests: `browser_app_notification_manager_tests.rs` (the content, the images, the setting, the
+errors of `show`, the request of `register`, the removals, the clicks from the first show or
+`register`, the launch activation and `unregister_all`, through a double of the page), on every
+system;
+`webapp/tests/notifications.test.mjs` (the tags, the removals, the clicks and the fragment), with
+node.
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.

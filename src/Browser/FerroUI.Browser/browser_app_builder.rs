@@ -247,9 +247,10 @@ pub trait BrowserAppBuilder {
     /// shaping.
     fn use_browser(&self) -> AppBuilder;
 
-    /// Registers the Notification API of the page as the notification service of the
+    /// Registers the Notifications API of the page as the notification service of the
     /// application once the platform services are set up, so that `AppNotificationManager`
-    /// shows the application's notifications (#1276). Without this call
+    /// shows the application's notifications, through the service worker that controls the page
+    /// where one does (#1276, #1868; `BrowserAppNotificationManager`). Without this call
     /// `AppNotificationManager::is_supported()` is `false`.
     fn use_platform_app_notifications(&self) -> AppBuilder;
 
