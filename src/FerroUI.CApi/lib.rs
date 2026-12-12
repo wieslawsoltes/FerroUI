@@ -44,10 +44,10 @@
 
 #![allow(clippy::missing_safety_doc)]
 
-mod app;
 // Animations: key frames, runs, transitions, composition, the manual clock (#2078).
 #[cfg(feature = "animations")]
 mod animations;
+mod app;
 // Automation peers of classes written in another language (#2077).
 #[cfg(feature = "accessibility")]
 mod automation;
