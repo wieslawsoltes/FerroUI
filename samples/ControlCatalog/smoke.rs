@@ -132,9 +132,9 @@ fn when_drawn(header: String, then: impl FnOnce() + 'static) {
     let waiter: Box<dyn FnOnce(bool)> = Box::new(move |drawn| {
         let waited = asked.elapsed().as_millis();
         if drawn {
-            println!("Drawn: {header}, {waited} ms after the frame was asked for");
+            println!("Frame of {header} rendered {waited} ms after it was asked for");
         } else {
-            println!("No frame drawn for {header} in {waited} ms: reported without it");
+            println!("No frame of {header} rendered in {waited} ms: reported without it");
         }
         then();
     });
