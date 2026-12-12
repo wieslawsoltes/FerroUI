@@ -991,6 +991,63 @@
     ]
   },
   {
+    "name": "AppNotificationButtonDefinition",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "AppNotificationButtonDefinition",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "Content": {
+        "name": "Content",
+        "type_name": "Option<String>",
+        "documentation": "AppNotificationButtonDefinition.Content: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Arguments": {
+        "name": "Arguments",
+        "type_name": "Option<String>",
+        "documentation": "AppNotificationButtonDefinition.Arguments: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "ButtonStyle": {
+        "name": "ButtonStyle",
+        "type_name": "AppNotificationButtonStyle",
+        "documentation": "AppNotificationButtonDefinition.ButtonStyle: AppNotificationButtonStyle",
+        "values": [
+          "Default",
+          "Success",
+          "Critical"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
+    "name": "AppNotificationButtonDefinitions",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "AppNotificationButtonDefinitions",
+    "base": null,
+    "constructible": true,
+    "properties": {
+      "Count": {
+        "name": "Count",
+        "type_name": "i32",
+        "documentation": "AppNotificationButtonDefinitions.Count: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
+    ]
+  },
+  {
     "name": "Application",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::Application",
@@ -32662,6 +32719,81 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Shapes",
       "clr-namespace:FerroUI.Controls.Shapes;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "ShowAppNotificationAction",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ShowAppNotificationAction",
+    "base": "StyledElementAction",
+    "constructible": true,
+    "properties": {
+      "Title": {
+        "name": "Title",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Title: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Text": {
+        "name": "Text",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Text: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "AdditionalText": {
+        "name": "AdditionalText",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.AdditionalText: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "HeroImage": {
+        "name": "HeroImage",
+        "type_name": "Option<Uri>",
+        "documentation": "ShowAppNotificationAction.HeroImage: Option<Uri>",
+        "values": [],
+        "attached": false
+      },
+      "Arguments": {
+        "name": "Arguments",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Arguments: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Tag": {
+        "name": "Tag",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Tag: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<String>",
+        "documentation": "ShowAppNotificationAction.Group: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "Scenario": {
+        "name": "Scenario",
+        "type_name": "AppNotificationScenario",
+        "documentation": "ShowAppNotificationAction.Scenario: AppNotificationScenario",
+        "values": [
+          "Default",
+          "Reminder",
+          "Alarm",
+          "IncomingCall",
+          "Urgent"
+        ],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Custom",
+      "clr-namespace:FerroUI.Xaml.Interactions.Custom;assembly=FerroUI.Xaml.Interactions.Custom"
     ]
   },
   {
