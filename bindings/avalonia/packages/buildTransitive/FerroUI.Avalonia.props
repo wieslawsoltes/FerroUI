@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <FerroUIAvaloniaEnabled Condition="'$(FerroUIAvaloniaEnabled)' == ''">true</FerroUIAvaloniaEnabled>
+    <FerroUIReplaceUpstreamAvalonia Condition="'$(FerroUIReplaceUpstreamAvalonia)' == ''">true</FerroUIReplaceUpstreamAvalonia>
+    <FerroUIGenerateXamlCodeBehind Condition="'$(FerroUIGenerateXamlCodeBehind)' == ''">true</FerroUIGenerateXamlCodeBehind>
+    <FerroDeployMode Condition="'$(FerroDeployMode)' == ''">Default</FerroDeployMode>
+  </PropertyGroup>
+</Project>

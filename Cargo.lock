@@ -1991,6 +1991,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-avalonia-native"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-capi",
+ "ferroui-controls",
+ "ferroui-controls-color-picker",
+ "ferroui-desktop",
+ "ferroui-direct2d",
+ "ferroui-fonts-inter",
+ "ferroui-harfbuzz",
+ "ferroui-headless",
+ "ferroui-linuxframebuffer",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-native",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "ferroui-quartz",
+ "ferroui-skia",
+ "ferroui-themes-fluent",
+ "ferroui-themes-macos",
+ "ferroui-themes-material",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-x11",
+ "png",
+]
+
+[[package]]
 name = "ferroui-base"
 version = "0.7.0-preview.1"
 dependencies = [

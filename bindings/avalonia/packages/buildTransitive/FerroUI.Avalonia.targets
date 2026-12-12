@@ -1,0 +1,33 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets" Condition="Exists('$(MSBuildThisFileDirectory)FerroUI.Avalonia.Deploy.targets')" />
+
+  <!-- Automatically register .axaml and .xaml files for both avares:// runtime loading and Roslyn source generation -->
+  <ItemGroup Condition="'$(FerroUIAvaloniaEnabled)' == 'true'">
+    <_FerroDiscoveredXaml Include="**\*.axaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);bin\**;obj\**" />
+    <_FerroDiscoveredXaml Include="@(AvaloniaXaml)" />
+    <EmbeddedResource Include="@(_FerroDiscoveredXaml)" Condition="'@(_FerroDiscoveredXaml)' != ''">
+      <LogicalName>$(AssemblyName).%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <AdditionalFiles Include="@(_FerroDiscoveredXaml)" Condition="'$(FerroUIGenerateXamlCodeBehind)' == 'true' and '@(_FerroDiscoveredXaml)' != ''" />
+  </ItemGroup>
+
+  <!-- Transitive Bait-and-Switch Replacement:
+       When a third-party NuGet library transitively brings in upstream Avalonia.* assemblies,
+       replace them cleanly with FerroUI.Avalonia.* binary-compatible shim assemblies so there
+       are zero CS0433 duplicate type errors or runtime assembly conflicts. -->
+  <Target Name="FerroUIReplaceUpstreamAvaloniaReferences"
+          BeforeTargets="ResolveAssemblyReferences;CoreCompile"
+          Condition="'$(FerroUIReplaceUpstreamAvalonia)' == 'true'">
+    <ItemGroup>
+      <_FerroShimAssemblyNames Include="@(Reference->'%(Filename)')"
+                               Condition="$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+      <_UpstreamAvaloniaToRemove Include="@(Reference)"
+                                 Condition="$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('Avalonia')) and !$([System.String]::Copy('%(Reference.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+      <Reference Remove="@(_UpstreamAvaloniaToRemove)" />
+
+      <_UpstreamCopyLocalToRemove Include="@(ReferenceCopyLocalPaths)"
+                                  Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('Avalonia')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('FerroUI.Avalonia'))" />
+      <ReferenceCopyLocalPaths Remove="@(_UpstreamCopyLocalToRemove)" />
+    </ItemGroup>
+  </Target>
+</Project>

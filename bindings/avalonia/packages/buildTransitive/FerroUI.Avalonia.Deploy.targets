@@ -1,0 +1,24 @@
+<Project>
+  <!-- Optional deployment presets for .NET 11 CoreCLR Composite R2R, Partial R2R, and NativeAOT -->
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'CompositeR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">true</PublishSingleFile>
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'PartialR2R'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FerroDeployMode)' == 'NativeAOT'">
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- When publishing NativeAOT, statically link libferroui_avalonia.a via DirectPInvoke when available -->
+  <ItemGroup Condition="'$(PublishAot)' == 'true'">
+    <DirectPInvoke Include="ferroui_avalonia" />
+  </ItemGroup>
+</Project>

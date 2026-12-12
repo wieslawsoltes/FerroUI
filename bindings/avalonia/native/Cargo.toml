@@ -1,0 +1,76 @@
+[package]
+name = "ferroui-avalonia-native"
+description = "Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11): command ring, versioned function-pointer table, multi-backend windowing/rendering router, zero-copy headless framebuffer, and full crate catalog bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+
+[lib]
+name = "ferroui_avalonia"
+path = "src/lib.rs"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["headless", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture"]
+headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz"]
+skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
+vello-hybrid = ["vello", "ferroui-vello/hybrid"]
+vello-gpu = ["vello", "ferroui-vello/gpu"]
+progpu = ["dep:ferroui-progpu", "dep:ferroui-harfbuzz"]
+progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-harfbuzz"]
+desktop = ["dep:ferroui-desktop", "ferroui-capi/desktop"]
+wayland = ["dep:ferroui-wayland"]
+linuxfb = ["dep:ferroui-linuxframebuffer"]
+themes-fluent = ["dep:ferroui-themes-fluent"]
+themes-simple = ["dep:ferroui-themes-simple"]
+themes-winui = ["dep:ferroui-themes-winui"]
+themes-material = ["dep:ferroui-themes-material"]
+themes-macos = ["dep:ferroui-themes-macos"]
+fonts-inter = ["dep:ferroui-fonts-inter"]
+color-picker = ["dep:ferroui-controls-color-picker"]
+png-capture = ["dep:png"]
+devtools = ["ferroui-capi/devtools"]
+all-linux = ["headless", "skia", "vello", "desktop", "wayland", "linuxfb", "themes-fluent", "themes-simple", "themes-winui", "themes-material", "themes-macos", "fonts-inter", "color-picker", "png-capture"]
+
+[dependencies]
+ferroui-capi = { path = "../../../src/FerroUI.CApi", default-features = false, features = ["type-tables", "areas", "markup"] }
+ferroui-base = { workspace = true, features = ["full-reflection"] }
+ferroui-controls = { workspace = true }
+ferroui-markup-xaml = { workspace = true }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+ferroui-headless = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-vello = { workspace = true, optional = true }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }
+ferroui-desktop = { workspace = true, optional = true }
+ferroui-themes-fluent = { workspace = true, optional = true }
+ferroui-themes-simple = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+ferroui-themes-material = { workspace = true, optional = true }
+ferroui-themes-macos = { workspace = true, optional = true }
+ferroui-fonts-inter = { workspace = true, optional = true }
+ferroui-controls-color-picker = { workspace = true, optional = true }
+png = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true, optional = true }
+ferroui-wayland = { workspace = true, optional = true }
+ferroui-linuxframebuffer = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { workspace = true, optional = true }
+ferroui-direct2d = { workspace = true, optional = true }
+
+[package.metadata.release]
+publish = false

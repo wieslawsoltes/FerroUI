@@ -1,0 +1,132 @@
+//! Shared-memory C ABI runtime bridge for `FerroUI.Avalonia` (.NET 11).
+//!
+//! Re-exports the universal `ferroui-capi` symbols via a versioned function-pointer
+//! table (`ferro_avalonia_api_table`) and adds:
+//! - `FerroAvaloniaRing`: pinned shared-memory command ring flushing N tree/property/draw
+//!   mutations in a single C ABI call.
+//! - Multi-backend windowing & rendering router covering Headless, X11, Wayland, Win32,
+//!   macOS Native, LinuxFramebuffer, Skia, Vello, ProGPU, ProGPU.Rust, Quartz, Direct2D,
+//!   and all FerroUI themes (Fluent, Simple, WinUI, Material, MacOS).
+//! - Zero-copy shared-memory headless framebuffer capture & input simulation.
+//! - Batch handle allocation & dynamic type creation across all registered FerroUI types.
+
+#![allow(clippy::missing_safety_doc)]
+
+pub mod api_table;
+pub mod backend;
+pub mod ring;
+
+pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
+pub use backend::*;
+pub use ring::*;
+
+use ferroui_capi::{ferro_create, ferro_type_id, FerroHandle, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
+use std::ffi::c_char;
+
+/// Creates `count` FerroUI objects in a single C ABI call from `type_ids[0..count]`
+/// and writes the resulting reference-counted handles into `out_handles[0..count]`.
+/// Returns the number of handles successfully created (non-negative), or a negative
+/// status code on invalid arguments. UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_batch_create(
+    type_ids: *const i64,
+    count: i64,
+    out_handles: *mut FerroHandle,
+) -> i64 {
+    if count <= 0 {
+        return if count == 0 { 0 } else { i64::from(FERRO_INVALID_ARGUMENT) };
+    }
+    if type_ids.is_null() || out_handles.is_null() {
+        return i64::from(FERRO_NULL_POINTER);
+    }
+    let n = count as usize;
+    let ids = unsafe { std::slice::from_raw_parts(type_ids, n) };
+    let out = unsafe { std::slice::from_raw_parts_mut(out_handles, n) };
+    let mut ok = 0i64;
+    for i in 0..n {
+        let h = ferro_create(ids[i]);
+        out[i] = h;
+        if h != 0 {
+            ok += 1;
+        }
+    }
+    ok
+}
+
+/// Resolves a FerroUI type by UTF-8 name (`length` bytes, negative for NUL-terminated)
+/// and creates a reference-counted instance handle, or returns `0` on failure.
+/// UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_create_by_name(name: *const c_char, length: i64) -> FerroHandle {
+    if name.is_null() {
+        return 0;
+    }
+    let tid = unsafe { ferro_type_id(name, length) };
+    if tid <= 0 {
+        return 0;
+    }
+    ferro_create(tid)
+}
+
+/// Returns the total number of registered FerroUI runtime types in the type registry.
+/// Never fails. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_registered_type_count() -> i64 {
+    ferroui_base::metadata::MarkupType::registered_types().len() as i64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::CString;
+
+    #[test]
+    fn api_table_and_shared_ring_execute_batch() {
+        let table = ferro_avalonia_api_table();
+        assert!(!table.is_null());
+        let t = unsafe { &*table };
+        assert_eq!(t.version, FERRO_AVALONIA_API_TABLE_VERSION);
+        assert_eq!(t.struct_size as usize, std::mem::size_of::<FerroAvaloniaApiTable>());
+
+        assert_eq!((t.init)(), ferroui_capi::FERRO_OK);
+        let ring = (t.ring_init)(16384);
+        assert!(!ring.is_null());
+        let r = unsafe { &*ring };
+        assert_eq!(r.layout, FERRO_RING_LAYOUT);
+        assert!(r.capacity >= 16384);
+
+        let tb_name = CString::new("TextBlock").unwrap();
+        let tb = unsafe { (t.create_by_name)(tb_name.as_ptr(), -1) };
+        assert_ne!(tb, 0);
+
+        let fs_name = CString::new("FontSize").unwrap();
+        let fs_prop = unsafe { (t.property_id)(fs_name.as_ptr(), -1) };
+        assert!(fs_prop > 0);
+
+        // Encode OP_SET_F64 directly into shared memory ring
+        unsafe {
+            let buf = std::slice::from_raw_parts_mut(r.buffer, r.capacity as usize);
+            buf[0..2].copy_from_slice(&FERRO_RING_OP_SET_F64.to_le_bytes());
+            buf[2..4].copy_from_slice(&0u16.to_le_bytes());
+            buf[4..8].copy_from_slice(&32u32.to_le_bytes());
+            buf[8..16].copy_from_slice(&tb.to_le_bytes());
+            buf[16..24].copy_from_slice(&fs_prop.to_le_bytes());
+            buf[24..32].copy_from_slice(&28.5f64.to_bits().to_le_bytes());
+            std::ptr::write_volatile(r.write_pos, 32);
+        }
+
+        let applied = (t.ring_flush)();
+        assert_eq!(applied, 1);
+        let read_back = (t.get_f64_or)(tb, fs_prop, -1.0);
+        assert!((read_back - 28.5).abs() < 1e-9);
+        assert_eq!((t.release)(tb), ferroui_capi::FERRO_OK);
+    }
+
+    #[test]
+    fn capabilities_report_shared_memory_and_backends() {
+        let caps = ferro_avalonia_capabilities();
+        assert_ne!(caps & FERRO_CAP_SHARED_SIGNALS, 0);
+        assert_ne!(caps & FERRO_CAP_SHARED_RING, 0);
+        assert_ne!(caps & FERRO_CAP_SHARED_FRAMES, 0);
+    }
+}
