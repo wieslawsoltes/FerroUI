@@ -373,20 +373,23 @@ fn standalone_export_contains_original_control_owners_inheritance_and_no_unread_
         .filter(|t| t.namespace == "FerroDock.Model.Controls")
         .collect();
     assert_eq!(controls.len(), 23);
+    // `ferrodock-model` exports a model, so the scan writes a type of it with the path of
+    // its declaring module (the canonical type text).
     let mdi = controls.iter().find(|t| t.name == "IMdiDocument").unwrap();
     assert_eq!(
         mdi.base.as_ref().unwrap().text,
-        "::std::rc::Rc<dyn ::ferrodock_model::controls::IDocument>"
+        "::std::rc::Rc<dyn ::ferrodock_model::controls::i_document::IDocument>"
     );
     for name in ["IDocumentDock", "IToolDock"] {
         let t = controls.iter().find(|t| t.name == name).unwrap();
         assert!(t
             .interfaces
             .iter()
-            .any(|t| t.text == "::std::rc::Rc<dyn ::ferrodock_model::core::ILocalTarget>"));
+            .any(|t| t.text == "::std::rc::Rc<dyn ::ferrodock_model::core::i_local_target::ILocalTarget>"));
     }
+    // Public in the crate: through the module `model`, or the alias at the root of the crate.
     assert!(controls.iter().all(|t| t
         .public_path
         .as_deref()
-        .is_some_and(|path| path.starts_with("::ferrodock::model::"))));
+        .is_some_and(|path| path.starts_with("::ferrodock::"))));
 }
