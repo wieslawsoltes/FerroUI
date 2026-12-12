@@ -319,6 +319,15 @@ impl LayoutableImpl for TextBlock {
                 if !kept {
                     if this.has_text_layout() {
                         ferroui_base::perf_count!(TextBlockLayoutDropsMeasureConstraint);
+                        // Lazily enable shaped-run caching once a wrapped plain TextBlock
+                        // reflows to a new width, avoiding HarfBuzz re-shaping on resize/animation
+                        // without allocating a TextRunCache for static TextBlocks.
+                        if !this.has_complex_content()
+                            && this.text_run_cache.get().is_none()
+                            && this.text_wrapping() != TextWrapping::NoWrap
+                        {
+                            let _ = this.text_run_cache();
+                        }
                     }
                     this.drop_drawn_text_layout();
                 }
@@ -390,6 +399,12 @@ impl LayoutableImpl for TextBlock {
                 if !this.keeps_text_layout_for(available_size) {
                     if this.has_text_layout() {
                         ferroui_base::perf_count!(TextBlockLayoutDropsArrangeConstraint);
+                        if !this.has_complex_content()
+                            && this.text_run_cache.get().is_none()
+                            && this.text_wrapping() != TextWrapping::NoWrap
+                        {
+                            let _ = this.text_run_cache();
+                        }
                     }
                     this.drop_drawn_text_layout();
                 }
@@ -565,11 +580,92 @@ struct KeptRunProperties {
     kept: Vec<Rc<dyn TextRunProperties>>,
 }
 
+struct KeptParagraphProperties {
+    generation: u64,
+    kept: Vec<Rc<GenericTextParagraphProperties>>,
+}
+
 ferroui_base::ferro_thread_local! {
     /// The default run properties made last that hold nothing but values: a typeface, a size and
     /// a foreground brush.
     static RUN_PROPERTIES: RefCell<KeptRunProperties> =
         const { RefCell::new(KeptRunProperties { generation: 0, kept: Vec::new() }) };
+
+    /// Shared immutable `GenericTextParagraphProperties` across `TextBlock`s with identical
+    /// run properties and paragraph settings.
+    static PARAGRAPH_PROPERTIES: RefCell<KeptParagraphProperties> =
+        const { RefCell::new(KeptParagraphProperties { generation: 0, kept: Vec::new() }) };
+}
+
+fn shared_paragraph_properties(
+    flow_direction: FlowDirection,
+    text_alignment: TextAlignment,
+    default_properties: &Rc<dyn TextRunProperties>,
+    text_wrapping: TextWrapping,
+    line_height: f64,
+    letter_spacing: f64,
+    line_spacing: f64,
+    text_line_bounds: TextLineBounds,
+) -> Rc<GenericTextParagraphProperties> {
+    let found = PARAGRAPH_PROPERTIES.try_with(|shared| {
+        let mut shared = shared.borrow_mut();
+        let generation = FontManager::glyph_typeface_generation();
+        if shared.generation != generation {
+            shared.generation = generation;
+            let stale = std::mem::take(&mut shared.kept);
+            drop(shared);
+            drop(stale);
+            return None;
+        }
+        let kept = &mut shared.kept;
+        let index = kept.iter().position(|p| {
+            Rc::ptr_eq(&p.default_text_run_properties(), default_properties)
+                && p.flow_direction() == flow_direction
+                && p.text_alignment() == text_alignment
+                && p.text_wrapping() == text_wrapping
+                && p.line_height().to_bits() == line_height.to_bits()
+                && p.letter_spacing().to_bits() == letter_spacing.to_bits()
+                && p.line_spacing().to_bits() == line_spacing.to_bits()
+                && p.text_line_bounds() == text_line_bounds
+        })?;
+        let properties = kept[index].clone();
+        let last = kept.len() - 1;
+        if index != last {
+            let entry = kept.remove(index);
+            kept.push(entry);
+        }
+        Some(properties)
+    });
+    if let Ok(Some(properties)) = found {
+        return properties;
+    }
+    let properties = GenericTextParagraphProperties::with_all(
+        flow_direction,
+        text_alignment,
+        true,
+        false,
+        default_properties.clone(),
+        text_wrapping,
+        line_height,
+        0.0,
+        letter_spacing,
+    );
+    properties.set_line_spacing(line_spacing);
+    properties.set_text_line_bounds(text_line_bounds);
+    let properties = Rc::new(properties);
+    let _ = PARAGRAPH_PROPERTIES.try_with(|shared| {
+        let mut shared = shared.borrow_mut();
+        shared.generation = FontManager::glyph_typeface_generation();
+        if shared.kept.len() >= SHARED_RUN_PROPERTIES {
+            let evicted = shared.kept.remove(0);
+            shared.kept.push(properties.clone());
+            drop(shared);
+            drop(evicted);
+        } else {
+            shared.kept.push(properties.clone());
+        }
+    });
+    properties
 }
 
 /// The default run properties of a text block: the ones another text block made for the same
@@ -1498,20 +1594,16 @@ impl TextBlock {
                 return properties.clone();
             }
         }
-        let properties = GenericTextParagraphProperties::with_all(
+        let properties = shared_paragraph_properties(
             self.flow_direction(),
             text_alignment,
-            true,
-            false,
-            default_properties.clone(),
+            default_properties,
             self.text_wrapping(),
             self.line_height(),
-            0.0,
             self.letter_spacing(),
+            self.line_spacing(),
+            self.text_line_bounds(),
         );
-        properties.set_line_spacing(self.line_spacing());
-        properties.set_text_line_bounds(self.text_line_bounds());
-        let properties = Rc::new(properties);
         self.paragraph_properties.set(Some((text_alignment, properties.clone())));
         properties
     }
