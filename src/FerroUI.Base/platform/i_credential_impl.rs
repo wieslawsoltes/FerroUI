@@ -251,6 +251,26 @@ pub trait ICredentialImpl {
     /// Signs in with a passkey (`navigator.credentials.get`). Called on the UI thread, within the
     /// user's gesture where the application called from one.
     fn get_passkey(&self, options: PasskeyRequestOptions) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>>;
+
+    /// Whether the platform lists passkeys in the autofill suggestions of a sign-in field
+    /// (conditional mediation; `PublicKeyCredential.isConditionalMediationAvailable` in the
+    /// browser). `false` by default.
+    fn is_conditional_mediation_available(&self) -> LocalBoxFuture<bool> {
+        Box::pin(std::future::ready(false))
+    }
+
+    /// Signs in with a passkey the user picks from the autofill suggestions of a sign-in field of
+    /// the top level (`navigator.credentials.get({ mediation: "conditional" })`). Shows no UI of
+    /// its own and needs no gesture: started when the sign-in form is shown, it waits until the
+    /// user picks a passkey. At most one waits per top level: a new one, a `create_passkey` or a
+    /// `get_passkey` ends the one that waits with [`CredentialError::Cancelled`], and dropping the
+    /// future ends it as well. [`CredentialError::NotSupported`] by default.
+    fn get_passkey_conditional(
+        &self,
+        _options: PasskeyRequestOptions,
+    ) -> LocalBoxFuture<Result<PasskeyAssertion, CredentialError>> {
+        Box::pin(std::future::ready(Err(CredentialError::NotSupported)))
+    }
 }
 
 #[cfg(test)]

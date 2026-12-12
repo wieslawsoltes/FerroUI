@@ -22,6 +22,8 @@ pub mod ferro_module;
 pub mod input_helper;
 pub mod native_control_host_helper;
 pub mod navigation_helper;
+#[cfg(feature = "passkeys")]
+pub mod passkeys_helper;
 pub mod screen_helper;
 pub mod storage_helper;
 pub mod stream_helper;
