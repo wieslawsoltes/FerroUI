@@ -1,4 +1,4 @@
-//! Transitions (docs/c-abi.md, section 25; #2078): the changes of a property of an element animate
+//! Transitions (docs/c-abi.md, section 32; #2078): the changes of a property of an element animate
 //! instead of jumping, whoever sets the value, with a transition of the framework for the value
 //! type of the property.
 

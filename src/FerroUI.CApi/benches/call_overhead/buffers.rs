@@ -1,4 +1,4 @@
-//! The data path of shared buffers (docs/c-abi.md, section 21; #2069): a lock and a release of a
+//! The data path of shared buffers (docs/c-abi.md, section 28; #2069): a lock and a release of a
 //! writeable bitmap through the ABI (`ferro_buffer_lock` and `ferro_buffer_release`) against the
 //! lock in Rust, and a write of 16 by 16 pixels in one copy (`ferro_buffer_write`) against the
 //! lock, the copy and the release in Rust. The bitmaps live in memory (the renderer of the image

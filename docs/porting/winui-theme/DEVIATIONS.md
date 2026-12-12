@@ -449,7 +449,7 @@ it. Abbreviations: CS = `controls/dev/CommonStyles/`, GX = `dxaml/xcp/dxaml/them
 
 | ID | WinUI source | What WinUI does | What the port does | Why |
 |---|---|---|---|---|
-| PPR-1 | (no counterpart) | The popup host of WinUI is part of the framework. | The template FerroUI's control requires, with the text resources of a WinUI window; the presenter of the popup draws the background. | Built from WinUI resources. |
+| PPR-1 | (no counterpart) | The popup host of WinUI is part of the framework. | The template FerroUI's control requires, with the text resources of a WinUI window. The presenter draws the popup background. On a platform without transparency, its host uses the window's themed solid background as a fallback. | Built from WinUI resources. Opaque native popup hosts need a background for the transparent margins of the presenter. |
 
 ## ProgressBar
 

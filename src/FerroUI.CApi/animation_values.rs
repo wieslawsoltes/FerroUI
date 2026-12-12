@@ -1,4 +1,4 @@
-//! What the animation areas share (docs/c-abi.md, section 25): times in seconds and easings by
+//! What the animation areas share (docs/c-abi.md, section 32): times in seconds and easings by
 //! name. Compiled with any of the features `animations`, `transitions` and
 //! `composition-animations`.
 

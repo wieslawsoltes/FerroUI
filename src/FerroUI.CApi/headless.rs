@@ -1,4 +1,4 @@
-//! The headless API (docs/c-abi.md, section 26; #2042): an application without a window server,
+//! The headless API (docs/c-abi.md, section 27; #2042): an application without a window server,
 //! rendered deterministically, driven step by step by a test.
 //!
 //! [`ferro_headless_init`] sets the framework up on the calling thread on the headless platform,
@@ -43,7 +43,7 @@ pub const FERRO_HEADLESS_ACCENT: i64 = 0xFF00_78D7;
 /// ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)),
 /// renders frames and advances the clock with the calls of the headless API.
 ///
-/// Rendering is deterministic (docs/c-abi.md, section 26.2): the same steps give the same pixels
+/// Rendering is deterministic (docs/c-abi.md, section 27.2): the same steps give the same pixels
 /// on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or
 /// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)).
 /// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature
@@ -83,7 +83,7 @@ mod imp {
     use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
     use std::rc::Rc;
 
-    /// The builder of a deterministic headless application (docs/c-abi.md, section 26.2): Skia on
+    /// The builder of a deterministic headless application (docs/c-abi.md, section 27.2): Skia on
     /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
     /// antialiased in grey with a fixed contrast and gamma, and the theme variant and accent given
     /// (`theme` is a checked `FERRO_THEME_*`, `accent` a checked `0xAARRGGBB`).
