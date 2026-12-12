@@ -31,6 +31,10 @@ language without a binding, or to write one. Either way the rules below hold.
 | Set up: create, add children, show, subscribe | Direct calls | |
 | Write a property once, outside a hot path | A direct setter (`ferro_set_f64`, `ferro_set_str`, ...): one call is cheaper than a store and an apply | A slot for a value written once |
 | Read a property once | A direct getter with a fallback (`ferro_get_f64_or`, ...) | |
+| Write or read many properties where each call is expensive (ctypes, a managed runtime) | One `ferro_set_values` or `ferro_get_values` with an array of records (docs/c-abi.md, section 27) | One foreign call per property |
+| Receive what an event carries | `ferro_subscribe_values`: the position, the button, the key and a property value as tagged values in one callback | A call per argument from inside the handler |
+| Open the library at run time | `ferro_get_api` and the entries of the table, after checking `size` and `features` (section 28) | Looking up every symbol at load |
+| Give a handle back from a finalizer | `ferro_release_any` (any thread, no lock); a cache of wrappers with weak handles and `ferro_wrapper_set` (section 29) | Posting a release per object, or keeping controls alive from a cache |
 
 A signal write is not a faster setter: it pays where it batches, comes from another thread,
 or updates a bound value of a frame. A signal read is always cheaper than a getter (a load
@@ -278,7 +282,11 @@ every binding, for development.
   loads.
 - One dispatcher or one callback function with a table of handlers.
 - UI calls on the UI thread only; other threads post work or store numeric slots.
-- Handles released once the tree holds them; callbacks kept alive and pinned.
+- Handles released once the tree holds them; callbacks kept alive and pinned. With a garbage
+  collector: finalizers call `ferro_release_any`, caches hold weak handles, the wrapper of an
+  object is found with `ferro_wrapper_get`.
+- Calls of optional groups (values, the table, lifetimes, assets, frames, compiled markup)
+  resolved on first use, so the binding loads a library built for an application without them.
 - Every negative status turned into your language's error; no exception crosses the boundary.
 - The benchmark of your binding (`src/FerroUI.CApi/benches/call_overhead.rs` and
   `samples/CApi/call_overhead.c` are the reference) shows the same ordering of paths.
