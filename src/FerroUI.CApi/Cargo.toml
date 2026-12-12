@@ -115,7 +115,8 @@ devtools = ["desktop", "diagnostics", "dep:ferroui-diagnostics"]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 # The launcher of the platform services takes an absolute URI (`ferro_launch_uri`, feature
-# `services`); the framework already depends on it.
+# `services`), and the asset loader the library wraps takes URLs (feature `assets`); the framework
+# already depends on it.
 url = { workspace = true, optional = true }
 ferroui-desktop = { workspace = true, optional = true }
 # The developer tools (feature `devtools`).
@@ -126,8 +127,6 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 # The run-time XAML loader of `ferro_markup_load` (feature `markup`).
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
-# The URLs of the asset loader the library wraps (feature `assets`).
-url = { workspace = true, optional = true }
 
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
