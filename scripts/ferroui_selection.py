@@ -19,6 +19,9 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
+    # Bitmaps and the shared-buffer pattern (section 28), and drawing a bitmap. Before `controls`,
+    # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
+    "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
@@ -91,6 +94,9 @@ AREAS = [
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
      "default": False, "budget_bytes": 12288,
      "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
+     "default": False, "budget_bytes": 45056,
+     "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

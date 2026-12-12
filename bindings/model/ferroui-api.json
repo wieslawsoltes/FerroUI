@@ -664,6 +664,140 @@
     "doc": "The debug overlays the renderer of the window of `element` draws, or a negative status. UI thread only."
    },
    {
+    "name": "ferro_buffer_lock",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "access",
+      "type": "i32"
+     },
+     {
+      "name": "buffer",
+      "type": "buffer"
+     }
+    ],
+    "doc": "Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When `buffer` is not `NULL`, the memory is described there (a language that cannot read a structure passes `NULL` and asks [`ferro_buffer_field`]). The memory stays mapped and valid until [`ferro_buffer_release`]: the language reads and writes it in place, from any thread, as long as it is done before the release. An object has one lock at a time ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted reference to it. A bitmap that is not writeable is locked for reading only ([`FERRO_NOT_SUPPORTED`] for a write). UI thread only."
+   },
+   {
+    "name": "ferro_buffer_field",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "lock",
+      "type": "i64"
+     },
+     {
+      "name": "field",
+      "type": "i32"
+     }
+    ],
+    "doc": "One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read a [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that was released or a field that does not exist. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "lock",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer valid), and after a lock that could write the generation is raised and what shows the content is invalidated, so the next frame draws the new pixels. The token is not valid afterwards ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with [`ferro_post`](crate::ferro_post)."
+   },
+   {
+    "name": "ferro_buffer_generation",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "The generation of the content of `object`, without a lock: raised by every release of a lock that wrote, starting at `1` (a negative status for an object without memory). A reader that kept the generation of what it read knows whether anything changed. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_read",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i32"
+     },
+     {
+      "name": "y",
+      "type": "i32"
+     },
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     }
+    ],
+    "doc": "Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and a release in one call, for a language that cannot use the pointer of a lock. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_write",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i32"
+     },
+     {
+      "name": "y",
+      "type": "i32"
+     },
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory; the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that wrote does (the generation is raised, what shows it is invalidated): one copy, for a language that cannot use the pointer of a lock. UI thread only."
+   },
+   {
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
@@ -1900,6 +2034,162 @@
      }
     ],
     "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A negative status for a name that is `NULL` or not UTF-8. Any thread."
+   },
+   {
+    "name": "ferro_bitmap_create",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "format",
+      "type": "i32"
+     },
+     {
+      "name": "alpha",
+      "type": "i32"
+     }
+    ],
+    "doc": "A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write its pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without a conversion. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_from_pixels",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "format",
+      "type": "i32"
+     },
+     {
+      "name": "alpha",
+      "type": "i32"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can be locked for reading): the renderer keeps it as it draws it best. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_decode",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "flags",
+      "type": "i32"
+     }
+    ],
+    "doc": "A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the renderer of the platform decodes): its handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`] when the bytes do not decode. With [`FERRO_BITMAP_WRITEABLE`] in `flags` the bitmap is writeable. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_pixel_width",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "bitmap",
+      "type": "handle"
+     }
+    ],
+    "doc": "The width of a bitmap in pixels, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_pixel_height",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "bitmap",
+      "type": "handle"
+     }
+    ],
+    "doc": "The height of a bitmap in pixels, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_native_format",
+    "returns": "i64",
+    "params": [],
+    "doc": "The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion: a writeable bitmap of it is written in place and drawn with no copy on the way; another format is converted when the lock is released. A negative status without a renderer. UI thread only."
+   },
+   {
+    "name": "ferro_draw_image",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "image",
+      "type": "handle"
+     },
+     {
+      "name": "source_x",
+      "type": "f64"
+     },
+     {
+      "name": "source_y",
+      "type": "f64"
+     },
+     {
+      "name": "source_width",
+      "type": "f64"
+     },
+     {
+      "name": "source_height",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "interpolation",
+      "type": "i32"
+     }
+    ],
+    "doc": "Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap, or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the retained scene; the instance that draws it is invalidated when its pixels change. UI thread only, in a render callback."
    },
    {
     "name": "ferro_markup_load",
@@ -4589,6 +4879,106 @@
     "doc": "A graph of the time of the render passes."
    },
    {
+    "name": "FERRO_BUFFER_LAYOUT",
+    "value": 1,
+    "doc": "The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end."
+   },
+   {
+    "name": "FERRO_PIXEL_UNKNOWN",
+    "value": 0,
+    "doc": "A pixel format the ABI does not name (the buffer is still mapped; its stride and length hold)."
+   },
+   {
+    "name": "FERRO_PIXEL_BGRA8888",
+    "value": 1,
+    "doc": "32 bits a pixel: blue, green, red, alpha, one byte each in that order in memory."
+   },
+   {
+    "name": "FERRO_PIXEL_RGBA8888",
+    "value": 2,
+    "doc": "32 bits a pixel: red, green, blue, alpha, one byte each in that order in memory."
+   },
+   {
+    "name": "FERRO_PIXEL_RGB565",
+    "value": 3,
+    "doc": "16 bits a pixel: 5 bits of red, 6 of green, 5 of blue (little-endian)."
+   },
+   {
+    "name": "FERRO_PIXEL_GRAY8",
+    "value": 4,
+    "doc": "8 bits a pixel: a grey level."
+   },
+   {
+    "name": "FERRO_ALPHA_PREMUL",
+    "value": 0,
+    "doc": "The colour components are premultiplied by the alpha."
+   },
+   {
+    "name": "FERRO_ALPHA_UNPREMUL",
+    "value": 1,
+    "doc": "The colour components are not premultiplied."
+   },
+   {
+    "name": "FERRO_ALPHA_OPAQUE",
+    "value": 2,
+    "doc": "Every pixel is opaque; the alpha is ignored."
+   },
+   {
+    "name": "FERRO_BUFFER_READ",
+    "value": 1,
+    "doc": "[`ferro_buffer_lock`]: the memory is read."
+   },
+   {
+    "name": "FERRO_BUFFER_WRITE",
+    "value": 2,
+    "doc": "[`ferro_buffer_lock`]: the memory is written; the release raises the generation and invalidates what shows the content."
+   },
+   {
+    "name": "FERRO_BUFFER_READ_WRITE",
+    "value": 3,
+    "doc": "[`ferro_buffer_lock`]: the memory is read and written."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_DATA",
+    "value": 1,
+    "doc": "[`ferro_buffer_field`]: the address of the first row, as an integer."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_STRIDE",
+    "value": 2,
+    "doc": "[`ferro_buffer_field`]: the bytes from one row to the next."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_WIDTH",
+    "value": 3,
+    "doc": "[`ferro_buffer_field`]: the width in pixels."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_HEIGHT",
+    "value": 4,
+    "doc": "[`ferro_buffer_field`]: the height in pixels."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_FORMAT",
+    "value": 5,
+    "doc": "[`ferro_buffer_field`]: the pixel format (`FERRO_PIXEL_*`)."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_ALPHA",
+    "value": 6,
+    "doc": "[`ferro_buffer_field`]: the alpha format (`FERRO_ALPHA_*`)."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_LENGTH",
+    "value": 7,
+    "doc": "[`ferro_buffer_field`]: the length of the memory in bytes."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_GENERATION",
+    "value": 8,
+    "doc": "[`ferro_buffer_field`]: the generation of the content when it was locked."
+   },
+   {
     "name": "FERRO_POINTER_PRESSED",
     "value": 1,
     "doc": "A pointer was pressed on the instance."
@@ -4657,6 +5047,36 @@
     "name": "FERRO_PROPERTY_ATTACHED",
     "value": 16,
     "doc": "A registered property is attached: it can be set on any control (`Owner.Name`)."
+   },
+   {
+    "name": "FERRO_BITMAP_WRITEABLE",
+    "value": 1,
+    "doc": "[`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_DEFAULT",
+    "value": 0,
+    "doc": "[`ferro_draw_image`]: the interpolation of the element that renders (its render options)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_NONE",
+    "value": 1,
+    "doc": "[`ferro_draw_image`]: no interpolation (the nearest pixel)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_LOW",
+    "value": 2,
+    "doc": "[`ferro_draw_image`]: a fast interpolation."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_MEDIUM",
+    "value": 3,
+    "doc": "[`ferro_draw_image`]: a balanced interpolation."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_HIGH",
+    "value": 4,
+    "doc": "[`ferro_draw_image`]: the best interpolation."
    },
    {
     "name": "FERRO_SIGNAL_FREE",
@@ -5053,6 +5473,21 @@
    "default": false,
    "budget_bytes": 12288,
    "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "images",
+   "prefixes": [
+    "ferro_bitmap_",
+    "ferro_buffer_",
+    "ferro_draw_image"
+   ],
+   "crate": null,
+   "features": [
+    "images"
+   ],
+   "default": false,
+   "budget_bytes": 45056,
+   "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {
@@ -5445,6 +5880,119 @@
    "class": "ferro_class_set_data"
   },
   "status": "a callback returns 0 (or 1: handled) on success, a negative status on a failure"
+ },
+ "buffers": {
+  "lock": "ferro_buffer_lock",
+  "release": "ferro_buffer_release",
+  "field": "ferro_buffer_field",
+  "layout_version": 1,
+  "size": 48,
+  "fields": [
+   {
+    "field": "layout",
+    "type": "u32",
+    "offset": 0,
+    "doc": "the version of the layout"
+   },
+   {
+    "field": "format",
+    "type": "i32",
+    "offset": 4,
+    "doc": "the pixel format"
+   },
+   {
+    "field": "alpha",
+    "type": "i32",
+    "offset": 8,
+    "doc": "the alpha format"
+   },
+   {
+    "field": "width",
+    "type": "i32",
+    "offset": 12,
+    "doc": "in pixels"
+   },
+   {
+    "field": "height",
+    "type": "i32",
+    "offset": 16,
+    "doc": "in pixels"
+   },
+   {
+    "field": "stride",
+    "type": "i32",
+    "offset": 20,
+    "doc": "the bytes from one row to the next"
+   },
+   {
+    "field": "data",
+    "type": "pointer",
+    "offset": 24,
+    "doc": "the first byte of the first row"
+   },
+   {
+    "field": "length",
+    "type": "i64",
+    "offset": 32,
+    "doc": "stride * height"
+   },
+   {
+    "field": "generation",
+    "type": "u64",
+    "offset": 40,
+    "doc": "raised by every release of a lock that wrote, from 1"
+   }
+  ],
+  "access": [
+   {
+    "value": 1,
+    "name": "read"
+   },
+   {
+    "value": 2,
+    "name": "write"
+   },
+   {
+    "value": 3,
+    "name": "read_write"
+   }
+  ],
+  "pixel_formats": [
+   {
+    "value": 1,
+    "name": "bgra8888",
+    "bytes": 4
+   },
+   {
+    "value": 2,
+    "name": "rgba8888",
+    "bytes": 4
+   },
+   {
+    "value": 3,
+    "name": "rgb565",
+    "bytes": 2
+   },
+   {
+    "value": 4,
+    "name": "gray8",
+    "bytes": 1
+   }
+  ],
+  "alpha_formats": [
+   {
+    "value": 0,
+    "name": "premul"
+   },
+   {
+    "value": 1,
+    "name": "unpremul"
+   },
+   {
+    "value": 2,
+    "name": "opaque"
+   }
+  ]
  },
  "classes": [
   {

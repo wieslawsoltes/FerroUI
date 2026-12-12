@@ -318,13 +318,22 @@ fn call_render(
     let pointer = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
     let Ok(token) = DRAWING.with(|drawing| {
         drawing.contexts.push((pointer, Vec::new()));
+        #[cfg(feature = "images")]
+        drawing.objects.push(object as *const FerroObject);
         drawing.contexts.len() as i64
     }) else {
         return;
     };
     // SAFETY: the language gave a function of the signature.
     let code = with_handle(object, instance, |handle| unsafe { callback(instance.data.get(), handle, token) });
-    let pushed = DRAWING.with(|drawing| drawing.contexts.pop().map(|(_, pushed)| pushed)).ok().flatten();
+    let pushed = DRAWING
+        .with(|drawing| {
+            #[cfg(feature = "images")]
+            drawing.objects.pop();
+            drawing.contexts.pop().map(|(_, pushed)| pushed)
+        })
+        .ok()
+        .flatten();
     for state in pushed.into_iter().flatten().rev() {
         context.pop(state);
     }
@@ -1035,11 +1044,20 @@ pub unsafe extern "C" fn ferro_template_part(object: FerroHandle, name: *const c
 /// and the brushes and pens made for drawing.
 struct Drawing {
     contexts: Vec<(*mut DrawingContext<'static>, Vec<PushedState>)>,
+    /// The objects whose render callbacks run, beside `contexts` (`ferro_draw_image`).
+    #[cfg(feature = "images")]
+    objects: Vec<*const FerroObject>,
     brushes: Vec<(u32, Rc<dyn IBrush>)>,
     pens: Vec<(u32, u64, Rc<dyn IPen>)>,
 }
 
-static DRAWING: UiCell<Drawing> = UiCell::new(Drawing { contexts: Vec::new(), brushes: Vec::new(), pens: Vec::new() });
+static DRAWING: UiCell<Drawing> = UiCell::new(Drawing {
+    contexts: Vec::new(),
+    #[cfg(feature = "images")]
+    objects: Vec::new(),
+    brushes: Vec::new(),
+    pens: Vec::new(),
+});
 
 /// A solid brush of the colour `argb` (`0xAARRGGBB`) for the `ferro_draw_*` functions: its ID (a
 /// positive number), the same for the same colour, or a negative status. Make the brushes of a
@@ -1079,7 +1097,7 @@ pub extern "C" fn ferro_draw_pen(argb: i64, thickness: f64) -> i64 {
 
 /// Runs `draw` on the drawing context `context` (a token of a render callback that runs) with the
 /// brush and the pen of the IDs (`0` for none).
-fn draw(
+pub(crate) fn draw(
     context: i64,
     brush: i64,
     pen: i64,
@@ -1101,7 +1119,7 @@ fn draw(
                     _ => Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{id} is not a brush or a pen"))),
                 }
             };
-            let Drawing { contexts, brushes, pens } = drawing;
+            let Drawing { contexts, brushes, pens, .. } = drawing;
             let brush = pick(brush, brushes.len())?.map(|index| &brushes[index].1);
             let pen = pick(pen, pens.len())?.map(|index| &pens[index].2);
             let (pointer, pushed) = contexts.last_mut().expect("a context runs");
@@ -1112,6 +1130,24 @@ fn draw(
             Ok(())
         })?
     })
+}
+
+/// The object whose render callback runs `context` (a token of a render callback that runs), for
+/// what is drawn from memory that changes (an image), which invalidates that object again.
+#[cfg(feature = "images")]
+pub(crate) fn rendering_object(context: i64) -> Option<Ref<FerroObject>> {
+    DRAWING
+        .with(|drawing| {
+            let current = drawing.contexts.len() as i64;
+            if context != current || current == 0 {
+                return None;
+            }
+            let object = drawing.objects.last()?;
+            // SAFETY: the object of the running render callback, alive until it returns.
+            Some(unsafe { &**object }.to_ref())
+        })
+        .ok()
+        .flatten()
 }
 
 /// Fills (`brush`) and strokes (`pen`) a rectangle, its corners rounded by `radius_x` and

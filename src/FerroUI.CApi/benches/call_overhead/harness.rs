@@ -35,6 +35,9 @@ pub enum Group {
     Async,
     /// The lists of items controls (section 23, the area `collections`).
     Collections,
+    /// Shared buffers (section 28): a lock, a release and a copy of pixels.
+    #[cfg(feature = "images")]
+    Buffers,
 }
 
 impl Group {
@@ -51,6 +54,8 @@ impl Group {
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",
+            #[cfg(feature = "images")]
+            Group::Buffers => "buffers",
         }
     }
 }

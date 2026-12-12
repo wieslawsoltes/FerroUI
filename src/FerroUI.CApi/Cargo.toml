@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "images"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -51,6 +51,11 @@ collections = []
 services = ["operations", "dep:url"]
 # Asynchronous operations (section 21).
 operations = []
+# Bitmaps and drawing them (section 28), with the shared-buffer pattern.
+images = ["buffers"]
+# The shared-buffer pattern (section 28.1): the memory of an object locked, used in place and
+# released, for every part of the ABI that shares memory.
+buffers = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives

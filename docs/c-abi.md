@@ -1040,10 +1040,10 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26); the core calls are always there). Each of the later groups is also an area: a feature of
-`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
-library built by use names the areas it needs, so that a program that does not use one links nothing
-of it. The generator writes:
+26), `images` (section 28); the core calls are always there). Each of the later groups is also an
+area: a feature of `ferroui-capi` of the same name, all of them in the feature `areas`, which is on
+by default; a library built by use names the areas it needs, so that a program that does not use
+one links nothing of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1118,11 +1118,14 @@ How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
 ### 17.1 Areas
 
-The calls beyond the core form areas an application selects: today the groups `frames`,
-`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
-`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
-`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
-the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+The calls beyond the core form areas an application selects: the groups of
+`scripts/ferroui_selection.py`, which the API model carries as `areas`, each with its name, the
+prefixes of its calls, its crate, the Cargo features of `ferroui-capi` it needs (`features`), its
+pay-for-use budget and whether it is a default area (`default`). The default areas `frames`,
+`signals` and `controls` are compiled in the core crate (`crate` empty, no features) and belong to
+a manifest that leaves out `abi`. The areas of #2081 (`images` and the later ones) are behind the
+Cargo features of the same names, on by default (the feature `areas` turns them all on), and belong
+only to the manifests that name them. An area behind features (a group of #2081, or an
 area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
 `ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
 built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
@@ -1811,3 +1814,150 @@ flags)` and `ferro_diagnostics_overlays(element)` set and read the debug overlay
 replaced sink and the sink of before restored; message templates; the location of a failure with
 and without the feature; the window calls refused for an element without a window. `abi_test.c`
 tests the same from C.
+
+## 28. Images and memory shared with the language
+
+Pixels cross the ABI without a copy: a language writes the rows of a bitmap in the memory the
+renderer draws from, or reads them from there, through one pattern that every part of the ABI that
+shares memory uses (#2069). The headless API of #2042 hands out its frame buffers the same way.
+
+The calls of this section are the area `images` (section 17): the Cargo feature `images` of
+`ferroui-capi`, on by default, with `buffers` (the pattern alone, for a part that shares memory
+without bitmaps). A library built by use names the area (`--features desktop,images`), and a
+manifest names the group (`"abi": [..., "images"]`); a program that does neither links none of it.
+
+### 28.1 The shared-buffer pattern: lock, use, release
+
+```c
+typedef struct {
+    uint32_t layout;      // FERRO_BUFFER_LAYOUT (1); a later layout only adds fields at the end
+    int32_t format;       // FERRO_PIXEL_BGRA8888, _RGBA8888, _RGB565, _GRAY8 (0: another format)
+    int32_t alpha;        // FERRO_ALPHA_PREMUL, _UNPREMUL, _OPAQUE
+    int32_t width;        // in pixels
+    int32_t height;       // in pixels
+    int32_t stride;       // the bytes from the start of one row to the start of the next
+    uint8_t *data;        // the first byte of the first row
+    int64_t length;       // stride * height
+    uint64_t generation;  // raised by every release of a lock that wrote, from 1
+} FerroBuffer;            // 48 bytes, 8-byte aligned; data at offset 24
+
+int64_t ferro_buffer_lock(FerroHandle object, int32_t access, FerroBuffer *buffer);
+FerroStatus ferro_buffer_release(int64_t lock);
+int64_t ferro_buffer_field(int64_t lock, int32_t field);
+int64_t ferro_buffer_generation(FerroHandle object);
+FerroStatus ferro_buffer_read(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
+                              int32_t stride, uint8_t *pixels, int64_t capacity);
+FerroStatus ferro_buffer_write(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
+                               int32_t stride, const uint8_t *pixels, int64_t length);
+```
+
+1. **Lock.** `ferro_buffer_lock(object, access, &buffer)` maps the memory of an object for
+   `FERRO_BUFFER_READ`, `FERRO_BUFFER_WRITE` or `FERRO_BUFFER_READ_WRITE` and returns a positive lock
+   token. The memory is described in `buffer`; a language that cannot read a structure passes `NULL`
+   and asks `ferro_buffer_field(lock, FERRO_BUFFER_FIELD_DATA)` (`_STRIDE`, `_WIDTH`, `_HEIGHT`,
+   `_FORMAT`, `_ALPHA`, `_LENGTH`, `_GENERATION`) for each field; the address comes back as an
+   integer.
+2. **Use.** Between the lock and its release the memory is the language's: it reads and writes the
+   rows in place (`data + y * stride + x * bytes per pixel`), with loads and stores, from any thread,
+   with no call per row or pixel. The first `width` pixels of a row are the image; the bytes after
+   them up to the stride are padding.
+3. **Release.** `ferro_buffer_release(lock)` unmaps the memory: the pointer is no longer valid, and
+   the token is gone (`FERRO_NOT_FOUND`, never a dangling lock: a token carries a generation, as a
+   handle does). After a lock that could write, the release raises the generation of the content and
+   invalidates what shows it, so the next frame draws the new pixels. A lock for reading changes
+   nothing.
+
+The rules:
+
+- **One lock per object at a time** (`FERRO_INVALID_STATE` for a second one). The lock holds a
+  counted reference to its object: the memory stays valid until the release even when the language
+  releases the handle of the object in between.
+- **Threads.** The lock and the release are UI-thread calls, as every call on an object is. The
+  memory between them is plain memory: another thread (a decoder, a synthesizer, a simulation)
+  writes it, and the release is posted to the UI thread with `ferro_post` once the writes are done.
+- **The generation** is the version number of the content: `ferro_buffer_generation(object)` reads it
+  without a lock, and the lock reports the generation of what it maps. A reader that keeps the
+  generation of what it read knows whether anything changed, with no event.
+- **No copy on the fast path.** A writeable bitmap in the format the renderer keeps
+  (`ferro_bitmap_native_format()`) is written where the renderer reads it; the renderer uploads the
+  new pixels to its GPU texture when it next draws the bitmap. A bitmap of another supported format is
+  converted once, at the release.
+- **One copy for a language without pointers.** `ferro_buffer_write(object, x, y, width, height,
+  stride, pixels, length)` copies the caller's rows into a rectangle of the memory and releases it as
+  a lock that wrote does; `ferro_buffer_read` copies a rectangle out into `capacity` bytes. Both are a
+  lock, a copy and a release in one call, in the pixel format of the memory. The bytes of the caller
+  come with their count, as every block of bytes of the ABI: `stride * (height - 1)` plus one row
+  are needed (the last row is not padded), and fewer are `FERRO_BUFFER_TOO_SMALL` before anything is
+  copied; a copy that is refused writes nothing and leaves the generation as it was.
+- **Errors** are statuses, as everywhere: `FERRO_NOT_SUPPORTED` for an object without memory (a
+  button) or a write to a bitmap that is not writeable, `FERRO_INVALID_ARGUMENT` for an access, a
+  field or a rectangle that is not one, `FERRO_BUFFER_TOO_SMALL` for a stride shorter than a row.
+
+**For a later part of the ABI that shares memory** (the frames of a headless window, #2042): the
+object is any object with a handle; the crate implements `BufferProvider` for it (`buffers.rs`: `lock`
+gives an `ILockedFramebuffer` of the framework, `unlocked(written)` raises the generation and
+invalidates, `generation` reads it) and registers a function that answers for the objects of its kind
+with `register_provider` the first time it makes one. The structure, the calls, the token and the rules
+above stay the same, so a binding wraps the pattern once (a `BufferLock` with its release in a
+destructor, a `with` block, a `defer`).
+
+### 28.2 Bitmaps
+
+| Function | What it does |
+| --- | --- |
+| `ferro_bitmap_create(width, height, format, alpha)` | a writeable bitmap, transparent (1 to 16384 pixels each way) |
+| `ferro_bitmap_from_pixels(width, height, format, alpha, stride, pixels, length)` | a bitmap with a copy of the caller's rows; it can be locked for reading |
+| `ferro_bitmap_decode(data, length, flags)` | a bitmap decoded from PNG, JPEG, WebP (what the renderer decodes); `FERRO_BITMAP_WRITEABLE` makes it writeable; `FERRO_INVALID_VALUE` for bytes that do not decode |
+| `ferro_bitmap_pixel_width(bitmap)`, `ferro_bitmap_pixel_height(bitmap)` | its size in pixels |
+| `ferro_bitmap_native_format()` | the pixel format the renderer keeps without a conversion |
+
+A bitmap is an object: its handle counts references and is released with `ferro_release`, and it goes
+into properties with `ferro_set_handle`. It converts to the image interfaces of the framework, so it is
+shown by an `Image` and by an `ImageBrush`:
+
+```c
+FerroHandle bitmap = ferro_bitmap_create(64, 64, (int32_t)ferro_bitmap_native_format(), FERRO_ALPHA_PREMUL);
+ferro_set_handle(image, ferro_property_id("Source", -1), bitmap);
+
+FerroBuffer buffer;
+int64_t lock = ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, &buffer);
+for (int y = 0; y < buffer.height; y++) {
+    uint8_t *row = buffer.data + (size_t)y * (size_t)buffer.stride;
+    memset(row, 0xFF, (size_t)buffer.width * 4);    /* opaque white */
+}
+ferro_buffer_release(lock);                          /* the image shows the new pixels */
+```
+
+Bitmaps belong to the renderer of the platform: without one (a library without the desktop platform,
+or before the application is set up) they are `FERRO_NOT_SUPPORTED`, never a crash. The first bitmap
+registers the conversions and the buffer provider; a program that makes none links and registers
+nothing of it.
+
+### 28.3 Drawing an image in a render callback
+
+```c
+FerroStatus ferro_draw_image(int64_t context, FerroHandle image,
+                             double source_x, double source_y, double source_width, double source_height,
+                             double x, double y, double width, double height, int32_t interpolation);
+```
+
+draws a part of an image (a part whose width or height is not positive is all of it) into a
+rectangle, with `FERRO_INTERPOLATION_DEFAULT` (the render options of the element), `_NONE` (the
+nearest pixel: pixel art, a zoomed view), `_LOW`, `_MEDIUM` or `_HIGH`. `image` is a bitmap or an
+object of an image class of the framework (`CroppedBitmap`, `DrawingImage`). The image is recorded
+into the retained scene and drawn by the GPU renderer as an `Image` draws it; there is no CPU path.
+An instance whose render callback drew a bitmap is invalidated when a write to the bitmap is
+released, as an `Image` that shows it is.
+
+### 28.4 Tests and the sample
+
+`src/FerroUI.CApi/tests/images_tests.rs` runs the calls with a renderer of the test that keeps
+bitmaps in memory: the layout of `FerroBuffer`, a lock that writes in place and its generation, a
+second lock refused, a lock that outlives the handle, the copies in and out of a rectangle, bitmaps
+from pixels and from encoded bytes (read-only unless writeable), a bitmap shown by an `Image`
+and an `ImageBrush` and the invalidation of what shows it, `ferro_draw_image` recorded from a render
+callback, the checks of arguments and of the thread. `test_images` of `samples/CApi/abi_test.c` checks
+the layout from C and the rules without a renderer. `samples/CApi/pixels.c` (`make -C samples/CApi
+run-pixels`) paints a bitmap from a timer through the pattern and shows it in an `Image` and in a
+control written in C that zooms it with `FERRO_INTERPOLATION_NONE`; the workflow `capi.yml` runs it on
+macOS.
