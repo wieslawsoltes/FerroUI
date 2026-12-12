@@ -1136,7 +1136,6 @@ pub(crate) fn pen_of(id: i64) -> Result<Rc<dyn IPen>> {
         .with(|drawing| usize::try_from(id - 1).ok().and_then(|index| drawing.pens.get(index)).map(|(_, pen)| pen.clone()))?
         .ok_or_else(|| not_drawing_id(id))
 }
-}
 
 static DRAWING: UiCell<Drawing> = UiCell::new(Drawing {
     contexts: Vec::new(),
