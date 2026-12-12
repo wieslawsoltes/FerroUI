@@ -15,7 +15,7 @@ use crate::handles;
 use crate::FerroRect;
 use crate::thread::UiCell;
 use crate::{
-    FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
+    FerroGradientStop, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
     FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -35,14 +35,6 @@ use ferroui_base::{
     Size,
 };
 use std::rc::Rc;
-
-/// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FerroGradientStop {
-    pub offset: f64,
-    pub argb: i64,
-}
 
 /// A gradient repeats its last colour beyond its end.
 pub const FERRO_SPREAD_PAD: i32 = 0;

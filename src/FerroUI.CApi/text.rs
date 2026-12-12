@@ -12,7 +12,10 @@ use crate::error::{status, status_or_value, Error, Result};
 use crate::foreign;
 use crate::handles;
 use crate::thread;
-use crate::{FerroHandle, FerroRect, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
+use crate::{
+    FerroHandle, FerroRect, FerroStatus, FerroTextLine, FerroTextMetrics, FERRO_INVALID_ARGUMENT, FERRO_NOT_SUPPORTED,
+    FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
+};
 use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions};
 use ferroui_base::media::{FontStretch, FontStyle, FontWeight, IBrush, TextAlignment, TextTrimming, TextWrapping, Typeface};
 use ferroui_base::platform::IFontManagerImpl;
@@ -67,41 +70,6 @@ impl From<Rect> for FerroRect {
     fn from(rect: Rect) -> Self {
         FerroRect { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
     }
-}
-
-/// The size and the lines of a text layout ([`ferro_text_layout_metrics`]).
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroTextMetrics {
-    /// The width of the widest line, without its trailing white space.
-    pub width: f64,
-    /// The height of all the lines.
-    pub height: f64,
-    /// The width of the widest line with its trailing white space.
-    pub width_with_whitespace: f64,
-    /// The distance from the top to the baseline of the first line.
-    pub baseline: f64,
-    /// The distance from the top of the first line to the bottom of the last one's ink.
-    pub extent: f64,
-    /// The number of lines.
-    pub line_count: i32,
-    /// `1` when lines were left out because of the maximum height.
-    pub truncated: i32,
-}
-
-/// One line of a text layout ([`ferro_text_layout_line`]): where its text starts and how long it
-/// is (byte offsets into the UTF-8 text), and its box.
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-pub struct FerroTextLine {
-    pub start: i64,
-    pub length: i64,
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-    /// The distance from the top of the line to its baseline.
-    pub baseline: f64,
 }
 
 /// What a layout is made of, and the layout once it is made.
