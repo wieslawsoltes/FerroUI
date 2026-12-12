@@ -41,6 +41,9 @@ pub enum Group {
     /// Text measurement for custom drawing (section 29).
     #[cfg(feature = "drawing")]
     Text,
+    /// The data of input events read in a handler (section 30).
+    #[cfg(feature = "input")]
+    Input,
 }
 
 impl Group {
@@ -61,6 +64,8 @@ impl Group {
             Group::Buffers => "buffers",
             #[cfg(feature = "drawing")]
             Group::Text => "text",
+            #[cfg(feature = "input")]
+            Group::Input => "input",
         }
     }
 }

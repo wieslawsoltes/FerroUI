@@ -29,6 +29,12 @@ GROUPS = {
                 "ferro_draw_brush_object", "ferro_draw_stroke", "ferro_draw_text_layout", "ferro_draw_geometry",
                 "ferro_draw_push_geometry_clip", "ferro_draw_shadow", "ferro_draw_push_blur",
                 "ferro_draw_push_drop_shadow"),
+    # The data of the event being handled, routes, pointer capture, focus moves and text input of
+    # controls written in another language (section 30). Before `controls`, whose `ferro_class_`
+    # the input calls of a class would otherwise fall under.
+    "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
+              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
+              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
@@ -107,6 +113,9 @@ AREAS = [
     {"name": "drawing", "prefixes": list(GROUPS["drawing"]), "crate": None, "features": ["drawing"],
      "default": False, "budget_bytes": 61440,
      "budget_rule": "53,514 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
+     "default": False, "budget_bytes": 53248,
+     "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

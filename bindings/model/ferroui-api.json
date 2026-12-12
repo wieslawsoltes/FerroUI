@@ -884,6 +884,37 @@
     "doc": "Attaches `function` to the event `event` ([`ferro_event_id`](crate::ferro_event_id)) of `object`: it is called with `token` on every raise of the event, on the UI thread (see [`FerroEventFn`]). For a routed event the handler listens to the direct and the bubbling route of events that are not handled yet, and a result other than `0` marks the event as handled. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status. UI thread only."
    },
    {
+    "name": "ferro_subscribe_routes",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "event",
+      "type": "i64"
+     },
+     {
+      "name": "routes",
+      "type": "i32"
+     },
+     {
+      "name": "handled_too",
+      "type": "bool"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "[`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is raised on (a preview: a container that takes the keys of its children); `handled_too` also calls it for events a handler before it marked handled. An event that is not routed has no routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative status on a failure. UI thread only."
+   },
+   {
     "name": "ferro_subscribe_dispatch",
     "returns": "i64",
     "params": [
@@ -1138,6 +1169,63 @@
      }
     ],
     "doc": "Sets the callback of key presses and releases on an instance. UI thread only."
+   },
+   {
+    "name": "ferro_class_on_input",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "callback",
+      "type": "callback:FerroInputFn"
+     }
+    ],
+    "doc": "Sets the callback of the other input of an instance (`FERRO_INPUT_*`: the wheel, text input, the focus, the end of a pointer capture, a pointer entering and leaving, taps, a held touch, the composition of an input method): it reads the data of the event with `ferro_event_value` and `ferro_event_text`, and `1` marks the event as handled. The key and pointer callbacks read the same data. UI thread only."
+   },
+   {
+    "name": "ferro_class_set_text_input",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "enabled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Makes the instances of a class take text input from an input method (`enabled`): the input method composes text for them (a candidate window for Chinese, Japanese, Korean, dead keys, dictation), its composition goes to the input callback as [`FERRO_INPUT_COMPOSITION`], and the committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard focus (set `Focusable`). UI thread only."
+   },
+   {
+    "name": "ferro_text_input_set_caret",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Places the caret of an instance of a class that takes text input (in its coordinates): the input method shows its candidate window there. UI thread only."
    },
    {
     "name": "ferro_class_set_data",
@@ -2864,6 +2952,66 @@
      }
     ],
     "doc": "Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap, or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the retained scene; the instance that draws it is invalidated when its pixels change. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_event_value",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "field",
+      "type": "i32"
+     }
+    ],
+    "doc": "One field of the event being handled (`FERRO_EVENT_*`), as a number: integers (key codes, IDs, bits) are exact. From inside the handler of a routed event or an input callback of a class; NaN on a failure (recorded: [`FERRO_INVALID_STATE`] outside a handler, [`FERRO_NOT_SUPPORTED`] for a field the event does not have). UI thread only."
+   },
+   {
+    "name": "ferro_event_text",
+    "returns": "utf8",
+    "params": [],
+    "doc": "The text of the event being handled: the text of text input (`TextInput`, a committed composition), the composition of an input method (`FERRO_INPUT_COMPOSITION` of a class), or the character of a key event (its symbol); NUL-terminated, owned by the library until the next call of `ferro_event_text` on the thread. `NULL` on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_event_set_handled",
+    "returns": "status",
+    "params": [
+     {
+      "name": "handled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Marks the event being handled as handled (`true`), so the handlers further along its route that do not ask for handled events do not see it, or as not handled. UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_event_source",
+    "returns": "handle",
+    "params": [],
+    "doc": "The object the event being handled was raised on first (its original source, which a handler on an ancestor tells apart from the sender), with one reference counted (release it), or `0` (recorded). UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_event_capture",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "Captures the pointer of the pointer event being handled to `object` (an input element): its moves and its release go to the object until the capture ends, also outside the object (a drag of a fader). `0` releases the capture. A `PointerCaptureLost` event (or `FERRO_INPUT_CAPTURE_LOST` of a class) tells when it ends. UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_focus_move",
+    "returns": "status",
+    "params": [
+     {
+      "name": "from",
+      "type": "handle"
+     },
+     {
+      "name": "direction",
+      "type": "i32"
+     }
+    ],
+    "doc": "Moves the keyboard focus from the focus of the window of `from` (an element of that window) in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way. UI thread only."
    },
    {
     "name": "ferro_markup_load",
@@ -5655,6 +5803,24 @@
     ],
     "doc": "A notification with one integer: a property of the class changed (`arg` is its property ID), the instance was attached to or detached from the visual tree, its template was applied."
    },
+   "FerroInputFn": {
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "pointer"
+     },
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "kind",
+      "type": "i32"
+     }
+    ],
+    "doc": "The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status of `1` marks the event as handled."
+   },
    "FerroReleaseDataFn": {
     "returns": "void",
     "params": [
@@ -5961,6 +6127,66 @@
     "doc": "[`ferro_buffer_field`]: the generation of the content when it was locked."
    },
    {
+    "name": "FERRO_INPUT_WHEEL",
+    "value": 1,
+    "doc": "[`FerroInputFn`]: the wheel turned over the instance (`FERRO_EVENT_WHEEL_*`)."
+   },
+   {
+    "name": "FERRO_INPUT_TEXT",
+    "value": 2,
+    "doc": "[`FerroInputFn`]: text was typed or committed by an input method (`ferro_event_text`)."
+   },
+   {
+    "name": "FERRO_INPUT_GOT_FOCUS",
+    "value": 3,
+    "doc": "[`FerroInputFn`]: the instance got the keyboard focus (`FERRO_EVENT_NAVIGATION_METHOD`)."
+   },
+   {
+    "name": "FERRO_INPUT_LOST_FOCUS",
+    "value": 4,
+    "doc": "[`FerroInputFn`]: the instance lost the keyboard focus."
+   },
+   {
+    "name": "FERRO_INPUT_CAPTURE_LOST",
+    "value": 5,
+    "doc": "[`FerroInputFn`]: the instance lost the capture of a pointer."
+   },
+   {
+    "name": "FERRO_INPUT_POINTER_ENTERED",
+    "value": 6,
+    "doc": "[`FerroInputFn`]: a pointer entered the instance."
+   },
+   {
+    "name": "FERRO_INPUT_POINTER_EXITED",
+    "value": 7,
+    "doc": "[`FerroInputFn`]: a pointer left the instance."
+   },
+   {
+    "name": "FERRO_INPUT_TAPPED",
+    "value": 8,
+    "doc": "[`FerroInputFn`]: the instance was tapped (a click or a touch)."
+   },
+   {
+    "name": "FERRO_INPUT_DOUBLE_TAPPED",
+    "value": 9,
+    "doc": "[`FerroInputFn`]: the instance was tapped twice."
+   },
+   {
+    "name": "FERRO_INPUT_RIGHT_TAPPED",
+    "value": 10,
+    "doc": "[`FerroInputFn`]: the instance was tapped with the right button (or a long press)."
+   },
+   {
+    "name": "FERRO_INPUT_HOLDING",
+    "value": 11,
+    "doc": "[`FerroInputFn`]: a touch is held on the instance."
+   },
+   {
+    "name": "FERRO_INPUT_COMPOSITION",
+    "value": 12,
+    "doc": "[`FerroInputFn`]: the composition of an input method changed (`ferro_event_text` is its text, empty when it ended; `FERRO_EVENT_CARET` its caret). A class gets it with [`ferro_class_set_text_input`]."
+   },
+   {
     "name": "FERRO_POINTER_PRESSED",
     "value": 1,
     "doc": "A pointer was pressed on the instance."
@@ -6134,6 +6360,291 @@
     "name": "FERRO_INTERPOLATION_HIGH",
     "value": 4,
     "doc": "[`ferro_draw_image`]: the best interpolation."
+   },
+   {
+    "name": "FERRO_MODIFIER_ALT",
+    "value": 1,
+    "doc": "The Alt key (Option on macOS) is held ([`FERRO_EVENT_MODIFIERS`])."
+   },
+   {
+    "name": "FERRO_MODIFIER_CONTROL",
+    "value": 2,
+    "doc": "The Control key is held."
+   },
+   {
+    "name": "FERRO_MODIFIER_SHIFT",
+    "value": 4,
+    "doc": "The Shift key is held."
+   },
+   {
+    "name": "FERRO_MODIFIER_META",
+    "value": 8,
+    "doc": "The Meta key (Command on macOS, Windows on Windows) is held."
+   },
+   {
+    "name": "FERRO_POINTER_MOUSE",
+    "value": 0,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a mouse."
+   },
+   {
+    "name": "FERRO_POINTER_TOUCH",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a touch contact."
+   },
+   {
+    "name": "FERRO_POINTER_PEN",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a pen."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_KEYBOARD",
+    "value": 0,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a keyboard."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_GAMEPAD",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a gamepad (its buttons arrive as keys)."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_REMOTE",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a remote control."
+   },
+   {
+    "name": "FERRO_BUTTON_LEFT",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the left button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_RIGHT",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the right button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_MIDDLE",
+    "value": 4,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the middle button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_BARREL",
+    "value": 8,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the barrel button of a pen is down."
+   },
+   {
+    "name": "FERRO_BUTTON_ERASER",
+    "value": 16,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the pen is its eraser."
+   },
+   {
+    "name": "FERRO_ROUTE_DIRECT",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: on the element itself."
+   },
+   {
+    "name": "FERRO_ROUTE_TUNNEL",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the root down to the source, before the bubbling."
+   },
+   {
+    "name": "FERRO_ROUTE_BUBBLE",
+    "value": 4,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the source up to the root."
+   },
+   {
+    "name": "FERRO_EVENT_MODIFIERS",
+    "value": 1,
+    "doc": "[`ferro_event_value`]: the key modifiers held (`FERRO_MODIFIER_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_KEY",
+    "value": 2,
+    "doc": "[`ferro_event_value`]: the key, the value of the `Key` enumeration of the model."
+   },
+   {
+    "name": "FERRO_EVENT_PHYSICAL_KEY",
+    "value": 3,
+    "doc": "[`ferro_event_value`]: the physical key, where it is on the keyboard whatever the layout (the value of `PhysicalKey`)."
+   },
+   {
+    "name": "FERRO_EVENT_KEY_DEVICE",
+    "value": 4,
+    "doc": "[`ferro_event_value`]: the device of a key event (`FERRO_KEY_DEVICE_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_REPEAT",
+    "value": 5,
+    "doc": "[`ferro_event_value`]: `1` for a key-down event of a key held down (a repeat), `0` for its first press."
+   },
+   {
+    "name": "FERRO_EVENT_POINTER_ID",
+    "value": 6,
+    "doc": "[`ferro_event_value`]: the ID of the pointer: each touch contact has its own."
+   },
+   {
+    "name": "FERRO_EVENT_POINTER_TYPE",
+    "value": 7,
+    "doc": "[`ferro_event_value`]: the kind of pointer (`FERRO_POINTER_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_PRIMARY",
+    "value": 8,
+    "doc": "[`ferro_event_value`]: `1` for the primary pointer (the first touch contact)."
+   },
+   {
+    "name": "FERRO_EVENT_PRESSURE",
+    "value": 9,
+    "doc": "[`ferro_event_value`]: the pressure of a pen or a touch, from `0` to `1` (`0.5` without one)."
+   },
+   {
+    "name": "FERRO_EVENT_TWIST",
+    "value": 10,
+    "doc": "[`ferro_event_value`]: the twist of a pen, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_TILT_X",
+    "value": 11,
+    "doc": "[`ferro_event_value`]: the tilt of a pen along x, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_TILT_Y",
+    "value": 12,
+    "doc": "[`ferro_event_value`]: the tilt of a pen along y, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_CONTACT_WIDTH",
+    "value": 13,
+    "doc": "[`ferro_event_value`]: the width of the contact of a touch."
+   },
+   {
+    "name": "FERRO_EVENT_CONTACT_HEIGHT",
+    "value": 14,
+    "doc": "[`ferro_event_value`]: the height of the contact of a touch."
+   },
+   {
+    "name": "FERRO_EVENT_BUTTONS",
+    "value": 15,
+    "doc": "[`ferro_event_value`]: the buttons down (`FERRO_BUTTON_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_CLICK_COUNT",
+    "value": 16,
+    "doc": "[`ferro_event_value`]: the number of clicks of a press (`2` for a double click)."
+   },
+   {
+    "name": "FERRO_EVENT_TIMESTAMP",
+    "value": 17,
+    "doc": "[`ferro_event_value`]: the time of a pointer event in milliseconds."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_X",
+    "value": 18,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a wheel, in lines."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_Y",
+    "value": 19,
+    "doc": "[`ferro_event_value`]: the vertical delta of a wheel, in lines."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_PIXELS_X",
+    "value": 20,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a wheel in pixels, from a device that reports them (a trackpad); [`FERRO_NOT_SUPPORTED`] otherwise."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_PIXELS_Y",
+    "value": 21,
+    "doc": "[`ferro_event_value`]: the vertical delta of a wheel in pixels; see [`FERRO_EVENT_WHEEL_PIXELS_X`]."
+   },
+   {
+    "name": "FERRO_EVENT_SCALE",
+    "value": 22,
+    "doc": "[`ferro_event_value`]: the scale of a pinch since it started."
+   },
+   {
+    "name": "FERRO_EVENT_ANGLE",
+    "value": 23,
+    "doc": "[`ferro_event_value`]: the angle of a pinch (a rotation) since it started, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_ANGLE_DELTA",
+    "value": 24,
+    "doc": "[`ferro_event_value`]: the angle of a pinch since its last event, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_DELTA_X",
+    "value": 25,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a pan (a scroll gesture) or of a touchpad gesture."
+   },
+   {
+    "name": "FERRO_EVENT_DELTA_Y",
+    "value": 26,
+    "doc": "[`ferro_event_value`]: the vertical delta of a pan or of a touchpad gesture."
+   },
+   {
+    "name": "FERRO_EVENT_HANDLED",
+    "value": 27,
+    "doc": "[`ferro_event_value`]: `1` when the event is handled."
+   },
+   {
+    "name": "FERRO_EVENT_ROUTE",
+    "value": 28,
+    "doc": "[`ferro_event_value`]: the route the event is on (`FERRO_ROUTE_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_NAVIGATION_METHOD",
+    "value": 29,
+    "doc": "[`ferro_event_value`]: how the focus moved, for a focus event: `0` unspecified, `1` tab, `2` a directional key (XY navigation), `3` a pointer."
+   },
+   {
+    "name": "FERRO_EVENT_CARET",
+    "value": 30,
+    "doc": "[`ferro_event_value`]: the caret in the composition of an input method, a byte offset into [`ferro_event_text`] (`-1` without one)."
+   },
+   {
+    "name": "FERRO_EVENT_FROM_INPUT_METHOD",
+    "value": 31,
+    "doc": "[`ferro_event_value`]: `1` when text input comes from an input method (a composition that was committed) rather than from a key."
+   },
+   {
+    "name": "FERRO_NAVIGATE_NEXT",
+    "value": 0,
+    "doc": "[`ferro_focus_move`]: the next element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_PREVIOUS",
+    "value": 1,
+    "doc": "[`ferro_focus_move`]: the previous element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_FIRST",
+    "value": 2,
+    "doc": "[`ferro_focus_move`]: the first element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_LAST",
+    "value": 3,
+    "doc": "[`ferro_focus_move`]: the last element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_LEFT",
+    "value": 4,
+    "doc": "[`ferro_focus_move`]: the nearest element to the left (XY navigation)."
+   },
+   {
+    "name": "FERRO_NAVIGATE_RIGHT",
+    "value": 5,
+    "doc": "[`ferro_focus_move`]: the nearest element to the right."
+   },
+   {
+    "name": "FERRO_NAVIGATE_UP",
+    "value": 6,
+    "doc": "[`ferro_focus_move`]: the nearest element above."
+   },
+   {
+    "name": "FERRO_NAVIGATE_DOWN",
+    "value": 7,
+    "doc": "[`ferro_focus_move`]: the nearest element below."
    },
    {
     "name": "FERRO_SIGNAL_FREE",
@@ -6647,6 +7158,28 @@
    "default": false,
    "budget_bytes": 61440,
    "budget_rule": "53,514 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "input",
+   "prefixes": [
+    "ferro_event_value",
+    "ferro_event_text",
+    "ferro_event_set_handled",
+    "ferro_event_source",
+    "ferro_event_capture",
+    "ferro_focus_move",
+    "ferro_subscribe_routes",
+    "ferro_class_on_input",
+    "ferro_class_set_text_input",
+    "ferro_text_input_set_caret"
+   ],
+   "crate": null,
+   "features": [
+    "input"
+   ],
+   "default": false,
+   "budget_bytes": 53248,
+   "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

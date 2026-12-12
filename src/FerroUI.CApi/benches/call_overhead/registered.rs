@@ -41,6 +41,9 @@ pub const DATA_PATHS: &[Case] = &[
     Case { group: Group::Text, name: "measure a line (ferro_text_measure)", measure: crate::text::measure_a_line },
     #[cfg(feature = "drawing")]
     Case { group: Group::Text, name: "a layout, its size and its release", measure: crate::text::a_layout },
+    // The data of input events (#2070).
+    #[cfg(feature = "input")]
+    Case { group: Group::Input, name: "KeyDown, its key and modifiers read", measure: crate::input::key_down },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.
