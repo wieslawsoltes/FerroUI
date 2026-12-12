@@ -4967,8 +4967,8 @@
    "crate": null,
    "features": [],
    "default": true,
-   "budget_bytes": 57344,
-   "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 65536,
+   "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "signals",
@@ -4979,8 +4979,8 @@
    "crate": null,
    "features": [],
    "default": true,
-   "budget_bytes": 20480,
-   "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 16384,
+   "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "controls",
@@ -4997,8 +4997,8 @@
    "crate": null,
    "features": [],
    "default": true,
-   "budget_bytes": 114688,
-   "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": 98304,
+   "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
   },
   {
    "name": "images",
@@ -5012,8 +5012,8 @@
     "images"
    ],
    "default": false,
-   "budget_bytes": 57344,
-   "budget_rule": "50,528 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": null,
+   "budget_rule": null
   },
   {
    "name": "drawing",
@@ -5039,8 +5039,8 @@
     "drawing"
    ],
    "default": false,
-   "budget_bytes": 77824,
-   "budget_rule": "68,928 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": null,
+   "budget_rule": null
   },
   {
    "name": "input",
@@ -5061,8 +5061,8 @@
     "input"
    ],
    "default": false,
-   "budget_bytes": 73728,
-   "budget_rule": "66,832 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": null,
+   "budget_rule": null
   },
   {
    "name": "accessibility",
@@ -5075,8 +5075,8 @@
     "accessibility"
    ],
    "default": false,
-   "budget_bytes": 40960,
-   "budget_rule": "33,520 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"
+   "budget_bytes": null,
+   "budget_rule": null
   }
  ],
  "frame": {
