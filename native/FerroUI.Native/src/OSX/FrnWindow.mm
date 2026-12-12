@@ -648,19 +648,8 @@
 
             case NSEventTypeMouseEntered:
             case NSEventTypeMouseExited:
-            {
-                // Only react to our own view's tracking area. Other views in the window (the theme
-                // frame, the titlebar, native control hosts) have tracking areas of their own, and
-                // reacting to those would reset the cursor to the arrow in the middle of the content.
-                NSTrackingArea* area = event.trackingArea;
-                if (area != nil && area.owner != parent->View)
-                    break;
-
-                if (event.type == NSEventTypeMouseEntered)
-                    parent->UpdateCursor();
-                else
-                    [[NSCursor arrowCursor] set];
-            }
+                // One copy for the window and the panel class, which both compile this file.
+                parent->OnTrackingAreaEvent(event);
                 break;
 
             default:

@@ -4,7 +4,7 @@ use super::{
 use crate::primitives::AccessText;
 use crate::{ContentControl, Control, TextBlock};
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::{ferro_class, FerroObjectImpl, Ref};
+use ferroui_base::{ferro_class, FerroObjectImpl, Ref, StyledElement};
 
 /// An automation peer which represents a [`ContentControl`].
 #[repr(C)]
@@ -39,12 +39,16 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
                 .or_else(|| child_peer.map(|peer| peer.get_name()));
 
             if !is_null_or_white_space(&child_name) {
-                child_name
-            } else if let Some(content) = owner.content().as_ref().and_then(Control::from_boxed) {
+                return child_name;
+            }
+
+            // The content is read once for both cases.
+            let content = owner.content();
+            if let Some(content) = content.as_ref().and_then(Control::from_boxed) {
                 // A control displays as its type name, so use the first text it shows instead.
                 first_text(&content)
             } else {
-                let name = owner.content().map(|content| ValueTypes::to_display_string(Some(&content)));
+                let name = content.map(|content| ValueTypes::to_display_string(Some(&content)));
                 // A presenter that recognizes access keys shows text content through an
                 // `AccessText`, which hides the marker (#1509).
                 if owner.presenter().is_some_and(|presenter| presenter.recognizes_access_key()) {
@@ -72,12 +76,16 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
     }
 }
 
-fn first_text(content: &Ref<Control>) -> Option<String> {
-    content
-        .get_self_and_logical_descendants()
-        .into_iter()
-        .filter_map(|logical| logical.cast::<TextBlock>())
-        .find_map(|text_block| text_block.text().filter(|text| !text.chars().all(char::is_whitespace)))
+/// The first text that a text block shows in `logical` and its logical descendants, depth first.
+// Recursive and out of line: the walk reads the children of each element from its snapshot,
+// without an iterator that keeps a stack of them.
+#[inline(never)]
+fn first_text(logical: &StyledElement) -> Option<String> {
+    let text = logical.downcast_ref::<TextBlock>().and_then(TextBlock::text);
+    if !is_null_or_white_space(&text) {
+        return text;
+    }
+    logical.logical_children_snapshot()?.iter().find_map(|child| first_text(child))
 }
 
 fn is_null_or_white_space(value: &Option<String>) -> bool {

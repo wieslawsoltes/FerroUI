@@ -4016,6 +4016,15 @@ class AutoCompleteBox(TemplatedControl):
         _set_str(self.handle, 947, value)
 
     @property
+    def use_floating_placeholder(self) -> bool:
+        """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
+        return _get_bool(self.handle, 1089)
+
+    @use_floating_placeholder.setter
+    def use_floating_placeholder(self, value: bool) -> None:
+        _set_bool(self.handle, 1089, value)
+
+    @property
     def value_member_binding(self) -> str:
         """ValueMemberBinding."""
         return _get_str(self.handle, 1104)
@@ -18385,6 +18394,23 @@ class TabStripItem(ListBoxItem):
     TYPE_ID = 431
     CREATABLE = True
 
+    @property
+    def icon(self) -> str:
+        """Icon. Defines the `Icon` property."""
+        return _get_str(self.handle, 391)
+
+    @icon.setter
+    def icon(self, value: str) -> None:
+        _set_str(self.handle, 391, value)
+
+    @property
+    def icon_object(self) -> "FerroObject | None":
+        return _get_object(self.handle, 391)
+
+    @icon_object.setter
+    def icon_object(self, value: "FerroObject | None") -> None:
+        _set_object(self.handle, 391, value)
+
 
 class SelectorBarItem(TabStripItem):
     """An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`."""
@@ -20092,6 +20118,24 @@ class TableViewColumn(StyledElement):
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
         _set_bool(self.handle, 511, value)
+
+    @property
+    def max_width(self) -> float:
+        """MaxWidth. Defines the `MaxWidth` property."""
+        return _get_f64(self.handle, 600)
+
+    @max_width.setter
+    def max_width(self, value: float) -> None:
+        _set_f64(self.handle, 600, value)
+
+    @property
+    def min_width(self) -> float:
+        """MinWidth. Defines the `MinWidth` property."""
+        return _get_f64(self.handle, 614)
+
+    @min_width.setter
+    def min_width(self, value: float) -> None:
+        _set_f64(self.handle, 614, value)
 
     @property
     def sort_cycle(self) -> "TableViewSortCycle":
