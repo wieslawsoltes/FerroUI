@@ -68,9 +68,12 @@ it.
 
 The classes, properties, events and enumerations of format 1 come from the extractor's facts of
 the object model of `ferroui-base` and `ferroui-controls` (the classes the generic calls reach),
-with the same IDs. The facts are read from tokens, so one declaration the old walk of the text
-missed (an event accessor whose parentheses are on two lines) is in the model now, with the
-next ID.
+with the same IDs. The facts are read from tokens, so they have one declaration the old walk of
+the text missed: the routed event `TextInputMethodClientRequeryRequested`, whose accessor has its
+parentheses on two lines. It is held out of the model and the event table for now
+(`HELD_EVENTS` of `scripts/generate_api_model.py`), so the table of event names stays the one of
+main and no C library grows: #2242 adds it together with a pay-for-use table of event names.
+Every run prints the held event, and a held event the facts no longer have fails the run.
 
 ### 2.2 The file of a crate (the full model, on request)
 
