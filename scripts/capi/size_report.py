@@ -364,6 +364,11 @@ def link_app(name, manifest, source, directory, archive, native):
          *[f"-Wl,-u,_{export}" for export in exports], archive, *native, f"-Wl,-map,{link_map}"])
     exported = defined_exports(dylib)
     linked = linked_functions(link_map, abi_functions(source))
+    # Measurement branch only: keep the link maps beside the reports, by side.
+    work = os.path.dirname(directory)
+    kept = os.path.join(os.path.dirname(work), "maps")
+    os.makedirs(kept, exist_ok=True)
+    shutil.copy(link_map, os.path.join(kept, f"{os.path.basename(work)}-{name}.map"))
     os.remove(link_map)
     problems = []
     if exported != exports:
