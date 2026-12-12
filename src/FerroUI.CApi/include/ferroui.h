@@ -712,11 +712,11 @@ typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, Fer
 // ignored.
 typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
-// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
+// The memory of a locked object (`ferro_buffer_lock`): valid until `ferro_buffer_release`.
 // Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
 // up to the stride is padding.
 typedef struct {
-    // [`FERRO_BUFFER_LAYOUT`].
+    // `FERRO_BUFFER_LAYOUT`.
     uint32_t layout;
     // The pixel format (`FERRO_PIXEL_*`).
     int32_t format;
