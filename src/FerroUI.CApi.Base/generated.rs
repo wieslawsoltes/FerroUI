@@ -9681,7 +9681,7 @@ pub unsafe extern "C" fn ferro_base_get_file_name(path: *const c_char, path_leng
         shim::ui()?;
         let path = unsafe { shim::text(path, path_length) }?;
         let result = ::ferroui_base::platform::storage::file_io::path::get_file_name(path);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -9694,7 +9694,7 @@ pub unsafe extern "C" fn ferro_base_get_extension(path: *const c_char, path_leng
         shim::ui()?;
         let path = unsafe { shim::text(path, path_length) }?;
         let result = ::ferroui_base::platform::storage::file_io::path::get_extension(path);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -9735,7 +9735,7 @@ pub unsafe extern "C" fn ferro_base_get_directory_name(path: *const c_char, path
         shim::ui()?;
         let path = unsafe { shim::text(path, path_length) }?;
         let result = ::ferroui_base::platform::storage::file_io::path::get_directory_name(path);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -11323,7 +11323,7 @@ pub unsafe extern "C" fn ferro_standard_cursor_type_name(this: i32, buffer: *mut
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::standard_cursor_type_from(this)?;
         let result = ::ferroui_base::input::StandardCursorType::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -11348,7 +11348,7 @@ pub unsafe extern "C" fn ferro_data_format_kind_name(this: i32, buffer: *mut c_c
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::data_format_kind_from(this)?;
         let result = ::ferroui_base::input::DataFormatKind::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -11946,7 +11946,7 @@ pub unsafe extern "C" fn ferro_input_scope_name_value_name(this: i32, buffer: *m
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::input_scope_name_value_from(this)?;
         let result = ::ferroui_base::input::InputScopeNameValue::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -12021,7 +12021,7 @@ pub unsafe extern "C" fn ferro_key_name(this: i32, buffer: *mut c_char, capacity
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::key_from(this)?;
         let result = ::ferroui_base::input::Key::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -12229,7 +12229,7 @@ pub unsafe extern "C" fn ferro_physical_key_name(this: i32, buffer: *mut c_char,
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::physical_key_from(this)?;
         let result = ::ferroui_base::input::PhysicalKey::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -12269,7 +12269,7 @@ pub unsafe extern "C" fn ferro_physical_key_to_qwerty_key_symbol(this: i32, use_
         let present = unsafe { shim::optional_out(present) };
         let receiver = crate::enums::physical_key_from(this)?;
         let result = ::ferroui_base::input::PhysicalKey::to_qwerty_key_symbol(receiver, use_shift_modifier);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -14440,7 +14440,7 @@ pub unsafe extern "C" fn ferro_known_colors_get_known_color_name(rgb: u32, buffe
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let present = unsafe { shim::optional_out(present) };
         let result = ::ferroui_base::media::KnownColors::get_known_color_name(rgb);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -14452,7 +14452,7 @@ pub unsafe extern "C" fn ferro_known_colors_try_get_known_color_name(rgb: u32, b
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let present = unsafe { shim::optional_out(present) };
         let result = ::ferroui_base::media::KnownColors::try_get_known_color_name(rgb);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -14511,7 +14511,7 @@ pub unsafe extern "C" fn ferro_custom_effect_registry_invocation_name(s: *const 
         let present = unsafe { shim::optional_out(present) };
         let s = unsafe { shim::text(s, s_length) }?;
         let result = ::ferroui_base::media::CustomEffectRegistry::invocation_name(s);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -14523,7 +14523,7 @@ pub unsafe extern "C" fn ferro_shader_uniform_type_sksl(this: i32, buffer: *mut 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::shader_uniform_type_from(this)?;
         let result = ::ferroui_base::media::effects::ShaderUniformType::sksl(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -14535,7 +14535,7 @@ pub unsafe extern "C" fn ferro_shader_uniform_type_wgsl(this: i32, buffer: *mut 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::shader_uniform_type_from(this)?;
         let result = ::ferroui_base::media::effects::ShaderUniformType::wgsl(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -18956,7 +18956,7 @@ pub unsafe extern "C" fn ferro_text_tab_error_message(this: i32, buffer: *mut c_
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::text_tab_error_from(this)?;
         let result = ::ferroui_base::media::text_formatting::TextTabError::message(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -21097,7 +21097,7 @@ pub unsafe extern "C" fn ferro_app_notification_sound_event_name(this: i32, buff
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::app_notification_sound_event_from(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationSoundEvent::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -21109,7 +21109,7 @@ pub unsafe extern "C" fn ferro_app_notification_sound_event_uri(this: i32, buffe
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::app_notification_sound_event_from(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationSoundEvent::uri(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -21122,7 +21122,7 @@ pub unsafe extern "C" fn ferro_app_notification_scenario_toast_scenario(this: i3
         let present = unsafe { shim::optional_out(present) };
         let receiver = crate::enums::app_notification_scenario_from(this)?;
         let result = ::ferroui_base::platform::notifications::AppNotificationScenario::toast_scenario(receiver);
-        buffer.set_optional(result.as_deref(), present)?;
+        buffer.set_optional(result, present)?;
         Ok(())
     })
 }
@@ -21145,7 +21145,7 @@ pub unsafe extern "C" fn ferro_badge_notification_glyph_name(this: i32, buffer: 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::badge_notification_glyph_from(this)?;
         let result = ::ferroui_base::platform::notifications::BadgeNotificationGlyph::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -21157,7 +21157,7 @@ pub unsafe extern "C" fn ferro_badge_notification_glyph_badge_value(this: i32, b
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::badge_notification_glyph_from(this)?;
         let result = ::ferroui_base::platform::notifications::BadgeNotificationGlyph::badge_value(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -21319,7 +21319,7 @@ pub unsafe extern "C" fn ferro_expression_operator_name(t: i32, buffer: *mut c_c
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_base::rendering::composition::expressions::Expression::operator_name(crate::enums::expression_type_from(t)?);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -22415,7 +22415,7 @@ pub unsafe extern "C" fn ferro_day_of_week_name(this: i32, buffer: *mut c_char, 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let receiver = crate::enums::day_of_week_from(this)?;
         let result = ::ferroui_base::utilities::DayOfWeek::name(receiver);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
@@ -25422,7 +25422,7 @@ pub unsafe extern "C" fn ferro_type_info_namespace_of_module(module_path: *const
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let module_path = unsafe { shim::text(module_path, module_path_length) }?;
         let result = ::ferroui_base::TypeInfo::namespace_of_module(module_path);
-        buffer.set(&result)?;
+        buffer.set(result)?;
         Ok(())
     })
 }
