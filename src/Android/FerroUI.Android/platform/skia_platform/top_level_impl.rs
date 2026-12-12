@@ -29,6 +29,8 @@ use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertH
 #[cfg(feature = "alerts")]
 use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+#[cfg(feature = "share")]
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -158,6 +160,9 @@ pub struct TopLevelImpl {
     /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
     #[cfg(feature = "alerts")]
     platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The Sharesheet of the platform, created on first use (#1847); the `share` feature.
+    #[cfg(feature = "share")]
+    share: std::cell::OnceCell<Rc<AndroidShare>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -250,6 +255,8 @@ impl TopLevelImpl {
                 frame_theme_variant: Rc::new(Cell::new(None)),
                 #[cfg(feature = "alerts")]
                 platform_dialog: std::cell::OnceCell::new(),
+                #[cfg(feature = "share")]
+                share: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -628,6 +635,17 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
                 self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
             return Some(Rc::new(dialog));
+        }
+
+        // The Sharesheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self
+                .share
+                .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
+                .clone();
+            return Some(Rc::new(share));
         }
 
         None

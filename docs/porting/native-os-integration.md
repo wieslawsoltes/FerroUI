@@ -184,6 +184,37 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 - `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+- Linking: each platform part is the `share` feature of its backend crate. A feature arm of the top
+  level that makes the share UI names all of its code, so without the feature an application links
+  none of it, and `is_supported` is `false`. On by default on Android and iOS, as users of a phone
+  expect the share sheet; opt-in on the desktop and in the browser (`ferroui-desktop/share`,
+  `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
+  grow (docs/binary-size.md, section 10, rule 10).
+
+#### Android (#1847)
+
+`AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
+`ACTION_SEND` (one stream or none) or `ACTION_SEND_MULTIPLE` through `Intent.createChooser`
+(`org.ferroui.android.FerroShare`).
+
+| DataPackage | Intent |
+|---|---|
+| text, web link, application link | `EXTRA_TEXT`, one per line (a link the text holds is not repeated) |
+| `Properties.Title` | `EXTRA_SUBJECT` and `EXTRA_TITLE` (the title of the preview) |
+| bitmap | a PNG file in the share folder of the cache, as a content URI of `FerroShareProvider` |
+| storage items | `file:` items copied to the share folder and handed over as content URIs; `content:` items as they are; folders left out |
+
+Streams get `FLAG_GRANT_READ_URI_PERMISSION` and a `ClipData` with their URIs, which gives the
+Sharesheet its preview. The type is the type of the streams (`text/plain` for text only, the
+common major type, else `*/*`). The chooser reports the chosen target through its
+`IntentSender` (`ShareResult::Shared` with `package/activity`); when the chooser closes without
+one, the share is `Cancelled`. A new share cancels the running one and removes the files of the
+earlier shares; the files of the last share stay until the next one, since a target may read them
+after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
+share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
+its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
+Sharesheet follows the system. The `share` feature of `ferroui-android` (on by default) compiles
+the Rust part. Tests: `android_share.rs`.
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
