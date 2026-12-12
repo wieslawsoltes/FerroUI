@@ -1819,10 +1819,24 @@ A host that tests what it draws needs the pixels, not only the tree: a screensho
 committed golden. With the environment variable `FERROUI_HEADLESS=1` (read only by a library built
 with the feature `headless`, below), `ferro_app_run` sets the application up on the headless
 platform (`ferroui-headless`) instead of the platform of the operating system. It draws with Skia on
-the CPU at one pixel per unit, and the embedded Inter family (`ferroui-fonts-inter`) is the default
-font, so neither a graphics device nor a font of the machine reaches the pixels and no display is
-needed. Everything else runs as it does on the desktop: the start callback, `ferro_show`, timers,
-`ferro_close` and `ferro_quit`.
+the CPU at one pixel per unit, so no graphics device and no display is needed, and the embedded
+Inter family (`ferroui-fonts-inter`) is the default font. Everything else runs as it does on the
+desktop: the start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+
+**What is deterministic.** The same program on the same operating system version, processor
+architecture and fonts writes the same pixels, and two captures of the same window in the same state
+write the same bytes. Across operating systems and their versions the pixels of text differ: Skia's
+font manager of the platform (`FontMgr::new()`) creates the typefaces, the embedded Inter family
+included, so the glyphs are rasterized by the text system of the operating system: CoreText on
+macOS, DirectWrite on Windows, FreeType with fontconfig on Linux. An update of the operating system
+can change hinting, antialiasing or the rasterizer itself, and text in a script Inter does not cover
+falls back to the fonts of the machine (#2256).
+
+**Golden images.** A test that compares captures keeps its goldens in one of three ways: goldens per
+platform and operating system version, where text differs between them; goldens rendered in one
+pinned Linux container image of one processor architecture, with fixed fonts, which gives the same
+bytes wherever that image runs (a developer machine or a runner); or a comparison with a small
+tolerance, where a pinned environment is not practical.
 
 The headless platform and the fonts are in the library built with the feature `headless`, which the
 full library has (a default feature). The capture is the area `headless` (section 17.1): the library
@@ -1848,5 +1862,5 @@ write the same bytes. UI thread only.
 `samples/CApi/capture_test.c` (`make -C samples/CApi test-capture`) captures a window, captures it
 again unchanged, changes its text and its width, and checks each refusal.
 
-**To validate.** Byte-identical captures of the same window across macOS, Windows and Linux; text in
-scripts Inter does not cover falls back to the fonts of the machine.
+**To validate.** Byte-identical captures of the same window on different machines that run the same
+pinned Linux image (the golden images above).

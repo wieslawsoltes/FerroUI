@@ -437,8 +437,9 @@ FerroStatus ferro_show(FerroHandle window);
 // Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
 // [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
 // renders it first, so the frame holds every change made before the call. Only while
-// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same on
-// every machine: [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
+// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the
+// same operating system version, processor architecture and fonts (docs/c-abi.md, section 27):
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
 // [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
 // file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
 // UI thread only.
