@@ -259,7 +259,6 @@ impl RealizedStackElements {
         // Get the removal start and end index within the realized elements
         // collection.
         let mut first = self.first_index();
-        let last = self.last_index();
         let start_index = index - first;
         let end_index = (index + count) - first;
 
@@ -292,11 +291,17 @@ impl RealizedStackElements {
             self.elements.borrow_mut().drain(start..end);
             self.sizes.borrow_mut().drain(start..end);
 
-            // If the remove started before and ended within our realized
-            // elements, then our new first index will be the index where the
-            // remove started. Mark the start position as unstable because we
-            // can't rely on it now to estimate element heights.
-            if start_index <= 0 && (end as i32) < last {
+            // If all realized elements were removed, reset to an empty state.
+            // Otherwise, if the remove started at or before our first realized
+            // element and ended within our realized elements, our new first
+            // index is the index where the remove started and `start_u` is
+            // unstable because the leading elements were removed.
+            if self.count() == 0 {
+                self.start_u.set(0.0);
+                self.first_index.set(0);
+                self.start_u_unstable.set(false);
+                return;
+            } else if start_index <= 0 {
                 self.first_index.set(index);
                 first = index;
                 self.start_u_unstable.set(true);
@@ -363,6 +368,7 @@ impl RealizedStackElements {
 
         self.start_u.set(0.0);
         self.first_index.set(0);
+        self.start_u_unstable.set(false);
         self.elements.borrow_mut().clear();
         self.sizes.borrow_mut().clear();
     }
@@ -437,6 +443,7 @@ impl RealizedStackElements {
 
         self.start_u.set(0.0);
         self.first_index.set(0);
+        self.start_u_unstable.set(false);
         self.elements.borrow_mut().clear();
         self.sizes.borrow_mut().clear();
     }

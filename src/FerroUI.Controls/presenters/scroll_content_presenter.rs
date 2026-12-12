@@ -1616,10 +1616,14 @@ impl ScrollContentPresenter {
 
             if self.state.are_vertical_snap_points_regular.get() {
                 let snap_point = self.state.vertical_snap_point.get();
-                previous_snap_point = ((estimated_offset.y / snap_point) as i32) as f64 * snap_point
-                    + self.state.vertical_snap_point_offset.get();
-                next_snap_point = previous_snap_point + snap_point;
-                mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                if snap_point > 0.0 {
+                    let offset = self.state.vertical_snap_point_offset.get();
+                    // FerroLean: regularSnap_fixed_brackets
+                    previous_snap_point =
+                        ((estimated_offset.y - offset) / snap_point).floor() * snap_point + offset;
+                    next_snap_point = previous_snap_point + snap_point;
+                    mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                }
             } else if has_vertical_points {
                 if let Some(points) = self.state.vertical_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.y);
@@ -1658,10 +1662,14 @@ impl ScrollContentPresenter {
 
             if self.state.are_horizontal_snap_points_regular.get() {
                 let snap_point = self.state.horizontal_snap_point.get();
-                previous_snap_point = ((estimated_offset.x / snap_point) as i32) as f64 * snap_point
-                    + self.state.horizontal_snap_point_offset.get();
-                next_snap_point = previous_snap_point + snap_point;
-                mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                if snap_point > 0.0 {
+                    let offset = self.state.horizontal_snap_point_offset.get();
+                    // FerroLean: regularSnap_fixed_brackets
+                    previous_snap_point =
+                        ((estimated_offset.x - offset) / snap_point).floor() * snap_point + offset;
+                    next_snap_point = previous_snap_point + snap_point;
+                    mid_point = (previous_snap_point + next_snap_point) / 2.0;
+                }
             } else if has_horizontal_points {
                 if let Some(points) = self.state.horizontal_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.x);

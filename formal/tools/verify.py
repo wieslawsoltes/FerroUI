@@ -162,6 +162,18 @@ ORACLE_VECTORS: list[tuple[str, str]] = [
     ("uses_edit_context 1 0 1", "0"),
     ("mipmap_total_pixels 1048576 10", "1398101"),
     ("section_total_bytes 100000 24000 4096", "128096"),
+    ("round_up_grid 25 10", "30"),
+    ("cache_dim_fixed 5", "1"),
+    ("stack_extent 8 10,20,30", "76"),
+    ("regular_snap_nearest 101 100 100", "100"),
+    ("realized_rem_fixed 5 8 5", "0 0"),
+    ("realized_rem_fixed 5 0 4", "0 1"),
+    ("compound_match_fixed 2 4 4", "2"),
+    ("dirty_fallback_empty 1 0 1", "0"),
+    ("clip_mask_uploads 0 4", "0"),
+    ("clip_mask_uploads 0 5", "1"),
+    ("capi_gen_advance 4294967295", "1"),
+    ("undo_replay_fixed 5 5 5", "4 5"),
 ]
 
 

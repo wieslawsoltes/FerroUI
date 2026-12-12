@@ -496,8 +496,10 @@ impl UndoStack {
             } else {
                 history.redo.push(group.clone());
             }
+            history.enforce_limit();
             (group, history.last_group_descriptor.take())
         };
+        Self::flush_retired(&self.history);
         struct ResetReplay(SharedUndoHistory);
         impl Drop for ResetReplay {
             fn drop(&mut self) {

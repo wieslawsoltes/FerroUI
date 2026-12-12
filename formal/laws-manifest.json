@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9588,
-  "totalTheorems": 11395,
+  "lawCount": 9630,
+  "totalTheorems": 11488,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95882,6 +95882,426 @@
     "sourceFile": "src/FerroUI.Wayland/wayland_native_control_host.rs",
     "sourceLines": "L1-L80",
     "summary": "Wayland frame-only native control host preserves non-negative caret bounds and fail-closed lifecycle.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.layout_manager_passes_bounded_and_clean_zero",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/layout_manager.rs",
+    "sourceLines": "L19-L563",
+    "summary": "LayoutManager executes <= MAX_PASSES (10) passes and 0 passes on a clean tree.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.layout_manager_converges_when_strictly_draining",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/layout_manager.rs",
+    "sourceLines": "L224-L260",
+    "summary": "Strictly draining layout passes converge to 0 dirty nodes within dirty <= MAX_PASSES.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.layout_queue_enqueue_bounded_and_deduplicates",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/layout_queue.rs",
+    "sourceLines": "L130-L184",
+    "summary": "LayoutQueue deduplicates active entries and enforces count <= max_enqueue_count_per_loop.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.measure_hold_map_axis_sound",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/measure_hold.rs",
+    "sourceLines": "L83-L120",
+    "summary": "MeasureHold margin translation preserves exact [low, high) containment.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.measure_hold_and_move_only_o1_speedup",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/layoutable.rs",
+    "sourceLines": "L997-L1114",
+    "summary": "MeasureHold and arrange_moved_only cache hits run in O(1) (1 visit vs N subtree visits).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.round_up_grid_ge_and_monotone",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/layout/layout_helper.rs",
+    "sourceLines": "L247-L313",
+    "summary": "DPI pixel-grid ceiling quantization is non-clipping (v <= roundUp(v) < v+q) and monotone.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.LayoutManagerAndRoundingPerf.visual_cache_rounding_bug_witness_and_fix",
+    "leanModule": "FerroLean.Performance.LayoutManagerAndRoundingPerf",
+    "leanFile": "formal/FerroLean/Performance/LayoutManagerAndRoundingPerf.lean",
+    "subsystem": "Performance/Layout",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/server_composition_visual_cache.rs",
+    "sourceLines": "L125-L201",
+    "summary": "ServerCompositionVisualCache fixed is_close_real(f, u) and (scale_x, scale_y) eliminates fractional truncation.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.grid_fixpoint_terminates_within_max_count",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/grid.rs",
+    "sourceLines": "L60-L735",
+    "summary": "Grid cyclic Group2/Group3 measure fixpoint terminates in <= LAYOUT_LOOP_MAX_COUNT (5) iterations.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.grid_zero_star_min_discrepancy_always_wins",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/grid.rs",
+    "sourceLines": "L2683-L2701",
+    "summary": "Grid Phase-3 choose prioritizes 0* min-size violations before finite max violations.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.stack_panel_extent_exact_conservation",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/stack_panel.rs",
+    "sourceLines": "L70-L124",
+    "summary": "StackPanel single-pass O(N) extent equals sum(sizes) + (len - 1) * spacing.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.wrap_panel_measure_hold_bug_witness_and_fix",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/LayoutPanels",
+    "sourceFile": "src/FerroUI.Controls/wrap_panel.rs",
+    "sourceLines": "L80-L128",
+    "summary": "WrapPanel::measure_hold_override guards ItemsStretch::None so cached widths remain sound.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.vsp_fixed_recycle_zero_premature_churn",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/Virtualization",
+    "sourceFile": "src/FerroUI.Controls/virtualizing_stack_panel.rs",
+    "sourceLines": "L1397-L1405",
+    "summary": "VirtualizingStackPanel fixed u <= viewport_u_start eliminates premature pre-anchor recycle churn.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.realized_stack_items_removed_bug_and_fix",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/Virtualization",
+    "sourceFile": "src/FerroUI.Controls/utils/realized_stack_elements.rs",
+    "sourceLines": "L245-L315",
+    "summary": "RealizedStackElements::items_removed fixed empty/leading check preserves exact global index bijection.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.GridWrapAndVirtualizationPerf.regular_snap_nearest_optimal",
+    "leanModule": "FerroLean.Performance.GridWrapAndVirtualizationPerf",
+    "leanFile": "formal/FerroLean/Performance/GridWrapAndVirtualizationPerf.lean",
+    "subsystem": "Performance/Virtualization",
+    "sourceFile": "src/FerroUI.Controls/presenters/scroll_content_presenter.rs",
+    "sourceLines": "L1617-L1674",
+    "summary": "ScrollContentPresenter fixed regular snap-point floor bracket minimizes distance to est.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.selector_compound_match_bug_witness_and_fix",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/Styling",
+    "sourceFile": "src/FerroUI.Base/styling/selector.rs",
+    "sourceLines": "L228-L300",
+    "summary": "Compound Selector::match_selector bounded meet preserves Sometimes activators and AlwaysThisInstance.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.candidate_cache_indexed_scan_exact_and_bounded",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/Styling",
+    "sourceFile": "src/FerroUI.Base/styling/selector_candidates.rs",
+    "sourceLines": "L1-L120",
+    "summary": "CandidateCache type-keyed lookup matches full O(S) scan identically while scanning <= S entries.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_remove_empty_frame_advances_generation",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/PropertyStore",
+    "sourceFile": "src/FerroUI.Base/property_store/value_store.rs",
+    "sourceLines": "L1183-L1196",
+    "summary": "ValueStore::on_value_entry_removed advances frame_generation on empty-frame removal for reentrancy safety.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.hot_stamp_cache_hit_iff_both_generations_match",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/PropertyStore",
+    "sourceFile": "src/FerroUI.Base/property_store/hot_value.rs",
+    "sourceLines": "L1-L80",
+    "summary": "64-bit HotStamp (valueGen << 32 | metaGen) is injective so cache hits match both generations.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_sorted_split_lookup_equiv",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/PropertyStore",
+    "sourceFile": "src/FerroUI.Base/property_store/value_store.rs",
+    "sourceLines": "L1744-L1755",
+    "summary": "ValueStore::find binary split lookup equals linear scan on sorted property IDs.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.StylingSelectorCacheAndValueStore.style_activator_lifecycle_leak_free_and_dedup",
+    "leanModule": "FerroLean.Performance.StylingSelectorCacheAndValueStore",
+    "leanFile": "formal/FerroLean/Performance/StylingSelectorCacheAndValueStore.lean",
+    "subsystem": "Performance/Styling",
+    "sourceFile": "src/FerroUI.Base/styling/activators/style_activator_base.rs",
+    "sourceLines": "L44-L105",
+    "summary": "IStyleActivator dispose restores 0 active subscriptions and deduplicates unchanged reevaluations.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_rect_union_overapproximates_both",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
+    "sourceLines": "L123-L227",
+    "summary": "CDirtyRegion2 pairwise union over-approximates both dirty rects with zero missed redraw pixels.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_region_count_bounded",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
+    "sourceLines": "L165-L285",
+    "summary": "CDirtyRegion2 dirty region count never exceeds max_dirty_region_count (default 24, separate <= 16).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_region_fallback_is_empty_bug_and_fix",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
+    "sourceLines": "L287-L295",
+    "summary": "CDirtyRegion2::is_empty checks max_surface_fallback so full-surface fallback never deadlocks rendering.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+    "sourceLines": "L925-L934",
+    "summary": "ServerCompositionTarget::request_full_redraw sets full_redraw_requested so retained targets draw.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.children_table_chunk_indexing_sound_and_o_n_over_64",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/server_composition_visual_collection.rs",
+    "sourceLines": "L15-L341",
+    "summary": "ChildrenTable 64-child chunk/bitset indexing has zero false negatives and scans O(N/64) chunks.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.visual_opacity_and_visibility_cull_sound",
+    "leanModule": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf",
+    "leanFile": "formal/FerroLean/Performance/RenderingDirtyRectsAndCullingPerf.lean",
+    "subsystem": "Performance/Rendering",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/render.rs",
+    "sourceLines": "L115-L125",
+    "summary": "Early visual culling for !visible or effective_opacity <= 0.003 skips invisible subtrees in O(1).",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.row_bounds_disjoint_reordering_preserves_painters_order",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L524-L564",
+    "summary": "RowBounds conservative disjointness preserves exact painter's order during 5-queue batch coalescing.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.progpu_glyph_batching_draw_reduction",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L2090-L2215",
+    "summary": "PendingGlyphs 16384-glyph batching reduces glyph draws to ceil(n/16384) <= n.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.analytic_clip_elision_and_inline_chain_zero_layers",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L1262-L1325",
+    "summary": "Strictly contained draws elide clip masks and <= 4 analytic masks chain inline with 0 offscreen layers.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.disjoint_clip_region_single_walk_vs_k_passes",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/drawing_context.rs",
+    "sourceLines": "L285-L342",
+    "summary": "Disjoint multi-rect region decomposition avoids k per-rect scene walks in a single pass.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.pipeline_cache_revisit_zero_relinks",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/scene.rs",
+    "sourceLines": "L450-L520",
+    "summary": "Revisiting compiled pipelines/shaders/brushes incurs 0 relinks (matching WebGPU navigation budget).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.pipelined_layer_hysteresis_prevents_single_frame_oscillation",
+    "leanModule": "FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf",
+    "leanFile": "formal/FerroLean/Performance/ProGpuBatchingAndBrowserRenderPerf.lean",
+    "subsystem": "Performance/ProGpu",
+    "sourceFile": "src/ProGPU/FerroUI.ProGPU/pipelined_layer.rs",
+    "sourceLines": "L1-L120",
+    "summary": "PipelinedLayer 4-late / 90-light hysteresis prevents single-frame mode thrashing.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.pool_slot_conservation_and_steady_state_zero_growth",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/object_pool.rs",
+    "sourceLines": "L15-L86",
+    "summary": "Pool slot conservation (live + free = cap) keeps steady-state alloc/free capacity constant.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.pool_n_steady_cycles_never_grow_capacity",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/object_pool.rs",
+    "sourceLines": "L15-L86",
+    "summary": "Inductive proof: n steady-state alloc/free cycles never grow pool capacity beyond peak live.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.two_tier_buffer_trimming_bounded",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/release_excess.rs",
+    "sourceLines": "L28-L93",
+    "summary": "Two-tier trimming caps retained buffers at 4 MiB (ReleaseExcess) and 64 KiB (ReleaseAtRest, 64x smaller).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.value_store_sparse_memory_le_dense",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/property_store/value_store.rs",
+    "sourceLines": "L103-L139",
+    "summary": "ValueStore sparse storage bounds per-control property memory by O(setProps) <= O(totalProps).",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.text_layout_cache_post_sweep_dual_bounds",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/media/text_formatting/text_layout_cache.rs",
+    "sourceLines": "L39-L115",
+    "summary": "TextLayoutCache sweep enforces both idle <= 4096 entries and idleBytes <= 256 KiB.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.MemoryPoolsAndWeakEvents.weak_event_compaction_and_tail_zeroing_fixes",
+    "leanModule": "FerroLean.Performance.MemoryPoolsAndWeakEvents",
+    "leanFile": "formal/FerroLean/Performance/MemoryPoolsAndWeakEvents.lean",
+    "subsystem": "Performance/Memory",
+    "sourceFile": "src/FerroUI.Base/utilities/weak_hash_list.rs",
+    "sourceLines": "L250-L263",
+    "summary": "WeakHashList::compact resets need_compact, WeakEvent::remove guards !compact_scheduled, and tail slots zero.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.CApiHandlePoolMemory.capi_handles_checked_refcount_and_nonzero_gen_wrap",
+    "leanModule": "FerroLean.Performance.CApiHandlePoolMemory",
+    "leanFile": "formal/FerroLean/Performance/CApiHandlePoolMemory.lean",
+    "subsystem": "Performance/MemoryCApi",
+    "sourceFile": "src/FerroUI.CApi/handles.rs",
+    "sourceLines": "L124-L185",
+    "summary": "C-ABI handle insert uses checked_add(1) and release skips generation 0 on wraparound for ABA/null safety.",
+    "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.CApiHandlePoolMemory.capi_signal_table_exact_footprint_bound",
+    "leanModule": "FerroLean.Performance.CApiHandlePoolMemory",
+    "leanFile": "formal/FerroLean/Performance/CApiHandlePoolMemory.lean",
+    "subsystem": "Performance/MemoryCApi",
+    "sourceFile": "src/FerroUI.CApi/signals.rs",
+    "sourceLines": "L155-L192",
+    "summary": "Signal table static memory equals exact 20.25 * cap bytes (<= 339,738,624 bytes for cap <= 2^24).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.EditUndoAndRopeMemory.undo_stack_replay_limit_bug_witness_and_invariant",
+    "leanModule": "FerroLean.Performance.EditUndoAndRopeMemory",
+    "leanFile": "formal/FerroLean/Performance/EditUndoAndRopeMemory.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/document/undo_stack.rs",
+    "sourceLines": "L467-L505",
+    "summary": "UndoStack::replay calling enforce_limit preserves undoLen <= limit and redoLen <= limit inductively.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Performance.EditUndoAndRopeMemory.utf16_rope_leaf_packing_bound_and_balance_witness",
+    "leanModule": "FerroLean.Performance.EditUndoAndRopeMemory",
+    "leanFile": "formal/FerroLean/Performance/EditUndoAndRopeMemory.lean",
+    "subsystem": "Performance/MemoryEdit",
+    "sourceFile": "src/FerroUI.Edit.Core/utils/rope.rs",
+    "sourceLines": "L5-L191",
+    "summary": "Utf16Rope ideal leaf count ceil(N/512) <= N with formal counterexample witness for balance() unmerged leaves.",
     "axioms": ["Quot.sound", "propext"]
   }
   ]

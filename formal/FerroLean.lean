@@ -45,6 +45,14 @@ import FerroLean.Interconnected.EditContextAndModalFocusBridge
 import FerroLean.Performance.VirtualizationLayoutAndDataComplexity
 import FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf
 import FerroLean.Performance.SectionBytesAndMipmapBounds
+import FerroLean.Performance.LayoutManagerAndRoundingPerf
+import FerroLean.Performance.GridWrapAndVirtualizationPerf
+import FerroLean.Performance.StylingSelectorCacheAndValueStore
+import FerroLean.Performance.RenderingDirtyRectsAndCullingPerf
+import FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf
+import FerroLean.Performance.MemoryPoolsAndWeakEvents
+import FerroLean.Performance.CApiHandlePoolMemory
+import FerroLean.Performance.EditUndoAndRopeMemory
 import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.Controls.WebView.WpeLinuxP12
 import FerroLean.Src.FerroUI.Wayland.NativeControlHostP12

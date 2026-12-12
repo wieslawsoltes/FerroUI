@@ -55,7 +55,7 @@
       "missingTypeEntriesInHeader": [],
       "statusMismatches": [],
       "interconnectedLaws": 23,
-      "performanceLaws": 14
+      "performanceLaws": 56
     }
   },
   "bindings": [

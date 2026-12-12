@@ -361,6 +361,40 @@ private def handleLine (line : String) : String :=
   | ["section_total_bytes", t, r, d] =>
     toString (FerroLean.Performance.SectionBytesAndMipmapBounds.sectionTotalBytes
       (t.toNat?.getD 0) (r.toNat?.getD 0) (d.toNat?.getD 0))
+  | ["round_up_grid", v, q] =>
+    toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.roundUpGrid
+      (v.toNat?.getD 0) (q.toNat?.getD 1))
+  | ["cache_dim_fixed", tenths] =>
+    toString (FerroLean.Performance.LayoutManagerAndRoundingPerf.cachePixelDimFixed
+      (tenths.toNat?.getD 0))
+  | ["stack_extent", spacing, csv] =>
+    let parseList (s : String) : List Nat :=
+      if s.isEmpty then [] else (s.splitOn ",").map (fun x => x.toNat?.getD 0)
+    toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.stackExtent
+      (spacing.toNat?.getD 0) (parseList csv))
+  | ["regular_snap_nearest", est, off, step] =>
+    toString (FerroLean.Performance.GridWrapAndVirtualizationPerf.regularSnapNearest
+      (est.toInt?.getD 0) (off.toInt?.getD 0) (step.toInt?.getD 1))
+  | ["realized_rem_fixed", oldCnt, idx, drained] =>
+    let (f, unst) := FerroLean.Performance.GridWrapAndVirtualizationPerf.realizedAfterLeadingRemoveFixed
+      (oldCnt.toNat?.getD 0) (idx.toNat?.getD 0) (drained.toNat?.getD 0)
+    s!"{f} {if unst then 1 else 0}"
+  | ["compound_match_fixed", l, c, r] =>
+    toString (FerroLean.Performance.StylingSelectorCacheAndValueStore.compoundMatchFixed
+      (l.toNat?.getD 4) (c.toNat?.getD 4) (r.toNat?.getD 4))
+  | ["dirty_fallback_empty", fb, surfEmpty, allEmpty] =>
+    if FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.cDirtyRegionIsEmptyFixed
+      (fb == "1") (surfEmpty == "1") (allEmpty == "1") then "1" else "0"
+  | ["clip_mask_uploads", contained, depth] =>
+    toString (FerroLean.Performance.ProGpuBatchingAndBrowserRenderPerf.clipMaskUploads
+      (contained == "1") (depth.toNat?.getD 0))
+  | ["capi_gen_advance", g] =>
+    toString (FerroLean.Performance.CApiHandlePoolMemory.advanceGenerationNonZero
+      (g.toNat?.getD 1))
+  | ["undo_replay_fixed", u, r, lim] =>
+    let st := FerroLean.Performance.EditUndoAndRopeMemory.undoReplayUndoFixed
+      { undoLen := u.toNat?.getD 0, redoLen := r.toNat?.getD 0, limit := lim.toNat?.getD 0 }
+    s!"{st.undoLen} {st.redoLen}"
   | _ => s!"ERR unknown_command:{line.trim}"
 
 def main : IO Unit := do

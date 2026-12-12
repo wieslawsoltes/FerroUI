@@ -1185,6 +1185,7 @@ impl ValueStore {
             let mut frames = self.frames.borrow_mut();
             if let Some(index) = frames.iter().position(|f| frame_ptr_eq(f, frame)) {
                 frames.remove(index);
+                self.frame_generation.set(self.frame_generation.get().wrapping_add(1));
             }
         }
         if let Some(existing) = self.get_effective_value(property) {

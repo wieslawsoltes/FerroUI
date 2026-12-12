@@ -745,6 +745,18 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
         ("cdp_depth 0", "err"),
         ("tm_pack 5 2 1 3 10 20", "335879685"),
         ("x11_density 350", "100"),
+        ("round_up_grid 25 10", "30"),
+        ("cache_dim_fixed 5", "1"),
+        ("stack_extent 8 10,20,30", "76"),
+        ("regular_snap_nearest 101 100 100", "100"),
+        ("realized_rem_fixed 5 8 5", "0 0"),
+        ("realized_rem_fixed 5 0 4", "0 1"),
+        ("compound_match_fixed 2 4 4", "2"),
+        ("dirty_fallback_empty 1 0 1", "0"),
+        ("clip_mask_uploads 0 4", "0"),
+        ("clip_mask_uploads 0 5", "1"),
+        ("capi_gen_advance 4294967295", "1"),
+        ("undo_replay_fixed 5 5 5", "4 5"),
     ] {
         queries.push(q.to_string());
         expected.push(exp.to_string());
@@ -754,5 +766,54 @@ fn differential_phase12_complete_oracle_surface_against_lean_oracle() {
         for (exp, got) in expected.iter().zip(lines.iter()) {
             assert_eq!(got, exp);
         }
+    }
+}
+
+#[test]
+fn lean_phase13_style_and_weak_event_fixes_match_oracle() {
+    use crate::styling::{SelectorMatchResult, Selectors};
+    use crate::utilities::WeakHashList;
+    use crate::StyledElement;
+    use std::rc::Rc;
+
+    // 1. Compound selector `StyledElement.foo:not(InputElement)` with subscribe=true must preserve
+    // `Sometimes` (with `.foo`'s activator) rather than being overwritten by the right-hand `:not(...)`
+    // returning `AlwaysThisType` (which previously dropped `.foo`'s activator completely!).
+    let sel = Selectors::of_type::<StyledElement>()
+        .class("foo")
+        .not(Selectors::of_type::<crate::input::InputElement>());
+    let elem = StyledElement::new();
+    let m_sub = sel.match_(&elem, None, true);
+    assert_eq!(m_sub.result(), SelectorMatchResult::Sometimes);
+    assert!(m_sub.activator().is_some(), "left-hand .foo activator must not be dropped by right-hand :not(...)");
+    assert_eq!(sel.match_(&elem, None, false).result(), SelectorMatchResult::NeverThisInstance);
+    elem.classes().add("foo");
+    assert!(sel.match_(&elem, None, false).is_match());
+
+    // Compound `#mybtn:not(InputElement)` must preserve `AlwaysThisInstance`, not widen to `AlwaysThisType`.
+    let named_sel = Selectors::of_type::<StyledElement>()
+        .name("mybtn")
+        .not(Selectors::of_type::<crate::input::InputElement>());
+    elem.set_name(Some("mybtn".to_string()));
+    assert_eq!(named_sel.match_(&elem, None, false).result(), SelectorMatchResult::AlwaysThisInstance);
+
+    // 2. WeakHashList::compact() must clear need_compact so WeakEvent doesn't loop background jobs forever.
+    let mut whl: WeakHashList<i32> = WeakHashList::new();
+    let keep: Vec<Rc<i32>> = (0..12).map(Rc::new).collect();
+    for item in &keep {
+        whl.add(item);
+    }
+    let ephemeral = Rc::new(999);
+    whl.add(&ephemeral);
+    drop(ephemeral);
+    let _ = whl.get_alive(None);
+    assert!(whl.need_compact());
+    whl.compact();
+    assert!(!whl.need_compact(), "WeakHashList::compact must reset need_compact to false");
+
+    // Cross-check compound meet against live Lean Oracle
+    let queries = vec!["compound_match_fixed 2 4 4".to_string(), "compound_match_fixed 3 4 4".to_string()];
+    if let Some(lines) = query_lean_oracle(&queries) {
+        assert_eq!(lines, vec!["2", "3"]);
     }
 }

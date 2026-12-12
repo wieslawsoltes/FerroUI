@@ -202,8 +202,9 @@ impl TabNavigation {
             let focused_element = focus_manager.and_then(|m| m.get_focused_element_in_scope(e));
 
             if let Some(focused_element) = focused_element {
-                // Verify if focused_element is a visual descendant of e
-                if !Self::is_focus_scope(e) && focused_element != *e && e.is_visual_ancestor_of(&focused_element) {
+                // Verify if focused_element is a visual descendant of e and not itself a nested focus scope
+                // FerroLean: tabNavigation_focused_element_dead_branch
+                if !Self::is_focus_scope(&focused_element) && focused_element != *e && e.is_visual_ancestor_of(&focused_element) {
                     return Some(focused_element);
                 }
             }
