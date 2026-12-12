@@ -71,10 +71,10 @@ impl ValueTypeRegistration for dyn IHeldContract {
 test_class!(FirstUseOwner: FerroObject);
 
 impl FirstUseOwner {
-    ferro_property!(pub fn value_property() -> StyledProperty<Option<HeldByProperty>> {
+    ferro_property!(fn value_property() -> StyledProperty<Option<HeldByProperty>> {
         FerroProperty::register::<FirstUseOwner, _>("Value", None)
     });
-    ferro_property!(pub fn contract_property() -> StyledProperty<Option<Rc<dyn IHeldContract>>> {
+    ferro_property!(fn contract_property() -> StyledProperty<Option<Rc<dyn IHeldContract>>> {
         FerroProperty::register::<FirstUseOwner, _>("Contract", None)
     });
 }

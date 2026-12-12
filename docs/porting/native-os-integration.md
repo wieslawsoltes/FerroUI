@@ -69,6 +69,26 @@ Android 16 turns predictive back on by default for apps that target API 36 and i
 1. #1826 Edge-to-edge on Android 15 and 16: system bar, cutout and gesture insets
 1. #1827 Interactive edge swipe back on iOS for Frame and NavigationView
 
+Edge-to-edge on Android (#1826). The insets manager was checked against the edge-to-edge guidance
+of Android 15 and 16 (edge-to-edge enforced at target 35, the opt-out removed at 36):
+
+- The safe area is `systemBars() | displayCutout()` (the caption bar of a desktop window
+  included; before, the status and navigation bars and the cutout), in both navigation modes; the
+  input pane is the `ime()` insets above the navigation bar, as before.
+- `IInsetsManager::system_gesture_insets` (a defaulted member, zero on the other platforms) is
+  `systemGestures() | mandatorySystemGestures()` in device-independent pixels of the top level
+  (API 29; what the bars already take is left out of a window that is not edge to edge): the back
+  gesture zones at the sides with gesture navigation, the navigation bar with three buttons. It
+  changes with the navigation mode and the orientation and raises `safe_area_changed` with the
+  safe area. Controls with an edge swipe can start their drag outside these zones.
+- `AndroidInsetsManager::uses_gesture_navigation` tells the modes apart: a navigation bar with no
+  `tappableElement()` part is gesture navigation.
+- The light or dark appearance of the status and navigation bars follows the frame theme variant
+  (as before) and, while the application sets none, the night mode of the system at once.
+
+Tests: `android_insets_manager.rs` (the gesture zones in both modes, edge to edge or not, the
+navigation mode, the bars that follow the night mode).
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.
@@ -293,6 +313,45 @@ request gets `Input`, `Changed` and `Pressed` on the UI thread and ends with one
 lease, when its control is detached and when the view is disposed. Features that need only the
 activation (`navigator.share`, a clipboard write) ask `has_user_activation` and make their call in the
 same dispatch. Nothing of the bridge exists before a feature asks for it.
+
+#### EditContext (#1871)
+
+In a browser with `EditContext` (Chrome and Edge 121 and later) the text input of a text box goes
+through a context attached to the view element instead of the hidden input element
+(`src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts`, the page of
+`browser_text_input_method.rs`, `interop/edit_context_helper.rs`).
+
+- **Which clients.** A client that is neither masked nor a client of the exact-edit connection. A
+  password keeps its password input and the masking rules of that element (it switches back and
+  forth with its mask); `RichEditBox` keeps its textarea and its protocol. Other browsers, and an
+  application that sets `BrowserPlatformOptions::use_edit_context` to `false`, keep the hidden
+  input element.
+- **Mirror.** The text and the selection of the client are mirrored into the context as into the
+  input element (line breaks as spaces, UTF-16 offsets); while a composition runs the context
+  keeps its text and the latest mirror is applied when it ends. The keyboard hints
+  (`inputmode`, `enterkeyhint`, `autocapitalize`) are attributes of the view element while the
+  context is attached.
+- **Bounds.** The caret (`set_cursor_rect`) is the selection bounds of the context and the bounds
+  of each character the input method asks for (`characterboundsupdate`), converted to client
+  pixels through the box of the view (canvas offset, border and padding, ancestor transforms); the
+  control bounds are the view element. The input method window and the virtual keyboard follow
+  the caret.
+- **Events.** `compositionstart`, the `textupdate`s of a composition and `compositionend` are the
+  preedit and the commit of the client. Outside a composition a `textupdate` at the selection is
+  inserted text, an empty one next to the caret a deletion (`Backspace` or `Delete` through the key
+  route), and any other the replacement of a range (an autocorrection, through the checked
+  replacement of the input element). The context then goes back to the text the framework
+  published. The events go through the exports of the input element, so the text input method
+  treats both paths alike; the handlers of the input element ignore the input and composition
+  events of the view element while it has a context.
+- **Focus and paste.** The view element itself has the focus of the page while a text box is
+  edited, so Tab leaves the view in one step and a focus that leaves the view is not taken back,
+  as with the input element. A paste read through the paste event (browsers without the
+  asynchronous Clipboard API) is the paste of its key while the view element keeps the focus and
+  its context: Chromium dispatches the paste of an element with a context at the selection of the
+  document (the body), not at the element.
+- **Cost.** The context is made when a text box first takes the text input; hello world never
+  makes one.
 
 ## 4. Checks
 

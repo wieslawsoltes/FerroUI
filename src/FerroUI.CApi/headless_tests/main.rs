@@ -1,4 +1,4 @@
-//! The headless API of the C ABI end to end (docs/c-abi.md, section 25; #2042), through the
+//! The headless API of the C ABI end to end (docs/c-abi.md, section 26; #2042), through the
 //! exported functions as a language calls them.
 //!
 //! The application is set up once per process (`ferro_headless_init`) and its thread is the UI

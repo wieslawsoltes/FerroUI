@@ -1,5 +1,5 @@
 /* A window with knobs, a control written in C and drawn with the calls for custom drawing
- * (knob.h, docs/c-abi.md, section 21): gradients, strokes, a path, a shadow and a text layout.
+ * (knob.h, docs/c-abi.md, section 22): gradients, strokes, a path, a shadow and a text layout.
  * Drag a knob up or down to change its value; the first one sweeps by itself, animated.
  *
  *   make -C samples/CApi run-knob
@@ -37,7 +37,6 @@ static int64_t on_start(int64_t token) {
     check(ferro_set_str(window, ferro_property_id("Title", -1), "Knobs", -1), "Title");
     check(ferro_set_f64(window, ferro_property_id("Width", -1), 420), "Width");
     check(ferro_set_f64(window, ferro_property_id("Height", -1), 200), "Height");
-    check(ferro_set_str(window, ferro_property_id("Background", -1), "#FF1E2127", -1), "Background");
     FerroHandle panel = create(panel_type);
     check(ferro_set_str(panel, ferro_property_id("Orientation", -1), "Horizontal", -1), "Orientation");
     check(ferro_set_f64(panel, ferro_property_id("Spacing", -1), 24), "Spacing");
@@ -51,7 +50,7 @@ static int64_t on_start(int64_t token) {
         check(ferro_add_child(panel, knobs[n]), "ferro_add_child");
     }
     check(ferro_add_child(window, panel), "ferro_add_child");
-    /* The first knob sweeps back and forth by itself (docs/c-abi.md, section 24): an animation of
+    /* The first knob sweeps back and forth by itself (docs/c-abi.md, section 25): an animation of
      * its registered Value, eased, alternating, until the window closes. */
     FerroHandle sweep = ferro_animation_create(2.0);
     check(sweep == 0 ? ferro_last_error_code() : 0, "ferro_animation_create");

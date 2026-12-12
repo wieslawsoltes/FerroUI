@@ -18,7 +18,7 @@ use ferroui_base::metadata::{from_markup_value, into_markup_value};
 use ferroui_base::reactive::ObservableExt;
 use ferroui_base::{
     ElementRef, FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt,
-    FerroPropertyChangedEventArgs, Ref, Size, StaticType, StyledElementImpl, VisualImpl,
+    FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, VisualImpl,
     ferro_class, ferro_impl_classes, instantiate,
 };
 use std::cell::{Cell, RefCell};
