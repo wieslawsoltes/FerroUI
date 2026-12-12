@@ -46,6 +46,17 @@ flate2 = { workspace = true }
 # The one-shot channel the managed print dialogs wait on.
 ferroui-system = { workspace = true }
 
+# The Windows spooler of the managed provider: the print spooler, the printer device contexts
+# and the XPS print path.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+    "Win32_Security",
+    "Win32_Storage_Xps",
+] }
+
 [build-dependencies]
 ferroui-build = { workspace = true }
 

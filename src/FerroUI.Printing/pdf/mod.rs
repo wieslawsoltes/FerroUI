@@ -121,7 +121,7 @@ fn deflate(data: &[u8]) -> Vec<u8> {
 }
 
 /// A number as PDF writes it: at most four decimals, no exponent.
-fn num(value: f64) -> String {
+pub(crate) fn num(value: f64) -> String {
     if !value.is_finite() {
         return "0".to_string();
     }
@@ -208,7 +208,7 @@ const FONT_TABLES: [&[u8; 4]; 14] = [
 /// The tables of the font of a text run: from the backend's table access (always the face of
 /// the typeface, also in a collection), else from its font data, choosing the face of a
 /// collection by glyph count and family name.
-fn load_font_tables(font: &PageFont) -> Option<FontTables> {
+pub(crate) fn load_font_tables(font: &PageFont) -> Option<FontTables> {
     let platform = font.typeface.platform_typeface();
     let tables: Vec<([u8; 4], Vec<u8>)> = FONT_TABLES
         .iter()

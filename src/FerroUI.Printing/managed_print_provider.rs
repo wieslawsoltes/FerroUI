@@ -1,8 +1,8 @@
 //! `ManagedPrintProvider`: the cross-platform print provider and the fallback.
 //!
 //! It prints to PDF through the storage provider of its top level (the PDF writer of the crate),
-//! with the print and page setup dialogs FerroUI draws ([`ManagedPrintDialog`]). Managed spooling
-//! to real printers (#1895, #1896) extends it.
+//! with the print and page setup dialogs FerroUI draws ([`ManagedPrintDialog`]), and to the
+//! printers of the system through the spooler of the platform ([`IPrintSpooler`]).
 
 use crate::i_print_provider::IPrintProvider;
 use crate::managed_print_dialog::ManagedPrintDialog;
@@ -11,7 +11,9 @@ use crate::print_dialog_model::PrintDialogModel;
 use crate::print_job::{PrintError, PrintJob, PrintJobResult};
 use crate::print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings};
 use crate::print_ticket::PrintTicket;
+use crate::page_rasterizer::PageRasterizer;
 use crate::printer_info::PrinterInfo;
+use crate::spooler::IPrintSpooler;
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_base::platform::storage::{FilePickerFileTypes, FilePickerSaveOptions, IStorageFile};
 use ferroui_base::{Ref, WeakRef};
@@ -23,8 +25,10 @@ use std::rc::Rc;
 /// platform has no print service, and the provider of every top level with
 /// `use_managed_system_dialogs` or [`use_managed_print_provider`].
 ///
-/// Its one printer is [`PrinterInfo::save_as_pdf`]: a job is written as a PDF file that the user
-/// picks with the storage provider of the top level (or [`PrintSettings::output_file`]).
+/// Its printers are [`PrinterInfo::save_as_pdf`], a job written as a PDF file that the user
+/// picks with the storage provider of the top level (or [`PrintSettings::output_file`]), and the
+/// printers of the platform's spooler ([`IPrintSpooler`]: the Windows print spooler, CUPS and
+/// IPP Everywhere printers on macOS and Linux).
 ///
 /// The top level is held weakly: the provider is usually the print provider of that top level.
 ///
@@ -32,13 +36,19 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct ManagedPrintProvider {
     parent: Option<WeakRef<TopLevel>>,
+    spooler: Option<Rc<dyn IPrintSpooler>>,
 }
 
 impl ManagedPrintProvider {
-    /// The provider of `parent`; without a parent, a job needs its
-    /// [`output_file`](PrintSettings::output_file).
+    /// The provider of `parent`, with the spooler of the platform; without a parent, a PDF job
+    /// needs its [`output_file`](PrintSettings::output_file).
     pub fn new(parent: Option<&Ref<TopLevel>>) -> Self {
-        Self { parent: parent.map(Ref::downgrade) }
+        Self { parent: parent.map(Ref::downgrade), spooler: crate::spooler::platform_spooler() }
+    }
+
+    /// The provider of `parent` printing through `spooler` (`None` for print to PDF alone).
+    pub fn with_spooler(parent: Option<&Ref<TopLevel>>, spooler: Option<Rc<dyn IPrintSpooler>>) -> Self {
+        Self { parent: parent.map(Ref::downgrade), spooler }
     }
 
     fn parent(&self) -> Option<Ref<TopLevel>> {
@@ -52,9 +62,50 @@ impl ManagedPrintProvider {
         vec![pdf]
     }
 
-    /// The printers with their capabilities, as the dialogs offer them.
+    /// Every printer: print to PDF and the printers of the spooler, the default one first among
+    /// them. Print to PDF is the default when the spooler has none.
+    pub fn all_printers(&self) -> Vec<PrinterInfo> {
+        let mut spooled = self.spooler.as_ref().and_then(|spooler| spooler.printers().ok()).unwrap_or_default();
+        spooled.retain(|printer| !printer.is_save_as_pdf());
+        let mut pdf = PrinterInfo::save_as_pdf();
+        pdf.is_default = !spooled.iter().any(|printer| printer.is_default);
+        let mut printers = vec![pdf];
+        printers.extend(spooled);
+        printers
+    }
+
+    /// The capabilities of a printer: print to PDF's, or the spooler's.
+    pub fn capabilities_of(&self, printer: &PrinterInfo) -> io::Result<PrintCapabilities> {
+        if printer.is_save_as_pdf() {
+            return Ok(PrintCapabilities::pdf());
+        }
+        match &self.spooler {
+            Some(spooler) => spooler.capabilities(printer),
+            None => Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("the managed print provider has no printer '{}'", printer.display_name),
+            )),
+        }
+    }
+
+    /// The printers with their capabilities, as the dialogs offer them; a printer whose
+    /// capabilities cannot be read is offered with none (its ticket is left as it is).
     fn printers_with_capabilities(&self) -> Vec<(PrinterInfo, PrintCapabilities)> {
-        Self::printers().into_iter().map(|printer| (printer, PrintCapabilities::pdf())).collect()
+        self.all_printers()
+            .into_iter()
+            .map(|printer| {
+                let capabilities = self.capabilities_of(&printer).unwrap_or_default();
+                (printer, capabilities)
+            })
+            .collect()
+    }
+
+    /// The rasterizer of the spoolers: the GPU of the top level's window.
+    fn rasterizer(&self) -> PageRasterizer {
+        match self.parent() {
+            Some(parent) => PageRasterizer::new().for_top_level(&parent),
+            None => PageRasterizer::new(),
+        }
     }
 
     /// Asks the user where to save the PDF of `job`, with the save picker of the top level.
@@ -80,12 +131,30 @@ impl ManagedPrintProvider {
 
     async fn print(self, job: PrintJob) -> PrintJobResult {
         let mut settings = job.settings();
-        let printer = settings.printer.clone().unwrap_or_else(PrinterInfo::save_as_pdf);
+        let printer = match settings.printer.clone() {
+            Some(printer) => printer,
+            None => self.all_printers().into_iter().find(|printer| printer.is_default).unwrap_or_else(PrinterInfo::save_as_pdf),
+        };
         if !printer.is_save_as_pdf() {
-            return job.complete(PrintJobResult::Failed(PrintError::Printer(format!(
-                "the managed print provider prints to PDF only, not to '{}'",
-                printer.display_name
-            ))));
+            let Some(spooler) = self.spooler.clone() else {
+                return job.complete(PrintJobResult::Failed(PrintError::Printer(format!(
+                    "the managed print provider has no printer '{}'",
+                    printer.display_name
+                ))));
+            };
+            let capabilities = match spooler.capabilities(&printer) {
+                Ok(capabilities) => capabilities,
+                Err(error) => return job.complete(PrintJobResult::Failed(PrintError::Printer(error.to_string()))),
+            };
+            let ticket = capabilities.validate(&settings.ticket).validated_print_ticket;
+            settings.printer = Some(printer.clone());
+            settings.ticket = ticket.clone();
+            job.set_settings(settings);
+            if job.is_cancellation_requested() {
+                return job.complete(PrintJobResult::Canceled);
+            }
+            let result = spooler.print(&job, &printer, &ticket, &self.rasterizer());
+            return job.complete(result);
         }
         let ticket = PrintCapabilities::pdf().validate(&settings.ticket).validated_print_ticket;
         if job.is_cancellation_requested() {
@@ -140,17 +209,16 @@ impl IPrintProvider for ManagedPrintProvider {
     }
 
     fn get_printers_async(&self) -> LocalBoxFuture<io::Result<Vec<PrinterInfo>>> {
-        Box::pin(std::future::ready(Ok(Self::printers())))
+        Box::pin(std::future::ready(Ok(self.all_printers())))
     }
 
     fn get_capabilities_async(&self, printer: Option<&PrinterInfo>) -> LocalBoxFuture<io::Result<PrintCapabilities>> {
         let result = match printer {
-            None => Ok(PrintCapabilities::pdf()),
-            Some(printer) if printer.is_save_as_pdf() => Ok(PrintCapabilities::pdf()),
-            Some(printer) => Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("the managed print provider has no printer '{}'", printer.display_name),
-            )),
+            Some(printer) => self.capabilities_of(printer),
+            None => match self.all_printers().into_iter().find(|printer| printer.is_default) {
+                Some(printer) => self.capabilities_of(&printer),
+                None => Ok(PrintCapabilities::pdf()),
+            },
         };
         Box::pin(std::future::ready(result))
     }

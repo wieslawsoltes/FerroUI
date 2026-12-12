@@ -3590,6 +3590,7 @@ dependencies = [
  "ferroui-themes-simple",
  "ferroui-themes-winui",
  "flate2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
