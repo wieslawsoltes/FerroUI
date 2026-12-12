@@ -42,18 +42,19 @@ OPTIONAL_GROUPS = {
 # is first measured). The API model carries them (`areas`).
 #
 # The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
-# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
-# pull request says why.
+# was first gated, plus 10 %, rounded up to 4 KiB. The growth is the bytes of the sections of the
+# library (`size_report.section_bytes`), not its file size, whose segments move in pages of 16 KiB
+# on macOS arm64. A budget is tightened, not loosened, unless a pull request says why.
 AREAS = [
     {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "features": [],
-     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 65536, "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "features": [],
-     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 16384, "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "features": [],
-     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 98304, "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"},
     # The hand-written parts of #2081: opt-in groups (`OPTIONAL_GROUPS`), each behind its feature.
     {"name": "values", "prefixes": list(OPTIONAL_GROUPS["values"]), "crate": None, "features": ["values"],
-     "budget_bytes": 36864, "budget_rule": "33,360 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "budget_bytes": 32768, "budget_rule": "26,804 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled e1f1c163a) + 10 %, rounded up to 4 KiB"},
 ]
 
 
