@@ -7,7 +7,7 @@ use crate::ImmutableBitmap;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{Color, SharedBrush};
 use ferroui_base::numerics::{Matrix4x4, Vector2, Vector3};
-use ferroui_base::platform::{IDrawingContextImpl, IDrawingContextImplWithScene3D};
+use ferroui_base::platform::IDrawingContextImpl;
 use ferroui_base::rendering::scene3d::{
     MeshData, Scene3DBounds, Scene3DCamera, Scene3DCameraKind, Scene3DFrame, Scene3DLight, Scene3DMaterialKind,
     Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot,

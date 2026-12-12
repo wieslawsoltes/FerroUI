@@ -13,6 +13,13 @@ pub fn to_sk_sampling_options(interpolation_mode: BitmapInterpolationMode) -> sk
 
 /// Sampling options for an interpolation mode. High quality uses a cubic
 /// resampler when upscaling and mipmaps when downscaling.
+///
+/// The default mode (unspecified) and low quality sample without mipmaps at
+/// any size, as the reference does (#2218): a bitmap sampled with mipmaps on
+/// Graphite gets a mipmapped GPU copy besides its texture (about 2.3 times its
+/// GPU memory), and on Ganesh Skia builds the levels of a raster image on the
+/// processor when it uploads it. A view that draws bitmaps well below their
+/// size (a zoomable canvas, downscaled previews) asks for `MediumQuality`.
 pub fn to_sk_sampling_options_scaled(
     interpolation_mode: BitmapInterpolationMode,
     is_upscaling: bool,
