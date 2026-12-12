@@ -20,6 +20,16 @@ use std::path::PathBuf;
 #[cfg(feature = "desktop")]
 const UNITS_MODULE: &str = "::ferroui_themes_fluent::compiled_xaml";
 
+/// The classes whose entry also links calls of the ABI that only they use, with the call that links
+/// them: the items of a native menu in `ferro_add_child` and `ferro_remove_child` (`tree.rs`).
+#[cfg(feature = "desktop")]
+const LINKS: &[(&str, &str)] = &[
+    ("NativeMenu", "crate::tree::install_menus()"),
+    ("NativeMenuItem", "crate::tree::install_menus()"),
+    ("NativeMenuItemBase", "crate::tree::install_menus()"),
+    ("NativeMenuItemSeparator", "crate::tree::install_menus()"),
+];
+
 /// A class of the model with an entry.
 #[allow(dead_code)]
 struct Class {
@@ -126,11 +136,14 @@ fn generated() -> String {
     for (class, units) in classes.iter().zip(&units.of_class) {
         let what = if class.creatable { "with its default constructor" } else { "without a constructor" };
         let function = if class.creatable { "entry" } else { "entry_static" };
+        let links: String =
+            LINKS.iter().filter(|(name, _)| *name == class.name).map(|(_, call)| format!("    {call};\n")).collect();
         let _ = write!(
             text,
             "\n/// Registers `{name}` ({what}) and returns its type ID, {id}. Never fails. Any thread.\n\
              #[no_mangle]\n\
              pub extern \"C\" fn {entry}() -> i64 {{\n\
+             {links}\
              \x20   {function}::<::{path}>({id}, {units})\n\
              }}\n",
             name = class.name,

@@ -65,7 +65,47 @@
 
 #![allow(clippy::missing_safety_doc)]
 
+/// The platform [`ferro_app_run`] sets its application up on (`app.rs`, `platform`). Without the
+/// features `headless` and `app-name` the platform of the operating system, as the plain chain.
+#[cfg(not(any(feature = "headless", feature = "app-name")))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        $builder.use_platform_detect()
+    };
+}
+
+/// With `headless` or `app-name`: the platform of `app::platform`, with the name of
+/// `ferro_app_set_name`.
+#[cfg(any(feature = "headless", feature = "app-name"))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! app_platform {
+    ($builder:expr) => {
+        crate::app::platform(&$builder)
+    };
+}
+
+/// Has a builder give its application the name of `ferro_app_set_name` (`app_name.rs`), in the
+/// area `app-name`; without its feature nothing.
+#[cfg(not(feature = "app-name"))]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! name_application {
+    ($builder:expr) => {};
+}
+
+/// In the area `app-name`: the hook of `app_name::name_application`.
+#[cfg(feature = "app-name")]
+#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(unused_macros))]
+macro_rules! name_application {
+    ($builder:expr) => {
+        crate::app_name::name_application($builder)
+    };
+}
+
 mod app;
+// The name of the application (the area `app-name`).
+#[cfg(feature = "app-name")]
+mod app_name;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -112,6 +152,10 @@ mod types;
 mod values;
 
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+#[cfg(feature = "headless")]
+pub use app::ferro_window_capture_png;
+#[cfg(feature = "app-name")]
+pub use app_name::ferro_app_set_name;
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,

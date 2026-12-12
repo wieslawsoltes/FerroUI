@@ -42,6 +42,13 @@ GROUPS = {
                "ferro_window_set_position", "ferro_window_set_title_bar"),
     # The log sink, failure locations, DevTools and the counters of a window (section 26).
     "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
+    # The PNG capture of a window on the headless platform (section 27).
+    "headless": ("ferro_window_capture_png",),
+    # The name of the application (section 5).
+    "app-name": ("ferro_app_set_name",),
+    # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
+    # (section 4): no calls of its own; a manifest that names a menu class has it (`classes` of its area).
+    "native-menus": (),
 }
 
 
@@ -91,6 +98,19 @@ AREAS = [
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
      "default": False, "budget_bytes": 12288,
      "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
+    # feature of its own, not one of `areas`, whose builds have no renderer.
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2199552,
+     "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+    {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+    # Selected by its classes as well as by name: a manifest that names a class of `classes` has the area.
+    {"name": "native-menus", "prefixes": list(GROUPS["native-menus"]), "crate": None, "features": ["native-menus"],
+     "default": False, "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
+     "budget_bytes": 4096,
+     "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
@@ -158,7 +178,9 @@ class AppSelection:
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
-        self.groups = sorted(set(groups))
+        # An area that names classes (`classes`) is selected by them too: a manifest that names one has it.
+        self.groups = sorted(set(groups) | {area["name"] for area in model.get("areas", [])
+                                            if set(area.get("classes", [])) & set(self.classes)})
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         self.exports = sorted(self.functions + self.entries)

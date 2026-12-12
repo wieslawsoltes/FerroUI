@@ -160,7 +160,18 @@ Children go where the parent holds them, as the builders of `ferroui-view` place
 `ferro_add_child(parent, child)` adds to the `Children` of a panel or the `Items` of an items
 control, or sets the one `Content` of a content control (a window, a button), the content of
 a content presenter, or the `Child` of a decorator or a popup (`FERRO_INVALID_STATE` when it
-already holds one). `ferro_remove_child` takes it out again.
+already holds one). `ferro_remove_child` takes it out again. A `NativeMenu` holds menu items: a
+`NativeMenuItem` or `NativeMenuItemSeparator` child goes at the end of its `Items`
+(`FERRO_TYPE_MISMATCH` for anything else, `FERRO_INVALID_STATE` for an item already in a menu,
+`FERRO_INVALID_VALUE` for the item whose submenu it is), so a host builds a menu bar from
+handles and sets it on a window with `ferro_set_handle(window, NativeMenu.Menu, bar)`. In the
+by-use mode (section 16) the entries of the menu classes (`ferro_type_native_menu()`,
+`ferro_type_native_menu_item()`, `ferro_type_native_menu_item_separator()`) link the items of a
+menu into the two calls, so a program or a library that names no menu class does not carry them;
+a program that builds menus calls those entries anyway, to create the menus and their items. The
+items of a menu are the area `native-menus` (section 17.1), which a manifest has when it names a menu
+class: the library of a manifest without one, and a library built by use without the feature
+`native-menus`, refuse a menu as any parent that holds no controls.
 
 ## 5. Errors, threads and callbacks
 
@@ -246,15 +257,21 @@ posting the call with `ferro_post` focuses it once it is).
 These are the calls the Osprey samples (section 6) needed beyond the core: each is general,
 none is specific to a language.
 
-**Application.** `ferro_app_run(options, on_start, token)` makes the thread the UI thread,
-sets up the platform of the operating system with the Fluent theme, calls `on_start(token)`,
-and runs the main loop until the last window shown with `ferro_show` closes or `ferro_quit`
-is called. `on_start` returns `0` to run the loop; any other value ends the call with
-`FERRO_START_FAILED`. `options` is reserved and must be `NULL` in ABI version 1 (a later
-version adds a structure whose first field is its size). With `FERROUI_SMOKE_EXIT_MS=<n>` the
-windows close after `n` milliseconds, as for every sample. A host that already owns the loop of
-its thread (Flutter, a native application) sets the application up with `ferro_app_init_hosted`
-instead and drives the loop itself (section 19).
+**Application.** `ferro_app_run(options, on_start, token)` makes the thread the UI thread, sets up
+the platform of the operating system with the Fluent theme, calls `on_start(token)`, and runs the
+main loop until the last window shown with `ferro_show` closes or `ferro_quit` is called. `on_start`
+returns `0` to run the loop; any other value ends the call with `FERRO_START_FAILED`. `options` is
+reserved and must be `NULL` in ABI version 1 (a later version adds a structure whose first field is
+its size). With `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every
+sample. `ferro_app_set_name(name, length)`, called before it (or before `ferro_app_init_hosted`),
+names the application the system shows (on macOS the application menu, its About, Hide and Quit
+items and the process name) in place of "FerroUI Application"; called on the UI thread once the
+application is set up, it renames it at once, and what the system made with the earlier name stays;
+a call on another thread while the application is set up can come too late for that setup, and the
+name is then given by the next call on the UI thread. It is the area `app-name` (section 17.1): the
+library of a manifest exports it when the manifest names the area (`"abi": ["app-name"]`). A host
+that already owns the loop of its thread (Flutter, a native application) sets the application up
+with `ferro_app_init_hosted` instead and drives the loop itself (section 19).
 
 **Versioning.** `ferro_abi_version()` returns `FERRO_ABI_VERSION`, which a binding checks
 before its first call. Additions keep the version; a change that breaks a binding raises it.
@@ -1040,10 +1057,13 @@ The manifest names the classes (`classes`) and, optionally, the groups of calls 
 groups a manifest has only when it names them, so that a call added to the ABI does not grow the
 library of an application that does not use it: `operations` (section 21), `services` (section 22),
 `collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
-26); the core calls are always there). Each of the later groups is also an area: a feature of
-`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
-library built by use names the areas it needs, so that a program that does not use one links nothing
-of it. The generator writes:
+26), `headless` (section 27), `app-name` (`ferro_app_set_name`, section 5), `native-menus` (the
+items of a native menu in `ferro_add_child`, section 4, which a manifest that names a menu class has
+without naming it); the core calls are always there). Each of the later groups is also an area: a
+feature of `ferroui-capi` of the same name, all of them but `headless` in the feature `areas`, which
+is on by default (`headless`, which brings the headless platform and its renderer, is a default
+feature of its own); a library built by use names the areas it needs, so that a program that does
+not use one links nothing of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -1811,3 +1831,55 @@ flags)` and `ferro_diagnostics_overlays(element)` set and read the debug overlay
 replaced sink and the sink of before restored; message templates; the location of a failure with
 and without the feature; the window calls refused for an element without a window. `abi_test.c`
 tests the same from C.
+
+## 27. Headless capture
+
+A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
+committed golden. With the environment variable `FERROUI_HEADLESS=1` (read only by a library built
+with the feature `headless`, below), `ferro_app_run` sets the application up on the headless
+platform (`ferroui-headless`) instead of the platform of the operating system. It draws with Skia on
+the CPU at one pixel per unit, so no graphics device and no display is needed, and the embedded
+Inter family (`ferroui-fonts-inter`) is the default font. Everything else runs as it does on the
+desktop: the start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+
+**What is deterministic.** The same program on the same operating system version, processor
+architecture and fonts writes the same pixels, and two captures of the same window in the same state
+write the same bytes. Across operating systems and their versions the pixels of text differ: Skia's
+font manager of the platform (`FontMgr::new()`) creates the typefaces, the embedded Inter family
+included, so the glyphs are rasterized by the text system of the operating system: CoreText on
+macOS, DirectWrite on Windows, FreeType with fontconfig on Linux. An update of the operating system
+can change hinting, antialiasing or the rasterizer itself, and text in a script Inter does not cover
+falls back to the fonts of the machine (#2256).
+
+**Golden images.** A test that compares captures keeps its goldens in one of three ways: goldens per
+platform and operating system version, where text differs between them; goldens rendered in one
+pinned Linux container image of one processor architecture, with fixed fonts, which gives the same
+bytes wherever that image runs (a developer machine or a runner); or a comparison with a small
+tolerance, where a pinned environment is not practical.
+
+The headless platform and the fonts are in the library built with the feature `headless`, which the
+full library has (a default feature). The capture is the area `headless` (section 17.1): the library
+of a manifest that names it (`"abi": ["headless"]`) is built with the feature and exports the call.
+The by-use library and the libraries of the other manifests (sections 16 and 17) leave it out, so an
+application that never captures does not carry them. `ferro_window_capture_png` exists only in a
+library built with the feature `headless`, as the calls of every area exist only with its feature: a
+program that calls it links against such a library, or fails to link (or, loading a library at run
+time, does not find the symbol) rather than capturing the pixels of the machine. A library without
+the feature does not read `FERROUI_HEADLESS`, and `ferro_app_run` runs on the platform of the
+operating system.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file |
+
+It refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one (`FERRO_INVALID_ARGUMENT`), a handle
+that is not a window (`FERRO_TYPE_MISMATCH`), a window that is not shown (`FERRO_INVALID_STATE`) and
+any platform other than the headless one (`FERRO_NOT_SUPPORTED`). A file that cannot be written is
+`FERRO_ERROR` with the reason in `ferro_last_error`. Two captures of the same window in the same state
+write the same bytes. UI thread only.
+
+`samples/CApi/capture_test.c` (`make -C samples/CApi test-capture`) captures a window, captures it
+again unchanged, changes its text and its width, and checks each refusal.
+
+**To validate.** Byte-identical captures of the same window on different machines that run the same
+pinned Linux image (the golden images above).
