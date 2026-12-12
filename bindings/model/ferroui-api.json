@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -899287299476857910,
+ "fingerprint": -289949477949417170,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -51882,32 +51882,6 @@
     "user_data",
     "frame_tag"
    ]
-  },
-  {
-   "id": 104,
-   "name": "TextInputMethodClientRequeryRequested",
-   "words": [
-    "text",
-    "input",
-    "method",
-    "client",
-    "requery",
-    "requested"
-   ],
-   "declarations": [
-    {
-     "owner": "InputMethod",
-     "args": "TextInputMethodClientRequeryRequestedEventArgs",
-     "raisable": false,
-     "doc": "Defines the `TextInputMethodClientRequeryRequested` event: raise it on an element to have the input system query the focused element for its text input method client again."
-    }
-   ],
-   "value_property": null,
-   "dispatch": [
-    "token",
-    "user_data",
-    "frame_tag"
-   ]
   }
  ],
  "enums": [
@@ -63490,22 +63464,20 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 4383900161408684874,
+ "model_fingerprint": -677066009339471264,
  "coverage": {
-  "generated": 0,
-  "covered": 5491,
-  "exportable": 38057,
-  "pending": 24951,
-  "excluded": 3455,
-  "items": 71954
+  "generated": 5332,
+  "covered": 5489,
+  "exportable": 31712,
+  "pending": 23993,
+  "excluded": 5467,
+  "items": 71993
  },
  "crates": [
   {
    "name": "ferroui_direct2d",
    "package": "ferroui-direct2d",
    "dir": "src/Windows/FerroUI.Direct2D",
-   "id": 1,
-   "file": "crates/ferroui_direct2d.json",
    "counts": {
     "items": 14,
     "generated": 0,
@@ -63525,8 +63497,6 @@
    "name": "ferroui_media_camera_windows",
    "package": "ferroui-media-camera-windows",
    "dir": "src/FerroUI.Media.Camera.Windows",
-   "id": 2,
-   "file": "crates/ferroui_media_camera_windows.json",
    "counts": {
     "items": 4,
     "generated": 0,
@@ -63540,8 +63510,6 @@
    "name": "ferroui_media_video_windows",
    "package": "ferroui-media-video-windows",
    "dir": "src/FerroUI.Media.Video.Windows",
-   "id": 3,
-   "file": "crates/ferroui_media_video_windows.json",
    "counts": {
     "items": 1,
     "generated": 0,
@@ -63555,8 +63523,6 @@
    "name": "ferroui_media_windows",
    "package": "ferroui-media-windows",
    "dir": "src/FerroUI.Media.Windows",
-   "id": 4,
-   "file": "crates/ferroui_media_windows.json",
    "counts": {
     "items": 49,
     "generated": 0,
@@ -63570,8 +63536,6 @@
    "name": "ferroui_media_linux",
    "package": "ferroui-media-linux",
    "dir": "src/FerroUI.Media.Linux",
-   "id": 5,
-   "file": "crates/ferroui_media_linux.json",
    "counts": {
     "items": 34,
     "generated": 0,
@@ -63585,8 +63549,6 @@
    "name": "ferroui_media_video_linux",
    "package": "ferroui-media-video-linux",
    "dir": "src/FerroUI.Media.Video.Linux",
-   "id": 6,
-   "file": "crates/ferroui_media_video_linux.json",
    "counts": {
     "items": 1,
     "generated": 0,
@@ -63600,8 +63562,6 @@
    "name": "ferroui_media_camera_linux",
    "package": "ferroui-media-camera-linux",
    "dir": "src/FerroUI.Media.Camera.Linux",
-   "id": 7,
-   "file": "crates/ferroui_media_camera_linux.json",
    "counts": {
     "items": 3,
     "generated": 0,
@@ -63615,8 +63575,6 @@
    "name": "ferroui_media_opengl",
    "package": "ferroui-media-opengl",
    "dir": "src/FerroUI.Media.OpenGL",
-   "id": 8,
-   "file": "crates/ferroui_media_opengl.json",
    "counts": {
     "items": 22,
     "generated": 0,
@@ -63630,8 +63588,6 @@
    "name": "ferroui_media_metal",
    "package": "ferroui-media-metal",
    "dir": "src/FerroUI.Media.Metal",
-   "id": 9,
-   "file": "crates/ferroui_media_metal.json",
    "counts": {
     "items": 11,
     "generated": 0,
@@ -63645,8 +63601,6 @@
    "name": "ferroui_media_android",
    "package": "ferroui-media-android",
    "dir": "src/FerroUI.Media.Android",
-   "id": 10,
-   "file": "crates/ferroui_media_android.json",
    "counts": {
     "items": 20,
     "generated": 0,
@@ -63660,8 +63614,6 @@
    "name": "ferroui_media_video_android",
    "package": "ferroui-media-video-android",
    "dir": "src/FerroUI.Media.Video.Android",
-   "id": 11,
-   "file": "crates/ferroui_media_video_android.json",
    "counts": {
     "items": 3,
     "generated": 0,
@@ -63675,8 +63627,6 @@
    "name": "ferroui_media_camera_android",
    "package": "ferroui-media-camera-android",
    "dir": "src/FerroUI.Media.Camera.Android",
-   "id": 12,
-   "file": "crates/ferroui_media_camera_android.json",
    "counts": {
     "items": 7,
     "generated": 0,
@@ -63690,8 +63640,6 @@
    "name": "ferroui_media_camera_controls",
    "package": "ferroui-media-camera-controls",
    "dir": "src/FerroUI.Media.Camera.Controls",
-   "id": 13,
-   "file": "crates/ferroui_media_camera_controls.json",
    "counts": {
     "items": 37,
     "generated": 0,
@@ -63705,8 +63653,6 @@
    "name": "ferroui_media_qr_apple",
    "package": "ferroui-media-qr-apple",
    "dir": "src/FerroUI.Media.Qr.Apple",
-   "id": 14,
-   "file": "crates/ferroui_media_qr_apple.json",
    "counts": {
     "items": 3,
     "generated": 0,
@@ -63720,8 +63666,6 @@
    "name": "ferroui_media_qr_android",
    "package": "ferroui-media-qr-android",
    "dir": "src/FerroUI.Media.Qr.Android",
-   "id": 15,
-   "file": "crates/ferroui_media_qr_android.json",
    "counts": {
     "items": 4,
     "generated": 0,
@@ -63735,8 +63679,6 @@
    "name": "ferroui_media",
    "package": "ferroui-media",
    "dir": "src/FerroUI.Media",
-   "id": 16,
-   "file": "crates/ferroui_media.json",
    "counts": {
     "items": 29,
     "generated": 0,
@@ -63750,8 +63692,6 @@
    "name": "ferroui_media3d",
    "package": "ferroui-media3d",
    "dir": "src/FerroUI.Media3D",
-   "id": 17,
-   "file": "crates/ferroui_media3d.json",
    "counts": {
     "items": 501,
     "generated": 0,
@@ -63765,23 +63705,19 @@
    "name": "ferroui_render3d",
    "package": "ferroui-render3d",
    "dir": "src/FerroUI.Rendering3D",
-   "id": 18,
-   "file": "crates/ferroui_render3d.json",
    "counts": {
     "items": 123,
     "generated": 0,
     "covered": 1,
-    "exportable": 73,
-    "pending": 47,
-    "excluded": 2
+    "exportable": 77,
+    "pending": 37,
+    "excluded": 8
    }
   },
   {
    "name": "ferroui_media_video",
    "package": "ferroui-media-video",
    "dir": "src/FerroUI.Media.Video",
-   "id": 19,
-   "file": "crates/ferroui_media_video.json",
    "counts": {
     "items": 63,
     "generated": 0,
@@ -63795,8 +63731,6 @@
    "name": "ferroui_media_camera",
    "package": "ferroui-media-camera",
    "dir": "src/FerroUI.Media.Camera",
-   "id": 20,
-   "file": "crates/ferroui_media_camera.json",
    "counts": {
     "items": 55,
     "generated": 0,
@@ -63810,8 +63744,6 @@
    "name": "ferroui_media_qr",
    "package": "ferroui-media-qr",
    "dir": "src/FerroUI.Media.Qr",
-   "id": 21,
-   "file": "crates/ferroui_media_qr.json",
    "counts": {
     "items": 25,
     "generated": 0,
@@ -63825,8 +63757,6 @@
    "name": "ferroui_media_controls",
    "package": "ferroui-media-controls",
    "dir": "src/FerroUI.Media.Controls",
-   "id": 22,
-   "file": "crates/ferroui_media_controls.json",
    "counts": {
     "items": 39,
     "generated": 0,
@@ -63840,8 +63770,6 @@
    "name": "ferroui_media_video_controls",
    "package": "ferroui-media-video-controls",
    "dir": "src/FerroUI.Media.Video.Controls",
-   "id": 23,
-   "file": "crates/ferroui_media_video_controls.json",
    "counts": {
     "items": 165,
     "generated": 0,
@@ -63855,8 +63783,6 @@
    "name": "ferroui_media_apple",
    "package": "ferroui-media-apple",
    "dir": "src/FerroUI.Media.Apple",
-   "id": 24,
-   "file": "crates/ferroui_media_apple.json",
    "counts": {
     "items": 12,
     "generated": 0,
@@ -63870,8 +63796,6 @@
    "name": "ferroui_media_video_apple",
    "package": "ferroui-media-video-apple",
    "dir": "src/FerroUI.Media.Video.Apple",
-   "id": 25,
-   "file": "crates/ferroui_media_video_apple.json",
    "counts": {
     "items": 2,
     "generated": 0,
@@ -63885,8 +63809,6 @@
    "name": "ferroui_media_camera_apple",
    "package": "ferroui-media-camera-apple",
    "dir": "src/FerroUI.Media.Camera.Apple",
-   "id": 26,
-   "file": "crates/ferroui_media_camera_apple.json",
    "counts": {
     "items": 1,
     "generated": 0,
@@ -63900,8 +63822,6 @@
    "name": "ferroui_media_browser",
    "package": "ferroui-media-browser",
    "dir": "src/FerroUI.Media.Browser",
-   "id": 27,
-   "file": "crates/ferroui_media_browser.json",
    "counts": {
     "items": 24,
     "generated": 0,
@@ -63915,8 +63835,6 @@
    "name": "ferroui_media_video_browser",
    "package": "ferroui-media-video-browser",
    "dir": "src/FerroUI.Media.Video.Browser",
-   "id": 28,
-   "file": "crates/ferroui_media_video_browser.json",
    "counts": {
     "items": 1,
     "generated": 0,
@@ -63930,8 +63848,6 @@
    "name": "ferroui_media_camera_browser",
    "package": "ferroui-media-camera-browser",
    "dir": "src/FerroUI.Media.Camera.Browser",
-   "id": 29,
-   "file": "crates/ferroui_media_camera_browser.json",
    "counts": {
     "items": 3,
     "generated": 0,
@@ -63963,23 +63879,19 @@
    "name": "ferroui_designer_core",
    "package": "ferroui-designer-core",
    "dir": "src/FerroUI.Designer.Core",
-   "id": 30,
-   "file": "crates/ferroui_designer_core.json",
    "counts": {
     "items": 108,
     "generated": 0,
     "covered": 1,
-    "exportable": 43,
-    "pending": 56,
-    "excluded": 8
+    "exportable": 40,
+    "pending": 55,
+    "excluded": 12
    }
   },
   {
    "name": "ferroui_designer_project",
    "package": "ferroui-designer-project",
    "dir": "src/FerroUI.Designer.Project",
-   "id": 31,
-   "file": "crates/ferroui_designer_project.json",
    "counts": {
     "items": 288,
     "generated": 0,
@@ -63999,8 +63911,6 @@
    "name": "ferroui_designer_tools",
    "package": "ferroui-designer-tools",
    "dir": "src/FerroUI.Designer.Tools",
-   "id": 32,
-   "file": "crates/ferroui_designer_tools.json",
    "counts": {
     "items": 383,
     "generated": 0,
@@ -64014,8 +63924,6 @@
    "name": "ferroui_designer_language",
    "package": "ferroui-designer-language",
    "dir": "src/FerroUI.Designer.Language",
-   "id": 33,
-   "file": "crates/ferroui_designer_language.json",
    "counts": {
     "items": 184,
     "generated": 0,
@@ -64029,8 +63937,6 @@
    "name": "ferroui_designer_rsx",
    "package": "ferroui-designer-rsx",
    "dir": "src/FerroUI.Designer.Rsx",
-   "id": 152,
-   "file": "crates/ferroui_designer_rsx.json",
    "counts": {
     "items": 179,
     "generated": 0,
@@ -64044,8 +63950,6 @@
    "name": "ferroui_designer_animation",
    "package": "ferroui-designer-animation",
    "dir": "src/FerroUI.Designer.Animation",
-   "id": 34,
-   "file": "crates/ferroui_designer_animation.json",
    "counts": {
     "items": 403,
     "generated": 0,
@@ -64059,23 +63963,19 @@
    "name": "ferroui_motion",
    "package": "ferroui-motion",
    "dir": "src/FerroUI.Motion",
-   "id": 153,
-   "file": "crates/ferroui_motion.json",
    "counts": {
     "items": 342,
     "generated": 0,
     "covered": 0,
-    "exportable": 152,
+    "exportable": 150,
     "pending": 186,
-    "excluded": 4
+    "excluded": 6
    }
   },
   {
    "name": "ferroui_motion_editor",
    "package": "ferroui-motion-editor",
    "dir": "src/FerroUI.Motion.Editor",
-   "id": 154,
-   "file": "crates/ferroui_motion_editor.json",
    "counts": {
     "items": 149,
     "generated": 0,
@@ -64089,8 +63989,6 @@
    "name": "ferroui_designer_collaboration",
    "package": "ferroui-designer-collaboration",
    "dir": "src/FerroUI.Designer.Collaboration",
-   "id": 35,
-   "file": "crates/ferroui_designer_collaboration.json",
    "counts": {
     "items": 51,
     "generated": 0,
@@ -64104,23 +64002,19 @@
    "name": "ferroui_designer_collaboration_host",
    "package": "ferroui-designer-collaboration-host",
    "dir": "src/FerroUI.Designer.Collaboration.Host",
-   "id": 36,
-   "file": "crates/ferroui_designer_collaboration_host.json",
    "counts": {
     "items": 100,
     "generated": 0,
     "covered": 1,
     "exportable": 15,
-    "pending": 83,
-    "excluded": 1
+    "pending": 82,
+    "excluded": 2
    }
   },
   {
    "name": "ferroui_designer",
    "package": "ferroui-designer",
    "dir": "src/FerroUI.Designer",
-   "id": 37,
-   "file": "crates/ferroui_designer.json",
    "counts": {
     "items": 1297,
     "generated": 0,
@@ -64332,8 +64226,6 @@
    "name": "ferroui_pretext_contracts",
    "package": "ferroui-pretext-contracts",
    "dir": "src/Pretext/FerroUI.Pretext.Contracts",
-   "id": 38,
-   "file": "crates/ferroui_pretext_contracts.json",
    "counts": {
     "items": 37,
     "generated": 0,
@@ -64347,8 +64239,6 @@
    "name": "ferroui_pretext",
    "package": "ferroui-pretext",
    "dir": "src/Pretext/FerroUI.Pretext",
-   "id": 39,
-   "file": "crates/ferroui_pretext.json",
    "counts": {
     "items": 88,
     "generated": 0,
@@ -64362,8 +64252,6 @@
    "name": "ferroui_pretext_layout",
    "package": "ferroui-pretext-layout",
    "dir": "src/Pretext/FerroUI.Pretext.Layout",
-   "id": 40,
-   "file": "crates/ferroui_pretext_layout.json",
    "counts": {
     "items": 22,
     "generated": 0,
@@ -64377,8 +64265,6 @@
    "name": "ferroui_pretext_media",
    "package": "ferroui-pretext-media",
    "dir": "src/Pretext/FerroUI.Pretext.Media",
-   "id": 41,
-   "file": "crates/ferroui_pretext_media.json",
    "counts": {
     "items": 14,
     "generated": 0,
@@ -64398,8 +64284,6 @@
    "name": "ferroui_hot_reload",
    "package": "ferroui-hot-reload",
    "dir": "src/FerroUI.HotReload",
-   "id": 42,
-   "file": "crates/ferroui_hot_reload.json",
    "counts": {
     "items": 107,
     "generated": 0,
@@ -64413,8 +64297,6 @@
    "name": "ferroui_reload_protocol",
    "package": "ferroui-reload-protocol",
    "dir": "src/FerroUI.ReloadProtocol",
-   "id": 155,
-   "file": "crates/ferroui_reload_protocol.json",
    "counts": {
     "items": 14,
     "generated": 0,
@@ -64428,8 +64310,6 @@
    "name": "ferroui_hot_patch",
    "package": "ferroui-hot-patch",
    "dir": "src/FerroUI.HotPatch",
-   "id": 43,
-   "file": "crates/ferroui_hot_patch.json",
    "counts": {
     "items": 44,
     "generated": 0,
@@ -64443,38 +64323,32 @@
    "name": "ferroui_system",
    "package": "ferroui-system",
    "dir": "src/FerroUI.System",
-   "id": 44,
-   "file": "crates/ferroui_system.json",
    "counts": {
     "items": 280,
     "generated": 0,
     "covered": 2,
-    "exportable": 77,
-    "pending": 100,
-    "excluded": 101
+    "exportable": 41,
+    "pending": 69,
+    "excluded": 168
    }
   },
   {
    "name": "ferroui_protranslate_core",
    "package": "ferroui-protranslate-core",
    "dir": "src/ProTranslate/FerroUI.ProTranslate.Core",
-   "id": 45,
-   "file": "crates/ferroui_protranslate_core.json",
    "counts": {
     "items": 166,
     "generated": 0,
     "covered": 0,
-    "exportable": 45,
+    "exportable": 44,
     "pending": 120,
-    "excluded": 1
+    "excluded": 2
    }
   },
   {
    "name": "ferroui_protranslate_formats",
    "package": "ferroui-protranslate-formats",
    "dir": "src/ProTranslate/FerroUI.ProTranslate.Formats",
-   "id": 46,
-   "file": "crates/ferroui_protranslate_formats.json",
    "counts": {
     "items": 27,
     "generated": 0,
@@ -64488,8 +64362,6 @@
    "name": "ferroui_protranslate_build",
    "package": "ferroui-protranslate-build",
    "dir": "src/ProTranslate/FerroUI.ProTranslate.Build",
-   "id": 47,
-   "file": "crates/ferroui_protranslate_build.json",
    "counts": {
     "items": 36,
     "generated": 0,
@@ -64503,8 +64375,6 @@
    "name": "ferroui_protranslate_studio",
    "package": "ferroui-protranslate-studio",
    "dir": "src/ProTranslate/FerroUI.ProTranslate.Studio",
-   "id": 48,
-   "file": "crates/ferroui_protranslate_studio.json",
    "counts": {
     "items": 181,
     "generated": 0,
@@ -64518,8 +64388,6 @@
    "name": "ferroui_protranslate",
    "package": "ferroui-protranslate",
    "dir": "src/ProTranslate/FerroUI.ProTranslate",
-   "id": 49,
-   "file": "crates/ferroui_protranslate.json",
    "counts": {
     "items": 90,
     "generated": 0,
@@ -64533,120 +64401,104 @@
    "name": "ferroui_reactive",
    "package": "ferroui-reactive",
    "dir": "src/FerroUI.Reactive",
-   "id": 50,
-   "file": "crates/ferroui_reactive.json",
    "counts": {
     "items": 496,
     "generated": 0,
     "covered": 3,
-    "exportable": 175,
-    "pending": 153,
-    "excluded": 165
+    "exportable": 99,
+    "pending": 110,
+    "excluded": 284
    }
   },
   {
    "name": "ferroui_reactive_testing",
    "package": "ferroui-reactive-testing",
    "dir": "src/FerroUI.Reactive.Testing",
-   "id": 51,
-   "file": "crates/ferroui_reactive_testing.json",
    "counts": {
     "items": 50,
     "generated": 0,
     "covered": 0,
-    "exportable": 17,
-    "pending": 23,
-    "excluded": 10
+    "exportable": 15,
+    "pending": 9,
+    "excluded": 26
    }
   },
   {
    "name": "ferroui_splat",
    "package": "ferroui-splat",
    "dir": "src/FerroUI.Splat",
-   "id": 52,
-   "file": "crates/ferroui_splat.json",
    "counts": {
     "items": 352,
     "generated": 0,
     "covered": 4,
-    "exportable": 150,
-    "pending": 141,
-    "excluded": 57
+    "exportable": 110,
+    "pending": 134,
+    "excluded": 104
    }
   },
   {
    "name": "ferroui_dependency_injection",
    "package": "ferroui-dependency-injection",
    "dir": "src/FerroUI.DependencyInjection",
-   "id": 53,
-   "file": "crates/ferroui_dependency_injection.json",
    "counts": {
     "items": 158,
     "generated": 0,
     "covered": 4,
     "exportable": 17,
-    "pending": 120,
-    "excluded": 17
+    "pending": 90,
+    "excluded": 47
    }
   },
   {
    "name": "ferroui_dynamic_data",
    "package": "ferroui-dynamic-data",
    "dir": "src/FerroUI.DynamicData",
-   "id": 54,
-   "file": "crates/ferroui_dynamic_data.json",
    "counts": {
     "items": 884,
     "generated": 0,
     "covered": 10,
-    "exportable": 253,
-    "pending": 214,
-    "excluded": 407
+    "exportable": 113,
+    "pending": 88,
+    "excluded": 673
    }
   },
   {
    "name": "ferroui_reactiveui",
    "package": "ferroui-reactiveui",
    "dir": "src/FerroUI.ReactiveUI",
-   "id": 55,
-   "file": "crates/ferroui_reactiveui.json",
    "counts": {
     "items": 1163,
     "generated": 0,
     "covered": 29,
-    "exportable": 341,
-    "pending": 382,
-    "excluded": 411
+    "exportable": 247,
+    "pending": 329,
+    "excluded": 558
    }
   },
   {
    "name": "ferroui_reactiveui_testing",
    "package": "ferroui-reactiveui-testing",
    "dir": "src/FerroUI.ReactiveUI.Testing",
-   "id": 56,
-   "file": "crates/ferroui_reactiveui_testing.json",
    "counts": {
     "items": 36,
     "generated": 0,
     "covered": 0,
     "exportable": 10,
-    "pending": 12,
-    "excluded": 14
+    "pending": 10,
+    "excluded": 16
    }
   },
   {
    "name": "ferroui_reactiveui_controls",
    "package": "ferroui-reactiveui-controls",
    "dir": "src/FerroUI.ReactiveUI.Controls",
-   "id": 57,
-   "file": "crates/ferroui_reactiveui_controls.json",
    "counts": {
     "items": 214,
     "generated": 0,
     "covered": 11,
-    "exportable": 72,
-    "pending": 92,
-    "excluded": 39
+    "exportable": 64,
+    "pending": 75,
+    "excluded": 64
    }
   },
   {
@@ -64659,53 +64511,45 @@
    "name": "ferroui_base",
    "package": "ferroui-base",
    "dir": "src/FerroUI.Base",
-   "id": 58,
-   "file": "crates/ferroui_base.json",
    "counts": {
     "items": 15668,
-    "generated": 0,
-    "covered": 385,
-    "exportable": 8159,
-    "pending": 6208,
-    "excluded": 916
+    "generated": 1828,
+    "covered": 382,
+    "exportable": 6151,
+    "pending": 5983,
+    "excluded": 1324
    }
   },
   {
    "name": "ferroui_controls",
    "package": "ferroui-controls",
    "dir": "src/FerroUI.Controls",
-   "id": 59,
-   "file": "crates/ferroui_controls.json",
    "counts": {
     "items": 10356,
-    "generated": 0,
+    "generated": 3504,
     "covered": 1965,
-    "exportable": 6074,
-    "pending": 2189,
-    "excluded": 128
+    "exportable": 2498,
+    "pending": 2131,
+    "excluded": 258
    }
   },
   {
    "name": "ferroui_edit_core",
    "package": "ferroui-edit-core",
    "dir": "src/FerroUI.Edit.Core",
-   "id": 60,
-   "file": "crates/ferroui_edit_core.json",
    "counts": {
     "items": 1062,
     "generated": 0,
     "covered": 3,
-    "exportable": 560,
-    "pending": 456,
-    "excluded": 43
+    "exportable": 538,
+    "pending": 450,
+    "excluded": 71
    }
   },
   {
    "name": "ferroui_edit",
    "package": "ferroui-edit",
    "dir": "src/FerroUI.Edit",
-   "id": 61,
-   "file": "crates/ferroui_edit.json",
    "counts": {
     "items": 838,
     "generated": 0,
@@ -64719,8 +64563,6 @@
    "name": "ferroui_textmate",
    "package": "ferroui-textmate",
    "dir": "src/FerroUI.TextMate",
-   "id": 62,
-   "file": "crates/ferroui_textmate.json",
    "counts": {
     "items": 256,
     "generated": 0,
@@ -64734,8 +64576,6 @@
    "name": "ferroui_textmate_grammars",
    "package": "ferroui-textmate-grammars",
    "dir": "src/FerroUI.TextMate.Grammars",
-   "id": 63,
-   "file": "crates/ferroui_textmate_grammars.json",
    "counts": {
     "items": 0,
     "generated": 0,
@@ -64749,15 +64589,13 @@
    "name": "ferroui_view",
    "package": "ferroui-view",
    "dir": "src/FerroUI.View",
-   "id": 64,
-   "file": "crates/ferroui_view.json",
    "counts": {
     "items": 3223,
     "generated": 0,
     "covered": 8,
-    "exportable": 2274,
-    "pending": 843,
-    "excluded": 98
+    "exportable": 2267,
+    "pending": 806,
+    "excluded": 142
    }
   },
   {
@@ -64770,8 +64608,6 @@
    "name": "ferroui_view_syntax",
    "package": "ferroui-view-syntax",
    "dir": "src/FerroUI.View.Syntax",
-   "id": 156,
-   "file": "crates/ferroui_view_syntax.json",
    "counts": {
     "items": 6,
     "generated": 0,
@@ -64785,23 +64621,19 @@
    "name": "ferroui_capi",
    "package": "ferroui-capi",
    "dir": "src/FerroUI.CApi",
-   "id": 65,
-   "file": "crates/ferroui_capi.json",
    "counts": {
-    "items": 699,
+    "items": 738,
     "generated": 0,
-    "covered": 648,
-    "exportable": 50,
-    "pending": 1,
-    "excluded": 0
+    "covered": 649,
+    "exportable": 52,
+    "pending": 17,
+    "excluded": 20
    }
   },
   {
    "name": "ferroui_osprey_native",
    "package": "ferroui-osprey-native",
    "dir": "src/FerroUI.OspreyNative",
-   "id": 66,
-   "file": "crates/ferroui_osprey_native.json",
    "counts": {
     "items": 106,
     "generated": 0,
@@ -64815,8 +64647,6 @@
    "name": "ferroui_controls_color_picker",
    "package": "ferroui-controls-color-picker",
    "dir": "src/FerroUI.Controls.ColorPicker",
-   "id": 67,
-   "file": "crates/ferroui_controls_color_picker.json",
    "counts": {
     "items": 288,
     "generated": 0,
@@ -64830,8 +64660,6 @@
    "name": "ferroui_controls_items_view",
    "package": "ferroui-controls-items-view",
    "dir": "src/FerroUI.Controls.ItemsView",
-   "id": 68,
-   "file": "crates/ferroui_controls_items_view.json",
    "counts": {
     "items": 49,
     "generated": 0,
@@ -64845,8 +64673,6 @@
    "name": "ferroui_controls_webview",
    "package": "ferroui-controls-webview",
    "dir": "src/FerroUI.Controls.WebView",
-   "id": 69,
-   "file": "crates/ferroui_controls_webview.json",
    "counts": {
     "items": 136,
     "generated": 0,
@@ -64860,8 +64686,6 @@
    "name": "ferroui_controls_keytips",
    "package": "ferroui-controls-keytips",
    "dir": "src/FerroUI.Controls.KeyTips",
-   "id": 70,
-   "file": "crates/ferroui_controls_keytips.json",
    "counts": {
     "items": 37,
     "generated": 0,
@@ -64875,38 +64699,32 @@
    "name": "ferroui_controls_charts",
    "package": "ferroui-controls-charts",
    "dir": "src/FerroUI.Controls.Charts",
-   "id": 71,
-   "file": "crates/ferroui_controls_charts.json",
    "counts": {
     "items": 232,
     "generated": 0,
     "covered": 42,
-    "exportable": 148,
-    "pending": 40,
-    "excluded": 2
+    "exportable": 144,
+    "pending": 37,
+    "excluded": 9
    }
   },
   {
    "name": "ferroui_livecharts",
    "package": "ferroui-livecharts",
    "dir": "src/FerroUI.LiveCharts",
-   "id": 72,
-   "file": "crates/ferroui_livecharts.json",
    "counts": {
     "items": 618,
     "generated": 0,
     "covered": 10,
-    "exportable": 288,
-    "pending": 295,
-    "excluded": 25
+    "exportable": 283,
+    "pending": 292,
+    "excluded": 33
    }
   },
   {
    "name": "ferroui_controls_livecharts",
    "package": "ferroui-controls-livecharts",
    "dir": "src/FerroUI.Controls.LiveCharts",
-   "id": 73,
-   "file": "crates/ferroui_controls_livecharts.json",
    "counts": {
     "items": 888,
     "generated": 0,
@@ -64920,23 +64738,19 @@
    "name": "ferroui_controls_repeater",
    "package": "ferroui-controls-repeater",
    "dir": "src/FerroUI.Controls.Repeater",
-   "id": 74,
-   "file": "crates/ferroui_controls_repeater.json",
    "counts": {
     "items": 650,
     "generated": 0,
     "covered": 42,
-    "exportable": 492,
-    "pending": 112,
-    "excluded": 4
+    "exportable": 490,
+    "pending": 111,
+    "excluded": 7
    }
   },
   {
    "name": "ferroui_controls_inking",
    "package": "ferroui-controls-inking",
    "dir": "src/FerroUI.Controls.Inking",
-   "id": 75,
-   "file": "crates/ferroui_controls_inking.json",
    "counts": {
     "items": 441,
     "generated": 0,
@@ -64950,8 +64764,6 @@
    "name": "ferroui_controls_markdown",
    "package": "ferroui-controls-markdown",
    "dir": "src/FerroUI.Controls.Markdown",
-   "id": 76,
-   "file": "crates/ferroui_controls_markdown.json",
    "counts": {
     "items": 53,
     "generated": 0,
@@ -64965,8 +64777,6 @@
    "name": "ferroui_controls_split_menu",
    "package": "ferroui-controls-split-menu",
    "dir": "src/FerroUI.Controls.SplitMenu",
-   "id": 77,
-   "file": "crates/ferroui_controls_split_menu.json",
    "counts": {
     "items": 6,
     "generated": 0,
@@ -64980,8 +64790,6 @@
    "name": "ferroui_animated_visuals",
    "package": "ferroui-animated-visuals",
    "dir": "src/FerroUI.AnimatedVisuals",
-   "id": 78,
-   "file": "crates/ferroui_animated_visuals.json",
    "counts": {
     "items": 127,
     "generated": 0,
@@ -64995,8 +64803,6 @@
    "name": "ferroui_controls_password_box",
    "package": "ferroui-controls-password-box",
    "dir": "src/FerroUI.Controls.PasswordBox",
-   "id": 79,
-   "file": "crates/ferroui_controls_password_box.json",
    "counts": {
     "items": 13,
     "generated": 0,
@@ -65010,8 +64816,6 @@
    "name": "ferroui_controls_teaching_tip",
    "package": "ferroui-controls-teaching-tip",
    "dir": "src/FerroUI.Controls.TeachingTip",
-   "id": 80,
-   "file": "crates/ferroui_controls_teaching_tip.json",
    "counts": {
     "items": 50,
     "generated": 0,
@@ -65025,8 +64829,6 @@
    "name": "ferroui_pdfium_sys",
    "package": "ferroui-pdfium-sys",
    "dir": "src/FerroUI.Pdfium.Sys",
-   "id": 157,
-   "file": "crates/ferroui_pdfium_sys.json",
    "counts": {
     "items": 82,
     "generated": 0,
@@ -65040,8 +64842,6 @@
    "name": "ferroui_controls_pdf",
    "package": "ferroui-controls-pdf",
    "dir": "src/FerroUI.Controls.Pdf",
-   "id": 158,
-   "file": "crates/ferroui_controls_pdf.json",
    "counts": {
     "items": 103,
     "generated": 0,
@@ -65055,23 +64855,19 @@
    "name": "ferroui_controls_context_help",
    "package": "ferroui-controls-context-help",
    "dir": "src/FerroUI.Controls.ContextHelp",
-   "id": 81,
-   "file": "crates/ferroui_controls_context_help.json",
    "counts": {
     "items": 211,
     "generated": 0,
     "covered": 29,
     "exportable": 121,
-    "pending": 59,
-    "excluded": 2
+    "pending": 58,
+    "excluded": 3
    }
   },
   {
    "name": "ferroui_controls_wizard",
    "package": "ferroui-controls-wizard",
    "dir": "src/FerroUI.Controls.Wizard",
-   "id": 82,
-   "file": "crates/ferroui_controls_wizard.json",
    "counts": {
     "items": 200,
     "generated": 0,
@@ -65085,8 +64881,6 @@
    "name": "ferroui_controls_flip_view",
    "package": "ferroui-controls-flip-view",
    "dir": "src/FerroUI.Controls.FlipView",
-   "id": 83,
-   "file": "crates/ferroui_controls_flip_view.json",
    "counts": {
     "items": 5,
     "generated": 0,
@@ -65100,8 +64894,6 @@
    "name": "ferroui_controls_icons",
    "package": "ferroui-controls-icons",
    "dir": "src/FerroUI.Controls.Icons",
-   "id": 84,
-   "file": "crates/ferroui_controls_icons.json",
    "counts": {
     "items": 35,
     "generated": 0,
@@ -65115,45 +64907,39 @@
    "name": "ferroui_treedatagrid_core",
    "package": "ferroui-treedatagrid-core",
    "dir": "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
-   "id": 85,
-   "file": "crates/ferroui_treedatagrid_core.json",
    "counts": {
     "items": 704,
     "generated": 0,
     "covered": 16,
-    "exportable": 231,
-    "pending": 300,
-    "excluded": 157
+    "exportable": 112,
+    "pending": 179,
+    "excluded": 397
    }
   },
   {
    "name": "ferroui_controls_treedatagrid",
    "package": "ferroui-controls-treedatagrid",
    "dir": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
-   "id": 86,
-   "file": "crates/ferroui_controls_treedatagrid.json",
    "counts": {
     "items": 1187,
     "generated": 0,
     "covered": 63,
-    "exportable": 681,
-    "pending": 341,
-    "excluded": 102
+    "exportable": 611,
+    "pending": 300,
+    "excluded": 213
    }
   },
   {
    "name": "ferroui_static_view_locator",
    "package": "ferroui-static-view-locator",
    "dir": "src/StaticViewLocator/FerroUI.StaticViewLocator",
-   "id": 87,
-   "file": "crates/ferroui_static_view_locator.json",
    "counts": {
     "items": 43,
     "generated": 0,
     "covered": 6,
-    "exportable": 11,
-    "pending": 9,
-    "excluded": 17
+    "exportable": 7,
+    "pending": 7,
+    "excluded": 23
    }
   },
   {
@@ -65166,23 +64952,19 @@
    "name": "ferroui_static_view_locator_build",
    "package": "ferroui-static-view-locator-build",
    "dir": "src/StaticViewLocator/FerroUI.StaticViewLocator.Build",
-   "id": 88,
-   "file": "crates/ferroui_static_view_locator_build.json",
    "counts": {
     "items": 51,
     "generated": 0,
     "covered": 0,
     "exportable": 20,
-    "pending": 27,
-    "excluded": 4
+    "pending": 25,
+    "excluded": 6
    }
   },
   {
    "name": "ferroui_markup_syntax",
    "package": "ferroui-markup-syntax",
    "dir": "src/Markup/FerroUI.Markup.Syntax",
-   "id": 159,
-   "file": "crates/ferroui_markup_syntax.json",
    "counts": {
     "items": 46,
     "generated": 0,
@@ -65196,8 +64978,6 @@
    "name": "ferroui_markup",
    "package": "ferroui-markup",
    "dir": "src/Markup/FerroUI.Markup",
-   "id": 89,
-   "file": "crates/ferroui_markup.json",
    "counts": {
     "items": 30,
     "generated": 0,
@@ -65211,23 +64991,19 @@
    "name": "ferroui_markup_xaml",
    "package": "ferroui-markup-xaml",
    "dir": "src/Markup/FerroUI.Markup.Xaml",
-   "id": 90,
-   "file": "crates/ferroui_markup_xaml.json",
    "counts": {
     "items": 718,
     "generated": 0,
     "covered": 18,
-    "exportable": 234,
-    "pending": 408,
-    "excluded": 58
+    "exportable": 228,
+    "pending": 394,
+    "excluded": 78
    }
   },
   {
    "name": "ferroui_markup_xaml_winui",
    "package": "ferroui-markup-xaml-winui",
    "dir": "src/Markup/FerroUI.Markup.Xaml.WinUI",
-   "id": 91,
-   "file": "crates/ferroui_markup_xaml_winui.json",
    "counts": {
     "items": 26,
     "generated": 0,
@@ -65241,23 +65017,19 @@
    "name": "ferroui_markup_xaml_loader",
    "package": "ferroui-markup-xaml-loader",
    "dir": "src/Markup/FerroUI.Markup.Xaml.Loader",
-   "id": 92,
-   "file": "crates/ferroui_markup_xaml_loader.json",
    "counts": {
     "items": 1005,
     "generated": 0,
     "covered": 5,
-    "exportable": 291,
+    "exportable": 289,
     "pending": 688,
-    "excluded": 21
+    "excluded": 23
    }
   },
   {
    "name": "ferroui_build_scan",
    "package": "ferroui-build-scan",
    "dir": "src/FerroUI.Build.Scan",
-   "id": 93,
-   "file": "crates/ferroui_build_scan.json",
    "counts": {
     "items": 191,
     "generated": 0,
@@ -65271,38 +65043,32 @@
    "name": "ferroui_build",
    "package": "ferroui-build",
    "dir": "src/FerroUI.Build.Tasks",
-   "id": 94,
-   "file": "crates/ferroui_build.json",
    "counts": {
     "items": 161,
     "generated": 0,
     "covered": 1,
-    "exportable": 41,
-    "pending": 114,
-    "excluded": 5
+    "exportable": 40,
+    "pending": 112,
+    "excluded": 8
    }
   },
   {
    "name": "ferroui_microcom",
    "package": "ferroui-microcom",
    "dir": "src/FerroUI.MicroCom",
-   "id": 95,
-   "file": "crates/ferroui_microcom.json",
    "counts": {
     "items": 60,
     "generated": 0,
     "covered": 2,
     "exportable": 33,
-    "pending": 6,
-    "excluded": 19
+    "pending": 3,
+    "excluded": 22
    }
   },
   {
    "name": "ferroui_native",
    "package": "ferroui-native",
    "dir": "src/FerroUI.Native",
-   "id": 96,
-   "file": "crates/ferroui_native.json",
    "counts": {
     "items": 152,
     "generated": 0,
@@ -65316,23 +65082,19 @@
    "name": "ferroui_win32",
    "package": "ferroui-win32",
    "dir": "src/Windows/FerroUI.Win32",
-   "id": 97,
-   "file": "crates/ferroui_win32.json",
    "counts": {
     "items": 1630,
     "generated": 0,
     "covered": 1,
-    "exportable": 1375,
-    "pending": 211,
-    "excluded": 43
+    "exportable": 1377,
+    "pending": 206,
+    "excluded": 46
    }
   },
   {
    "name": "ferroui_desktop",
    "package": "ferroui-desktop",
    "dir": "src/FerroUI.Desktop",
-   "id": 98,
-   "file": "crates/ferroui_desktop.json",
    "counts": {
     "items": 6,
     "generated": 0,
@@ -65346,68 +65108,58 @@
    "name": "ferroui_x11",
    "package": "ferroui-x11",
    "dir": "src/FerroUI.X11",
-   "id": 99,
-   "file": "crates/ferroui_x11.json",
    "counts": {
     "items": 3155,
     "generated": 0,
     "covered": 30,
     "exportable": 2537,
-    "pending": 553,
-    "excluded": 35
+    "pending": 552,
+    "excluded": 36
    }
   },
   {
    "name": "ferroui_wayland",
    "package": "ferroui-wayland",
    "dir": "src/FerroUI.Wayland",
-   "id": 100,
-   "file": "crates/ferroui_wayland.json",
    "counts": {
     "items": 703,
     "generated": 0,
     "covered": 7,
-    "exportable": 234,
-    "pending": 404,
-    "excluded": 58
+    "exportable": 226,
+    "pending": 391,
+    "excluded": 79
    }
   },
   {
    "name": "ferroui_ios",
    "package": "ferroui-ios",
    "dir": "src/iOS/FerroUI.iOS",
-   "id": 101,
-   "file": "crates/ferroui_ios.json",
    "counts": {
     "items": 301,
     "generated": 0,
     "covered": 4,
-    "exportable": 156,
+    "exportable": 154,
     "pending": 136,
-    "excluded": 5
+    "excluded": 7
    }
   },
   {
    "name": "ferroui_freedesktop",
    "package": "ferroui-freedesktop",
    "dir": "src/FerroUI.FreeDesktop",
-   "id": 102,
-   "file": "crates/ferroui_freedesktop.json",
    "counts": {
     "items": 208,
     "generated": 0,
     "covered": 5,
-    "exportable": 40,
-    "pending": 153,
-    "excluded": 10
+    "exportable": 37,
+    "pending": 151,
+    "excluded": 15
    }
   },
   {
    "name": "ferroui_android",
    "package": "ferroui-android",
    "dir": "src/Android/FerroUI.Android",
-   "id": 103,
-   "file": "crates/ferroui_android.json",
    "counts": {
     "items": 159,
     "generated": 0,
@@ -65421,15 +65173,13 @@
    "name": "ferroui_browser",
    "package": "ferroui-browser",
    "dir": "src/Browser/FerroUI.Browser",
-   "id": 104,
-   "file": "crates/ferroui_browser.json",
    "counts": {
     "items": 372,
     "generated": 0,
     "covered": 2,
-    "exportable": 187,
+    "exportable": 186,
     "pending": 182,
-    "excluded": 1
+    "excluded": 2
    }
   },
   {
@@ -65442,38 +65192,32 @@
    "name": "ferroui_headless",
    "package": "ferroui-headless",
    "dir": "src/Headless/FerroUI.Headless",
-   "id": 105,
-   "file": "crates/ferroui_headless.json",
    "counts": {
     "items": 47,
     "generated": 0,
     "covered": 0,
-    "exportable": 10,
-    "pending": 31,
-    "excluded": 6
+    "exportable": 9,
+    "pending": 30,
+    "excluded": 8
    }
   },
   {
    "name": "ferroui_headless_vnc",
    "package": "ferroui-headless-vnc",
    "dir": "src/Headless/FerroUI.Headless.Vnc",
-   "id": 106,
-   "file": "crates/ferroui_headless_vnc.json",
    "counts": {
     "items": 490,
     "generated": 0,
     "covered": 3,
-    "exportable": 396,
+    "exportable": 394,
     "pending": 84,
-    "excluded": 7
+    "excluded": 9
    }
   },
   {
    "name": "ferroui",
    "package": "ferroui",
    "dir": "src/FerroUI",
-   "id": 107,
-   "file": "crates/ferroui.json",
    "counts": {
     "items": 0,
     "generated": 0,
@@ -65487,8 +65231,6 @@
    "name": "ferroui_vulkan",
    "package": "ferroui-vulkan",
    "dir": "src/FerroUI.Vulkan",
-   "id": 108,
-   "file": "crates/ferroui_vulkan.json",
    "counts": {
     "items": 337,
     "generated": 0,
@@ -65502,8 +65244,6 @@
    "name": "ferroui_linuxframebuffer",
    "package": "ferroui-linuxframebuffer",
    "dir": "src/Linux/FerroUI.LinuxFramebuffer",
-   "id": 109,
-   "file": "crates/ferroui_linuxframebuffer.json",
    "counts": {
     "items": 371,
     "generated": 0,
@@ -65517,8 +65257,6 @@
    "name": "ferroui_winui",
    "package": "ferroui-winui",
    "dir": "src/Windows/FerroUI.WinUI",
-   "id": 110,
-   "file": "crates/ferroui_winui.json",
    "counts": {
     "items": 31,
     "generated": 0,
@@ -65532,8 +65270,6 @@
    "name": "ferroui_fonts_inter",
    "package": "ferroui-fonts-inter",
    "dir": "src/FerroUI.Fonts.Inter",
-   "id": 111,
-   "file": "crates/ferroui_fonts_inter.json",
    "counts": {
     "items": 6,
     "generated": 0,
@@ -65547,23 +65283,19 @@
    "name": "ferroui_fonts_web_core",
    "package": "ferroui-fonts-web-core",
    "dir": "src/FerroUI.Fonts.Web.Core",
-   "id": 112,
-   "file": "crates/ferroui_fonts_web_core.json",
    "counts": {
     "items": 172,
     "generated": 0,
     "covered": 4,
-    "exportable": 85,
+    "exportable": 83,
     "pending": 81,
-    "excluded": 2
+    "excluded": 4
    }
   },
   {
    "name": "ferroui_fonts_web",
    "package": "ferroui-fonts-web",
    "dir": "src/FerroUI.Fonts.Web",
-   "id": 113,
-   "file": "crates/ferroui_fonts_web.json",
    "counts": {
     "items": 59,
     "generated": 0,
@@ -65577,23 +65309,19 @@
    "name": "ferroui_dialogs",
    "package": "ferroui-dialogs",
    "dir": "src/FerroUI.Dialogs",
-   "id": 114,
-   "file": "crates/ferroui_dialogs.json",
    "counts": {
     "items": 127,
     "generated": 0,
     "covered": 1,
     "exportable": 71,
-    "pending": 53,
-    "excluded": 2
+    "pending": 51,
+    "excluded": 4
    }
   },
   {
    "name": "ferroui_diagnostics",
    "package": "ferroui-diagnostics",
    "dir": "src/FerroUI.Diagnostics",
-   "id": 115,
-   "file": "crates/ferroui_diagnostics.json",
    "counts": {
     "items": 669,
     "generated": 0,
@@ -65607,8 +65335,6 @@
    "name": "ferroui_inspect",
    "package": "ferroui-inspect",
    "dir": "src/FerroUI.Inspect",
-   "id": 116,
-   "file": "crates/ferroui_inspect.json",
    "counts": {
     "items": 95,
     "generated": 0,
@@ -65622,8 +65348,6 @@
    "name": "ferroui_devtools",
    "package": "ferroui-devtools",
    "dir": "src/FerroUI.DevTools",
-   "id": 117,
-   "file": "crates/ferroui_devtools.json",
    "counts": {
     "items": 21,
     "generated": 0,
@@ -65637,8 +65361,6 @@
    "name": "ferroui_mcp",
    "package": "ferroui-mcp",
    "dir": "src/FerroUI.Mcp",
-   "id": 118,
-   "file": "crates/ferroui_mcp.json",
    "counts": {
     "items": 23,
     "generated": 0,
@@ -65652,23 +65374,19 @@
    "name": "ferroui_xaml_interactivity",
    "package": "ferroui-xaml-interactivity",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactivity",
-   "id": 119,
-   "file": "crates/ferroui_xaml_interactivity.json",
    "counts": {
     "items": 298,
     "generated": 0,
     "covered": 38,
-    "exportable": 162,
-    "pending": 93,
-    "excluded": 5
+    "exportable": 161,
+    "pending": 88,
+    "excluded": 11
    }
   },
   {
    "name": "ferroui_xaml_behaviors_animations",
    "package": "ferroui-xaml-behaviors-animations",
    "dir": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
-   "id": 120,
-   "file": "crates/ferroui_xaml_behaviors_animations.json",
    "counts": {
     "items": 193,
     "generated": 0,
@@ -65682,53 +65400,45 @@
    "name": "ferroui_xaml_interactions",
    "package": "ferroui-xaml-interactions",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions",
-   "id": 121,
-   "file": "crates/ferroui_xaml_interactions.json",
    "counts": {
     "items": 407,
     "generated": 0,
     "covered": 76,
-    "exportable": 260,
-    "pending": 69,
-    "excluded": 2
+    "exportable": 255,
+    "pending": 68,
+    "excluded": 8
    }
   },
   {
    "name": "ferroui_xaml_interactions_reactiveui",
    "package": "ferroui-xaml-interactions-reactiveui",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI",
-   "id": 122,
-   "file": "crates/ferroui_xaml_interactions_reactiveui.json",
    "counts": {
     "items": 63,
     "generated": 0,
     "covered": 9,
-    "exportable": 28,
-    "pending": 26,
-    "excluded": 0
+    "exportable": 26,
+    "pending": 23,
+    "excluded": 5
    }
   },
   {
    "name": "ferroui_xaml_interactions_custom",
    "package": "ferroui-xaml-interactions-custom",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
-   "id": 123,
-   "file": "crates/ferroui_xaml_interactions_custom.json",
    "counts": {
     "items": 2041,
     "generated": 0,
     "covered": 344,
-    "exportable": 1460,
+    "exportable": 1459,
     "pending": 234,
-    "excluded": 3
+    "excluded": 4
    }
   },
   {
    "name": "ferroui_xaml_behaviors",
    "package": "ferroui-xaml-behaviors",
    "dir": "src/Behaviors/FerroUI.Xaml.Behaviors",
-   "id": 124,
-   "file": "crates/ferroui_xaml_behaviors.json",
    "counts": {
     "items": 1,
     "generated": 0,
@@ -65742,8 +65452,6 @@
    "name": "ferroui_xaml_interactions_draggable",
    "package": "ferroui-xaml-interactions-draggable",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
-   "id": 125,
-   "file": "crates/ferroui_xaml_interactions_draggable.json",
    "counts": {
     "items": 64,
     "generated": 0,
@@ -65757,8 +65465,6 @@
    "name": "ferroui_xaml_interactions_draganddrop",
    "package": "ferroui-xaml-interactions-draganddrop",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
-   "id": 126,
-   "file": "crates/ferroui_xaml_interactions_draganddrop.json",
    "counts": {
     "items": 237,
     "generated": 0,
@@ -65772,8 +65478,6 @@
    "name": "ferroui_xaml_interactions_events",
    "package": "ferroui-xaml-interactions-events",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.Events",
-   "id": 127,
-   "file": "crates/ferroui_xaml_interactions_events.json",
    "counts": {
     "items": 109,
     "generated": 0,
@@ -65787,8 +65491,6 @@
    "name": "ferroui_xaml_interactions_responsive",
    "package": "ferroui-xaml-interactions-responsive",
    "dir": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
-   "id": 128,
-   "file": "crates/ferroui_xaml_interactions_responsive.json",
    "counts": {
     "items": 93,
     "generated": 0,
@@ -65802,8 +65504,6 @@
    "name": "ferroui_controls_motion",
    "package": "ferroui-controls-motion",
    "dir": "src/FerroUI.Controls.Motion",
-   "id": 129,
-   "file": "crates/ferroui_controls_motion.json",
    "counts": {
     "items": 100,
     "generated": 0,
@@ -65835,8 +65535,6 @@
    "name": "ferroui_svg",
    "package": "ferroui-svg",
    "dir": "src/FerroUI.Svg",
-   "id": 130,
-   "file": "crates/ferroui_svg.json",
    "counts": {
     "items": 16,
     "generated": 0,
@@ -65856,8 +65554,6 @@
    "name": "ferroui_themes_simple",
    "package": "ferroui-themes-simple",
    "dir": "src/FerroUI.Themes.Simple",
-   "id": 131,
-   "file": "crates/ferroui_themes_simple.json",
    "counts": {
     "items": 11,
     "generated": 0,
@@ -65871,8 +65567,6 @@
    "name": "ferroui_themes_fluent",
    "package": "ferroui-themes-fluent",
    "dir": "src/FerroUI.Themes.Fluent",
-   "id": 132,
-   "file": "crates/ferroui_themes_fluent.json",
    "counts": {
     "items": 105,
     "generated": 0,
@@ -65886,8 +65580,6 @@
    "name": "ferroui_themes_winui",
    "package": "ferroui-themes-winui",
    "dir": "src/FerroUI.Themes.WinUI",
-   "id": 133,
-   "file": "crates/ferroui_themes_winui.json",
    "counts": {
     "items": 80,
     "generated": 0,
@@ -65901,8 +65593,6 @@
    "name": "ferroui_themes_macos",
    "package": "ferroui-themes-macos",
    "dir": "src/FerroUI.Themes.MacOS",
-   "id": 134,
-   "file": "crates/ferroui_themes_macos.json",
    "counts": {
     "items": 88,
     "generated": 0,
@@ -65916,8 +65606,6 @@
    "name": "ferroui_themes_material",
    "package": "ferroui-themes-material",
    "dir": "src/FerroUI.Themes.Material",
-   "id": 135,
-   "file": "crates/ferroui_themes_material.json",
    "counts": {
     "items": 976,
     "generated": 0,
@@ -65931,8 +65619,6 @@
    "name": "ferroui_opengl",
    "package": "ferroui-opengl",
    "dir": "src/FerroUI.OpenGL",
-   "id": 136,
-   "file": "crates/ferroui_opengl.json",
    "counts": {
     "items": 528,
     "generated": 0,
@@ -65946,8 +65632,6 @@
    "name": "ferroui_metal",
    "package": "ferroui-metal",
    "dir": "src/FerroUI.Metal",
-   "id": 137,
-   "file": "crates/ferroui_metal.json",
    "counts": {
     "items": 92,
     "generated": 0,
@@ -65961,23 +65645,19 @@
    "name": "ferroui_remote_protocol",
    "package": "ferroui-remote-protocol",
    "dir": "src/FerroUI.Remote.Protocol",
-   "id": 138,
-   "file": "crates/ferroui_remote_protocol.json",
    "counts": {
     "items": 344,
     "generated": 0,
     "covered": 5,
-    "exportable": 147,
-    "pending": 178,
-    "excluded": 14
+    "exportable": 139,
+    "pending": 174,
+    "excluded": 26
    }
   },
   {
    "name": "ferroui_designer_support",
    "package": "ferroui-designer-support",
    "dir": "src/FerroUI.DesignerSupport",
-   "id": 139,
-   "file": "crates/ferroui_designer_support.json",
    "counts": {
     "items": 40,
     "generated": 0,
@@ -65991,23 +65671,19 @@
    "name": "ferroui_skia",
    "package": "ferroui-skia",
    "dir": "src/Skia/FerroUI.Skia",
-   "id": 140,
-   "file": "crates/ferroui_skia.json",
    "counts": {
     "items": 344,
     "generated": 0,
     "covered": 0,
-    "exportable": 98,
-    "pending": 234,
-    "excluded": 12
+    "exportable": 96,
+    "pending": 231,
+    "excluded": 17
    }
   },
   {
    "name": "ferroui_quartz",
    "package": "ferroui-quartz",
    "dir": "src/Quartz/FerroUI.Quartz",
-   "id": 141,
-   "file": "crates/ferroui_quartz.json",
    "counts": {
     "items": 13,
     "generated": 0,
@@ -66021,8 +65697,6 @@
    "name": "ferroui_vello",
    "package": "ferroui-vello",
    "dir": "src/Vello/FerroUI.Vello",
-   "id": 142,
-   "file": "crates/ferroui_vello.json",
    "counts": {
     "items": 361,
     "generated": 0,
@@ -66048,8 +65722,6 @@
    "name": "ferroui_harfbuzz",
    "package": "ferroui-harfbuzz",
    "dir": "src/HarfBuzz/FerroUI.HarfBuzz",
-   "id": 143,
-   "file": "crates/ferroui_harfbuzz.json",
    "counts": {
     "items": 8,
     "generated": 0,
@@ -66063,8 +65735,6 @@
    "name": "microcom_codegen",
    "package": "microcom-codegen",
    "dir": "src/tools/MicroCom.CodeGenerator",
-   "id": 144,
-   "file": "crates/microcom_codegen.json",
    "counts": {
     "items": 27,
     "generated": 0,
@@ -66087,18 +65757,34 @@
    "skipped": "not published (publish = false)"
   },
   {
+   "name": "ferroui_capi_base",
+   "package": "ferroui-capi-base",
+   "dir": "src/FerroUI.CApi.Base",
+   "skipped": "not published (publish = false)"
+  },
+  {
+   "name": "ferroui_capi_controls",
+   "package": "ferroui-capi-controls",
+   "dir": "src/FerroUI.CApi.Controls",
+   "skipped": "not published (publish = false)"
+  },
+  {
+   "name": "ferroui_capi_app",
+   "package": "ferroui-capi-app",
+   "dir": "src/FerroUI.CApi.App",
+   "skipped": "not published (publish = false)"
+  },
+  {
    "name": "xamlx",
    "package": "xamlx",
    "dir": "external/XamlX/src/XamlX",
-   "id": 145,
-   "file": "crates/xamlx.json",
    "counts": {
     "items": 863,
     "generated": 0,
     "covered": 10,
-    "exportable": 289,
-    "pending": 445,
-    "excluded": 119
+    "exportable": 274,
+    "pending": 421,
+    "excluded": 158
    }
   },
   {
@@ -66723,38 +66409,32 @@
    "name": "ferroribbon_core",
    "package": "ferroribbon-core",
    "dir": "components/FerroRibbon/src/FerroRibbon.Core",
-   "id": 146,
-   "file": "crates/ferroribbon_core.json",
    "counts": {
     "items": 1367,
     "generated": 0,
     "covered": 40,
-    "exportable": 463,
-    "pending": 767,
-    "excluded": 97
+    "exportable": 405,
+    "pending": 749,
+    "excluded": 173
    }
   },
   {
    "name": "ferroribbon",
    "package": "ferroribbon",
    "dir": "components/FerroRibbon/src/FerroRibbon",
-   "id": 147,
-   "file": "crates/ferroribbon.json",
    "counts": {
     "items": 1960,
     "generated": 0,
     "covered": 418,
-    "exportable": 955,
-    "pending": 577,
-    "excluded": 10
+    "exportable": 951,
+    "pending": 573,
+    "excluded": 18
    }
   },
   {
    "name": "ferroribbon_platform",
    "package": "ferroribbon-platform",
    "dir": "components/FerroRibbon/src/FerroRibbon.Platform",
-   "id": 148,
-   "file": "crates/ferroribbon_platform.json",
    "counts": {
     "items": 8,
     "generated": 0,
@@ -66804,23 +66484,19 @@
    "name": "ferroboard_core",
    "package": "ferroboard-core",
    "dir": "components/FerroBoard/src/FerroBoard.Core",
-   "id": 149,
-   "file": "crates/ferroboard_core.json",
    "counts": {
     "items": 1580,
     "generated": 0,
     "covered": 47,
-    "exportable": 753,
-    "pending": 729,
-    "excluded": 51
+    "exportable": 743,
+    "pending": 695,
+    "excluded": 95
    }
   },
   {
    "name": "ferroboard_core_ferro",
    "package": "ferroboard-core-ferro",
    "dir": "components/FerroBoard/src/FerroBoard.Core.Ferro",
-   "id": 150,
-   "file": "crates/ferroboard_core_ferro.json",
    "counts": {
     "items": 163,
     "generated": 0,
@@ -66834,8 +66510,6 @@
    "name": "ferroboard_controls",
    "package": "ferroboard-controls",
    "dir": "components/FerroBoard/src/FerroBoard.Controls",
-   "id": 151,
-   "file": "crates/ferroboard_controls.json",
    "counts": {
     "items": 381,
     "generated": 0,

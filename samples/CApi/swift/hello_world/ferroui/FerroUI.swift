@@ -289,8 +289,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -899287299476857910
-let ferroSelectionFingerprintOfBindings: Int64 = 611614007339757340
+let ferroApiFingerprintOfBindings: Int64 = -289949477949417170
+let ferroSelectionFingerprintOfBindings: Int64 = 3295420037624152715
 
 func ferroRegisterTypes() {
     _ = Library.function("ferro_type_button", (@convention(c) () -> Int64).self)()
