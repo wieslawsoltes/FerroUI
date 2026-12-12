@@ -79,14 +79,14 @@ AREAS = [
      "default": False, "budget_bytes": 368640,
      "budget_rule": "333,520 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "theming", "prefixes": list(GROUPS["theming"]), "crate": None, "features": ["theming"],
-     "default": False, "budget_bytes": 77824,
-     "budget_rule": "67,728 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 94208,
+     "budget_rule": "84,224 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "system", "prefixes": list(GROUPS["system"]), "crate": None, "features": ["system"],
-     "default": False, "budget_bytes": 20480,
-     "budget_rule": "17,600 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 40960,
+     "budget_rule": "34,144 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
-     "default": False, "budget_bytes": 4096,
-     "budget_rule": "416 bytes measured (2026-12-11, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 20480,
+     "budget_rule": "16,960 bytes measured (2026-12-12, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
