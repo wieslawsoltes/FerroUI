@@ -961,6 +961,110 @@ impl ServerCompositionTargetHooks for ServerCompositionTarget {
     }
 }
 
+/// The frame capture of a target (`frame_capture.rs`, #2257), on the thread that renders.
+#[cfg(any(test, feature = "frame-capture"))]
+impl ServerCompositionTarget {
+    /// The frame the target drew last, as a bitmap that can leave the thread that renders: the
+    /// pixels of its layer, read back from the device that drew them, or, for a target without a
+    /// layer, its tree drawn again by the same backend into an offscreen target (only on the device
+    /// of a backend that has one). Run after the targets rendered, so the frame is that of the batch
+    /// that carried the request.
+    pub(crate) fn capture_frame(
+        &self,
+        compositor: &ServerCompositor,
+    ) -> Result<Arc<crate::platform::SharedBitmapImpl>, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::FrameCaptureError;
+
+        if self.is_disposed() {
+            return Err(FrameCaptureError::not_ready("the target is disposed"));
+        }
+        if !self.is_enabled() {
+            return Err(FrameCaptureError::not_ready("the target is not enabled (a hidden or minimized window)"));
+        }
+        let Some(root) = self.root() else {
+            return Err(FrameCaptureError::not_ready("the target has no tree"));
+        };
+        let pixel_size = self.pixel_size();
+        if pixel_size.width <= 0 || pixel_size.height <= 0 {
+            return Err(FrameCaptureError::not_ready("the target has no area"));
+        }
+        // A target that waits for its surface, or that has not created its render target yet, has
+        // not drawn the batch of the request.
+        if self.render_target.borrow().is_none() || self.is_waiting_for_ready_render_target() {
+            return Err(FrameCaptureError::not_ready("the target has not drawn a frame"));
+        }
+
+        use crate::reactive::IDisposable;
+
+        let render_interface = compositor.render_interface();
+        let current = render_interface.ensure_current();
+        let result = match self.layer.borrow().clone() {
+            Some(layer) if self.layer_size.get() == pixel_size && !layer.is_corrupted() => Ok(shared_snapshot(&*layer)),
+            Some(_) => Err(FrameCaptureError::not_ready("the target has not drawn its new size")),
+            None => self.capture_frame_offscreen(compositor, &root, pixel_size),
+        };
+        current.dispose();
+        result
+    }
+
+    /// The frame of a target without a layer: its tree drawn by the same backend into an offscreen
+    /// target. A backend with a graphics device does it only on that device: an offscreen target
+    /// that is not bound to the device would be another renderer.
+    fn capture_frame_offscreen(
+        &self,
+        compositor: &ServerCompositor,
+        root: &Rc<ServerCompositionVisual>,
+        pixel_size: PixelSize,
+    ) -> Result<Arc<crate::platform::SharedBitmapImpl>, crate::rendering::composition::FrameCaptureError> {
+        use crate::rendering::composition::FrameCaptureError;
+
+        let render_interface = compositor.render_interface();
+        let has_device = render_interface.gpu_context().is_some();
+        let scaling = self.scaling();
+        let target = render_interface.value().create_offscreen_render_target(
+            pixel_size,
+            crate::Vector::new(scaling, scaling),
+            true,
+        );
+        if !offscreen_capture_allowed(has_device, &*target) {
+            target.dispose();
+            return Err(FrameCaptureError::not_supported(
+                "the render backend draws this window on a graphics device and cannot read its frame back",
+            ));
+        }
+        {
+            let mut context = target.create_drawing_context();
+            context.clear(Colors::TRANSPARENT);
+            context.set_transform(Matrix::create_scale(scaling, scaling));
+            let bounds = LtrbRect::new(0.0, 0.0, pixel_size.width as f64, pixel_size.height as f64);
+            let _ = root.render(&mut *context, bounds, None, true, false, false);
+            context.dispose();
+        }
+        let frame = shared_snapshot(&*target);
+        target.dispose();
+        Ok(frame)
+    }
+}
+
+/// The pixels of a layer as a bitmap that can leave the thread that renders: a copy read back
+/// from the device for a layer bound to one.
+#[cfg(any(test, feature = "frame-capture"))]
+fn shared_snapshot(layer: &dyn IDrawingContextLayerImpl) -> Arc<crate::platform::SharedBitmapImpl> {
+    match layer.as_layer_with_render_context_affinity() {
+        Some(affined) if affined.has_render_context_affinity() => affined.create_non_affined_snapshot(),
+        _ => layer.create_shared_snapshot(),
+    }
+}
+
+/// Whether the frame of a target without a layer may be drawn into the offscreen target `target`
+/// of its backend: always without a graphics device (the window itself is drawn by the backend
+/// in memory), and with one only when the offscreen target is bound to it.
+#[cfg(any(test, feature = "frame-capture"))]
+pub(crate) fn offscreen_capture_allowed(has_device: bool, target: &dyn IDrawingContextLayerImpl) -> bool {
+    !has_device
+        || target.as_layer_with_render_context_affinity().is_some_and(|affined| affined.has_render_context_affinity())
+}
+
 impl_animated_server_object!(ServerCompositionTarget, object);
 
 impl IServerObject for ServerCompositionTarget {

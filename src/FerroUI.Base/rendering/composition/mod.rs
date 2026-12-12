@@ -87,6 +87,8 @@ mod composition_solid_color_visual;
 mod composition_surface;
 mod composition_surface_visual;
 mod composition_target;
+#[cfg(any(test, feature = "frame-capture"))]
+mod frame_capture;
 mod composition_view_box;
 mod composition_visual_surface;
 mod composition_winui_factories;
@@ -188,6 +190,8 @@ pub(crate) use composition_draw_item::{CompositionDrawItem, CompositionEntry, Dr
 pub(crate) use kept_composition_visuals::{release_kept_composition_visuals, KeptComposition, KeptCompositionVisual};
 pub use kept_composition_visuals::KeptCompositionVisuals;
 pub use container_visual::CompositionContainerVisual;
+#[cfg(any(test, feature = "frame-capture"))]
+pub use frame_capture::{FrameCaptureError, FrameCaptureErrorKind};
 pub use element_composition_preview::ElementComposition;
 pub use theme_shadow_visual::ThemeShadowVisual;
 pub use server::RenderSurfaces;
