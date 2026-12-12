@@ -497,3 +497,33 @@ No emulator runs in CI: a hosted Linux runner can run the x86-64 emulator with K
 ## 13. Deviations
 
 Recorded in `DEVIATIONS.md`, section "Android platform": the thread-local variables in one table per thread (section 5.1); the Java layer and what stays in Java; the platform classes in place of AndroidX; events copied in Java; the counted native window; the platform graphics per thread; the names (package, classes, the meta-data key, the log tag); the API level; the Vulkan mode behind a feature, and the reference to the native window held while its Vulkan surface is created; what is not built yet and how each such place behaves.
+
+## 14. Startup code layout: LLD symbol ordering and BOLT (#2237)
+
+Android native libraries (`libferroui_*.so`) load via `dlopen` on devices using 4 KB or 16 KB page
+sizes (`-Wl,-z,max-page-size=16384`). Because ~86 % of framework functions are cold during launch
+(`docs/binary-size.md`, section 4.37), packing startup-executed symbols contiguously at the front of
+`.text` reduces cold-start page faults and `.text` working-set RSS:
+
+1. **Generate an unprefixed ELF two-tier order file** with `scripts/perf/gen_order_file.py`:
+   ```sh
+   python3 scripts/perf/gen_order_file.py \
+     --binary target/aarch64-linux-android/release/libcontrol_catalog_android.so \
+     --startup-profdata pgo/startup.profdata \
+     --full-profdata pgo/full.profdata \
+     --format elf \
+     --out pgo/android-startup.order
+   ```
+2. **Pass the order file to `ld.lld`** via `RUSTFLAGS`:
+   ```sh
+   RUSTFLAGS="-C link-arg=-Wl,--symbol-ordering-file=$(pwd)/pgo/android-startup.order"
+   ```
+3. **Optional post-link `llvm-bolt` evaluation** (requires `-C link-arg=-Wl,--emit-relocs` at link
+   time and `simpleperf` / `perf2bolt` `.fdata` profile capture on device):
+   ```sh
+   python3 scripts/perf/gen_order_file.py \
+     --bolt-cmd target/aarch64-linux-android/release/libcontrol_catalog_android.so \
+     --bolt-prof pgo/android.fdata \
+     --bolt-out target/aarch64-linux-android/release/libcontrol_catalog_android.bolt.so
+   ```
+   Verify hot `.text` page consolidation with `--measure-span ... --page-size 16384`.

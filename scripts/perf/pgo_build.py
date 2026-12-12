@@ -326,6 +326,8 @@ def order_file_link_args(order_file: Path, system: str | None = None) -> list[st
     resolved = str(order_file.resolve())
     if sys_name == "Darwin":
         return ["-C", f"link-arg=-Wl,-order_file,{resolved}"]
+    if sys_name == "Windows":
+        return ["-C", f"link-arg=/ORDER:@{resolved}"]
     return ["-C", f"link-arg=-Wl,--symbol-ordering-file={resolved}"]
 
 
