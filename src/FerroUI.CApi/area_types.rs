@@ -81,3 +81,7 @@ pub struct FerroTextLine {
 /// done, or a negative status (the screen reader is told it failed).
 pub type FerroAutomationFn =
     Option<unsafe extern "C" fn(data: *mut c_void, object: FerroHandle, query: i32, argument: f64) -> FerroStatus>;
+
+/// The completion callback of a run (`ferro_animation_start`): called on the UI thread with the
+/// token and the run when the animation ended by itself (not when it was stopped).
+pub type FerroAnimationFn = Option<unsafe extern "C" fn(token: i64, run: i64) -> i64>;

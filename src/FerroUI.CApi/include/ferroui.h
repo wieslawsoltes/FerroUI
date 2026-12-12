@@ -905,7 +905,7 @@ typedef uint64_t FerroHandle;
 // The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
 typedef int32_t FerroStatus;
 
-// The completion callback of a run ([`ferro_animation_start`]): called on the UI thread with the
+// The completion callback of a run (`ferro_animation_start`): called on the UI thread with the
 // token and the run when the animation ended by itself (not when it was stopped).
 typedef int64_t (*FerroAnimationFn)(int64_t token, int64_t run);
 

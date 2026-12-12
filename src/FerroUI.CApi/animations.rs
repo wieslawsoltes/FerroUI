@@ -14,7 +14,10 @@ use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;
 use crate::ids::{self, Property};
 use crate::thread::{self, UiCell};
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH};
+use crate::{
+    FerroAnimationFn, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND,
+    FERRO_NOT_SUPPORTED, FERRO_TYPE_MISMATCH,
+};
 use ferroui_base::animation::easings::Easing;
 use ferroui_base::animation::{
     Animatable, Animation, Cue, FillMode, IClock, IGlobalClock, IterationCount, KeyFrame, PlayState, PlaybackBehavior,
@@ -30,10 +33,6 @@ use ferroui_base::{
 use std::cell::{Cell, RefCell};
 use std::ffi::c_char;
 use std::rc::Rc;
-
-/// The completion callback of a run ([`ferro_animation_start`]): called on the UI thread with the
-/// token and the run when the animation ended by itself (not when it was stopped).
-pub type FerroAnimationFn = Option<unsafe extern "C" fn(token: i64, run: i64) -> i64>;
 
 /// [`ferro_animation_set_timing`]: from the first key frame to the last.
 pub const FERRO_DIRECTION_NORMAL: i32 = 0;
