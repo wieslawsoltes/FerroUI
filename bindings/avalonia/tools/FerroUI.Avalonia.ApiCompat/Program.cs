@@ -24,6 +24,7 @@ internal static class Program
         string? baselineDir = null;
         string? targetDir = null;
         string? reportPath = null;
+        string prefix = "Avalonia";
         bool checkStrongName = true;
         var skipAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -34,6 +35,7 @@ internal static class Program
                 case "--baseline": baselineDir = args[++i]; break;
                 case "--target": targetDir = args[++i]; break;
                 case "--report": reportPath = args[++i]; break;
+                case "--prefix": prefix = args[++i]; break;
                 case "--no-strong-name": checkStrongName = false; break;
                 case "--skip":
                     foreach (var s in args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -47,7 +49,7 @@ internal static class Program
 
         if (baselineDir is null || targetDir is null)
         {
-            Console.Error.WriteLine("Usage: FerroUI.Avalonia.ApiCompat --baseline <dir> --target <dir> [--report <json>] [--skip a,b]");
+            Console.Error.WriteLine("Usage: FerroUI.Avalonia.ApiCompat --baseline <dir> --target <dir> [--prefix Avalonia|SkiaSharp] [--report <json>] [--skip a,b]");
             return 2;
         }
 
@@ -58,7 +60,7 @@ internal static class Program
         var coreDlls = Directory.GetFiles(coreDir, "*.dll");
 
         var baseResolver = new PathAssemblyResolver(coreDlls.Concat(baselineDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
-        var targetResolver = new PathAssemblyResolver(coreDlls.Concat(targetDlls.Values).Concat(baselineDlls.Values.Where(p => !Path.GetFileName(p).StartsWith("Avalonia", StringComparison.OrdinalIgnoreCase))).Distinct(StringComparer.OrdinalIgnoreCase));
+        var targetResolver = new PathAssemblyResolver(coreDlls.Concat(targetDlls.Values).Concat(baselineDlls.Values.Where(p => string.IsNullOrEmpty(prefix) || !Path.GetFileName(p).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))).Distinct(StringComparer.OrdinalIgnoreCase));
 
         using var baseMlc = new MetadataLoadContext(baseResolver, "System.Private.CoreLib");
         using var targetMlc = new MetadataLoadContext(targetResolver, "System.Private.CoreLib");
@@ -72,7 +74,7 @@ internal static class Program
 
         foreach (var (asmName, basePath) in baselineDlls.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
-            if (!asmName.StartsWith("Avalonia", StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(prefix) && !asmName.StartsWith(prefix, StringComparison.Ordinal))
                 continue;
             if (skipAssemblies.Contains(asmName))
                 continue;

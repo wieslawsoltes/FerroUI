@@ -130,6 +130,10 @@ EOF
 pack_nuspec "$WORK_DIR/FerroUI.Avalonia.nuspec"
 
 # 3. FerroUI.Avalonia.Desktop
+SKIA_VERSION="${FERRO_SKIA_PACKAGE_VERSION:-3.119.4-ferroui.1}"
+FERRO_CONFIG="$CONFIG" FERRO_NATIVE_PROFILE="$NATIVE_PROFILE" FERRO_SKIA_PACKAGE_VERSION="$SKIA_VERSION" DOTNET_BIN="$DOTNET_BIN" \
+  bash "$REPO_ROOT/scripts/pack_skiasharp_shim.sh" "$OUT_DIR"
+
 DESKTOP_ASMS=(
   Avalonia.HarfBuzz
   Avalonia.Skia
@@ -153,13 +157,13 @@ DESKTOP_ASMS=(
     <version>$VERSION</version>
     <authors>FerroUI Contributors</authors>
     <license type="expression">MIT</license>
-    <description>Desktop windowing and rendering backends (X11, Wayland, Win32, macOS Native, LinuxFramebuffer, Browser, Skia, HarfBuzz) for FerroUI.Avalonia on .NET 11.</description>
+    <description>Desktop windowing and rendering backends (X11, Wayland, Win32, macOS Native, LinuxFramebuffer, Browser, Skia, HarfBuzz) for FerroUI.Avalonia on .NET 11 with unified FerroUI.SkiaSharp custom draw support (zero upstream libSkiaSharp).</description>
     <repository type="git" url="https://github.com/wieslawsoltes/FerroUI" />
     <dependencies>
       <group targetFramework="net11.0">
         <dependency id="FerroUI.Avalonia" version="$VERSION" />
         <dependency id="FerroUI.Avalonia.Native.linux-x64" version="$VERSION" />
-        <dependency id="SkiaSharp" version="3.119.0" />
+        <dependency id="FerroUI.SkiaSharp" version="$SKIA_VERSION" />
         <dependency id="HarfBuzzSharp" version="8.3.1.1" />
         <dependency id="Tmds.DBus.Protocol" version="0.94.1" />
       </group>

@@ -274,6 +274,20 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<ulong, FerroAvaloniaFramebufferNative*, int> WindowRenderFast;
     public delegate* unmanaged[Cdecl]<ulong, double, double, int> ElementMeasure;
     public delegate* unmanaged[Cdecl]<ulong, double, double, double, double, int> ElementArrange;
+
+    // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> SkiaApiTable;
+    public delegate* unmanaged[Cdecl]<int, void*, void*, void*, void*, void*, ulong> CustomCreate;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, long, void*, void*, void*, int> CtxDrawCustom;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, uint, uint, double, int> CtxDrawRect;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, uint, uint, double, int> CtxDrawEllipse;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, uint, double, int> CtxDrawLine;
+    public delegate* unmanaged[Cdecl]<long, byte*, long, uint, uint, double, int> CtxDrawPath;
+    public delegate* unmanaged[Cdecl]<long, byte*, long, double, double, double, uint, int> CtxDrawText;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, int> CtxPushClip;
+    public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> CtxPushTransform;
+    public delegate* unmanaged[Cdecl]<long, double, int> CtxPushOpacity;
+    public delegate* unmanaged[Cdecl]<long, int> CtxPop;
 }
 
 /// <summary>
@@ -483,7 +497,7 @@ public static unsafe partial class FerroNative
             try
             {
                 var table = ferro_avalonia_api_table();
-                if (table != null && table->Version >= 2 && table->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative))
+                if (table != null && table->Version >= 3 && table->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative))
                 {
                     Thread.MemoryBarrier();
                     _api = table;
@@ -501,10 +515,12 @@ public static unsafe partial class FerroNative
         }
     }
 
+    public static bool HasV3 => IsAvailable && _api->Version >= 3;
+
     public static void EnsureLoaded()
     {
         if (!TryEnsureLoaded())
-            throw new DllNotFoundException($"Failed to load native FerroUI library '{LibraryName}' (ABI table v2 required). Set FERROUI_AVALONIA_LIBRARY or install FerroUI.Avalonia.Native.<rid>.");
+            throw new DllNotFoundException($"Failed to load native FerroUI library '{LibraryName}' (ABI table v3 required). Set FERROUI_AVALONIA_LIBRARY or install FerroUI.Avalonia.Native.<rid>.");
     }
 
     public static bool IsUiThread => IsAvailable && _api->IsUiThread() != 0;
@@ -941,6 +957,11 @@ public static unsafe partial class FerroNative
     public static void DrawRect(long ctx, double x, double y, double w, double h, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
     {
         var api = Api;
+        if (ctx < 0)
+        {
+            api->CtxDrawRect(ctx, x, y, w, h, rx, ry, fillArgb, strokeArgb, thickness);
+            return;
+        }
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         api->DrawRect(ctx, x, y, w, h, rx, ry, brush, pen);
@@ -950,6 +971,11 @@ public static unsafe partial class FerroNative
     public static void DrawEllipse(long ctx, double cx, double cy, double rx, double ry, uint fillArgb, uint strokeArgb, double thickness)
     {
         var api = Api;
+        if (ctx < 0)
+        {
+            api->CtxDrawEllipse(ctx, cx, cy, rx, ry, fillArgb, strokeArgb, thickness);
+            return;
+        }
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         api->DrawEllipse(ctx, cx, cy, rx, ry, brush, pen);
@@ -959,6 +985,11 @@ public static unsafe partial class FerroNative
     public static void DrawLine(long ctx, double x1, double y1, double x2, double y2, uint strokeArgb, double thickness)
     {
         var api = Api;
+        if (ctx < 0)
+        {
+            api->CtxDrawLine(ctx, x1, y1, x2, y2, strokeArgb, thickness);
+            return;
+        }
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         api->DrawLine(ctx, x1, y1, x2, y2, pen);
     }
@@ -966,6 +997,11 @@ public static unsafe partial class FerroNative
     public static void DrawPath(long ctx, string pathData, uint fillArgb, uint strokeArgb, double thickness)
     {
         var api = Api;
+        if (ctx < 0)
+        {
+            WithUtf8(pathData, (ptr, len) => api->CtxDrawPath(ctx, ptr, len, fillArgb, strokeArgb, thickness));
+            return;
+        }
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         WithUtf8(pathData, (ptr, len) => api->DrawPath(ctx, ptr, len, brush, pen));
@@ -976,12 +1012,73 @@ public static unsafe partial class FerroNative
     {
         if (utf8Path.IsEmpty) return;
         var api = Api;
+        if (ctx < 0)
+        {
+            fixed (byte* ptr = utf8Path)
+            {
+                api->CtxDrawPath(ctx, ptr, utf8Path.Length, fillArgb, strokeArgb, thickness);
+            }
+            return;
+        }
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
         fixed (byte* ptr = utf8Path)
         {
             api->DrawPath(ctx, ptr, utf8Path.Length, brush, pen);
         }
+    }
+
+    public static void DrawText(long ctx, string text, double x, double y, double fontSize, uint colorArgb)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var api = Api;
+        if (ctx < 0)
+        {
+            WithUtf8(text, (ptr, len) => api->CtxDrawText(ctx, ptr, len, x, y, fontSize, colorArgb));
+            return;
+        }
+        long brush = colorArgb != 0 ? api->DrawBrush(colorArgb) : 0;
+        WithUtf8(text, (ptr, len) => api->DrawText(ctx, ptr, len, x, y, fontSize, brush));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void DrawPushClip(long ctx, double x, double y, double w, double h)
+    {
+        var api = Api;
+        if (ctx < 0)
+            api->CtxPushClip(ctx, x, y, w, h);
+        else
+            api->DrawPushClip(ctx, x, y, w, h);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void DrawPushTransform(long ctx, double m11, double m12, double m21, double m22, double dx, double dy)
+    {
+        var api = Api;
+        if (ctx < 0)
+            api->CtxPushTransform(ctx, m11, m12, m21, m22, dx, dy);
+        else
+            api->DrawPushTransform(ctx, m11, m12, m21, m22, dx, dy);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void DrawPushOpacity(long ctx, double opacity)
+    {
+        var api = Api;
+        if (ctx < 0)
+            api->CtxPushOpacity(ctx, opacity);
+        else
+            api->DrawPushOpacity(ctx, opacity);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void DrawPop(long ctx)
+    {
+        var api = Api;
+        if (ctx < 0)
+            api->CtxPop(ctx);
+        else
+            api->DrawPop(ctx);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

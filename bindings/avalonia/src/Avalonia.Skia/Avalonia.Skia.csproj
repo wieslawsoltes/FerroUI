@@ -11,8 +11,7 @@
     <ProjectReference Include="../Avalonia.OpenGL/Avalonia.OpenGL.csproj" />
     <ProjectReference Include="../Avalonia.Metal/Avalonia.Metal.csproj" />
     <ProjectReference Include="../Avalonia.Vulkan/Avalonia.Vulkan.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="SkiaSharp" Version="3.119.0" />
+    <ProjectReference Include="../../../skia/src/FerroUI.SkiaSharp.Interop/FerroUI.SkiaSharp.Interop.csproj" />
+    <ProjectReference Include="../../../skia/src/SkiaSharp/SkiaSharp.csproj" />
   </ItemGroup>
 </Project>

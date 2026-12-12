@@ -124,6 +124,8 @@ members = [
     "src/FerroUI.CApi",
     # Shared-memory C ABI runtime bridge for FerroUI.Avalonia (.NET 11).
     "bindings/avalonia/native",
+    # Shared-memory C ABI runtime bridge for FerroUI.SkiaSharp (.NET 11) using FerroUI's Skia build.
+    "bindings/skia/native",
     # An Osprey Native host on FerroUI (docs/osprey-native-host.md).
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",

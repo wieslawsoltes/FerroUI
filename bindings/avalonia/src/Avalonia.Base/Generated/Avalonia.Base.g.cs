@@ -149,8 +149,6 @@ namespace Avalonia
     }
     public static partial class OptionalFeatureProviderExtensions
     {
-        public static T TryGetFeature<T>(this global::Avalonia.IOptionalFeatureProvider provider) where T : class { return default!; }
-        public static bool TryGetFeature<T>(this global::Avalonia.IOptionalFeatureProvider provider, out T rv) where T : class { rv = default!; return default!; }
     }
     public readonly partial struct PixelPoint : global::System.IEquatable<global::Avalonia.PixelPoint>
     {
@@ -4620,7 +4618,6 @@ namespace Avalonia.Media
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushPreTransform(global::Avalonia.Matrix matrix) { return default!; }
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushSetTransform(global::Avalonia.Matrix matrix) { return default!; }
         public global::Avalonia.Media.ImmediateDrawingContext.PushedState PushTransformContainer() { return default!; }
-        public object TryGetFeature(global::System.Type type) { return default!; }
     }
     public partial class ImmutableBlurEffect : global::Avalonia.Media.IBlurEffect, global::Avalonia.Media.IEffect, global::Avalonia.Media.IImmutableEffect, global::System.IEquatable<global::Avalonia.Media.IEffect>
     {

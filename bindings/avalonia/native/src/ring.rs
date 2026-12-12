@@ -406,9 +406,16 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let y = read_f64(rec, 24);
             let w = read_f64(rec, 32);
             let h = read_f64(rec, 40);
-            let fill = brush_or_zero(read_u32(rec, 48));
-            let pen = pen_or_zero(read_u32(rec, 52), read_f64(rec, 56));
-            ferro_draw_rect(ctx, x, y, w, h, 0.0, 0.0, fill, pen)
+            let fill_argb = read_u32(rec, 48);
+            let stroke_argb = read_u32(rec, 52);
+            let thickness = read_f64(rec, 56);
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_draw_rect(
+                    ctx, x, y, w, h, 0.0, 0.0, fill_argb, stroke_argb, thickness,
+                )
+            } else {
+                ferro_draw_rect(ctx, x, y, w, h, 0.0, 0.0, brush_or_zero(fill_argb), pen_or_zero(stroke_argb, thickness))
+            }
         }
         FERRO_RING_OP_DRAW_ROUNDED_RECT if rec.len() >= 80 => {
             let ctx = read_i64(rec, 8);
@@ -418,9 +425,16 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let h = read_f64(rec, 40);
             let rx = read_f64(rec, 48);
             let ry = read_f64(rec, 56);
-            let fill = brush_or_zero(read_u32(rec, 64));
-            let pen = pen_or_zero(read_u32(rec, 68), read_f64(rec, 72));
-            ferro_draw_rect(ctx, x, y, w, h, rx, ry, fill, pen)
+            let fill_argb = read_u32(rec, 64);
+            let stroke_argb = read_u32(rec, 68);
+            let thickness = read_f64(rec, 72);
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_draw_rect(
+                    ctx, x, y, w, h, rx, ry, fill_argb, stroke_argb, thickness,
+                )
+            } else {
+                ferro_draw_rect(ctx, x, y, w, h, rx, ry, brush_or_zero(fill_argb), pen_or_zero(stroke_argb, thickness))
+            }
         }
         FERRO_RING_OP_DRAW_ELLIPSE if rec.len() >= 64 => {
             let ctx = read_i64(rec, 8);
@@ -428,9 +442,14 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let y = read_f64(rec, 24);
             let w = read_f64(rec, 32);
             let h = read_f64(rec, 40);
-            let fill = brush_or_zero(read_u32(rec, 48));
-            let pen = pen_or_zero(read_u32(rec, 52), read_f64(rec, 56));
-            ferro_draw_ellipse(ctx, x, y, w, h, fill, pen)
+            let fill_argb = read_u32(rec, 48);
+            let stroke_argb = read_u32(rec, 52);
+            let thickness = read_f64(rec, 56);
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_draw_ellipse(ctx, x, y, w, h, fill_argb, stroke_argb, thickness)
+            } else {
+                ferro_draw_ellipse(ctx, x, y, w, h, brush_or_zero(fill_argb), pen_or_zero(stroke_argb, thickness))
+            }
         }
         FERRO_RING_OP_DRAW_LINE if rec.len() >= 64 => {
             let ctx = read_i64(rec, 8);
@@ -438,39 +457,55 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let y1 = read_f64(rec, 24);
             let x2 = read_f64(rec, 32);
             let y2 = read_f64(rec, 40);
-            let pen = pen_or_zero(read_u32(rec, 48), read_f64(rec, 56));
-            ferro_draw_line(ctx, x1, y1, x2, y2, pen)
+            let stroke_argb = read_u32(rec, 48);
+            let thickness = read_f64(rec, 56);
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_draw_line(ctx, x1, y1, x2, y2, stroke_argb, thickness)
+            } else {
+                ferro_draw_line(ctx, x1, y1, x2, y2, pen_or_zero(stroke_argb, thickness))
+            }
         }
         FERRO_RING_OP_DRAW_TEXT if rec.len() >= 48 => {
             let ctx = read_i64(rec, 8);
             let x = read_f64(rec, 16);
             let y = read_f64(rec, 24);
             let font_size = read_f64(rec, 32);
-            let brush = brush_or_zero(read_u32(rec, 40));
+            let color_argb = read_u32(rec, 40);
             let byte_len = read_u32(rec, 44) as usize;
             if 48 + byte_len > rec.len() {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(48).cast::<c_char>() };
-            unsafe { ferro_draw_text(ctx, ptr, byte_len as i64, x, y, font_size, brush) }
+            if ctx < 0 {
+                unsafe { crate::custom_draw::ferro_avalonia_ctx_draw_text(ctx, ptr, byte_len as i64, x, y, font_size, color_argb) }
+            } else {
+                unsafe { ferro_draw_text(ctx, ptr, byte_len as i64, x, y, font_size, brush_or_zero(color_argb)) }
+            }
         }
         FERRO_RING_OP_DRAW_PATH if rec.len() >= 40 => {
             let ctx = read_i64(rec, 8);
-            let fill = brush_or_zero(read_u32(rec, 16));
+            let fill_argb = read_u32(rec, 16);
             let stroke_argb = read_u32(rec, 20);
             let thickness = read_f64(rec, 24);
             let byte_len = read_u32(rec, 32) as usize;
-            let pen = pen_or_zero(stroke_argb, thickness);
             if 40 + byte_len > rec.len() {
                 return FERRO_INVALID_ARGUMENT;
             }
             let ptr = unsafe { rec.as_ptr().add(40).cast::<c_char>() };
-            unsafe { ferro_draw_path(ctx, ptr, byte_len as i64, fill, pen) }
+            if ctx < 0 {
+                unsafe { crate::custom_draw::ferro_avalonia_ctx_draw_path(ctx, ptr, byte_len as i64, fill_argb, stroke_argb, thickness) }
+            } else {
+                unsafe { ferro_draw_path(ctx, ptr, byte_len as i64, brush_or_zero(fill_argb), pen_or_zero(stroke_argb, thickness)) }
+            }
         }
         FERRO_RING_OP_DRAW_PUSH_OPACITY if rec.len() >= 24 => {
             let ctx = read_i64(rec, 8);
             let opacity = read_f64(rec, 16);
-            ferro_draw_push_opacity(ctx, opacity)
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_push_opacity(ctx, opacity)
+            } else {
+                ferro_draw_push_opacity(ctx, opacity)
+            }
         }
         FERRO_RING_OP_DRAW_PUSH_CLIP if rec.len() >= 48 => {
             let ctx = read_i64(rec, 8);
@@ -478,7 +513,11 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let y = read_f64(rec, 24);
             let w = read_f64(rec, 32);
             let h = read_f64(rec, 40);
-            ferro_draw_push_clip(ctx, x, y, w, h)
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_push_clip(ctx, x, y, w, h)
+            } else {
+                ferro_draw_push_clip(ctx, x, y, w, h)
+            }
         }
         FERRO_RING_OP_DRAW_PUSH_TRANSFORM if rec.len() >= 64 => {
             let ctx = read_i64(rec, 8);
@@ -488,13 +527,21 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let m22 = read_f64(rec, 40);
             let dx = read_f64(rec, 48);
             let dy = read_f64(rec, 56);
-            ferro_draw_push_transform(ctx, m11, m12, m21, m22, dx, dy)
+            if ctx < 0 {
+                crate::custom_draw::ferro_avalonia_ctx_push_transform(ctx, m11, m12, m21, m22, dx, dy)
+            } else {
+                ferro_draw_push_transform(ctx, m11, m12, m21, m22, dx, dy)
+            }
         }
         FERRO_RING_OP_DRAW_POP if rec.len() >= 24 => {
             let ctx = read_i64(rec, 8);
             let count = read_i32(rec, 16);
             for _ in 0..count.max(1) {
-                let st = ferro_draw_pop(ctx);
+                let st = if ctx < 0 {
+                    crate::custom_draw::ferro_avalonia_ctx_pop(ctx)
+                } else {
+                    ferro_draw_pop(ctx)
+                };
                 if st != FERRO_OK {
                     return st;
                 }

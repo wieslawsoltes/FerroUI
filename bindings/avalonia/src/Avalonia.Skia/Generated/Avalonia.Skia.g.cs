@@ -65,37 +65,9 @@ namespace Avalonia.Skia
     }
     public static partial class SkiaPlatform
     {
-        public static global::Avalonia.Vector DefaultDpi { get; }
-        public static void Initialize() { }
-        public static void Initialize(global::Avalonia.SkiaOptions options) { }
     }
     public static partial class SkiaSharpExtensions
     {
-        public static global::SkiaSharp.SKPath Clone(this global::SkiaSharp.SKPath src) { return default!; }
-        public static global::Avalonia.Platform.AlphaFormat ToAlphaFormat(this global::SkiaSharp.SKAlphaType fmt) { return default!; }
-        public static global::System.Nullable<global::Avalonia.Platform.PixelFormat> ToAvalonia(this global::SkiaSharp.SKColorType colorType) { return default!; }
-        public static global::Avalonia.Media.TextAlignment ToAvalonia(this global::SkiaSharp.SKTextAlign a) { return default!; }
-        public static global::Avalonia.Media.FontStyle ToAvalonia(this global::SkiaSharp.SKFontStyleSlant slant) { return default!; }
-        public static global::Avalonia.PixelRect ToAvaloniaPixelRect(this global::SkiaSharp.SKRectI r) { return default!; }
-        public static global::Avalonia.Rect ToAvaloniaRect(this global::SkiaSharp.SKRect r) { return default!; }
-        public static global::Avalonia.Platform.PixelFormat ToPixelFormat(this global::SkiaSharp.SKColorType fmt) { return default!; }
-        public static global::SkiaSharp.SKBlendMode ToSKBlendMode(this global::Avalonia.Media.Imaging.BitmapBlendingMode blendingMode) { return default!; }
-        public static global::SkiaSharp.SKColor ToSKColor(this global::Avalonia.Media.Color c) { return default!; }
-        public static global::SkiaSharp.SKMatrix ToSKMatrix(this global::Avalonia.Matrix m) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 ToSKMatrix44(this global::Avalonia.Matrix m) { return default!; }
-        public static global::SkiaSharp.SKPoint ToSKPoint(this global::Avalonia.Point p) { return default!; }
-        public static global::SkiaSharp.SKPoint ToSKPoint(this global::Avalonia.Vector p) { return default!; }
-        public static global::SkiaSharp.SKRect ToSKRect(this global::Avalonia.Rect r) { return default!; }
-        public static global::SkiaSharp.SKRectI ToSKRectI(this global::Avalonia.PixelRect r) { return default!; }
-        public static global::SkiaSharp.SKRoundRect ToSKRoundRect(this global::Avalonia.RoundedRect r) { return default!; }
-        public static global::SkiaSharp.SKSamplingOptions ToSKSamplingOptions(this global::Avalonia.Media.Imaging.BitmapInterpolationMode interpolationMode) { return default!; }
-        public static global::SkiaSharp.SKShaderTileMode ToSKShaderTileMode(this global::Avalonia.Media.GradientSpreadMethod m) { return default!; }
-        public static global::SkiaSharp.SKStrokeCap ToSKStrokeCap(this global::Avalonia.Media.PenLineCap cap) { return default!; }
-        public static global::SkiaSharp.SKStrokeJoin ToSKStrokeJoin(this global::Avalonia.Media.PenLineJoin join) { return default!; }
-        public static global::SkiaSharp.SKTextAlign ToSKTextAlign(this global::Avalonia.Media.TextAlignment a) { return default!; }
-        public static global::SkiaSharp.SKAlphaType ToSkAlphaType(this global::Avalonia.Platform.AlphaFormat fmt) { return default!; }
-        public static global::SkiaSharp.SKColorType ToSkColorType(this global::Avalonia.Platform.PixelFormat fmt) { return default!; }
-        public static global::SkiaSharp.SKFontStyleSlant ToSkia(this global::Avalonia.Media.FontStyle style) { return default!; }
     }
 }
 
@@ -105,18 +77,14 @@ namespace Avalonia.Skia.Helpers
     {
         public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) { return default!; }
         public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual, global::Avalonia.Rect clipRect, global::Avalonia.Vector dpi) { return default!; }
-        public static bool TryCreateDashEffect(global::Avalonia.Media.IPen pen, out global::SkiaSharp.SKPathEffect effect) { effect = default!; return default!; }
     }
     public static partial class ImageSavingHelper
     {
-        public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::System.Nullable<int> quality = default) { }
         public static void SaveImage(global::SkiaSharp.SKImage image, string fileName, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
-        public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::System.Nullable<int> quality = default) { }
         public static void SaveImage(global::SkiaSharp.SKImage image, global::System.IO.Stream stream, global::Avalonia.Media.Imaging.BitmapEncoderOptions options) { }
     }
     public static partial class PixelFormatHelper
     {
-        public static global::SkiaSharp.SKColorType ResolveColorType(global::System.Nullable<global::Avalonia.Platform.PixelFormat> format) { return default!; }
     }
 }
 

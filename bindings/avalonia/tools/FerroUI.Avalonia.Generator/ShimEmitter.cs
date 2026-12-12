@@ -573,7 +573,10 @@ internal sealed class ShimEmitter
 
         if (isStruct || isIndexer || isStatic)
         {
-            if (isReadOnlyStruct && !isStatic)
+            bool cannotAutoProp = (isReadOnlyStruct && !isStatic)
+                || (isStruct && !isStatic && p.PropertyType == owner)
+                || HasAttr(p.PropertyType, "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+            if (cannotAutoProp)
             {
                 var gPart = gVis ? $"{AccessorPrefix(getter!, propVis)}get => default!; " : "";
                 var sPart = sVis ? $"{AccessorPrefix(setter!, propVis)}{(isInitOnly ? "init" : "set")} {{ }} " : "";

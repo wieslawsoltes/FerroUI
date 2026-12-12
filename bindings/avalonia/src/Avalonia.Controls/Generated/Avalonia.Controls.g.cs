@@ -3827,8 +3827,6 @@ namespace Avalonia.Controls
         public static global::Avalonia.Media.SolidColorBrush GetSystemBarColor(global::Avalonia.Controls.Control control) { return default!; }
         protected internal override void InvalidateMirrorTransform() { base.InvalidateMirrorTransform(); }
         protected override void OnApplyTemplate(global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e) { base.OnApplyTemplate(e); }
-        protected virtual void OnClosed(global::System.EventArgs e) { }
-        protected virtual void OnOpened(global::System.EventArgs e) { }
         protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
         public global::System.Threading.Tasks.Task<global::System.IDisposable> RequestPlatformInhibition(global::Avalonia.Controls.PlatformInhibitionType type, string reason) { return default!; }
         public static void SetAutoSafeAreaPadding(global::Avalonia.Controls.Control control, bool value) { }

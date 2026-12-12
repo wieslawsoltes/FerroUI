@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SkiaSharp</AssemblyName>
+    <RootNamespace>SkiaSharp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FerroUI.SkiaSharp.Interop/FerroUI.SkiaSharp.Interop.csproj" />
+  </ItemGroup>
+</Project>

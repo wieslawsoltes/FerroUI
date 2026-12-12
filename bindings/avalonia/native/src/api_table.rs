@@ -21,12 +21,20 @@ use crate::backend::{
     ferro_avalonia_window_render_fast, ferro_avalonia_window_show, FerroAnimFrameFn, FerroAvaloniaFramebuffer,
     FerroScrollChangedFn,
 };
+use crate::custom_draw::{
+    ferro_avalonia_ctx_draw_custom, ferro_avalonia_ctx_draw_ellipse, ferro_avalonia_ctx_draw_line,
+    ferro_avalonia_ctx_draw_path, ferro_avalonia_ctx_draw_rect, ferro_avalonia_ctx_draw_text,
+    ferro_avalonia_ctx_pop, ferro_avalonia_ctx_push_clip, ferro_avalonia_ctx_push_opacity,
+    ferro_avalonia_ctx_push_transform, ferro_avalonia_custom_create, ferro_avalonia_skia_api_table,
+    FerroCustomDrawDisposeFn, FerroCustomDrawHitTestFn, FerroCustomDrawRenderFn, FerroCustomLayoutFn,
+    FerroCustomReleaseFn, FerroCustomRenderFn,
+};
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
 use crate::{ferro_avalonia_batch_create, ferro_avalonia_create_by_name, ferro_avalonia_registered_type_count};
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 2;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 3;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -219,6 +227,37 @@ pub struct FerroAvaloniaApiTable {
     pub window_render_fast: unsafe extern "C" fn(FerroHandle, *mut FerroAvaloniaFramebuffer) -> FerroStatus,
     pub element_measure: extern "C" fn(FerroHandle, f64, f64) -> FerroStatus,
     pub element_arrange: extern "C" fn(FerroHandle, f64, f64, f64, f64) -> FerroStatus,
+
+    // v3: Unified Skia C ABI table & live Skia ICustomDrawOperation bridge
+    pub skia_api_table: extern "C" fn() -> *const c_void,
+    pub custom_create: unsafe extern "C" fn(
+        i32,
+        *mut c_void,
+        FerroCustomReleaseFn,
+        FerroCustomLayoutFn,
+        FerroCustomLayoutFn,
+        FerroCustomRenderFn,
+    ) -> FerroHandle,
+    pub ctx_draw_custom: unsafe extern "C" fn(
+        i64,
+        f64,
+        f64,
+        f64,
+        f64,
+        i64,
+        FerroCustomDrawRenderFn,
+        FerroCustomDrawHitTestFn,
+        FerroCustomDrawDisposeFn,
+    ) -> FerroStatus,
+    pub ctx_draw_rect: extern "C" fn(i64, f64, f64, f64, f64, f64, f64, u32, u32, f64) -> FerroStatus,
+    pub ctx_draw_ellipse: extern "C" fn(i64, f64, f64, f64, f64, u32, u32, f64) -> FerroStatus,
+    pub ctx_draw_line: extern "C" fn(i64, f64, f64, f64, f64, u32, f64) -> FerroStatus,
+    pub ctx_draw_path: unsafe extern "C" fn(i64, *const c_char, i64, u32, u32, f64) -> FerroStatus,
+    pub ctx_draw_text: unsafe extern "C" fn(i64, *const c_char, i64, f64, f64, f64, u32) -> FerroStatus,
+    pub ctx_push_clip: extern "C" fn(i64, f64, f64, f64, f64) -> FerroStatus,
+    pub ctx_push_transform: extern "C" fn(i64, f64, f64, f64, f64, f64, f64) -> FerroStatus,
+    pub ctx_push_opacity: extern "C" fn(i64, f64) -> FerroStatus,
+    pub ctx_pop: extern "C" fn(i64) -> FerroStatus,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -368,6 +407,18 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     window_render_fast: ferro_avalonia_window_render_fast,
     element_measure: ferro_avalonia_element_measure,
     element_arrange: ferro_avalonia_element_arrange,
+    skia_api_table: ferro_avalonia_skia_api_table,
+    custom_create: ferro_avalonia_custom_create,
+    ctx_draw_custom: ferro_avalonia_ctx_draw_custom,
+    ctx_draw_rect: ferro_avalonia_ctx_draw_rect,
+    ctx_draw_ellipse: ferro_avalonia_ctx_draw_ellipse,
+    ctx_draw_line: ferro_avalonia_ctx_draw_line,
+    ctx_draw_path: ferro_avalonia_ctx_draw_path,
+    ctx_draw_text: ferro_avalonia_ctx_draw_text,
+    ctx_push_clip: ferro_avalonia_ctx_push_clip,
+    ctx_push_transform: ferro_avalonia_ctx_push_transform,
+    ctx_push_opacity: ferro_avalonia_ctx_push_opacity,
+    ctx_pop: ferro_avalonia_ctx_pop,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the

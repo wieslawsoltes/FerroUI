@@ -1,0 +1,31 @@
+<Project>
+  <!-- Transitive Bait-and-Switch Replacement:
+       When a third-party NuGet library transitively brings in upstream SkiaSharp or
+       SkiaSharp.NativeAssets.*, replace them cleanly with FerroUI.SkiaSharp (100% binary-
+       compatible managed assembly + FerroUI's own unified Skia C ABI runtime) so there are
+       zero CS0433 conflicts and zero upstream libSkiaSharp native payloads shipped. -->
+  <Target Name="FerroUIReplaceUpstreamSkiaSharpReferences"
+          BeforeTargets="ResolveAssemblyReferences;CoreCompile"
+          Condition="'$(FerroUIReplaceUpstreamSkiaSharp)' == 'true'">
+    <ItemGroup>
+      <_UpstreamSkiaRefToRemove Include="@(Reference)"
+                                Condition="'%(Reference.Filename)' == 'SkiaSharp' and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('ferroui.skiasharp')) and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('bindings/skia')) and !$([System.String]::Copy('%(Reference.FullPath)').ToLowerInvariant().Contains('bindings\skia'))" />
+      <Reference Remove="@(_UpstreamSkiaRefToRemove)" />
+    </ItemGroup>
+    <ItemGroup>
+      <_UpstreamSkiaCopyToRemove Include="@(ReferenceCopyLocalPaths)"
+                                 Condition="('%(ReferenceCopyLocalPaths.Filename)' == 'SkiaSharp' or '%(ReferenceCopyLocalPaths.Filename)' == 'libSkiaSharp') and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('ferroui.skiasharp')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('bindings/skia')) and !$([System.String]::Copy('%(ReferenceCopyLocalPaths.FullPath)').ToLowerInvariant().Contains('bindings\skia'))" />
+      <ReferenceCopyLocalPaths Remove="@(_UpstreamSkiaCopyToRemove)" />
+    </ItemGroup>
+    <ItemGroup>
+      <_UpstreamSkiaContentToRemove Include="@(Content)"
+                                    Condition="$([System.String]::Copy('%(Content.FullPath)').ToLowerInvariant().Contains('skiasharp.nativeassets'))" />
+      <Content Remove="@(_UpstreamSkiaContentToRemove)" />
+    </ItemGroup>
+    <ItemGroup>
+      <_UpstreamSkiaNoneToRemove Include="@(None)"
+                                 Condition="$([System.String]::Copy('%(None.FullPath)').ToLowerInvariant().Contains('skiasharp.nativeassets'))" />
+      <None Remove="@(_UpstreamSkiaNoneToRemove)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -14,11 +14,16 @@
 
 pub mod api_table;
 pub mod backend;
+pub mod custom_draw;
 pub mod ring;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};
 pub use backend::*;
+pub use custom_draw::*;
 pub use ring::*;
+
+#[cfg(feature = "skia")]
+pub use ferroui_skia_capi::ferro_skia_api_table;
 
 use ferroui_capi::{ferro_create, ferro_type_id, FerroHandle, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
 use std::ffi::c_char;
@@ -163,6 +168,91 @@ mod tests {
         assert_eq!((t.release)(b2), ferroui_capi::FERRO_OK);
         assert_eq!((t.release)(b1), ferroui_capi::FERRO_OK);
         assert_eq!((t.release)(panel), ferroui_capi::FERRO_OK);
+
+        // v3: Live Skia ICustomDrawOperation lease + FerroSkiaRing pixel verification
+        #[cfg(feature = "skia")]
+        verify_live_skia_custom_draw(t);
+    }
+
+    #[cfg(feature = "skia")]
+    fn verify_live_skia_custom_draw(t: &FerroAvaloniaApiTable) {
+        use std::sync::atomic::{AtomicI64, Ordering};
+
+        static CUSTOM_RENDER_HITS: AtomicI64 = AtomicI64::new(0);
+        static CUSTOM_DISPOSE_HITS: AtomicI64 = AtomicI64::new(0);
+
+        unsafe extern "C" fn custom_op_render(_op_id: i64, sk_canvas: *mut std::ffi::c_void, _opacity: f64) {
+            if sk_canvas.is_null() {
+                return;
+            }
+            CUSTOM_RENDER_HITS.fetch_add(1, Ordering::Relaxed);
+            let ring = ferroui_skia_capi::ferro_skia_ring_init(4096);
+            let r = &*ring;
+            let buf = r.buffer;
+            // Draw opaque magenta rect [10, 10, 90, 90] via FerroSkiaRing inline-paint POD!
+            std::ptr::write_unaligned(buf.add(0).cast::<u16>(), ferroui_skia_capi::SKOP_DRAW_RECT);
+            std::ptr::write_unaligned(buf.add(2).cast::<u16>(), 0u16);
+            std::ptr::write_unaligned(buf.add(4).cast::<u32>(), 40u32);
+            std::ptr::write_unaligned(buf.add(8).cast::<f32>(), 10.0);
+            std::ptr::write_unaligned(buf.add(12).cast::<f32>(), 10.0);
+            std::ptr::write_unaligned(buf.add(16).cast::<f32>(), 90.0);
+            std::ptr::write_unaligned(buf.add(20).cast::<f32>(), 90.0);
+            let pod = ferroui_skia_capi::FerroSkiaInlinePaint {
+                color: 0xFFFF_00FF, // ARGB opaque magenta
+                flags: (3 << 6) | (1 << 12), // Fill + SrcOver + AA
+                stroke_width: 0.0,
+                stroke_miter: 4.0,
+            };
+            std::ptr::write_unaligned(buf.add(24).cast::<ferroui_skia_capi::FerroSkiaInlinePaint>(), pod);
+            std::ptr::write_volatile(r.write_pos, 40);
+            let flushed = ferroui_skia_capi::ferro_skia_ring_flush(sk_canvas);
+            assert_eq!(flushed, 1);
+        }
+
+        unsafe extern "C" fn custom_op_dispose(_op_id: i64) {
+            CUSTOM_DISPOSE_HITS.fetch_add(1, Ordering::Relaxed);
+        }
+
+        unsafe extern "C" fn control_render(
+            _data: *mut std::ffi::c_void,
+            _obj: FerroHandle,
+            ctx: i64,
+        ) -> ferroui_capi::FerroStatus {
+            ferro_avalonia_ctx_draw_custom(
+                ctx,
+                0.0,
+                0.0,
+                120.0,
+                120.0,
+                77,
+                Some(custom_op_render),
+                None,
+                Some(custom_op_dispose),
+            )
+        }
+
+        let win_name = CString::new("Window").unwrap();
+        let win = unsafe { (t.create_by_name)(win_name.as_ptr(), -1) };
+        assert_ne!(win, 0);
+
+        let ctrl = unsafe { (t.custom_create)(1, std::ptr::null_mut(), None, None, None, Some(control_render)) };
+        assert_ne!(ctrl, 0);
+        assert_eq!((t.add_child)(win, ctrl), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_layout)(win, 120.0, 120.0), ferroui_capi::FERRO_OK);
+        assert_eq!((t.window_show)(win), ferroui_capi::FERRO_OK);
+
+        let mut fb = std::mem::MaybeUninit::<FerroAvaloniaFramebuffer>::zeroed();
+        assert_eq!(unsafe { (t.window_render_capture)(win, fb.as_mut_ptr()) }, ferroui_capi::FERRO_OK);
+        let fb = unsafe { fb.assume_init() };
+        assert!(CUSTOM_RENDER_HITS.load(Ordering::Relaxed) >= 1, "ICustomDrawOperation::render must run on Skia canvas");
+        assert!(fb.width >= 120 && fb.height >= 120 && !fb.data.is_null());
+
+        // Check center pixel (50, 50) is magenta (BGRA: B=255, G=0, R=255, A=255)
+        let px = unsafe { std::slice::from_raw_parts(fb.data.add(50 * fb.stride as usize + 50 * 4), 4) };
+        assert_eq!(px, &[255, 0, 255, 255], "expected magenta pixel from live Skia custom draw op, got {:?}", px);
+
+        assert_eq!((t.release)(ctrl), ferroui_capi::FERRO_OK);
+        assert_eq!((t.release)(win), ferroui_capi::FERRO_OK);
     }
 
     #[test]
@@ -171,5 +261,11 @@ mod tests {
         assert_ne!(caps & FERRO_CAP_SHARED_SIGNALS, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_RING, 0);
         assert_ne!(caps & FERRO_CAP_SHARED_FRAMES, 0);
+        #[cfg(feature = "skia")]
+        {
+            assert_ne!(caps & FERRO_CAP_SKIA_CAPI, 0);
+            assert_ne!(caps & FERRO_CAP_SKIA_CUSTOM_DRAW, 0);
+            assert!(!ferro_avalonia_skia_api_table().is_null());
+        }
     }
 }

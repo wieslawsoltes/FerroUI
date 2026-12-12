@@ -87,6 +87,9 @@ internal sealed class RuntimeKernelIndex
                     idx.ExplicitMembers.Add($"{full}::.ctor({string.Join(",", cp.Select(p => NormalizeType(p.Type?.ToString() ?? "")))})");
                     idx.TypesWithCtorParamCounts.Add($"{full}::{cp.Count}");
                     break;
+                case DestructorDeclarationSyntax:
+                    idx.ExplicitMembers.Add($"{full}::M:Finalize`0()");
+                    break;
                 case PropertyDeclarationSyntax prop:
                     if (prop.ExplicitInterfaceSpecifier != null)
                         idx.ExplicitMembers.Add($"{full}::EXPLICIT:P:{NormalizeType(prop.ExplicitInterfaceSpecifier.Name.ToString())}.{prop.Identifier.Text}");

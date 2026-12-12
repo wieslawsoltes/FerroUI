@@ -2011,6 +2011,7 @@ dependencies = [
  "ferroui-progpu-rust",
  "ferroui-quartz",
  "ferroui-skia",
+ "ferroui-skia-capi",
  "ferroui-themes-fluent",
  "ferroui-themes-macos",
  "ferroui-themes-material",
@@ -2021,6 +2022,7 @@ dependencies = [
  "ferroui-win32",
  "ferroui-x11",
  "png",
+ "skia-safe",
  "url",
 ]
 
@@ -3914,6 +3916,13 @@ dependencies = [
  "skia-safe",
  "smallvec",
  "url",
+]
+
+[[package]]
+name = "ferroui-skia-capi"
+version = "0.7.0-preview.1"
+dependencies = [
+ "skia-safe",
 ]
 
 [[package]]

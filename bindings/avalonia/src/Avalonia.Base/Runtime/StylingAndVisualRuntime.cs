@@ -1735,12 +1735,17 @@ namespace Avalonia.Media
         }
 
         public override void DrawGlyphRun(IBrush? foreground, GlyphRun glyphRun) { }
-        public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom) { }
-        protected override void PushOpacityCore(double opacity) { if (FerroNative.IsAvailable) FerroNative.Api->DrawPushOpacity(_ctx, opacity); }
-        protected override void PopOpacityCore() { if (FerroNative.IsAvailable) FerroNative.Api->DrawPop(_ctx); }
-        protected override void PushClipCore(Rect clip) { if (FerroNative.IsAvailable) FerroNative.Api->DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
+        public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom)
+        {
+            if (custom is null || !FerroNative.IsAvailable) return;
+            var b = custom.Bounds;
+            FerroCustomDrawBridge.EnqueueCustomDraw(_ctx, b.X, b.Y, b.Width, b.Height, custom);
+        }
+        protected override void PushOpacityCore(double opacity) { if (FerroNative.IsAvailable) FerroNative.DrawPushOpacity(_ctx, opacity); }
+        protected override void PopOpacityCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
+        protected override void PushClipCore(Rect clip) { if (FerroNative.IsAvailable) FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
         protected override void PushClipCore(RoundedRect clip) => PushClipCore(clip.Rect);
-        protected override void PopClipCore() { if (FerroNative.IsAvailable) FerroNative.Api->DrawPop(_ctx); }
+        protected override void PopClipCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
         protected override void PushGeometryClipCore(Geometry clip) { }
         protected override void PopGeometryClipCore() { }
         protected override void PushOpacityMaskCore(IBrush mask, Rect bounds) { }
@@ -1748,17 +1753,96 @@ namespace Avalonia.Media
         protected override void PushTransformCore(Matrix matrix)
         {
             if (FerroNative.IsAvailable)
-                FerroNative.Api->DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
+                FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
         }
-        protected override void PopTransformCore() { if (FerroNative.IsAvailable) FerroNative.Api->DrawPop(_ctx); }
+        protected override void PopTransformCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
         protected override void PushRenderOptionsCore(RenderOptions renderOptions) { }
         protected override void PopRenderOptionsCore() { }
         protected override void PushTextOptionsCore(TextOptions textOptions) { }
         protected override void PopTextOptionsCore() { }
         protected override void PushEffectCore(IEffect effect, Rect clip) { }
         protected override void PopEffectCore() { }
-        internal override void PopStateCore() { if (FerroNative.IsAvailable) FerroNative.Api->DrawPop(_ctx); }
+        internal override void PopStateCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
         protected override void DisposeCore() { }
+    }
+
+    /// <summary>
+    /// Runtime implementation of `ImmediateDrawingContext` with zero-allocation thread-local
+    /// pooling for live `ICustomDrawOperation.Render(ImmediateDrawingContext)` calls.
+    /// </summary>
+    public sealed partial class ImmediateDrawingContext
+    {
+        [ThreadStatic]
+        private static ImmediateDrawingContext? s_tlsInstance;
+
+        private nint _skCanvasPtr;
+        private double _currentOpacity = 1.0;
+
+#pragma warning disable CA2255
+        [System.Runtime.CompilerServices.ModuleInitializer]
+        internal static void RegisterCustomDrawDispatchers()
+        {
+            FerroCustomDrawBridge.RenderDispatcher = static (opObj, skCanvasPtr, opacity) =>
+            {
+                if (opObj is Rendering.SceneGraph.ICustomDrawOperation op)
+                {
+                    var ctx = Rent(skCanvasPtr, opacity);
+                    try
+                    {
+                        op.Render(ctx);
+                    }
+                    finally
+                    {
+                        Return(ctx);
+                    }
+                }
+            };
+            FerroCustomDrawBridge.HitTestDispatcher = static (opObj, x, y) =>
+                opObj is Rendering.SceneGraph.ICustomDrawOperation op && op.HitTest(new Point(x, y));
+            FerroCustomDrawBridge.DisposeDispatcher = static opObj =>
+            {
+                if (opObj is IDisposable d) d.Dispose();
+            };
+        }
+#pragma warning restore CA2255
+
+        internal static ImmediateDrawingContext Rent(nint skCanvasPtr, double currentOpacity)
+        {
+            var inst = s_tlsInstance;
+            if (inst != null)
+            {
+                s_tlsInstance = null;
+                inst._skCanvasPtr = skCanvasPtr;
+                inst._currentOpacity = currentOpacity;
+                return inst;
+            }
+            return new ImmediateDrawingContext { _skCanvasPtr = skCanvasPtr, _currentOpacity = currentOpacity };
+        }
+
+        internal static void Return(ImmediateDrawingContext ctx)
+        {
+            ctx._skCanvasPtr = IntPtr.Zero;
+            ctx._currentOpacity = 1.0;
+            s_tlsInstance ??= ctx;
+        }
+
+        public object? TryGetFeature(Type type)
+            => type != null ? FerroCustomDrawBridge.ResolveFeature(type, _skCanvasPtr, _currentOpacity) : null;
+    }
+}
+
+namespace Avalonia
+{
+    public static partial class OptionalFeatureProviderExtensions
+    {
+        public static T? TryGetFeature<T>(this IOptionalFeatureProvider provider) where T : class
+            => provider?.TryGetFeature(typeof(T)) as T;
+
+        public static bool TryGetFeature<T>(this IOptionalFeatureProvider provider, out T rv) where T : class
+        {
+            rv = (provider?.TryGetFeature(typeof(T)) as T)!;
+            return rv != null;
+        }
     }
 }
 

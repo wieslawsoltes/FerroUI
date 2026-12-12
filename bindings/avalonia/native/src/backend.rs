@@ -107,6 +107,8 @@ pub const FERRO_CAP_FONTS_INTER: u64 = 1 << 21;
 pub const FERRO_CAP_COLOR_PICKER: u64 = 1 << 22;
 pub const FERRO_CAP_PNG_CAPTURE: u64 = 1 << 23;
 pub const FERRO_CAP_RUNTIME_MARKUP: u64 = 1 << 24;
+pub const FERRO_CAP_SKIA_CAPI: u64 = 1 << 25;
+pub const FERRO_CAP_SKIA_CUSTOM_DRAW: u64 = 1 << 26;
 
 static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
@@ -209,7 +211,7 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     }
     #[cfg(feature = "skia")]
     {
-        caps |= FERRO_CAP_SKIA;
+        caps |= FERRO_CAP_SKIA | FERRO_CAP_SKIA_CAPI | FERRO_CAP_SKIA_CUSTOM_DRAW;
     }
     #[cfg(feature = "vello")]
     {

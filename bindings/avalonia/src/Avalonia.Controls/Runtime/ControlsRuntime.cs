@@ -48,6 +48,14 @@ namespace Avalonia.Controls
                     : this is Decorator ? FerroForeignBase.Decorator
                     : this is ContentControl ? FerroForeignBase.ContentControl
                     : FerroForeignBase.Control;
+                if (hasRender && FerroNative.HasV3)
+                {
+                    _foreignAdapter = new ForeignControlAdapter(this);
+                    var ch = FerroForeignClassBridge.CreateCustomHost(baseKind, _foreignAdapter, hasMeasure, hasArrange, hasRender);
+                    if (ch != 0)
+                        return ch;
+                    _foreignAdapter = null;
+                }
                 var foreignTypeId = FerroForeignClassBridge.GetOrRegisterType(
                     t, baseKind, hasMeasure, hasArrange, hasRender, hasPointer: false, hasKey: false);
                 if (foreignTypeId > 0)
@@ -1653,7 +1661,10 @@ namespace Avalonia.Controls
             return null;
         }
 
-        protected internal void RaiseClosed() => Closed?.Invoke(this, EventArgs.Empty);
+        protected virtual void OnOpened(EventArgs e) => Opened?.Invoke(this, e);
+        protected virtual void OnClosed(EventArgs e) => Closed?.Invoke(this, e);
+        protected internal void RaiseOpened() => OnOpened(EventArgs.Empty);
+        protected internal void RaiseClosed() => OnClosed(EventArgs.Empty);
     }
 
     public partial class Window
@@ -1717,11 +1728,15 @@ namespace Avalonia.Controls
             // Attach visual root AFTER initial measure/arrange so OnAttachedToVisualTree sees valid Bounds
             // and can schedule RequestAnimationFrame(OnFrame).
             AttachAsVisualRoot();
-            ApplyStylingAndTemplatesRecursive(this);
-            LayoutManager.ExecuteInitialLayoutPass();
-            if (SizeToContent != SizeToContent.Manual && DesiredSize.Width > 0 && DesiredSize.Height > 0)
-                ClientSize = DesiredSize;
+            if (showWindowNow || !FerroNative.IsAvailable || FerroBackendHost.ActiveWindowing == FerroWindowingBackend.Headless)
+            {
+                ApplyStylingAndTemplatesRecursive(this);
+                LayoutManager.ExecuteInitialLayoutPass();
+                if (SizeToContent != SizeToContent.Manual && DesiredSize.Width > 0 && DesiredSize.Height > 0)
+                    ClientSize = DesiredSize;
+            }
             MarkLoaded();
+            RaiseOpened();
         }
 
         private static void ApplyStylingAndTemplatesRecursive(Visual root)
