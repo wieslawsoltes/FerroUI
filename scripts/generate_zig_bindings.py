@@ -382,9 +382,9 @@ def strings(names):
     return "&.{" + ", ".join(f'"{name}"' for name in names) + "}"
 
 
-# The data of the event being handled (docs/c-abi.md, section 23): read from inside a handler.
+# The data of the event being handled (docs/c-abi.md, section 30): read from inside a handler.
 INPUT = r"""
-/// The fields of the event being handled (docs/c-abi.md, section 23).
+/// The fields of the event being handled (docs/c-abi.md, section 30).
 pub const event_modifiers: i32 = 1;
 pub const event_key: i32 = 2;
 pub const event_physical_key: i32 = 3;
@@ -458,7 +458,7 @@ pub fn focusMove(element: anytype, direction: i32) Error!void {
 }
 """
 
-# Animations (docs/c-abi.md, section 25): the wrappers of the group of calls `animations`.
+# Animations (docs/c-abi.md, section 32): the wrappers of the group of calls `animations`.
 ANIMATIONS = r"""
 const animations = struct {
     extern "ferroui_capi" fn ferro_animation_create(duration: f64) Handle;
@@ -494,7 +494,7 @@ pub const AnimationRun = struct {
     }
 };
 
-/// A key-frame animation (docs/c-abi.md, section 25).
+/// A key-frame animation (docs/c-abi.md, section 32).
 pub const KeyFrameAnimation = struct {
     handle: Handle,
 
@@ -535,10 +535,10 @@ pub fn animationClockAdvance(seconds: f64) Error!void {
 }
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 28): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
-/// The memory of a lock (docs/c-abi.md, section 21), as the C ABI describes it.
+/// The memory of a lock (docs/c-abi.md, section 28), as the C ABI describes it.
 pub const Buffer = extern struct {
     layout: u32,
     format: i32,
@@ -586,7 +586,7 @@ fn imageValue(result: i64) Error!i64 {
     return result;
 }
 
-/// A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// A bitmap (docs/c-abi.md, section 28): the `Source` of an `Image` or an `ImageBrush`. A writeable
 /// one is written in place through `lock`.
 pub const Bitmap = struct {
     handle: Handle,
@@ -643,7 +643,7 @@ pub const Bitmap = struct {
     }
 };
 
-/// The memory of an object locked (docs/c-abi.md, section 21): `memory()` is its bytes, the memory
+/// The memory of an object locked (docs/c-abi.md, section 28): `memory()` is its bytes, the memory
 /// itself, rows `buffer.stride` bytes apart, valid until `release`, which raises the generation of
 /// the content after a write and shows the new pixels.
 pub const BufferLock = struct {

@@ -1,4 +1,4 @@
-//! The data path of text measurement for custom drawing (docs/c-abi.md, section 22; #2074): a line
+//! The data path of text measurement for custom drawing (docs/c-abi.md, section 29; #2074): a line
 //! measured through the ABI (`ferro_text_measure`), and a layout made, its size read and released,
 //! against `TextLayout` in Rust. The fonts are those of the text tests (fixed advances, no shaping
 //! of a platform): the lines measure the ABI around the layout.

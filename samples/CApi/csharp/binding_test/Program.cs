@@ -135,7 +135,7 @@ internal static class Program
     }
 
     // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
-    // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+    // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
     private static void TestImages()
     {
         const int NotSupported = -12;
@@ -171,7 +171,7 @@ internal static class Program
         button.Release();
     }
 
-    // The data of the event being handled, from a handler (docs/c-abi.md, section 23).
+    // The data of the event being handled, from a handler (docs/c-abi.md, section 30).
     private static void TestEventData()
     {
         var button = Button.Create();
@@ -191,7 +191,7 @@ internal static class Program
         button.Release();
     }
 
-    // An animation on the manual clock (docs/c-abi.md, section 25).
+    // An animation on the manual clock (docs/c-abi.md, section 32).
     private static void TestAnimations()
     {
         KeyFrameAnimation.ClockManual(true);

@@ -140,8 +140,101 @@ static void test_errors() {
     CHECK(thrown);
 }
 
+static std::int64_t completed_with = 0;
+
+static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, FerroStatus status) {
+    completed_with = token * 100 + status;
+    return 0;
+}
+
+// An asynchronous operation (docs/c-abi.md, section 21): completed by the host here, as a picker
+// or a read of the clipboard is completed by the platform.
+static void test_operations() {
+    std::int64_t operation = ferro_operation_new();
+    CHECK(operation > 0);
+    CHECK(ferro_operation_status(operation) == FERRO_PENDING);
+    CHECK(ferro_operation_on_complete(operation, on_operation_complete, 5) == FERRO_OK);
+    CHECK(ferro_operation_add_str(operation, "picked.wav", -1) == FERRO_OK);
+    CHECK(ferro_operation_complete(operation, FERRO_OK, nullptr, 0) == FERRO_OK);
+    CHECK(completed_with == 0);
+    CHECK(ferro_run_jobs() == FERRO_OK);
+    CHECK(completed_with == 500);
+    CHECK(std::string(ferro_operation_cstr(operation, 0)) == "picked.wav");
+    CHECK(ferro_operation_release(operation) == FERRO_OK);
+}
+
+// A data object in several formats (docs/c-abi.md, section 22): what the clipboard and a drag carry.
+static void test_data() {
+    std::int64_t data = ferro_data_new();
+    CHECK(data > 0);
+    CHECK(ferro_data_add_text(data, "hello", -1) == FERRO_OK);
+    const std::uint8_t track[3] = {1, 2, 3};
+    CHECK(ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, track, 3) == FERRO_OK);
+    CHECK(std::string(ferro_data_text(data)) == "hello");
+    CHECK(ferro_data_contains(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1));
+    const std::uint8_t* bytes = nullptr;
+    std::int64_t length = 0;
+    CHECK(ferro_data_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, &bytes, &length) == FERRO_OK);
+    CHECK(length == 3 && bytes[2] == 3);
+    CHECK(ferro_data_release(data) == FERRO_OK);
+}
+
+// A list of keys feeding a list box, and its selection (docs/c-abi.md, section 23).
+static void test_lists() {
+    std::int64_t list = ferro_list_new(FERRO_LIST_KEYS);
+    CHECK(list > 0);
+    const std::int64_t keys[3] = {10, 20, 30};
+    CHECK(ferro_list_insert(list, 0, keys, 3) == FERRO_OK);
+    FerroHandle box = ferro_create(ferro_type_id("ListBox", -1));
+    CHECK(box != 0);
+    CHECK(ferro_items_set_list(box, list) == FERRO_OK);
+    CHECK(ferro_list_move(list, 2, 0) == FERRO_OK);
+    CHECK(ferro_selection_select(box, 1) == FERRO_OK);
+    CHECK(ferro_selection_count(box) == 1);
+    CHECK(ferro_list_key(list, ferro_selection_index(box, 0)) == 10);
+    CHECK(ferro_list_release(list) == FERRO_OK);
+    CHECK(ferro_release(box) == FERRO_OK);
+}
+
+// A theme variant and a resource found for custom drawing (docs/c-abi.md, section 24).
+static void test_theming() {
+    FerroHandle scope = ferro_create(ferro_type_id("ThemeVariantScope", -1));
+    FerroHandle border = ferro_create(ferro_type_id("Border", -1));
+    CHECK(ferro_add_child(scope, border) == FERRO_OK);
+    CHECK(ferro_theme_set_variant(scope, "Dark", -1) == FERRO_OK);
+    CHECK(std::string(ferro_theme_variant(border)) == "Dark");
+    CHECK(ferro_resource_set_color(scope, "TrackColor", -1, 0xFF336699) == FERRO_OK);
+    std::int64_t argb = 0;
+    CHECK(ferro_resource_find_color(border, "TrackColor", -1, &argb) == FERRO_OK);
+    CHECK(argb == 0xFF336699);
+    CHECK(ferro_style_class_add(border, "meter", -1) == FERRO_OK);
+    CHECK(ferro_style_class_has(border, "meter", -1));
+    CHECK(ferro_release(border) == FERRO_OK);
+    CHECK(ferro_release(scope) == FERRO_OK);
+}
+
+// A system setting (docs/c-abi.md, section 25): there is no platform in this test.
+static void test_system() {
+    std::int64_t dark = ferro_system_setting(FERRO_SETTING_DARK_MODE);
+    CHECK(dark == 0 || dark == 1 || dark == FERRO_NOT_SUPPORTED);
+    FerroHandle button = ferro_create(ferro_type_id("Button", -1));
+    CHECK(ferro_screen_count(button) == FERRO_INVALID_STATE);
+    CHECK(ferro_release(button) == FERRO_OK);
+}
+
+static std::int64_t on_log(std::int64_t, std::int64_t, const char*, const char*) {
+    return 0;
+}
+
+// The log sink (docs/c-abi.md, section 26).
+static void test_diagnostics() {
+    CHECK(ferro_log_set_sink(on_log, 0, FERRO_LOG_WARNING) == FERRO_OK);
+    CHECK(ferro_log_set_sink(nullptr, 0, FERRO_LOG_VERBOSE) == FERRO_OK);
+    CHECK(ferro_release(0) == FERRO_BAD_HANDLE);
+    CHECK(ferro_last_error_location() != nullptr);
+
 // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
-// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 21).
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 28).
 static void test_images() {
     try {
         auto bitmap = Bitmap::create(8, 8);
@@ -168,7 +261,7 @@ static void test_images() {
     CHECK(thrown);
 }
 
-// The data of the event being handled, from a handler (docs/c-abi.md, section 23).
+// The data of the event being handled, from a handler (docs/c-abi.md, section 30).
 static void test_event_data() {
     auto button = Button::create();
     double handled = -1;
@@ -183,7 +276,7 @@ static void test_event_data() {
     CHECK(current_event::value(FERRO_EVENT_KEY) != current_event::value(FERRO_EVENT_KEY));
 }
 
-// An animation on the manual clock (docs/c-abi.md, section 25).
+// An animation on the manual clock (docs/c-abi.md, section 32).
 static void test_animations() {
     CHECK(ferro_animation_clock_manual(true) == FERRO_OK);
     auto text = TextBlock::create();
@@ -211,6 +304,12 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_diagnostics();
+        test_system();
+        test_theming();
+        test_lists();
+        test_data();
+        test_operations();
         test_images();
         test_event_data();
         test_animations();
