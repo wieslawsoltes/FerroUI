@@ -179,7 +179,9 @@ ABI keeps its dependencies and an application compiles and links only the areas 
 | `controls` | `ferroui-capi-controls` (`src/FerroUI.CApi.Controls`) | `ferroui-controls` (uses `base`) | `include/ferroui_controls.h` |
 
 The coverage waves (#2099 to #2102) add areas. An area crate depends on `ferroui-capi` without
-its default features and on the crates it covers; nothing depends on an area crate but
+its default features, with the feature `shim` (the helpers of the generated functions, which a
+library without an area does not compile, so its core is the same code as without the generated
+ABI), and on the crates it covers; nothing depends on an area crate but
 `ferroui-capi-app`, the library of an application, which links each area behind its feature
 (`area-base`, `area-controls`).
 
