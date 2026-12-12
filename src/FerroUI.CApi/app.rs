@@ -317,7 +317,7 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 /// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
 #[cfg(all(feature = "headless", not(target_os = "android")))]
 fn headless_platform(builder: &ferroui_controls::AppBuilder) -> Result<ferroui_controls::AppBuilder> {
-    // The deterministic setup of the headless API (docs/c-abi.md, section 25.2), with the light
+    // The deterministic setup of the headless API (docs/c-abi.md, section 26.2), with the light
     // theme and the default accent; the clock is the clock of the machine, as the loop runs.
     Ok(crate::headless::deterministic_builder(builder, crate::FERRO_THEME_LIGHT, crate::FERRO_HEADLESS_ACCENT))
 }

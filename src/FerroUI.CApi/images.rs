@@ -1,4 +1,4 @@
-//! Images and pixel buffers (docs/c-abi.md, section 20; #2069): bitmaps made from pixels, from
+//! Images and pixel buffers (docs/c-abi.md, section 21; #2069): bitmaps made from pixels, from
 //! encoded bytes or empty and writeable, shown by an `Image`, an image brush or a render callback,
 //! and written in place through the shared-buffer pattern of `buffers.rs`.
 //!
@@ -232,8 +232,8 @@ fn register() -> Result<()> {
     buffers::register_provider(buffer_of)
 }
 
-/// The renderer of the platform: bitmaps (and geometries, `geometry.rs`) are its own.
-pub(crate) fn renderer() -> Result<Rc<dyn IPlatformRenderInterface>> {
+/// The renderer of the platform: bitmaps are its own.
+fn renderer() -> Result<Rc<dyn IPlatformRenderInterface>> {
     crate::thread::check()?;
     FerroLocator::current()
         .get_service::<dyn IPlatformRenderInterface>()

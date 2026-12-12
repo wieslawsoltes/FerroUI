@@ -345,7 +345,7 @@ _focus_move = _fn("ferro_focus_move", _S, _H, _S)
 
 
 class Event:
-    """The event being handled (docs/c-abi.md, section 22): call these from inside a handler."""
+    """The event being handled (docs/c-abi.md, section 23): call these from inside a handler."""
 
     MODIFIERS = 1
     KEY = 2
@@ -459,7 +459,7 @@ def _value(result):
 
 
 class BufferLock:
-    """The memory of an object locked for `access` (docs/c-abi.md, section 20): `memory` is its
+    """The memory of an object locked for `access` (docs/c-abi.md, section 21): `memory` is its
     bytes (a ctypes array over the memory itself: no copy), `address` their address, rows `stride`
     bytes apart. Valid until `release`, or the end of a `with` block, which raises the generation of
     the content after a write and shows the new pixels."""
@@ -489,7 +489,7 @@ class BufferLock:
 
 
 class Bitmap(FerroObject):
-    """A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    """A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
     writeable one is written in place through `lock()`."""
 
     __slots__ = ()
@@ -555,7 +555,6 @@ _animation_seek = _fn("ferro_animation_seek", _S, _I, _c.c_double)
 _animation_stop = _fn("ferro_animation_stop", _S, _I)
 _animation_clock_manual = _fn("ferro_animation_clock_manual", _S, _c.c_bool)
 _animation_clock_advance = _fn("ferro_animation_clock_advance", _S, _c.c_double)
-_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 class AnimationRun:
@@ -580,7 +579,7 @@ class AnimationRun:
 
 
 class KeyFrameAnimation(FerroObject):
-    """A key-frame animation (docs/c-abi.md, section 24)."""
+    """A key-frame animation (docs/c-abi.md, section 25)."""
 
     __slots__ = ()
 
@@ -620,6 +619,9 @@ def animation_clock_manual(enabled):
 
 def animation_clock_advance(seconds):
     _check(_animation_clock_advance(float(seconds)))
+
+
+_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
 
 
 def add_transition(target, prop, duration, delay=0.0, easing=""):
@@ -662,7 +664,7 @@ _headless_compare = _fn("ferro_headless_compare", _I, _H, _H, _S, _c.POINTER(_H)
 
 
 def headless_init(theme=THEME_LIGHT, accent=0):
-    """Sets the framework up on this thread on the headless platform (docs/c-abi.md, section 25):
+    """Sets the framework up on this thread on the headless platform (docs/c-abi.md, section 26):
     deterministic rendering, no loop; the caller drives the thread."""
     _check(_headless_init(theme, accent))
 

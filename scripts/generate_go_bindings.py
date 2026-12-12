@@ -58,7 +58,7 @@ RUNTIME_NAMES = {"Object", "Error", "Subscription", "Wrapper", "As", "RunApp", "
                  "KeyFrameAnimation", "AnimationRun", "NewKeyFrameAnimation", "AnimationClockManual", "AnimationClockAdvance",
                  "EventModifiers", "EventKey", "EventPhysicalKey", "EventKeyDevice", "EventRepeat", "EventPointerId", "EventPointerType", "EventPrimary", "EventPressure", "EventTwist", "EventTiltX", "EventTiltY", "EventContactWidth", "EventContactHeight", "EventButtons", "EventClickCount", "EventTimestamp", "EventWheelX", "EventWheelY", "EventWheelPixelsX", "EventWheelPixelsY", "EventScale", "EventAngle", "EventAngleDelta", "EventDeltaX", "EventDeltaY", "EventHandled", "EventRoute", "EventNavigationMethod", "EventCaret", "EventFromInputMethod"}
 
-# The data of the event being handled (docs/c-abi.md, section 22): `input.go`.
+# The data of the event being handled (docs/c-abi.md, section 23): `input.go`.
 INPUT = HEADER + r"""
 
 package ferroui
@@ -70,7 +70,7 @@ package ferroui
 */
 import "C"
 
-// The fields of the event being handled (docs/c-abi.md, section 22).
+// The fields of the event being handled (docs/c-abi.md, section 23).
 const (
 	EventModifiers        int32 = 1
 	EventKey              int32 = 2
@@ -139,7 +139,7 @@ func FocusMove(element Wrapper, direction int32) error {
 }
 """
 
-# Animations (docs/c-abi.md, section 24): `animations.go`, written when the selection has the group of
+# Animations (docs/c-abi.md, section 25): `animations.go`, written when the selection has the group of
 # calls `animations`.
 ANIMATIONS = HEADER + r"""
 
@@ -155,7 +155,7 @@ import "C"
 
 import "unsafe"
 
-// KeyFrameAnimation is a key-frame animation (docs/c-abi.md, section 24).
+// KeyFrameAnimation is a key-frame animation (docs/c-abi.md, section 25).
 type KeyFrameAnimation struct{ Object }
 
 // AnimationRun is a run of an animation on an element.
@@ -220,7 +220,7 @@ func AnimationClockAdvance(seconds float64) error {
 }
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): `images.go`, written when the
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): `images.go`, written when the
 # selection has the group of calls `images` (a library built without it does not export them).
 IMAGES = HEADER + r"""
 
@@ -248,7 +248,7 @@ const (
 	BufferReadWrite int32 = 3
 )
 
-// Bitmap is a bitmap (docs/c-abi.md, section 20): the Source of an Image or an ImageBrush. A
+// Bitmap is a bitmap (docs/c-abi.md, section 21): the Source of an Image or an ImageBrush. A
 // writeable one is written in place through LockBuffer.
 type Bitmap struct{ Object }
 
@@ -329,7 +329,7 @@ func (b Bitmap) ReadPixels(x, y, width, height int32, pixels []byte, stride int3
 		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
 }
 
-// BufferLock is the memory of an object locked (docs/c-abi.md, section 20): Memory is its bytes,
+// BufferLock is the memory of an object locked (docs/c-abi.md, section 21): Memory is its bytes,
 // the memory itself, rows Stride bytes apart, valid until Release, which raises the generation of
 // the content after a write and shows the new pixels.
 type BufferLock struct {
@@ -855,10 +855,16 @@ def generate_entries(model, selection):
     return "\n".join(lines) + "\n"
 
 
+# The files written for a group of calls when the selection has it.
+GROUP_FILES = {"images.go", "input.go", "animations.go"}
+
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     files = [("runtime.go", RUNTIME), ("api.go", generate_api(model, selection)),
-             ("entries.go", generate_entries(model, selection)), ("input.go", INPUT)]
+             ("entries.go", generate_entries(model, selection))]
+    if "input" in selection.groups:
+        files.append(("input.go", INPUT))
     if "images" in selection.groups:
         files.append(("images.go", IMAGES))
     if "animations" in selection.groups:
@@ -886,7 +892,18 @@ def main():
         if manifest_path:
             with open(manifest_path, encoding="utf-8") as file:
                 manifest = json.load(file)
-        for name, text in generate(model, manifest):
+        files = generate(model, manifest)
+        # The file of a group the selection does not have is not part of its bindings.
+        for name in sorted(GROUP_FILES - {name for name, _ in files}):
+            path = os.path.join(directory, name)
+            if os.path.exists(path):
+                if options.check:
+                    print(f"stale: {os.path.relpath(path, ROOT)} (its group is not selected)")
+                    stale = True
+                else:
+                    os.remove(path)
+                    print(f"removed {os.path.relpath(path, ROOT)}")
+        for name, text in files:
             path = os.path.join(directory, name)
             current = open(path, encoding="utf-8").read() if os.path.exists(path) else None
             if current == text:

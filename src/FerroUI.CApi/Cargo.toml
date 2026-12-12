@@ -27,13 +27,37 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables", "headless"]
+default = ["desktop", "type-tables", "areas", "headless"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
 # (`ferro_type_<class>()`, which the generated bindings of a selection call) or used, and the
 # linker of an application removes every class the application does not reach.
 type-tables = ["ferroui-base/full-reflection"]
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
+# them on by default. A library built by use (`--no-default-features --features desktop`) names
+# the areas it needs, so that a C program that does not use an area links nothing of it.
+areas = ["images", "drawing", "input", "accessibility", "animations", "transitions", "composition-animations"]
+# Bitmaps and drawing them (section 21), with the shared-buffer pattern.
+images = ["buffers"]
+# Text layouts and measurement, gradients, strokes, paths and geometries, shadows and effects for
+# the render callbacks of controls written in another language (section 22).
+drawing = []
+# The data of input events for handlers and controls written in another language, routes and
+# the handled flag, pointer capture, focus moves and text input from an input method (section 23).
+input = []
+# The automation peers of controls written in another language: names, roles, patterns, change
+# notifications and announcements for screen readers (section 24).
+accessibility = []
+# Key-frame animations of properties, their runs and the manual clock (section 25).
+animations = []
+# Transitions on the changes of properties (section 25).
+transitions = []
+# Animations of the composition visual, run by the compositor (section 25).
+composition-animations = []
+# The shared-buffer pattern (section 21.1): the memory of an object locked, used in place and
+# released, for every part of the ABI that shares memory.
+buffers = []
 # `ferro_app_run`: an application on the platform of the operating system (`ferroui-desktop`, which
 # renders with Skia) with the Fluent theme. Without it `ferro_app_run` returns
 # `FERRO_NOT_SUPPORTED`, and everything else works on a thread the host drives
@@ -55,7 +79,7 @@ desktop = [
 # `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
 # `FERRO_VIEW_ANDROID`).
 android = ["desktop", "dep:ferroui-android"]
-# `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 25): the headless platform,
+# `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 26): the headless platform,
 # Skia on the CPU and the embedded Inter family. In the full library (a default feature); the by-use and
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
 # that never captures does not carry the headless platform or the fonts. Without it the capture call and
@@ -71,7 +95,7 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-desktop = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
-# embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 25).
+# embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 26).
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }
@@ -112,7 +136,7 @@ name = "call_overhead"
 path = "benches/call_overhead.rs"
 harness = false
 
-# The headless API end to end (docs/c-abi.md, section 25): in a process of its own, as it sets the
+# The headless API end to end (docs/c-abi.md, section 26): in a process of its own, as it sets the
 # application up once and its thread is the UI thread.
 [[test]]
 name = "headless"
@@ -120,7 +144,7 @@ path = "headless_tests/main.rs"
 harness = false
 required-features = ["headless"]
 
-# The cost of a capture and of a comparison of frames of the headless API (docs/c-abi.md, section 25).
+# The cost of a capture and of a comparison of frames of the headless API (docs/c-abi.md, section 26).
 [[bench]]
 name = "headless"
 path = "benches/headless.rs"
