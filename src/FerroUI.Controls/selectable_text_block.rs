@@ -581,6 +581,31 @@ impl SelectableTextBlock {
         InputElement::context_canceled_event()
             .add_class_handler::<SelectableTextBlock>(|block, _| crate::TextMenu::hide_for(block))
             .detach();
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, None);
+    }
+
+    /// The text menu of the platform for a context request on `control` when it is a selectable
+    /// text block (#1800): Copy of the selection and Select All, read-only.
+    fn show_text_menu_for(
+        control: &crate::Control,
+        e: &ferroui_base::input::ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        use ferroui_base::platform::TextMenuCommand;
+        let block = control.downcast_ref::<SelectableTextBlock>()?;
+        let whole = ferroui_base::Rect::from_size(control.bounds().size());
+        let target = crate::TextMenu::read_only_target(block.can_copy(), block.selected_text(), {
+            let weak = block.to_ref().downgrade();
+            move |command| {
+                let Some(block) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Copy => block.copy(),
+                    TextMenuCommand::SelectAll => block.select_all(),
+                    _ => {}
+                }
+            }
+        });
+        Some(crate::TextMenu::show(control, kind, crate::TextMenu::anchor(control, e, whole), target))
     }
 
     /// A text block whose selection is off takes no focus.

@@ -69,6 +69,8 @@ struct TestInputPane {
 
 impl TestInputPane {
     fn new(open_rect: Rect) -> Rc<Self> {
+        // As the input pane of a platform does when it is created (#1810).
+        TopLevel::enable_input_pane_padding();
         Rc::new(Self {
             open_rect,
             state: Cell::new(InputPaneState::Closed),
@@ -311,11 +313,12 @@ fn input_pane_state_changes_are_observed_only_while_the_view_is_attached() {
         .get_visual_parent()
         .and_then(|parent| parent.cast::<InputPaneAwareDecorator>())
         .expect("the border is the child of the view");
-    assert_eq!(1, handler_count());
+    // The top level observes the pane too (#1810, `TopLevel.AutoInputPanePadding`).
+    let top_level_handlers = handler_count() - 1;
 
     // Detached: the handler is removed and the padding is reset.
     target.top_level.set_content(None);
-    assert_eq!(0, handler_count());
+    assert_eq!(top_level_handlers, handler_count());
 
     target.input_pane.open();
     assert!(pane_view.transitions().is_none());
@@ -324,9 +327,33 @@ fn input_pane_state_changes_are_observed_only_while_the_view_is_attached() {
     // Attached again: observed once.
     target.top_level.set_content(Some(Control::boxed(pane_view.clone())));
     target.top_level.layout_manager().execute_layout_pass();
-    assert_eq!(1, handler_count());
+    assert_eq!(top_level_handlers + 1, handler_count());
 
     target.clock.pulse(SignedDuration::from_seconds(5.0));
     target.top_level.layout_manager().execute_layout_pass();
     assert_eq!(300.0, target.border.bounds().height);
+}
+
+/// #1810: the main view of a top-level gets bottom padding for the part of it the input pane
+/// covers while it is open (`TopLevel.AutoInputPanePadding`, on by default), and loses it when
+/// the property is off.
+#[test]
+fn the_main_view_is_padded_for_the_open_input_pane() {
+    let clock = MockGlobalClock::new();
+    let _app = start(&clock);
+    let input_pane = TestInputPane::new(Rect::new(0.0, 300.0, 200.0, 200.0));
+    let platform_impl = create_mock_top_level_impl(&input_pane);
+    platform_impl.client_size.set(ferroui_base::Size::new(200.0, 500.0));
+    let top_level = TestTopLevel::new(&platform_impl);
+    top_level.set_template(Some(create_top_level_template()));
+    let view = ContentControl::new();
+    top_level.set_content(Some(Control::boxed(view.clone())));
+    top_level.layout_manager().execute_initial_layout_pass();
+    assert_eq!(view.padding().bottom, 0.0);
+
+    input_pane.open();
+    assert_eq!(view.padding().bottom, 200.0, "the pane covers the bottom 200 of 500");
+
+    TopLevel::set_auto_input_pane_padding(&view, false);
+    assert_eq!(view.padding().bottom, 0.0);
 }

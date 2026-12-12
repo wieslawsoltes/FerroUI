@@ -9,7 +9,8 @@ shows the menus of the port instead: the `ContextFlyout` of the theme, a `MenuFl
 desktop, with keyboard shortcuts in its items, drawn by FerroUI over the text box. On a phone that
 looks foreign and can cover the text being edited.
 
-This plan makes the platform's text services the default wherever a platform has them, keeps the
+This plan makes the platform's text services the default on the phone platforms (Android, iOS)
+and one Cargo feature away on the desktop (macOS, Windows: `text-menu`, section 3), keeps the
 menus of the port as an option per control and for the whole application, and records each
 divergence from the original in DEVIATIONS.md.
 
@@ -71,16 +72,68 @@ pub struct TextMenuRequest {
 adds its own actions from `selected_text`. A platform action that replaces the selection
 (`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
 
-The targets implement a small interface in ferroui-controls:
+`TextMenu` in ferroui-controls names no text control. Each text control class states, when it is
+initialised, how a control of it shows the platform's menu for a context request and, for a text
+box, how it closes the menu it keeps:
 
 ```rust
-pub(crate) trait ITextMenuTarget {
-    fn text_menu_request(&self, kind: TextMenuKind) -> Option<TextMenuRequest>;
-    fn text_menu_anchor(&self) -> Option<Rect>;
-}
+pub(crate) type ShowTextMenu = fn(&Control, &ContextRequestedEventArgs, TextMenuKind) -> Option<bool>;
+pub(crate) type HideTextMenu = fn(&Control) -> bool;
+
+TextMenu::register_text_control(show, hide);
 ```
 
+The context flyout handler of every control and the top level (which keeps a focused text box
+above the input pane through `TopLevel::set_input_pane_focus_rect`, also stated by the text box
+class) go through these, so an application without text controls does not link them.
+
+The platform side is reached through the optional feature of every top level, which each
+application creates at start-up, so Rust keeps it whether a text control asks or not. On the
+desktop it is therefore a Cargo feature, as the other optional capabilities of the backends are
+(docs/binary-size.md, section 10, rule 4): `text-menu` of `ferroui-native` (the text view menu of
+macOS, Rust and Objective-C, `FRN_TEXT_MENU`) and of `ferroui-win32` (the edit control menu of
+Windows). It is off by default and forwarded under the same name by every crate an application
+depends on for the desktop: `ferroui-desktop`, the facade `ferroui`, `ferroui-view` and
+`ferroui-capi`. Without it the text controls show the menus of the port and the application links
+no text menu. The phone platforms (Android, iOS) keep their menus linked: there the menu is how
+text is edited. Section 3 states how an application turns it on.
+
 ## 3. Choosing the platform's menu or the port's
+
+The choice is made in two places: at compile time, whether the platform's menu is linked at all,
+and at run time, which controls use it.
+
+| Platform | Platform text menu | Default |
+|---|---|---|
+| Android, iOS | Always linked | On: every text control shows the platform's menu |
+| macOS, Windows | Linked with the Cargo feature `text-menu` | Off: the menus of the port; on for every text control once the feature is named |
+| Linux (X11, Wayland), framebuffer, browser | None | The menus of the port |
+
+On a phone the platform's menu is the expected way to edit text, so it is the default there. On
+the desktop the menus of the port are complete, follow the theme and cost nothing extra, so the
+platform's menu is opt-in and an application without text controls, or one that prefers the
+themed menus, links none of it.
+
+### 3.1 Turning it on for a desktop application
+
+One line in the application's `Cargo.toml`: the feature `text-menu` on the FerroUI crate the
+application depends on, at the version of its other FerroUI crates.
+
+```toml
+[dependencies]
+ferroui-desktop = { version = "=0.7.0", features = ["text-menu"] }
+```
+
+The same feature exists on the facade (`ferroui = { version = "=0.7.0", features = ["text-menu"] }`),
+on `ferroui-view` (beside `desktop` or a Vello feature) and on `ferroui-capi`. An application that
+turns the default features of `ferroui-desktop` off to choose its backend names it beside the
+backend: `default-features = false, features = ["vello-gpu", "text-menu"]`.
+
+With the feature on, every text control of the application shows the platform's menu on macOS and
+Windows; the attached property below narrows that at run time. Without it the property has no
+effect on the desktop and the text controls show the menus of the port, with no error.
+
+### 3.2 Choosing per window, page or control
 
 An inherited attached property decides:
 
@@ -89,7 +142,28 @@ An inherited attached property decides:
 | `TextMenu.UseSystemMenu` | `bool` | `true` | Show the platform's text menu where the platform has one; `false` shows the menu of the port (`ContextFlyout`, `SelectionFlyout`) as before. |
 
 It is inherited, so one setter on a `Window`, a page or the application's style for `TextBox`
-applies to every text control below it, and a single control can opt out. An application that
+applies to every text control below it, and a single control can opt out. It needs no XML
+namespace prefix in XAML:
+
+```xml
+<Window TextMenu.UseSystemMenu="False">
+  <StackPanel>
+    <TextBox />                                   <!-- the menu of the port -->
+    <TextBox TextMenu.UseSystemMenu="True" />     <!-- the platform's menu -->
+  </StackPanel>
+</Window>
+```
+
+and in Rust:
+
+```rust
+use ferroui_controls::TextMenu;
+
+TextMenu::set_use_system_menu(&window, false); // the whole window: the menus of the port
+TextMenu::set_use_system_menu(&text_box, true); // this control: the platform's menu
+```
+
+The declarative builders have it as `.text_menu_use_system_menu(false)`. An application that
 sets its own `ContextFlyout` on a control keeps it: a `ContextFlyout` set locally (not by the
 theme) wins over the platform's menu, so existing custom menus are not replaced.
 
@@ -113,7 +187,7 @@ or when `show` returns `false`, the menu of the port opens as before.
 TextBox (and PasswordBox, a TextBox with a password character: no Cut or Copy, and no selected
 text for the platform), SelectableTextBlock and RichTextBlock (Copy, Select All), RichEditBox,
 NumberBox, AutoSuggestBox and the editable ComboBox (through their text box), and the code editor
-(FerroEdit). Each gets the system menu through `ITextMenuTarget`, with the same opt-out.
+(FerroEdit). Each gets the system menu through the registration of its class, with the same opt-out.
 
 ## 6. The port's menus, kept
 
@@ -144,6 +218,15 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
     every theme.
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.
+12. #1810 The soft keyboard: the main view of a top level is padded for the part of it the input
+    pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
+    while an `InputPaneAwareDecorator` makes room itself), and the focused text box
+    (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
+    The padding is turned on by the platform's input pane when it is created (`InputPaneBase`, or
+    `TopLevel::enable_input_pane_padding` for another implementation), so a desktop application
+    without an input pane does not link it. The property is registered on its first use
+    (`on_first_use` of the `ferro_properties!` block of `TopLevel`); with the tables of types,
+    markup and the run-time type system find it before that (docs/porting/xaml.md, 9.5.23).
 
 ## 8. Checks
 

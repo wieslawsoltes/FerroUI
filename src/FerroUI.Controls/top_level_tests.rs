@@ -635,3 +635,32 @@ fn platform_impl_keeps_the_top_level_alive_until_it_closes() {
 
     assert!(weak.upgrade().is_none());
 }
+
+/// Not in the reference. `AutoInputPanePadding` is registered on its first use (#1810): creating
+/// and laying out a top level does not register it, and reflection over `TopLevel` (the tables
+/// of types, which the tests of this crate keep) lists it as it lists the other attached
+/// properties of the class.
+#[test]
+fn auto_input_pane_padding_is_registered_by_reflection_and_not_by_a_top_level() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let platform_impl = create_mock_top_level_impl();
+    let target = TestTopLevel::new(&platform_impl);
+    target.set_template(create_template());
+    target.set_content(Some(Control::boxed(Border::new())));
+    target.layout_manager().execute_initial_layout_pass();
+    let registry = FerroPropertyRegistry::instance();
+    // The attached properties controls can have: a lookup of `Control` does not ask `TopLevel`.
+    let registered =
+        || registry.get_registered_attached(Control::TYPE).iter().any(|property| property.name() == "AutoInputPanePadding");
+    assert!(!registered(), "a top level registers the property on its first use only");
+
+    let declared = registry.get_declared(TopLevel::TYPE);
+
+    let property = declared
+        .iter()
+        .find(|property| property.name() == "AutoInputPanePadding")
+        .expect("reflection over the class lists the property");
+    assert!(property.is_attached());
+    assert_eq!(property.id(), TopLevel::auto_input_pane_padding_property().id());
+    assert!(registered());
+}
