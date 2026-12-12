@@ -84,8 +84,9 @@ android = ["desktop", "dep:ferroui-android"]
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
 # that never captures does not carry the headless platform or the fonts. Without it the capture call and
 # `FERROUI_HEADLESS=1` return `FERRO_NOT_SUPPORTED`. Its frames are bitmaps shared as buffers (the area
-# `images`, section 21), which it brings.
-headless = ["desktop", "images", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
+# `FERROUI_HEADLESS=1` return `FERRO_NOT_SUPPORTED`. Its frames are bitmaps shared as buffers (the area
+# `images`, section 21) and its input has the codes of the area `input` (section 23); it brings both.
+headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
