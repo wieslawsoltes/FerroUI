@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the function table of the C ABI (`src/FerroUI.CApi/api_table.rs`, docs/c-abi.md,
-section 27; #2111) from the header: the `FerroApi` structure, one function pointer per call of the
+section 28; #2111) from the header: the `FerroApi` structure, one function pointer per call of the
 ABI, and the code that fills it.
 
 The table is append-only: the order of the entries is the one of the file as it is, and a call
@@ -26,7 +26,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
-from ferroui_selection import AREAS, OPTIONAL_GROUPS, area_features, group_of  # noqa: E402
+from ferroui_selection import AREAS, area_features, group_of  # noqa: E402
 
 CRATE = os.path.join(ROOT, "src", "FerroUI.CApi")
 HEADER = os.path.join(CRATE, "include", "ferroui.h")
@@ -109,10 +109,12 @@ def existing_order():
 
 
 def feature_of(name):
-    group = group_of(name)
-    if group not in OPTIONAL_GROUPS:
+    """The Cargo feature an entry is compiled with: the feature of its area when the area is not a
+    default one (`ferroui_selection.AREAS`, `default`), else none."""
+    area = next((area for area in AREAS if area["name"] == group_of(name)), None)
+    if area is None or area.get("default"):
         return None
-    features = next((area_features(area) for area in AREAS if area["name"] == group), [])
+    features = area_features(area)
     return features[0] if features else None
 
 
@@ -180,7 +182,7 @@ def generate():
     return "\n".join(lines)
 
 
-HEAD = """//! The function table of the ABI (#2111, docs/c-abi.md, section 27), written by
+HEAD = """//! The function table of the ABI (#2111, docs/c-abi.md, section 28), written by
 //! `scripts/capi/generate_api_table.py` from the header: do not edit. The entries are append-only.
 
 #![allow(clippy::type_complexity)]

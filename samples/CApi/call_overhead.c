@@ -175,7 +175,7 @@ static void signals_100(int64_t i) {
     ferro_signals_apply();
 }
 
-/* Tagged values (docs/c-abi.md, section 26): 100 writes in one batch. */
+/* Tagged values (docs/c-abi.md, section 27): 100 writes in one batch. */
 static FerroValueRecord records[100];
 
 static void values_100(int64_t i) {
@@ -183,7 +183,7 @@ static void values_100(int64_t i) {
     ferro_set_values(records, 100);
 }
 
-/* The function table (section 27): the same calls through its entries. */
+/* The function table (section 28): the same calls through its entries. */
 static const FerroApi *api;
 
 static void write_font_size_table(int64_t i) {

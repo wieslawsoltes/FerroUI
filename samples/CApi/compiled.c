@@ -1,4 +1,4 @@
-/* Compiled markup through the C ABI (docs/c-abi.md, section 30): the window of the hello world
+/* Compiled markup through the C ABI (docs/c-abi.md, section 31): the window of the hello world
  * with its content written in compiled/Main.xaml, compiled at build time into the library of this
  * program (compiled.ferroui.json), and the helpers of ferroui_helpers.h.
  *

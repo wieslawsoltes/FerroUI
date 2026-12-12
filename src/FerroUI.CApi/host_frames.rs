@@ -1,4 +1,4 @@
-//! Frames paced by the host and the clock of the host (#2113, docs/c-abi.md, section 29): a host
+//! Frames paced by the host and the clock of the host (#2113, docs/c-abi.md, section 30): a host
 //! that owns the vertical sync of its display (a game loop, an embedding that draws its own frames,
 //! the animation frames of a browser, a display link of its own) renders the framework at its
 //! frames, and gives it its time.

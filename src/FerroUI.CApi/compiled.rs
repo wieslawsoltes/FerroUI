@@ -1,4 +1,4 @@
-//! Compiled markup through the ABI (#2114, docs/c-abi.md, section 30): documents compiled at build
+//! Compiled markup through the ABI (#2114, docs/c-abi.md, section 31): documents compiled at build
 //! time into a library for one application (`scripts/capi/app_library.py`, the `markup` of its
 //! manifest), created by URI with their named elements in one call.
 //!

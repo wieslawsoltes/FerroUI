@@ -1,4 +1,4 @@
-/* Convenience helpers for C over the C ABI of FerroUI (docs/c-abi.md, section 30.2).
+/* Convenience helpers for C over the C ABI of FerroUI (docs/c-abi.md, section 31.2).
  *
  * Hand-written, not generated: static inline functions and macros on top of ferroui.h, which
  * compile to the calls they stand for, so a program that uses them pays nothing for them.
@@ -131,7 +131,7 @@ static inline FerroHandle ferro_new_window(const char *title, FerroHandle conten
     return window;
 }
 
-/* ---- tagged values (section 26) ------------------------------------------------------------------ */
+/* ---- tagged values (section 27) ------------------------------------------------------------------ */
 
 static inline FerroValue ferro_value_f64(double number) {
     FerroValue value;

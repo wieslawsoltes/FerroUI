@@ -2091,6 +2091,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
  "ferroui-ios",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",

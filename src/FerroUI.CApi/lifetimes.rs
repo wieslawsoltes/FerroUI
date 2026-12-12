@@ -1,4 +1,4 @@
-//! Handle lifetimes for languages with a garbage collector (#2112, docs/c-abi.md, section 28):
+//! Handle lifetimes for languages with a garbage collector (#2112, docs/c-abi.md, section 29):
 //! C#, Java and Kotlin, Python, Dart, Go and Swift wrap a handle in an object of their own and give
 //! the handle back from a finalizer, keep caches of wrappers that must not keep controls alive, and
 //! map a handle back to its wrapper.

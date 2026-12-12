@@ -1,4 +1,4 @@
-//! Tagged values (#2110, docs/c-abi.md, section 26): [`FerroValue`], the one shape of a value of
+//! Tagged values (#2110, docs/c-abi.md, section 27): [`FerroValue`], the one shape of a value of
 //! the ABI (null, a boolean, an integer, a number, UTF-8 text with a length, a handle, a colour, a
 //! thickness, a point, a size, a rectangle, the value of an enumeration member, a view of a
 //! buffer), and the calls that read and write many properties of many objects in one call.

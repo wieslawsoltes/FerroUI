@@ -24,18 +24,18 @@
 //!   against 100 setter calls, a load of a watched value against a getter, and a value bound in
 //!   a frame of 100 elements changed by a store and an apply against the frame written again.
 //!
-//! - tagged values (section 26, with the feature `values`): 100 writes and 100 reads in one batch
+//! - tagged values (section 27, with the feature `values`): 100 writes and 100 reads in one batch
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
 //!   as single calls and as a frame, and a handler that receives the values of an event.
 //!
-//! - the function table (section 27, with the feature `api-table`): a write and the handle table
+//! - the function table (section 28, with the feature `api-table`): a write and the handle table
 //!   through entries of the table against the calls.
 //!
-//! - handle lifetimes (section 28, with the feature `lifetimes`): a release through
+//! - handle lifetimes (section 29, with the feature `lifetimes`): a release through
 //!   `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
 //!   handle read back.
 //!
-//! - assets served by the host (section 29, with the feature `assets`): a load of 4 kB through the
+//! - assets served by the host (section 30, with the feature `assets`): a load of 4 kB through the
 //!   loader of a scheme, and of the same asset kept by a fetch.
 //!
 //! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes,assets,host-frames --bench
@@ -71,6 +71,12 @@ mod hand_written;
 mod harness;
 #[path = "call_overhead/registered.rs"]
 mod registered;
+#[cfg(feature = "collections")]
+#[path = "call_overhead/collections.rs"]
+mod collections;
+#[cfg(feature = "operations")]
+#[path = "call_overhead/operations.rs"]
+mod operations;
 
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};

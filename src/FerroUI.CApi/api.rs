@@ -1,4 +1,4 @@
-//! The function table of the ABI and feature discovery (#2111, docs/c-abi.md, section 27).
+//! The function table of the ABI and feature discovery (#2111, docs/c-abi.md, section 28).
 //!
 //! [`ferro_get_api`] hands a binding that opens the library at run time (Swift with `dlopen`,
 //! Python `ctypes`, Dart, a plugin host) one table of function pointers ([`FerroApi`],

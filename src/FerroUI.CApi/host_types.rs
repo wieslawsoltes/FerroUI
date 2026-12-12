@@ -1,4 +1,4 @@
-//! The shapes of host integration (#2113, docs/c-abi.md, section 29): the callback types and
+//! The shapes of host integration (#2113, docs/c-abi.md, section 30): the callback types and
 //! constants of assets and of frames paced by the host. Types and constants only, in every library
 //! (the function table names them); the calls are `assets.rs` and `host_frames.rs`, behind their
 //! features.

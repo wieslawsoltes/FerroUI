@@ -691,21 +691,23 @@ class SelectionTests(unittest.TestCase):
     def test_optional_groups_are_only_in_a_manifest_that_names_them(self):
         import ferroui_selection
         plain = ferroui_selection.AppSelection(self.model, {"classes": ["Button"]})
-        for group, names in ferroui_selection.OPTIONAL_GROUPS.items():
-            def has(exports, name):
-                # A name that ends with `_` is a prefix.
-                return any(export.startswith(name) if name.endswith("_") else export == name for export in exports)
+        self.assertEqual(plain.features, [])
+        for area in ferroui_selection.AREAS:
+            if area.get("default"):
+                continue
+            group = area["name"]
+            names = [function["name"] for function in self.model["abi"]["functions"]
+                     if ferroui_selection.group_of(function["name"]) == group]
+            self.assertTrue(names, f"the group {group} has calls")
             for name in names:
-                self.assertFalse(has(plain.exports, name), f"{name} of the optional group {group}")
-            self.assertEqual(plain.features, [])
+                self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")
             named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
             for name in names:
-                self.assertTrue(has(named.exports, name), name)
-            area = next(area for area in ferroui_selection.AREAS if area["name"] == group)
+                self.assertIn(name, named.exports)
             self.assertEqual(named.features, ferroui_selection.area_features(area))
-        # A manifest without `abi` keeps the fingerprint it had before the optional groups.
+        # A manifest without `abi` has the default groups.
         self.assertEqual(plain.fingerprint, ferroui_selection.AppSelection(
-            self.model, {"classes": ["Button"], "abi": sorted(ferroui_selection.GROUPS)}).fingerprint)
+            self.model, {"classes": ["Button"], "abi": sorted(ferroui_selection.DEFAULT_GROUPS)}).fingerprint)
 
     def test_the_exports_of_a_selection(self):
         import ferroui_selection
