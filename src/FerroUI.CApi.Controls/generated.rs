@@ -37745,7 +37745,7 @@ pub unsafe extern "C" fn ferro_event_auto_complete_box_query_submitted_event_arg
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         shim::event_args(|receiver: &::ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs| -> shim::Outcome<()> {
             let result = ::ferroui_controls::AutoCompleteBoxQuerySubmittedEventArgs::query_text(receiver);
-            buffer.set(&result)?;
+            buffer.set(result)?;
             Ok(())
         })??;
         Ok(())
