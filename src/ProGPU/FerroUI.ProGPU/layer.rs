@@ -15,7 +15,9 @@ use ferroui_base::platform::{
 };
 use ferroui_base::{PixelSize, Rect, Vector};
 #[cfg(target_os = "emscripten")]
-use progpu_native_sys::webgpu::{WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm};
+use progpu_native_sys::webgpu::{
+    WGPUTexture, WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm, WGPUTextureView,
+};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -29,9 +31,66 @@ struct Inner {
     format: TargetFormat,
     /// The builder of the layer's scenes, reused across its frames.
     scene: RefCell<Option<SceneBuilder>>,
+    /// On browser WebGPU, defers rendering the recorded scene until either `blit_replacing`
+    /// fuses it with the swapchain present copy into a single command buffer (`set_present_copy`),
+    /// or another consumer reads/samples the layer texture.
+    #[cfg(target_os = "emscripten")]
+    pending_recording: RefCell<Option<crate::gpu::Recording>>,
     size: PixelSize,
     dpi: Vector,
     failed: Cell<bool>,
+}
+
+#[cfg(target_os = "emscripten")]
+impl Inner {
+    fn flush_pending_with_present(&self, present_dst: Option<(WGPUTexture, WGPUTextureView, u32, u32)>) {
+        let Some(mut recording) = self.pending_recording.borrow_mut().take() else {
+            if let (Some((dst_tex, dst_view, dst_w, dst_h)), Some(gpu), Some(texture)) =
+                (present_dst, &self.gpu, &self.texture)
+            {
+                let copy_w = dst_w.min(texture.width());
+                let copy_h = dst_h.min(texture.height());
+                let needs_clear = dst_w > texture.width() || dst_h > texture.height();
+                if needs_clear {
+                    gpu.device().copy_texture_cleared(texture.raw(), dst_tex, dst_view, copy_w, copy_h);
+                } else if copy_w > 0 && copy_h > 0 {
+                    gpu.device().copy_texture(texture.raw(), dst_tex, copy_w, copy_h);
+                }
+            }
+            return;
+        };
+        if let (Some(gpu), Some(texture)) = (&self.gpu, &self.texture) {
+            if let Some(engine) = gpu.engine_for_format(self.format) {
+                let (tw, th) = (texture.width(), texture.height());
+                let mut deferred_resize_copy: Option<(WGPUTexture, WGPUTextureView, u32, u32, bool)> = None;
+                if let Some((dst_tex, dst_view, dst_w, dst_h)) = present_dst {
+                    if dst_w == tw && dst_h == th {
+                        engine.set_present_copy(texture.raw(), dst_tex);
+                    } else {
+                        deferred_resize_copy =
+                            Some((dst_tex, dst_view, dst_w.min(tw), dst_h.min(th), dst_w > tw || dst_h > th));
+                    }
+                }
+                match recording.render(engine, texture.view(), tw, th, true) {
+                    Ok(()) => {
+                        texture.changed();
+                        if let Some((dst_tex, dst_view, cw, ch, needs_clear)) = deferred_resize_copy {
+                            if needs_clear {
+                                gpu.device().copy_texture_cleared(texture.raw(), dst_tex, dst_view, cw, ch);
+                            } else if cw > 0 && ch > 0 {
+                                gpu.device().copy_texture(texture.raw(), dst_tex, cw, ch);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        self.failed.set(true);
+                        notes::failure(&format!("a layer was not drawn: {error}"));
+                    }
+                }
+            }
+        }
+        *self.scene.borrow_mut() = Some(recording.scene);
+    }
 }
 
 /// A layer: a texture of the device with premultiplied content. A frame drawn into it goes over
@@ -48,6 +107,10 @@ pub struct ProGpuLayer {
 impl Drop for Inner {
     /// Releases the engine's retained scene when the layer is dropped so GPU buffers are reclaimed.
     fn drop(&mut self) {
+        #[cfg(target_os = "emscripten")]
+        if let Some(pending) = self.pending_recording.get_mut().take() {
+            *self.scene.get_mut() = Some(pending.scene);
+        }
         if let (Some(gpu), Some(scene)) = (&self.gpu, self.scene.get_mut()) {
             #[cfg(target_os = "emscripten")]
             let engine = gpu.engine_for_format(self.format);
@@ -75,6 +138,8 @@ impl ProGpuLayer {
                 #[cfg(target_os = "emscripten")]
                 format: TargetFormat::Rgba8,
                 scene: RefCell::new(None),
+                #[cfg(target_os = "emscripten")]
+                pending_recording: RefCell::new(None),
                 size,
                 dpi,
                 failed: Cell::new(false),
@@ -102,6 +167,7 @@ impl ProGpuLayer {
                 texture,
                 format,
                 scene: RefCell::new(None),
+                pending_recording: RefCell::new(None),
                 size,
                 dpi,
                 failed: Cell::new(false),
@@ -111,6 +177,8 @@ impl ProGpuLayer {
 
     /// The texture of the layer, if it has a device.
     pub(crate) fn texture(&self) -> Option<&Rc<GpuTexture>> {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         self.inner.texture.as_ref()
     }
 }
@@ -125,11 +193,15 @@ impl IBitmapImpl for ProGpuLayer {
     }
 
     fn version(&self) -> i32 {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         self.inner.texture.as_ref().map_or(0, |texture| texture.version() as i32)
     }
 
     /// The content of the layer, read back, encoded.
     fn save(&self, stream: &mut dyn io::Write, options: &BitmapEncoderOptions) -> io::Result<()> {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         let Some(texture) = &self.inner.texture else {
             return Err(io::Error::new(io::ErrorKind::Unsupported, "a layer without a device has no content to encode"));
         };
@@ -153,6 +225,8 @@ impl IBitmapImpl for ProGpuLayer {
 
 impl IDrawingContextLayerImpl for ProGpuLayer {
     fn blit(&self, context: &mut dyn IDrawingContextImpl) {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         let all = Rect::new(0.0, 0.0, self.inner.size.width as f64, self.inner.size.height as f64);
         context.draw_bitmap(self, 1.0, all, all);
     }
@@ -169,7 +243,22 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
         let Some(texture) = self.inner.texture.as_ref() else {
             return false;
         };
-        progpu_ctx.try_set_browser_present_copy(texture.clone(), self.inner.format)
+        if self.inner.pending_recording.borrow().is_some() {
+            let inner = self.inner.clone();
+            return progpu_ctx.try_set_browser_present_copy(
+                crate::gpu::BrowserPresentBlit::RenderAndCopy(
+                    texture.clone(),
+                    Box::new(move |dst_tex, dst_view, dst_w, dst_h| {
+                        inner.flush_pending_with_present(Some((dst_tex, dst_view, dst_w, dst_h)));
+                    }),
+                ),
+                self.inner.format,
+            );
+        }
+        progpu_ctx.try_set_browser_present_copy(
+            crate::gpu::BrowserPresentBlit::Copy(texture.clone()),
+            self.inner.format,
+        )
     }
 
     fn is_corrupted(&self) -> bool {
@@ -177,28 +266,34 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
     }
 
     fn create_drawing_context(&self) -> Box<dyn IDrawingContextImpl> {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         let scene = self.inner.scene.borrow_mut().take().unwrap_or_default();
         let inner = self.inner.clone();
         let ctx = ProGpuDrawingContext::with_gpu(
             scene,
             self.inner.gpu.clone(),
-            Some(Box::new(move |mut recording| {
-                if let (Some(gpu), Some(texture)) = (&inner.gpu, &inner.texture) {
-                    #[cfg(target_os = "emscripten")]
-                    let engine = gpu.engine_for_format(inner.format);
-                    #[cfg(not(target_os = "emscripten"))]
-                    let engine = gpu.offscreen();
-                    if let Some(engine) = engine {
-                        match recording.render(engine, texture.view(), texture.width(), texture.height(), true) {
-                            Ok(()) => texture.changed(),
-                            Err(error) => {
-                                inner.failed.set(true);
-                                notes::failure(&format!("a layer was not drawn: {error}"));
+            Some(Box::new(move |recording| {
+                #[cfg(target_os = "emscripten")]
+                {
+                    *inner.pending_recording.borrow_mut() = Some(recording);
+                }
+                #[cfg(not(target_os = "emscripten"))]
+                {
+                    let mut recording = recording;
+                    if let (Some(gpu), Some(texture)) = (&inner.gpu, &inner.texture) {
+                        if let Some(engine) = gpu.offscreen() {
+                            match recording.render(engine, texture.view(), texture.width(), texture.height(), true) {
+                                Ok(()) => texture.changed(),
+                                Err(error) => {
+                                    inner.failed.set(true);
+                                    notes::failure(&format!("a layer was not drawn: {error}"));
+                                }
                             }
                         }
                     }
+                    *inner.scene.borrow_mut() = Some(recording.scene);
                 }
-                *inner.scene.borrow_mut() = Some(recording.scene);
             })),
         )
         .with_viewport(self.inner.size);
@@ -208,6 +303,8 @@ impl IDrawingContextLayerImpl for ProGpuLayer {
     }
 
     fn create_shared_snapshot(&self) -> Arc<SharedBitmapImpl> {
+        #[cfg(target_os = "emscripten")]
+        self.inner.flush_pending_with_present(None);
         let size = self.inner.size;
         #[cfg(target_os = "emscripten")]
         let format = match self.inner.format {
