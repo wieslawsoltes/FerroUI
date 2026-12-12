@@ -16,9 +16,20 @@ use crate::harness::{measure, Case, Group, Measured};
 use ferroui_capi::{ferro_type_id, ferro_type_text_block};
 use std::hint::black_box;
 
-/// The cases of the data paths, in the order they run.
+/// The cases of the data paths, in the order they run. A case of an area behind a feature is
+/// compiled with it (the gate builds the benchmark with the features of the areas).
 pub const DATA_PATHS: &[Case] = &[
-    // Tagged values and batches (#2110, docs/c-abi.md, section 26).
+    #[cfg(feature = "operations")]
+    Case { group: Group::Async, name: "operation round trip", measure: crate::operations::round_trip },
+    #[cfg(feature = "collections")]
+    Case {
+        group: Group::Collections,
+        name: "list: insert and remove 1000 keys",
+        measure: crate::collections::bulk_update,
+    },
+    #[cfg(feature = "collections")]
+    Case { group: Group::Collections, name: "list: replace one key", measure: crate::collections::replace_one },
+    // Tagged values and batches (#2110, docs/c-abi.md, section 27).
     #[cfg(feature = "values")]
     Case {
         group: Group::Values,
@@ -45,7 +56,7 @@ pub const DATA_PATHS: &[Case] = &[
     },
     #[cfg(feature = "values")]
     Case { group: Group::Values, name: "raise Click (scalars / values)", measure: crate::hand_written::event_values },
-    // The function table (#2111, docs/c-abi.md, section 27).
+    // The function table (#2111, docs/c-abi.md, section 28).
     #[cfg(feature = "api-table")]
     Case { group: Group::Table, name: "write FontSize (call / entry)", measure: crate::hand_written::table_write },
     #[cfg(feature = "api-table")]

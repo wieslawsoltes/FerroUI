@@ -64,15 +64,11 @@ fn check_backend_against_skia(backend: &Backend, max_share_multiplier: f64, min_
 /// Known per-scene effect bounds for ProGPU/ProGPU.Rust where an engine capability is not yet
 /// implemented (measured value + tight margin so regressions still fail):
 /// - `interpolation_{medium,high}_downscaled`: bilinear sampling without mipmap/box downscaling
-/// - `shadows_{outset_elliptical,inset_*,combined}`: inset and per-corner elliptical box shadows
+/// - `shadows_outset_elliptical`: per-corner elliptical outset box shadows
 const PROGPU_EFFECT_BOUNDS: &[(&str, f64)] = &[
     ("interpolation_medium_downscaled", 45.0),
     ("interpolation_high_downscaled", 45.0),
     ("shadows_outset_elliptical", 12.0),
-    ("shadows_inset_rectangle", 11.0),
-    ("shadows_inset_rounded", 11.0),
-    ("shadows_inset_elliptical", 11.0),
-    ("shadows_combined", 11.0),
 ];
 
 fn effect_bound(scene: &crate::effect_scenes::EffectScene, max_share_multiplier: f64, min_bound: f64) -> f64 {
