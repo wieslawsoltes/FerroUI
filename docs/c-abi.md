@@ -164,7 +164,11 @@ already holds one). `ferro_remove_child` takes it out again. A `NativeMenu` hold
 `NativeMenuItem` or `NativeMenuItemSeparator` child goes at the end of its `Items`
 (`FERRO_TYPE_MISMATCH` for anything else, `FERRO_INVALID_STATE` for an item already in a menu,
 `FERRO_INVALID_VALUE` for the item whose submenu it is), so a host builds a menu bar from
-handles and sets it on a window with `ferro_set_handle(window, NativeMenu.Menu, bar)`.
+handles and sets it on a window with `ferro_set_handle(window, NativeMenu.Menu, bar)`. In the
+by-use mode (section 16) the entries of the menu classes (`ferro_type_native_menu()`,
+`ferro_type_native_menu_item()`, `ferro_type_native_menu_item_separator()`) link the items of a
+menu into the two calls, so a program or a library that names no menu class does not carry them;
+a program that builds menus calls those entries anyway, to create the menus and their items.
 
 ## 5. Errors, threads and callbacks
 
