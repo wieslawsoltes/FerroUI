@@ -3577,7 +3577,10 @@ name = "ferroui-printing"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
+ "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
 ]
 
 [[package]]
