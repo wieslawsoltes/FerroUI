@@ -66982,14 +66982,14 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -1740417731207395992,
+ "model_fingerprint": -8252567196140695178,
  "coverage": {
   "generated": 0,
-  "covered": 5628,
-  "exportable": 38113,
-  "pending": 24951,
-  "excluded": 3455,
-  "items": 72147
+  "covered": 5662,
+  "exportable": 38170,
+  "pending": 24962,
+  "excluded": 3456,
+  "items": 72250
  },
  "crates": [
   {
@@ -68154,11 +68154,11 @@
    "id": 58,
    "file": "crates/ferroui_base.json",
    "counts": {
-    "items": 15668,
+    "items": 15678,
     "generated": 0,
-    "covered": 385,
-    "exportable": 8159,
-    "pending": 6208,
+    "covered": 387,
+    "exportable": 8163,
+    "pending": 6212,
     "excluded": 916
    }
   },
@@ -68280,12 +68280,12 @@
    "id": 65,
    "file": "crates/ferroui_capi.json",
    "counts": {
-    "items": 865,
+    "items": 952,
     "generated": 0,
-    "covered": 778,
-    "exportable": 86,
-    "pending": 1,
-    "excluded": 0
+    "covered": 810,
+    "exportable": 135,
+    "pending": 6,
+    "excluded": 1
    }
   },
   {
@@ -68856,11 +68856,11 @@
    "id": 100,
    "file": "crates/ferroui_wayland.json",
    "counts": {
-    "items": 703,
+    "items": 708,
     "generated": 0,
     "covered": 7,
-    "exportable": 234,
-    "pending": 404,
+    "exportable": 237,
+    "pending": 406,
     "excluded": 58
    }
   },
@@ -68916,10 +68916,10 @@
    "id": 104,
    "file": "crates/ferroui_browser.json",
    "counts": {
-    "items": 372,
+    "items": 373,
     "generated": 0,
     "covered": 2,
-    "exportable": 187,
+    "exportable": 188,
     "pending": 182,
     "excluded": 1
    }

@@ -15703,3 +15703,13 @@
 15702	method ferroui_base::rendering::composition::Compositor::observe_first_scene
 15703	method ferroui_base::rendering::composition::Compositor::observe_next_frame
 15704	method ferroui_base::Visual::own_composition_visual
+15705	type_alias ferroui_base::rendering::host_frames::FrameRequest
+15706	type_alias ferroui_base::rendering::host_frames::HostClock
+15707	struct ferroui_base::rendering::host_frames::HostRenderTimer
+15708	function ferroui_base::rendering::host_frames::install
+15709	function ferroui_base::rendering::host_frames::timer
+15710	function ferroui_base::rendering::host_frames::set_clock
+15711	function ferroui_base::rendering::host_frames::clock
+15712	constructor ferroui_base::rendering::host_frames::HostRenderTimer::new
+15713	method ferroui_base::rendering::host_frames::HostRenderTimer::frame
+15714	method ferroui_base::rendering::host_frames::HostRenderTimer::wants_frame
