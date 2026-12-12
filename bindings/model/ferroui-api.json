@@ -24,21 +24,6 @@
     "doc": "Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only."
    },
    {
-    "name": "ferro_app_set_name",
-    "returns": "status",
-    "params": [
-     {
-      "name": "name",
-      "type": "utf8"
-     },
-     {
-      "name": "length",
-      "type": "i64"
-     }
-    ],
-    "doc": "Names the application: the name the system shows for it (on macOS the application menu, its About, Hide and Quit items, and the process name), instead of \"FerroUI Application\". `name` is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application they set up (the process name and the default application menu of macOS are made with it); called on the UI thread of an application that is set up, it renames it at once (what the system made with the earlier name stays). A call on another thread while one of them sets the application up can come too late for that setup: the name is then given by the next call on the UI thread. Any thread. # Safety `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
-   },
-   {
     "name": "ferro_window_capture_png",
     "returns": "status",
     "params": [
@@ -92,6 +77,21 @@
      }
     ],
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
+   },
+   {
+    "name": "ferro_app_set_name",
+    "returns": "status",
+    "params": [
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Names the application: the name the system shows for it (on macOS the application menu, its About, Hide and Quit items, and the process name), instead of \"FerroUI Application\". `name` is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application they set up (the process name and the default application menu of macOS are made with it); called on the UI thread of an application that is set up, it renames it at once (what the system made with the earlier name stays). A call on another thread while one of them sets the application up can come too late for that setup: the name is then given by the next call on the UI thread. Any thread. # Safety `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
    },
    {
     "name": "ferro_app_init_hosted",
@@ -5100,6 +5100,36 @@
    "default": false,
    "budget_bytes": 2199552,
    "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "app-name",
+   "prefixes": [
+    "ferro_app_set_name"
+   ],
+   "crate": null,
+   "features": [
+    "app-name"
+   ],
+   "default": false,
+   "budget_bytes": 4096,
+   "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "native-menus",
+   "prefixes": [],
+   "crate": null,
+   "features": [
+    "native-menus"
+   ],
+   "default": false,
+   "classes": [
+    "NativeMenu",
+    "NativeMenuItem",
+    "NativeMenuItemBase",
+    "NativeMenuItemSeparator"
+   ],
+   "budget_bytes": 4096,
+   "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"
   }
  ],
  "frame": {

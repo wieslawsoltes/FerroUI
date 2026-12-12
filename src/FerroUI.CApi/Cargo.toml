@@ -37,7 +37,12 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "app-name", "native-menus"]
+# `ferro_app_set_name`: the name of the application (section 5).
+app-name = []
+# The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
+# (section 4). Without it those calls refuse a menu as any parent that holds no controls.
+native-menus = []
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).

@@ -289,7 +289,7 @@ mod platform {
         #[cfg(not(target_os = "linux"))]
         let _ = flags;
         // The name of `ferro_app_set_name`, before the platform reads it.
-        crate::app::name_application(&builder);
+        name_application!(&builder);
         let builder = builder.setup_without_starting();
         let application = builder
             .instance()

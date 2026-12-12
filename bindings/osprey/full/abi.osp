@@ -1838,18 +1838,6 @@ extern fn ferro_abi_version() -> int32
 // before `ferro_app_run` has started (or the host-driven mode was set up,
 // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only.
 extern fn ferro_show(window: int) -> int32
-// Names the application: the name the system shows for it (on macOS the application menu, its
-// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name`
-// is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds
-// more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
-// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the
-// application they set up (the process name and the default application menu of macOS are made
-// with it); called on the UI thread of an application that is set up, it renames it at once
-// (what the system made with the earlier name stays). A call on another thread while one of
-// them sets the application up can come too late for that setup: the name is then given by the
-// next call on the UI thread. Any thread. # Safety `name` points to `length` bytes, as for
-// [`ferro_set_str`](crate::ferro_set_str).
-extern fn ferro_app_set_name(name: string, length: int) -> int32
 // Writes the frame the shown window `window` renders now to the file at `path` (UTF-8,
 // `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing
 // the file. Lays the window out and renders it first, so the frame holds every change made
@@ -1880,6 +1868,18 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Names the application: the name the system shows for it (on macOS the application menu, its
+// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name`
+// is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds
+// more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the
+// application they set up (the process name and the default application menu of macOS are made
+// with it); called on the UI thread of an application that is set up, it renames it at once
+// (what the system made with the earlier name stays). A call on another thread while one of
+// them sets the application up can come too late for that setup: the name is then given by the
+// next call on the UI thread. Any thread. # Safety `name` points to `length` bytes, as for
+// [`ferro_set_str`](crate::ferro_set_str).
+extern fn ferro_app_set_name(name: string, length: int) -> int32
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and

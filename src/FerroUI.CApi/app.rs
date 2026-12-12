@@ -17,17 +17,6 @@ use std::cell::{Cell, RefCell};
 #[cfg(feature = "headless")]
 use std::ffi::c_char;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicPtr, Ordering};
-use std::sync::Mutex;
-
-/// The name [`ferro_app_set_name`] gives the application [`ferro_app_run`] sets up.
-static NAME: Mutex<Option<String>> = Mutex::new(None);
-
-/// What gives the application of a builder the name of [`ferro_app_set_name`] ([`name_builder`]):
-/// empty until the name is set, so [`ferro_app_run`] and
-/// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) only look at it, and the code that
-/// names the application is linked where `ferro_app_set_name` is (docs/c-abi.md, section 17.2).
-static NAMING: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
 
 /// The state of the application of the UI thread.
 #[derive(Default)]
@@ -106,72 +95,6 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
         ferroui_controls::WindowBaseImpl::show(&*window);
         Ok(())
     })
-}
-
-/// Names the application: the name the system shows for it (on macOS the application menu, its
-/// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name` is
-/// UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more
-/// than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
-/// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
-/// they set up (the process name and the default application menu of macOS are made with it);
-/// called on the UI thread of an application that is set up, it renames it at once (what the
-/// system made with the earlier name stays). A call on another thread while one of them sets the
-/// application up can come too late for that setup: the name is then given by the next call on
-/// the UI thread. Any thread.
-///
-/// # Safety
-/// `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
-#[no_mangle]
-pub unsafe extern "C" fn ferro_app_set_name(name: *const c_char, length: i64) -> FerroStatus {
-    status(|| {
-        // SAFETY: the caller passes a string as `ferro_set_str` documents.
-        let name = unsafe { crate::strings::borrowed(name, length) }?;
-        if name.trim().is_empty() {
-            return Err(Error::new(FERRO_INVALID_ARGUMENT, "the name is empty"));
-        }
-        let mut held = NAME.lock().map_err(|_| Error::new(crate::FERRO_ERROR, "the name is poisoned"))?;
-        *held = Some(name.to_owned());
-        drop(held);
-        NAMING.store(name_builder as fn(&ferroui_controls::AppBuilder) as *mut (), Ordering::Release);
-        // An application that is set up already is renamed on its UI thread.
-        if thread::check().is_ok() {
-            if let Some(app) = ferroui_controls::Application::current() {
-                app.set_name(Some(name.to_owned()));
-            }
-        }
-        Ok(())
-    })
-}
-
-/// Has `builder` give its application the name of [`ferro_app_set_name`] once it is set up, if the
-/// name was set: what [`ferro_app_run`] and [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
-/// call before the setup.
-#[cfg_attr(not(all(feature = "desktop", not(target_os = "android"))), allow(dead_code))]
-#[inline]
-pub(crate) fn name_application(builder: &ferroui_controls::AppBuilder) {
-    // Through `black_box`: the optimizer would otherwise see that the one value ever stored is
-    // `name_builder` and call it directly, which would link it into every application.
-    let naming = std::hint::black_box(&NAMING).load(Ordering::Acquire);
-    if !naming.is_null() {
-        // SAFETY: only `ferro_app_set_name` stores, and it stores `name_builder`.
-        let naming = unsafe { std::mem::transmute::<*mut (), fn(&ferroui_controls::AppBuilder)>(naming) };
-        naming(builder);
-    }
-}
-
-/// The hook of [`name_application`]: [`apply_name`] after the setup of the application of `builder`.
-fn name_builder(builder: &ferroui_controls::AppBuilder) {
-    let _ = builder.after_application_setup(apply_name);
-}
-
-/// Gives the application a builder set up the name of [`ferro_app_set_name`], if one was set: the
-/// hook of `after_application_setup` of [`ferro_app_run`] and of
-/// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted).
-fn apply_name(builder: &ferroui_controls::AppBuilder) {
-    let name = NAME.lock().ok().and_then(|name| name.clone());
-    if let (Some(app), Some(name)) = (builder.instance(), name) {
-        app.set_name(Some(name));
-    }
 }
 
 /// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
@@ -343,14 +266,12 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 #[cfg(all(feature = "desktop", not(target_os = "android")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
-    #[cfg(not(feature = "headless"))]
+    #[cfg(not(any(feature = "headless", feature = "app-name")))]
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
-    let builder = app_platform!(AppBuilder::configure::<Application>());
-    name_application(&builder);
-    builder.start(
+    app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
@@ -374,20 +295,25 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
 }
 
 /// The platform [`ferro_app_run`] sets the application of `builder` up on: the platform of the
-/// operating system, or the headless one with `FERROUI_HEADLESS=1`. Only with the feature
-/// `headless`: without it the variable is not read and the library has no
-/// `ferro_window_capture_png`.
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+/// operating system, or the headless one with `FERROUI_HEADLESS=1` and the feature `headless`
+/// (without the feature the variable is not read, and the library has no
+/// `ferro_window_capture_png`); and the name of `ferro_app_set_name`, if one was set.
+#[cfg(all(any(feature = "headless", feature = "app-name"), feature = "desktop", not(target_os = "android")))]
 #[inline(always)]
 pub(crate) fn platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
-    if headless_requested() {
+    #[cfg(feature = "headless")]
+    let builder = if headless_requested() {
         APP.with(|app| app.headless.set(true));
         headless_platform(builder)
     } else {
         builder.use_platform_detect()
-    }
+    };
+    #[cfg(not(feature = "headless"))]
+    let builder = builder.use_platform_detect();
+    name_application!(&builder);
+    builder
 }
 
 /// Whether the environment asks for the headless platform: `FERROUI_HEADLESS=1`.

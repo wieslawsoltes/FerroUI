@@ -78,6 +78,7 @@ fn a_control_is_not_added_to_itself_or_below_itself() {
     });
 }
 
+#[cfg(feature = "native-menus")]
 #[test]
 fn a_native_menu_holds_menu_items_once_its_entry_is_called() {
     ui(|| {
