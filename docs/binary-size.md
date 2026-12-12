@@ -297,6 +297,21 @@ static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.
 - **The static flags of each toolchain** (`-dead_strip`, `--gc-sections`, `/OPT:REF /OPT:ICF`,
   SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
 
+**The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
+
+- the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
+  and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
+  (`capi_growth`);
+- the static `hello_world.c` and `gauge.c` against the by-use library: +0 in the same way;
+- the full and the by-use library: growth reported, the full one by crate;
+- pay for use: the growth each area of the model adds to the hello world classes, within its
+  budget (`areas[].budget_bytes`);
+- the root check: each per-application library exports its selection exactly (`nm`) and links no
+  call of an unselected area (its link map).
+
 ## 4. The changes
 
 ### 4.1 The themes of the catalog

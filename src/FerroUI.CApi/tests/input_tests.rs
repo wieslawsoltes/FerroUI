@@ -1,4 +1,4 @@
-//! Complete input events (docs/c-abi.md, section 22; #2070): the fields of key, pointer, wheel and
+//! Complete input events (docs/c-abi.md, section 23; #2070): the fields of key, pointer, wheel and
 //! text events, repeats, the text of an event, the handled flag, routes and the original source,
 //! pointer capture, the input callback of a class with the composition of an input method, and
 //! focus moves.

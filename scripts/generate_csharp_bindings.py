@@ -437,7 +437,7 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
-# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+# The data of the event being handled (docs/c-abi.md, section 23): read from inside a handler.
 INPUT = r"""
     internal static unsafe partial class Native
     {
@@ -449,7 +449,7 @@ INPUT = r"""
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_focus_move(ulong element, int direction);
     }
 
-    /// <summary>The event being handled (docs/c-abi.md, section 22): call these from inside a handler.</summary>
+    /// <summary>The event being handled (docs/c-abi.md, section 23): call these from inside a handler.</summary>
     public static unsafe class Event
     {
         public const int Modifiers = 1;
@@ -508,7 +508,7 @@ INPUT = r"""
     }
 """
 
-# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+# Animations (docs/c-abi.md, section 25): the wrappers of the group of calls `animations`.
 ANIMATIONS = r"""
     internal static unsafe partial class Native
     {
@@ -537,7 +537,7 @@ ANIMATIONS = r"""
         public void Stop() => Native.Check(Native.ferro_animation_stop(Id));
     }
 
-    /// <summary>A key-frame animation (docs/c-abi.md, section 24).</summary>
+    /// <summary>A key-frame animation (docs/c-abi.md, section 25).</summary>
     public readonly unsafe struct KeyFrameAnimation : IFerroObject
     {
         public KeyFrameAnimation(ulong handle) { Handle = handle; }
@@ -589,7 +589,7 @@ ANIMATIONS = r"""
     }
 """
 
-# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 21): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
     internal static unsafe partial class Native
@@ -626,7 +626,7 @@ IMAGES = r"""
         }
     }
 
-    /// <summary>The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.</summary>
+    /// <summary>The memory of a lock (docs/c-abi.md, section 21), as the C ABI describes it.</summary>
     [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
     public struct FerroBuffer
     {
@@ -641,7 +641,7 @@ IMAGES = r"""
         public ulong Generation;
     }
 
-    /// <summary>A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    /// <summary>A bitmap (docs/c-abi.md, section 21): the `Source` of an `Image` or an `ImageBrush`. A
     /// writeable one is written in place through <see cref="Lock"/>.</summary>
     public readonly unsafe struct Bitmap : IFerroObject
     {
@@ -710,7 +710,7 @@ IMAGES = r"""
         }
     }
 
-    /// <summary>The memory of an object locked (docs/c-abi.md, section 20): <see cref="Memory"/> is its
+    /// <summary>The memory of an object locked (docs/c-abi.md, section 21): <see cref="Memory"/> is its
     /// bytes, the memory itself, rows <see cref="FerroBuffer.Stride"/> bytes apart, valid until it is
     /// disposed, which raises the generation of the content after a write and shows the new pixels.</summary>
     public sealed unsafe class BufferLock : global::System.IDisposable
@@ -767,7 +767,8 @@ def generate(model, manifest=None):
     lines.append("        {")
     lines += [f"            {entry}();" for entry in entries]
     lines += ["        }", "    }", ""]
-    lines += INPUT.strip("\n").split("\n") + [""]
+    if "input" in selection.groups:
+        lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     if "animations" in selection.groups:

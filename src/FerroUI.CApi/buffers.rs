@@ -1,4 +1,4 @@
-//! Memory shared with the language (docs/c-abi.md, section 20; #2069): one pattern for every
+//! Memory shared with the language (docs/c-abi.md, section 21; #2069): one pattern for every
 //! buffer of pixels the ABI hands out, so a language learns it once.
 //!
 //! **Lock, use, release.** [`ferro_buffer_lock`] maps the memory of an object (a bitmap of
@@ -18,6 +18,10 @@
 //! **Providers.** What can be locked is a [`BufferProvider`]: the bitmaps of `images.rs`, and what a
 //! later part registers with [`register_provider`] (a function that answers for the objects of its
 //! kind). The pattern, the fields and the rules stay the same for every provider.
+
+// With the feature `buffers` alone (a part that shares memory without bitmaps) the hooks for a
+// provider and the conversions of the formats wait for the part that uses them.
+#![cfg_attr(not(feature = "images"), allow(dead_code))]
 
 use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;

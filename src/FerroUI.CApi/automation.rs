@@ -1,4 +1,4 @@
-//! Accessibility for classes written in another language (docs/c-abi.md, section 23; #2077): the
+//! Accessibility for classes written in another language (docs/c-abi.md, section 24; #2077): the
 //! instances of a class registered with [`ferro_class_register`](crate::ferro_class_register) get
 //! an automation peer whose answers come from one callback of the class, so a knob, a fader or a
 //! piano roll drawn in C is read and operated by the screen readers of every platform as the

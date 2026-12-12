@@ -1,4 +1,4 @@
-/* Pixels written in place from C (docs/c-abi.md, section 20): a writeable bitmap that a timer
+/* Pixels written in place from C (docs/c-abi.md, section 21): a writeable bitmap that a timer
  * paints every frame through the shared-buffer pattern (lock, write the rows, release), shown by
  * an Image, which scales it smoothly, and by a control written in C, which draws it with
  * ferro_draw_image four times as large without interpolation.

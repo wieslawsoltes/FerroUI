@@ -11,6 +11,7 @@ use crate::{
     FerroEventDataFn, FerroEventFn, FerroHandle, FerroReleaseFn, FerroStatus, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED,
     FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
+#[cfg(feature = "input")]
 use ferroui_base::input::KeyEventArgs;
 use ferroui_base::interactivity::{
     IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
@@ -111,6 +112,9 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
     subscribe_routes(object, event, callback, Interactive::DEFAULT_ROUTES, false)
 }
 
+// Without the area `input` it has one caller, with the routes of `ferro_subscribe`: inlined there,
+// the code is the one of `subscribe` before the routes were a parameter.
+#[cfg_attr(not(feature = "input"), inline(always))]
 fn subscribe_routes(
     object: FerroHandle,
     event: i64,
@@ -134,6 +138,7 @@ fn subscribe_routes(
                         args.set_handled(true);
                     }
                 });
+            #[cfg(feature = "input")]
             if event.event_args_is::<KeyEventArgs>() {
                 crate::input::track_keys();
             }
@@ -184,6 +189,7 @@ pub extern "C" fn ferro_subscribe(object: FerroHandle, event: i64, function: Fer
 /// routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative
 /// status on a failure. UI thread only.
 #[no_mangle]
+#[cfg(feature = "input")]
 pub extern "C" fn ferro_subscribe_routes(
     object: FerroHandle,
     event: i64,
@@ -214,8 +220,9 @@ pub extern "C" fn ferro_subscribe_dispatch(object: FerroHandle, event: i64, tag:
 
 /// [`ferro_subscribe`] with a `void *` in place of the token: `function` is called with
 /// `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone,
-/// removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails,
-/// `release` is called before this returns. UI thread only.
+/// removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID
+/// for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called
+/// before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_subscribe_data(
     object: FerroHandle,

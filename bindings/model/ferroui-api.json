@@ -10,7 +10,7 @@
     "name": "ferro_abi_version",
     "returns": "i32",
     "params": [],
-    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Any thread."
+    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Never fails. Any thread."
    },
    {
     "name": "ferro_animation_create",
@@ -534,7 +534,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Sets the framework up on the calling thread on the headless platform, for tests and for rendering without a window server: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 25.2): the same steps give the same pixels on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature `headless`. UI thread only."
+    "doc": "Sets the framework up on the calling thread on the headless platform, for tests and for rendering without a window server: makes it the UI thread ([`ferro_init`](crate::ferro_init)), sets the application up with the Fluent theme in the variant `theme` ([`FERRO_THEME_LIGHT`] or [`FERRO_THEME_DARK`]) and the accent colour `accent` (`0xAARRGGBB`; `0` is [`FERRO_HEADLESS_ACCENT`]), and returns. No loop runs: the caller creates windows, shows them ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)), renders frames and advances the clock with the calls of the headless API. Rendering is deterministic (docs/c-abi.md, section 26.2): the same steps give the same pixels on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)). [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature `headless`. UI thread only."
    },
    {
     "name": "ferro_headless_resize",
@@ -1124,7 +1124,7 @@
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
-    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Any thread."
+    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Never fails. Any thread."
    },
    {
     "name": "ferro_last_error_code",
@@ -1158,7 +1158,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`]. UI thread only."
+    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`] (NaN on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_event_button",
@@ -1281,7 +1281,7 @@
       "type": "callback:FerroReleaseFn"
      }
     ],
-    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails, `release` is called before this returns. UI thread only."
+    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called before this returns. UI thread only."
    },
    {
     "name": "ferro_unsubscribe",
@@ -1593,7 +1593,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI thread only."
+    "doc": "The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`], owned by the caller until the release function of the instance is called with it (`NULL` for none or on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_property_register",
@@ -2311,13 +2311,13 @@
     "name": "ferro_frame_event_text",
     "returns": "utf8",
     "params": [],
-    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. UI thread only."
+    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_event_f64",
     "returns": "f64",
     "params": [],
-    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). UI thread only."
+    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_find",
@@ -3067,13 +3067,13 @@
     "name": "ferro_api_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Any thread."
+    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Never fails. Any thread."
    },
    {
     "name": "ferro_selection_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Any thread."
+    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Never fails. Any thread."
    },
    {
     "name": "ferro_type_id",
@@ -3118,7 +3118,7 @@
       "type": "i64"
      }
     ],
-    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any thread."
+    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A negative status for a name that is `NULL` or not UTF-8. Any thread."
    },
    {
     "name": "ferro_bitmap_create",
@@ -3612,7 +3612,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
+    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set; `false` for a slot that is not in the table (recorded). Any thread."
    },
    {
     "name": "ferro_text_layout_create",
@@ -3932,7 +3932,7 @@
     "name": "ferro_is_ui_thread",
     "returns": "bool",
     "params": [],
-    "doc": "Whether the calling thread is the UI thread. Any thread."
+    "doc": "Whether the calling thread is the UI thread. Never fails. Any thread."
    },
    {
     "name": "ferro_post",
@@ -3962,7 +3962,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released."
+    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released. Any thread, the UI thread included (the work then runs later, not inside the call)."
    },
    {
     "name": "ferro_run_jobs",
@@ -5734,6 +5734,180 @@
    }
   ]
  },
+ "areas": [
+  {
+   "name": "frames",
+   "prefixes": [
+    "ferro_frame_",
+    "ferro_subscribe_dispatch"
+   ],
+   "crate": null,
+   "features": [],
+   "default": true,
+   "budget_bytes": 65536,
+   "budget_rule": "58,520 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "signals",
+   "prefixes": [
+    "ferro_signal_",
+    "ferro_signals_"
+   ],
+   "crate": null,
+   "features": [],
+   "default": true,
+   "budget_bytes": 16384,
+   "budget_rule": "13,768 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "controls",
+   "prefixes": [
+    "ferro_class_",
+    "ferro_property_register",
+    "ferro_draw_",
+    "ferro_layout_",
+    "ferro_object_",
+    "ferro_panel_",
+    "ferro_template_part",
+    "ferro_raise"
+   ],
+   "crate": null,
+   "features": [],
+   "default": true,
+   "budget_bytes": 98304,
+   "budget_rule": "89,054 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main 3f664c786) + 10 %, rounded up to 4 KiB"
+  },
+  {
+   "name": "images",
+   "prefixes": [
+    "ferro_bitmap_",
+    "ferro_buffer_",
+    "ferro_draw_image"
+   ],
+   "crate": null,
+   "features": [
+    "images"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "drawing",
+   "prefixes": [
+    "ferro_text_layout_",
+    "ferro_text_measure",
+    "ferro_path_",
+    "ferro_geometry_",
+    "ferro_draw_linear_gradient",
+    "ferro_draw_radial_gradient",
+    "ferro_draw_conic_gradient",
+    "ferro_draw_brush_object",
+    "ferro_draw_stroke",
+    "ferro_draw_text_layout",
+    "ferro_draw_geometry",
+    "ferro_draw_push_geometry_clip",
+    "ferro_draw_shadow",
+    "ferro_draw_push_blur",
+    "ferro_draw_push_drop_shadow"
+   ],
+   "crate": null,
+   "features": [
+    "drawing"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "input",
+   "prefixes": [
+    "ferro_event_value",
+    "ferro_event_text",
+    "ferro_event_set_handled",
+    "ferro_event_source",
+    "ferro_event_capture",
+    "ferro_focus_move",
+    "ferro_subscribe_routes",
+    "ferro_class_on_input",
+    "ferro_class_set_text_input",
+    "ferro_text_input_set_caret"
+   ],
+   "crate": null,
+   "features": [
+    "input"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "accessibility",
+   "prefixes": [
+    "ferro_automation_",
+    "ferro_class_set_automation"
+   ],
+   "crate": null,
+   "features": [
+    "accessibility"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "animations",
+   "prefixes": [
+    "ferro_animation_"
+   ],
+   "crate": null,
+   "features": [
+    "animations"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "transitions",
+   "prefixes": [
+    "ferro_transition_"
+   ],
+   "crate": null,
+   "features": [
+    "transitions"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "composition-animations",
+   "prefixes": [
+    "ferro_composition_"
+   ],
+   "crate": null,
+   "features": [
+    "composition-animations"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  },
+  {
+   "name": "headless",
+   "prefixes": [
+    "ferro_headless_"
+   ],
+   "crate": null,
+   "features": [
+    "headless"
+   ],
+   "default": false,
+   "budget_bytes": null,
+   "budget_rule": null
+  }
+ ],
  "frame": {
   "byte_order": "little-endian",
   "alignment": 8,

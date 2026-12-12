@@ -21,12 +21,16 @@
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
-#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables" PROFILE=release
+#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
+#   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
+#                                  # builds it without running it: $(CARGO_TARGET_DIR)/capi/call_overhead
+#                                  # (the performance gate, scripts/perf/gate.py --only capi)
 #
 # The library is built with cargo first. CARGO_FLAGS go to that build: `--no-default-features
-# --features type-tables` builds the library without the desktop platform (no renderer) and with
-# the tables of types the tests and the benchmark look classes up in; `--no-default-features
+# --features type-tables,areas` builds the library without the desktop platform (no renderer) and
+# with the tables of types the tests and the benchmark look classes up in, and every area of the ABI
+# (docs/c-abi.md, section 17), which the C tests call; `--no-default-features
 # --features desktop` builds it by use (docs/c-abi.md, section 16), for the samples, which
 # register their classes.
 # CC, CFLAGS, CARGO_TARGET_DIR and PROFILE (the cargo profile directory, `debug` by default) are
@@ -54,7 +58,7 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
-.PHONY: all library test-capture run run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
+.PHONY: all library test-capture run run-gauge run-pixels run-knob run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-build bench-cpp clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test
 
@@ -102,9 +106,11 @@ test: $(OUT)/abi_test
 test-cpp: $(OUT)/binding_test_cpp
 	$(OUT)/binding_test_cpp
 
-bench: CFLAGS = -std=c11 -O2
+bench bench-build: CFLAGS = -std=c11 -O2
 bench: $(OUT)/call_overhead
 	$(OUT)/call_overhead
+
+bench-build: $(OUT)/call_overhead
 
 run-go: library
 	cd go/hello_world && $(GO_ENV) $(GO) run .
