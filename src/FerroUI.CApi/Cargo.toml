@@ -55,7 +55,7 @@ desktop = [
 # `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
 # `FERRO_VIEW_ANDROID`).
 android = ["desktop", "dep:ferroui-android"]
-# `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 20): the headless platform,
+# `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 21): the headless platform,
 # Skia on the CPU and the embedded Inter family. In the full library (a default feature); the by-use and
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
 # that never captures does not carry the headless platform or the fonts. Without it the capture call and
@@ -71,7 +71,7 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-desktop = { workspace = true, optional = true }
 # `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
-# embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 20).
+# embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 21).
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 ferroui-fonts-inter = { workspace = true, optional = true }

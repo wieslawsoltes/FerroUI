@@ -1,0 +1,26 @@
+# Known warnings: application frameworks, tools and remaining framework crates
+
+Part of the warning-free builds epic (#2052), ticket #2055. This file lists the compiler warnings
+in the crates of #2055 that are left in the code on purpose because a fix could affect
+performance (hot paths, the layout of hot types, inlining). The CI gate (#2051) reads it as the
+list of known exceptions of these crates. Each entry gives the place and the lint, why a fix could
+affect performance, and what a fix would need.
+
+The crates: the Reactive, ReactiveUI, DynamicData, Splat and DependencyInjection crates; Dialogs,
+`src/Behaviors/**`, `src/Dock/**`, `src/TreeDataGrid/**`, Edit, Edit.Core, TextMate,
+TextMate.Grammars, Svg, LiveCharts, AnimatedVisuals, `FerroUI.Fonts.*`, `src/ProTranslate/**`,
+`src/StaticViewLocator/**`; Diagnostics, DevTools, Inspect, HotReload, HotPatch, Mcp, the Designer
+crates, DesignerSupport, `src/tools/**`; CApi, MicroCom, OspreyNative, Remote.Protocol; Desktop,
+the `FerroUI` facade, View.Macros and Ident.Macros.
+
+## Exceptions
+
+None. Every warning these crates printed was an unused import, test-only code or a function used
+by tests only; none of the fixes changes the code that a non-test build compiles.
+
+## Not in these crates
+
+- `package.homepage is redundant with package.repository` (`cargo::redundant_homepage`), printed
+  once for each crate that inherits `homepage.workspace = true`: the workspace manifest sets
+  `homepage` to the repository address. The fix is one line in the root `Cargo.toml`, outside the
+  crates of this ticket.
