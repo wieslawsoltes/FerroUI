@@ -24,6 +24,7 @@
 use crate::error::{guard, status, status_or_value, Error, Result};
 use crate::ids::{self, Property};
 use crate::{handles, thread};
+use crate::{FerroChildrenFn, FerroCommandFn, FerroTemplateFn};
 use crate::{
     FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
@@ -43,24 +44,6 @@ use std::rc::Rc;
 pub const FERRO_LIST_KEYS: i64 = 0;
 /// [`ferro_list_new`]: a list of texts.
 pub const FERRO_LIST_TEXT: i64 = 1;
-
-/// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
-/// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
-/// make a new control, or a control this template made before, given back for another item (its
-/// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
-/// new control.
-pub type FerroTemplateFn = Option<unsafe extern "C" fn(token: i64, key: i64, existing: FerroHandle) -> FerroHandle>;
-
-/// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
-/// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
-/// caller keeps its ID), or `0` for an item without children.
-pub type FerroChildrenFn = Option<unsafe extern "C" fn(token: i64, key: i64) -> i64>;
-
-/// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
-/// command and its parameter (the `CommandParameter` of the control when it is an integer, else
-/// `0`). For can-execute a result other than `0` means the command can run; for execute the result
-/// is ignored.
-pub type FerroCommandFn = Option<unsafe extern "C" fn(token: i64, parameter: i64) -> i64>;
 
 // ---- lists -------------------------------------------------------------------------------------
 
