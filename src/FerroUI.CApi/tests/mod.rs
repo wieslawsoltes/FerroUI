@@ -8,13 +8,23 @@ mod abi_tests;
 mod collections_tests;
 #[cfg(feature = "diagnostics")]
 mod diagnostics_tests;
+#[cfg(feature = "assets")]
+mod assets_tests;
+#[cfg(feature = "api-table")]
+mod api_tests;
+#[cfg(feature = "compiled-markup")]
+mod compiled_tests;
 #[cfg(feature = "accessibility")]
 mod automation_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;
 mod header_tests;
+#[cfg(feature = "host-frames")]
+mod host_frames_tests;
 mod hosted_tests;
+#[cfg(feature = "lifetimes")]
+mod lifetimes_tests;
 #[cfg(feature = "images")]
 mod images_tests;
 #[cfg(feature = "input")]
@@ -34,6 +44,8 @@ mod support;
 mod system_tests;
 #[cfg(feature = "theming")]
 mod theming_tests;
+#[cfg(feature = "values")]
+mod tagged_tests;
 #[cfg(feature = "drawing")]
 mod text_geometry_tests;
 mod tree_tests;

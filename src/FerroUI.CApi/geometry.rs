@@ -1,4 +1,4 @@
-//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 29; #2074): paths built
+//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 33; #2074): paths built
 //! figure by figure, shapes and path markup, combined geometries, their bounds and hit testing;
 //! linear, radial and conic gradients and brush objects as brushes of the drawing calls; strokes
 //! with caps, joins and dashes; shadows and effects of the drawing context.
@@ -12,7 +12,7 @@
 use crate::error::{status, status_or_value, Error, Result};
 use crate::foreign::{self, DrawingKey};
 use crate::handles;
-use crate::text::FerroRect;
+use crate::FerroRect;
 use crate::thread::UiCell;
 use crate::{
     FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
