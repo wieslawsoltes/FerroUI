@@ -90,8 +90,17 @@ pub(super) fn inherited(
 /// conditional declaration without the selection of the target. The feature is selected for this
 /// target, so exactly that condition is dropped; any other condition still reaches the bindings
 /// and fails there.
+/// The scan records a condition as `feature = "reactiveui"`; the source declarations record the
+/// whole attribute, `cfg (feature = "reactiveui")`: both forms are the selected feature.
 pub(super) fn select_reactiveui_feature(cfg: &mut Vec<String>) {
-    cfg.retain(|condition| condition.replace(' ', "") != "feature=\"reactiveui\"");
+    cfg.retain(|condition| {
+        let condition: String = condition.split_whitespace().collect();
+        let condition = condition
+            .strip_prefix("cfg(")
+            .and_then(|inner| inner.strip_suffix(')'))
+            .unwrap_or(&condition);
+        condition != "feature=\"reactiveui\""
+    });
 }
 
 pub(super) fn emit() {
