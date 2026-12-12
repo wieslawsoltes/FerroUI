@@ -298,7 +298,9 @@ static library alone, as in docs/c-abi.md section 16.3, gives programs within 1.
   SwiftPM, cgo) are in docs/c-abi-languages.md, section 7.
 
 **The size gate of the C ABI** (#2119; docs/c-abi.md, section 17.2) measures, with the same
-script and the same dispatch of `Performance`, the cases a change of the ABI must not grow:
+script and the same dispatch of `Performance`, the cases a change of the ABI must not grow, by
+the bytes of their sections (the file size, which moves in pages of 16 KiB on macOS arm64, is
+reported beside them):
 
 - the per-application libraries of the sample manifests (`hello_world`, `gauge`, Osprey `counter`
   and `temperature_signals`): +0 against the baseline, unless the manifest uses the change
