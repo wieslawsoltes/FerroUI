@@ -59,6 +59,10 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
+# The helpers of the generated functions (`ferroui_capi::shim`, docs/c-abi-generator.md, section 7):
+# the area crates turn it on. A library without an area compiles none of it, so the core is the
+# same code as without the generated ABI (#2118; the C ABI size gate of #2121).
+shim = []
 
 [dependencies]
 ferroui-base = { workspace = true }

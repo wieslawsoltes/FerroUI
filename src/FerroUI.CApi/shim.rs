@@ -5,11 +5,12 @@
 //! a small non-generic function over these helpers, so the panic boundary, the thread check and
 //! the error messages are compiled with the area, not once per function (#2118).
 //!
-//! Nothing here is a root: no table names a generated function, and a library that links no area
-//! crate links none of this beyond what the hand-written calls already use. Every function here is
-//! `#[inline]` or generic, so none is compiled into this crate itself: the core library is the
-//! same code with or without this module (the cold failures are `#[cold]` too, which keeps them
-//! out of line in the area crates).
+//! Nothing here is a root: no table names a generated function. The module is compiled only with
+//! the feature `shim`, which the area crates turn on: a library without an area is the core alone,
+//! the same code as without the generated ABI (a public inline helper makes the internals it calls
+//! linkable from other crates, which changes the code of the core). Every function here is
+//! `#[inline]` or generic, so an area crate compiles what it uses (the cold failures are `#[cold]`
+//! too, which keeps them out of line).
 
 use crate::error::{status, Error};
 use crate::{handles, strings, thread};
