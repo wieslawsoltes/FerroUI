@@ -64,9 +64,8 @@ fn get_str(object: FerroHandle, name: &str) -> String {
     let mut buffer = vec![0u8; 256];
     let mut length = 0i64;
     // SAFETY: the buffer and its capacity, and a pointer to an `int64_t`.
-    let status = unsafe {
-        ferro_get_str(object, property(name), buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length)
-    };
+    let status =
+        unsafe { ferro_get_str(object, property(name), buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length) };
     assert_eq!(status, FERRO_OK, "{name}: {}", last_error());
     String::from_utf8(buffer[..length as usize].to_vec()).unwrap()
 }
@@ -115,7 +114,10 @@ fn png(object: FerroHandle) -> Vec<u8> {
     assert_eq!(status, FERRO_BUFFER_TOO_SMALL, "the length of the PNG: {}", last_error());
     let mut bytes = vec![0u8; length as usize];
     // SAFETY: the buffer has `length` bytes.
-    ok(unsafe { ferro_headless_png_encode(object, bytes.as_mut_ptr(), length, &mut length) }, "ferro_headless_png_encode");
+    ok(
+        unsafe { ferro_headless_png_encode(object, bytes.as_mut_ptr(), length, &mut length) },
+        "ferro_headless_png_encode",
+    );
     bytes
 }
 
@@ -167,7 +169,10 @@ fn a_frame_is_shared_read_only_and_numbered() {
     // Read only.
     let mut ignored = std::mem::MaybeUninit::<FerroBuffer>::uninit();
     // SAFETY: a pointer to a `FerroBuffer`.
-    assert_eq!(unsafe { ferro_buffer_lock(window, FERRO_BUFFER_WRITE, ignored.as_mut_ptr()) }, FERRO_NOT_SUPPORTED as i64);
+    assert_eq!(
+        unsafe { ferro_buffer_lock(window, FERRO_BUFFER_WRITE, ignored.as_mut_ptr()) },
+        FERRO_NOT_SUPPORTED as i64
+    );
 
     // Nothing changed: the frame is the same; a change renders a new one.
     assert_eq!(ferro_headless_render(window) as u64, number);
@@ -262,8 +267,28 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     // Shift+Tab moves the focus back to the button; a gamepad key arrives with its device.
     let tab = i64::from(Key::Tab.value());
     let physical_tab = i64::from(PhysicalKey::Tab.value());
-    ok(ferro_headless_key(window, FERRO_HEADLESS_PRESS, tab, physical_tab, FERRO_MODIFIER_SHIFT, FERRO_KEY_DEVICE_KEYBOARD), "Shift+Tab");
-    ok(ferro_headless_key(window, FERRO_HEADLESS_RELEASE, tab, physical_tab, FERRO_MODIFIER_SHIFT, FERRO_KEY_DEVICE_KEYBOARD), "release");
+    ok(
+        ferro_headless_key(
+            window,
+            FERRO_HEADLESS_PRESS,
+            tab,
+            physical_tab,
+            FERRO_MODIFIER_SHIFT,
+            FERRO_KEY_DEVICE_KEYBOARD,
+        ),
+        "Shift+Tab",
+    );
+    ok(
+        ferro_headless_key(
+            window,
+            FERRO_HEADLESS_RELEASE,
+            tab,
+            physical_tab,
+            FERRO_MODIFIER_SHIFT,
+            FERRO_KEY_DEVICE_KEYBOARD,
+        ),
+        "release",
+    );
     // SAFETY: a pointer to a `FerroHandle`.
     ok(unsafe { ferro_headless_focused(window, &mut focused) }, "ferro_headless_focused");
     assert_eq!(focused, button, "Shift+Tab focuses the button");
@@ -274,7 +299,10 @@ fn pointer_touch_keys_and_text_reach_the_controls() {
     assert_eq!(ferro_headless_key(window, FERRO_HEADLESS_PRESS, down, 0, 0, 9), FERRO_INVALID_ARGUMENT);
     ok(ferro_headless_wheel(window, 20.0, 48.0, 0.0, -1.0, 0), "the wheel");
     assert_eq!(ferro_headless_pointer(window, 9, 0.0, 0.0, 0, 0), FERRO_INVALID_ARGUMENT);
-    assert_eq!(ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 0.0, 0.0, FERRO_BUTTON_LEFT, 1 << 8), FERRO_INVALID_ARGUMENT);
+    assert_eq!(
+        ferro_headless_pointer(window, FERRO_HEADLESS_PRESS, 0.0, 0.0, FERRO_BUTTON_LEFT, 1 << 8),
+        FERRO_INVALID_ARGUMENT
+    );
     ok(ferro_close(window), "close");
 }
 
@@ -323,14 +351,150 @@ fn the_accessibility_tree_is_stable_json() {
     ok(ferro_close(window), "close");
 }
 
+/// The directory of the golden images and snapshots (`samples/CApi/goldens`), or
+/// `FERROUI_GOLDENS_DIR`.
+fn goldens_dir() -> std::path::PathBuf {
+    match std::env::var_os("FERROUI_GOLDENS_DIR") {
+        Some(dir) => dir.into(),
+        None => std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/CApi/goldens"),
+    }
+}
+
+/// Where a failed comparison writes what it rendered and the image of the differences
+/// (`FERROUI_HEADLESS_OUT`, for the artefacts of continuous integration).
+fn out_dir() -> std::path::PathBuf {
+    let dir: std::path::PathBuf = match std::env::var_os("FERROUI_HEADLESS_OUT") {
+        Some(dir) => dir.into(),
+        None => std::env::temp_dir().join("ferroui-headless"),
+    };
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn write_png(object: FerroHandle, path: &std::path::Path) {
+    let path = path.to_str().unwrap();
+    let (text, length) = text_arg(path);
+    // SAFETY: a pointer and the length of a Rust string.
+    ok(unsafe { ferro_headless_png_write(object, text, length) }, path);
+}
+
+/// Compares the frame of `window` and its accessibility tree with the goldens `name.png` and
+/// `name.access.json`, exactly; with `FERROUI_UPDATE_GOLDENS=1` writes them instead.
+fn check_golden(window: FerroHandle, name: &str) -> bool {
+    let dir = goldens_dir();
+    let image = dir.join(format!("{name}.png"));
+    let snapshot = dir.join(format!("{name}.access.json"));
+    let tree = accessibility(window);
+    if std::env::var_os("FERROUI_UPDATE_GOLDENS").is_some_and(|value| value == "1") {
+        std::fs::create_dir_all(&dir).unwrap();
+        write_png(window, &image);
+        std::fs::write(&snapshot, format!("{tree}\n")).unwrap();
+        println!("golden {name}: written to {}", dir.display());
+        return true;
+    }
+    let path = image.to_str().unwrap();
+    let (text, length) = text_arg(path);
+    // SAFETY: a pointer and the length of a Rust string.
+    let golden = unsafe { ferro_headless_png_read(text, length) };
+    assert_ne!(golden, 0, "the golden {path}: {} (FERROUI_UPDATE_GOLDENS=1 writes it)", last_error());
+    let mut diff: FerroHandle = 0;
+    // SAFETY: a pointer to a `FerroHandle`.
+    let differing = unsafe { ferro_headless_compare(window, golden, 0, &mut diff) };
+    ferro_release(golden);
+    let expected_tree = std::fs::read_to_string(&snapshot).unwrap_or_default();
+    let mut same = true;
+    if differing != 0 {
+        let out = out_dir();
+        write_png(window, &out.join(format!("{name}.actual.png")));
+        if diff != 0 {
+            write_png(diff, &out.join(format!("{name}.diff.png")));
+        }
+        eprintln!("golden {name}: {differing} pixels differ ({}); written to {}", last_error(), out.display());
+        same = false;
+    }
+    if diff != 0 {
+        ferro_release(diff);
+    }
+    if expected_tree.trim_end() != tree {
+        let out = out_dir();
+        std::fs::write(out.join(format!("{name}.access.actual.json")), format!("{tree}\n")).unwrap();
+        eprintln!("golden {name}: the accessibility tree differs; written to {}", out.display());
+        same = false;
+    }
+    same
+}
+
+/// The scene `form` (also built by `samples/CApi/headless_test.c`, the C++ and the Python
+/// samples, call for call): a title, a button, a check box and a text box in a stack panel.
+fn form_scene() -> FerroHandle {
+    let panel = create("StackPanel");
+    set_str(panel, "Margin", "16");
+    set_f64(panel, "Spacing", 8.0);
+    let title = create("TextBlock");
+    set_str(title, "Text", "Headless golden");
+    set_f64(title, "FontSize", 20.0);
+    ok(ferro_add_child(panel, title), "add the title");
+    let button = create("Button");
+    set_str(button, "Content", "OK");
+    set_str(button, "HorizontalAlignment", "Left");
+    ok(ferro_add_child(panel, button), "add the button");
+    let check = create("CheckBox");
+    set_str(check, "Content", "Option");
+    ok(ferro_set_bool(check, property("IsChecked"), true), "IsChecked");
+    ok(ferro_add_child(panel, check), "add the check box");
+    let field = create("TextBox");
+    set_str(field, "Text", "deterministic");
+    set_f64(field, "Width", 200.0);
+    set_str(field, "HorizontalAlignment", "Left");
+    ok(ferro_add_child(panel, field), "add the text box");
+    window(panel, 320.0, 200.0)
+}
+
+/// The scene `shapes`: a rounded border with a border brush and an ellipse with a stroke.
+fn shapes_scene() -> FerroHandle {
+    let panel = create("StackPanel");
+    set_str(panel, "Orientation", "Horizontal");
+    set_str(panel, "Margin", "20");
+    set_f64(panel, "Spacing", 12.0);
+    let border = create("Border");
+    set_f64(border, "Width", 120.0);
+    set_f64(border, "Height", 80.0);
+    set_str(border, "CornerRadius", "12");
+    set_str(border, "Background", "#3366CC");
+    set_str(border, "BorderBrush", "#112244");
+    set_str(border, "BorderThickness", "2");
+    ok(ferro_add_child(panel, border), "add the border");
+    let ellipse = create("Ellipse");
+    set_f64(ellipse, "Width", 60.0);
+    set_f64(ellipse, "Height", 60.0);
+    set_str(ellipse, "Fill", "#E04040");
+    set_str(ellipse, "Stroke", "#202020");
+    set_f64(ellipse, "StrokeThickness", 3.0);
+    ok(ferro_add_child(panel, ellipse), "add the ellipse");
+    window(panel, 240.0, 120.0)
+}
+
+/// The golden scenes, before any other scenario moves the clock: the same pixels and trees on
+/// every machine (the workflow runs this on macOS, Linux and Windows).
+fn the_golden_scenes_match() {
+    let mut matched = true;
+    for (name, scene) in [("form", form_scene as fn() -> FerroHandle), ("shapes", shapes_scene)] {
+        let window = scene();
+        matched &= check_golden(window, name);
+        ok(ferro_close(window), "close");
+    }
+    assert!(matched, "a golden scene differs (see above)");
+}
+
 fn main() {
     // The thread of `main` becomes the UI thread.
     the_setup_is_once_and_checked();
+    the_golden_scenes_match();
     a_frame_is_shared_read_only_and_numbered();
     the_same_state_gives_the_same_pixels_and_png();
     pointer_touch_keys_and_text_reach_the_controls();
     the_clock_moves_only_when_advanced();
     an_element_is_captured_alone();
     the_accessibility_tree_is_stable_json();
-    println!("headless: 7 scenarios passed");
+    println!("headless: 8 scenarios passed");
 }

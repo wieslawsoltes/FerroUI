@@ -351,9 +351,12 @@ fn release(lock: i64, wrote: Option<bool>) -> Result<()> {
 pub(crate) fn read<R>(object: &Ref<FerroObject>, read: impl FnOnce(&dyn ILockedFramebuffer) -> Result<R>) -> Result<R> {
     let address = handles::address(object);
     let held = LOCKS.with(|locks| {
-        locks.slots.iter().filter_map(|slot| slot.lock.as_ref()).find(|lock| handles::address(&lock.object) == address).map(
-            |lock| (lock.access, lock.framebuffer.clone()),
-        )
+        locks
+            .slots
+            .iter()
+            .filter_map(|slot| slot.lock.as_ref())
+            .find(|lock| handles::address(&lock.object) == address)
+            .map(|lock| (lock.access, lock.framebuffer.clone()))
     })?;
     match held {
         Some((access, _)) if access & FERRO_BUFFER_WRITE != 0 => {
