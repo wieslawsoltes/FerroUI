@@ -688,6 +688,27 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("fn selectionFingerprint() = 0\n", full)
         self.assertIn("fn registerTypes() = 0\n", full)
 
+    def test_optional_groups_are_only_in_a_manifest_that_names_them(self):
+        import ferroui_selection
+        plain = ferroui_selection.AppSelection(self.model, {"classes": ["Button"]})
+        self.assertEqual(plain.features, [])
+        for area in ferroui_selection.AREAS:
+            if area.get("default"):
+                continue
+            group = area["name"]
+            names = [function["name"] for function in self.model["abi"]["functions"]
+                     if ferroui_selection.group_of(function["name"]) == group]
+            self.assertTrue(names, f"the group {group} has calls")
+            for name in names:
+                self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")
+            named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
+            for name in names:
+                self.assertIn(name, named.exports)
+            self.assertEqual(named.features, ferroui_selection.area_features(area))
+        # A manifest without `abi` has the default groups.
+        self.assertEqual(plain.fingerprint, ferroui_selection.AppSelection(
+            self.model, {"classes": ["Button"], "abi": sorted(ferroui_selection.DEFAULT_GROUPS)}).fingerprint)
+
     def test_the_exports_of_a_selection(self):
         import ferroui_selection
         selection = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": ["signals"]})

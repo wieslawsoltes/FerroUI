@@ -50,7 +50,7 @@ fn plain_mismatch(what: &str, property: &MarkupProperty) -> Error {
     Error::new(FERRO_TYPE_MISMATCH, format!("{what} cannot be given to the property {}", property.name))
 }
 
-fn writable(property: &FerroProperty) -> Result<()> {
+pub(crate) fn writable(property: &FerroProperty) -> Result<()> {
     if property.is_read_only() {
         return Err(Error::new(FERRO_READ_ONLY, format!("the property {} is read-only", property.name())));
     }
@@ -59,7 +59,11 @@ fn writable(property: &FerroProperty) -> Result<()> {
 
 /// Writes `value` to a property whose value type is `T`, through its typed setter.
 #[inline]
-fn set_typed<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'static FerroProperty, value: T) -> Result<()> {
+pub(crate) fn set_typed<T: ferroui_base::StyledValue>(
+    object: &FerroObject,
+    property: &'static FerroProperty,
+    value: T,
+) -> Result<()> {
     if !property.is_valid_value(&value) {
         return Err(invalid(property));
     }
@@ -294,6 +298,23 @@ pub extern "C" fn ferro_set_handle(object: FerroHandle, property: i64, value: Fe
     })
 }
 
+/// [`ferro_set_handle`] on an object and a property resolved already (a batch of values).
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn set_object_to(object: &Ref<FerroObject>, property: Property, value: FerroHandle) -> Result<()> {
+    let value = match value {
+        0 => None,
+        value => Some(object_value(handles::get(value)?)),
+    };
+    match property {
+        Property::Registered(property) => {
+            writable(property)?;
+            set_untyped(object, property, value, "the object")
+        }
+        Property::Plain(property) => set_plain(object, property, value, "the object"),
+    }
+}
+
 /// Clears the local value of `property` of `object`, which then has its styled, inherited or
 /// default value again. UI thread only.
 #[no_mangle]
@@ -308,11 +329,25 @@ pub extern "C" fn ferro_clear(object: FerroHandle, property: i64) -> FerroStatus
     })
 }
 
+/// [`ferro_clear`] on an object and a property resolved already (a batch of values).
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn clear_to(object: &Ref<FerroObject>, property: Property) -> Result<()> {
+    match property {
+        Property::Registered(property) => {
+            writable(property)?;
+            object.clear_value_untyped(property);
+            Ok(())
+        }
+        Property::Plain(property) => set_plain(object, property, None, "null"),
+    }
+}
+
 // ---- getters ---------------------------------------------------------------------------------
 
 /// Reads a property whose value type is `T` through its typed getter, `None` for another type.
 #[inline]
-fn get_typed<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'static FerroProperty) -> Option<T> {
+pub(crate) fn get_typed<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'static FerroProperty) -> Option<T> {
     if let Some(styled) = property.as_styled::<T>() {
         Some(object.get_value(styled))
     } else {
@@ -321,7 +356,7 @@ fn get_typed<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'sta
 }
 
 /// The value of a property in its untyped form (null, or the contents of a nullable).
-fn get_untyped(object: &Ref<FerroObject>, property: Property) -> Result<Option<BoxedValue>> {
+pub(crate) fn get_untyped(object: &Ref<FerroObject>, property: Property) -> Result<Option<BoxedValue>> {
     match property {
         Property::Registered(property) => Ok(ValueTypes::normalize(object.get_value_untyped(property))),
         Property::Plain(property) => {
@@ -335,7 +370,7 @@ fn get_untyped(object: &Ref<FerroObject>, property: Property) -> Result<Option<B
 }
 
 #[cold]
-fn read_mismatch(what: &str) -> Error {
+pub(crate) fn read_mismatch(what: &str) -> Error {
     Error::new(FERRO_TYPE_MISMATCH, format!("the value of the property is not {what}"))
 }
 
@@ -346,7 +381,7 @@ fn out<T>(pointer: *mut T) -> Result<*mut T> {
     Ok(pointer)
 }
 
-fn number_of(value: &BoxedValue) -> Option<f64> {
+pub(crate) fn number_of(value: &BoxedValue) -> Option<f64> {
     if let Some(value) = value.downcast_ref::<f64>() {
         return Some(*value);
     }
@@ -356,7 +391,7 @@ fn number_of(value: &BoxedValue) -> Option<f64> {
     integer_of(value).map(|value| value as f64)
 }
 
-fn integer_of(value: &BoxedValue) -> Option<i64> {
+pub(crate) fn integer_of(value: &BoxedValue) -> Option<i64> {
     if let Some(value) = value.downcast_ref::<i32>() {
         return Some(i64::from(*value));
     }
@@ -391,6 +426,18 @@ pub unsafe extern "C" fn ferro_get_f64(object: FerroHandle, property: i64, resul
     })
 }
 
+/// [`ferro_get_f64`] on an object and a property resolved already (a batch of values).
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn read_f64(object: &Ref<FerroObject>, property: Property) -> Result<f64> {
+    Ok(match property {
+        Property::Registered(registered) if registered.property_type() == TypeId::of::<f64>() => {
+            get_typed::<f64>(object, registered).ok_or_else(|| read_mismatch("a number"))?
+        }
+        property => get_untyped(object, property)?.as_ref().and_then(number_of).ok_or_else(|| read_mismatch("a number"))?,
+    })
+}
+
 /// Reads an integer from `property` of `object` into `*result`: an integer property, or the
 /// numeric value of the member of an enumeration. UI thread only.
 #[no_mangle]
@@ -407,6 +454,18 @@ pub unsafe extern "C" fn ferro_get_i64(object: FerroHandle, property: i64, resul
         // SAFETY: checked for NULL; the caller passes a pointer to an `int64_t`.
         unsafe { result.write(value) };
         Ok(())
+    })
+}
+
+/// [`ferro_get_i64`] on an object and a property resolved already (a batch of values).
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn read_i64(object: &Ref<FerroObject>, property: Property) -> Result<i64> {
+    Ok(match property {
+        Property::Registered(registered) if registered.property_type() == TypeId::of::<i32>() => {
+            i64::from(get_typed::<i32>(object, registered).ok_or_else(|| read_mismatch("an integer"))?)
+        }
+        property => get_untyped(object, property)?.as_ref().and_then(integer_of).ok_or_else(|| read_mismatch("an integer"))?,
     })
 }
 
@@ -427,6 +486,20 @@ pub unsafe extern "C" fn ferro_get_bool(object: FerroHandle, property: i64, resu
         // SAFETY: checked for NULL; the caller passes a pointer to a `bool`.
         unsafe { result.write(value) };
         Ok(())
+    })
+}
+
+/// [`ferro_get_bool`] on an object and a property resolved already (a batch of values).
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn read_bool(object: &Ref<FerroObject>, property: Property) -> Result<bool> {
+    Ok(match property {
+        Property::Registered(registered) if registered.property_type() == TypeId::of::<bool>() => {
+            get_typed::<bool>(object, registered).ok_or_else(|| read_mismatch("a boolean"))?
+        }
+        property => get_untyped(object, property)?
+            .and_then(|value| value.downcast_ref::<bool>().copied())
+            .ok_or_else(|| read_mismatch("a boolean"))?,
     })
 }
 
@@ -501,7 +574,7 @@ ferroui_base::ferro_thread_local! {
 
 /// Appends the text of `property` of `object` (see [`text_of`]) to `out`: a text property is
 /// read in place, with no copy of its text but this one.
-fn append_text(object: &Ref<FerroObject>, property: Property, out: &mut Vec<u8>) -> Result<()> {
+pub(crate) fn append_text(object: &Ref<FerroObject>, property: Property, out: &mut Vec<u8>) -> Result<()> {
     if let Property::Registered(registered) = property {
         if registered.property_type() == TypeId::of::<Option<String>>() {
             if let Some(styled) = registered.as_styled::<Option<String>>() {
@@ -566,6 +639,20 @@ pub unsafe extern "C" fn ferro_get_handle(object: FerroHandle, property: i64, re
         // SAFETY: checked for NULL; the caller passes a pointer to a `FerroHandle`.
         unsafe { result.write(handle) };
         Ok(())
+    })
+}
+
+/// [`ferro_get_handle`] on an object and a property resolved already (a batch of values): the
+/// handle with one more reference counted, or `0` for null.
+#[cfg(feature = "values")]
+#[inline]
+pub(crate) fn read_handle(object: &Ref<FerroObject>, property: Property) -> Result<FerroHandle> {
+    Ok(match get_untyped(object, property)? {
+        None => 0,
+        Some(value) => {
+            let object = ValueTypes::as_object(&*value).ok_or_else(|| read_mismatch("an object"))?;
+            handles::insert(object)?
+        }
     })
 }
 

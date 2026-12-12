@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -76,6 +76,38 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
+# Tagged values (#2110, docs/c-abi.md, section 27): `ferro_set_values`, `ferro_get_values`, the
+# one-value forms and handlers that receive the values of an event. In the full library; a library
+# for one application (section 17) has them when its manifest names the group `values`. The
+# shapes (`FerroValue`, `FerroValueRecord`) are in every library.
+values = []
+# The function table and feature discovery (#2111, docs/c-abi.md, section 28): `ferro_get_api` and
+# `ferro_api_features`. In the full library; a library for one application has them when its
+# manifest names the group `api`, and its table then holds the calls of the manifest only (the
+# others are null, `build.rs`). The type `FerroApi` is in every library.
+api-table = []
+# Handle lifetimes for languages with a garbage collector (#2112, docs/c-abi.md, section 29):
+# releases from any thread, weak handles, a wrapper pointer per object with a destroy function and
+# leak counts. In the full library; a library for one application has them with the group
+# `lifetimes` of its manifest.
+lifetimes = []
+# Assets served by the host (#2113, docs/c-abi.md, section 30): loaders of URI schemes of the host,
+# synchronous and asynchronous, with fetched assets kept. With the group `assets` of a manifest.
+assets = ["dep:url"]
+# Frames paced by the host and its clock (#2113, section 30): `ferro_app_frames_from_host`,
+# `ferro_app_frame`, `ferro_app_set_clock`. With the group `host` of a manifest.
+host-frames = ["ferroui-base/host-frames"]
+# Compiled markup through the ABI (#2114, docs/c-abi.md, section 31): `ferro_compiled_load`
+# creates a document compiled into a library for one application (`scripts/capi/app_library.py`,
+# the `markup` of its manifest) with its named elements. With the group `compiled` of a manifest.
+compiled-markup = ["dep:ferroui-markup-xaml"]
+# The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
+# The host-driven mode on iOS (#2113, section 30): the platform of `ferroui-ios` set up without an
+# application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
+ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]
+# The host-driven mode in the browser (#2113, section 30): the platform of `ferroui-browser` set up
+# without a view, and views (`FERRO_VIEW_BROWSER`) over elements of the page.
+browser = ["desktop", "dep:ferroui-browser"]
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.
@@ -88,7 +120,8 @@ devtools = ["desktop", "diagnostics", "dep:ferroui-diagnostics"]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 # The launcher of the platform services takes an absolute URI (`ferro_launch_uri`, feature
-# `services`); the framework already depends on it.
+# `services`), and the asset loader the library wraps takes URLs (feature `assets`); the framework
+# already depends on it.
 url = { workspace = true, optional = true }
 ferroui-desktop = { workspace = true, optional = true }
 # The developer tools (feature `devtools`).
@@ -106,6 +139,15 @@ ferroui-native = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }
+
+# The host-driven mode on iOS (feature `ios`).
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { workspace = true, optional = true, features = ["skia"] }
+objc2 = { version = "=0.6.5", optional = true }
+
+# The host-driven mode in the browser (feature `browser`).
+[target.'cfg(target_family = "wasm")'.dependencies]
+ferroui-browser = { workspace = true, optional = true, features = ["skia"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android = { workspace = true, optional = true, features = ["skia"] }

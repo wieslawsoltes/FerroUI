@@ -14,6 +14,9 @@ pub struct RenderLoop;
 impl RenderLoop {
     /// Creates an [`IRenderLoop`] from an [`IRenderTimer`].
     pub fn from_timer(timer: Arc<dyn IRenderTimer>) -> Arc<dyn IRenderLoop> {
+        // A host that paces the frames itself installed its timer before the platform was set up.
+        #[cfg(feature = "host-frames")]
+        let timer = super::host_frames::timer_or(timer);
         DefaultRenderLoop::new(timer)
     }
 }
