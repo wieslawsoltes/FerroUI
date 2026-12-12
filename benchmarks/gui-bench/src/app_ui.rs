@@ -382,31 +382,35 @@ fn build_sidebar(state: &Rc<AppState>) -> Ref<Border> {
         Canvas::set_left(&row, NAV_X);
         Canvas::set_top(&row, NAV_TOP + i as f64 * NAV_STRIDE);
 
-        // Hover enter/exit
+        // Hover enter/exit (use WeakRef so rows never form strong Rc self-cycles).
         {
             let st = state.clone();
-            let row_ref = row.clone();
+            let row_weak = row.downgrade();
             row.add_handler(
                 InputElement::pointer_entered_event(),
                 move |_, _| {
                     if st.active_nav.get() != i {
-                        row_ref.set_background(Some(st.palette.nav_hover.clone()));
+                        if let Some(row_ref) = row_weak.upgrade() {
+                            row_ref.set_background(Some(st.palette.nav_hover.clone()));
+                        }
                     }
                 }
             );
         }
         {
             let st = state.clone();
-            let row_ref = row.clone();
+            let row_weak = row.downgrade();
             row.add_handler(
                 InputElement::pointer_exited_event(),
                 move |_, _| {
-                    let bg = if st.active_nav.get() == i {
-                        st.palette.nav_active.clone()
-                    } else {
-                        st.palette.transparent.clone()
-                    };
-                    row_ref.set_background(Some(bg));
+                    if let Some(row_ref) = row_weak.upgrade() {
+                        let bg = if st.active_nav.get() == i {
+                            st.palette.nav_active.clone()
+                        } else {
+                            st.palette.transparent.clone()
+                        };
+                        row_ref.set_background(Some(bg));
+                    }
                 }
             );
         }
@@ -499,14 +503,16 @@ fn build_topbar(state: &Rc<AppState>) -> Ref<Border> {
     Canvas::set_top(&search, 14.0);
     {
         let st = state.clone();
-        let sb = search.clone();
+        let sb = search.downgrade();
         search.add_handler(
             TextBox::text_changed_event(),
             move |_, _| {
-                let text = sb.text().unwrap_or_default().to_ascii_lowercase();
-                if *st.search.borrow() != text {
-                    *st.search.borrow_mut() = text;
-                    apply_order_filters(&st);
+                if let Some(sb) = sb.upgrade() {
+                    let text = sb.text().unwrap_or_default().to_ascii_lowercase();
+                    if *st.search.borrow() != text {
+                        *st.search.borrow_mut() = text;
+                        apply_order_filters(&st);
+                    }
                 }
             }
         );
@@ -520,12 +526,14 @@ fn build_topbar(state: &Rc<AppState>) -> Ref<Border> {
     Canvas::set_top(&live_sw, LIVE_Y);
     {
         let st = state.clone();
-        let sw_ref = live_sw.clone();
+        let sw_weak = live_sw.downgrade();
         live_sw.add_handler(
             ToggleButton::is_checked_changed_event(),
             move |_, _| {
-                let on = sw_ref.is_checked().unwrap_or(false);
-                set_live(&st, on);
+                if let Some(sw_ref) = sw_weak.upgrade() {
+                    let on = sw_ref.is_checked().unwrap_or(false);
+                    set_live(&st, on);
+                }
             }
         );
     }
@@ -634,18 +642,26 @@ fn build_export_menu(state: &Rc<AppState>) -> Ref<Border> {
         item.set_child(Some(lbl.upcast::<Control>()));
         {
             let hover = p.menu_hover.clone();
-            let item_ref = item.clone();
+            let item_weak = item.downgrade();
             item.add_handler(
                 InputElement::pointer_entered_event(),
-                move |_, _| item_ref.set_background(Some(hover.clone()))
+                move |_, _| {
+                    if let Some(item_ref) = item_weak.upgrade() {
+                        item_ref.set_background(Some(hover.clone()));
+                    }
+                }
             );
         }
         {
             let clear = p.transparent.clone();
-            let item_ref = item.clone();
+            let item_weak = item.downgrade();
             item.add_handler(
                 InputElement::pointer_exited_event(),
-                move |_, _| item_ref.set_background(Some(clear.clone()))
+                move |_, _| {
+                    if let Some(item_ref) = item_weak.upgrade() {
+                        item_ref.set_background(Some(clear.clone()));
+                    }
+                }
             );
         }
         {
@@ -973,14 +989,16 @@ fn build_filters_card(
         Canvas::set_top(&cb, CHECK_TOP - 216.0 + k as f64 * CHECK_STRIDE);
         {
             let st = state.clone();
-            let cb_ref = cb.clone();
+            let cb_weak = cb.downgrade();
             cb.add_handler(
                 ToggleButton::is_checked_changed_event(),
                 move |_, _| {
-                    let checked = cb_ref.is_checked().unwrap_or(false);
-                    if st.shown.borrow()[k] != checked {
-                        st.shown.borrow_mut()[k] = checked;
-                        apply_order_filters(&st);
+                    if let Some(cb_ref) = cb_weak.upgrade() {
+                        let checked = cb_ref.is_checked().unwrap_or(false);
+                        if st.shown.borrow()[k] != checked {
+                            st.shown.borrow_mut()[k] = checked;
+                            apply_order_filters(&st);
+                        }
                     }
                 }
             );
@@ -1000,13 +1018,15 @@ fn build_filters_card(
     Canvas::set_top(&compare_sw, SWITCH_Y - 216.0);
     {
         let st = state.clone();
-        let sw_ref = compare_sw.clone();
+        let sw_weak = compare_sw.downgrade();
         compare_sw.add_handler(
             ToggleButton::is_checked_changed_event(),
             move |_, _| {
-                let on = sw_ref.is_checked().unwrap_or(false);
-                if st.compare.replace(on) != on {
-                    update_chart(&st);
+                if let Some(sw_ref) = sw_weak.upgrade() {
+                    let on = sw_ref.is_checked().unwrap_or(false);
+                    if st.compare.replace(on) != on {
+                        update_chart(&st);
+                    }
                 }
             }
         );
@@ -1271,21 +1291,30 @@ pub fn build_order_row_parts(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) ->
 
     row.set_child(Some(c.upcast::<Control>()));
 
-    // Immediate pointer-over hover color (ROW_HOVER -> CARD_BG)
+    // Immediate pointer-over hover color (ROW_HOVER -> CARD_BG).
+    // Use WeakRef so detached rows are freed immediately on page switch instead of forming an Rc cycle.
     {
         let hover = p.row_hover.clone();
-        let row_ref = row.clone();
+        let row_weak = row.downgrade();
         row.add_handler(
             InputElement::pointer_entered_event(),
-            move |_, _| row_ref.set_background(Some(hover.clone()))
+            move |_, _| {
+                if let Some(row_ref) = row_weak.upgrade() {
+                    row_ref.set_background(Some(hover.clone()));
+                }
+            }
         );
     }
     {
         let normal = p.card_bg.clone();
-        let row_ref = row.clone();
+        let row_weak = row.downgrade();
         row.add_handler(
             InputElement::pointer_exited_event(),
-            move |_, _| row_ref.set_background(Some(normal.clone()))
+            move |_, _| {
+                if let Some(row_ref) = row_weak.upgrade() {
+                    row_ref.set_background(Some(normal.clone()));
+                }
+            }
         );
     }
 
