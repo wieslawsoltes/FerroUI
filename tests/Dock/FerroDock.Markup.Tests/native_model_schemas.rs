@@ -400,6 +400,18 @@ pub(super) fn compilation(
                     property_overrides: Vec::new(),
                 });
             }
+            // Every declaration reaches the binding unconditional for this target: a condition
+            // left after the feature selection is named here instead of a bare binding error.
+            for metadata in &metadata {
+                let definition = source.metadata_definition(metadata).unwrap();
+                assert!(
+                    metadata.cfg.is_empty() && definition.cfg.is_empty(),
+                    "unselected cfg on {}: model {:?}, source {:?}",
+                    metadata.name,
+                    metadata.cfg,
+                    definition.cfg
+                );
+            }
             let declarations: Vec<_> = metadata
                 .iter()
                 .zip(&options)
