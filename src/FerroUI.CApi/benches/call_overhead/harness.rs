@@ -29,6 +29,18 @@ pub enum Group {
     Signals,
     /// Controls written through the ABI (section 15).
     Controls,
+    /// Tagged values and batches (#2110).
+    #[cfg_attr(not(feature = "values"), allow(dead_code))]
+    Values,
+    /// The function table (#2111).
+    #[cfg_attr(not(feature = "api-table"), allow(dead_code))]
+    Table,
+    /// Handle lifetimes (#2112).
+    #[cfg_attr(not(feature = "lifetimes"), allow(dead_code))]
+    Lifetimes,
+    /// Assets served by the host (#2113).
+    #[cfg_attr(not(feature = "assets"), allow(dead_code))]
+    Assets,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
@@ -48,6 +60,10 @@ impl Group {
             Group::Frames => "frames",
             Group::Signals => "signals",
             Group::Controls => "controls",
+            Group::Values => "values",
+            Group::Table => "table",
+            Group::Lifetimes => "lifetimes",
+            Group::Assets => "assets",
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",

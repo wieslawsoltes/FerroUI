@@ -44,6 +44,20 @@ GROUPS = {
                "ferro_window_set_position", "ferro_window_set_title_bar"),
     # The log sink, failure locations, DevTools and the counters of a window (section 26).
     "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
+    # Tagged values and batches of property values (section 27, #2110).
+    "values": ("ferro_set_value", "ferro_get_value", "ferro_set_values", "ferro_get_values", "ferro_subscribe_values"),
+    # The function table and feature discovery (section 28, #2111): the table of a library for one
+    # application holds the calls of its selection only.
+    "api": ("ferro_get_api", "ferro_api_features"),
+    # Handle lifetimes for languages with a garbage collector (section 29, #2112).
+    "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
+                  "ferro_handle_count", "ferro_handle_counts"),
+    # Assets served by the host (section 30, #2113).
+    "assets": ("ferro_asset_",),
+    # Frames paced by the host and its clock (section 30, #2113).
+    "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
+    # Compiled markup (section 31, #2114): a manifest with `markup` has it.
+    "compiled": ("ferro_compiled_load",),
 }
 
 
@@ -93,6 +107,24 @@ AREAS = [
     {"name": "diagnostics", "prefixes": list(GROUPS["diagnostics"]), "crate": None, "features": ["diagnostics"],
      "default": False, "budget_bytes": 12288,
      "budget_rule": "8,371 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "values", "prefixes": list(GROUPS["values"]), "crate": None, "features": ["values"],
+     "default": False, "budget_bytes": 32768,
+     "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "api", "prefixes": list(GROUPS["api"]), "crate": None, "features": ["api-table"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "assets", "prefixes": list(GROUPS["assets"]), "crate": None, "features": ["assets"],
+     "default": False, "budget_bytes": 36864,
+     "budget_rule": "32,359 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "host", "prefixes": list(GROUPS["host"]), "crate": None, "features": ["host-frames"],
+     "default": False, "budget_bytes": 16384,
+     "budget_rule": "14,188 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB; about 1 kB is the code of the area, the rest the code generation of ferroui-base, which the feature host-frames compiles again (link maps of the core and host rows; #2260)"},
+    {"name": "compiled", "prefixes": list(GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
@@ -156,7 +188,12 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
+        groups = list(manifest.get("abi", sorted(DEFAULT_GROUPS)))
+        # Markup compiled into the library (section 31): the documents of the manifest, which the
+        # call that creates them comes with.
+        self.markup = sorted(manifest.get("markup", []))
+        if self.markup and "compiled" not in groups:
+            groups.append("compiled")
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
@@ -180,13 +217,18 @@ class AppSelection:
                     selected.add(area)
                     pending.extend(areas[area].get("uses", []))
         self.generated_areas = sorted(selected)
-        self.exports = sorted(self.functions + self.entries + self.generated)
+        # The library registers its compiled documents with this export (`ferroui_app.h`).
+        self.exports = sorted(self.functions + self.entries + self.generated
+                              + (["ferro_app_register_markup"] if self.markup else []))
         # The Cargo features of the areas the selection names: the library is built with them.
         self.features = sorted({feature for area in model.get("areas", []) if area.get("name") in self.groups
                                 for feature in area_features(area)})
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
-        parts = ["model", str(model["fingerprint"]), "classes", *self.classes, "groups", *self.groups]
+        # The documents of compiled markup count only for a manifest that has them, so the
+        # fingerprints of the others stay.
+        markup = ["markup", *self.markup] if self.markup else []
+        parts = ["model", str(model["fingerprint"]), "classes", *self.classes, "groups", *self.groups, *markup]
         if self.generated:
             # Only then: a selection without generated functions keeps the fingerprint it had.
             parts += ["functions", *self.generated]

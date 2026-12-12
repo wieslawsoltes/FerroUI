@@ -42,6 +42,11 @@ trackpad-scroll = []
 hot-reload = []
 # Exposes the render test doubles in `rendering::testing` to other crates.
 testing = []
+# Frames paced by a host and the clock of a host (`rendering::host_frames`, #2113): a render loop
+# made after a host installed its timer ticks when the host calls it, and a compositor reads the
+# host's clock. Enabled by the C ABI (`ferroui-capi`, feature `host-frames`); an application that
+# does not enable it compiles none of it.
+host-frames = []
 # Looking types up by name (docs/binary-size.md, sections 4.6 and 4.34, #566, #1489): states
 # that the build finds types by name (`TypeInfo::find`, `TypeInfo::find_by_name`,
 # `MarkupType::registered_types`). It is bounded reflection, the default: a type is found once the
