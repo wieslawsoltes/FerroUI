@@ -162,5 +162,20 @@ name = "call_overhead"
 path = "benches/call_overhead.rs"
 harness = false
 
+# The headless API end to end (docs/c-abi.md, section 27): in a process of its own, as it sets the
+# application up once and its thread is the UI thread.
+[[test]]
+name = "headless"
+path = "headless_tests/main.rs"
+harness = false
+required-features = ["headless"]
+
+# The cost of a capture and of a comparison of frames of the headless API (docs/c-abi.md, section 27).
+[[bench]]
+name = "headless"
+path = "benches/headless.rs"
+harness = false
+required-features = ["headless"]
+
 [package.metadata.release]
 group = "tools"

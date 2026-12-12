@@ -266,6 +266,14 @@ fn issue(make: impl FnOnce() -> Result<Pixels>) -> FerroHandle {
 
 const DPI: Vector = Vector::new(96.0, 96.0);
 
+/// A handle of a new bitmap of pixels set once (`bitmap`): a frame captured or a PNG read by the
+/// headless API (#2042), locked for reading through the shared-buffer pattern without a copy.
+#[cfg_attr(not(all(feature = "headless", not(target_os = "android"))), allow(dead_code))]
+pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
+    register()?;
+    handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())
+}
+
 /// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
 /// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
 /// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]

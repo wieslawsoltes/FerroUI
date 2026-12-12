@@ -24,7 +24,8 @@ struct AppState {
     started: Cell<bool>,
     /// Whether the application is host-driven (`ferro_app_init_hosted`).
     hosted: Cell<bool>,
-    /// Whether `ferro_app_run` runs on the headless platform (`FERROUI_HEADLESS=1`).
+    /// Whether the application runs on the headless platform: `ferro_headless_init`, or
+    /// `ferro_app_run` with `FERROUI_HEADLESS=1`.
     headless: Cell<bool>,
     /// Ends the main loop.
     stop: RefCell<Option<CancellationToken>>,
@@ -115,7 +116,7 @@ pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *co
         if !APP.with(|app| app.headless.get()) {
             return Err(Error::new(
                 crate::FERRO_NOT_SUPPORTED,
-                "a window is captured on the headless platform: run with FERROUI_HEADLESS=1",
+                "a window is captured on the headless platform: ferro_headless_init, or FERROUI_HEADLESS=1",
             ));
         }
         capture(&window, path)
