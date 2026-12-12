@@ -25,4 +25,27 @@ theorem extendedViewport_containment_and_width
 theorem virtualizingStack_anchor_tautology_vs_viewport (anchorU vpStart : Int) (h : anchorU > vpStart) :
     (anchorU ≤ anchorU) ∧ ¬ (anchorU ≤ vpStart) := by omega
 
+/-- Model of `src/FerroUI.Controls/modal_surfaces.rs` (#2037):
+    `open` removes any prior occurrence of `s` and pushes `s` onto the top of the stack;
+    `close` removes all occurrences of `s` idempotently; empty stack yields no bounding surface. -/
+def openModalSurface (stack : List Nat) (s : Nat) : List Nat :=
+  (stack.filter (fun x => x != s)) ++ [s]
+
+def closeModalSurface (stack : List Nat) (s : Nat) : List Nat :=
+  stack.filter (fun x => x != s)
+
+def topModalSurface (stack : List Nat) : Option Nat :=
+  stack.getLast?
+
+theorem modal_surfaces_stack_dedup_close_and_topmost (stack : List Nat) (s : Nat) :
+    topModalSurface (openModalSurface stack s) = some s ∧
+    closeModalSurface (openModalSurface stack s) s = closeModalSurface stack s ∧
+    closeModalSurface (closeModalSurface stack s) s = closeModalSurface stack s ∧
+    topModalSurface [] = none := by
+  unfold openModalSurface closeModalSurface topModalSurface
+  refine ⟨?_, ?_, ?_, rfl⟩
+  · simp [List.getLast?_append]
+  · simp [List.filter_append, List.filter_filter]
+  · simp [List.filter_filter]
+
 end FerroLean.Virtualization

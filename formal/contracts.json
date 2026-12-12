@@ -65441,6 +65441,13 @@
       "law": "FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.llvm_size_pass_additive_strict_ir_reduction",
       "pattern": "struct FerroMergeSimilarFunctionsPass[\\s\\S]*?PreservedAnalyses run\\(",
       "note": "FerroUISizePass LLVM IR function merging size pass"
+    },
+    {
+      "id": "controls-modal-surfaces-xy-focus",
+      "file": "src/FerroUI.Controls/modal_surfaces.rs",
+      "law": "FerroLean.Virtualization.modal_surfaces_stack_dedup_close_and_topmost",
+      "pattern": "pub\\(crate\\) fn open\\(surface: &Ref<InputElement>\\)[\\s\\S]*?pub\\(crate\\) fn close\\(surface: &Ref<InputElement>\\)[\\s\\S]*?fn surface_for\\(",
+      "note": "PR #2156 XYFocus modal surface stack open/close/surface_for"
     }
   ]
 }

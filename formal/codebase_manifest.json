@@ -303,7 +303,7 @@
     {
       "path": "src/FerroUI.Controls",
       "domain": "controlsAndThemes",
-      "fileCount": 1222,
+      "fileCount": 1224,
       "primaryLaw": "FerroLean.Controls.controls_selection_coerce_range_in_bounds"
     },
     {

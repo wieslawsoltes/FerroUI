@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9567,
-  "totalTheorems": 11355,
+  "lawCount": 9568,
+  "totalTheorems": 11356,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -95263,6 +95263,16 @@
     "sourceLines": "L1-L65",
     "summary": "Python ctypes C-ABI binding enforces ABI version 1, 8-byte u64 handles, and fail-closed FerroError on non-zero status.",
     "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Virtualization.modal_surfaces_stack_dedup_close_and_topmost",
+    "leanModule": "FerroLean.Src.FerroUI.Controls.RootPart3",
+    "leanFile": "formal/FerroLean/Src/FerroUI/Controls/RootPart3.lean",
+    "subsystem": "Controls/XYFocus",
+    "sourceFile": "src/FerroUI.Controls/modal_surfaces.rs",
+    "sourceLines": "L1-L50",
+    "summary": "Modal surface open deduplicates and promotes topmost, close removes idempotently, empty yields none.",
+    "axioms": ["Quot.sound", "propext"]
   },
   {
     "theorem": "FerroLean.Api.CApiSurfaceCore.capi_status_code_partition_and_abi_version",
