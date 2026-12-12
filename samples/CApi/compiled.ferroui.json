@@ -1,0 +1,4 @@
+{
+  "classes": ["Window", "StackPanel", "TextBlock", "Button"],
+  "markup": ["compiled/Main.xaml"]
+}

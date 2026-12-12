@@ -28,6 +28,14 @@ namespace FerroUI.Bindings
         public FerroObject(ulong handle) { Handle = handle; }
 
         public ulong Handle { get; }
+
+        /// <summary>The same object through the wrapper <typeparamref name="T"/>; no reference is counted and no boxing occurs.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+
+        /// <summary>Wraps any handle wrapper as a <see cref="FerroObject"/> without boxing.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroObject From<T>(T value) where T : struct, IFerroObject => new FerroObject(value.Handle);
     }
 
     /// <summary>A handler of an event, until it is disposed.</summary>
@@ -64,20 +72,28 @@ namespace FerroUI.Bindings
                 });
         }
 
+        // SuppressGCTransition safety contract:
+        // ONLY provably callback-free leaf calls may skip the GC transition.
+        // NEVER add SuppressGCTransition to ferro_release (dropping the last handle to a subscribed
+        // control invokes [UnmanagedCallersOnly] ReleaseHandler), ferro_create (foreign on_create),
+        // ferro_set_*, ferro_add_child, ferro_remove_child, ferro_clear, ferro_show, ferro_close,
+        // ferro_raise, ferro_subscribe_data, ferro_unsubscribe, ferro_init, or ferro_app_run.
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_init();
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_abi_version();
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_api_fingerprint();
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_selection_fingerprint();
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_last_error();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_is_ui_thread();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_abi_version();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_api_fingerprint();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_selection_fingerprint();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_last_error();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial void ferro_clear_error();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_create(long type);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_retain(ulong handle);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_retain(ulong handle);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_release(ulong handle);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_add_child(ulong parent, ulong child);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_remove_child(ulong parent, ulong child);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_clear(ulong handle, long property);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_show(ulong handle);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_close(ulong handle);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_raise(ulong handle, long eventId);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_f64(ulong handle, long property, double value);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_i64(ulong handle, long property, long value);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_bool(ulong handle, long property, byte value);
@@ -86,13 +102,30 @@ namespace FerroUI.Bindings
         [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_get_f64_or(ulong handle, long property, double fallback);
         [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_get_i64_or(ulong handle, long property, long fallback);
         [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_get_bool_or(ulong handle, long property, byte fallback);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_get_handle(ulong handle, long property, ulong* result);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_get_handle(ulong handle, long property, ulong* result);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_get_str(ulong handle, long property, byte* buffer, long capacity, long* length);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_property_id(byte* name, long length);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_event_id(byte* name, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_property_id(byte* name, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_event_id(byte* name, long length);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_subscribe_data(ulong handle, long eventId, void* function, void* data, void* release);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_unsubscribe(long subscription);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_run(void* options, void* start, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_init_hosted(long flags);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_pump(long timeoutMs);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_next_wake();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_set_wake(void* wake, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_wait_handle();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_app_loop_kind();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_view_create(void* parent, long kind);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_native_handle(ulong view, void** handle);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_set_bounds(ulong view, double x, double y, double width, double height);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_view_close(ulong view);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_quit();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_post_data(void* function, void* data);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_run_jobs();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_timer_start(long interval, void* function, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_timer_stop(long timer);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_markup_load(byte* text, long length);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_markup_find(ulong root, byte* name, long length);
 
         internal static string LastError()
         {
@@ -111,17 +144,40 @@ namespace FerroUI.Bindings
             }
         }
 
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void Fail(int status) => throw new FerroException(status, LastError());
 
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static ulong Create(long type)
         {
             var handle = ferro_create(type);
             if (handle == 0)
             {
-                throw new FerroException(-1, LastError());
+                Fail(-1);
             }
             return handle;
         }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static void SetF64(ulong handle, long property, double value) => Check(ferro_set_f64(handle, property, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static void SetI64(ulong handle, long property, long value) => Check(ferro_set_i64(handle, property, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static void SetBool(ulong handle, long property, bool value) => Check(ferro_set_bool(handle, property, value ? (byte)1 : (byte)0));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static void SetHandle(ulong handle, long property, ulong value) => Check(ferro_set_handle(handle, property, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static double GetF64(ulong handle, long property) => ferro_get_f64_or(handle, property, 0);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static long GetI64(ulong handle, long property) => ferro_get_i64_or(handle, property, 0);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static bool GetBool(ulong handle, long property) => ferro_get_bool_or(handle, property, 0) != 0;
 
         internal static void SetString(ulong handle, long property, string value)
         {
@@ -150,6 +206,7 @@ namespace FerroUI.Bindings
             return status == 0 ? global::System.Text.Encoding.UTF8.GetString(first, (int)length) : string.Empty;
         }
 
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static FerroObject GetObject(ulong handle, long property)
         {
             ulong result = 0;
@@ -157,6 +214,7 @@ namespace FerroUI.Bindings
         }
 
         /// <summary>Every wrapper is one handle.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static T Wrap<T>(ulong handle) where T : struct, IFerroObject =>
             global::System.Runtime.CompilerServices.Unsafe.As<ulong, T>(ref handle);
 
@@ -211,6 +269,71 @@ namespace FerroUI.Bindings
             }
         }
 
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static void PostCallback(void* data)
+        {
+            var handle = global::System.Runtime.InteropServices.GCHandle.FromIntPtr((global::System.IntPtr)data);
+            try
+            {
+                ((global::System.Action)handle.Target)?.Invoke();
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a posted action failed: " + error.Message);
+            }
+            finally
+            {
+                handle.Free();
+            }
+        }
+
+        private static readonly global::System.Collections.Generic.Dictionary<long, global::System.Func<long, bool>> Timers = new();
+        private static long NextTimerToken;
+
+        internal static long RegisterTimer(global::System.Func<long, bool> callback)
+        {
+            lock (Timers)
+            {
+                var token = ++NextTimerToken;
+                Timers[token] = callback;
+                return token;
+            }
+        }
+
+        internal static void UnregisterTimer(long token)
+        {
+            lock (Timers)
+            {
+                Timers.Remove(token);
+            }
+        }
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static long TimerCallback(long token, long elapsed)
+        {
+            global::System.Func<long, bool> callback;
+            lock (Timers)
+            {
+                if (!Timers.TryGetValue(token, out callback))
+                {
+                    return 1;
+                }
+            }
+            try
+            {
+                if (callback(elapsed))
+                {
+                    return 0;
+                }
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a timer failed: " + error.Message);
+            }
+            UnregisterTimer(token);
+            return 1;
+        }
+
         internal static long WithName(string name, bool isEvent)
         {
             var bytes = global::System.Text.Encoding.UTF8.GetBytes(name);
@@ -219,35 +342,298 @@ namespace FerroUI.Bindings
                 return isEvent ? ferro_event_id(text, bytes.Length) : ferro_property_id(text, bytes.Length);
             }
         }
+
+        internal static void CheckResult(long value)
+        {
+            if (value < 0)
+            {
+                Fail((int)value);
+            }
+        }
+
+        internal static global::System.Action WakeAction;
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static void WakeCallback(long token)
+        {
+            try
+            {
+                WakeAction?.Invoke();
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: the wake callback failed: " + error.Message);
+            }
+        }
+    }
+
+    /// <summary>Flags for <see cref="FerroHost.Init"/>.</summary>
+    [global::System.Flags]
+    public enum FerroHostedFlags : long
+    {
+        None = 0,
+        GLib = 1,
+    }
+
+    /// <summary>Event loop ownership mode reported by <see cref="FerroHost.LoopKind"/>.</summary>
+    public enum FerroLoopKind : long
+    {
+        System = 0,
+        Pumped = 1,
+    }
+
+    /// <summary>Native parent kind passed to <see cref="FerroHost.CreateView"/>.</summary>
+    public enum FerroViewKind : long
+    {
+        Detached = 0,
+        NSView = 1,
+        Hwnd = 2,
+        X11 = 3,
+        Android = 4,
+    }
+
+    /// <summary>A host-embedded FerroUI view created by <see cref="FerroHost.CreateView"/>.</summary>
+    public readonly unsafe struct FerroView : IFerroObject, global::System.IDisposable
+    {
+        public FerroView(ulong handle) { Handle = handle; }
+
+        public ulong Handle { get; }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(FerroView self) => new FerroObject(self.Handle);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+
+        /// <summary>The native platform view pointer (NSView*, HWND, X11 Window, or Android FerroView handle).</summary>
+        public global::System.IntPtr NativeHandle
+        {
+            get
+            {
+                void* native = null;
+                Native.Check(Native.ferro_view_native_handle(Handle, &native));
+                return (global::System.IntPtr)native;
+            }
+        }
+
+        public void SetBounds(double x, double y, double width, double height) =>
+            Native.Check(Native.ferro_view_set_bounds(Handle, x, y, width, height));
+
+        public void Close() => Native.Check(Native.ferro_view_close(Handle));
+
+        public void Dispose()
+        {
+            if (Handle != 0)
+            {
+                Close();
+                Native.Check(Native.ferro_release(Handle));
+            }
+        }
+    }
+
+    /// <summary>Host-driven event loop and embedded view API (docs/c-abi.md, section 19), for desktop and mobile CoreCLR hosts.</summary>
+    public static unsafe class FerroHost
+    {
+        /// <summary>Returned by <see cref="NextWake"/> when no timer or queued job is scheduled.</summary>
+        public const long WakeNone = long.MaxValue;
+
+        /// <summary>Initializes FerroUI in host-driven mode on the calling UI thread without running a blocking loop.</summary>
+        public static void Init(FerroHostedFlags flags = FerroHostedFlags.None)
+        {
+            Ferro.CheckLibrary();
+            Native.RegisterTypes();
+            Native.Check(Native.ferro_app_init_hosted((long)flags));
+        }
+
+        /// <summary>Runs one step of the UI-thread dispatcher (posted work, due timers, layout, rendering, and platform events).</summary>
+        public static void Pump(long timeoutMs = 0) => Native.Check(Native.ferro_app_pump(timeoutMs));
+
+        /// <summary>Milliseconds until the UI thread next needs <see cref="Pump"/>, or <see cref="WakeNone"/>.</summary>
+        public static long NextWake()
+        {
+            var ms = Native.ferro_app_next_wake();
+            Native.CheckResult(ms);
+            return ms;
+        }
+
+        /// <summary>Registers (or clears with <c>null</c>) a cross-thread wake callback signaling the host loop to call <see cref="Pump"/>.</summary>
+        public static void SetWake(global::System.Action onWake)
+        {
+            Native.WakeAction = onWake;
+            void* fn = onWake == null ? null : (void*)(delegate* unmanaged<long, void>)&Native.WakeCallback;
+            Native.Check(Native.ferro_app_set_wake(fn, 0));
+        }
+
+        /// <summary>Returns the waitable platform descriptor when supported (Linux non-GLib), or <c>false</c> otherwise.</summary>
+        public static bool TryGetWaitHandle(out long descriptor)
+        {
+            var handle = Native.ferro_app_wait_handle();
+            if (handle < 0)
+            {
+                descriptor = -1;
+                return false;
+            }
+            descriptor = handle;
+            return true;
+        }
+
+        /// <summary>Reports whether the system loop or explicit <see cref="Pump"/> calls deliver platform events.</summary>
+        public static FerroLoopKind LoopKind()
+        {
+            var kind = Native.ferro_app_loop_kind();
+            Native.CheckResult(kind);
+            return (FerroLoopKind)kind;
+        }
+
+        /// <summary>Creates an embedded FerroUI view attached to <paramref name="parent"/> (or detached when <see cref="FerroViewKind.Detached"/>).</summary>
+        public static FerroView CreateView(global::System.IntPtr parent, FerroViewKind kind)
+        {
+            var handle = Native.ferro_view_create((void*)parent, (long)kind);
+            if (handle == 0)
+            {
+                throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+            }
+            return new FerroView(handle);
+        }
+    }
+
+    /// <summary>A running UI-thread timer started by <see cref="Ferro.StartTimer"/>, until disposed.</summary>
+    public readonly struct FerroTimer : global::System.IDisposable
+    {
+        private readonly long id;
+        private readonly long token;
+
+        internal FerroTimer(long id, long token)
+        {
+            this.id = id;
+            this.token = token;
+        }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.UnregisterTimer(token);
+                var status = Native.ferro_timer_stop(id);
+                // Stopping a timer that already ended itself returns FERRO_NOT_FOUND (-5).
+                if (status != 0 && status != -5)
+                {
+                    Native.Check(status);
+                }
+            }
+        }
     }
 
     /// <summary>What every wrapper can do.</summary>
     public static class FerroObjectExtensions
     {
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Retain<T>(this T self) where T : struct, IFerroObject { Native.Check(Native.ferro_retain(self.Handle)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static void Release<T>(this T self) where T : struct, IFerroObject => Native.Check(Native.ferro_release(self.Handle));
-        public static T AddChild<T>(this T self, IFerroObject child) where T : struct, IFerroObject { Native.Check(Native.ferro_add_child(self.Handle, child.Handle)); return self; }
-        public static T RemoveChild<T>(this T self, IFerroObject child) where T : struct, IFerroObject { Native.Check(Native.ferro_remove_child(self.Handle, child.Handle)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T AddChild<T>(this T self, FerroObject child) where T : struct, IFerroObject { Native.Check(Native.ferro_add_child(self.Handle, child.Handle)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T RemoveChild<T>(this T self, FerroObject child) where T : struct, IFerroObject { Native.Check(Native.ferro_remove_child(self.Handle, child.Handle)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Clear<T>(this T self, long property) where T : struct, IFerroObject { Native.Check(Native.ferro_clear(self.Handle, property)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Show<T>(this T self) where T : struct, IFerroObject { Native.Check(Native.ferro_show(self.Handle)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Close<T>(this T self) where T : struct, IFerroObject { Native.Check(Native.ferro_close(self.Handle)); return self; }
 
         /// <summary>The same object through the wrapper <typeparamref name="T"/>; no reference is counted.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T As<T>(this IFerroObject self) where T : struct, IFerroObject => Native.Wrap<T>(self.Handle);
     }
 
     /// <summary>The application and the library.</summary>
-    public static unsafe class Ferro
+    public static unsafe partial class Ferro
     {
         /// <summary>Makes the calling thread the UI thread, for a program without a window (tests).</summary>
         public static void Init() => Native.Check(Native.ferro_init());
+
+        /// <summary>True when called on the UI thread initialized by <see cref="Init"/> or <see cref="RunApp"/>.</summary>
+        public static bool IsUiThread
+        {
+            [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            get => Native.ferro_is_ui_thread() != 0;
+        }
 
         public static long PropertyId(string name) => Native.WithName(name, false);
 
         public static long EventId(string name) => Native.WithName(name, true);
 
-        /// <summary>Raises a routed event on the object, as the control does (for tests and scripts).</summary>
-        public static void Raise(IFerroObject target, long eventId) => Native.Check(Native.ferro_raise(target.Handle, eventId));
+        /// <summary>Posts <paramref name="action"/> to run once on the UI thread (safe from any thread).</summary>
+        public static void Post(global::System.Action action)
+        {
+            if (action == null)
+            {
+                throw new global::System.ArgumentNullException(nameof(action));
+            }
+            var kept = global::System.Runtime.InteropServices.GCHandle.Alloc(action);
+            var status = Native.ferro_post_data(
+                (void*)(delegate* unmanaged<void*, void>)&Native.PostCallback,
+                (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(kept));
+            if (status != 0)
+            {
+                kept.Free();
+                Native.Check(status);
+            }
+        }
+
+        /// <summary>Runs queued UI-thread work (posted actions, due timers, layout) until the queue is empty.</summary>
+        public static void RunJobs() => Native.Check(Native.ferro_run_jobs());
+
+        /// <summary>Starts a UI-thread timer ticking every <paramref name="intervalMs"/> ms; return <c>false</c> from <paramref name="onTick"/> to stop.</summary>
+        public static FerroTimer StartTimer(long intervalMs, global::System.Func<long, bool> onTick)
+        {
+            if (onTick == null)
+            {
+                throw new global::System.ArgumentNullException(nameof(onTick));
+            }
+            var token = Native.RegisterTimer(onTick);
+            var id = Native.ferro_timer_start(intervalMs, (void*)(delegate* unmanaged<long, long, long>)&Native.TimerCallback, token);
+            if (id <= 0)
+            {
+                Native.UnregisterTimer(token);
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroTimer(id, token);
+        }
+
+        /// <summary>Loads XAML markup and returns the root object handle (requires library built with feature <c>markup</c>).</summary>
+        public static FerroObject LoadMarkup(string xaml)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(xaml ?? string.Empty);
+            fixed (byte* ptr = bytes)
+            {
+                var handle = Native.ferro_markup_load(ptr, bytes.Length);
+                if (handle == 0)
+                {
+                    throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+                }
+                return new FerroObject(handle);
+            }
+        }
+
+        /// <summary>Finds a named element (<c>x:Name</c> or <c>Name</c>) in a root loaded by <see cref="LoadMarkup"/>.</summary>
+        public static FerroObject FindMarkup(FerroObject root, string name)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(name ?? string.Empty);
+            fixed (byte* ptr = bytes)
+            {
+                var handle = Native.ferro_markup_find(root.Handle, ptr, bytes.Length);
+                if (handle == 0)
+                {
+                    throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+                }
+                return new FerroObject(handle);
+            }
+        }
+
+        /// <summary>Ends the main loop of <see cref="RunApp"/> once current work completes.</summary>
+        public static void Quit() => Native.Check(Native.ferro_quit());
 
         /// <summary>Checks the ABI, the model the IDs come from and the selection of the library.</summary>
         public static void CheckLibrary()
@@ -274,6 +660,699 @@ namespace FerroUI.Bindings
             Native.RegisterTypes();
             Native.StartAction = start;
             Native.Check(Native.ferro_app_run(null, (void*)(delegate* unmanaged<long, long>)&Native.Start, 0));
+        }
+    }
+
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_raise(ulong handle, long eventId);
+    }
+
+    public static unsafe partial class Ferro
+    {
+        /// <summary>Raises a routed event on the object, as the control does (for tests and scripts).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Raise(FerroObject target, long eventId) => Native.Check(Native.ferro_raise(target.Handle, eventId));
+    }
+
+    internal static unsafe partial class Native
+    {
+        // Shared-memory signals (docs/c-abi.md, section 14).
+        [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+        internal struct RawSignalTable
+        {
+            public uint Layout;
+            public uint Capacity;
+            public ulong* Values;
+            public ulong* Versions;
+            public ulong* Dirty;
+            public ulong* Changed;
+            public uint* Kinds;
+        }
+
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial RawSignalTable* ferro_signal_table(long capacity);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signals_init(long capacity);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_new(int kind);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_free(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_i64(long slot, long value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_f64(long slot, double value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_bool(long slot, byte value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_handle(long slot, ulong value);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_str(long slot, byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_get_i64(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_signal_get_f64(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_signal_get_bool(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_version(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_signal_get_cstr(long slot);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_bind(long slot, ulong handle, long property);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_watch(long slot, ulong handle, long property);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_unbind(long binding);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signals_apply();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_signal_take_changed(long slot);
+    }
+
+    /// <summary>The value kind held by a shared-memory signal slot.</summary>
+    public enum FerroSignalKind : int
+    {
+        Free = 0,
+        Int64 = 1,
+        Double = 2,
+        Bool = 3,
+        Handle = 4,
+        Text = 5,
+    }
+
+    /// <summary>A binding or watch between a signal slot and a control property, until disposed.</summary>
+    public readonly struct FerroSignalBinding : global::System.IDisposable
+    {
+        private readonly long id;
+
+        internal FerroSignalBinding(long id) { this.id = id; }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.Check(Native.ferro_signal_unbind(id));
+            }
+        }
+    }
+
+    /// <summary>Direct shared-memory view of the FerroUI signal table (docs/c-abi.md, section 14).</summary>
+    public readonly unsafe struct FerroSignalTable
+    {
+        private readonly Native.RawSignalTable* raw;
+
+        private FerroSignalTable(Native.RawSignalTable* raw) { this.raw = raw; }
+
+        /// <summary>Creates or retrieves the process signal table with at least <paramref name="capacity"/> slots.</summary>
+        public static FerroSignalTable Open(long capacity = 1024)
+        {
+            var ptr = Native.ferro_signal_table(capacity);
+            if (ptr == null)
+            {
+                throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+            }
+            return new FerroSignalTable(ptr);
+        }
+
+        public bool IsValid => raw != null;
+        public uint Layout => raw->Layout;
+        public int Capacity => (int)raw->Capacity;
+
+        public long New(FerroSignalKind kind)
+        {
+            var slot = Native.ferro_signal_new((int)kind);
+            Native.CheckResult(slot);
+            return slot;
+        }
+
+        public void Free(long slot) => Native.Check(Native.ferro_signal_free(slot));
+
+        public FerroSignalBinding Bind(long slot, FerroObject target, long propertyId)
+        {
+            var id = Native.ferro_signal_bind(slot, target.Handle, propertyId);
+            Native.CheckResult(id);
+            return new FerroSignalBinding(id);
+        }
+
+        public FerroSignalBinding Watch(long slot, FerroObject target, long propertyId)
+        {
+            var id = Native.ferro_signal_watch(slot, target.Handle, propertyId);
+            Native.CheckResult(id);
+            return new FerroSignalBinding(id);
+        }
+
+        /// <summary>Writes raw 64-bit value bits to <paramref name="slot"/> and marks its dirty bit with release semantics.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBits(long slot, ulong bits)
+        {
+            global::System.Threading.Volatile.Write(ref *(raw->Values + slot), bits);
+            global::System.Threading.Interlocked.Or(ref *((long*)raw->Dirty + (slot >> 6)), 1L << (int)(slot & 63));
+        }
+
+        /// <summary>Reads raw 64-bit value bits from <paramref name="slot"/> with acquire semantics (zero P/Invoke).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public ulong GetBits(long slot) => global::System.Threading.Volatile.Read(ref *(raw->Values + slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetDouble(long slot, double value) => SetBits(slot, (ulong)global::System.BitConverter.DoubleToInt64Bits(value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public double GetDouble(long slot) => global::System.BitConverter.Int64BitsToDouble((long)GetBits(slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetInt64(long slot, long value) => SetBits(slot, (ulong)value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public long GetInt64(long slot) => (long)GetBits(slot);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBool(long slot, bool value) => SetBits(slot, value ? 1UL : 0UL);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public bool GetBool(long slot) => GetBits(slot) != 0;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetHandle(long slot, FerroObject value) => SetBits(slot, value.Handle);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public FerroObject GetHandle(long slot) => new FerroObject(GetBits(slot));
+
+        public void SetString(long slot, string value)
+        {
+            value ??= string.Empty;
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(value.Length);
+            if (maxBytes <= 512)
+            {
+                byte* buf = stackalloc byte[maxBytes == 0 ? 1 : maxBytes];
+                var written = global::System.Text.Encoding.UTF8.GetBytes(value, new global::System.Span<byte>(buf, maxBytes));
+                Native.Check(Native.ferro_signal_set_str(slot, buf, written));
+                return;
+            }
+            var rented = global::System.Text.Encoding.UTF8.GetBytes(value);
+            fixed (byte* ptr = rented)
+            {
+                Native.Check(Native.ferro_signal_set_str(slot, ptr, rented.Length));
+            }
+        }
+
+        public string GetString(long slot)
+        {
+            var ptr = Native.ferro_signal_get_cstr(slot);
+            return ptr == null ? string.Empty : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr) ?? string.Empty;
+        }
+
+        /// <summary>Reads the monotonically increasing slot version directly from shared memory.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public ulong GetVersion(long slot) => global::System.Threading.Volatile.Read(ref *(raw->Versions + slot));
+
+        /// <summary>Atomically tests and clears the watched changed bit for <paramref name="slot"/> directly in shared memory.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public bool TakeChanged(long slot)
+        {
+            var mask = 1L << (int)(slot & 63);
+            var previous = global::System.Threading.Interlocked.And(ref *((long*)raw->Changed + (slot >> 6)), ~mask);
+            return (previous & mask) != 0;
+        }
+
+        /// <summary>Applies all dirty signal slots to bound UI properties in one UI-thread pass.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public long Apply()
+        {
+            var count = Native.ferro_signals_apply();
+            Native.CheckResult(count);
+            return count;
+        }
+    }
+
+    internal static unsafe partial class Native
+    {
+        // Frames and single-dispatcher routing (docs/c-abi.md, section 12).
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_subscribe_dispatch(ulong handle, long eventId, long tag);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_begin();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_open(long typeId, long key);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_key_str(byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_close();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_str(long property, byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_str16(long property, char* text, long units);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_f64(long property, double value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_i64(long property, long value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_bool(long property, byte value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_on(long eventId, long tag, long valueProperty);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_bind(long property, long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_memo(long version, long tagBase);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_frame_reuse(ulong root, long key, long version, long tagBase);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_commit(ulong root);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_commit_bytes(ulong root, byte* data, long length);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_dispatcher(void* function);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_frame_dispatch(long tag, ulong sender, long arg);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_frame_event_text();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_frame_event_f64();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_frame_find(ulong root, long key);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_clear(ulong root);
+    }
+
+    /// <summary>Scalar thread-local frame writer and commit helpers (docs/c-abi.md, section 12).</summary>
+    public static unsafe class FerroFrameWriter
+    {
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Begin() => Native.Check(Native.ferro_frame_begin());
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Open(long typeId, long key = 0) => Native.Check(Native.ferro_frame_open(typeId, key));
+
+        public static void Key(string key)
+        {
+            key ??= string.Empty;
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(key);
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(Native.ferro_frame_key_str(ptr, bytes.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Close() => Native.Check(Native.ferro_frame_close());
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetString(long propertyId, string value)
+        {
+            value ??= string.Empty;
+            fixed (char* text = value)
+            {
+                Native.Check(Native.ferro_frame_str16(propertyId, text, value.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetUtf8(long propertyId, global::System.ReadOnlySpan<byte> utf8)
+        {
+            fixed (byte* ptr = utf8)
+            {
+                Native.Check(Native.ferro_frame_str(propertyId, ptr, utf8.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetDouble(long propertyId, double value) => Native.Check(Native.ferro_frame_f64(propertyId, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetInt64(long propertyId, long value) => Native.Check(Native.ferro_frame_i64(propertyId, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetBool(long propertyId, bool value) => Native.Check(Native.ferro_frame_bool(propertyId, value ? (byte)1 : (byte)0));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void On(long eventId, long tag, long valuePropertyId = 0) => Native.Check(Native.ferro_frame_on(eventId, tag, valuePropertyId));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Bind(long propertyId, long slot) => Native.Check(Native.ferro_frame_bind(propertyId, slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Memo(long version, long tagBase = 0) => Native.Check(Native.ferro_frame_memo(version, tagBase));
+
+        /// <summary>Attempts to reuse a memoized subtree from the previous frame under <paramref name="root"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool TryReuse(FerroObject root, long key, long version, long tagBase, out long tagCount)
+        {
+            var result = Native.ferro_frame_reuse(root.Handle, key, version, tagBase);
+            if (result >= 0)
+            {
+                tagCount = result;
+                return true;
+            }
+            tagCount = 0;
+            return false;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Commit(FerroObject root) => Native.Check(Native.ferro_frame_commit(root.Handle));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void CommitBytes(FerroObject root, global::System.ReadOnlySpan<byte> bytes)
+        {
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(Native.ferro_frame_commit_bytes(root.Handle, ptr, bytes.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroObject Find(FerroObject root, long key) => new FerroObject(Native.ferro_frame_find(root.Handle, key));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Clear(FerroObject root) => Native.Check(Native.ferro_frame_clear(root.Handle));
+
+        public static string EventText()
+        {
+            var ptr = Native.ferro_frame_event_text();
+            return ptr == null ? string.Empty : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr) ?? string.Empty;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double EventDouble() => Native.ferro_frame_event_f64();
+    }
+
+    /// <summary>Reusable managed byte-buffer encoder for committing an entire frame in a single <c>ferro_frame_commit_bytes</c> call.</summary>
+    public sealed unsafe class FerroFrameBuffer
+    {
+        private const uint OpOpen = 1;
+        private const uint OpClose = 2;
+        private const uint OpText = 3;
+        private const uint OpNumber = 4;
+        private const uint OpInteger = 5;
+        private const uint OpBool = 6;
+        private const uint OpOn = 7;
+        private const uint OpText16 = 8;
+        private const uint OpKeyText = 9;
+        private const uint OpMemo = 10;
+        private const uint OpReuse = 11;
+        private const uint OpBind = 12;
+
+        private byte[] buffer;
+        private int length;
+
+        public FerroFrameBuffer(int initialCapacity = 4096)
+        {
+            buffer = new byte[initialCapacity < 64 ? 64 : initialCapacity];
+        }
+
+        public int Length => length;
+
+        public global::System.ReadOnlySpan<byte> WrittenSpan => new global::System.ReadOnlySpan<byte>(buffer, 0, length);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Reset() => length = 0;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void Grow(int needed)
+        {
+            var next = buffer.Length * 2;
+            while (next < length + needed)
+            {
+                next *= 2;
+            }
+            global::System.Array.Resize(ref buffer, next);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void Ensure(int bytes)
+        {
+            if (length + bytes > buffer.Length)
+            {
+                Grow(bytes);
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void WriteHeader(uint op, int totalSize)
+        {
+            var header = (ulong)op | ((ulong)(uint)totalSize << 32);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[length], header);
+            length += 8;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void WriteWord(long value)
+        {
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[length], value);
+            length += 8;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Open(long typeId, long key = 0)
+        {
+            Ensure(24);
+            WriteHeader(OpOpen, 24);
+            WriteWord(typeId);
+            WriteWord(key);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Close()
+        {
+            Ensure(8);
+            WriteHeader(OpClose, 8);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetDouble(long propertyId, double value)
+        {
+            Ensure(24);
+            WriteHeader(OpNumber, 24);
+            WriteWord(propertyId);
+            WriteWord(global::System.BitConverter.DoubleToInt64Bits(value));
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetInt64(long propertyId, long value)
+        {
+            Ensure(24);
+            WriteHeader(OpInteger, 24);
+            WriteWord(propertyId);
+            WriteWord(value);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBool(long propertyId, bool value)
+        {
+            Ensure(24);
+            WriteHeader(OpBool, 24);
+            WriteWord(propertyId);
+            WriteWord(value ? 1L : 0L);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void On(long eventId, long tag, long valuePropertyId = 0)
+        {
+            Ensure(32);
+            WriteHeader(OpOn, 32);
+            WriteWord(eventId);
+            WriteWord(tag);
+            WriteWord(valuePropertyId);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Bind(long propertyId, long slot)
+        {
+            Ensure(24);
+            WriteHeader(OpBind, 24);
+            WriteWord(propertyId);
+            WriteWord(slot);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Memo(long version, long tagBase = 0)
+        {
+            Ensure(24);
+            WriteHeader(OpMemo, 24);
+            WriteWord(version);
+            WriteWord(tagBase);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Reuse(long key, long version, long tagBase = 0)
+        {
+            Ensure(32);
+            WriteHeader(OpReuse, 32);
+            WriteWord(key);
+            WriteWord(version);
+            WriteWord(tagBase);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetString(long propertyId, string value)
+        {
+            value ??= string.Empty;
+            var byteLen = value.Length * 2;
+            var padded = (byteLen + 7) & ~7;
+            var total = 24 + padded;
+            Ensure(total);
+            WriteHeader(OpText16, total);
+            WriteWord(propertyId);
+            WriteWord(value.Length);
+            if (byteLen > 0)
+            {
+                fixed (char* src = value)
+                fixed (byte* dst = &buffer[length])
+                {
+                    global::System.Buffer.MemoryCopy(src, dst, padded, byteLen);
+                }
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        public void SetUtf8(long propertyId, global::System.ReadOnlySpan<byte> utf8)
+        {
+            var byteLen = utf8.Length;
+            var padded = (byteLen + 7) & ~7;
+            var total = 24 + padded;
+            Ensure(total);
+            WriteHeader(OpText, total);
+            WriteWord(propertyId);
+            WriteWord(byteLen);
+            if (byteLen > 0)
+            {
+                utf8.CopyTo(new global::System.Span<byte>(buffer, length, byteLen));
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        public void Key(string key)
+        {
+            key ??= string.Empty;
+            var utf8 = global::System.Text.Encoding.UTF8.GetBytes(key);
+            var byteLen = utf8.Length;
+            var padded = (byteLen + 7) & ~7;
+            var total = 16 + padded;
+            Ensure(total);
+            WriteHeader(OpKeyText, total);
+            WriteWord(byteLen);
+            if (byteLen > 0)
+            {
+                global::System.Buffer.BlockCopy(utf8, 0, buffer, length, byteLen);
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Commit(FerroObject root)
+        {
+            fixed (byte* ptr = buffer)
+            {
+                Native.Check(Native.ferro_frame_commit_bytes(root.Handle, ptr, length));
+            }
+        }
+    }
+
+    /// <summary>An event subscription routed through the single process <see cref="FerroDispatcher"/> (zero per-handler GCHandle).</summary>
+    public readonly struct FerroDispatchSubscription : global::System.IDisposable
+    {
+        private readonly long id;
+        private readonly int slot;
+
+        internal FerroDispatchSubscription(long id, int slot)
+        {
+            this.id = id;
+            this.slot = slot;
+        }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.Check(Native.ferro_unsubscribe(id));
+                FerroDispatcher.ReleaseSlot(slot);
+            }
+        }
+    }
+
+    /// <summary>Single <c>[UnmanagedCallersOnly]</c> event dispatcher over a managed handler table (zero per-subscription GCHandle).</summary>
+    public static unsafe class FerroDispatcher
+    {
+        private const long SubscriptionTagBase = 1L << 48;
+        private static readonly object Gate = new();
+        private static bool installed;
+        private static global::System.Func<long, FerroObject, long, long> frameHandler;
+        private static global::System.Action<FerroObject>[] slots = new global::System.Action<FerroObject>[64];
+        private static readonly global::System.Collections.Generic.Stack<int> freeSlots = new();
+        private static int slotCount;
+
+        private static void EnsureInstalled()
+        {
+            if (!installed)
+            {
+                Native.Check(Native.ferro_frame_dispatcher((void*)(delegate* unmanaged<long, ulong, long, long>)&DispatchEntry));
+                installed = true;
+            }
+        }
+
+        /// <summary>Sets or clears the handler for frame-bound event tags and direct <see cref="Dispatch"/> calls.</summary>
+        public static void SetHandler(global::System.Func<long, FerroObject, long, long> handler)
+        {
+            frameHandler = handler;
+            if (handler != null)
+            {
+                EnsureInstalled();
+            }
+        }
+
+        /// <summary>Subscribes <paramref name="handler"/> to <paramref name="eventId"/> on <paramref name="target"/> via <c>ferro_subscribe_dispatch</c>.</summary>
+        public static FerroDispatchSubscription Subscribe(FerroObject target, long eventId, global::System.Action<FerroObject> handler)
+        {
+            EnsureInstalled();
+            int slot;
+            lock (Gate)
+            {
+                if (freeSlots.Count > 0)
+                {
+                    slot = freeSlots.Pop();
+                }
+                else
+                {
+                    if (slotCount == slots.Length)
+                    {
+                        global::System.Array.Resize(ref slots, slots.Length * 2);
+                    }
+                    slot = slotCount++;
+                }
+                slots[slot] = handler;
+            }
+            var id = Native.ferro_subscribe_dispatch(target.Handle, eventId, SubscriptionTagBase + slot);
+            if (id <= 0)
+            {
+                ReleaseSlot(slot);
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroDispatchSubscription(id, slot);
+        }
+
+        /// <summary>Typed helper subscribing a handler through the single dispatcher with zero GCHandle allocation.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroDispatchSubscription Subscribe<T>(T target, long eventId, global::System.Action<T> handler)
+            where T : struct, IFerroObject =>
+            Subscribe(new FerroObject(target.Handle), eventId, sender => handler(Native.Wrap<T>(sender.Handle)));
+
+        internal static void ReleaseSlot(int slot)
+        {
+            lock (Gate)
+            {
+                if ((uint)slot < (uint)slots.Length)
+                {
+                    slots[slot] = null;
+                    freeSlots.Push(slot);
+                }
+            }
+        }
+
+        /// <summary>Invokes the installed process dispatcher via <c>ferro_frame_dispatch</c>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long Dispatch(long tag, FerroObject sender = default, long arg = 0)
+        {
+            var result = Native.ferro_frame_dispatch(tag, sender.Handle, arg);
+            if (result < 0)
+            {
+                throw new FerroException((int)result, Native.LastError());
+            }
+            return result;
+        }
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        private static long DispatchEntry(long tag, ulong sender, long arg)
+        {
+            try
+            {
+                if (tag >= SubscriptionTagBase)
+                {
+                    var idx = (int)(tag - SubscriptionTagBase);
+                    var current = slots;
+                    if ((uint)idx < (uint)current.Length)
+                    {
+                        current[idx]?.Invoke(new FerroObject(sender));
+                    }
+                    return 0;
+                }
+                var handler = frameHandler;
+                return handler != null ? handler(tag, new FerroObject(sender), arg) : 0;
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a dispatched handler failed: " + error.Message);
+                return 0;
+            }
         }
     }
 
@@ -443,13 +1522,20 @@ namespace FerroUI.Bindings
         public const long TypeId = 7;
         public Animatable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Animatable self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Animatable Create() => new Animatable(Native.Create(TypeId));
     }
 
     public static class AnimatableExtensions
     {
         /// <summary>Reads Transitions. Defines the `Transitions` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Transitions<T>(this T self) where T : struct, IAnimatable => Native.GetString(self.Handle, 1041);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Transitions<T>(this T self, string value) where T : struct, IAnimatable { Native.SetString(self.Handle, 1041, value); return self; }
     }
 
@@ -462,29 +1548,48 @@ namespace FerroUI.Bindings
         public const long TypeId = 417;
         public StyledElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(StyledElement self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static StyledElement Create() => new StyledElement(Native.Create(TypeId));
     }
 
     public static class StyledElementExtensions
     {
         /// <summary>Reads ActualThemeVariant. Defines the ActualThemeVariant property: the theme variant in effect for an element, inherited down the tree. It is `None` until a root or an element with a requested variant sets it.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string ActualThemeVariant<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 10);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T ActualThemeVariant<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 10, value); return self; }
         /// <summary>Reads DataContext. Defines the `DataContext` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string DataContext<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 211);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject DataContextObject<T>(this T self) where T : struct, IStyledElement => Native.GetObject(self.Handle, 211);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T DataContext<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 211, value); return self; }
-        public static T DataContext<T>(this T self, IFerroObject value) where T : struct, IStyledElement { Native.Check(Native.ferro_set_handle(self.Handle, 211, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T DataContext<T>(this T self, FerroObject value) where T : struct, IStyledElement { Native.SetHandle(self.Handle, 211, value.Handle); return self; }
         /// <summary>Reads Name. Defines the `Name` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Name<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 632);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Name<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 632, value); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject Parent<T>(this T self) where T : struct, IStyledElement => Native.GetObject(self.Handle, 700);
         /// <summary>Reads RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant requested for an element and its descendants.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string RequestedThemeVariant<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 783);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T RequestedThemeVariant<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 783, value); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject TemplatedParent<T>(this T self) where T : struct, IStyledElement => Native.GetObject(self.Handle, 946);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject Theme<T>(this T self) where T : struct, IStyledElement => Native.GetObject(self.Handle, 997);
-        public static T Theme<T>(this T self, IFerroObject value) where T : struct, IStyledElement { Native.Check(Native.ferro_set_handle(self.Handle, 997, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Theme<T>(this T self, FerroObject value) where T : struct, IStyledElement { Native.SetHandle(self.Handle, 997, value.Handle); return self; }
     }
 
     /// <summary>Base class for controls that provides rendering and related visual properties. The visual class represents elements that have a visual on-screen representation and stores all the information needed for a renderer to render the control. To traverse the visual tree, use the methods in the `visual_tree` module.</summary>
@@ -496,47 +1601,77 @@ namespace FerroUI.Bindings
         public const long TypeId = 525;
         public Visual(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Visual self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Visual Create() => new Visual(Native.Create(TypeId));
         /// <summary>The attached property Visual.FlowDirection. Defines the `FlowDirection` attached property.</summary>
-        public static global::FerroUI.Bindings.FlowDirection GetFlowDirection(IFerroObject self) => (global::FerroUI.Bindings.FlowDirection)Native.ferro_get_i64_or(self.Handle, 1124, 0);
-        public static void SetFlowDirection(IFerroObject target, global::FerroUI.Bindings.FlowDirection value) { Native.Check(Native.ferro_set_i64(target.Handle, 1124, (long)value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.FlowDirection GetFlowDirection(FerroObject self) => (global::FerroUI.Bindings.FlowDirection)Native.GetI64(self.Handle, 1124);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetFlowDirection(FerroObject target, global::FerroUI.Bindings.FlowDirection value) { Native.SetI64(target.Handle, 1124, (long)value); }
     }
 
     public static class VisualExtensions
     {
         /// <summary>Reads Bounds. Defines the `Bounds` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Bounds<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 96);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject CacheMode<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 103);
-        public static T CacheMode<T>(this T self, IFerroObject value) where T : struct, IVisual { Native.Check(Native.ferro_set_handle(self.Handle, 103, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CacheMode<T>(this T self, FerroObject value) where T : struct, IVisual { Native.SetHandle(self.Handle, 103, value.Handle); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject Clip<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 155);
-        public static T Clip<T>(this T self, IFerroObject value) where T : struct, IVisual { Native.Check(Native.ferro_set_handle(self.Handle, 155, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Clip<T>(this T self, FerroObject value) where T : struct, IVisual { Native.SetHandle(self.Handle, 155, value.Handle); return self; }
         /// <summary>Reads ClipToBounds. Defines the `ClipToBounds` property.</summary>
-        public static bool ClipToBounds<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 157, 0) != 0;
-        public static T ClipToBounds<T>(this T self, bool value) where T : struct, IVisual { Native.Check(Native.ferro_set_bool(self.Handle, 157, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool ClipToBounds<T>(this T self) where T : struct, IVisual => Native.GetBool(self.Handle, 157);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ClipToBounds<T>(this T self, bool value) where T : struct, IVisual { Native.SetBool(self.Handle, 157, value); return self; }
         /// <summary>Reads Effect. Defines the `Effect` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Effect<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 283);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Effect<T>(this T self, string value) where T : struct, IVisual { Native.SetString(self.Handle, 283, value); return self; }
         /// <summary>Reads HasMirrorTransform. Defines the `HasMirrorTransform` property.</summary>
-        public static bool HasMirrorTransform<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 362, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool HasMirrorTransform<T>(this T self) where T : struct, IVisual => Native.GetBool(self.Handle, 362);
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
-        public static bool IsVisible<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 511, 0) != 0;
-        public static T IsVisible<T>(this T self, bool value) where T : struct, IVisual { Native.Check(Native.ferro_set_bool(self.Handle, 511, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsVisible<T>(this T self) where T : struct, IVisual => Native.GetBool(self.Handle, 511);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsVisible<T>(this T self, bool value) where T : struct, IVisual { Native.SetBool(self.Handle, 511, value); return self; }
         /// <summary>Reads Opacity. Defines the `Opacity` property.</summary>
-        public static double Opacity<T>(this T self) where T : struct, IVisual => Native.ferro_get_f64_or(self.Handle, 669, 0);
-        public static T Opacity<T>(this T self, double value) where T : struct, IVisual { Native.Check(Native.ferro_set_f64(self.Handle, 669, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double Opacity<T>(this T self) where T : struct, IVisual => Native.GetF64(self.Handle, 669);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Opacity<T>(this T self, double value) where T : struct, IVisual { Native.SetF64(self.Handle, 669, value); return self; }
         /// <summary>Reads OpacityMask. Defines the `OpacityMask` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string OpacityMask<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 670);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T OpacityMask<T>(this T self, string value) where T : struct, IVisual { Native.SetString(self.Handle, 670, value); return self; }
         /// <summary>Reads RenderTransform. Defines the `RenderTransform` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string RenderTransform<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 779);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T RenderTransform<T>(this T self, string value) where T : struct, IVisual { Native.SetString(self.Handle, 779, value); return self; }
         /// <summary>Reads RenderTransformOrigin. Defines the `RenderTransformOrigin` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string RenderTransformOrigin<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 780);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T RenderTransformOrigin<T>(this T self, string value) where T : struct, IVisual { Native.SetString(self.Handle, 780, value); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject VisualParent<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 1125);
         /// <summary>Reads ZIndex. Defines the `ZIndex` property.</summary>
-        public static long ZIndex<T>(this T self) where T : struct, IVisual => Native.ferro_get_i64_or(self.Handle, 1154, 0);
-        public static T ZIndex<T>(this T self, long value) where T : struct, IVisual { Native.Check(Native.ferro_set_i64(self.Handle, 1154, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long ZIndex<T>(this T self) where T : struct, IVisual => Native.GetI64(self.Handle, 1154);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ZIndex<T>(this T self, long value) where T : struct, IVisual { Native.SetI64(self.Handle, 1154, value); return self; }
     }
 
     /// <summary>Implements layout-related functionality for a control.</summary>
@@ -548,46 +1683,74 @@ namespace FerroUI.Bindings
         public const long TypeId = 202;
         public Layoutable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Layoutable self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Layoutable Create() => new Layoutable(Native.Create(TypeId));
     }
 
     public static class LayoutableExtensions
     {
         /// <summary>Reads DesiredSize. Defines the `DesiredSize` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string DesiredSize<T>(this T self) where T : struct, ILayoutable => Native.GetString(self.Handle, 239);
         /// <summary>Reads Height. Defines the `Height` property.</summary>
-        public static double Height<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 375, 0);
-        public static T Height<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 375, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double Height<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 375);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Height<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 375, value); return self; }
         /// <summary>Reads HorizontalAlignment. Defines the `HorizontalAlignment` property.</summary>
-        public static global::FerroUI.Bindings.HorizontalAlignment HorizontalAlignment<T>(this T self) where T : struct, ILayoutable => (global::FerroUI.Bindings.HorizontalAlignment)Native.ferro_get_i64_or(self.Handle, 379, 0);
-        public static T HorizontalAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_i64(self.Handle, 379, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.HorizontalAlignment HorizontalAlignment<T>(this T self) where T : struct, ILayoutable => (global::FerroUI.Bindings.HorizontalAlignment)Native.GetI64(self.Handle, 379);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T HorizontalAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, ILayoutable { Native.SetI64(self.Handle, 379, (long)value); return self; }
         /// <summary>Reads Margin. Defines the `Margin` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Margin<T>(this T self) where T : struct, ILayoutable => Native.GetString(self.Handle, 585);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Margin<T>(this T self, string value) where T : struct, ILayoutable { Native.SetString(self.Handle, 585, value); return self; }
         /// <summary>Reads MaxHeight. Defines the `MaxHeight` property.</summary>
-        public static double MaxHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 594, 0);
-        public static T MaxHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 594, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double MaxHeight<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 594);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T MaxHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 594, value); return self; }
         /// <summary>Reads MaxWidth. Defines the `MaxWidth` property.</summary>
-        public static double MaxWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 602, 0);
-        public static T MaxWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 602, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double MaxWidth<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 602);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T MaxWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 602, value); return self; }
         /// <summary>Reads MinHeight. Defines the `MinHeight` property.</summary>
-        public static double MinHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 614, 0);
-        public static T MinHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 614, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double MinHeight<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 614);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T MinHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 614, value); return self; }
         /// <summary>Reads MinWidth. Defines the `MinWidth` property.</summary>
-        public static double MinWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 616, 0);
-        public static T MinWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 616, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double MinWidth<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 616);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T MinWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 616, value); return self; }
         /// <summary>Reads UseLayoutRounding. Defines the `UseLayoutRounding` property.</summary>
-        public static bool UseLayoutRounding<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_bool_or(self.Handle, 1096, 0) != 0;
-        public static T UseLayoutRounding<T>(this T self, bool value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_bool(self.Handle, 1096, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool UseLayoutRounding<T>(this T self) where T : struct, ILayoutable => Native.GetBool(self.Handle, 1096);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T UseLayoutRounding<T>(this T self, bool value) where T : struct, ILayoutable { Native.SetBool(self.Handle, 1096, value); return self; }
         /// <summary>Reads UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes, offsets and border insets.</summary>
-        public static bool UseWinUiMeasureRounding<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_bool_or(self.Handle, 1100, 0) != 0;
-        public static T UseWinUiMeasureRounding<T>(this T self, bool value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_bool(self.Handle, 1100, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool UseWinUiMeasureRounding<T>(this T self) where T : struct, ILayoutable => Native.GetBool(self.Handle, 1100);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T UseWinUiMeasureRounding<T>(this T self, bool value) where T : struct, ILayoutable { Native.SetBool(self.Handle, 1100, value); return self; }
         /// <summary>Reads VerticalAlignment. Defines the `VerticalAlignment` property.</summary>
-        public static global::FerroUI.Bindings.VerticalAlignment VerticalAlignment<T>(this T self) where T : struct, ILayoutable => (global::FerroUI.Bindings.VerticalAlignment)Native.ferro_get_i64_or(self.Handle, 1107, 0);
-        public static T VerticalAlignment<T>(this T self, global::FerroUI.Bindings.VerticalAlignment value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_i64(self.Handle, 1107, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.VerticalAlignment VerticalAlignment<T>(this T self) where T : struct, ILayoutable => (global::FerroUI.Bindings.VerticalAlignment)Native.GetI64(self.Handle, 1107);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T VerticalAlignment<T>(this T self, global::FerroUI.Bindings.VerticalAlignment value) where T : struct, ILayoutable { Native.SetI64(self.Handle, 1107, (long)value); return self; }
         /// <summary>Reads Width. Defines the `Width` property.</summary>
-        public static double Width<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 1131, 0);
-        public static T Width<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 1131, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double Width<T>(this T self) where T : struct, ILayoutable => Native.GetF64(self.Handle, 1131);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Width<T>(this T self, double value) where T : struct, ILayoutable { Native.SetF64(self.Handle, 1131, value); return self; }
     }
 
     /// <summary>Base class for objects that raise routed events.</summary>
@@ -599,6 +1762,11 @@ namespace FerroUI.Bindings
         public const long TypeId = 180;
         public Interactive(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Interactive self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Interactive Create() => new Interactive(Native.Create(TypeId));
     }
 
@@ -611,137 +1779,192 @@ namespace FerroUI.Bindings
         public const long TypeId = 176;
         public InputElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(InputElement self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static InputElement Create() => new InputElement(Native.Create(TypeId));
     }
 
     public static class InputElementExtensions
     {
         /// <summary>Reads AllowFocusOnInteraction. Whether pointer-origin focus changes may focus this element. Inherited; programmatic, tab and directional focus remain controlled by Focusable/IsTabStop as before.</summary>
-        public static bool AllowFocusOnInteraction<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 24, 0) != 0;
-        public static T AllowFocusOnInteraction<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 24, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool AllowFocusOnInteraction<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 24);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T AllowFocusOnInteraction<T>(this T self, bool value) where T : struct, IInputElement { Native.SetBool(self.Handle, 24, value); return self; }
         /// <summary>Reads Focusable. Defines the `Focusable` property.</summary>
-        public static bool Focusable<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 321, 0) != 0;
-        public static T Focusable<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 321, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool Focusable<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 321);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Focusable<T>(this T self, bool value) where T : struct, IInputElement { Native.SetBool(self.Handle, 321, value); return self; }
         /// <summary>Reads IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property.</summary>
-        public static bool IsEffectivelyEnabled<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 445, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsEffectivelyEnabled<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 445);
         /// <summary>Reads IsEnabled. Defines the `IsEnabled` property.</summary>
-        public static bool IsEnabled<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 446, 0) != 0;
-        public static T IsEnabled<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 446, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsEnabled<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 446);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsEnabled<T>(this T self, bool value) where T : struct, IInputElement { Native.SetBool(self.Handle, 446, value); return self; }
         /// <summary>Reads IsFocused. Defines the `IsFocused` property.</summary>
-        public static bool IsFocused<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 451, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsFocused<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 451);
         /// <summary>Reads IsHitTestVisible. Defines the `IsHitTestVisible` property.</summary>
-        public static bool IsHitTestVisible<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 456, 0) != 0;
-        public static T IsHitTestVisible<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 456, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsHitTestVisible<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 456);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsHitTestVisible<T>(this T self, bool value) where T : struct, IInputElement { Native.SetBool(self.Handle, 456, value); return self; }
         /// <summary>Reads IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.</summary>
-        public static bool IsKeyboardFocusWithin<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsKeyboardFocusWithin<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 465);
         /// <summary>Reads IsPointerOver. Defines the `IsPointerOver` property.</summary>
-        public static bool IsPointerOver<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 481, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsPointerOver<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 481);
         /// <summary>Reads IsTabStop. Defines the `IsTabStop` property.</summary>
-        public static bool IsTabStop<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 499, 0) != 0;
-        public static T IsTabStop<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 499, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTabStop<T>(this T self) where T : struct, IInputElement => Native.GetBool(self.Handle, 499);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsTabStop<T>(this T self, bool value) where T : struct, IInputElement { Native.SetBool(self.Handle, 499, value); return self; }
         /// <summary>Reads TabIndex. Defines the `TabIndex` property.</summary>
-        public static long TabIndex<T>(this T self) where T : struct, IInputElement => Native.ferro_get_i64_or(self.Handle, 924, 0);
-        public static T TabIndex<T>(this T self, long value) where T : struct, IInputElement { Native.Check(Native.ferro_set_i64(self.Handle, 924, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long TabIndex<T>(this T self) where T : struct, IInputElement => Native.GetI64(self.Handle, 924);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T TabIndex<T>(this T self, long value) where T : struct, IInputElement { Native.SetI64(self.Handle, 924, value); return self; }
         /// <summary>ContextCanceled: the sender is valid for the call. Provides event data for the `ContextCanceled` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnContextCanceled<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 11, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>ContextRequested: the sender is valid for the call. Provides event data for the `ContextRequested` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnContextRequested<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 13, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>DoubleTapped: the sender is valid for the call. Defines the `DoubleTapped` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnDoubleTapped<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 16, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>GettingFocus: the sender is valid for the call. Defines the `GettingFocus` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnGettingFocus<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 26, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>GotFocus: the sender is valid for the call. Defines the `GotFocus` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnGotFocus<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 27, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>Holding: the sender is valid for the call. Defines the `Holding` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnHolding<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 28, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>KeyDown: the sender is valid for the call. Defines the `KeyDown` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnKeyDown<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 35, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>KeyUp: the sender is valid for the call. Defines the `KeyUp` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnKeyUp<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 36, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>LosingFocus: the sender is valid for the call. Defines the `LosingFocus` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnLosingFocus<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 38, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>LostFocus: the sender is valid for the call. Defines the `LostFocus` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnLostFocus<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 39, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>Pinch: the sender is valid for the call. Defines the `Pinch` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPinch<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 49, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PinchEnded: the sender is valid for the call. Defines the `PinchEnded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPinchEnded<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 50, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerCaptureChanging: the sender is valid for the call. Defines the `PointerCaptureChanging` routed event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerCaptureChanging<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 51, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerCaptureLost: the sender is valid for the call. Defines the `PointerCaptureLost` routed event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerCaptureLost<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 52, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerEntered: the sender is valid for the call. Defines the `PointerEntered` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerEntered<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 53, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerExited: the sender is valid for the call. Defines the `PointerExited` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerExited<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 55, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerMoved: the sender is valid for the call. Defines the `PointerMoved` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerMoved<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 57, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerPressed: the sender is valid for the call. Defines the `PointerPressed` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerPressed<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 58, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerReleased: the sender is valid for the call. Defines the `PointerReleased` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerReleased<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 59, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerTouchPadGestureMagnify: the sender is valid for the call. Defines the `PointerTouchPadGestureMagnify` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerTouchPadGestureMagnify<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 60, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerTouchPadGestureRotate: the sender is valid for the call. Defines the `PointerTouchPadGestureRotate` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerTouchPadGestureRotate<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 61, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerTouchPadGestureSwipe: the sender is valid for the call. Defines the `PointerTouchPadGestureSwipe` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerTouchPadGestureSwipe<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 62, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PointerWheelChanged: the sender is valid for the call. Defines the `PointerWheelChanged` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPointerWheelChanged<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 63, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PullGesture: the sender is valid for the call. Defines the `PullGesture` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPullGesture<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 64, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>PullGestureEnded: the sender is valid for the call. Defines the `PullGestureEnded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnPullGestureEnded<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 65, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>RightTapped: the sender is valid for the call. Defines the `RightTapped` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnRightTapped<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 72, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>ScrollGesture: the sender is valid for the call. Defines the `ScrollGesture` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnScrollGesture<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 74, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>ScrollGestureEnded: the sender is valid for the call. Defines the `ScrollGestureEnded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnScrollGestureEnded<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 75, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>ScrollGestureInertiaStarting: the sender is valid for the call. Defines the `ScrollGestureInertiaStarting` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnScrollGestureInertiaStarting<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 76, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>SwipeGesture: the sender is valid for the call. Defines the `SwipeGesture` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnSwipeGesture<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 84, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>SwipeGestureEnded: the sender is valid for the call. Defines the `SwipeGestureEnded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnSwipeGestureEnded<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 85, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>Tapped: the sender is valid for the call. Defines the `Tapped` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnTapped<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 86, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>TextInput: the sender is valid for the call. Defines the `TextInput` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnTextInput<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 93, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>TextInputMethodClientRequested: the sender is valid for the call. Defines the `TextInputMethodClientRequested` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnTextInputMethodClientRequested<T>(this T self, global::System.Action<T> handler) where T : struct, IInputElement =>
             Native.Subscribe(self.Handle, 94, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -755,30 +1978,47 @@ namespace FerroUI.Bindings
         public const long TypeId = 81;
         public Control(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Control self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Control Create() => new Control(Native.Create(TypeId));
     }
 
     public static class ControlExtensions
     {
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject ContextFlyout<T>(this T self) where T : struct, IControl => Native.GetObject(self.Handle, 199);
-        public static T ContextFlyout<T>(this T self, IFerroObject value) where T : struct, IControl { Native.Check(Native.ferro_set_handle(self.Handle, 199, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ContextFlyout<T>(this T self, FerroObject value) where T : struct, IControl { Native.SetHandle(self.Handle, 199, value.Handle); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject ContextMenu<T>(this T self) where T : struct, IControl => Native.GetObject(self.Handle, 200);
-        public static T ContextMenu<T>(this T self, IFerroObject value) where T : struct, IControl { Native.Check(Native.ferro_set_handle(self.Handle, 200, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ContextMenu<T>(this T self, FerroObject value) where T : struct, IControl { Native.SetHandle(self.Handle, 200, value.Handle); return self; }
         /// <summary>Reads Tag. Defines the `Tag` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Tag<T>(this T self) where T : struct, IControl => Native.GetString(self.Handle, 939);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject TagObject<T>(this T self) where T : struct, IControl => Native.GetObject(self.Handle, 939);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Tag<T>(this T self, string value) where T : struct, IControl { Native.SetString(self.Handle, 939, value); return self; }
-        public static T Tag<T>(this T self, IFerroObject value) where T : struct, IControl { Native.Check(Native.ferro_set_handle(self.Handle, 939, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Tag<T>(this T self, FerroObject value) where T : struct, IControl { Native.SetHandle(self.Handle, 939, value.Handle); return self; }
         /// <summary>Loaded: the sender is valid for the call. Defines the `Loaded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnLoaded<T>(this T self, global::System.Action<T> handler) where T : struct, IControl =>
             Native.Subscribe(self.Handle, 37, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>RequestBringIntoView: the sender is valid for the call. Event raised when an element wishes to be scrolled into view.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnRequestBringIntoView<T>(this T self, global::System.Action<T> handler) where T : struct, IControl =>
             Native.Subscribe(self.Handle, 71, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>SizeChanged: the sender is valid for the call. Defines the `SizeChanged` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnSizeChanged<T>(this T self, global::System.Action<T> handler) where T : struct, IControl =>
             Native.Subscribe(self.Handle, 80, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>Unloaded: the sender is valid for the call. Defines the `Unloaded` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnUnloaded<T>(this T self, global::System.Action<T> handler) where T : struct, IControl =>
             Native.Subscribe(self.Handle, 99, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -792,57 +2032,93 @@ namespace FerroUI.Bindings
         public const long TypeId = 452;
         public TemplatedControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(TemplatedControl self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static TemplatedControl Create() => new TemplatedControl(Native.Create(TypeId));
         /// <summary>The attached property TemplatedControl.IsTemplateFocusTarget. Defines the `IsTemplateFocusTarget` attached property.</summary>
-        public static bool GetIsTemplateFocusTarget(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 945, 0) != 0;
-        public static void SetIsTemplateFocusTarget(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 945, value ? (byte)1 : (byte)0)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool GetIsTemplateFocusTarget(FerroObject self) => Native.GetBool(self.Handle, 945);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetIsTemplateFocusTarget(FerroObject target, bool value) { Native.SetBool(target.Handle, 945, value); }
     }
 
     public static class TemplatedControlExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Background<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 73);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Background<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 73, value); return self; }
         /// <summary>Reads BackgroundSizing. Defines the `BackgroundSizing` property.</summary>
-        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 74, 0);
-        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_i64(self.Handle, 74, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.BackgroundSizing)Native.GetI64(self.Handle, 74);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, ITemplatedControl { Native.SetI64(self.Handle, 74, (long)value); return self; }
         /// <summary>Reads BorderBrush. Defines the `BorderBrush` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string BorderBrush<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 90);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T BorderBrush<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 90, value); return self; }
         /// <summary>Reads BorderThickness. Defines the `BorderThickness` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string BorderThickness<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 91);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T BorderThickness<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 91, value); return self; }
         /// <summary>Reads CornerRadius. Defines the `CornerRadius` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string CornerRadius<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 201);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T CornerRadius<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 201, value); return self; }
         /// <summary>Reads FontFamily. Defines the `FontFamily` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontFamily<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 322);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontFamily<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 322, value); return self; }
         /// <summary>Reads FontFeatures. Defines the `FontFeatures` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontFeatures<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 323);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontFeatures<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 323, value); return self; }
         /// <summary>Reads FontSize. Defines the `FontSize` property.</summary>
-        public static double FontSize<T>(this T self) where T : struct, ITemplatedControl => Native.ferro_get_f64_or(self.Handle, 324, 0);
-        public static T FontSize<T>(this T self, double value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_f64(self.Handle, 324, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double FontSize<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 324);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontSize<T>(this T self, double value) where T : struct, ITemplatedControl { Native.SetF64(self.Handle, 324, value); return self; }
         /// <summary>Reads FontStretch. Defines the `FontStretch` property.</summary>
-        public static global::FerroUI.Bindings.FontStretch FontStretch<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.FontStretch)Native.ferro_get_i64_or(self.Handle, 325, 0);
-        public static T FontStretch<T>(this T self, global::FerroUI.Bindings.FontStretch value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_i64(self.Handle, 325, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.FontStretch FontStretch<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.FontStretch)Native.GetI64(self.Handle, 325);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontStretch<T>(this T self, global::FerroUI.Bindings.FontStretch value) where T : struct, ITemplatedControl { Native.SetI64(self.Handle, 325, (long)value); return self; }
         /// <summary>Reads FontStyle. Defines the `FontStyle` property.</summary>
-        public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.FontStyle)Native.ferro_get_i64_or(self.Handle, 326, 0);
-        public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_i64(self.Handle, 326, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.FontStyle)Native.GetI64(self.Handle, 326);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITemplatedControl { Native.SetI64(self.Handle, 326, (long)value); return self; }
         /// <summary>Reads FontWeight. Defines the `FontWeight` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontWeight<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 327);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontWeight<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 327, value); return self; }
         /// <summary>Reads Foreground. Defines the `Foreground` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 333);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 333, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.ferro_get_f64_or(self.Handle, 569, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.GetF64(self.Handle, 569);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITemplatedControl { Native.SetF64(self.Handle, 569, value); return self; }
         /// <summary>Reads Padding. Defines the `Padding` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Padding<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 679);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Padding<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 679, value); return self; }
         /// <summary>TemplateApplied: the sender is valid for the call. Defines the `TemplateApplied` routed event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnTemplateApplied<T>(this T self, global::System.Action<T> handler) where T : struct, ITemplatedControl =>
             Native.Subscribe(self.Handle, 87, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -856,22 +2132,35 @@ namespace FerroUI.Bindings
         public const long TypeId = 74;
         public ContentControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(ContentControl self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static ContentControl Create() => new ContentControl(Native.Create(TypeId));
     }
 
     public static class ContentControlExtensions
     {
         /// <summary>Reads Content. Defines the `Content` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Content<T>(this T self) where T : struct, IContentControl => Native.GetString(self.Handle, 192);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject ContentObject<T>(this T self) where T : struct, IContentControl => Native.GetObject(self.Handle, 192);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Content<T>(this T self, string value) where T : struct, IContentControl { Native.SetString(self.Handle, 192, value); return self; }
-        public static T Content<T>(this T self, IFerroObject value) where T : struct, IContentControl { Native.Check(Native.ferro_set_handle(self.Handle, 192, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Content<T>(this T self, FerroObject value) where T : struct, IContentControl { Native.SetHandle(self.Handle, 192, value.Handle); return self; }
         /// <summary>Reads HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.</summary>
-        public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, IContentControl => (global::FerroUI.Bindings.HorizontalAlignment)Native.ferro_get_i64_or(self.Handle, 382, 0);
-        public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, IContentControl { Native.Check(Native.ferro_set_i64(self.Handle, 382, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, IContentControl => (global::FerroUI.Bindings.HorizontalAlignment)Native.GetI64(self.Handle, 382);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, IContentControl { Native.SetI64(self.Handle, 382, (long)value); return self; }
         /// <summary>Reads VerticalContentAlignment. Defines the `VerticalContentAlignment` property.</summary>
-        public static global::FerroUI.Bindings.VerticalAlignment VerticalContentAlignment<T>(this T self) where T : struct, IContentControl => (global::FerroUI.Bindings.VerticalAlignment)Native.ferro_get_i64_or(self.Handle, 1110, 0);
-        public static T VerticalContentAlignment<T>(this T self, global::FerroUI.Bindings.VerticalAlignment value) where T : struct, IContentControl { Native.Check(Native.ferro_set_i64(self.Handle, 1110, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.VerticalAlignment VerticalContentAlignment<T>(this T self) where T : struct, IContentControl => (global::FerroUI.Bindings.VerticalAlignment)Native.GetI64(self.Handle, 1110);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T VerticalContentAlignment<T>(this T self, global::FerroUI.Bindings.VerticalAlignment value) where T : struct, IContentControl { Native.SetI64(self.Handle, 1110, (long)value); return self; }
     }
 
     /// <summary>A standard button control.</summary>
@@ -883,33 +2172,54 @@ namespace FerroUI.Bindings
         public const long TypeId = 33;
         public Button(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Button self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Button Create() => new Button(Native.Create(TypeId));
     }
 
     public static class ButtonExtensions
     {
         /// <summary>Reads ClickMode. Defines the `ClickMode` property.</summary>
-        public static global::FerroUI.Bindings.ClickMode ClickMode<T>(this T self) where T : struct, IButton => (global::FerroUI.Bindings.ClickMode)Native.ferro_get_i64_or(self.Handle, 153, 0);
-        public static T ClickMode<T>(this T self, global::FerroUI.Bindings.ClickMode value) where T : struct, IButton { Native.Check(Native.ferro_set_i64(self.Handle, 153, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.ClickMode ClickMode<T>(this T self) where T : struct, IButton => (global::FerroUI.Bindings.ClickMode)Native.GetI64(self.Handle, 153);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ClickMode<T>(this T self, global::FerroUI.Bindings.ClickMode value) where T : struct, IButton { Native.SetI64(self.Handle, 153, (long)value); return self; }
         /// <summary>Reads CommandParameter. Defines the `CommandParameter` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string CommandParameter<T>(this T self) where T : struct, IButton => Native.GetString(self.Handle, 175);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject CommandParameterObject<T>(this T self) where T : struct, IButton => Native.GetObject(self.Handle, 175);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T CommandParameter<T>(this T self, string value) where T : struct, IButton { Native.SetString(self.Handle, 175, value); return self; }
-        public static T CommandParameter<T>(this T self, IFerroObject value) where T : struct, IButton { Native.Check(Native.ferro_set_handle(self.Handle, 175, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CommandParameter<T>(this T self, FerroObject value) where T : struct, IButton { Native.SetHandle(self.Handle, 175, value.Handle); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject Flyout<T>(this T self) where T : struct, IButton => Native.GetObject(self.Handle, 317);
-        public static T Flyout<T>(this T self, IFerroObject value) where T : struct, IButton { Native.Check(Native.ferro_set_handle(self.Handle, 317, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Flyout<T>(this T self, FerroObject value) where T : struct, IButton { Native.SetHandle(self.Handle, 317, value.Handle); return self; }
         /// <summary>Reads HotKey. Defines the `HotKey` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string HotKey<T>(this T self) where T : struct, IButton => Native.GetString(self.Handle, 390);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T HotKey<T>(this T self, string value) where T : struct, IButton { Native.SetString(self.Handle, 390, value); return self; }
         /// <summary>Reads IsCancel. Defines the `IsCancel` property.</summary>
-        public static bool IsCancel<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 431, 0) != 0;
-        public static T IsCancel<T>(this T self, bool value) where T : struct, IButton { Native.Check(Native.ferro_set_bool(self.Handle, 431, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsCancel<T>(this T self) where T : struct, IButton => Native.GetBool(self.Handle, 431);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsCancel<T>(this T self, bool value) where T : struct, IButton { Native.SetBool(self.Handle, 431, value); return self; }
         /// <summary>Reads IsDefault. Defines the `IsDefault` property.</summary>
-        public static bool IsDefault<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 439, 0) != 0;
-        public static T IsDefault<T>(this T self, bool value) where T : struct, IButton { Native.Check(Native.ferro_set_bool(self.Handle, 439, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsDefault<T>(this T self) where T : struct, IButton => Native.GetBool(self.Handle, 439);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T IsDefault<T>(this T self, bool value) where T : struct, IButton { Native.SetBool(self.Handle, 439, value); return self; }
         /// <summary>Reads IsPressed. Defines the `IsPressed` property.</summary>
-        public static bool IsPressed<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 482, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsPressed<T>(this T self) where T : struct, IButton => Native.GetBool(self.Handle, 482);
         /// <summary>Click: the sender is valid for the call. Defines the `Click` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnClick<T>(this T self, global::System.Action<T> handler) where T : struct, IButton =>
             Native.Subscribe(self.Handle, 6, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -923,13 +2233,20 @@ namespace FerroUI.Bindings
         public const long TypeId = 276;
         public Panel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Panel self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Panel Create() => new Panel(Native.Create(TypeId));
     }
 
     public static class PanelExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Background<T>(this T self) where T : struct, IPanel => Native.GetString(self.Handle, 73);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Background<T>(this T self, string value) where T : struct, IPanel { Native.SetString(self.Handle, 73, value); return self; }
     }
 
@@ -942,27 +2259,42 @@ namespace FerroUI.Bindings
         public const long TypeId = 408;
         public StackPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(StackPanel self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static StackPanel Create() => new StackPanel(Native.Create(TypeId));
     }
 
     public static class StackPanelExtensions
     {
         /// <summary>Reads AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.</summary>
-        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 36, 0) != 0;
-        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 36, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.GetBool(self.Handle, 36);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.SetBool(self.Handle, 36, value); return self; }
         /// <summary>Reads AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.</summary>
-        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 38, 0) != 0;
-        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 38, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.GetBool(self.Handle, 38);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.SetBool(self.Handle, 38, value); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
-        public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IStackPanel => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 672, 0);
-        public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 672, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IStackPanel => (global::FerroUI.Bindings.Orientation)Native.GetI64(self.Handle, 672);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IStackPanel { Native.SetI64(self.Handle, 672, (long)value); return self; }
         /// <summary>Reads Spacing. Defines the `Spacing` property.</summary>
-        public static double Spacing<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_f64_or(self.Handle, 893, 0);
-        public static T Spacing<T>(this T self, double value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_f64(self.Handle, 893, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double Spacing<T>(this T self) where T : struct, IStackPanel => Native.GetF64(self.Handle, 893);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Spacing<T>(this T self, double value) where T : struct, IStackPanel { Native.SetF64(self.Handle, 893, value); return self; }
         /// <summary>HorizontalSnapPointsChanged: the sender is valid for the call. Defines the `HorizontalSnapPointsChanged` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnHorizontalSnapPointsChanged<T>(this T self, global::System.Action<T> handler) where T : struct, IStackPanel =>
             Native.Subscribe(self.Handle, 29, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>VerticalSnapPointsChanged: the sender is valid for the call. Defines the `VerticalSnapPointsChanged` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnVerticalSnapPointsChanged<T>(this T self, global::System.Action<T> handler) where T : struct, IStackPanel =>
             Native.Subscribe(self.Handle, 101, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -976,77 +2308,126 @@ namespace FerroUI.Bindings
         public const long TypeId = 463;
         public TextBlock(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(TextBlock self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static TextBlock Create() => new TextBlock(Native.Create(TypeId));
         /// <summary>The attached property TextBlock.BaselineOffset. Defines the `BaselineOffset` attached property.</summary>
-        public static double GetBaselineOffset(IFerroObject self) => Native.ferro_get_f64_or(self.Handle, 949, 0);
-        public static void SetBaselineOffset(IFerroObject target, double value) { Native.Check(Native.ferro_set_f64(target.Handle, 949, value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double GetBaselineOffset(FerroObject self) => Native.GetF64(self.Handle, 949);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetBaselineOffset(FerroObject target, double value) { Native.SetF64(target.Handle, 949, value); }
         /// <summary>The attached property TextBlock.LayoutRoundingPlacement. Defines the `LayoutRoundingPlacement` attached property: where a text block puts the height layout rounding adds to it (a FerroUI addition). Inherited, so that a theme sets it once on the top-level.</summary>
-        public static global::FerroUI.Bindings.TextLayoutRoundingPlacement GetLayoutRoundingPlacement(IFerroObject self) => (global::FerroUI.Bindings.TextLayoutRoundingPlacement)Native.ferro_get_i64_or(self.Handle, 950, 0);
-        public static void SetLayoutRoundingPlacement(IFerroObject target, global::FerroUI.Bindings.TextLayoutRoundingPlacement value) { Native.Check(Native.ferro_set_i64(target.Handle, 950, (long)value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.TextLayoutRoundingPlacement GetLayoutRoundingPlacement(FerroObject self) => (global::FerroUI.Bindings.TextLayoutRoundingPlacement)Native.GetI64(self.Handle, 950);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetLayoutRoundingPlacement(FerroObject target, global::FerroUI.Bindings.TextLayoutRoundingPlacement value) { Native.SetI64(target.Handle, 950, (long)value); }
         /// <summary>The attached property TextBlock.LineHeight. Defines the `LineHeight` property.</summary>
-        public static double GetLineHeight(IFerroObject self) => Native.ferro_get_f64_or(self.Handle, 951, 0);
-        public static void SetLineHeight(IFerroObject target, double value) { Native.Check(Native.ferro_set_f64(target.Handle, 951, value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double GetLineHeight(FerroObject self) => Native.GetF64(self.Handle, 951);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetLineHeight(FerroObject target, double value) { Native.SetF64(target.Handle, 951, value); }
         /// <summary>The attached property TextBlock.LineSpacing. Defines the `LineSpacing` property.</summary>
-        public static double GetLineSpacing(IFerroObject self) => Native.ferro_get_f64_or(self.Handle, 952, 0);
-        public static void SetLineSpacing(IFerroObject target, double value) { Native.Check(Native.ferro_set_f64(target.Handle, 952, value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double GetLineSpacing(FerroObject self) => Native.GetF64(self.Handle, 952);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetLineSpacing(FerroObject target, double value) { Native.SetF64(target.Handle, 952, value); }
         /// <summary>The attached property TextBlock.MaxLines. Defines the `MaxLines` property.</summary>
-        public static long GetMaxLines(IFerroObject self) => Native.ferro_get_i64_or(self.Handle, 953, 0);
-        public static void SetMaxLines(IFerroObject target, long value) { Native.Check(Native.ferro_set_i64(target.Handle, 953, value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long GetMaxLines(FerroObject self) => Native.GetI64(self.Handle, 953);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetMaxLines(FerroObject target, long value) { Native.SetI64(target.Handle, 953, value); }
         /// <summary>The attached property TextBlock.TextAlignment. Defines the `TextAlignment` property.</summary>
-        public static global::FerroUI.Bindings.TextAlignment GetTextAlignment(IFerroObject self) => (global::FerroUI.Bindings.TextAlignment)Native.ferro_get_i64_or(self.Handle, 954, 0);
-        public static void SetTextAlignment(IFerroObject target, global::FerroUI.Bindings.TextAlignment value) { Native.Check(Native.ferro_set_i64(target.Handle, 954, (long)value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.TextAlignment GetTextAlignment(FerroObject self) => (global::FerroUI.Bindings.TextAlignment)Native.GetI64(self.Handle, 954);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetTextAlignment(FerroObject target, global::FerroUI.Bindings.TextAlignment value) { Native.SetI64(target.Handle, 954, (long)value); }
         /// <summary>The attached property TextBlock.TextLineBounds. Defines the `TextLineBounds` attached property: how the box of each line is bounded above and below (a FerroUI addition after WinUI's `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached text properties, so that a content presenter sets it for the text of its content.</summary>
-        public static global::FerroUI.Bindings.TextLineBounds GetTextLineBounds(IFerroObject self) => (global::FerroUI.Bindings.TextLineBounds)Native.ferro_get_i64_or(self.Handle, 955, 0);
-        public static void SetTextLineBounds(IFerroObject target, global::FerroUI.Bindings.TextLineBounds value) { Native.Check(Native.ferro_set_i64(target.Handle, 955, (long)value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.TextLineBounds GetTextLineBounds(FerroObject self) => (global::FerroUI.Bindings.TextLineBounds)Native.GetI64(self.Handle, 955);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetTextLineBounds(FerroObject target, global::FerroUI.Bindings.TextLineBounds value) { Native.SetI64(target.Handle, 955, (long)value); }
         /// <summary>The attached property TextBlock.TextWrapping. Defines the `TextWrapping` property.</summary>
-        public static global::FerroUI.Bindings.TextWrapping GetTextWrapping(IFerroObject self) => (global::FerroUI.Bindings.TextWrapping)Native.ferro_get_i64_or(self.Handle, 957, 0);
-        public static void SetTextWrapping(IFerroObject target, global::FerroUI.Bindings.TextWrapping value) { Native.Check(Native.ferro_set_i64(target.Handle, 957, (long)value)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.TextWrapping GetTextWrapping(FerroObject self) => (global::FerroUI.Bindings.TextWrapping)Native.GetI64(self.Handle, 957);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetTextWrapping(FerroObject target, global::FerroUI.Bindings.TextWrapping value) { Native.SetI64(target.Handle, 957, (long)value); }
     }
 
     public static class TextBlockExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Background<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 73);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Background<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 73, value); return self; }
         /// <summary>Reads FontFamily. Defines the `FontFamily` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontFamily<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 322);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontFamily<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 322, value); return self; }
         /// <summary>Reads FontFeatures. Defines the `FontFeatures` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontFeatures<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 323);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontFeatures<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 323, value); return self; }
         /// <summary>Reads FontSize. Defines the `FontSize` property.</summary>
-        public static double FontSize<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_f64_or(self.Handle, 324, 0);
-        public static T FontSize<T>(this T self, double value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 324, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double FontSize<T>(this T self) where T : struct, ITextBlock => Native.GetF64(self.Handle, 324);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontSize<T>(this T self, double value) where T : struct, ITextBlock { Native.SetF64(self.Handle, 324, value); return self; }
         /// <summary>Reads FontStretch. Defines the `FontStretch` property.</summary>
-        public static global::FerroUI.Bindings.FontStretch FontStretch<T>(this T self) where T : struct, ITextBlock => (global::FerroUI.Bindings.FontStretch)Native.ferro_get_i64_or(self.Handle, 325, 0);
-        public static T FontStretch<T>(this T self, global::FerroUI.Bindings.FontStretch value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 325, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.FontStretch FontStretch<T>(this T self) where T : struct, ITextBlock => (global::FerroUI.Bindings.FontStretch)Native.GetI64(self.Handle, 325);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontStretch<T>(this T self, global::FerroUI.Bindings.FontStretch value) where T : struct, ITextBlock { Native.SetI64(self.Handle, 325, (long)value); return self; }
         /// <summary>Reads FontStyle. Defines the `FontStyle` property.</summary>
-        public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITextBlock => (global::FerroUI.Bindings.FontStyle)Native.ferro_get_i64_or(self.Handle, 326, 0);
-        public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 326, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.FontStyle FontStyle<T>(this T self) where T : struct, ITextBlock => (global::FerroUI.Bindings.FontStyle)Native.GetI64(self.Handle, 326);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T FontStyle<T>(this T self, global::FerroUI.Bindings.FontStyle value) where T : struct, ITextBlock { Native.SetI64(self.Handle, 326, (long)value); return self; }
         /// <summary>Reads FontWeight. Defines the `FontWeight` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FontWeight<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 327);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T FontWeight<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 327, value); return self; }
         /// <summary>Reads Foreground. Defines the `Foreground` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Foreground<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 333);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Foreground<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 333, value); return self; }
         /// <summary>Reads Inlines. Defines the `Inlines` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 416);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 416, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
-        public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_bool_or(self.Handle, 504, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.GetBool(self.Handle, 504);
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_f64_or(self.Handle, 569, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double LetterSpacing<T>(this T self) where T : struct, ITextBlock => Native.GetF64(self.Handle, 569);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITextBlock { Native.SetF64(self.Handle, 569, value); return self; }
         /// <summary>Reads Padding. Defines the `Padding` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Padding<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 679);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Padding<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 679, value); return self; }
         /// <summary>Reads Text. Defines the `Text` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Text<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 947);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Text<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 947, value); return self; }
         /// <summary>Reads TextDecorations. Defines the `TextDecorations` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string TextDecorations<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 962);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TextDecorations<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 962, value); return self; }
         /// <summary>IsTextTrimmedChanged: the sender is valid for the call. Defines the `IsTextTrimmedChanged` routed event, raised on the text block when [`is_text_trimmed`](Self::is_text_trimmed) changes.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnIsTextTrimmedChanged<T>(this T self, global::System.Action<T> handler) where T : struct, ITextBlock =>
             Native.Subscribe(self.Handle, 34, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -1060,29 +2441,45 @@ namespace FerroUI.Bindings
         public const long TypeId = 496;
         public TopLevel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(TopLevel self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
-        public static bool GetAutoSafeAreaPadding(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 1034, 0) != 0;
-        public static void SetAutoSafeAreaPadding(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 1034, value ? (byte)1 : (byte)0)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool GetAutoSafeAreaPadding(FerroObject self) => Native.GetBool(self.Handle, 1034);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetAutoSafeAreaPadding(FerroObject target, bool value) { Native.SetBool(target.Handle, 1034, value); }
         /// <summary>The attached property TopLevel.SystemBarColor. Defines the SystemBarColor attached property.</summary>
-        public static FerroObject GetSystemBarColor(IFerroObject self) => Native.GetObject(self.Handle, 1035);
-        public static void SetSystemBarColor(IFerroObject target, IFerroObject value) { Native.Check(Native.ferro_set_handle(target.Handle, 1035, value?.Handle ?? 0)); }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroObject GetSystemBarColor(FerroObject self) => Native.GetObject(self.Handle, 1035);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetSystemBarColor(FerroObject target, FerroObject value) { Native.SetHandle(target.Handle, 1035, value.Handle); }
     }
 
     public static class TopLevelExtensions
     {
         /// <summary>Reads ActualTransparencyLevel. Defines the `ActualTransparencyLevel` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string ActualTransparencyLevel<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 11);
         /// <summary>Reads ClientSize. Defines the `ClientSize` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string ClientSize<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 154);
         /// <summary>Reads FrameSize. Defines the `FrameSize` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string FrameSize<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 336);
         /// <summary>Reads TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string TransparencyBackgroundFallback<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1043);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyBackgroundFallback<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1043, value); return self; }
         /// <summary>Reads TransparencyLevelHint. Defines the `TransparencyLevelHint` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string TransparencyLevelHint<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 1044);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T TransparencyLevelHint<T>(this T self, string value) where T : struct, ITopLevel { Native.SetString(self.Handle, 1044, value); return self; }
         /// <summary>BackRequested: the sender is valid for the call. Defines the `BackRequested` event.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnBackRequested<T>(this T self, global::System.Action<T> handler) where T : struct, ITopLevel =>
             Native.Subscribe(self.Handle, 3, sender => handler(Native.Wrap<T>(sender)));
     }
@@ -1096,16 +2493,24 @@ namespace FerroUI.Bindings
         public const long TypeId = 534;
         public WindowBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(WindowBase self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
     }
 
     public static class WindowBaseExtensions
     {
         /// <summary>Reads IsActive. Defines the `IsActive` property.</summary>
-        public static bool IsActive<T>(this T self) where T : struct, IWindowBase => Native.ferro_get_bool_or(self.Handle, 424, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsActive<T>(this T self) where T : struct, IWindowBase => Native.GetBool(self.Handle, 424);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject Owner<T>(this T self) where T : struct, IWindowBase => Native.GetObject(self.Handle, 678);
         /// <summary>Reads Topmost. Defines the `Topmost` property.</summary>
-        public static bool Topmost<T>(this T self) where T : struct, IWindowBase => Native.ferro_get_bool_or(self.Handle, 1038, 0) != 0;
-        public static T Topmost<T>(this T self, bool value) where T : struct, IWindowBase { Native.Check(Native.ferro_set_bool(self.Handle, 1038, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool Topmost<T>(this T self) where T : struct, IWindowBase => Native.GetBool(self.Handle, 1038);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T Topmost<T>(this T self, bool value) where T : struct, IWindowBase { Native.SetBool(self.Handle, 1038, value); return self; }
     }
 
     /// <summary>A top-level window.</summary>
@@ -1117,62 +2522,100 @@ namespace FerroUI.Bindings
         public const long TypeId = 532;
         public Window(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static implicit operator FerroObject(Window self) => new FerroObject(self.Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Window Create() => new Window(Native.Create(TypeId));
     }
 
     public static class WindowExtensions
     {
         /// <summary>Reads CanMaximize. Defines the `CanMaximize` property.</summary>
-        public static bool CanMaximize<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 116, 0) != 0;
-        public static T CanMaximize<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 116, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool CanMaximize<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 116);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CanMaximize<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 116, value); return self; }
         /// <summary>Reads CanMinimize. Defines the `CanMinimize` property.</summary>
-        public static bool CanMinimize<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 117, 0) != 0;
-        public static T CanMinimize<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 117, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool CanMinimize<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 117);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CanMinimize<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 117, value); return self; }
         /// <summary>Reads CanResize. Defines the `CanResize` property.</summary>
-        public static bool CanResize<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 122, 0) != 0;
-        public static T CanResize<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 122, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool CanResize<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 122);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T CanResize<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 122, value); return self; }
         /// <summary>Reads ClosingBehavior. Defines the `ClosingBehavior` property.</summary>
-        public static global::FerroUI.Bindings.WindowClosingBehavior ClosingBehavior<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowClosingBehavior)Native.ferro_get_i64_or(self.Handle, 169, 0);
-        public static T ClosingBehavior<T>(this T self, global::FerroUI.Bindings.WindowClosingBehavior value) where T : struct, IWindow { Native.Check(Native.ferro_set_i64(self.Handle, 169, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.WindowClosingBehavior ClosingBehavior<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowClosingBehavior)Native.GetI64(self.Handle, 169);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ClosingBehavior<T>(this T self, global::FerroUI.Bindings.WindowClosingBehavior value) where T : struct, IWindow { Native.SetI64(self.Handle, 169, (long)value); return self; }
         /// <summary>Reads ExtendClientAreaTitleBarHeightHint. Defines the `ExtendClientAreaTitleBarHeightHint` property.</summary>
-        public static double ExtendClientAreaTitleBarHeightHint<T>(this T self) where T : struct, IWindow => Native.ferro_get_f64_or(self.Handle, 296, 0);
-        public static T ExtendClientAreaTitleBarHeightHint<T>(this T self, double value) where T : struct, IWindow { Native.Check(Native.ferro_set_f64(self.Handle, 296, value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double ExtendClientAreaTitleBarHeightHint<T>(this T self) where T : struct, IWindow => Native.GetF64(self.Handle, 296);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ExtendClientAreaTitleBarHeightHint<T>(this T self, double value) where T : struct, IWindow { Native.SetF64(self.Handle, 296, value); return self; }
         /// <summary>Reads ExtendClientAreaToDecorationsHint. Defines the `ExtendClientAreaToDecorationsHint` property.</summary>
-        public static bool ExtendClientAreaToDecorationsHint<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 297, 0) != 0;
-        public static T ExtendClientAreaToDecorationsHint<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 297, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool ExtendClientAreaToDecorationsHint<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 297);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ExtendClientAreaToDecorationsHint<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 297, value); return self; }
         /// <summary>Reads IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property.</summary>
-        public static bool IsExtendedIntoWindowDecorations<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 449, 0) != 0;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool IsExtendedIntoWindowDecorations<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 449);
         /// <summary>Reads OffScreenMargin. Defines the `OffScreenMargin` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string OffScreenMargin<T>(this T self) where T : struct, IWindow => Native.GetString(self.Handle, 663);
         /// <summary>Reads ShowActivated. Defines the `ShowActivated` property.</summary>
-        public static bool ShowActivated<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 866, 0) != 0;
-        public static T ShowActivated<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 866, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool ShowActivated<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 866);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ShowActivated<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 866, value); return self; }
         /// <summary>Reads ShowInTaskbar. Enables or disables the taskbar icon.</summary>
-        public static bool ShowInTaskbar<T>(this T self) where T : struct, IWindow => Native.ferro_get_bool_or(self.Handle, 871, 0) != 0;
-        public static T ShowInTaskbar<T>(this T self, bool value) where T : struct, IWindow { Native.Check(Native.ferro_set_bool(self.Handle, 871, value ? (byte)1 : (byte)0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool ShowInTaskbar<T>(this T self) where T : struct, IWindow => Native.GetBool(self.Handle, 871);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T ShowInTaskbar<T>(this T self, bool value) where T : struct, IWindow { Native.SetBool(self.Handle, 871, value); return self; }
         /// <summary>Reads SizeToContent. Defines the `SizeToContent` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string SizeToContent<T>(this T self) where T : struct, IWindow => Native.GetString(self.Handle, 880);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T SizeToContent<T>(this T self, string value) where T : struct, IWindow { Native.SetString(self.Handle, 880, value); return self; }
         /// <summary>Reads Title. Defines the `Title` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string Title<T>(this T self) where T : struct, IWindow => Native.GetString(self.Handle, 1011);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static T Title<T>(this T self, string value) where T : struct, IWindow { Native.SetString(self.Handle, 1011, value); return self; }
         /// <summary>Reads WindowDecorationMargin. Defines the `WindowDecorationMargin` property.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static string WindowDecorationMargin<T>(this T self) where T : struct, IWindow => Native.GetString(self.Handle, 1134);
         /// <summary>Reads WindowDecorations. Defines the `WindowDecorations` property.</summary>
-        public static global::FerroUI.Bindings.WindowDecorations WindowDecorations<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowDecorations)Native.ferro_get_i64_or(self.Handle, 1136, 0);
-        public static T WindowDecorations<T>(this T self, global::FerroUI.Bindings.WindowDecorations value) where T : struct, IWindow { Native.Check(Native.ferro_set_i64(self.Handle, 1136, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.WindowDecorations WindowDecorations<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowDecorations)Native.GetI64(self.Handle, 1136);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T WindowDecorations<T>(this T self, global::FerroUI.Bindings.WindowDecorations value) where T : struct, IWindow { Native.SetI64(self.Handle, 1136, (long)value); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static FerroObject WindowDecorationsTheme<T>(this T self) where T : struct, IWindow => Native.GetObject(self.Handle, 1137);
-        public static T WindowDecorationsTheme<T>(this T self, IFerroObject value) where T : struct, IWindow { Native.Check(Native.ferro_set_handle(self.Handle, 1137, value?.Handle ?? 0)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T WindowDecorationsTheme<T>(this T self, FerroObject value) where T : struct, IWindow { Native.SetHandle(self.Handle, 1137, value.Handle); return self; }
         /// <summary>Reads WindowStartupLocation. Defines the `WindowStartupLocation` property.</summary>
-        public static global::FerroUI.Bindings.WindowStartupLocation WindowStartupLocation<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowStartupLocation)Native.ferro_get_i64_or(self.Handle, 1140, 0);
-        public static T WindowStartupLocation<T>(this T self, global::FerroUI.Bindings.WindowStartupLocation value) where T : struct, IWindow { Native.Check(Native.ferro_set_i64(self.Handle, 1140, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.WindowStartupLocation WindowStartupLocation<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowStartupLocation)Native.GetI64(self.Handle, 1140);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T WindowStartupLocation<T>(this T self, global::FerroUI.Bindings.WindowStartupLocation value) where T : struct, IWindow { Native.SetI64(self.Handle, 1140, (long)value); return self; }
         /// <summary>Reads WindowState. Represents the currently effective window state (normal, minimized, maximized).</summary>
-        public static global::FerroUI.Bindings.WindowState WindowState<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowState)Native.ferro_get_i64_or(self.Handle, 1141, 0);
-        public static T WindowState<T>(this T self, global::FerroUI.Bindings.WindowState value) where T : struct, IWindow { Native.Check(Native.ferro_set_i64(self.Handle, 1141, (long)value)); return self; }
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::FerroUI.Bindings.WindowState WindowState<T>(this T self) where T : struct, IWindow => (global::FerroUI.Bindings.WindowState)Native.GetI64(self.Handle, 1141);
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static T WindowState<T>(this T self, global::FerroUI.Bindings.WindowState value) where T : struct, IWindow { Native.SetI64(self.Handle, 1141, (long)value); return self; }
         /// <summary>WindowClosed: the sender is valid for the call. Routed event that can be used for global tracking of window destruction.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnWindowClosed<T>(this T self, global::System.Action<T> handler) where T : struct, IWindow =>
             Native.Subscribe(self.Handle, 102, sender => handler(Native.Wrap<T>(sender)));
         /// <summary>WindowOpened: the sender is valid for the call. Routed event that can be used for global tracking of opening windows.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static Subscription OnWindowOpened<T>(this T self, global::System.Action<T> handler) where T : struct, IWindow =>
             Native.Subscribe(self.Handle, 103, sender => handler(Native.Wrap<T>(sender)));
     }
