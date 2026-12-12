@@ -583,6 +583,116 @@ call is (section 13.1), and the link of the 100-element benchmark took 52 s on 6
 it is an option for an application that wants the last half nanosecond, not the default.
 It does not apply to Osprey, which calls the dynamic library.
 
+### 13.5 The performance gate
+
+The C ABI does not get slower: every pull request that changes the ABI (the hand-written calls
+of #2081, the generator of #2107, the quality guards) runs the C ABI group of the local
+performance gate before it lands, and the published numbers of this section are refreshed when
+the baseline moves. The gate is local, never part of CI: the CI run of the benchmark stays
+informative (a shared runner is not a quiet machine).
+
+```sh
+# The full C ABI gate: the merge-base with main against the working tree, 3 rounds.
+python3 scripts/perf/gate.py --only capi
+# A narrow change: 2 rounds, only the groups it can move.
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
+# With the description of the pull request.
+python3 scripts/perf/gate.py --only capi --markdown target/capi-gate.md
+```
+
+The group `capi` builds both sides without Skia: the benchmark of the crate
+(`cargo bench -p ferroui-capi --no-default-features --bench call_overhead`, the `bench` profile)
+and its C twin (`make -C samples/CApi bench-build`, the library in release with the tables of
+types, in a target folder of its own beside the side's). It then runs them alternately, base and
+candidate, with `CALL_OVERHEAD_GATE=1`, which makes every case print a line for the gate
+(`CAPI {...}`). The statistics and the thresholds are those of the framework micro-benchmarks of
+the gate:
+
+- a metric is the median over the rounds of the median of 9 samples of one operation;
+- the tolerance is 5 % times 2 (times 3 under 100 ns), with a floor of 2 ns;
+- a metric whose change is within the spread of its own rounds is measured again, up to
+  `--max-rounds`;
+- a case that is gone fails the gate, and a new case is reported as new.
+
+The keys are `capi/<group>/<case>` for the Rust benchmark and `capi-c/<group>/<case>` for C; the
+time is the one through the ABI (the Rust column is the framework, which its own benchmarks
+gate). The C twin needs `make` and a C compiler; on Windows the Rust benchmark alone is measured.
+A base whose benchmark does not print the lines of the gate (main before it) is measured with
+the candidate's benchmark code, which the output says. Each side's benchmark and C twin are built
+with the features of the areas it has (the `features` of the areas of its model that
+`ferroui-capi` declares), so the cases of an area behind a feature (`#[cfg(feature = ...)]` in
+`registered.rs`) are measured.
+
+**Groups and cases.** Every case of `benches/call_overhead.rs` belongs to a group
+(`benches/call_overhead/harness.rs`):
+
+| Group | What it measures |
+| --- | --- |
+| `calls` | a write and a read of a number, the check of the thread, the reset of the error |
+| `strings` | writes of text (NUL-terminated and with a length) and reads (into a buffer, as a C string) |
+| `handles` | the handle table (`ferro_retain` and `ferro_release`) |
+| `events` | a dispatch, a raise, the one dispatcher of the frames |
+| `frames` | frames of 1, 100 and 1000 elements, their two halves, memo elements |
+| `signals` | the signal table shared through memory (section 14) |
+| `controls` | controls written through the ABI (section 15) |
+| `pairs` | a generated function against the hand-written function of the same shape |
+
+`CALL_OVERHEAD_FILTER` (the gate's `--capi-filter`) selects cases by parts of `<group>/<case>`,
+separated by commas, in the Rust benchmark and in the C twin alike.
+
+**A new data path registers its cases.** The tickets of the data paths (shared buffers, batched
+writes, columnar data, asynchronous completions) add a group to `Group`, a module of their cases
+beside `benches/call_overhead/registered.rs`, and the cases to its list `DATA_PATHS`: each case
+sets up what it needs, measures the new path against the calls it replaces (a store and an apply
+of a signal is measured against the setter), and returns what it measured. A C caller of the
+path adds a `run(...)` line to `samples/CApi/call_overhead.c`. The first gate of the pull request
+reports the cases as new; the gates after it hold them to the numbers of main.
+
+**Generated against hand-written.** A function the generator emits (#2107) must cost what the
+hand-written function of the same shape costs. A pair (`registered.rs`, `PAIRS`) measures both in
+one run, and the gate reports the generated time over the hand-written one as `pair/<case>`: over
+1 + the tolerance times the factor of the hand-written time, and slower by more than the floor,
+the pair regresses, unless the base is over its limit as well and the candidate is not further
+over it (`over its limit (as the base)`, a finding that is there already). Until the generator
+emits functions of the shapes of the hand-written ABI, the one pair is the type ID of a class
+from its generated entry (`ferro_type_text_block`, section 16) against the hand-written lookup
+by name (`ferro_type_id`); each ticket of the generator adds the pairs of the shapes it emits.
+
+**The first baseline** (2026-12-10, main at `c1839d1226`, the second Mac of the project: Apple
+M1, `vcheck --bench`, 3 rounds; other builds ran on other cores, so the numbers say the size of
+each cost, and the gate compares the two sides measured together, not these numbers). Through
+the ABI, the median of the rounds:
+
+| Case | Rust | C |
+| --- | ---: | ---: |
+| `calls/write FontSize (double)` | 55.9 ns | 54.2 ns |
+| `calls/read FontSize (double)` | 14.0 ns | |
+| `calls/read FontSize with a fallback` | 13.9 ns | 14.3 ns |
+| `calls/check of the thread` | 1.16 ns | |
+| `calls/clear the error` | 0.60 ns | |
+| `strings/write Text (string with a length)` | 104.2 ns | |
+| `strings/read Text into a buffer (ferro_get_str)` | 49.6 ns | |
+| `strings/read Text as a C string (ferro_get_cstr)` | 37.6 ns | |
+| `handles/handle table` | 8.10 ns | |
+| `events/raise Click (ferro_raise, whole call)` | 73.3 ns | |
+| `events/call the frame dispatcher` | 7.72 ns | 8.51 ns |
+| `frames/frame: one text block, its text changes` | 290 ns | |
+| `frames/frame: 100 text blocks, one changes` | 4.47 us | 4.81 us |
+| `frames/frame: 1000 text blocks, one changes` | 42.1 us | |
+| `frames/frame: 100 memo text blocks, one changes` | 2.62 us | 2.66 us |
+| `frames/frame: 1000 memo text blocks, one changes` | 25.3 us | |
+| `signals/signal: a store and an apply (FontSize)` | 91.6 ns | 91.6 ns |
+| `signals/signal: 100 stores and one apply` | 6.97 us | 6.76 us |
+| `signals/signal: a load of a watched value (FontSize)` | 1.17 ns | 1.12 ns |
+| `controls/controls: measure and arrange 1000` | 93.1 us | |
+| `controls/controls: render 1000` | 50.3 us | |
+| `pairs/type ID of TextBlock`: generated entry, hand-written lookup | 50.3 ns, 58.2 ns (0.86 x) | |
+
+**Rules for a pull request of the C ABI.** Run the gate on the top of a stack before it lands
+(the reduced gate on a part that changes one group). A regression is fixed, not accepted; a
+case is not removed to pass. When main's numbers move (a change that makes the ABI faster),
+the tables of this section are measured again on a quiet machine and updated.
+
 ## 14. Signals shared through memory
 
 A signal is a value both sides of the bridge read and write directly: a slot of a table the
@@ -925,9 +1035,15 @@ library and, on macOS, builds it.
 python3 scripts/capi/app_library.py app/ferroui.json --out app/ferroui-library --build
 ```
 
-The manifest names the classes (`classes`) and, optionally, the groups of calls the application
-uses (`abi`: any of `frames`, `signals`, `controls`; all three when it is left out; the core calls
-are always there). The generator writes:
+The manifest names the classes (`classes`) and, optionally, the groups of calls the application uses
+(`abi`: any of `frames`, `signals`, `controls`, which it has when it leaves `abi` out, and the
+groups a manifest has only when it names them, so that a call added to the ABI does not grow the
+library of an application that does not use it: `operations` (section 21), `services` (section 22),
+`collections` (section 23), `theming` (section 24), `system` (section 25), `diagnostics` (section
+26); the core calls are always there). Each of the later groups is also an area: a feature of
+`ferroui-capi` of the same name, all of them in the feature `areas`, which is on by default; a
+library built by use names the areas it needs, so that a program that does not use one links nothing
+of it. The generator writes:
 
 | File | For | What |
 | --- | --- | --- |
@@ -999,6 +1115,64 @@ the bindings of a manifest with or without them. The code of a class's propertie
 class, which is what the `classes` of the manifest select.
 
 How to ship the library in each language is docs/c-abi-languages.md, section 8.
+
+### 17.1 Areas
+
+The calls beyond the core form areas an application selects: today the groups `frames`,
+`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
+`areas`, each with its name, the prefixes of its calls, its crate, the Cargo features of
+`ferroui-capi` it needs (`features`) and its pay-for-use budget. Today all three are compiled in
+the core crate (`crate` empty, no features). An area behind features (a group of #2081, or an
+area the generator adds in a crate of its own, `ferroui-capi-<area>`, an optional dependency of
+`ferroui-capi`, #2107, #2118) is compiled only when they are on: the library of a manifest is
+built with the features of the areas it names (`app_library.py`, `selection.json`), and with no
+others, so an application that does not select an area does not compile it.
+
+### 17.2 The size and dependency gate
+
+A C application pays only for what it uses: what the ABI gains must not grow a library or a
+program that does not use it (#2119). The gate has two parts.
+
+**Sizes, on macOS** (`scripts/capi/size_report.py`, the workflow `Performance` with `capi` and a
+`baseline`; `capi_growth` names the manifests and samples that use the change). Each case is
+measured for the ref and the baseline, with the release and the dist profile.
+
+A binary is measured by the bytes of its sections (`section_bytes`: on Mach-O the sections of
+every segment, `__TEXT`, `__DATA_CONST`, `__DATA`; on ELF the allocated sections), not by its file
+size. The segments of a Mach-O file on arm64 are padded to pages of 16 KiB, so the file size moves
+in whole pages: a few bytes that cross a page boundary showed as 16 KiB of growth (the `frames`
+row of main measured +83,840 or +67,344 bytes of file for the same 58,520 bytes of sections,
+depending on where the core ended in its last page), and growth inside the slack of a page showed
+as none. The file size of every binary stays in the report, beside the change of the sections
+(`file +16,384`), as information.
+
+| Case | What | Rule |
+| --- | --- | --- |
+| the per-application libraries | the libraries of the manifests `hello_world`, `gauge`, Osprey `counter` and `temperature_signals`, stripped | +0 bytes of sections, unless the manifest uses the change |
+| the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0 bytes of sections, unless the sample uses the change |
+| the full library | `libferroui_capi.dylib` with the default features, stripped, and the static `hello_world.c` of the full mode by crate (`size_by_crate.py`) | growth reported |
+| the by-use library | `libferroui_capi.dylib` with `--no-default-features --features desktop`, stripped | growth reported |
+| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds; an area behind features is linked from a by-use archive built with exactly its features, the core row from the plain one | the growth of the bytes of the sections within the budget of the area in the model (`areas[].budget_bytes`, the growth measured when the area was first gated + 10 %, rounded up to 4 KiB; reported while it has none) |
+| the root check | the exported `ferro_` symbols of each per-application library (`nm`) against the export list of its selection, and its link map against the selection | equal, and no call of an unselected area linked |
+
+`size_report.py --compare <ref> <baseline> --gate --allow-growth <names>` holds the ref to these
+rules and exits with 1 when one fails; the comparison job of the workflow fails with it.
+
+**Without a build** (`scripts/capi/size_gate.py`, the required job `C ABI size and dependency
+gate` of `capi.yml`):
+
+- `roots`: a generated Rust file of the C ABI crates (`@generated` in its first line) has no
+  `#[used]`, no `#[link_section]`, no registration (`inventory`, `linkme`, constructors) and no
+  static table of functions: anything that names every generated function keeps all of them;
+- `optional`: every area crate (`ferroui-capi-<area>`, or `areas[].crate` of the model) is an
+  optional dependency of `ferroui-capi`, and every feature an area names is a feature of
+  `ferroui-capi`;
+- `deps`: `cargo tree -p ferroui-capi --target all -e normal` for each feature set of
+  `scripts/capi/allowed-dependencies.json` (`by-use`: `--no-default-features --features desktop`,
+  the feature set of every sample manifest; `headless`: `--no-default-features`) lists exactly the
+  allowed crates. A change of the list states its reason in the pull request.
+
+The rules for a change of the C ABI are in CONTRIBUTING.md ("C ABI: pay only for what you use").
 
 ## 18. Markup through the ABI
 
@@ -1153,3 +1327,487 @@ the next wake, background processing runs in the next pump.
 their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
+
+## 20. The quality guard
+
+The C ABI does not lose quality: every pull request that changes the ABI, the header, the API
+model, the bindings or their generators runs the job `C ABI quality guard` of `capi.yml`, which
+needs no build and is required. Its checks are scripts of the standard library of Python, run the
+same way locally:
+
+```sh
+python3 scripts/release/capi_abi_check.py --git origin/main   # compatibility
+python3 scripts/release/capi_conventions.py                   # conventions and the hand-written core
+python3 scripts/release/capi_conventions.py --list            # every finding, the baseline included
+python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
+```
+
+### 20.1 Compatibility
+
+`capi_abi_check.py` compares every header of the C ABI with main's: `ferroui.h` and the headers
+of the generated areas (`src/FerroUI.CApi*/include/*.h`) on either side, their declarations taken
+as one namespace. Every declaration of main's headers (a function, a constant, a callback type,
+a structure with its fields in order) must be in the new ones unchanged, apart from the names of
+parameters. A header that is new is all additions; a declaration that moves from one header to
+another is no change; the version is the one of `ferroui.h`.
+
+- A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
+  (docs/release-components.md, section 1.4).
+- Additions keep the version: a raise without a break fails, as a break without a raise does.
+- A statement of either header that the checker cannot read as a declaration fails, so a new
+  kind of declaration is compared, not skipped.
+
+### 20.2 Conventions
+
+`capi_conventions.py` lints every declaration of `ferroui.h`, of the headers of the generated
+areas (`src/FerroUI.CApi.<Area>/include/*.h`), and every function of the API model
+(`abi.functions`, and the entries a generator marks `"generated": true`). Hand-written and
+generated functions are held to the same rules:
+
+| Rule | What it asks |
+| --- | --- |
+| `doc` | a documentation comment on every function and callback type |
+| `threading` | the comment says `UI thread only.` or `Any thread.` |
+| `ownership` | a returned handle is `reference counted` (the caller releases it) or `borrowed`; a returned pointer says who owns it and until when |
+| `status` | the function returns `FerroStatus`, or its comment says what a failure returns (a negative status, `0` or `NULL` on a failure, recorded, an error code) or that it never fails |
+| `string-length` | a string or a block of bytes is followed by its length, an `int64_t` |
+| `out-last` | out-parameters (a pointer written through; a buffer of the caller of any element type, with its capacity or length right after its pointer: `float *buffer, int64_t capacity`) come after every other parameter |
+| `callback-user-data` | the first parameter of a callback type is a `void *` or an `int64_t` token or tag |
+| `naming` | `ferro_<area>_<verb>` in lower case, `Ferro<Name>` types, `Ferro<Name>Fn` callback types, `FERRO_<NAME>` constants |
+
+The baseline, `bindings/model/conventions-baseline.json`, lists the findings that are on purpose,
+each with its reason: the single-word verbs of layer 1 (`ferro_create`, `ferro_retain`,
+`ferro_subscribe`, ...), named before the scheme and called by every binding, and the
+NUL-terminated fallback of `ferro_get_cstr_or`. The list only shrinks: an entry that finds nothing
+any more fails the check, and so does an entry without a reason. A new function meets every rule.
+
+### 20.3 The hand-written core
+
+`bindings/model/hand-written.json` lists the functions, types and constants written by hand. A
+generator (#2107) never emits, shadows or changes them, and generated code may call them. The
+check fails when:
+
+- a Rust file of the C ABI crates (`src/FerroUI.CApi*`) whose first line says `@generated` (as
+  `api_types.rs` and `api_ids.rs` do) declares a name of the core, or the model marks an entry of
+  it generated;
+- a name of the core is not in the header, or is defined in no hand-written file;
+- a declaration of a header is neither in the core nor generated. A pull request that adds a
+  hand-written function, type or constant adds its name to the core, also one of an area crate
+  that a generated area header declares (what a generated header alone declares, the constants
+  of its enumerations, is generated);
+- the ABI version of the model is not the header's.
+
+**For the other C ABI stacks.** The parts of #2081 add each new hand-written name to
+`hand-written.json`, write comments that meet the rules (every new function says its thread and,
+when it does not return `FerroStatus`, its failure), and keep `FERRO_ABI_VERSION` unless main's
+declarations change. The generator of #2107 writes its Rust files with `@generated` in their
+first line and marks its model entries `"generated": true`, and its output passes the same lint.
+
+## 21. Asynchronous operations
+
+Every call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
+permission request) follows one pattern (#2073): it returns a positive **operation ID** at once, or
+a negative status when the work cannot start, and the result is read from the operation once it
+has ended. The calls are the area `operations` of the ABI: a group of calls a manifest names
+(section 17) and a feature of `ferroui-capi`, on by default, which a library built by use names
+(`--features desktop,operations`).
+
+```c
+typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
+typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
+typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
+```
+
+| Function | What it does |
+| --- | --- |
+| `ferro_operation_status(op)` | `FERRO_PENDING` (`1`) while it runs, then `FERRO_OK`, `FERRO_CANCELED` or the status it failed with |
+| `ferro_operation_on_complete(op, fn, token)` | `fn(token, op, status)` once, on the UI thread, when it ends |
+| `ferro_operation_on_complete_data(op, fn, user_data, release)` | the same with a `void *`, released after the call (or when dropped) |
+| `ferro_operation_on_progress(op, fn, token)`, `ferro_operation_progress(op)` | the progress in `0..=1` where the work reports one (NaN when it does not) |
+| `ferro_operation_cancel(op)` | stops the work; it ends with `FERRO_CANCELED` (`FERRO_INVALID_STATE` once it has ended) |
+| `ferro_operation_error(op)` | the message of the failure, owned by the operation; never `NULL` |
+| `ferro_operation_value(op)` | the integer result: a flag, a count, a state (the starting call says which) |
+| `ferro_operation_count(op)` | the number of items of the result |
+| `ferro_operation_str`, `ferro_operation_cstr(op, index)` | a text item, into a buffer as `ferro_get_str` writes it, or NUL-terminated and owned by the operation |
+| `ferro_operation_bytes(op, index, &data, &length)` | an item lent as bytes, valid until the release, with no copy |
+| `ferro_operation_release(op)` | frees the operation and its result; before the end it cancels the work, and the callback is not called |
+
+**The rules.**
+
+- **One completion, from the dispatcher.** The completion callback is called once, on the UI
+  thread, from the dispatcher: never inside a call of the ABI that the caller made. A callback
+  attached to an operation that has ended is called from the next round of the dispatcher, so
+  attaching it right after the start is never too late. A second callback replaces the first
+  (whose user data is then released). The callback may release the operation.
+- **Polling** works as well: a loop the host drives, or a timer, reads `ferro_operation_status`
+  until it is not `FERRO_PENDING`. The failure of an operation is its status, not the error of the
+  thread: `ferro_last_error_code` is set only when the call itself fails (an ID that is not an
+  operation, the wrong thread).
+- **The caller owns the ID.** An operation is never freed behind the caller's back: its status
+  and result stay readable until `ferro_operation_release`, and text and bytes read from it stay
+  valid until then (no later call overwrites them). A release before the end cancels the work.
+- **Cancellation** drops the work of the framework (a dialog of the platform closes where the
+  platform can close it) and ends the operation with `FERRO_CANCELED`, which the completion
+  callback receives. A picker the user closes without a choice also ends with `FERRO_CANCELED`.
+- **Threads.** Operations belong to the UI thread, as the work they stand for: it runs as a task
+  of the dispatcher of the UI thread. Another thread posts to the UI thread first (`ferro_post`).
+- **Operations of the caller.** `ferro_operation_new()` makes an operation that the caller
+  completes itself: `ferro_operation_set_value`, `ferro_operation_add_str`,
+  `ferro_operation_add_bytes` and `ferro_operation_set_progress` while it runs, then
+  `ferro_operation_complete(op, status, message, length)`. Work of the host (a custom control, a
+  task of the language) is handed to other code in the same pattern, and a binding can test its
+  wrapper of the pattern without a platform.
+
+```c
+static int64_t on_picked(int64_t token, int64_t operation, FerroStatus status) {
+    if (status == FERRO_OK) {
+        for (int64_t i = 0; i < ferro_operation_count(operation); i++) {
+            printf("%s\n", ferro_operation_cstr(operation, i));
+        }
+    } else if (status != FERRO_CANCELED) {
+        fprintf(stderr, "failed: %s\n", ferro_operation_error(operation));
+    }
+    ferro_operation_release(operation);
+    return 0;
+}
+
+int64_t operation = /* an asynchronous call */;
+if (operation > 0) {
+    ferro_operation_on_complete(operation, on_picked, 0);
+}
+```
+
+A language with futures or promises wraps the pattern once: the start call makes the future, the
+completion callback resolves it, and the drop of the future releases the operation. A language
+without closures (Osprey) dispatches on the token, or polls.
+
+**Tests.** `src/FerroUI.CApi/tests/operation_tests.rs`: an operation of the caller with a result
+of text, bytes and an integer; the callback once and from the dispatcher; a callback attached after
+the end; cancellation; a release before the end (no callback, its user data released); a callback
+that releases its operation; progress; work of the framework that succeeds, fails and is canceled
+(its future dropped); the UI thread rule. `samples/CApi/abi_test.c` tests the same from C.
+
+## 22. Platform services
+
+The services of the platform (#2072) are the framework's: the clipboard, the storage provider and
+the launcher of the window (the top level) of an element, drag and drop, and
+`AppNotificationManager`. What the platform answers later is an asynchronous operation (section 21).
+They are the area `services` (a group of calls and a feature, on by default; it needs `operations`).
+The arguments and the thread are checked at once: an element that is not in a window gives
+`FERRO_INVALID_STATE` before anything starts. A service the platform does not have ends its
+operation with `FERRO_NOT_SUPPORTED`; a refusal of the platform or the user with
+`FERRO_ACCESS_DENIED` (`-18`).
+
+### 22.1 Data in several formats
+
+A **data object** is what the clipboard and a drag carry: text, files and bytes in several formats
+at once, as the framework's `DataTransfer` holds them.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_data_new()` | an empty data object to build; a positive ID |
+| `ferro_data_add_text(data, text, length)` | its text (format `Text`) |
+| `ferro_data_add_bytes(data, kind, name, name_length, bytes, length)` | bytes in a format of the application or of the platform |
+| `ferro_data_add_file(data, path, length)` | a file or a folder (format `File`), an item of its own |
+| `ferro_data_format_count`, `ferro_data_format(data, i)`, `ferro_data_format_kind(data, i)` | its formats: the identifier and the kind |
+| `ferro_data_contains(data, kind, name, length)` | whether it holds a format |
+| `ferro_data_text(data)` | its text, owned by the data object |
+| `ferro_data_bytes(data, kind, name, length, &bytes, &length)` | bytes in a format, lent until the release with no copy |
+| `ferro_data_file_count`, `ferro_data_file(data, i)` | the paths of its files |
+| `ferro_data_release(data)` | frees it, and what its readers returned |
+
+A format is a kind and a name: `FERRO_FORMAT_UNIVERSAL` with `Text`, `File` or `Bitmap`;
+`FERRO_FORMAT_APPLICATION` with an identifier of letters, digits, dots and hyphens, which other
+applications that use the same identifier read; `FERRO_FORMAT_PLATFORM` with a name the platform
+knows (a MIME type, a uniform type identifier on macOS). A name the kind does not take is
+`FERRO_INVALID_ARGUMENT`, never a panic of the framework. The readers' text and bytes are owned by
+the data object until its release (no later call overwrites them); the text readers never return
+`NULL` (an empty string, with the failure recorded).
+
+### 22.2 The clipboard
+
+| Function | The result of its operation |
+| --- | --- |
+| `ferro_clipboard_get_text(element)` | one text item, or none when the clipboard holds no text |
+| `ferro_clipboard_get_bytes(element, kind, name, length)` | one item of bytes, or none |
+| `ferro_clipboard_get_files(element)` | one text item per file: its local path (its URI when it has none) |
+| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier |
+| `ferro_clipboard_set(element, data)` | the integer `1` once the platform has the data |
+| `ferro_clipboard_set_text(element, text, length)` | the same for a text |
+| `ferro_clipboard_clear(element)` | the same, with the clipboard empty |
+
+The clipboard **takes a data object over**: after `ferro_clipboard_set` its ID is no longer valid,
+whether the call succeeded or not (the platform reads the data lazily, when it is pasted).
+
+### 22.3 Drag and drop
+
+- **As a target**, an element is made a drop target with `ferro_drag_allow(element, true)`, which
+  sets its `DragDrop.AllowDrop` and registers the routed events of drag and drop, and then
+  subscribes to `DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave` and
+  `DragDrop.Drop` (`ferro_subscribe`). Inside the handler, `ferro_event_drag_data()` gives the data
+  of the drag as a data object (read only; the handler releases it), `ferro_event_drag_effects()`
+  the effects the dragging side allows, and `ferro_event_set_drag_effects(effects)` what the drop would do
+  or did (`0` refuses it).
+- **Starting a drag**: the handler of a `PointerPressed` event calls `ferro_drag_start(data,
+  allowed_effects)` with a data object it built (`FERRO_DRAG_COPY`, `FERRO_DRAG_MOVE`,
+  `FERRO_DRAG_LINK`, combined). The drag takes the data over; its operation ends with the effect the
+  target performed as its integer (`0`: refused or canceled). Outside such a handler the call fails
+  with `FERRO_INVALID_STATE`.
+
+### 22.4 Pickers and the launcher
+
+| Function | The result of its operation |
+| --- | --- |
+| `ferro_pick_files(element, title, length, filter, length, multiple)` | one text item per chosen file: its path |
+| `ferro_pick_save_file(element, title, length, filter, length, suggested_name, length)` | one text item: the path to write (nothing is written) |
+| `ferro_pick_folders(element, title, length, multiple)` | one text item per chosen folder |
+| `ferro_launch_uri(element, uri, length)` | `1` when the platform opened the URI, `0` when it did not |
+| `ferro_launch_file(element, path, length)` | `1` when the platform opened the file or folder, `0` when it did not |
+
+A picker closed without a choice ends with `FERRO_CANCELED`, and `ferro_operation_cancel` closes it
+where the platform can. A filter is one line per file type: `Name|*.png;*.jpg`. Titles, filters and
+names are optional (`NULL` with a length of `0`). `ferro_launch_uri` takes an absolute URI
+(`https:`, `mailto:`, a scheme of an application); anything else is `FERRO_INVALID_ARGUMENT` at once.
+
+### 22.5 Notifications
+
+| Function | What it does |
+| --- | --- |
+| `ferro_notifications_register()` | sets notifications up: registers the notification service of the platform (in a library with the desktop platform), asks the user to allow them where the platform asks (the permission of notifications), starts reporting clicks |
+| `ferro_notifications_supported()` | whether notifications can be shown |
+| `ferro_notification_show(title, length, body, length, arguments, length)` | shows one; a positive notification ID |
+| `ferro_notification_remove(id)`, `ferro_notification_remove_all()` | removes shown notifications |
+| `ferro_notification_on_invoked(function, token)` | the handler of clicks: `function(token)` on the UI thread (`NULL` removes it) |
+| `ferro_notification_argument()`, `ferro_notification_input(key, length)` | inside the handler: the `key=value;...` arguments of the click, and what the user entered in an input |
+
+Showing is synchronous: `FERRO_NOT_SUPPORTED` until notifications are registered (on macOS an
+application needs a bundle), `FERRO_ACCESS_DENIED` when the user or a policy turned them off.
+
+### 22.6 What is not here yet
+
+- **Share** goes through the framework's `DataTransferManager`, which is not on `main` yet (#1846);
+  its calls follow when it lands, with a data object as the package.
+- **Other permissions** (camera, location, microphone) have no service of the framework to request
+  them through; the permission of notifications is part of `ferro_notifications_register`.
+- **Images on the clipboard** (`Bitmap`) go through the shared-buffer pattern of #2069.
+
+**Tests.** `src/FerroUI.CApi/tests/services_tests.rs`: data objects with text, bytes in formats of
+the application and of the platform, and files; the checks of formats; the clipboard through a
+clipboard of the process that implements the framework's interface (text, bytes, formats, files, a
+refused read, a clear); the services refused for an element that is not in a window, with the data
+taken over; a drop target made with `ferro_drag_allow` that reads the data of a drag and sets its
+effects; the pickers through a storage provider of the test (chosen files and folders, a cancel, a
+platform without pickers); the launcher through a launcher of the test; notifications without a
+service and with one (the ID, the arguments, the handler of clicks with its argument and input).
+`abi_test.c` tests the data objects and the checks from C.
+
+## 23. Collections, items sources and commands
+
+Items controls (`ItemsControl`, `ListBox`, `ComboBox`, `TreeView` and the others) are fed from C
+without a control per item (#2071). They are the area `collections` (a group of calls and a feature, on by
+default).
+
+**Lists.** A list is the framework's observable list (`FerroList`) of integer **keys**
+(`FERRO_LIST_KEYS`) or of **texts** (`FERRO_LIST_TEXT`). A key is the caller's own: the index of
+a row in its model, an ID of its database. The caller changes the list, and each change notifies
+the controls that show it, which update only what changed:
+
+| Function | Notifies |
+| --- | --- |
+| `ferro_list_new(kind)`, `ferro_list_release(list)` | |
+| `ferro_list_insert(list, index, keys, count)`, `ferro_list_insert_key(list, index, key)`, `ferro_list_insert_text(list, index, text, length)` | an insert |
+| `ferro_list_remove(list, index, count)` | a remove |
+| `ferro_list_replace(list, index, key)`, `ferro_list_replace_text(list, index, text, length)` | a replace |
+| `ferro_list_move(list, from, to)` | a move |
+| `ferro_list_reset(list, keys, count)` | a reset, for a change too large to describe |
+| `ferro_list_count(list)`, `ferro_list_key(list, index)`, `ferro_list_text(list, index)` | (reads) |
+
+`ferro_items_set_list(control, list)` shows a list in an items control (`0` clears it). The control
+holds the list, so its ID may be released; one list can feed several controls.
+
+**Templates** make the control of an item, only for the items a control shows:
+
+```c
+typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
+typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
+FerroStatus ferro_items_set_template(FerroHandle control, FerroTemplateFn build,
+                                     FerroChildrenFn children, int64_t token);
+```
+
+- `build(token, key, 0)` returns a new control for the item `key` with one reference, which the
+  template takes over.
+- A virtualizing panel recycles the controls of items scrolled out of view: `build(token, key,
+  existing)` gives such a control back (its handle borrowed for the call) with the key of its new
+  item; the callback updates it and returns it. A list of a million keys costs eight bytes per key
+  and a control per visible row.
+- With `children`, the template is a tree template: a tree view asks each item it shows for the
+  list of its children (`0`: none). The item holds the list; the caller keeps its ID.
+- The callbacks run on the UI thread during layout: they create and set controls, and do not change
+  the list being shown.
+- A list of texts shows its texts without a template; a template is for lists of keys (the key of
+  a text item is `-1`).
+
+**Selection.** For a selecting items control: `ferro_selection_count(control)`,
+`ferro_selection_index(control, n)` (the selected indexes in order), `ferro_selection_select`,
+`ferro_selection_deselect` and `ferro_selection_clear`; `SelectedIndex` and `SelectionMode` are
+properties, and `SelectionChanged` is an event (`ferro_subscribe`). The key of a selected item is
+`ferro_list_key(list, index)`.
+
+**Commands.** `ferro_command_new(execute, can_execute, token)` makes an `ICommand` whose execute and
+can-execute are C callbacks (`FerroCommandFn(token, parameter)`: the parameter is the
+`CommandParameter` of the control when it is an integer, else `0`; `can_execute` may be `NULL`,
+which means always). `ferro_command_attach(object, property, command)` sets it as the `Command` of a
+button or a menu item (any property of the type `ICommand`); `ferro_command_changed(command)` raises
+`CanExecuteChanged`, after which the controls ask can-execute again; `ferro_command_release` gives
+the ID back (the controls keep the command).
+
+**Not here yet.** `TreeDataGrid` is a crate of its own with its own sources of rows and columns; its
+C calls belong with that crate.
+
+**Tests.** `src/FerroUI.CApi/tests/collections_tests.rs`: a list of keys and each change reaching a
+list box, with the checks of positions and kinds and the list kept by the control after its
+release; a list of texts in a combo box; a template that makes a control and updates a recycled
+one; a tree template that gives an item its children; the selection by index in a list box of
+multiple selection; a command with its parameter, its can-execute and `CanExecuteChanged`.
+`abi_test.c` tests lists, a template, the selection and a command from C.
+
+## 24. Themes, resources and styles at run time
+
+The theme of an application, its resources and its styles change at run time from C (#2075). The
+target `0` is the application (`ferro_app_run` or the host-driven mode makes it).
+They are the area `theming` (a group of calls and a feature, on by default).
+
+**Theme variants.** `ferro_theme_set_variant(target, variant, length)` requests `Default` (the
+platform's, or the parent's), `Light`, `Dark`, `HighContrast` (where the theme in use has a high
+contrast variant, else `FERRO_NOT_SUPPORTED`) or the key of a variant of the application's own theme
+dictionaries, for the application or a theme variant root (a window, a `ThemeVariantScope`).
+`ferro_theme_variant(element)` is the variant an element is in. `ferro_theme_set_accent(argb)` sets
+the accent colour of the Fluent theme (`0xAARRGGBB`; the lighter and darker shades follow; a
+negative value gives the accent back to the platform).
+
+**Resources.** The target of a resource is `0`, a resource dictionary object, a style or a styled
+element:
+
+| Function | What it does |
+| --- | --- |
+| `ferro_resource_set_color(target, key, length, argb)` | a colour |
+| `ferro_resource_set_f64(target, key, length, value)` | a number |
+| `ferro_resource_set_str(target, key, length, text, length)` | a text |
+| `ferro_resource_set_handle(target, key, length, object)` | an object (a brush, a style) |
+| `ferro_resource_remove(target, key, length)` | removes one |
+| `ferro_resources_add_dictionary(target, dictionary, variant, length)` | merges a dictionary object; with a variant, the theme dictionary of that variant |
+| `ferro_resources_remove_dictionary(target, dictionary, variant, length)` | takes it out again |
+
+Elements that use a resource (`{DynamicResource}` in markup) follow its changes.
+
+**Resources for custom drawing.** `ferro_resource_find_color(element, key, length, &argb)` finds a
+resource for an element in the theme variant it is in (the element's resources, its ancestors',
+the application's, the theme's) and gives it as a colour: a colour, or the colour of a solid colour
+brush. `ferro_resource_find_f64` gives a number and `ferro_resource_find_handle` the object.
+`ferro_theme_on_changed(element, function, token)` calls `function(token, element, arg)` when what
+the element reads changes: `arg` is `1` for its theme variant and `2` for its resources or an
+ancestor's. The ID it returns is removed with `ferro_unsubscribe`. A control written in C reads its
+colours in its render callback and invalidates itself from this callback.
+
+**Style classes.** `ferro_style_class_add`, `ferro_style_class_remove` and `ferro_style_class_has`
+change the classes that `.name` selectors match; `ferro_pseudo_class_set(element, ":name", length,
+on)` sets a pseudo-class (with its `:`), as a control written in C does for its states.
+
+**Styles from markup.** `ferro_markup_load` (section 18) loads `<Styles>` or `<Style>` markup into an
+object; `ferro_styles_add(target, styles)` adds it to the styles of the application (`0`) or of an
+element, where it applies at once, and `ferro_styles_remove` takes it out. A `<ResourceDictionary>`
+loaded the same way is merged with `ferro_resources_add_dictionary`.
+
+**Tests.** `src/FerroUI.CApi/tests/theming_tests.rs`: the variant of a `ThemeVariantScope` in the
+element it holds, the checks of roots and names; colours, numbers, texts and brushes set and found
+for an element, removed; merged dictionaries, and theme dictionaries that follow the variant;
+change notifications for a variant and for a resource of an ancestor, and none after the
+unsubscription; classes, pseudo-classes and styles. `abi_test.c` tests the same from C.
+
+## 25. Screens, windows and system settings
+
+What an application needs to place its windows and to follow the settings of the user (#2076). They
+are the area `system` (a group of calls and a feature, on by default).
+The screens, the safe area and the events are those of the window an element is in
+(`FERRO_INVALID_STATE` for an element in none).
+
+**Screens.**
+
+| Function | What it gives |
+| --- | --- |
+| `ferro_screen_count(element)` | the number of screens (`FERRO_NOT_SUPPORTED` where the platform does not tell them) |
+| `ferro_screen_primary(element)`, `ferro_screen_of(element)` | the index of the primary screen, of the screen the window is on |
+| `ferro_screen_rect(element, index, kind, &x, &y, &width, &height)` | `FERRO_SCREEN_BOUNDS` or `FERRO_SCREEN_WORKING_AREA`, in physical pixels |
+| `ferro_screen_scaling(element, index)` | the scaling: `1.0` at 96 DPI (DPI is 96 times it) |
+| `ferro_screens_on_changed(element, function, token)` | `function(token, 0, 0)` when the screens change |
+
+**Windows.** The state and size of a window are properties (`WindowState`, `Width`, `Height`,
+`MinWidth`, `CanResize`) written with the setters of section 4.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_window_position(window, &x, &y)`, `ferro_window_set_position(window, x, y)` | the position in physical pixels of the desktop |
+| `ferro_window_client_size(element, &width, &height, &scaling)` | the client area in device-independent pixels, and the scaling |
+| `ferro_window_activate(window)` | brings it to the front where the platform lets an application |
+| `ferro_window_on_event(element, function, token)` | `function(token, window, event)`: `FERRO_WINDOW_ACTIVATED`, `_DEACTIVATED`, `_MOVED`, `_RESIZED`, `_SCALING`, `_SAFE_AREA` |
+| `ferro_window_on_closing(window, function, token)` | `function(token, window, reason)` when the window is asked to close; a result other than `0` keeps it open |
+| `ferro_window_safe_area(element, &left, &top, &right, &bottom)` | the padding that keeps content clear of a notch and the system bars |
+| `ferro_window_set_title_bar(window, extend, height)` | draws the content under the title bar, whose buttons stay |
+
+The reason of a close request is `1` (the window), `2` (its owner), `3` (the end of the
+application) or `0` (the platform does not tell), plus `256` when the application itself asked.
+The IDs of the subscriptions are removed with `ferro_unsubscribe`.
+
+**System settings.** `ferro_system_setting(setting)` reads `FERRO_SETTING_DARK_MODE`,
+`FERRO_SETTING_HIGH_CONTRAST`, `FERRO_SETTING_REDUCED_MOTION`, `FERRO_SETTING_TRANSPARENCY`,
+`FERRO_SETTING_ENERGY_SAVER` (each `1` or `0`) and `FERRO_SETTING_ACCENT_COLOR` (`0xAARRGGBB`)
+from the platform settings of the framework; `ferro_system_on_changed(function, token)` calls
+`function(token, 0, kind)` when they change (`1` the colours, `2` the accessibility settings, `3`
+the energy saver). The text scale factor of the user follows when the framework has it (#1829).
+
+**Tests.** `src/FerroUI.CApi/tests/system_tests.rs`: every window and screen call refused for an
+element without a window and for an object that is not a window, with the checks of pointers and
+ranges; the system settings read through the platform settings of the framework, their
+notification, and the thread rule. The screens and the window events need a platform: the C hello
+world and the samples run them on the desktop.
+
+## 26. Diagnostics and logging
+
+What a host needs to find out why something does not work (#2079). The calls are the area `diagnostics` (a
+group of calls and a feature, on by default).
+
+**The log sink.** `ferro_log_set_sink(function, token, minimum_level)` sends the framework's log
+records from a level up (`FERRO_LOG_VERBOSE` `0` to `FERRO_LOG_FATAL` `5`; a failed binding is a
+warning) to a C function:
+
+```c
+typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
+```
+
+The area (`Binding`, `Layout`, `Visual`, ...) and the message (its template with the values put
+in) are NUL-terminated and borrowed for the call. Records are logged on any thread, so the function
+is called on any thread. A sink the application set before keeps receiving them; a second call
+replaces the function, and `NULL` takes it out. Any thread.
+
+**Where a failure was detected.** Beside the code (`ferro_last_error_code`) and the message
+(`ferro_last_error`), `ferro_last_error_location()` gives the file and line of the check in the
+library that failed (`values.rs:52`), in a library built with the feature `error-locations`. The
+feature is off by default, so that no call site carries the location; a build for development turns
+it on. It is an empty string without the feature and for a panic.
+
+**DevTools.** `ferro_devtools_attach(element, gesture, length)` attaches the developer tools of
+FerroUI to the window of an element: the gesture (`F12` by default) opens them on the logical and
+visual trees, the properties and their value sources, the routed events and the layout. In a
+library built with the feature `devtools` (which brings `ferroui-diagnostics`); without it the call
+returns `FERRO_NOT_SUPPORTED`.
+
+**Performance counters.** `ferro_diagnostics_layout(element, &passes, &last_ms)` gives the layout
+passes the window has run and the time of the last one; `ferro_diagnostics_set_overlays(element,
+flags)` and `ferro_diagnostics_overlays(element)` set and read the debug overlays of its renderer:
+`FERRO_OVERLAY_FPS`, `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`,
+`FERRO_OVERLAY_RENDER_TIME`.
+
+**Tests.** `src/FerroUI.CApi/tests/diagnostics_tests.rs`: the sink with its level filter, a
+replaced sink and the sink of before restored; message templates; the location of a failure with
+and without the feature; the window calls refused for an element without a window. `abi_test.c`
+tests the same from C.

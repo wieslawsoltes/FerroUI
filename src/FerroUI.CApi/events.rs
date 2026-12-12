@@ -148,6 +148,19 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
     Ok(id)
 }
 
+/// Records a subscription another module made (a change notification of a theme) under an ID of
+/// [`ferro_unsubscribe`]: `disposable` is disposed when it is removed. Only the areas that make such
+/// subscriptions have it.
+#[cfg(any(feature = "theming", feature = "system"))]
+pub(crate) fn track(disposable: Rc<dyn IDisposable>) -> i64 {
+    SUBSCRIPTIONS.with_borrow_mut(|subscriptions| {
+        subscriptions.next += 1;
+        let id = subscriptions.next;
+        subscriptions.map.insert(id, Subscription::Plain(Some(disposable)));
+        id
+    })
+}
+
 /// Attaches `function` to the event `event` ([`ferro_event_id`](crate::ferro_event_id)) of
 /// `object`: it is called with `token` on every raise of the event, on the UI thread (see
 /// [`FerroEventFn`]). For a routed event the handler listens to the direct and the bubbling route
@@ -175,8 +188,9 @@ pub extern "C" fn ferro_subscribe_dispatch(object: FerroHandle, event: i64, tag:
 
 /// [`ferro_subscribe`] with a `void *` in place of the token: `function` is called with
 /// `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone,
-/// removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails,
-/// `release` is called before this returns. UI thread only.
+/// removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID
+/// for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called
+/// before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_subscribe_data(
     object: FerroHandle,

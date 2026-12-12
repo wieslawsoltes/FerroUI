@@ -9,6 +9,7 @@
 //! one, so that the frames follow the index and never wall time.
 
 mod app;
+mod canvas;
 mod chat;
 mod chat_data;
 mod chat_gif;
@@ -20,6 +21,7 @@ mod perf_data;
 mod wall;
 
 pub use app::{App, DeviceRoboto, Launch};
+pub use canvas::{CanvasBenchView, CanvasScenario};
 pub use gauntlet::{Clock, GauntletView};
 pub use patchwork::PatchworkView;
 pub use wall::WallView;

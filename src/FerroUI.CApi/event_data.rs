@@ -40,7 +40,7 @@ pub(crate) fn handling<R>(args: &dyn IRoutedEventArgs, body: impl FnOnce() -> R)
 }
 
 /// Calls `read` with the arguments of the current event.
-fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
+pub(crate) fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Result<R> {
     thread::check()?;
     let args = CURRENT.get().ok_or_else(|| {
         Error::new(FERRO_INVALID_STATE, "no routed event is being handled: call it from the handler of the event")
@@ -50,7 +50,7 @@ fn with_current<R>(read: impl FnOnce(&dyn IRoutedEventArgs) -> Result<R>) -> Res
     read(unsafe { &*args })
 }
 
-fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
+pub(crate) fn args_of<T: 'static>(args: &dyn IRoutedEventArgs) -> Option<&T> {
     args.query_args(TypeId::of::<T>()).and_then(|args| args.downcast_ref::<T>())
 }
 
@@ -98,7 +98,7 @@ pub extern "C" fn ferro_event_x(relative_to: FerroHandle) -> f64 {
 }
 
 /// The vertical position of the pointer of the routed event being handled; see
-/// [`ferro_event_x`]. UI thread only.
+/// [`ferro_event_x`] (NaN on a failure, recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_event_y(relative_to: FerroHandle) -> f64 {
     coordinate(relative_to, |point| point.y)
