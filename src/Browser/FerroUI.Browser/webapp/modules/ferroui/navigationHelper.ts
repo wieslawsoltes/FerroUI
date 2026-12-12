@@ -119,11 +119,16 @@ export class NavigationHelper {
         }
         tab.opener = null;
         if (destination) {
-            const link = tab.document.createElement("a");
-            link.href = destination;
-            link.referrerPolicy = "no-referrer";
-            tab.document.body.appendChild(link);
-            link.click();
+            const tabDocument = tab.document;
+            if (tabDocument?.body) {
+                const link = tabDocument.createElement("a");
+                link.href = destination;
+                link.referrerPolicy = "no-referrer";
+                tabDocument.body.appendChild(link);
+                link.click();
+            } else if (tab.location) {
+                tab.location.replace(destination);
+            }
         }
         return true;
     }

@@ -118,3 +118,19 @@ test("non-_blank target passes uri and target directly to window.open", () => {
     assert.equal(ok, true);
     assert.deepEqual(calls, [["https://external.example.test/", "_self"]]);
 });
+
+test("_blank falls back to location.replace when tab.document.body is unavailable", () => {
+    const replaced = [];
+    const tab = {
+        opener: { sentinel: true },
+        location: { replace(url) { replaced.push(url); } },
+    };
+    const mockWindow = { open: () => tab };
+    const mockDocument = { baseURI: "https://app.example.test/" };
+    const ok = withGlobals(mockWindow, mockDocument, () =>
+        NavigationHelper.openUri("https://external.example.test/page", "_blank")
+    );
+    assert.equal(ok, true);
+    assert.equal(tab.opener, null);
+    assert.deepEqual(replaced, ["https://external.example.test/page"]);
+});
