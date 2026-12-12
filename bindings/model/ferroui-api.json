@@ -8370,7 +8370,8 @@
   {
    "name": "headless",
    "prefixes": [
-    "ferro_headless_"
+    "ferro_headless_",
+    "ferro_window_capture_png"
    ],
    "crate": null,
    "features": [

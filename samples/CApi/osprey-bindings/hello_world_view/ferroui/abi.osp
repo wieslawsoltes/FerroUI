@@ -222,16 +222,6 @@ extern fn ferro_abi_version() -> int32
 // before `ferro_app_run` has started (or the host-driven mode was set up,
 // [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only.
 extern fn ferro_show(window: int) -> int32
-// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8,
-// `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing
-// the file. Lays the window out and renders it first, so the frame holds every change made
-// before the call. Only while [`ferro_app_run`] runs on the headless platform
-// (`FERROUI_HEADLESS=1`), whose pixels are the same on every machine:
-// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
-// [`FERRO_INVALID_STATE`] for a window that is not shown and
-// [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written. UI thread only. #
-// Safety `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
-extern fn ferro_window_capture_png(window: int, path: string, length: int) -> int32
 // Closes the window `window`, as its close button does. UI thread only.
 extern fn ferro_close(window: int) -> int32
 // Ends the main loop of [`ferro_app_run`] once the work at hand is done; the open windows are
