@@ -43,6 +43,7 @@ import json
 import os
 import sys
 
+from ferroui_selection import AppSelection, GROUPS
 from generate_cpp_bindings import kinds_of, ordered
 from generate_osprey_bindings import Selection
 
@@ -155,7 +156,6 @@ namespace FerroUI.Bindings
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_clear(ulong handle, long property);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_show(ulong handle);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_close(ulong handle);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_raise(ulong handle, long eventId);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_f64(ulong handle, long property, double value);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_i64(ulong handle, long property, long value);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_set_bool(ulong handle, long property, byte value);
@@ -171,6 +171,13 @@ namespace FerroUI.Bindings
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_subscribe_data(ulong handle, long eventId, void* function, void* data, void* release);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_unsubscribe(long subscription);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_app_run(void* options, void* start, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_quit();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_post_data(void* function, void* data);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_run_jobs();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_timer_start(long interval, void* function, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_timer_stop(long timer);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_markup_load(byte* text, long length);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_markup_find(ulong root, byte* name, long length);
 
         internal static string LastError()
         {
@@ -314,12 +321,112 @@ namespace FerroUI.Bindings
             }
         }
 
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static void PostCallback(void* data)
+        {
+            var handle = global::System.Runtime.InteropServices.GCHandle.FromIntPtr((global::System.IntPtr)data);
+            try
+            {
+                ((global::System.Action)handle.Target)?.Invoke();
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a posted action failed: " + error.Message);
+            }
+            finally
+            {
+                handle.Free();
+            }
+        }
+
+        private static readonly global::System.Collections.Generic.Dictionary<long, global::System.Func<long, bool>> Timers = new();
+        private static long NextTimerToken;
+
+        internal static long RegisterTimer(global::System.Func<long, bool> callback)
+        {
+            lock (Timers)
+            {
+                var token = ++NextTimerToken;
+                Timers[token] = callback;
+                return token;
+            }
+        }
+
+        internal static void UnregisterTimer(long token)
+        {
+            lock (Timers)
+            {
+                Timers.Remove(token);
+            }
+        }
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        internal static long TimerCallback(long token, long elapsed)
+        {
+            global::System.Func<long, bool> callback;
+            lock (Timers)
+            {
+                if (!Timers.TryGetValue(token, out callback))
+                {
+                    return 1;
+                }
+            }
+            try
+            {
+                if (callback(elapsed))
+                {
+                    return 0;
+                }
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a timer failed: " + error.Message);
+            }
+            UnregisterTimer(token);
+            return 1;
+        }
+
         internal static long WithName(string name, bool isEvent)
         {
             var bytes = global::System.Text.Encoding.UTF8.GetBytes(name);
             fixed (byte* text = bytes)
             {
                 return isEvent ? ferro_event_id(text, bytes.Length) : ferro_property_id(text, bytes.Length);
+            }
+        }
+
+        internal static void CheckResult(long value)
+        {
+            if (value < 0)
+            {
+                Fail((int)value);
+            }
+        }
+    }
+
+    /// <summary>A running UI-thread timer started by <see cref="Ferro.StartTimer"/>, until disposed.</summary>
+    public readonly struct FerroTimer : global::System.IDisposable
+    {
+        private readonly long id;
+        private readonly long token;
+
+        internal FerroTimer(long id, long token)
+        {
+            this.id = id;
+            this.token = token;
+        }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.UnregisterTimer(token);
+                var status = Native.ferro_timer_stop(id);
+                // Stopping a timer that already ended itself returns FERRO_NOT_FOUND (-5).
+                if (status != 0 && status != -5)
+                {
+                    Native.Check(status);
+                }
             }
         }
     }
@@ -348,7 +455,7 @@ namespace FerroUI.Bindings
     }
 
     /// <summary>The application and the library.</summary>
-    public static unsafe class Ferro
+    public static unsafe partial class Ferro
     {
         /// <summary>Makes the calling thread the UI thread, for a program without a window (tests).</summary>
         public static void Init() => Native.Check(Native.ferro_init());
@@ -364,9 +471,76 @@ namespace FerroUI.Bindings
 
         public static long EventId(string name) => Native.WithName(name, true);
 
-        /// <summary>Raises a routed event on the object, as the control does (for tests and scripts).</summary>
-        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public static void Raise(FerroObject target, long eventId) => Native.Check(Native.ferro_raise(target.Handle, eventId));
+        /// <summary>Posts <paramref name="action"/> to run once on the UI thread (safe from any thread).</summary>
+        public static void Post(global::System.Action action)
+        {
+            if (action == null)
+            {
+                throw new global::System.ArgumentNullException(nameof(action));
+            }
+            var kept = global::System.Runtime.InteropServices.GCHandle.Alloc(action);
+            var status = Native.ferro_post_data(
+                (void*)(delegate* unmanaged<void*, void>)&Native.PostCallback,
+                (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(kept));
+            if (status != 0)
+            {
+                kept.Free();
+                Native.Check(status);
+            }
+        }
+
+        /// <summary>Runs queued UI-thread work (posted actions, due timers, layout) until the queue is empty.</summary>
+        public static void RunJobs() => Native.Check(Native.ferro_run_jobs());
+
+        /// <summary>Starts a UI-thread timer ticking every <paramref name="intervalMs"/> ms; return <c>false</c> from <paramref name="onTick"/> to stop.</summary>
+        public static FerroTimer StartTimer(long intervalMs, global::System.Func<long, bool> onTick)
+        {
+            if (onTick == null)
+            {
+                throw new global::System.ArgumentNullException(nameof(onTick));
+            }
+            var token = Native.RegisterTimer(onTick);
+            var id = Native.ferro_timer_start(intervalMs, (void*)(delegate* unmanaged<long, long, long>)&Native.TimerCallback, token);
+            if (id <= 0)
+            {
+                Native.UnregisterTimer(token);
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroTimer(id, token);
+        }
+
+        /// <summary>Loads XAML markup and returns the root object handle (requires library built with feature <c>markup</c>).</summary>
+        public static FerroObject LoadMarkup(string xaml)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(xaml ?? string.Empty);
+            fixed (byte* ptr = bytes)
+            {
+                var handle = Native.ferro_markup_load(ptr, bytes.Length);
+                if (handle == 0)
+                {
+                    throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+                }
+                return new FerroObject(handle);
+            }
+        }
+
+        /// <summary>Finds a named element (<c>x:Name</c> or <c>Name</c>) in a root loaded by <see cref="LoadMarkup"/>.</summary>
+        public static FerroObject FindMarkup(FerroObject root, string name)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(name ?? string.Empty);
+            fixed (byte* ptr = bytes)
+            {
+                var handle = Native.ferro_markup_find(root.Handle, ptr, bytes.Length);
+                if (handle == 0)
+                {
+                    throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+                }
+                return new FerroObject(handle);
+            }
+        }
+
+        /// <summary>Ends the main loop of <see cref="RunApp"/> once current work completes.</summary>
+        public static void Quit() => Native.Check(Native.ferro_quit());
 
         /// <summary>Checks the ABI, the model the IDs come from and the selection of the library.</summary>
         public static void CheckLibrary()
@@ -393,6 +567,706 @@ namespace FerroUI.Bindings
             Native.RegisterTypes();
             Native.StartAction = start;
             Native.Check(Native.ferro_app_run(null, (void*)(delegate* unmanaged<long, long>)&Native.Start, 0));
+        }
+    }
+"""
+
+
+CONTROLS_RUNTIME = r"""
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_raise(ulong handle, long eventId);
+    }
+
+    public static unsafe partial class Ferro
+    {
+        /// <summary>Raises a routed event on the object, as the control does (for tests and scripts).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Raise(FerroObject target, long eventId) => Native.Check(Native.ferro_raise(target.Handle, eventId));
+    }
+"""
+
+SIGNALS_RUNTIME = r"""
+    internal static unsafe partial class Native
+    {
+        // Shared-memory signals (docs/c-abi.md, section 14).
+        [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+        internal struct RawSignalTable
+        {
+            public uint Layout;
+            public uint Capacity;
+            public ulong* Values;
+            public ulong* Versions;
+            public ulong* Dirty;
+            public ulong* Changed;
+            public uint* Kinds;
+        }
+
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial RawSignalTable* ferro_signal_table(long capacity);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signals_init(long capacity);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_new(int kind);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_free(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_i64(long slot, long value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_f64(long slot, double value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_bool(long slot, byte value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_handle(long slot, ulong value);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_set_str(long slot, byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_get_i64(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_signal_get_f64(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_signal_get_bool(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_version(long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_signal_get_cstr(long slot);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_bind(long slot, ulong handle, long property);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signal_watch(long slot, ulong handle, long property);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_signal_unbind(long binding);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_signals_apply();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte ferro_signal_take_changed(long slot);
+    }
+
+    /// <summary>The value kind held by a shared-memory signal slot.</summary>
+    public enum FerroSignalKind : int
+    {
+        Free = 0,
+        Int64 = 1,
+        Double = 2,
+        Bool = 3,
+        Handle = 4,
+        Text = 5,
+    }
+
+    /// <summary>A binding or watch between a signal slot and a control property, until disposed.</summary>
+    public readonly struct FerroSignalBinding : global::System.IDisposable
+    {
+        private readonly long id;
+
+        internal FerroSignalBinding(long id) { this.id = id; }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.Check(Native.ferro_signal_unbind(id));
+            }
+        }
+    }
+
+    /// <summary>Direct shared-memory view of the FerroUI signal table (docs/c-abi.md, section 14).</summary>
+    public readonly unsafe struct FerroSignalTable
+    {
+        private readonly Native.RawSignalTable* raw;
+
+        private FerroSignalTable(Native.RawSignalTable* raw) { this.raw = raw; }
+
+        /// <summary>Creates or retrieves the process signal table with at least <paramref name="capacity"/> slots.</summary>
+        public static FerroSignalTable Open(long capacity = 1024)
+        {
+            var ptr = Native.ferro_signal_table(capacity);
+            if (ptr == null)
+            {
+                throw new FerroException(Native.ferro_last_error_code(), Native.LastError());
+            }
+            return new FerroSignalTable(ptr);
+        }
+
+        public bool IsValid => raw != null;
+        public uint Layout => raw->Layout;
+        public int Capacity => (int)raw->Capacity;
+
+        public long New(FerroSignalKind kind)
+        {
+            var slot = Native.ferro_signal_new((int)kind);
+            Native.CheckResult(slot);
+            return slot;
+        }
+
+        public void Free(long slot) => Native.Check(Native.ferro_signal_free(slot));
+
+        public FerroSignalBinding Bind(long slot, FerroObject target, long propertyId)
+        {
+            var id = Native.ferro_signal_bind(slot, target.Handle, propertyId);
+            Native.CheckResult(id);
+            return new FerroSignalBinding(id);
+        }
+
+        public FerroSignalBinding Watch(long slot, FerroObject target, long propertyId)
+        {
+            var id = Native.ferro_signal_watch(slot, target.Handle, propertyId);
+            Native.CheckResult(id);
+            return new FerroSignalBinding(id);
+        }
+
+        /// <summary>Writes raw 64-bit value bits to <paramref name="slot"/> and marks its dirty bit with release semantics.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBits(long slot, ulong bits)
+        {
+            global::System.Threading.Volatile.Write(ref *(raw->Values + slot), bits);
+            global::System.Threading.Interlocked.Or(ref *((long*)raw->Dirty + (slot >> 6)), 1L << (int)(slot & 63));
+        }
+
+        /// <summary>Reads raw 64-bit value bits from <paramref name="slot"/> with acquire semantics (zero P/Invoke).</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public ulong GetBits(long slot) => global::System.Threading.Volatile.Read(ref *(raw->Values + slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetDouble(long slot, double value) => SetBits(slot, (ulong)global::System.BitConverter.DoubleToInt64Bits(value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public double GetDouble(long slot) => global::System.BitConverter.Int64BitsToDouble((long)GetBits(slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetInt64(long slot, long value) => SetBits(slot, (ulong)value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public long GetInt64(long slot) => (long)GetBits(slot);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBool(long slot, bool value) => SetBits(slot, value ? 1UL : 0UL);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public bool GetBool(long slot) => GetBits(slot) != 0;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetHandle(long slot, FerroObject value) => SetBits(slot, value.Handle);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public FerroObject GetHandle(long slot) => new FerroObject(GetBits(slot));
+
+        public void SetString(long slot, string value)
+        {
+            value ??= string.Empty;
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(value.Length);
+            if (maxBytes <= 512)
+            {
+                byte* buf = stackalloc byte[maxBytes == 0 ? 1 : maxBytes];
+                var written = global::System.Text.Encoding.UTF8.GetBytes(value, new global::System.Span<byte>(buf, maxBytes));
+                Native.Check(Native.ferro_signal_set_str(slot, buf, written));
+                return;
+            }
+            var rented = global::System.Text.Encoding.UTF8.GetBytes(value);
+            fixed (byte* ptr = rented)
+            {
+                Native.Check(Native.ferro_signal_set_str(slot, ptr, rented.Length));
+            }
+        }
+
+        public string GetString(long slot)
+        {
+            var ptr = Native.ferro_signal_get_cstr(slot);
+            return ptr == null ? string.Empty : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr) ?? string.Empty;
+        }
+
+        /// <summary>Reads the monotonically increasing slot version directly from shared memory.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public ulong GetVersion(long slot) => global::System.Threading.Volatile.Read(ref *(raw->Versions + slot));
+
+        /// <summary>Atomically tests and clears the watched changed bit for <paramref name="slot"/> directly in shared memory.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public bool TakeChanged(long slot)
+        {
+            var mask = 1L << (int)(slot & 63);
+            var previous = global::System.Threading.Interlocked.And(ref *((long*)raw->Changed + (slot >> 6)), ~mask);
+            return (previous & mask) != 0;
+        }
+
+        /// <summary>Applies all dirty signal slots to bound UI properties in one UI-thread pass.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public long Apply()
+        {
+            var count = Native.ferro_signals_apply();
+            Native.CheckResult(count);
+            return count;
+        }
+    }
+"""
+
+FRAMES_RUNTIME = r"""
+    internal static unsafe partial class Native
+    {
+        // Frames and single-dispatcher routing (docs/c-abi.md, section 12).
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_subscribe_dispatch(ulong handle, long eventId, long tag);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_begin();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_open(long typeId, long key);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_key_str(byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_close();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_str(long property, byte* text, long length);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_str16(long property, char* text, long units);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_f64(long property, double value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_i64(long property, long value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_bool(long property, byte value);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_on(long eventId, long tag, long valueProperty);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_bind(long property, long slot);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_memo(long version, long tagBase);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_frame_reuse(ulong root, long key, long version, long tagBase);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_commit(ulong root);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_commit_bytes(ulong root, byte* data, long length);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_dispatcher(void* function);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_frame_dispatch(long tag, ulong sender, long arg);
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_frame_event_text();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_frame_event_f64();
+        [global::System.Runtime.InteropServices.SuppressGCTransition, global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_frame_find(ulong root, long key);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_frame_clear(ulong root);
+    }
+
+    /// <summary>Scalar thread-local frame writer and commit helpers (docs/c-abi.md, section 12).</summary>
+    public static unsafe class FerroFrameWriter
+    {
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Begin() => Native.Check(Native.ferro_frame_begin());
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Open(long typeId, long key = 0) => Native.Check(Native.ferro_frame_open(typeId, key));
+
+        public static void Key(string key)
+        {
+            key ??= string.Empty;
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(key);
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(Native.ferro_frame_key_str(ptr, bytes.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Close() => Native.Check(Native.ferro_frame_close());
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetString(long propertyId, string value)
+        {
+            value ??= string.Empty;
+            fixed (char* text = value)
+            {
+                Native.Check(Native.ferro_frame_str16(propertyId, text, value.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetUtf8(long propertyId, global::System.ReadOnlySpan<byte> utf8)
+        {
+            fixed (byte* ptr = utf8)
+            {
+                Native.Check(Native.ferro_frame_str(propertyId, ptr, utf8.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetDouble(long propertyId, double value) => Native.Check(Native.ferro_frame_f64(propertyId, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetInt64(long propertyId, long value) => Native.Check(Native.ferro_frame_i64(propertyId, value));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetBool(long propertyId, bool value) => Native.Check(Native.ferro_frame_bool(propertyId, value ? (byte)1 : (byte)0));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void On(long eventId, long tag, long valuePropertyId = 0) => Native.Check(Native.ferro_frame_on(eventId, tag, valuePropertyId));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Bind(long propertyId, long slot) => Native.Check(Native.ferro_frame_bind(propertyId, slot));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Memo(long version, long tagBase = 0) => Native.Check(Native.ferro_frame_memo(version, tagBase));
+
+        /// <summary>Attempts to reuse a memoized subtree from the previous frame under <paramref name="root"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static bool TryReuse(FerroObject root, long key, long version, long tagBase, out long tagCount)
+        {
+            var result = Native.ferro_frame_reuse(root.Handle, key, version, tagBase);
+            if (result >= 0)
+            {
+                tagCount = result;
+                return true;
+            }
+            tagCount = 0;
+            return false;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Commit(FerroObject root) => Native.Check(Native.ferro_frame_commit(root.Handle));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void CommitBytes(FerroObject root, global::System.ReadOnlySpan<byte> bytes)
+        {
+            fixed (byte* ptr = bytes)
+            {
+                Native.Check(Native.ferro_frame_commit_bytes(root.Handle, ptr, bytes.Length));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroObject Find(FerroObject root, long key) => new FerroObject(Native.ferro_frame_find(root.Handle, key));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Clear(FerroObject root) => Native.Check(Native.ferro_frame_clear(root.Handle));
+
+        public static string EventText()
+        {
+            var ptr = Native.ferro_frame_event_text();
+            return ptr == null ? string.Empty : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr) ?? string.Empty;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double EventDouble() => Native.ferro_frame_event_f64();
+    }
+
+    /// <summary>Reusable managed byte-buffer encoder for committing an entire frame in a single <c>ferro_frame_commit_bytes</c> call.</summary>
+    public sealed unsafe class FerroFrameBuffer
+    {
+        private const uint OpOpen = 1;
+        private const uint OpClose = 2;
+        private const uint OpText = 3;
+        private const uint OpNumber = 4;
+        private const uint OpInteger = 5;
+        private const uint OpBool = 6;
+        private const uint OpOn = 7;
+        private const uint OpText16 = 8;
+        private const uint OpKeyText = 9;
+        private const uint OpMemo = 10;
+        private const uint OpReuse = 11;
+        private const uint OpBind = 12;
+
+        private byte[] buffer;
+        private int length;
+
+        public FerroFrameBuffer(int initialCapacity = 4096)
+        {
+            buffer = new byte[initialCapacity < 64 ? 64 : initialCapacity];
+        }
+
+        public int Length => length;
+
+        public global::System.ReadOnlySpan<byte> WrittenSpan => new global::System.ReadOnlySpan<byte>(buffer, 0, length);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Reset() => length = 0;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void Grow(int needed)
+        {
+            var next = buffer.Length * 2;
+            while (next < length + needed)
+            {
+                next *= 2;
+            }
+            global::System.Array.Resize(ref buffer, next);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void Ensure(int bytes)
+        {
+            if (length + bytes > buffer.Length)
+            {
+                Grow(bytes);
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void WriteHeader(uint op, int totalSize)
+        {
+            var header = (ulong)op | ((ulong)(uint)totalSize << 32);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[length], header);
+            length += 8;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private void WriteWord(long value)
+        {
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[length], value);
+            length += 8;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Open(long typeId, long key = 0)
+        {
+            Ensure(24);
+            WriteHeader(OpOpen, 24);
+            WriteWord(typeId);
+            WriteWord(key);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Close()
+        {
+            Ensure(8);
+            WriteHeader(OpClose, 8);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetDouble(long propertyId, double value)
+        {
+            Ensure(24);
+            WriteHeader(OpNumber, 24);
+            WriteWord(propertyId);
+            WriteWord(global::System.BitConverter.DoubleToInt64Bits(value));
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetInt64(long propertyId, long value)
+        {
+            Ensure(24);
+            WriteHeader(OpInteger, 24);
+            WriteWord(propertyId);
+            WriteWord(value);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetBool(long propertyId, bool value)
+        {
+            Ensure(24);
+            WriteHeader(OpBool, 24);
+            WriteWord(propertyId);
+            WriteWord(value ? 1L : 0L);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void On(long eventId, long tag, long valuePropertyId = 0)
+        {
+            Ensure(32);
+            WriteHeader(OpOn, 32);
+            WriteWord(eventId);
+            WriteWord(tag);
+            WriteWord(valuePropertyId);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Bind(long propertyId, long slot)
+        {
+            Ensure(24);
+            WriteHeader(OpBind, 24);
+            WriteWord(propertyId);
+            WriteWord(slot);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Memo(long version, long tagBase = 0)
+        {
+            Ensure(24);
+            WriteHeader(OpMemo, 24);
+            WriteWord(version);
+            WriteWord(tagBase);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Reuse(long key, long version, long tagBase = 0)
+        {
+            Ensure(32);
+            WriteHeader(OpReuse, 32);
+            WriteWord(key);
+            WriteWord(version);
+            WriteWord(tagBase);
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void SetString(long propertyId, string value)
+        {
+            value ??= string.Empty;
+            var byteLen = value.Length * 2;
+            var padded = (byteLen + 7) & ~7;
+            var total = 24 + padded;
+            Ensure(total);
+            WriteHeader(OpText16, total);
+            WriteWord(propertyId);
+            WriteWord(value.Length);
+            if (byteLen > 0)
+            {
+                fixed (char* src = value)
+                fixed (byte* dst = &buffer[length])
+                {
+                    global::System.Buffer.MemoryCopy(src, dst, padded, byteLen);
+                }
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        public void SetUtf8(long propertyId, global::System.ReadOnlySpan<byte> utf8)
+        {
+            var byteLen = utf8.Length;
+            var padded = (byteLen + 7) & ~7;
+            var total = 24 + padded;
+            Ensure(total);
+            WriteHeader(OpText, total);
+            WriteWord(propertyId);
+            WriteWord(byteLen);
+            if (byteLen > 0)
+            {
+                utf8.CopyTo(new global::System.Span<byte>(buffer, length, byteLen));
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        public void Key(string key)
+        {
+            key ??= string.Empty;
+            var utf8 = global::System.Text.Encoding.UTF8.GetBytes(key);
+            var byteLen = utf8.Length;
+            var padded = (byteLen + 7) & ~7;
+            var total = 16 + padded;
+            Ensure(total);
+            WriteHeader(OpKeyText, total);
+            WriteWord(byteLen);
+            if (byteLen > 0)
+            {
+                global::System.Buffer.BlockCopy(utf8, 0, buffer, length, byteLen);
+            }
+            for (var i = byteLen; i < padded; i++)
+            {
+                buffer[length + i] = 0;
+            }
+            length += padded;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Commit(FerroObject root)
+        {
+            fixed (byte* ptr = buffer)
+            {
+                Native.Check(Native.ferro_frame_commit_bytes(root.Handle, ptr, length));
+            }
+        }
+    }
+
+    /// <summary>An event subscription routed through the single process <see cref="FerroDispatcher"/> (zero per-handler GCHandle).</summary>
+    public readonly struct FerroDispatchSubscription : global::System.IDisposable
+    {
+        private readonly long id;
+        private readonly int slot;
+
+        internal FerroDispatchSubscription(long id, int slot)
+        {
+            this.id = id;
+            this.slot = slot;
+        }
+
+        public void Dispose()
+        {
+            if (id != 0)
+            {
+                Native.Check(Native.ferro_unsubscribe(id));
+                FerroDispatcher.ReleaseSlot(slot);
+            }
+        }
+    }
+
+    /// <summary>Single <c>[UnmanagedCallersOnly]</c> event dispatcher over a managed handler table (zero per-subscription GCHandle).</summary>
+    public static unsafe class FerroDispatcher
+    {
+        private const long SubscriptionTagBase = 1L << 48;
+        private static readonly object Gate = new();
+        private static bool installed;
+        private static global::System.Func<long, FerroObject, long, long> frameHandler;
+        private static global::System.Action<FerroObject>[] slots = new global::System.Action<FerroObject>[64];
+        private static readonly global::System.Collections.Generic.Stack<int> freeSlots = new();
+        private static int slotCount;
+
+        private static void EnsureInstalled()
+        {
+            if (!installed)
+            {
+                Native.Check(Native.ferro_frame_dispatcher((void*)(delegate* unmanaged<long, ulong, long, long>)&DispatchEntry));
+                installed = true;
+            }
+        }
+
+        /// <summary>Sets or clears the handler for frame-bound event tags and direct <see cref="Dispatch"/> calls.</summary>
+        public static void SetHandler(global::System.Func<long, FerroObject, long, long> handler)
+        {
+            frameHandler = handler;
+            if (handler != null)
+            {
+                EnsureInstalled();
+            }
+        }
+
+        /// <summary>Subscribes <paramref name="handler"/> to <paramref name="eventId"/> on <paramref name="target"/> via <c>ferro_subscribe_dispatch</c>.</summary>
+        public static FerroDispatchSubscription Subscribe(FerroObject target, long eventId, global::System.Action<FerroObject> handler)
+        {
+            EnsureInstalled();
+            int slot;
+            lock (Gate)
+            {
+                if (freeSlots.Count > 0)
+                {
+                    slot = freeSlots.Pop();
+                }
+                else
+                {
+                    if (slotCount == slots.Length)
+                    {
+                        global::System.Array.Resize(ref slots, slots.Length * 2);
+                    }
+                    slot = slotCount++;
+                }
+                slots[slot] = handler;
+            }
+            var id = Native.ferro_subscribe_dispatch(target.Handle, eventId, SubscriptionTagBase + slot);
+            if (id <= 0)
+            {
+                ReleaseSlot(slot);
+                throw new FerroException((int)id, Native.LastError());
+            }
+            return new FerroDispatchSubscription(id, slot);
+        }
+
+        /// <summary>Typed helper subscribing a handler through the single dispatcher with zero GCHandle allocation.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroDispatchSubscription Subscribe<T>(T target, long eventId, global::System.Action<T> handler)
+            where T : struct, IFerroObject =>
+            Subscribe(new FerroObject(target.Handle), eventId, sender => handler(Native.Wrap<T>(sender.Handle)));
+
+        internal static void ReleaseSlot(int slot)
+        {
+            lock (Gate)
+            {
+                if ((uint)slot < (uint)slots.Length)
+                {
+                    slots[slot] = null;
+                    freeSlots.Push(slot);
+                }
+            }
+        }
+
+        /// <summary>Invokes the installed process dispatcher via <c>ferro_frame_dispatch</c>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long Dispatch(long tag, FerroObject sender = default, long arg = 0)
+        {
+            var result = Native.ferro_frame_dispatch(tag, sender.Handle, arg);
+            if (result < 0)
+            {
+                throw new FerroException((int)result, Native.LastError());
+            }
+            return result;
+        }
+
+        [global::System.Runtime.InteropServices.UnmanagedCallersOnly]
+        private static long DispatchEntry(long tag, ulong sender, long arg)
+        {
+            try
+            {
+                if (tag >= SubscriptionTagBase)
+                {
+                    var idx = (int)(tag - SubscriptionTagBase);
+                    var current = slots;
+                    if ((uint)idx < (uint)current.Length)
+                    {
+                        current[idx]?.Invoke(new FerroObject(sender));
+                    }
+                    return 0;
+                }
+                var handler = frameHandler;
+                return handler != null ? handler(tag, new FerroObject(sender), arg) : 0;
+            }
+            catch (global::System.Exception error)
+            {
+                global::System.Console.Error.WriteLine("ferroui: a dispatched handler failed: " + error.Message);
+                return 0;
+            }
         }
     }
 """
@@ -514,6 +1388,7 @@ def attached_lines(prop, declaration, taken):
 
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
+    groups = set(GROUPS) if manifest is None else set(AppSelection(model, manifest).groups)
     properties = {prop["name"]: prop for prop in model["properties"]}
     events = {event["name"]: event for event in model["events"]}
     classes = ordered(model, selection)
@@ -521,6 +1396,12 @@ def generate(model, manifest=None):
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines = [HEADER]
     lines += RUNTIME.rstrip("\n").split("\n")
+    if "controls" in groups:
+        lines += CONTROLS_RUNTIME.rstrip("\n").split("\n")
+    if "signals" in groups:
+        lines += SIGNALS_RUNTIME.rstrip("\n").split("\n")
+    if "frames" in groups:
+        lines += FRAMES_RUNTIME.rstrip("\n").split("\n")
     lines += ["", "    internal static unsafe partial class Native", "    {",
               f"        internal const int AbiVersion = {model['abi_version']};",
               f"        internal const int BufferTooSmall = {statuses['FERRO_BUFFER_TOO_SMALL']};",

@@ -452,19 +452,36 @@ class CSharpTests(unittest.TestCase):
 
     def test_only_callback_free_leaf_calls_skip_the_gc_transition(self):
         # Only provably callback-free leaf calls may carry SuppressGCTransition.
-        # Writes, ferro_release (which invokes ReleaseHandler on drop), and lifecycle/event calls
-        # can re-enter managed [UnmanagedCallersOnly] callbacks and must NEVER suppress GC transitions.
+        # Writes, ferro_release (which invokes ReleaseHandler on drop), signal apply, frame commits,
+        # and lifecycle/event calls can re-enter managed [UnmanagedCallersOnly] callbacks and must
+        # NEVER suppress GC transitions.
         allowed = {
             "ferro_abi_version", "ferro_api_fingerprint", "ferro_selection_fingerprint",
             "ferro_is_ui_thread", "ferro_last_error", "ferro_last_error_code", "ferro_clear_error",
             "ferro_retain", "ferro_get_f64_or", "ferro_get_i64_or", "ferro_get_bool_or",
             "ferro_get_handle", "ferro_property_id", "ferro_event_id",
+            "ferro_signal_set_i64", "ferro_signal_set_f64", "ferro_signal_set_bool",
+            "ferro_signal_set_handle", "ferro_signal_get_i64", "ferro_signal_get_f64",
+            "ferro_signal_get_bool", "ferro_signal_version", "ferro_signal_get_cstr",
+            "ferro_signal_take_changed",
+            "ferro_frame_begin", "ferro_frame_open", "ferro_frame_key_str", "ferro_frame_close",
+            "ferro_frame_str", "ferro_frame_str16", "ferro_frame_f64", "ferro_frame_i64",
+            "ferro_frame_bool", "ferro_frame_on", "ferro_frame_bind", "ferro_frame_memo",
+            "ferro_frame_reuse", "ferro_frame_event_text", "ferro_frame_event_f64",
+            "ferro_frame_find",
         }
         forbidden = {
             "ferro_init", "ferro_create", "ferro_release", "ferro_add_child", "ferro_remove_child",
             "ferro_clear", "ferro_show", "ferro_close", "ferro_raise", "ferro_set_f64",
             "ferro_set_i64", "ferro_set_bool", "ferro_set_handle", "ferro_set_str16",
-            "ferro_get_str", "ferro_subscribe_data", "ferro_unsubscribe", "ferro_app_run",
+            "ferro_get_str", "ferro_subscribe_data", "ferro_subscribe_dispatch",
+            "ferro_unsubscribe", "ferro_app_run", "ferro_quit", "ferro_post_data",
+            "ferro_run_jobs", "ferro_timer_start", "ferro_timer_stop", "ferro_markup_load",
+            "ferro_markup_find", "ferro_signal_table", "ferro_signals_init", "ferro_signal_new",
+            "ferro_signal_free", "ferro_signal_set_str", "ferro_signal_bind", "ferro_signal_watch",
+            "ferro_signal_unbind", "ferro_signals_apply", "ferro_frame_commit",
+            "ferro_frame_commit_bytes", "ferro_frame_dispatcher", "ferro_frame_dispatch",
+            "ferro_frame_clear",
         }
         suppressed = set()
         for line in self.text.split("\n"):
@@ -477,6 +494,22 @@ class CSharpTests(unittest.TestCase):
                     self.assertIn(fn, allowed, f"unexpected SuppressGCTransition on {fn}")
                     self.assertNotIn(fn, forbidden, f"callback-capable {fn} must not carry SuppressGCTransition")
         self.assertEqual(suppressed, allowed)
+
+    def test_fast_path_apis_are_generated(self):
+        for symbol in (
+            "public readonly unsafe struct FerroSignalTable",
+            "public static unsafe class FerroFrameWriter",
+            "public sealed unsafe class FerroFrameBuffer",
+            "public static unsafe class FerroDispatcher",
+            "public readonly struct FerroTimer",
+            "public static void Post(",
+            "public static void RunJobs()",
+            "public static FerroTimer StartTimer(",
+            "public static FerroObject LoadMarkup(",
+            "public static FerroObject FindMarkup(",
+            "public static void Quit()",
+        ):
+            self.assertIn(symbol, self.text)
 
     def test_no_call_is_ambiguous(self):
         # Constraints leave one candidate per name unless a class and its ancestor both have it.
@@ -497,6 +530,39 @@ class CSharpTests(unittest.TestCase):
         self.assertIn("ferro_type_button();", text)
         self.assertIn("public readonly struct ContentControl", text)
         self.assertNotIn("public readonly struct Grid", text)
+
+    def test_selection_gates_abi_groups(self):
+        core_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": []})
+        for absent in (
+            "ferro_raise(",
+            "public static void Raise(",
+            "ferro_signal_table(",
+            "FerroSignalTable",
+            "ferro_frame_begin(",
+            "ferro_subscribe_dispatch(",
+            "FerroFrameWriter",
+            "FerroFrameBuffer",
+            "FerroDispatcher",
+        ):
+            self.assertNotIn(absent, core_only)
+
+        signals_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["signals"]})
+        self.assertIn("FerroSignalTable", signals_only)
+        self.assertIn("ferro_signal_table(", signals_only)
+        self.assertNotIn("FerroFrameWriter", signals_only)
+        self.assertNotIn("ferro_raise(", signals_only)
+
+        frames_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["frames"]})
+        self.assertIn("FerroFrameWriter", frames_only)
+        self.assertIn("FerroFrameBuffer", frames_only)
+        self.assertIn("FerroDispatcher", frames_only)
+        self.assertNotIn("FerroSignalTable", frames_only)
+        self.assertNotIn("ferro_raise(", frames_only)
+
+        controls_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["controls"]})
+        self.assertIn("public static void Raise(", controls_only)
+        self.assertNotIn("FerroSignalTable", controls_only)
+        self.assertNotIn("FerroFrameWriter", controls_only)
 
     def test_the_generated_files_are_up_to_date(self):
         for directory, manifest_path in CSHARP.targets():
@@ -607,6 +673,17 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(found["classes"], ["Button"])
         self.assertEqual(found["properties"], ["Content", "FontSize", "Grid.Row"])
         self.assertEqual(found["events"], ["Click"])
+        self.assertEqual(found["abi"], [])
+
+    def test_csharp_fast_path_abi_groups(self):
+        found = self.collect("Fast.cs", """
+            var table = FerroSignalTable.Open();
+            var frame = new FerroFrameBuffer();
+            FerroDispatcher.SetHandler((t, s, a) => 0);
+            Ferro.Raise(Button.Create(), 1);
+        """)
+        self.assertEqual(found["classes"], ["Button"])
+        self.assertEqual(found["abi"], ["controls", "frames", "signals"])
 
     def test_osprey_sources_keep_every_group(self):
         found = self.collect("app.osp", 'let b = button() |> fontSize(12.0) |> onClick(1)\n')
