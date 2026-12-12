@@ -136,7 +136,7 @@ EXTERN_TYPES = {
     "callback:FerroNotifyFn": "fn(Ptr, int, int) -> int32",
     "callback:FerroPointerFn": "fn(Ptr, int, int32, float, float, int) -> int32",
     "callback:FerroKeyFn": "fn(Ptr, int, int32, int, int) -> int32",
-    # A `FerroBuffer *` (docs/c-abi.md, section 28): Osprey passes a null pointer and reads the
+    # A `FerroBuffer *` (docs/c-abi.md, section 32): Osprey passes a null pointer and reads the
     # fields of a lock with `ferro_buffer_field`.
     "buffer": "Ptr",
 }
@@ -309,6 +309,10 @@ class Selection:
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint
+        # The calls a library built for the manifest exports (the core and the groups it names,
+        # docs/c-abi.md, section 17); `None` for the full bindings, which declare every call. A
+        # call of another group cannot link against that library, so it is not declared.
+        self.functions = None if manifest is None else set(AppSelection(model, manifest).functions)
         self.properties = {p["name"] for p in model["properties"]
                            if self.full or any(d["owner"] in self.classes for d in p["declarations"])}
         self.events = {e["name"] for e in model["events"]
@@ -392,7 +396,7 @@ def generate_abi(model, names, selection):
     lines.append("")
     skipped = []
     for function in model["abi"]["functions"]:
-        if group_of(function["name"]) not in ("core", *selection.groups):
+        if selection.functions is not None and function["name"] not in selection.functions:
             continue
         params, ok = [], True
         for param in function["params"]:
