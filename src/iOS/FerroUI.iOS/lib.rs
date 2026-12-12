@@ -30,6 +30,8 @@ pub mod native_control_host_impl;
 pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
 pub mod ios_screens;
+#[cfg(feature = "share")]
+pub mod ios_share;
 pub mod platform;
 pub mod platform_settings;
 pub mod storage;

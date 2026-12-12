@@ -191,6 +191,21 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
   `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
   grow (docs/binary-size.md, section 10, rule 10).
 
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. The `share` feature of `ferroui-ios` (on by default) compiles it. Tests: the
+items of a package and the result mapping.
+
 #### Android (#1847)
 
 `AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:

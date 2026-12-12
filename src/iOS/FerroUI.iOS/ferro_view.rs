@@ -631,6 +631,9 @@ pub struct TopLevelImpl {
     /// feature.
     #[cfg(feature = "alerts")]
     dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
+    /// The share sheet (#1847), created on first use; the `share` feature.
+    #[cfg(feature = "share")]
+    share: OnceCell<Rc<crate::ios_share::IosShare>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -662,6 +665,8 @@ impl TopLevelImpl {
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             #[cfg(feature = "alerts")]
             dialog: OnceCell::new(),
+            #[cfg(feature = "share")]
+            share: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -791,6 +796,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
             let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
             return Some(Rc::new(dialog));
+        }
+
+        // The share sheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
+            return Some(Rc::new(share));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
