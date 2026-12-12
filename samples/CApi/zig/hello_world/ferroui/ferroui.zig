@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -899287299476857910;
-const selection_fingerprint: i64 = 611614007339757340;
+const api_fingerprint: i64 = -289949477949417170;
+const selection_fingerprint: i64 = 3295420037624152715;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();

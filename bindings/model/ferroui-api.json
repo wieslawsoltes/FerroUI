@@ -2,7 +2,7 @@
  "format": 2,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -899287299476857910,
+ "fingerprint": -289949477949417170,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -51874,32 +51874,6 @@
      "args": "RoutedEventArgs",
      "raisable": true,
      "doc": "Routed event that can be used for global tracking of opening windows."
-    }
-   ],
-   "value_property": null,
-   "dispatch": [
-    "token",
-    "user_data",
-    "frame_tag"
-   ]
-  },
-  {
-   "id": 104,
-   "name": "TextInputMethodClientRequeryRequested",
-   "words": [
-    "text",
-    "input",
-    "method",
-    "client",
-    "requery",
-    "requested"
-   ],
-   "declarations": [
-    {
-     "owner": "InputMethod",
-     "args": "TextInputMethodClientRequeryRequestedEventArgs",
-     "raisable": false,
-     "doc": "Defines the `TextInputMethodClientRequeryRequested` event: raise it on an element to have the input system query the focused element for its text input method client again."
     }
    ],
    "value_property": null,

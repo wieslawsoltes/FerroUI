@@ -79,6 +79,15 @@ EXTRACTOR = ["cargo", "run", "--locked", "--quiet", "--profile", "fast-release",
 
 # The property a frame reads when an event fires, given to the message as its value
 # (`ferro_frame_on(event, tag, value_property)`): the text of a text box, the value of a range.
+# The routed events the facts have and the model leaves out for now, each with its issue: the
+# table of event names stays the one of main until the issue lands, and the event is reported on
+# every run. A held event the facts no longer have fails the run, so the list never outlives it.
+HELD_EVENTS = {
+    # main's walk of the text misses its accessor (parentheses on two lines); it is added with
+    # the pay-for-use table of event names, so that it costs nothing in the samples.
+    "TextInputMethodClientRequeryRequested": "#2242",
+}
+
 EVENT_VALUES = {
     "TextChanged": "Text",
     "TextChanging": "Text",
@@ -504,10 +513,14 @@ def build(summary=None):
 
     events = {}
     own_events = {}
+    held = set()
     for owner in sorted(model.events):
         for snake, args in model.events[owner]:
             details = model.event_details.get((owner, snake), {})
             name = details.get("name") or pascal(snake)
+            if name in HELD_EVENTS:
+                held.add(name)
+                continue
             entry = events.setdefault(name, {"name": name, "words": words(name), "declarations": [],
                                              "value_property": EVENT_VALUES.get(name),
                                              "dispatch": ["token", "user_data", "frame_tag"]})
@@ -518,6 +531,13 @@ def build(summary=None):
                 "doc": details.get("doc", ""),
             })
             own_events.setdefault(owner, []).append(name)
+
+    gone = sorted(set(HELD_EVENTS) - held)
+    if gone:
+        raise SystemExit(f"HELD_EVENTS names events the facts do not have any more: {gone}; remove them")
+    for name in sorted(held):
+        print(f"held: the routed event {name} is left out of the model and the event table ({HELD_EVENTS[name]})",
+              file=sys.stderr)
 
     # Append-only: the names of the tables keep their IDs, a new name gets the next one. A name
     # that went away keeps its ID (the library interns it, and nothing finds it).
