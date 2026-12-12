@@ -108,7 +108,7 @@ def features_of(selection):
 
 def environment(selection, out):
     """The variables of the build of the library of a selection: its fingerprint, the calls of its
-    function table (`table.txt`, docs/c-abi.md, section 27) and its groups of calls."""
+    function table (`table.txt`, docs/c-abi.md, section 28) and its groups of calls."""
     return {
         "FERROUI_CAPI_SELECTION": str(selection.fingerprint),
         "FERROUI_CAPI_TABLE": os.path.join(out, "table.txt"),

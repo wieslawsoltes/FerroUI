@@ -1,13 +1,13 @@
 //! The cases of the hand-written parts of #2081 that `registered.rs` lists among the data paths,
 //! each against the calls it replaces (the `rust` column of its line is those calls):
 //!
-//! - tagged values (#2110, docs/c-abi.md, section 26): 100 writes and 100 reads in one batch
+//! - tagged values (#2110, docs/c-abi.md, section 27): 100 writes and 100 reads in one batch
 //!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch
 //!   against a frame, and a handler with the values of an event against one with scalars;
-//! - the function table (#2111, section 27): a write and the handle table through entries of the
+//! - the function table (#2111, section 28): a write and the handle table through entries of the
 //!   table against the calls (both through a pointer the optimizer cannot see through, as a call
 //!   into a dynamic library is), and `ferro_get_api` itself;
-//! - handle lifetimes (#2112, section 28): a release on the UI thread through `ferro_release_any`,
+//! - handle lifetimes (#2112, section 29): a release on the UI thread through `ferro_release_any`,
 //!   the release queue (releases queued by another thread and their drain), a wrapper and a weak
 //!   handle read back.
 //!

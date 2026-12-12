@@ -312,7 +312,7 @@ def check_library():
         raise FerroError(-1, "the library was built for another selection")
 
 
-# ---- tagged values (docs/c-abi.md, section 26): many properties in one call ----------------------
+# ---- tagged values (docs/c-abi.md, section 27): many properties in one call ----------------------
 
 class _Text(_c.Structure):
     _fields_ = [("data", _c.c_char_p), ("length", _I)]
@@ -458,7 +458,7 @@ def get_values(reads):
     return [_python_value(record.value) for record in records]
 
 
-# ---- handle lifetimes (docs/c-abi.md, section 28) ------------------------------------------------
+# ---- handle lifetimes (docs/c-abi.md, section 29) ------------------------------------------------
 
 def release_any(target):
     """Gives a reference of `target` back from any thread (a finalizer, a thread of a pool): on the
