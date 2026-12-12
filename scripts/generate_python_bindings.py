@@ -367,6 +367,152 @@ def check_library():
         raise FerroError(-1, "the library was built for another selection")
 
 
+# ---- tagged values (docs/c-abi.md, section 27): many properties in one call ----------------------
+
+class _Text(_c.Structure):
+    _fields_ = [("data", _c.c_char_p), ("length", _I)]
+
+
+class _Data(_c.Union):
+    _fields_ = [("integer", _I), ("number", _c.c_double), ("handle", _H), ("text", _Text),
+                ("quad", _c.c_double * 4)]
+
+
+class _Value(_c.Structure):
+    _fields_ = [("kind", _S), ("reserved", _S), ("data", _Data)]
+
+
+class _Record(_c.Structure):
+    _fields_ = [("object", _H), ("property", _I), ("value", _Value), ("status", _S), ("reserved", _S)]
+
+
+_functions = {}
+
+
+def _optional(name, result, *arguments):
+    """A call of an optional group, resolved on its first use: a library for one application has it
+    only when its manifest names the group."""
+    function = _functions.get(name)
+    if function is None:
+        try:
+            function = _fn(name, result, *arguments)
+        except AttributeError:
+            raise FerroError(-12, f"the library has no {name}: its manifest does not name the group of the call") from None
+        _functions[name] = function
+    return function
+
+
+def _value_of(value, kept):
+    item = _Value()
+    if value is None:
+        item.kind = 0
+    elif isinstance(value, bool):
+        item.kind, item.data.integer = 1, int(value)
+    elif isinstance(value, _enum.Enum):
+        item.kind, item.data.integer = 11, int(value.value)
+    elif isinstance(value, int):
+        item.kind, item.data.integer = 2, value
+    elif isinstance(value, float):
+        item.kind, item.data.number = 3, value
+    elif isinstance(value, str):
+        data = value.encode("utf-8")
+        kept.append(data)
+        item.kind, item.data.text.data, item.data.text.length = 4, data, len(data)
+    elif isinstance(value, FerroObject):
+        item.kind, item.data.handle = 5, value.handle
+    elif isinstance(value, tuple) and len(value) == 4:
+        item.kind = 7
+        item.data.quad[:] = [float(part) for part in value]
+    else:
+        raise TypeError(f"no tagged value for {value!r}")
+    return item
+
+
+def _python_value(value):
+    kind = value.kind
+    if kind == 0:
+        return None
+    if kind == 1:
+        return bool(value.data.integer)
+    if kind in (2, 6, 11):
+        return value.data.integer
+    if kind == 3:
+        return value.data.number
+    if kind == 4:
+        return _c.string_at(value.data.text.data, value.data.text.length).decode("utf-8")
+    if kind == 5:
+        return FerroObject(value.data.handle) if value.data.handle else None
+    if kind in (8, 9):
+        return tuple(value.data.quad[:2])
+    if kind in (7, 10):
+        return tuple(value.data.quad[:])
+    return None
+
+
+def set_values(writes):
+    """Writes many properties of many objects in one call: `writes` is a list of (object, property
+    ID, value), a value being None, a bool, an int, an enumeration member, a float, a str, an object
+    or a tuple of four numbers (a thickness). One call through ctypes in place of one per value.
+    Raises FerroError with the status of the first record that failed; the others are written."""
+    kept = []
+    records = (_Record * len(writes))()
+    for record, (target, prop, value) in zip(records, writes):
+        record.object, record.property, record.value = target.handle, prop, _value_of(value, kept)
+    failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(records, len(writes))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+
+
+class ValueBatch:
+    """Writes of the same properties of the same objects again and again (a frame of a game, a
+    poll of a model): the records are made once, `set` changes a value in place and `apply` writes
+    them all in one call. Twice as fast per value as one call each through ctypes, where
+    `set_values` builds the records again every time."""
+
+    def __init__(self, targets):
+        self._records = (_Record * len(targets))()
+        self._kept = [None] * len(targets)
+        for record, (target, prop) in zip(self._records, targets):
+            record.object, record.property = target.handle, prop
+
+    def set(self, index, value):
+        kept = []
+        self._records[index].value = _value_of(value, kept)
+        self._kept[index] = kept
+
+    def set_number(self, index, value):
+        """`set` for a number, with no object made per call."""
+        record = self._records[index].value
+        record.kind, record.data.number = 3, value
+
+    def apply(self):
+        failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(self._records, len(self._records))
+        if failed < 0:
+            raise FerroError(failed, _error_text())
+        if failed:
+            first = next(record.status for record in self._records if record.status != _OK)
+            raise FerroError(first, _error_text())
+
+
+def get_values(reads):
+    """Reads many properties of many objects in one call: `reads` is a list of (object, property
+    ID); returns their values in the kinds of the properties (None, bool, int, float, str, an
+    object with one reference, a tuple). Raises FerroError for the first record that failed."""
+    records = (_Record * len(reads))()
+    for record, (target, prop) in zip(records, reads):
+        record.object, record.property = target.handle, prop
+    failed = _optional("ferro_get_values", _I, _c.POINTER(_Record), _I)(records, len(reads))
+    if failed < 0:
+        raise FerroError(failed, _error_text())
+    if failed:
+        first = next(record.status for record in records if record.status != _OK)
+        raise FerroError(first, _error_text())
+    return [_python_value(record.value) for record in records]
+
+
 def run_app(start):
     """Runs the application: `start` is called on the UI thread once it is set up, then the main
     loop runs until the application ends."""

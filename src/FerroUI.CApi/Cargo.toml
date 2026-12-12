@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection"]
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values"]
 # The log sink, failure locations, DevTools and the counters of a window (section 26).
 diagnostics = []
 # Screens, windows and system settings (section 25).
@@ -76,6 +76,11 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
+# Tagged values (#2110, docs/c-abi.md, section 27): `ferro_set_values`, `ferro_get_values`, the
+# one-value forms and handlers that receive the values of an event. In the full library; a library
+# for one application (section 17) has them when its manifest names the group `values`. The
+# shapes (`FerroValue`, `FerroValueRecord`) are in every library.
+values = []
 # `ferro_last_error_location` (#2079, docs/c-abi.md, section 26): each failure remembers where in
 # the library it was detected. Off by default, so that no call site of an error carries it; a build
 # for development turns it on.

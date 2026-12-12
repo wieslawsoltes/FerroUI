@@ -29,6 +29,33 @@ pub const DATA_PATHS: &[Case] = &[
     },
     #[cfg(feature = "collections")]
     Case { group: Group::Collections, name: "list: replace one key", measure: crate::collections::replace_one },
+    // Tagged values and batches (#2110, docs/c-abi.md, section 27).
+    #[cfg(feature = "values")]
+    Case {
+        group: Group::Values,
+        name: "100 writes of FontSize (calls / one batch)",
+        measure: crate::hand_written::batch_writes,
+    },
+    #[cfg(feature = "values")]
+    Case {
+        group: Group::Values,
+        name: "100 reads of FontSize (calls / one batch)",
+        measure: crate::hand_written::batch_reads,
+    },
+    #[cfg(feature = "values")]
+    Case {
+        group: Group::Values,
+        name: "one write (ferro_set_f64 / ferro_set_value)",
+        measure: crate::hand_written::one_value,
+    },
+    #[cfg(feature = "values")]
+    Case {
+        group: Group::Values,
+        name: "100 texts change (frame / one batch)",
+        measure: crate::hand_written::batch_texts,
+    },
+    #[cfg(feature = "values")]
+    Case { group: Group::Values, name: "raise Click (scalars / values)", measure: crate::hand_written::event_values },
 ];
 
 /// The pairs of a generated function and the hand-written function of the same shape.

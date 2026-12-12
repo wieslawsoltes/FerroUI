@@ -24,7 +24,11 @@
 //!   against 100 setter calls, a load of a watched value against a getter, and a value bound in
 //!   a frame of 100 elements changed by a store and an apply against the frame written again.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --bench call_overhead`. No window and no
+//! - tagged values (section 27, with the feature `values`): 100 writes and 100 reads in one batch
+//!   against single calls, one tagged write against its scalar call, 100 changed texts as a batch,
+//!   as single calls and as a frame, and a handler that receives the values of an event.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values --bench call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds
@@ -48,6 +52,10 @@
 //! long run of one case for a profiler). `CALL_OVERHEAD_GATE=1` also prints a line per case for the
 //! performance gate (`CAPI {...}`, `scripts/perf/gate.py --only capi`; docs/c-abi.md, section 13.5).
 
+// The cases of the hand-written parts of #2081 (tagged values, the function table, handle
+// lifetimes), which `registered.rs` lists among the data paths.
+#[path = "call_overhead/hand_written.rs"]
+mod hand_written;
 #[path = "call_overhead/harness.rs"]
 mod harness;
 #[path = "call_overhead/registered.rs"]
@@ -69,12 +77,12 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_overrides, instantiate, FerroObjectImpl, Rect, Ref, Size, StyledElementImpl,
     Visual, VisualImpl,
 };
-use ferroui_controls::{Control, ControlImpl, StackPanel};
 use ferroui_capi::*;
 use ferroui_controls::{Button, TextBlock};
+use ferroui_controls::{Control, ControlImpl, StackPanel};
+use harness::{line, line_abi, measure, measure_n, report, selected, Group, ITERATIONS, SAMPLES};
 use std::cell::Cell;
 use std::ffi::{c_char, c_void, CStr};
-use harness::{line, line_abi, measure, measure_n, report, selected, Group, ITERATIONS, SAMPLES};
 use std::hint::black_box;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -200,7 +208,8 @@ fn main() {
         let abi = measure(|_| {
             let mut length = 0i64;
             // SAFETY: a buffer of `buffer.len()` bytes and a pointer to a local.
-            let code = unsafe { ferro_get_str(handle, text, buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length) };
+            let code =
+                unsafe { ferro_get_str(handle, text, buffer.as_mut_ptr().cast(), buffer.len() as i64, &mut length) };
             debug_assert_eq!(code, FERRO_OK);
             black_box((&buffer, length));
         });
@@ -237,7 +246,11 @@ fn main() {
 
     // The parts of a call.
     if selected(Group::Calls, "check of the thread") {
-        line_abi(Group::Calls, "check of the thread (ferro_is_ui_thread)", measure(|_| assert!(black_box(ferro_is_ui_thread()))));
+        line_abi(
+            Group::Calls,
+            "check of the thread (ferro_is_ui_thread)",
+            measure(|_| assert!(black_box(ferro_is_ui_thread()))),
+        );
     }
     if selected(Group::Handles, "handle table") {
         let abi = measure(|_| {
@@ -556,7 +569,14 @@ ferro_overrides! { impl VisualImpl for Swatch {
     }
 } }
 
-unsafe extern "C" fn swatch_measure(_: *mut c_void, _: FerroHandle, _: f64, _: f64, width: *mut f64, height: *mut f64) -> FerroStatus {
+unsafe extern "C" fn swatch_measure(
+    _: *mut c_void,
+    _: FerroHandle,
+    _: f64,
+    _: f64,
+    width: *mut f64,
+    height: *mut f64,
+) -> FerroStatus {
     // SAFETY: the out-parameters of the call.
     unsafe {
         *width = 40.0;
@@ -565,7 +585,14 @@ unsafe extern "C" fn swatch_measure(_: *mut c_void, _: FerroHandle, _: f64, _: f
     0
 }
 
-unsafe extern "C" fn swatch_arrange(_: *mut c_void, _: FerroHandle, w: f64, h: f64, width: *mut f64, height: *mut f64) -> FerroStatus {
+unsafe extern "C" fn swatch_arrange(
+    _: *mut c_void,
+    _: FerroHandle,
+    w: f64,
+    h: f64,
+    width: *mut f64,
+    height: *mut f64,
+) -> FerroStatus {
     // SAFETY: the out-parameters of the call.
     unsafe {
         *width = w;
@@ -596,7 +623,8 @@ fn controls() {
     };
     let count = 1000;
     let rust_panel = StackPanel::new();
-    let rust_children: Vec<Ref<Swatch>> = (0..count).map(|_| instantiate(Swatch { base: Control::construct() })).collect();
+    let rust_children: Vec<Ref<Swatch>> =
+        (0..count).map(|_| instantiate(Swatch { base: Control::construct() })).collect();
     for child in &rust_children {
         rust_panel.children().add(child);
     }
@@ -635,8 +663,10 @@ fn controls() {
             }
             recorder.reset();
         };
-        let rust = measure_n(ITERATIONS / count as u32, |_| render(&mut rust_children.iter().map(|c| -> &Visual { c })));
-        let abi = measure_n(ITERATIONS / count as u32, |_| render(&mut foreign_children.iter().map(|c| -> &Visual { c })));
+        let rust =
+            measure_n(ITERATIONS / count as u32, |_| render(&mut rust_children.iter().map(|c| -> &Visual { c })));
+        let abi =
+            measure_n(ITERATIONS / count as u32, |_| render(&mut foreign_children.iter().map(|c| -> &Visual { c })));
         line(Group::Controls, "controls: render 1000", rust, abi);
     }
     if selected(Group::Controls, "controls: registered property") {

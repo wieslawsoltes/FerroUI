@@ -29,6 +29,9 @@ pub enum Group {
     Signals,
     /// Controls written through the ABI (section 15).
     Controls,
+    /// Tagged values and batches (#2110).
+    #[cfg_attr(not(feature = "values"), allow(dead_code))]
+    Values,
     /// A generated function against the hand-written function of the same shape.
     Pairs,
     /// Asynchronous operations (section 21, the area `operations`).
@@ -48,6 +51,7 @@ impl Group {
             Group::Frames => "frames",
             Group::Signals => "signals",
             Group::Controls => "controls",
+            Group::Values => "values",
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",

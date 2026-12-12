@@ -151,7 +151,7 @@ jobs:
         run: make -C samples/CApi test-cpp CARGO_FLAGS="--no-default-features --features type-tables,areas"
       # Markup through the ABI (#1490): the library with the run-time XAML loader.
       - name: Rust tests of markup through the ABI
-        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup --lib markup
+        run: cargo test --locked -p ferroui-capi --no-default-features --features type-tables,markup,values --lib markup
       # The Python bindings (#1490): ctypes, nothing to install; with the markup library.
       - name: Tests of the Python bindings
         env:

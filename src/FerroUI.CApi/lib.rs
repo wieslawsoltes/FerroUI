@@ -17,7 +17,11 @@
 //!   call. A name is UTF-8 with a length; a negative length means NUL-terminated.
 //! - **Values** cross as scalars: a setter and a getter per kind ([`ferro_set_str`],
 //!   [`ferro_set_f64`], [`ferro_set_i64`] (enumerations as integers), [`ferro_set_bool`],
-//!   [`ferro_set_handle`]), which cover every property without a function per control.
+//!   [`ferro_set_handle`]), which cover every property without a function per control. A
+//!   [`FerroValue`] is the one tagged shape of a value (text, numbers, handles, colours,
+//!   thicknesses, points, sizes, rectangles, enumerations, buffer views), and
+//!   [`ferro_set_values`] and [`ferro_get_values`] write and read many properties of many objects
+//!   in one call.
 //! - **Errors.** Functions return a [`FerroStatus`] (`0` is success, errors are negative), and
 //!   [`ferro_last_error`] gives the message of the last failure on the calling thread. Nothing
 //!   unwinds across the boundary: every exported function catches a panic and returns
@@ -99,6 +103,9 @@ mod system;
 // Themes, resources and styles at run time (#2075).
 #[cfg(feature = "theming")]
 mod theming;
+// Tagged values and batches of property values (#2110): the calls, behind the feature `values`.
+#[cfg(feature = "values")]
+mod tagged;
 mod thread;
 mod timer;
 // The window of an element, for the areas that act on one.
@@ -109,6 +116,8 @@ mod top_level;
 mod transfer;
 mod tree;
 mod types;
+// The shapes of tagged values (#2110): types and constants, in every library.
+mod value_types;
 mod values;
 
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
@@ -186,6 +195,9 @@ pub use theming::{
     ferro_style_class_has, ferro_style_class_remove, ferro_styles_add, ferro_styles_remove, ferro_theme_on_changed,
     ferro_theme_set_accent, ferro_theme_set_variant, ferro_theme_variant,
 };
+#[cfg(feature = "values")]
+pub use tagged::{ferro_get_value, ferro_get_values, ferro_set_value, ferro_set_values, ferro_subscribe_values};
+pub use value_types::*;
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]

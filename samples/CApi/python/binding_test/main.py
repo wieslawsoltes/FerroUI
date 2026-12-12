@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from ferroui import (  # noqa: E402
     Border, Button, Control, FerroError, FerroObject, Grid, HorizontalAlignment, StackPanel, TextBlock,
-    check_library, event_id, init, load_markup, raise_event,
+    check_library, event_id, get_values, init, load_markup, property_id, raise_event, set_values, ValueBatch,
 )
 
 import ferroui as _ferroui  # noqa: E402
@@ -159,6 +159,47 @@ def test_markup():
     root.release()
 
 
+def test_tagged_values():
+    """Many properties in one call (docs/c-abi.md, section 27), and what it saves through ctypes."""
+    import time
+
+    blocks = [TextBlock() for _ in range(100)]
+    font_size, text, margin = property_id("FontSize"), property_id("Text"), property_id("Margin")
+    set_values([(blocks[0], text, "batched"), (blocks[0], margin, (1, 2, 3, 4))]
+               + [(block, font_size, 15.0) for block in blocks])
+    check(blocks[0].text == "batched", "a text of a batch")
+    check(all(block.font_size == 15 for block in blocks), "the numbers of a batch")
+    read = get_values([(blocks[0], text), (blocks[0], margin), (blocks[1], font_size)])
+    check(read == ["batched", (1.0, 2.0, 3.0, 4.0), 15.0], f"a batch read back: {read}")
+    try:
+        set_values([(blocks[0], property_id("Grid.Row"), -1)])
+        check(False, "an invalid value in a batch")
+    except FerroError as error:
+        check(error.status == -11, "the status of the record that failed")
+    rounds = 20
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        for block in blocks:
+            block.font_size = 12.0 + (round_ & 1)
+    calls = (time.perf_counter() - start) / (rounds * len(blocks))
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        set_values([(block, font_size, 12.0 + (round_ & 1)) for block in blocks])
+    batch = (time.perf_counter() - start) / (rounds * len(blocks))
+    kept = ValueBatch([(block, font_size) for block in blocks])
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        for index in range(len(blocks)):
+            kept.set_number(index, 12.0 + (round_ & 1))
+        kept.apply()
+    batch_kept = (time.perf_counter() - start) / (rounds * len(blocks))
+    check(blocks[0].font_size == 12.0 + ((rounds - 1) & 1), "a kept batch")
+    print(f"python: a write of FontSize, one call each {calls * 1e9:.0f} ns, set_values of 100 {batch * 1e9:.0f} ns, "
+          f"a kept ValueBatch of 100 {batch_kept * 1e9:.0f} ns")
+    for block in blocks:
+        block.release()
+
+
 def test_operations():
     """An asynchronous operation (docs/c-abi.md, section 21) over the raw calls of the library."""
     import ctypes as c
@@ -282,6 +323,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_tagged_values()
     test_diagnostics()
     test_system()
     test_theming()

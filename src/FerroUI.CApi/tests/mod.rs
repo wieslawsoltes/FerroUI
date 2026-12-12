@@ -26,6 +26,8 @@ mod support;
 mod system_tests;
 #[cfg(feature = "theming")]
 mod theming_tests;
+#[cfg(feature = "values")]
+mod tagged_tests;
 mod tree_tests;
 mod types_tests;
 mod values_tests;

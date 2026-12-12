@@ -210,6 +210,58 @@
 // The data is linked to the target.
 #define FERRO_DRAG_LINK 4
 
+// [`FerroValue`]: no value. Written, it writes null (an object property, a text property that can
+// be null). On input to `ferro_get_values` it asks for the value in the kind of the property.
+#define FERRO_VALUE_NULL 0
+
+// [`FerroValue`]: a boolean in `data.integer` (`0` false, any other value true; the library writes
+// `0` or `1`).
+#define FERRO_VALUE_BOOL 1
+
+// [`FerroValue`]: an integer in `data.integer`.
+#define FERRO_VALUE_I64 2
+
+// [`FerroValue`]: a number in `data.number`.
+#define FERRO_VALUE_F64 3
+
+// [`FerroValue`]: UTF-8 text in `data.text` (a pointer and a length in bytes; a negative length
+// means NUL-terminated). Text the library writes is NUL-terminated as well.
+#define FERRO_VALUE_TEXT 4
+
+// [`FerroValue`]: an object in `data.handle` (`0` is null).
+#define FERRO_VALUE_HANDLE 5
+
+// [`FerroValue`]: a colour in `data.integer` as `0xAARRGGBB`.
+#define FERRO_VALUE_COLOR 6
+
+// [`FerroValue`]: a thickness in `data.thickness` (also the four radii of a corner radius,
+// clockwise from the top left).
+#define FERRO_VALUE_THICKNESS 7
+
+// [`FerroValue`]: a point in `data.point`.
+#define FERRO_VALUE_POINT 8
+
+// [`FerroValue`]: a size in `data.size`.
+#define FERRO_VALUE_SIZE 9
+
+// [`FerroValue`]: a rectangle in `data.rect`.
+#define FERRO_VALUE_RECT 10
+
+// [`FerroValue`]: the member of an enumeration with the value `data.integer` (the bits of a set
+// of flags).
+#define FERRO_VALUE_ENUM 11
+
+// [`FerroValue`]: a view of memory in `data.buffer`, the shape of the shared buffers of the ABI
+// (the address, the length in bytes and the lock that maps it). Calls that pass memory use it; no
+// property takes or gives one in this version (`FERRO_TYPE_MISMATCH`).
+#define FERRO_VALUE_BUFFER 12
+
+// [`FerroValue`]: written, clears the local value of the property (as [`ferro_clear`]), which
+// then has its styled, inherited or default value again.
+//
+// [`ferro_clear`]: crate::ferro_clear
+#define FERRO_VALUE_UNSET 13
+
 // The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
 typedef int32_t FerroStatus;
 
@@ -344,6 +396,125 @@ typedef struct {
     // What each slot holds (`FERRO_SIGNAL_*`); written by the library only.
     const uint32_t *kinds;
 } FerroSignalTable;
+
+// UTF-8 text with its length in bytes, borrowed (a negative length means NUL-terminated).
+typedef struct {
+    // The first byte; `NULL` with a length of `0` is the empty text.
+    const char *data;
+    // The length in bytes, without a NUL.
+    int64_t length;
+} FerroStr;
+
+// A point.
+typedef struct {
+    // The horizontal coordinate.
+    double x;
+    // The vertical coordinate.
+    double y;
+} FerroPoint;
+
+// A size.
+typedef struct {
+    // The width.
+    double width;
+    // The height.
+    double height;
+} FerroSize;
+
+// A rectangle: its top-left corner and its size.
+typedef struct {
+    // The left edge.
+    double x;
+    // The top edge.
+    double y;
+    // The width.
+    double width;
+    // The height.
+    double height;
+} FerroRect;
+
+// The four sides of a thickness (a margin, a padding, a border), or the four radii of a corner
+// radius clockwise from the top left.
+typedef struct {
+    // The left side (the top-left radius).
+    double left;
+    // The top side (the top-right radius).
+    double top;
+    // The right side (the bottom-right radius).
+    double right;
+    // The bottom side (the bottom-left radius).
+    double bottom;
+} FerroThickness;
+
+// A view of memory: the shape every shared buffer of the ABI has (the lock, the address and the
+// length of the `FerroBuffer` of a lock).
+typedef struct {
+    // The first byte.
+    uint8_t *data;
+    // The length in bytes.
+    int64_t length;
+    // The lock that maps the memory, released by the call that took it; `0` for memory borrowed
+    // for the duration of a call.
+    int64_t lock;
+} FerroBufferView;
+
+// The value of a [`FerroValue`]: the member its `kind` names.
+typedef union {
+    // [`FERRO_VALUE_BOOL`], [`FERRO_VALUE_I64`], [`FERRO_VALUE_ENUM`], [`FERRO_VALUE_COLOR`].
+    int64_t integer;
+    // [`FERRO_VALUE_F64`].
+    double number;
+    // [`FERRO_VALUE_HANDLE`].
+    FerroHandle handle;
+    // [`FERRO_VALUE_TEXT`].
+    FerroStr text;
+    // [`FERRO_VALUE_POINT`].
+    FerroPoint point;
+    // [`FERRO_VALUE_SIZE`].
+    FerroSize size;
+    // [`FERRO_VALUE_RECT`].
+    FerroRect rect;
+    // [`FERRO_VALUE_THICKNESS`].
+    FerroThickness thickness;
+    // [`FERRO_VALUE_BUFFER`].
+    FerroBufferView buffer;
+} FerroValueData;
+
+// A tagged value: `kind` (`FERRO_VALUE_*`) says which member of `data` holds it. 40 bytes, the
+// value at offset 8; a language without unions writes the fields at their offsets (the API model
+// lists them, `values` in `bindings/model/ferroui-api.json`).
+typedef struct {
+    // The kind of the value (`FERRO_VALUE_*`).
+    int32_t kind;
+    // Reserved: `0`.
+    int32_t reserved;
+    // The value.
+    FerroValueData data;
+} FerroValue;
+
+// One property of one object and its value: what `ferro_set_values` writes and
+// `ferro_get_values` reads. 64 bytes.
+typedef struct {
+    // The object.
+    FerroHandle object;
+    // The property ID ([`ferro_property_id`](crate::ferro_property_id)).
+    int64_t property;
+    // The value: given to `ferro_set_values`; to `ferro_get_values` its kind is the kind asked
+    // for ([`FERRO_VALUE_NULL`]: the kind of the property), and the value read is written here.
+    FerroValue value;
+    // Written by the call: `FERRO_OK` or the status of the failure of this record.
+    FerroStatus status;
+    // Reserved: `0`.
+    int32_t reserved;
+} FerroValueRecord;
+
+// The handler of `ferro_subscribe_values`: called on the UI thread with its token, the sender
+// (borrowed for the call) and `count` tagged values that the event carries (`args`, borrowed for
+// the call, text and handles included). A result other than `0` marks a routed event as handled.
+typedef int64_t (*FerroEventValuesFn)(int64_t token,
+                                      FerroHandle sender,
+                                      const FerroValue *args,
+                                      int64_t count);
 
 // Work posted to the UI thread with [`ferro_post_data`]: called once with its user data.
 typedef void (*FerroPostDataFn)(void *user_data);
@@ -3121,6 +3292,55 @@ FerroStatus ferro_styles_add(FerroHandle target, FerroHandle styles);
 // Takes `styles` out of the styles of `target` (`0`: the application); [`FERRO_NOT_FOUND`] when it
 // is not there. UI thread only.
 FerroStatus ferro_styles_remove(FerroHandle target, FerroHandle styles);
+
+// Writes the value of every record to its property of its object, in order, and writes the status
+// of each write to the record ([`FERRO_OK`] or the failure, which is also recorded as the last
+// error of the thread). A failed record does not stop the others. Returns the number of records
+// that failed (`0`: every write succeeded), or a negative status when the call itself fails (off
+// the UI thread, `NULL` records with a count). Each write converts and validates the value as the
+// scalar setter of its kind does; text is borrowed for the call. UI thread only.
+int64_t ferro_set_values(FerroValueRecord *records, int64_t count);
+
+// Writes `value` to `property` of `object`: one record of [`ferro_set_values`]. UI thread only.
+FerroStatus ferro_set_value(FerroHandle object, int64_t property, const FerroValue *value);
+
+// Reads the property of every record of its object in the kind its value names
+// ([`FERRO_VALUE_NULL`]: the kind of the property's value), writes the value into the record and
+// the status of the read ([`FERRO_OK`], or the failure, also recorded as the last error of the
+// thread). Returns the number of records that failed, or a negative status when the call itself
+// fails.
+//
+// Text is written as a pointer into memory of the library, NUL-terminated, valid until the next
+// [`ferro_get_values`] or [`ferro_get_value`] of the thread; a handle counts one reference, which
+// the caller releases ([`ferro_release`](crate::ferro_release)). A value of a type the ABI has no
+// kind for is [`FERRO_NOT_SUPPORTED`] unless asked for as text. UI thread only.
+int64_t ferro_get_values(FerroValueRecord *records, int64_t count);
+
+// Reads `property` of `object` in the kind `kind` into `*value`: one record of
+// [`ferro_get_values`], with its rules for text and handles. UI thread only.
+FerroStatus ferro_get_value(FerroHandle object, int64_t property, int32_t kind, FerroValue *value);
+
+// Attaches `function` to the event `event` of `object`, as [`ferro_subscribe`] does, and gives it
+// the values of each raise as [`FerroValue`]s, borrowed for the call:
+//
+// | Index | Value |
+// | --- | --- |
+// | 0 | the value of `value_property` of the sender in the kind of the property (`0`: none, [`FERRO_VALUE_NULL`]) |
+// | 1 | a pointer event, a tap: the position relative to the sender ([`FERRO_VALUE_POINT`]); a key event: the key ([`FERRO_VALUE_ENUM`], the value of the member of `Key`); text input: the text ([`FERRO_VALUE_TEXT`]) |
+// | 2 | a pointer event: the button (`1` left, `2` right, `3` middle, `4` and `5` the extra buttons, `0` none); a key event: the modifiers ([`FERRO_VALUE_I64`]) |
+// | 3 | a pointer event: the modifiers (`1` Alt, `2` Control, `4` Shift, `8` Meta) |
+//
+// `count` says how many there are. The values are read only for a handler subscribed this way;
+// [`ferro_subscribe`] stays a call with scalars. Returns a positive subscription ID for
+// [`ferro_unsubscribe`], or a negative status. UI thread only.
+//
+// [`ferro_subscribe`]: crate::ferro_subscribe
+// [`ferro_unsubscribe`]: crate::ferro_unsubscribe
+int64_t ferro_subscribe_values(FerroHandle object,
+                               int64_t event,
+                               int64_t value_property,
+                               FerroEventValuesFn function,
+                               int64_t token);
 
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now on,
 // and on no other thread. Registers the tables of types, so that every type, property and event
