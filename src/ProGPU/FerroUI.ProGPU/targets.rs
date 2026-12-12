@@ -192,6 +192,14 @@ export function progpuSubmitPacket(targetId, data, length) {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.submitPacket === 'function' && bridge.submitPacket(targetId >>> 0, data >>> 0, length >>> 0)) ? 1 : 0;
 }
+export function progpuWriteBuffer(handle, offsetLo, offsetHi, data, size) {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    if (!bridge || typeof bridge.writeBuffer !== 'function') {
+        return 0;
+    }
+    const offset = (offsetLo >>> 0) + (offsetHi >>> 0) * 0x100000000;
+    return bridge.writeBuffer(handle >>> 0, offset, data >>> 0, size >>> 0) ? 1 : 0;
+}
 export function progpuJsIsReady() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.isReady === 'function' && bridge.isReady()) ? 1 : 0;
@@ -239,6 +247,8 @@ export function progpuJsPendingAsyncPipelineCount() {
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
         fn js_submit_packet(target_id: u32, data: u32, length: u32) -> i32;
+        #[wasm_bindgen(js_name = progpuWriteBuffer)]
+        fn js_write_buffer(handle: u32, offset_lo: u32, offset_hi: u32, data: u32, size: u32) -> i32;
         #[wasm_bindgen(js_name = progpuJsIsReady)]
         fn js_is_ready() -> i32;
         #[wasm_bindgen(js_name = progpuJsPreferredFormat)]
@@ -279,6 +289,17 @@ export function progpuJsPendingAsyncPipelineCount() {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_write_buffer(
+        handle: u32,
+        offset_lo: u32,
+        offset_hi: u32,
+        data: *const u8,
+        size: usize,
+    ) -> i32 {
+        js_write_buffer(handle, offset_lo, offset_hi, data as u32, size as u32)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_is_ready() -> i32 {
         js_is_ready()
     }
@@ -313,6 +334,7 @@ export function progpuJsPendingAsyncPipelineCount() {
         offscreen_done: Cell<bool>,
         timer_running: Cell<bool>,
         disposed: Cell<bool>,
+        fallback_adapter: Cell<Option<bool>>,
         seen_effect_generation: Cell<u64>,
         pending_custom_effects: RefCell<VecDeque<ImmutableCustomEffect>>,
     }
@@ -324,9 +346,19 @@ export function progpuJsPendingAsyncPipelineCount() {
                 offscreen_done: Cell::new(false),
                 timer_running: Cell::new(false),
                 disposed: Cell::new(false),
+                fallback_adapter: Cell::new(None),
                 seen_effect_generation: Cell::new(0),
                 pending_custom_effects: RefCell::new(VecDeque::new()),
             }
+        }
+
+        fn is_fallback(&self) -> bool {
+            if let Some(cached) = self.fallback_adapter.get() {
+                return cached;
+            }
+            let fallback = js_is_fallback_adapter() != 0;
+            self.fallback_adapter.set(Some(fallback));
+            fallback
         }
 
         fn enqueue_new_custom_effects(&self) {
@@ -353,6 +385,7 @@ export function progpuJsPendingAsyncPipelineCount() {
         gpu: Rc<Gpu>,
         surface: RefCell<Option<Rc<dyn IBrowserWebGpuPlatformSurface>>>,
         engine: RefCell<Option<(TargetFormat, Rc<ProGpuEngine>)>>,
+        max_texture_dim: Cell<u32>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         prewarm: Rc<BrowserPrewarmState>,
     }
@@ -363,6 +396,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 gpu,
                 surface: RefCell::new(Some(surface)),
                 engine: RefCell::new(None),
+                max_texture_dim: Cell::new(0),
                 scene: Rc::new(RefCell::new(None)),
                 prewarm: Rc::new(BrowserPrewarmState::new()),
             }
@@ -379,8 +413,8 @@ export function progpuJsPendingAsyncPipelineCount() {
             // frame rendering and can stall the GPU process for tens of seconds.
             if prewarm.disposed.get()
                 || prewarm.timer_running.get()
-                || js_is_fallback_adapter() != 0
                 || !prewarm.has_work()
+                || prewarm.is_fallback()
             {
                 return;
             }
@@ -394,7 +428,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 move |timer| {
                     if prewarm_cb.disposed.get()
                         || is_device_lost()
-                        || js_is_fallback_adapter() != 0
+                        || prewarm_cb.is_fallback()
                         || unsafe { progpu_native_browser_bridge_is_ready() } == 0
                     {
                         prewarm_cb.timer_running.set(false);
@@ -461,6 +495,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                     return None;
                 }
                 progpu_native_browser_bridge_sync_limits();
+                self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
                 let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32 {
                     TargetFormat::Rgba8
@@ -520,7 +555,14 @@ export function progpuJsPendingAsyncPipelineCount() {
             {
                 return Err(RenderTargetNotReadyError::new().into());
             }
-            let max_dim = js_max_texture_dim_2d().max(1);
+            let max_dim = match self.max_texture_dim.get() {
+                0 => {
+                    let dim = js_max_texture_dim_2d().max(1);
+                    self.max_texture_dim.set(dim);
+                    dim
+                }
+                dim => dim,
+            };
             let width = (size.width as u32).min(max_dim);
             let height = (size.height as u32).min(max_dim);
             let render_size = PixelSize::new(width as i32, height as i32);
@@ -558,26 +600,33 @@ export function progpuJsPendingAsyncPipelineCount() {
                         )
                     };
                     if begun != 0 && view != 0 {
-                        if let Some(src_texture) = recording.browser_present_copy.take() {
-                            let copy_w = width.min(src_texture.width());
-                            let copy_h = height.min(src_texture.height());
+                        if let Some(present_blit) = recording.browser_present_copy.take() {
                             let has_overlay = recording.scene.command_count() > 0;
-                            let needs_clear = width > src_texture.width() || height > src_texture.height();
-                            if needs_clear {
-                                gpu_for_prewarm.device().copy_texture_cleared(
-                                    src_texture.raw(),
-                                    tex as WGPUTexture,
-                                    view as WGPUTextureView,
-                                    copy_w,
-                                    copy_h,
-                                );
-                            } else {
-                                gpu_for_prewarm.device().copy_texture(
-                                    src_texture.raw(),
-                                    tex as WGPUTexture,
-                                    copy_w,
-                                    copy_h,
-                                );
+                            match present_blit {
+                                crate::gpu::BrowserPresentBlit::Copy(src_texture) => {
+                                    let copy_w = width.min(src_texture.width());
+                                    let copy_h = height.min(src_texture.height());
+                                    let needs_clear = width > src_texture.width() || height > src_texture.height();
+                                    if needs_clear {
+                                        gpu_for_prewarm.device().copy_texture_cleared(
+                                            src_texture.raw(),
+                                            tex as WGPUTexture,
+                                            view as WGPUTextureView,
+                                            copy_w,
+                                            copy_h,
+                                        );
+                                    } else {
+                                        gpu_for_prewarm.device().copy_texture(
+                                            src_texture.raw(),
+                                            tex as WGPUTexture,
+                                            copy_w,
+                                            copy_h,
+                                        );
+                                    }
+                                }
+                                crate::gpu::BrowserPresentBlit::RenderAndCopy(_src_texture, render_and_copy) => {
+                                    render_and_copy(tex as WGPUTexture, view as WGPUTextureView, width, height);
+                                }
                             }
                             if has_overlay {
                                 if let Err(error) = recording.render(&engine, view as WGPUTextureView, width, height, true) {

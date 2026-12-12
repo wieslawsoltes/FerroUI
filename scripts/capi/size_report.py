@@ -19,6 +19,13 @@ For each it records the size as written and stripped, `size -m` of the stripped 
 (the `__TEXT` segment and the `__text` section), the stripped dynamic library, and the static
 program by crate from the link map (`size_by_crate.py`).
 
+A binary of the size gate is measured by the bytes of its sections (`section_bytes`: on Mach-O
+the sections of every segment, `__TEXT`, `__DATA_CONST`, `__DATA`; on ELF the allocated
+sections), not by its file size: the segments of a Mach-O file on arm64 are padded to pages of
+16 KiB, so a few bytes that cross a page boundary would show as 16 KiB of growth, and 16 KiB of
+growth inside the slack of a page would show as none. The file size of each binary stays in the
+report as information (`dylib_stripped`, `stripped`).
+
 With the by-use library it also measures the cases of the C ABI size gate (docs/c-abi.md, section
 17.2; #2119), where the tree has `scripts/capi/app_library.py`:
 
@@ -184,6 +191,68 @@ def stripped_copy(path, keep_exports=False):
     return os.path.getsize(out)
 
 
+# Mach-O (64-bit, little endian) and ELF constants of `section_bytes`.
+MH_MAGIC_64 = 0xFEEDFACF
+LC_SEGMENT_64 = 0x19
+SHF_ALLOC = 0x2
+
+
+def section_bytes(path):
+    """The bytes of the sections of a binary: on Mach-O the sizes of the sections of every
+    segment (`__TEXT`, `__DATA_CONST`, `__DATA`, ...; `__LINKEDIT` has none), on ELF the sizes of
+    the allocated sections (`SHF_ALLOC`). Unlike the file size, it does not move in pages: the
+    measure of the size gate (docs/c-abi.md, section 17.2)."""
+    with open(path, "rb") as file:
+        data = file.read()
+    if int.from_bytes(data[:4], "little") == MH_MAGIC_64:
+        return macho_section_bytes(data)
+    if data[:4] == b"\x7fELF":
+        return elf_section_bytes(data)
+    raise SystemExit(f"{path}: neither a 64-bit Mach-O file nor an ELF file")
+
+
+def macho_section_bytes(data):
+    """The sum of the `size` of every `section_64` of the `LC_SEGMENT_64` load commands."""
+    commands = int.from_bytes(data[16:20], "little")
+    offset, total = 32, 0  # after `mach_header_64`
+    for _ in range(commands):
+        command, size = int.from_bytes(data[offset:offset + 4], "little"), int.from_bytes(data[offset + 4:offset + 8], "little")
+        if command == LC_SEGMENT_64:
+            sections = int.from_bytes(data[offset + 64:offset + 68], "little")
+            for index in range(sections):
+                section = offset + 72 + 80 * index  # `segment_command_64`, then `section_64` each
+                total += int.from_bytes(data[section + 40:section + 48], "little")
+        offset += size
+    return total
+
+
+def elf_section_bytes(data):
+    """The sum of `sh_size` of the sections with `SHF_ALLOC` (what is loaded; not the symbol
+    table or debugging information)."""
+    wide, order = data[4] == 2, "little" if data[5] == 1 else "big"
+    number = lambda start, width: int.from_bytes(data[start:start + width], order)  # noqa: E731
+    if wide:
+        table, entry, count = number(0x28, 8), number(0x3A, 2), number(0x3C, 2)
+        flags, size, width = 8, 32, 8
+    else:
+        table, entry, count = number(0x20, 4), number(0x2E, 2), number(0x30, 2)
+        flags, size, width = 8, 20, 4
+    total = 0
+    for index in range(count):
+        header = table + entry * index
+        if number(header + flags, width) & SHF_ALLOC:
+            total += number(header + size, width)
+    return total
+
+
+def measured_bytes(data, key="sections", fallback="dylib_stripped"):
+    """The bytes the gate compares: the section bytes, or the file size in a report from before
+    them."""
+    if data is None:
+        return None
+    return data.get(key, data.get(fallback))
+
+
 def measure_mode(source, profile, mode, work, options):
     native = build(source, profile, mode, options)
     target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(source, "target")
@@ -201,6 +270,7 @@ def measure_mode(source, profile, mode, work, options):
             "archive": os.path.getsize(archive),
             "dylib": os.path.getsize(dylib),
             "dylib_stripped": stripped_copy(dylib, keep_exports=True),
+            "sections": section_bytes(dylib + ".stripped"),
         },
         "native_libs": " ".join(native),
         "samples": {},
@@ -226,6 +296,7 @@ def measure_mode(source, profile, mode, work, options):
             "static": {
                 "raw": os.path.getsize(static),
                 "stripped": stripped,
+                "sections": section_bytes(static + ".stripped"),
                 "text_segment": segment,
                 "text_section": section,
                 "crates": dict(sorted(crates.items(), key=lambda item: -item[1])),
@@ -313,6 +384,7 @@ def link_app(name, manifest, source, directory, archive, native):
         "exports": len(exports),
         "dylib": os.path.getsize(dylib),
         "dylib_stripped": stripped_copy(dylib, keep_exports=True),
+        "sections": section_bytes(dylib + ".stripped"),
         "root_problems": problems,
     }
 
@@ -373,7 +445,8 @@ def measure_apps(source, directory, archive, native, archive_with=None):
             else:
                 row_archive, row_native = archive_with(features, cache)
         linked = link_app(f"pay-for-use-{label}", manifest, source, directory, row_archive, row_native)
-        pay_for_use[label] = {"dylib_stripped": linked["dylib_stripped"], "exports": linked["exports"],
+        pay_for_use[label] = {"dylib_stripped": linked["dylib_stripped"], "sections": linked.get("sections"),
+                              "exports": linked["exports"],
                               "budget_bytes": None if area is None else area.get("budget_bytes"),
                               "features": features, "root_problems": linked["root_problems"]}
     return {"libraries": apps, "pay_for_use": pay_for_use}
@@ -409,10 +482,12 @@ def report_markdown(report):
     if apps:
         lines.append("Per-application libraries (by use, stripped): " + ", ".join(
             f"`{name}` {mb(data['dylib_stripped'])} ({data['exports']} exports)" for name, data in apps["libraries"].items()))
-        core = apps["pay_for_use"].get("core", {}).get("dylib_stripped")
+        core = apps["pay_for_use"].get("core")
         lines.append("")
-        lines.append("Pay for use, the hello world classes with one area added: " + ", ".join(
-            f"{label} {data['dylib_stripped'] - core:+,} bytes" + (f" (budget {data['budget_bytes']:,})" if data["budget_bytes"] else "")
+        lines.append("Pay for use, the hello world classes with one area added (bytes of the sections; of the file): " + ", ".join(
+            f"{label} {measured_bytes(data) - measured_bytes(core):+,} bytes "
+            f"(file {data['dylib_stripped'] - core['dylib_stripped']:+,})"
+            + (f" (budget {data['budget_bytes']:,})" if data["budget_bytes"] else "")
             for label, data in apps["pay_for_use"].items() if label != "core" and core))
         lines.append("")
         problems = [f"`{name}`: {problem}" for name, data in [*apps["libraries"].items(), *apps["pay_for_use"].items()]
@@ -456,7 +531,12 @@ def gate(measured, baseline, allowed):
              "| Case | Ref | Baseline | Change | Rule | Verdict |", "| --- | ---: | ---: | ---: | --- | --- |"]
     failures = []
 
-    def row(case, ref, base, rule, held):
+    def row(case, ref_data, base_data, rule, held, key="sections", fallback="dylib_stripped"):
+        # The bytes of the sections, held; the change of the file size, reported in the rule.
+        ref, base = measured_bytes(ref_data, key, fallback), measured_bytes(base_data, key, fallback)
+        files = [data.get(fallback) if data else None for data in (ref_data, base_data)]
+        if None not in files and files[0] != files[1]:
+            rule = f"{rule} (file {files[0] - files[1]:+,})"
         change = ref - base if ref is not None and base is not None else None
         if ref is None:
             verdict = "missing"
@@ -480,23 +560,22 @@ def gate(measured, baseline, allowed):
         if name not in ref_apps and name not in base_apps:
             continue
         held = name not in allowed
-        row(f"`{name}` library", ref_apps.get(name, {}).get("dylib_stripped"), base_apps.get(name, {}).get("dylib_stripped"),
-            "+0" if held else "uses the change", held)
+        row(f"`{name}` library", ref_apps.get(name), base_apps.get(name), "+0" if held else "uses the change", held)
     for sample in SAMPLES:
-        found = [report.get("samples", {}).get(sample, {}).get("static", {}).get("stripped") for report in (ref_use, base_use)]
+        found = [report.get("samples", {}).get(sample, {}).get("static") for report in (ref_use, base_use)]
         held = sample not in allowed
-        row(f"`{sample}.c` static, by use", found[0], found[1], "+0" if held else "uses the change", held)
+        row(f"`{sample}.c` static, by use", found[0], found[1], "+0" if held else "uses the change", held,
+            fallback="stripped")
     ref_full, base_full = measured["modes"].get("full", {}), baseline["modes"].get("full", {})
-    row("full library", ref_full.get("library", {}).get("dylib_stripped"), base_full.get("library", {}).get("dylib_stripped"),
-        "reported", False)
-    row("by-use library", ref_use.get("library", {}).get("dylib_stripped"), base_use.get("library", {}).get("dylib_stripped"),
-        "reported", False)
+    row("full library", ref_full.get("library"), base_full.get("library"), "reported", False)
+    row("by-use library", ref_use.get("library"), base_use.get("library"), "reported", False)
     pay = ref_use.get("apps", {}).get("pay_for_use", {})
-    core = pay.get("core", {}).get("dylib_stripped")
+    core = measured_bytes(pay.get("core"))
     for label, data in pay.items():
         if label == "core" or core is None:
             continue
-        growth, budget = data["dylib_stripped"] - core, data.get("budget_bytes")
+        growth, budget = measured_bytes(data) - core, data.get("budget_bytes")
+        file_growth = data["dylib_stripped"] - pay["core"]["dylib_stripped"]
         if budget is None:
             verdict = "no budget yet (reported)"
         elif growth > budget:
@@ -504,7 +583,7 @@ def gate(measured, baseline, allowed):
             failures.append(f"pay for use, {label}: {growth:+,} bytes over its budget of {budget:,}")
         else:
             verdict = "ok"
-        rule = f"budget {budget:,}" if budget is not None else "no budget"
+        rule = (f"budget {budget:,}" if budget is not None else "no budget") + f" (file {file_growth:+,})"
         lines.append(f"| pay for use: {label} | {growth:+,} | | | {rule} | {verdict} |")
     for name, data in [*ref_apps.items(), *pay.items()]:
         for problem in data.get("root_problems", []):
