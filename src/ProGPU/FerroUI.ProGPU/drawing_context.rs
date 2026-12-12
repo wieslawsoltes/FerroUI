@@ -472,10 +472,10 @@ pub struct ProGpuDrawingContext {
     /// warmed engine and glyph atlas instead of creating a duplicate `RGBA8` engine on first blur.
     #[cfg(target_os = "emscripten")]
     target_format: crate::device::TargetFormat,
-    /// Direct layer-to-swapchain `copyTextureToTexture` source requested by
+    /// Direct layer-to-swapchain present blit requested by
     /// `ProGpuLayer::blit_replacing` on browser WebGPU targets.
     #[cfg(target_os = "emscripten")]
-    browser_present_copy: Option<Rc<GpuTexture>>,
+    browser_present_copy: Option<crate::gpu::BrowserPresentBlit>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
     /// Active projective (`contains_perspective()`) transform frames, innermost last.
@@ -488,6 +488,8 @@ pub struct ProGpuDrawingContext {
     pending_bg: PendingAnalytic,
     /// Coalesced consecutive analytic primitives sharing one state and shader family.
     pending_analytic: PendingAnalytic,
+    /// Coalesced consecutive 4-corner non-uniform rounded rectangles sharing one state.
+    pending_rrect4: PendingRRect4,
     /// Coalesced consecutive glyph runs sharing one shared glyph-key resource, state, and style.
     pending_glyphs: PendingGlyphs,
     /// Deferred foreground analytic commands emitted after `pending_bg` and before glyphs.
@@ -506,6 +508,14 @@ pub struct ProGpuDrawingContext {
     /// True when the render target is opaque (`CompositionTransparencyLevel::None`), enabling
     /// filtered LCD subpixel text when requested by text/render options.
     opaque_target: bool,
+}
+
+#[derive(Default)]
+struct PendingRRect4 {
+    state: u32,
+    bounds: Rect,
+    primitives: Vec<progpu_native_geometry_primitive>,
+    brushes: Vec<u32>,
 }
 
 #[derive(Default)]
@@ -719,6 +729,7 @@ impl ProGpuDrawingContext {
             groups: None,
             pending_bg: PendingAnalytic::default(),
             pending_analytic: PendingAnalytic::default(),
+            pending_rrect4: PendingRRect4::default(),
             pending_glyphs: PendingGlyphs::default(),
             deferred_fg_analytic: Vec::new(),
             deferred_fg_primitives: Vec::new(),
@@ -852,6 +863,7 @@ impl ProGpuDrawingContext {
         let first = self.scene.as_ref().is_some_and(|scene| scene.command_count() == 0)
             && self.pending_bg.primitives.is_empty()
             && self.pending_analytic.primitives.is_empty()
+            && self.pending_rrect4.primitives.is_empty()
             && self.deferred_fg_analytic.is_empty()
             && self.pending_glyphs.glyphs.is_empty()
             && self.deferred_fg_glyphs.is_empty();
@@ -909,8 +921,16 @@ impl ProGpuDrawingContext {
 
     /// Registers `texture` as an external image sampled by the current scene.
     pub(super) fn sampled_texture(&mut self, texture: &Rc<GpuTexture>, opaque: bool) -> Option<SceneImage> {
+        if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, texture)) {
+            return Some(*image);
+        }
         let (width, height) = (texture.width(), texture.height());
-        let result = self.scene().add_external_image(width, height);
+        let result = self.scene().add_external_image_with_identity(
+            width,
+            height,
+            texture.id() | (1u64 << 62),
+            texture.version().max(1),
+        );
         let (index, resource_id, generation) = self.record(result)?;
         let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque };
         self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
@@ -968,7 +988,11 @@ impl ProGpuDrawingContext {
     }
 
     #[cfg(target_os = "emscripten")]
-    pub(crate) fn try_set_browser_present_copy(&mut self, texture: Rc<GpuTexture>, format: crate::device::TargetFormat) -> bool {
+    pub(crate) fn try_set_browser_present_copy(
+        &mut self,
+        blit: crate::gpu::BrowserPresentBlit,
+        format: crate::device::TargetFormat,
+    ) -> bool {
         if self.browser_target != Some(format) {
             return false;
         }
@@ -981,6 +1005,7 @@ impl ProGpuDrawingContext {
             || !self.perspectives.is_empty()
             || !self.pending_bg.primitives.is_empty()
             || !self.pending_analytic.primitives.is_empty()
+            || !self.pending_rrect4.primitives.is_empty()
             || !self.deferred_fg_analytic.is_empty()
             || !self.pending_glyphs.glyphs.is_empty()
             || !self.deferred_fg_glyphs.is_empty()
@@ -989,7 +1014,7 @@ impl ProGpuDrawingContext {
             return false;
         }
         self.frame_clear = None;
-        self.browser_present_copy = Some(texture);
+        self.browser_present_copy = Some(blit);
         true
     }
 
@@ -1003,7 +1028,30 @@ impl ProGpuDrawingContext {
         self.scene.as_mut().expect("the scene of a disposed context")
     }
 
+    fn flush_pending_rrect4_only(&mut self) {
+        if self.pending_rrect4.primitives.is_empty() {
+            return;
+        }
+        let Some(scene) = self.scene.as_mut() else {
+            self.pending_rrect4.primitives.clear();
+            self.pending_rrect4.brushes.clear();
+            return;
+        };
+        let state = self.pending_rrect4.state;
+        let bounds = self.pending_rrect4.bounds;
+        let result = scene.draw_geometry(
+            &self.pending_rrect4.primitives,
+            &self.pending_rrect4.brushes,
+            image_rect(bounds),
+            state,
+        );
+        self.pending_rrect4.primitives.clear();
+        self.pending_rrect4.brushes.clear();
+        self.record(result);
+    }
+
     fn flush_pending_analytic_only(&mut self) {
+        self.flush_pending_rrect4_only();
         if self.pending_analytic.primitives.is_empty() {
             return;
         }
@@ -1054,6 +1102,9 @@ impl ProGpuDrawingContext {
 
     fn flush_analytic(&mut self) {
         // 1. Emit coalesced tile backgrounds first.
+        if !self.pending_rrect4.primitives.is_empty() {
+            self.flush_pending_rrect4_only();
+        }
         if !self.pending_bg.primitives.is_empty() {
             if let Some(scene) = self.scene.as_mut() {
                 let state = self.pending_bg.state;
@@ -2016,7 +2067,67 @@ impl ProGpuDrawingContext {
         Some((native, stops))
     }
 
+    fn rrect4_solid(&mut self, rect: &RoundedRect, stroke_thickness: f64, brush: u32, bounds: Rect) {
+        let inflated = bounds.inflate(1.5);
+        if self.clipped_out(inflated) {
+            return;
+        }
+        let region_clip = if self.clip_region.is_some() {
+            match self.region_hits(inflated) {
+                RegionHits::Empty => return,
+                RegionHits::Single(r) => Some(r),
+                RegionHits::Many(hits) => {
+                    self.with_region_slices(hits, |ctx| ctx.rrect4_solid(rect, stroke_thickness, brush, bounds));
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        if !self.pending_bg.primitives.is_empty()
+            || !self.pending_analytic.primitives.is_empty()
+            || !self.deferred_fg_analytic.is_empty()
+            || !self.pending_glyphs.glyphs.is_empty()
+            || !self.deferred_fg_glyphs.is_empty()
+        {
+            self.flush_analytic();
+        }
+        let Some(state) = self.glyph_state_for_bounds_with_clip(bounds, 0.5, region_clip) else {
+            return;
+        };
+        const MAX_BATCH: usize = 4096;
+        if !self.pending_rrect4.primitives.is_empty()
+            && (self.pending_rrect4.state != state || self.pending_rrect4.primitives.len() >= MAX_BATCH)
+        {
+            self.flush_pending_rrect4_only();
+        }
+        if self.pending_rrect4.primitives.is_empty() {
+            self.pending_rrect4.state = state;
+            self.pending_rrect4.bounds = bounds;
+        } else {
+            self.pending_rrect4.bounds = self.pending_rrect4.bounds.union(bounds);
+        }
+        let local = rect.rect;
+        let primitive = progpu_native_geometry_primitive {
+            kind: PROGPU_NATIVE_GEOMETRY_ROUNDED_RECTANGLE as u32,
+            flags: 0,
+            p0: progpu_native_point { x: local.x as f32, y: local.y as f32 },
+            p1: progpu_native_point { x: local.width as f32, y: local.height as f32 },
+            p2: progpu_native_point { x: rect.radii_top_left.x as f32, y: rect.radii_top_right.x as f32 },
+            p3: progpu_native_point { x: rect.radii_bottom_right.x as f32, y: rect.radii_bottom_left.x as f32 },
+            stroke_thickness: stroke_thickness as f32,
+            reserved: 0.0,
+            color: progpu_native_color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+            transform: affine(&self.current.transform),
+        };
+        self.pending_rrect4.primitives.push(primitive);
+        self.pending_rrect4.brushes.push(brush);
+    }
+
     fn analytic_with_family(&mut self, mut primitive: progpu_native_analytic_primitive, brush: u32, mut bounds: Rect, family: u8) {
+        if !self.pending_rrect4.primitives.is_empty() {
+            self.flush_pending_rrect4_only();
+        }
         let inflated = bounds.inflate(1.5);
         if self.clipped_out(inflated) {
             return;
@@ -2734,7 +2845,12 @@ impl ProGpuDrawingContext {
                 return None;
             }
             let (width, height) = (texture.width(), texture.height());
-            let result = self.scene_raw().add_external_image(width, height);
+            let result = self.scene_raw().add_external_image_with_identity(
+                width,
+                height,
+                texture.id() | (1u64 << 62),
+                texture.version().max(1),
+            );
             let (index, resource_id, generation) = self.record(result)?;
             let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
             self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
@@ -2747,7 +2863,12 @@ impl ProGpuDrawingContext {
                 return Some(*image);
             }
             let (width, height) = (texture.width(), texture.height());
-            let result = self.scene_raw().add_external_image(width, height);
+            let result = self.scene_raw().add_external_image_with_identity(
+                width,
+                height,
+                texture.id() | (1u64 << 62),
+                texture.version().max(1),
+            );
             let (index, resource_id, generation) = self.record(result)?;
             let image = SceneImage {
                 index,
@@ -2792,7 +2913,12 @@ impl ProGpuDrawingContext {
                         self.bitmaps.insert(key, *image);
                         return Some(*image);
                     }
-                    let result = self.scene_raw().add_external_image(width, height);
+                    let result = self.scene_raw().add_external_image_with_identity(
+                        width,
+                        height,
+                        texture.id() | (1u64 << 62),
+                        texture.version().max(1),
+                    );
                     let (index, resource_id, generation) = self.record(result)?;
                     let image = SceneImage {
                         index,
@@ -3549,8 +3675,42 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 }
                 return;
             }
-        } else if let Some(brush) = brush {
-            self.fill_path(&Self::rounded_rect_path(&rect), brush);
+        } else {
+            let half_min = local.width.min(local.height) * 0.5;
+            let circular_4 = rect.radii_top_left.x == rect.radii_top_left.y
+                && rect.radii_top_right.x == rect.radii_top_right.y
+                && rect.radii_bottom_right.x == rect.radii_bottom_right.y
+                && rect.radii_bottom_left.x == rect.radii_bottom_left.y
+                && rect.radii_top_left.x <= half_min + 1e-4
+                && rect.radii_top_right.x <= half_min + 1e-4
+                && rect.radii_bottom_right.x <= half_min + 1e-4
+                && rect.radii_bottom_left.x <= half_min + 1e-4;
+            if let Some(brush) = brush {
+                if circular_4 && brush.as_solid_color_brush().is_some() && !is_tile_brush(brush) {
+                    if let Some(index) = self.brush(brush, local) {
+                        self.rrect4_solid(&rect, 0.0, index, bounds);
+                    }
+                } else {
+                    self.fill_path(&Self::rounded_rect_path(&rect), brush);
+                }
+            }
+            if circular_4 {
+                if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0 && pen.dash_style().is_none()) {
+                    if let Some(stroke_brush) = pen.brush() {
+                        if stroke_brush.as_solid_color_brush().is_some() && !is_tile_brush(stroke_brush.as_ref()) {
+                            if let Some(index) = self.brush(stroke_brush.as_ref(), local) {
+                                let half = pen.thickness() / 2.0;
+                                let outer = transform_bounds(
+                                    Rect::new(local.x - half, local.y - half, local.width + pen.thickness(), local.height + pen.thickness()),
+                                    &self.current.transform,
+                                );
+                                self.rrect4_solid(&rect, pen.thickness(), index, outer);
+                            }
+                            return;
+                        }
+                    }
+                }
+            }
         }
         // Dashed strokes and the strokes of rectangles with different radii: route to GPU strokes first.
         if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
@@ -5134,10 +5294,20 @@ impl ProGpuDrawingContext {
     /// over `area` of the recording, under its active clips and masks.
     fn draw_scaled_effect_texture(&mut self, texture: Rc<GpuTexture>, src_width: u32, src_height: u32, area: Area, linear: bool) {
         let (width, height) = (texture.width(), texture.height());
-        let result = self.scene().add_external_image(width, height);
-        let Some((index, resource_id, generation)) = self.record(result) else { return };
-        let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
-        self.textures.push((SampledTexture { texture, resource_id, generation }, image));
+        let index = if let Some((_, existing)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+            existing.index
+        } else {
+            let result = self.scene().add_external_image_with_identity(
+                width,
+                height,
+                texture.id() | (1u64 << 62),
+                texture.version().max(1),
+            );
+            let Some((index, resource_id, generation)) = self.record(result) else { return };
+            let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
+            self.textures.push((SampledTexture { texture, resource_id, generation }, image));
+            index
+        };
         let destination = Rect::new(area.x as f64, area.y as f64, area.width as f64, area.height as f64);
         let draw = progpu_native_scene_image_draw {
             struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
@@ -5198,7 +5368,12 @@ impl ProGpuDrawingContext {
         let ok = (|| -> Result<(), String> {
             scene.begin_generation().map_err(|e| e.to_string())?;
             let (img_idx, resource_id, generation) = scene
-                .add_external_image(src.width(), src.height())
+                .add_external_image_with_identity(
+                    src.width(),
+                    src.height(),
+                    src.id() | (1u64 << 62),
+                    src.version().max(1),
+                )
                 .map_err(|e| e.to_string())?;
             let state_idx = scene
                 .add_state(&SceneBuilder::identity_state())
