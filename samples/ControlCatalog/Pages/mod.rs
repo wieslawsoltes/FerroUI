@@ -77,6 +77,8 @@ mod info_bar_page;
 mod help_card_page;
 mod help_overlay_page;
 mod wizard_page;
+mod printing_page;
+mod print_preview_demo_page;
 mod grid_view_page;
 mod semantic_zoom_page;
 mod list_view_page;
@@ -266,6 +268,8 @@ pub use info_bar_page::InfoBarPage;
 pub use help_card_page::HelpCardPage;
 pub use help_overlay_page::HelpOverlayPage;
 pub use wizard_page::WizardPage;
+pub use printing_page::PrintingPage;
+pub use print_preview_demo_page::PrintPreviewDemoPage;
 pub use grid_view_page::GridViewPage;
 pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
@@ -400,6 +404,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     HelpCardPage::TYPE,
     HelpOverlayPage::TYPE,
     WizardPage::TYPE,
+    PrintingPage::TYPE,
+    PrintPreviewDemoPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
     SemanticZoomPage::TYPE,
@@ -537,6 +543,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &HelpCardPage::XAML_CLASS,
     &HelpOverlayPage::XAML_CLASS,
     &WizardPage::XAML_CLASS,
+    &PrintingPage::XAML_CLASS,
+    &PrintPreviewDemoPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
     &SemanticZoomPage::XAML_CLASS,

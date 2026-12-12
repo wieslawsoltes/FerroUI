@@ -46,6 +46,10 @@
       <StyleInclude x:Key="WizardWinUI" Source="ferres://FerroUI.Controls.Wizard/Themes/WinUI/WinUI.xaml" />
       <StyleInclude x:Key="ContextHelpFluent" Source="ferres://FerroUI.Controls.ContextHelp/Themes/Fluent/Fluent.xaml" />
       <StyleInclude x:Key="WizardFluent" Source="ferres://FerroUI.Controls.Wizard/Themes/Fluent/Fluent.xaml" />
+      <!-- Not in the original: the styles of the print preview and the managed print dialog (the
+           pages Printing and PrintPreview), taken with the styles of the guidance controls. -->
+      <StyleInclude x:Key="PrintingWinUI" Source="ferres://FerroUI.Printing/Themes/WinUI/WinUI.xaml" />
+      <StyleInclude x:Key="PrintingFluent" Source="ferres://FerroUI.Printing/Themes/Fluent/Fluent.xaml" />
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>

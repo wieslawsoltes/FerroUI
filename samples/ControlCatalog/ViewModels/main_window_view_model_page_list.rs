@@ -296,6 +296,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");
             s.add("/Pages/PlatformInfoPage.xaml", "Platform Information", Icons::INFO, "Runtime platform and capability info");
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
+            // Not from upstream: printing (ferroui-printing, docs/printing.md).
+            s.add("/Pages/PrintingPage.xaml", "Printing", Icons::DOCUMENT, "Print visuals, reports and rich text through the platform or the managed provider");
+            s.add("/Pages/PrintPreviewDemoPage.xaml", "PrintPreview", Icons::DOCUMENT, "A document as it prints, with zoom, page layouts and thumbnails");
             // Not from upstream: a list of the platform next to a FerroUI list (#1841).
             s.add_page(|| crate::pages::scroll_physics_page::page().upcast(), "Scroll physics", Icons::SCROLL, "A list of the platform next to a FerroUI list: fling and edge effect");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
