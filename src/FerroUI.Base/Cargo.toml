@@ -40,7 +40,8 @@ chromium-clipboard-map = ["dep:serde_json"]
 trackpad-scroll = []
 # Development-only tracking of explicit writes to reload-owned root properties.
 hot-reload = []
-# Exposes the render test doubles in `rendering::testing` to other crates.
+# Exposes the render test doubles in `rendering::testing` to other crates, and tasks of jobs of the
+# render thread that a test completes (`ServerJobTask::pending_for_tests`).
 testing = []
 # The capture of the frame a composition target shows (`CompositionTarget::capture_frame`, #2257): the
 # pixels of the frame read back from the renderer that drew them, for a test of a window on screen
