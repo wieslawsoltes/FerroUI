@@ -51,6 +51,13 @@ export function installedRuntimeDebug(source: vscode.TextDocument, configuration
         },
         async click(action: () => Promise<unknown>) {
             const current = attached();
+            const activeLines = vscode.debug.breakpoints
+                .filter((bp): bp is vscode.SourceBreakpoint => bp instanceof vscode.SourceBreakpoint && bp.location.uri.toString() === source.uri.toString())
+                .map(bp => bp.location.range.start.line);
+            assert.ok(
+                activeLines.includes(line),
+                `Expected LLDB source breakpoint on line ${line + 1}, found lines [${activeLines.map(n => n + 1).join(', ')}]`,
+            );
             const input = action().then(() => undefined, (error: unknown) => error);
             const threadId = await tracker.breakpoint(current);
             try {
