@@ -4267,6 +4267,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::ShareUITheme` with the value `value`.
+    pub fn share_ui_theme_from(value: i32) -> Outcome<::ferroui_base::platform::ShareUITheme> {
+        match value {
+            0 => Ok(::ferroui_base::platform::ShareUITheme::Default),
+            1 => Ok(::ferroui_base::platform::ShareUITheme::Light),
+            2 => Ok(::ferroui_base::platform::ShareUITheme::Dark),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::ShareUITheme`.
+    pub fn share_ui_theme_to(value: ::ferroui_base::platform::ShareUITheme) -> i32 {
+        match value {
+            ::ferroui_base::platform::ShareUITheme::Default => 0,
+            ::ferroui_base::platform::ShareUITheme::Light => 1,
+            ::ferroui_base::platform::ShareUITheme::Dark => 2,
+        }
+    }
+
     /// The member of `ferroui_base::platform::SurfaceOrientation` with the value `value`.
     pub fn surface_orientation_from(value: i32) -> Outcome<::ferroui_base::platform::SurfaceOrientation> {
         match value {

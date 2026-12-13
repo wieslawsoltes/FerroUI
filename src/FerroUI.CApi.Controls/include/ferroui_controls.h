@@ -9668,6 +9668,10 @@ FerroStatus ferro_design_get_preview_with(FerroHandle target_, FerroHandle* out)
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_apply_design_mode_properties(FerroHandle target_, FerroHandle source);
 
+// Calls `ferroui_controls::DataTransferManager::selection_rect_of`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_transfer_manager_selection_rect_of(FerroHandle element, FerroBaseRect* out, bool* present);
+
 // Calls `ferroui_controls::Window::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_window_new(FerroHandle* out);

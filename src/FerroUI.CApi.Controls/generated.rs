@@ -28240,6 +28240,19 @@ pub extern "C" fn ferro_design_apply_design_mode_properties(target_: FerroHandle
     })
 }
 
+/// Calls `ferroui_controls::DataTransferManager::selection_rect_of` (generated; see `include/ferroui_controls.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_transfer_manager_selection_rect_of(element: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let element = shim::object::<::ferroui_base::Visual>(element)?;
+        let result = ::ferroui_controls::DataTransferManager::selection_rect_of(&element);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::Window::new` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_new(out: *mut FerroHandle) -> FerroStatus {

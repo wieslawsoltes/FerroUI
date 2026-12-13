@@ -1587,6 +1587,11 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_PLATFORM_THEME_VARIANT_LIGHT 0
 #define FERRO_BASE_PLATFORM_THEME_VARIANT_DARK 1
 
+/* The members of `ferroui_base::platform::ShareUITheme`. */
+#define FERRO_BASE_SHARE_UI_THEME_DEFAULT 0
+#define FERRO_BASE_SHARE_UI_THEME_LIGHT 1
+#define FERRO_BASE_SHARE_UI_THEME_DARK 2
+
 /* The members of `ferroui_base::platform::SurfaceOrientation`. */
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION0 0
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION90 1
