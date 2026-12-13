@@ -66415,6 +66415,92 @@
       "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
       "pattern": "MANUAL\\.load\\(Ordering::Relaxed\\)\\.then\\(",
       "law": "FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.headless_clock_manual_time_gated"
+    },
+    {
+      "id": "p17.capi_capture_timeout",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "pub\\(crate\\) const TIMEOUT: Duration = Duration::from_secs\\(10\\);",
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_timeout_bound"
+    },
+    {
+      "id": "p17.capi_capture_deadline_ends",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "FrameCaptureErrorKind::NotReady if Instant::now\\(\\) >= deadline => \\{\\s*return Err\\(Error::new\\(\\s*FERRO_INVALID_STATE,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_timeout_bound"
+    },
+    {
+      "id": "p17.capi_capture_frame_of",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "pub\\(crate\\) fn frame_of<T: Send \\+ 'static>\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_retry_only_after_a_real_wait"
+    },
+    {
+      "id": "p17.capi_capture_at_once",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "let at_once = task\\.is_completed\\(\\);",
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_retry_only_after_a_real_wait"
+    },
+    {
+      "id": "p17.capi_capture_at_once_not_retried",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "FrameCaptureErrorKind::NotReady if at_once => \\{\\s*return Err\\(Error::new\\(FERRO_INVALID_STATE,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_retry_only_after_a_real_wait"
+    },
+    {
+      "id": "p17.capi_capture_retry",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "FrameCaptureErrorKind::NotReady => \\{\\}",
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_retry_only_after_a_real_wait"
+    },
+    {
+      "id": "p17.capi_capture_not_supported",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "FrameCaptureErrorKind::NotSupported => \\{\\s*return Err\\(Error::new\\(FERRO_NOT_SUPPORTED, capture\\.to_string\\(\\)\\)\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_answers_map_to_status"
+    },
+    {
+      "id": "p17.capi_capture_other_error",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "let Some\\(capture\\) = FrameCaptureError::of\\(&error\\) else \\{\\s*return Err\\(Error::new\\(FERRO_ERROR, error\\.to_string\\(\\)\\)\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_answers_map_to_status"
+    },
+    {
+      "id": "p17.capi_capture_shown",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "pub\\(crate\\) fn capture_shown\\(window: &Ref<Window>, path: &str\\) -> Result<\\(\\)> \\{\\s*if !window\\.is_visible\\(\\) \\{\\s*return Err\\(Error::new\\(FERRO_INVALID_STATE,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_shown_window_checks"
+    },
+    {
+      "id": "p17.capi_capture_run_loops",
+      "file": "src/FerroUI.CApi/capture.rs",
+      "pattern": "if !dispatcher\\.supports_run_loops\\(\\) \\{\\s*return Err\\(Error::new\\(\\s*FERRO_NOT_SUPPORTED,",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_shown_window_checks"
+    },
+    {
+      "id": "p17.capi_capture_hook",
+      "file": "src/FerroUI.CApi/app.rs",
+      "pattern": "return capture_shown!\\(window, path\\);",
+      "law": "FerroLean.Src.FerroUI.CApi.CaptureP17.capi_capture_shown_window_checks"
+    },
+    {
+      "id": "p17.frame_capture_not_ready_public",
+      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "pattern": "pub const fn not_ready\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotReady, message \\}",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
+    },
+    {
+      "id": "p17.frame_capture_not_supported_public",
+      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "pattern": "pub const fn not_supported\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotSupported, message \\}",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
     }
   ]
 }

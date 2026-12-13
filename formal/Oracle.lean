@@ -346,6 +346,27 @@ private def handleLine (line : String) : String :=
       (theme.toInt?.getD (-1)) (accent.toInt?.getD (-1)) with
     | some a => toString a
     | none => "err"
+  | ["capture_timeout"] =>
+    toString FerroLean.Src.FerroUI.CApi.CaptureP17.timeoutSeconds
+  | ["capture_step", answer, atOnce, expired] =>
+    let a : Option FerroLean.Src.FerroUI.CApi.CaptureP17.Answer :=
+      match answer with
+      | "frame" => some .frame
+      | "not_ready" => some .notReady
+      | "not_supported" => some .notSupported
+      | "other" => some .other
+      | "pending" => some .pending
+      | _ => none
+    match a with
+    | none => "err"
+    | some a =>
+      match FerroLean.Src.FerroUI.CApi.CaptureP17.stepResult ⟨a, atOnce == "1", expired == "1"⟩ with
+      | some status => toString status
+      | none => "retry"
+  | ["capture_shown", visible, compositing, loops] =>
+    match FerroLean.Src.FerroUI.CApi.CaptureP17.shownChecks (visible == "1") (compositing == "1") (loops == "1") with
+    | some status => toString status
+    | none => "wait"
   | ["headless_render_number", frames] =>
     toString (FerroLean.Src.FerroUI.CApi.HeadlessP16.renderResult
       (FerroLean.Src.FerroUI.CApi.HeadlessP16.lastFrameAfter (frames.toNat?.getD 0)))
