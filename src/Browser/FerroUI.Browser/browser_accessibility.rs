@@ -549,10 +549,11 @@ impl BrowserAccessibility {
         let placed: HashSet<usize> = placed.into_iter().collect();
         let layout = self.layout_dirty.replace(false);
         let mut order: Vec<usize> = Vec::new();
-        if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
-            self.tree_order(root_key, &mut order);
-        }
         let mut nodes = self.nodes.borrow_mut();
+        if layout || !placed.is_empty() || !attributes_dirty.is_empty() {
+            self.tree_order_from(&nodes, root_key, &mut order);
+        }
+        let ids = self.ids.borrow();
         let root_bounds = root.get_bounding_rectangle();
         for key in order {
             if key == root_key {
@@ -566,12 +567,32 @@ impl BrowserAccessibility {
             }
             let parent_absolute = {
                 let node = &nodes[&key];
-                match self.ids.borrow().get(&node.parent).and_then(|parent_key| nodes.get(parent_key)) {
+                match ids.get(&node.parent).and_then(|parent_key| nodes.get(parent_key)) {
                     Some(parent) => parent.absolute,
                     None => root_bounds,
                 }
             };
             let node = nodes.get_mut(&key).expect("a node in tree order is known");
+            // Fast path for layout-only passes on existing, unchanged nodes: avoid deep-cloning
+            // `NodeState` (7 Strings + 14-item Vec) when only bounds are checked.
+            if !is_placed && !read_attributes_now {
+                let absolute = node.peer.get_bounding_rectangle();
+                node.absolute = absolute;
+                let new_bounds = [
+                    round(absolute.x - parent_absolute.x),
+                    round(absolute.y - parent_absolute.y),
+                    round(absolute.width.max(0.0)),
+                    round(absolute.height.max(0.0)),
+                ];
+                if let Some(sent) = node.sent.as_mut() {
+                    if sent.bounds != new_bounds {
+                        sent.bounds = new_bounds;
+                        let [x, y, width, height] = new_bounds;
+                        changes.push(format!("{{\"i\":{},\"b\":[{x},{y},{width},{height}]}}", node.id));
+                    }
+                }
+                continue;
+            }
             let mut state = node.sent.clone().unwrap_or_default();
             if read_attributes_now {
                 read_attributes(&node.peer, &mut state);
@@ -580,10 +601,10 @@ impl BrowserAccessibility {
                 let absolute = node.peer.get_bounding_rectangle();
                 node.absolute = absolute;
                 state.bounds = [
-                    absolute.x - parent_absolute.x,
-                    absolute.y - parent_absolute.y,
-                    absolute.width.max(0.0),
-                    absolute.height.max(0.0),
+                    round(absolute.x - parent_absolute.x),
+                    round(absolute.y - parent_absolute.y),
+                    round(absolute.width.max(0.0)),
+                    round(absolute.height.max(0.0)),
                 ];
             }
             let place = is_placed.then_some((node.parent, node.index));
@@ -592,6 +613,7 @@ impl BrowserAccessibility {
             }
             node.sent = Some(state);
         }
+        drop(ids);
         drop(nodes);
 
         let mut focus = String::new();
@@ -752,21 +774,28 @@ impl BrowserAccessibility {
 
     /// The keys of a subtree, without its root.
     fn collect_subtree(&self, key: usize, out: &mut Vec<usize>) {
-        let children = self.nodes.borrow().get(&key).map(|node| node.children.clone()).unwrap_or_default();
-        for child in children {
-            out.push(child);
-            self.collect_subtree(child, out);
+        let nodes = self.nodes.borrow();
+        Self::collect_subtree_from(&nodes, key, out);
+    }
+
+    fn collect_subtree_from(nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
+        if let Some(node) = nodes.get(&key) {
+            for &child in &node.children {
+                out.push(child);
+                Self::collect_subtree_from(nodes, child, out);
+            }
         }
     }
 
     /// The keys of the tree, parents before children.
-    fn tree_order(&self, key: usize, out: &mut Vec<usize>) {
+    fn tree_order_from(&self, nodes: &HashMap<usize, Node>, key: usize, out: &mut Vec<usize>) {
         #[cfg(test)]
         self.ordered.set(self.ordered.get() + 1);
         out.push(key);
-        let children = self.nodes.borrow().get(&key).map(|node| node.children.clone()).unwrap_or_default();
-        for child in children {
-            self.tree_order(child, out);
+        if let Some(node) = nodes.get(&key) {
+            for &child in &node.children {
+                self.tree_order_from(nodes, child, out);
+            }
         }
     }
 
