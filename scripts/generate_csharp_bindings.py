@@ -41,6 +41,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 from ferroui_selection import AppSelection, GROUPS
@@ -1617,7 +1618,6 @@ INPUT = r"""
 IMAGES = r"""
     internal static unsafe partial class Native
     {
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_create(int width, int height, int format, int alpha);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, int stride, byte* pixels, long length);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_decode(byte* data, long length, int flags);
@@ -1770,6 +1770,20 @@ IMAGES = r"""
     }
 """
 
+# A function of the C ABI declared in the generated `Native` (`LibraryImport`).
+DECLARED = re.compile(r"internal static (?:unsafe )?partial [\w*<>\[\]]+ (ferro_\w+)\(")
+
+
+def area_block(block, lines):
+    """The lines of the hand-written block of an area (IMAGES, INPUT, ANIMATIONS), without the
+    declarations of the functions that `lines` already declare: one declaration per function, the
+    first, so a call the base `Native` declares (with its attributes) is not declared again."""
+    declared = {match.group(1) for match in map(DECLARED.search, lines) if match}
+    kept = [line for line in block.strip("\n").split("\n")
+            if not ((match := DECLARED.search(line)) and match.group(1) in declared)]
+    return kept + [""]
+
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     groups = set(GROUPS) if manifest is None else set(AppSelection(model, manifest).groups)
@@ -1798,9 +1812,9 @@ def generate(model, manifest=None):
     lines += [f"            {entry}();" for entry in entries]
     lines += ["        }", "    }", ""]
     if "input" in selection.groups:
-        lines += INPUT.strip("\n").split("\n") + [""]
+        lines += area_block(INPUT, lines)
     if "images" in selection.groups:
-        lines += IMAGES.strip("\n").split("\n") + [""]
+        lines += area_block(IMAGES, lines)
     used = set()
     for cls in classes:
         for prop_name in cls["properties"]:
