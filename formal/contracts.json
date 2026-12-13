@@ -58925,8 +58925,8 @@
       "id": "p9-src_browser_ferro_ui_browser_webapp_modules_ferr-849193",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/softwareRenderTarget.ts",
       "law": "FerroLean.Src.Browser.FerroUI.Browser.WebappP9Files1.webapp_modules_ferroui_rendering_software_render_target_cale_const_bound",
-      "pattern": "const\\ scale\\ =\\ 255\\ /\\ alpha;",
-      "note": "L52: softwareRenderTarget.ts (`cale=255`): clamping indices/values within extracted constant ceiling [0, 255] is bounded & id"
+      "pattern": "table\\[a\\]\\ =\\ 255\\ /\\ a;",
+      "note": "L25: softwareRenderTarget.ts (`cale=255`): clamping indices/values within extracted constant ceiling [0, 255] is bounded & id"
     },
     {
       "id": "p9-src_browser_ferro_ui_browser_webapp_modules_ferr-04e059",
