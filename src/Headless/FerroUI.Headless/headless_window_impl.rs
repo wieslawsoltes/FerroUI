@@ -240,7 +240,8 @@ impl HeadlessWindowImpl {
     }
 
     fn timestamp(&self) -> u64 {
-        self.st.elapsed().as_millis() as u64
+        // The time of the manual clock when it is in use (not from upstream, #2042).
+        crate::headless_clock::manual_time().unwrap_or_else(|| self.st.elapsed()).as_millis() as u64
     }
 
     fn invoke_input(&self, args: Rc<dyn IRawInputEventArgs>) {
@@ -686,6 +687,35 @@ impl HeadlessWindowImpl {
             key_symbol.map(str::to_owned),
             KeyDeviceType::Keyboard,
         )));
+    }
+
+    /// A key of a device going down or up (not from upstream, #2042): the buttons of a gamepad
+    /// and of a remote arrive as keys of their device.
+    pub(crate) fn key_event(
+        &self,
+        down: bool,
+        key: Key,
+        modifiers: RawInputModifiers,
+        physical_key: PhysicalKey,
+        key_symbol: Option<&str>,
+        device: KeyDeviceType,
+    ) {
+        self.invoke_input(Rc::new(RawKeyEventArgs::new(
+            self.keyboard_device(),
+            self.timestamp(),
+            self.required_input_root(),
+            if down { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp },
+            key,
+            modifiers,
+            physical_key,
+            key_symbol.map(str::to_owned),
+            device,
+        )));
+    }
+
+    /// The last rendered frame, shared without a copy (not from upstream, #2042).
+    pub(crate) fn last_frame(&self) -> Option<crate::HeadlessFrame> {
+        self.surface.last_frame()
     }
 
     pub(crate) fn key_release(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
