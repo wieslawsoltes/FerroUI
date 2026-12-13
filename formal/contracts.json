@@ -23481,6 +23481,13 @@
       "pattern": "pub\\ fn\\ render_interface_supports_open_gl\\(\\)\\ \\->\\ bool\\ \\{"
     },
     {
+      "id": "src.ferro_ui_base.memory_trim_level_enum",
+      "file": "src/FerroUI.Base/platform/i_platform_render_interface.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "pub\\s+enum\\s+MemoryTrimLevel",
+      "note": "IPlatformRenderInterfaceContext exposes ordered MemoryTrimLevel (Idle < Background < Critical) for deterministic GPU cache reclamation."
+    },
+    {
       "id": "src.ferro_ui_base.platform_i_platform_render_interface_region_type_contract",
       "file": "src/FerroUI.Base/platform/i_platform_render_interface_region.rs",
       "law": "FerroLean.Src.FerroUIBase.PlatformFilesPart01.platform_i_platform_render_interface_region_type_contract",
@@ -24589,6 +24596,13 @@
       "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
       "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_resources_discriminants_valid",
       "pattern": "pub\\ enum\\ RenderDataResource\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_base.bitmap_resource_dedup_counter_ptr",
+      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
+      "law": "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone",
+      "pattern": "v\\.counter_ptr\\(\\)",
+      "note": "RenderDataResource::Bitmap keys on RefCounted::counter_ptr() so identical bitmaps deduplicate within RenderDataStream and preserve RecordedDrawing::Same."
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_stream_buffer_capacity_and_sub",
@@ -57058,6 +57072,13 @@
       "file": "src/FerroUI.CApi.Base/generated.rs",
       "pattern": "pub mod enums \\{",
       "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip"
+    },
+    {
+      "id": "src.ferro_ui_c_api_base.memory_trim_level_conversion",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected",
+      "pattern": "pub\\s+fn\\s+memory_trim_level_from\\(value:\\s*i32\\)",
+      "note": "Generated C ABI converts i32 values strictly across MemoryTrimLevel variants (0..=2) and rejects out-of-range values with FERRO_INVALID_ARGUMENT."
     },
     {
       "id": "src.ferro_ui_c_api_base.capi_base_header_ferro_slice_abi_layout",
