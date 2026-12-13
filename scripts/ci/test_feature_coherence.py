@@ -17,6 +17,7 @@ class FeatureCoherenceTests(unittest.TestCase):
         sample = "\n".join([
             "ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions",
             "ferroui-base v0.7.0 (C:\\repo\\src\\FerroUI.Base) || markup-functions (*)",
+            "ferroui-base v0.7.0 (/repo/src/FerroUI.Base) || markup-functions \x1b[33m\x1b[2m(*)\x1b[39m\x1b[22m",
             "displaydoc v0.2.7 (proc-macro) || default,std",
             "bitflags v2.13.2 || std (*)",
             "not-a-feature-line",
