@@ -94,6 +94,9 @@ pub fn to_join(join: PenLineJoin) -> kurbo::Join {
 /// of the Skia backend: the nearest pixel, bilinear, bilinear with mipmaps
 /// for medium quality, and for high quality the bicubic filter of Mitchell
 /// when the image is enlarged and bilinear with mipmaps when it is not.
+/// The default mode samples without mipmaps at any size, as in the Skia
+/// backend (#2218): the levels are built on the processor here; a view that
+/// draws images well below their size asks for `MediumQuality`.
 pub fn to_sampling(interpolation_mode: BitmapInterpolationMode, is_upscaling: bool) -> (ImageQuality, bool) {
     match interpolation_mode {
         BitmapInterpolationMode::None => (ImageQuality::Low, false),
