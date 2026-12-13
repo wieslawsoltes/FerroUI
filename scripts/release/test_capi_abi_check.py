@@ -63,6 +63,24 @@ class AbiCheckTests(unittest.TestCase):
         field = BASE.replace("uint64_t *values;", "uint64_t *values;\n  uint32_t more;")
         self.assertEqual(len(check.compare(BASE, field)[1]), 1, "a structure that grows is a break")
 
+    def test_the_function_table_grows_at_its_end_only(self):
+        # FerroApi (#2111) is size-prefixed: fields appended at its end are an addition, anything
+        # else that changes it is a break, and other structures do not grow at all.
+        table = "typedef struct {\n  uint32_t size;\n  int32_t version;\n  int32_t (*abi_version)(void);\n} FerroApi;\n"
+        base = BASE.replace("#ifdef __cplusplus", table + "#ifdef __cplusplus", 1)
+        grown = base.replace("  int32_t (*abi_version)(void);\n} FerroApi;",
+                             "  int32_t (*abi_version)(void);\n  void (*clear)(void);\n  int64_t (*count)(void);\n} FerroApi;")
+        self.assertEqual(check.compare(base, grown)[:2], (["FerroApi (+2 fields at its end)"], []))
+        inserted = base.replace("  int32_t version;\n", "  int32_t version;\n  void (*clear)(void);\n")
+        self.assertEqual(len(check.compare(base, inserted)[1]), 1, "a field inserted before the end breaks")
+        reordered = base.replace("  uint32_t size;\n  int32_t version;\n", "  int32_t version;\n  uint32_t size;\n")
+        self.assertEqual(len(check.compare(base, reordered)[1]), 1, "reordered fields break")
+        removed = base.replace("  int32_t (*abi_version)(void);\n", "")
+        self.assertEqual(len(check.compare(base, removed)[1]), 1, "a removed field breaks")
+        other = base.replace("} FerroApi;", "} FerroOther;")
+        other_grown = grown.replace("} FerroApi;", "} FerroOther;")
+        self.assertEqual(len(check.compare(other, other_grown)[1]), 1, "only FerroApi grows")
+
     def test_the_versions_are_read(self):
         raised = BASE.replace("#define FERRO_ABI_VERSION 1", "#define FERRO_ABI_VERSION 2")
         self.assertEqual(check.compare(BASE, raised)[2:], (1, 2))
