@@ -400,6 +400,7 @@ def main():
     include = os.path.join(folder, "include")
     os.makedirs(include)
     shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h"), include)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui_helpers.h"), include)
     shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), include)
     share = os.path.join(folder, "share", "ferroui")
     shutil.copytree(os.path.join(ROOT, "bindings", "osprey", "full"), os.path.join(share, "osprey"))

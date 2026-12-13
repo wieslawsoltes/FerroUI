@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::native_abi::progpu::progpu_native_color;
 use crate::notes;
@@ -101,22 +102,15 @@ pub(crate) struct SampledTexture {
     pub(crate) generation: u64,
 }
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) type RenderAndCopyCallback =
+    Box<dyn FnOnce(wgpu::Texture, Option<wgpu::TextureView>, u32, u32) -> Box<dyn FnOnce()>>;
+
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
     Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
-    RenderAndCopy(
-        u32,
-        u32,
-        Box<
-            dyn FnOnce(
-                wgpu::Texture,
-                Option<wgpu::TextureView>,
-                u32,
-                u32,
-            ) -> Box<dyn FnOnce()>,
-        >,
-    ),
+    RenderAndCopy(u32, u32, RenderAndCopyCallback),
 }
 
 /// Recorded scene ready to execute on `ProGpuEngine`.
@@ -124,14 +118,17 @@ pub(crate) struct Recording {
     pub(crate) scene: SceneBuilder,
     pub(crate) error: Option<SceneBuildError>,
     pub(crate) images: Vec<SampledTexture>,
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) groups: Option<GroupFrame>,
     pub(crate) frame_clear: Option<progpu_native_color>,
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) has_effects: bool,
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
 impl Recording {
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn render_whole(
         &mut self,
         engine: &ProGpuEngine,
@@ -297,7 +294,7 @@ impl Gpu {
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
-                for (dst, src) in rgba.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
+                for (dst, src) in rgba.as_chunks_mut::<4>().0.iter_mut().zip(pixels.as_chunks::<4>().0.iter()) {
                     dst[0] = src[2];
                     dst[1] = src[1];
                     dst[2] = src[0];

@@ -1,0 +1,6 @@
+<StackPanel xmlns="https://github.com/ferroui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            Spacing="8" Margin="16">
+  <TextBlock x:Name="Title" Text="Compiled markup" FontSize="20" />
+  <Button x:Name="Counter" Content="Click me" />
+</StackPanel>

@@ -1,4 +1,4 @@
-//! Images and pixel buffers (docs/c-abi.md, section 28; #2069): bitmaps made from pixels, from
+//! Images and pixel buffers (docs/c-abi.md, section 32; #2069): bitmaps made from pixels, from
 //! encoded bytes or empty and writeable, shown by an `Image`, an image brush or a render callback,
 //! and written in place through the shared-buffer pattern of `buffers.rs`.
 //!
@@ -268,7 +268,7 @@ const DPI: Vector = Vector::new(96.0, 96.0);
 
 /// A handle of a new bitmap of pixels set once (`bitmap`): a frame captured or a PNG read by the
 /// headless API (#2042), locked for reading through the shared-buffer pattern without a copy.
-#[cfg_attr(not(all(feature = "headless", not(target_os = "android"))), allow(dead_code))]
+#[cfg(all(feature = "headless", not(target_os = "android")))]
 pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
     register()?;
     handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())

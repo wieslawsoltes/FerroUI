@@ -10,6 +10,7 @@ use ferroui_base::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
 use std::any::Any;
+#[cfg(feature = "outline-text")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -56,20 +57,24 @@ fn create_font(font: &Font, text_options: TextOptions) -> Font {
 }
 
 /// Whether glyphs are drawn as their outlines (`set_text_as_outlines`).
+#[cfg(feature = "outline-text")]
 static TEXT_AS_OUTLINES: AtomicBool = AtomicBool::new(false);
 
 /// Draws text as the outlines of its glyphs, filled by Skia's own rasteriser, instead of the glyph
 /// masks of the font scaler of the platform (a FerroUI addition, #2042). The headless API of the
 /// C ABI turns it on for its deterministic renderer: CoreText, DirectWrite and FreeType rasterise
-/// glyphs each in their own way. With the feature `outline-text` the outlines are read from the
-/// bytes of the font (`skrifa`) in font units, so the same text gives the same pixels on macOS,
-/// Windows and Linux; without it they come from Skia's scaler at the units-per-em size. It holds
-/// for the process; a GPU renderer is never asked for it.
+/// glyphs each in their own way, while the outlines of a glyph, read from the bytes of the font
+/// (`skrifa`) in font units, are the same on every platform, so the same text gives the same
+/// pixels on macOS, Windows and Linux. It holds for the process; a GPU renderer is never asked for
+/// it. Only with the feature `outline-text`, so that a renderer built without it has no check of it
+/// in the draw of a glyph run.
+#[cfg(feature = "outline-text")]
 pub fn set_text_as_outlines(value: bool) {
     TEXT_AS_OUTLINES.store(value, Ordering::Relaxed);
 }
 
 /// Whether text is drawn as outlines ([`set_text_as_outlines`]).
+#[cfg(feature = "outline-text")]
 pub fn text_as_outlines() -> bool {
     TEXT_AS_OUTLINES.load(Ordering::Relaxed)
 }
@@ -263,6 +268,7 @@ impl GlyphRunImpl {
         );
         let text_options = Self::resolve_text_options(text_options, render_options);
         let origin = skia_safe::Point::new(origin.x as f32, origin.y as f32);
+        #[cfg(feature = "outline-text")]
         if text_as_outlines() {
             self.draw_outlines(canvas, origin, paint);
             return;
@@ -294,10 +300,11 @@ impl GlyphRunImpl {
     }
 }
 
+#[cfg(feature = "outline-text")]
 impl GlyphRunImpl {
-    /// Draws the glyphs as their outlines ([`set_text_as_outlines`]): each outline is read at the
-    /// units-per-em size of the font, where its points are the integer coordinates of the font on
-    /// every platform, and scaled to the size of the run by the canvas, unhinted and antialiased.
+    /// Draws the glyphs as their outlines ([`set_text_as_outlines`]): each outline is read from the
+    /// bytes of the font in font units (from Skia's scaler at the units-per-em size for a simulated
+    /// bold or oblique), and scaled to the size of the run by the canvas, unhinted and antialiased.
     fn draw_outlines(&self, canvas: &skia_safe::Canvas, origin: skia_safe::Point, paint: &skia_safe::Paint) {
         let typeface = self.font.typeface();
         let units = typeface.units_per_em().filter(|units| *units > 0).unwrap_or(2048) as f32;
@@ -308,7 +315,6 @@ impl GlyphRunImpl {
         unit_font.set_linear_metrics(true);
         // The outlines of the bytes of the font, unless the font is simulated (a synthetic bold or
         // oblique, which only Skia's scaler applies).
-        #[cfg(feature = "outline-text")]
         let font_outlines = (!self.font.is_embolden() && self.font.skew_x() == 0.0)
             .then(|| font_outlines::FontOutlines::of(&typeface))
             .flatten();
@@ -316,13 +322,10 @@ impl GlyphRunImpl {
         let mut paint = paint.clone();
         paint.set_anti_alias(true);
         for (glyph, position) in self.glyph_indices.iter().zip(&self.glyph_positions) {
-            #[cfg(feature = "outline-text")]
             let path = match &font_outlines {
                 Some(outlines) => outlines.path(*glyph),
                 None => unit_font.get_path(*glyph),
             };
-            #[cfg(not(feature = "outline-text"))]
-            let path = unit_font.get_path(*glyph);
             let Some(path) = path else { continue };
             canvas.save();
             canvas.translate(skia_safe::Vector::new(origin.x + position.x, origin.y + position.y));

@@ -515,12 +515,11 @@ impl LayerEffects {
         output: &GpuTexture,
         first: &GpuTexture,
         second: &GpuTexture,
-        width: u32,
-        height: u32,
+        size: (u32, u32),
         operation: &PixelOperation,
         pixel_to_drawing: &Matrix,
     ) -> bool {
-        let target = Self::target(output, Some(first), Some(second), width, height);
+        let target = Self::target(output, Some(first), Some(second), size.0, size.1);
         // SAFETY: an all-zero record is a valid start (the reserved fields stay zero).
         let mut native: progpu_native_layer_composite = unsafe { std::mem::zeroed() };
         native.struct_size = std::mem::size_of::<progpu_native_layer_composite>() as u32;
@@ -637,6 +636,7 @@ impl LayerEffects {
 
     /// Compiles and caches the GPU program of `effect` without issuing any draw calls.
     /// Returns `true` when the program was newly compiled, `false` when already cached or unsupported.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten"))]
     pub(crate) fn prewarm_custom_effect(&self, effect: &ImmutableCustomEffect) -> bool {
         let key = effect.value_type_id();
         if self.programs.borrow().contains_key(&key) {
