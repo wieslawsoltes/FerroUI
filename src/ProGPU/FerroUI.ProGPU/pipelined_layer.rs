@@ -346,8 +346,8 @@ impl ProGpuWorker {
         unsafe { wgpuDevicePoll(device as WGPUDevice, 0, ptr::null()) };
 
         let engine_format = match format {
-            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
         };
         let options = progpu_native_dawn_engine_options {
             struct_size: std::mem::size_of::<progpu_native_dawn_engine_options>() as u32,
@@ -508,7 +508,7 @@ impl ProGpuWorker {
         for img in &shared.images {
             bindings.push(progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
                 resource_id: img.resource_id,
                 generation: img.generation,
                 texture_view: img.view,
@@ -538,7 +538,7 @@ impl ProGpuWorker {
         frame.dpi_scale = 1.0;
         frame.target_view = shared.target_view;
         if let Some((y0, y1)) = job.band {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_DAMAGE_RECT as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_DAMAGE_RECT;
             frame.damage_x = 0.0;
             frame.damage_y = y0 as f32;
             frame.damage_width = shared.width as f32;
@@ -554,7 +554,7 @@ impl ProGpuWorker {
                 }
                 None => {
                     frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
-                    frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+                    frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
                 }
             }
         } else {
@@ -570,13 +570,13 @@ impl ProGpuWorker {
                 None => {
                     frame.clear_color = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
                     if shared.preserve {
-                        frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+                        frame.flags |= PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
                     }
                 }
             }
         }
         if report_perf && crate::perf::stages() {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES;
         }
         let mut scene_metrics: progpu_native_scene_metrics = unsafe { std::mem::zeroed() };
         scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
@@ -826,9 +826,7 @@ impl Inner {
     }
 
     fn execute_staged_direct(&self, present_dst: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32)>) -> Option<Instant> {
-        let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
-            return None;
-        };
+        let (mut recording, started) = self.staged_direct.borrow_mut().take()?;
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             let (tw, th) = (texture.width(), texture.height());
             let mut deferred_resize_copy: Option<(WGPUTexture, Option<WGPUTextureView>, u32, u32, bool)> = None;
@@ -1289,7 +1287,7 @@ mod tests {
         assert_eq!(px_single.len(), px_bands.len());
         let mut max_diff = 0u8;
         let mut diff_pixels = 0usize;
-        for (a, b) in px_single.chunks_exact(4).zip(px_bands.chunks_exact(4)) {
+        for (a, b) in px_single.as_chunks::<4>().0.iter().zip(px_bands.as_chunks::<4>().0.iter()) {
             let d = (0..4).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
             if d > 0 {
                 diff_pixels += 1;

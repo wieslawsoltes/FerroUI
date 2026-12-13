@@ -144,8 +144,10 @@ impl IBrowserWebGpuPlatformSurface for BrowserRenderSurface {
     }
 
     fn on_frame_presented(&self, size: ferroui_base::PixelSize, scaling: f64) {
-        if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
-            present(target.js(), size, scaling);
+        if super::BrowserSharedRenderLoop::renders_on_render_thread() {
+            if let Some(BrowserRenderTarget::WebGpu(target)) = self.target() {
+                present(target.js(), size, scaling);
+            }
         }
         RenderStatistics::frame_presented(
             thread_proxy::current_thread(),
