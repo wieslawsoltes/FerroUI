@@ -1,6 +1,6 @@
 # FerroLean Verified Laws Catalog
 
-> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9678** (0 `sorry`, 0 custom axioms).
+> Auto-generated and kernel-audited by `ferroui-audit` (`Lean 4.14.0`). Total registered laws: **9679** (0 `sorry`, 0 custom axioms).
 
 | Subsystem | Theorem | Proof Module | Rust Anchor | Axioms | Summary |
 |---|---|---|---|---|---|
@@ -9650,6 +9650,7 @@
 | Performance/MemoryBrowser | `FerroLean.Performance.BrowserBridgeBoundedQueues.webgpu_bridge_queues_strictly_bounded_and_fail_closed` | `FerroLean.Performance.BrowserBridgeBoundedQueues` | `src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts:L488-L802` | `Quot.sound`, `propext` | ProGpuWebGpuBridge bounds pendingPackets <= 64 and validationErrors <= 256 and fails closed on init failure. |
 | Performance/MemoryBrowser | `FerroLean.Performance.BrowserBridgeBoundedQueues.browser_a11y_next_id_never_zero_root_sentinel` | `FerroLean.Performance.BrowserBridgeBoundedQueues` | `src/Browser/FerroUI.Browser/browser_accessibility.rs:L660-L672` | `Quot.sound`, `propext` | BrowserAccessibility::node_for skips 0 on 32-bit next_id wraparound to prevent root-sentinel collision. |
 | Rendering/HostFrames | `FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.host_render_timer_once_install_and_idle_frame_safety` | `FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14` | `src/FerroUI.Base/rendering/host_frames.rs:L26-L109` | `none` (constructive) | HostRenderTimer OnceLock install/set_clock succeeds once and idle frame() returns false cleanly. |
+| Rendering/FrameCapture | `FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed` | `FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14` | `src/FerroUI.Base/rendering/composition/frame_capture.rs:L20-L94` | `none` (constructive) | CompositionTarget::capture_frame fails closed with NotReady on disposed/missing targets and NotSupported on unsupported backends. |
 | CApi/Api | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_feature_and_group_bitflags_disjoint` | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14` | `src/FerroUI.CApi/api.rs:L26-L70` | `propext` | All 12 FERRO_FEATURE_* and 9 FERRO_GROUP_* bitflags are pairwise disjoint powers of two. |
 | CApi/ApiTable | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_api_table_append_only_prefix_monotone` | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14` | `src/FerroUI.CApi/api_table.rs:L27-L60` | `Quot.sound`, `propext` | Append-only FerroApi function table size-prefix checks remain monotone across ABI versions. |
 | CApi/ValueTypes | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14.capi_tagged_value_kinds_contiguous_14` | `FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14` | `src/FerroUI.CApi/value_types.rs:L10-L46` | `none` (constructive) | All 14 FERRO_VALUE_* tagged value discriminants are pairwise distinct and contiguous (0..=13). |

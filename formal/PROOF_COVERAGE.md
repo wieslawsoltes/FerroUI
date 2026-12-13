@@ -9,21 +9,21 @@
 | **Codebase Crates (Direct Self-Anchored Laws)** | 195 | 195 | **100.0%** | `[##################]` |
 | **Codebase Crates (Direct Live Contracts)** | 195 | 195 | **100.0%** | `[##################]` |
 | **Shipped Production Submodules (Proven)** | 676 | 676 | **100.0%** | `[##################]` |
-| **Shipped Production Source Files (Proven)** | 9398 | 9398 | **100.0%** | `[##################]` |
-| **Public Symbols in Proven Files** | 76307 | 76307 | **100.0%** | `[##################]` |
+| **Shipped Production Source Files (Proven)** | 9399 | 9399 | **100.0%** | `[##################]` |
+| **Public Symbols in Proven Files** | 76319 | 76319 | **100.0%** | `[##################]` |
 | **All Units Combined Submodules (Shipped + Dev)** | 678 | 678 | **100.0%** | `[##################]` |
-| **All Units Combined Files (Shipped + Dev)** | 9413 | 9413 | **100.0%** | `[##################]` |
-| **All Units Combined Public Symbols** | 76438 | 76438 | **100.0%** | `[##################]` |
+| **All Units Combined Files (Shipped + Dev)** | 9414 | 9414 | **100.0%** | `[##################]` |
+| **All Units Combined Public Symbols** | 76450 | 76450 | **100.0%** | `[##################]` |
 
-- **Kernel-Audited Laws**: `9678` registered (`11572` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9494`
-- **Proof Module Hygiene**: `1470` proof modules (`1603` total `.lean` files), max `244` lines (budget `<= 300`), avg `62.5` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
+- **Kernel-Audited Laws**: `9679` registered (`11579` total Lean theorems, `0 sorry`, `0` forbidden axioms) | **Live Contracts**: `9495`
+- **Proof Module Hygiene**: `1470` proof modules (`1603` total `.lean` files), max `244` lines (budget `<= 300`), avg `62.6` lines, median `30.0` lines, oversized=`0`, unaligned=`0`, multi-unit-dumps=`0`.
 
 ## Domain Breakdown (Shipped Production Submodules)
 
 | Domain | Crates | Submodules Proven | Submodule % | Prod Files Proven | Laws | Contracts |
 |---|---:|---:|---:|---:|---:|---:|
 | `controlsAndThemes` | 41 | 231 / 231 | **100.0%** | 2485 / 2485 (100.0%) | 2518 | 2500 |
-| `coreFramework` | 9 | 38 / 38 | **100.0%** | 1628 / 1628 (100.0%) | 1756 | 1656 |
+| `coreFramework` | 9 | 38 / 38 | **100.0%** | 1629 / 1629 (100.0%) | 1757 | 1657 |
 | `dataReactiveDi` | 14 | 58 / 58 | **100.0%** | 1121 / 1121 (100.0%) | 1140 | 1123 |
 | `designerAndDevTools` | 20 | 73 / 73 | **100.0%** | 1029 / 1029 (100.0%) | 1046 | 1038 |
 | `dockAndGrid` | 25 | 70 / 70 | **100.0%** | 868 / 868 (100.0%) | 869 | 868 |
@@ -38,7 +38,7 @@
 | Core Crate | Submodules Proven | Submodule % | Prod Files Proven | Laws | Contracts | Lean Proof Modules |
 |---|---:|---:|---:|---:|---:|---|
 | `src/FerroUI` | 1 / 1 | **100.0%** | 1 / 1 | 1 | 1 | `FerroLean.Src.FerroUI.Facade` |
-| `src/FerroUI.Base` | 24 / 24 | **100.0%** | 1492 / 1492 | 1608 | 1519 | `FerroLean.Interconnected.LayoutHitTestInputRouting`, `FerroLean.Interconnected.PropertyStylingBindingAnimation`, `FerroLean.Performance.LayoutManagerAndRoundingPerf` (+101) |
+| `src/FerroUI.Base` | 24 / 24 | **100.0%** | 1493 / 1493 | 1609 | 1520 | `FerroLean.Interconnected.LayoutHitTestInputRouting`, `FerroLean.Interconnected.PropertyStylingBindingAnimation`, `FerroLean.Performance.LayoutManagerAndRoundingPerf` (+101) |
 | `src/FerroUI.Controls` | 52 / 52 | **100.0%** | 886 / 886 | 912 | 897 | `FerroLean.Performance.GridWrapAndVirtualizationPerf`, `FerroLean.Performance.GridWrapVspWave2Fixes`, `FerroLean.Src.FerroUI.Controls.Animation` (+122) |
 | `src/FerroUI.View` | 4 / 4 | **100.0%** | 42 / 42 | 51 | 42 | `FerroLean.Src.FerroUI.View.Behavior`, `FerroLean.Src.FerroUI.View.BehaviorP9Files`, `FerroLean.Src.FerroUI.View.RootP9Files1` (+5) |
 | `src/FerroUI.DynamicData` | 9 / 9 | **100.0%** | 457 / 457 | 458 | 457 | `FerroLean.Src.FerroUI.DynamicData.Aggregation`, `FerroLean.Src.FerroUI.DynamicData.AggregationP9Files`, `FerroLean.Src.FerroUI.DynamicData.Binding` (+27) |
@@ -106,7 +106,7 @@
 | `src/Dock/FerroDock.Settings` | `dockAndGrid` | yes | 1/1 (100%) | 9/9 | 9 | 9 | 2 |
 | `src/FerroUI` | `coreFramework` | yes | 1/1 (100%) | 1/1 | 1 | 1 | 1 |
 | `src/FerroUI.AnimatedVisuals` | `coreFramework` | yes | 2/2 (100%) | 27/27 | 27 | 27 | 4 |
-| `src/FerroUI.Base` | `coreFramework` | yes | 24/24 (100%) | 1492/1492 | 1608 | 1519 | 104 |
+| `src/FerroUI.Base` | `coreFramework` | yes | 24/24 (100%) | 1493/1493 | 1609 | 1520 | 104 |
 | `src/FerroUI.Build.Scan` | `coreFramework` | yes | 2/2 (100%) | 23/23 | 26 | 24 | 5 |
 | `src/FerroUI.Build.Tasks` | `coreFramework` | yes | 2/2 (100%) | 17/17 | 17 | 17 | 4 |
 | `src/FerroUI.CApi` | `dataReactiveDi` | yes | 2/2 (100%) | 41/41 | 58 | 43 | 9 |

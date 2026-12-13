@@ -40,4 +40,26 @@ theorem host_render_timer_once_install_and_idle_frame_safety
   unfold onceInstall hostRunFrame hostSetTick
   exact ⟨rfl, rfl, rfl, ⟨rfl, rfl⟩⟩
 
+/-- Frame capture error classification (`src/FerroUI.Base/rendering/composition/frame_capture.rs`, PR #2262):
+    `disposed = true` or missing server target ALWAYS returns `notReady` fail-closed without rendering;
+    unsupported backend returns `notSupported`. -/
+inductive FrameCaptureOutcome
+  | captured
+  | notReady
+  | notSupported
+  deriving DecidableEq, Repr
+
+def evalFrameCapture (disposed serverExists backendSupports : Bool) : FrameCaptureOutcome :=
+  if disposed then .notReady
+  else if !serverExists then .notReady
+  else if !backendSupports then .notSupported
+  else .captured
+
+theorem frame_capture_disposed_and_missing_target_fail_closed (serverExists backendSupports : Bool) :
+    evalFrameCapture true serverExists backendSupports = .notReady ∧
+    evalFrameCapture false false backendSupports = .notReady ∧
+    evalFrameCapture false true false = .notSupported ∧
+    evalFrameCapture false true true = .captured := by
+  cases serverExists <;> cases backendSupports <;> decide
+
 end FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14

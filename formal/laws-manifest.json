@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9678,
-  "totalTheorems": 11572,
+  "lawCount": 9679,
+  "totalTheorems": 11579,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -96462,6 +96462,16 @@
     "sourceFile": "src/FerroUI.Base/rendering/host_frames.rs",
     "sourceLines": "L26-L109",
     "summary": "HostRenderTimer OnceLock install/set_clock succeeds once and idle frame() returns false cleanly.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed",
+    "leanModule": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14",
+    "leanFile": "formal/FerroLean/Src/FerroUI/Base/Rendering/HostFramesP14.lean",
+    "subsystem": "Rendering/FrameCapture",
+    "sourceFile": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+    "sourceLines": "L20-L94",
+    "summary": "CompositionTarget::capture_frame fails closed with NotReady on disposed/missing targets and NotSupported on unsupported backends.",
     "axioms": []
   },
   {

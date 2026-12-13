@@ -66270,6 +66270,13 @@
       "pattern": "let selection = TextSelection::new\\(s, e\\);\\s*self\\.ime_selection\\.set\\(range\\(s\\.min\\(e\\), s\\.max\\(e\\)\\)\\);",
       "dotall": true,
       "law": "FerroLean.Src.Windows.FerroUI.WinUI.RootP9Files.win_ui_text_input_method_exact_bounded_clamp_order_safe"
+    },
+    {
+      "id": "p14.frame_capture_disposed_fail_closed",
+      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "pattern": "if self\\.is_disposed\\(\\) \\{\\s*return ServerJobTask::from_exception\\(Arc::new\\(FrameCaptureError::not_ready",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
     }
   ]
 }

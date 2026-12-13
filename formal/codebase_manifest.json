@@ -279,7 +279,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1811,
+      "fileCount": 1812,
       "primaryLaw": "FerroLean.Data.base_dispatcher_priority_monotone"
     },
     {
@@ -1175,5 +1175,5 @@
   "totalLiveFiles": 10844,
   "unitCount": 195,
   "totalSourceFiles": 11684,
-  "totalFileCount": 11761
+  "totalFileCount": 11762
 }
