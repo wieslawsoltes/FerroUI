@@ -1551,6 +1551,13 @@
       "law": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds"
     },
     {
+      "id": "src.ferro_ui_metal.scene3d_trim_caches",
+      "file": "src/FerroUI.Metal/scene3d.rs",
+      "law": "FerroLean.Src.FerroUIMetal.Root.metal_viewport_clamp_in_bounds",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Metal 3D scene executor exposes trim_caches() and evicts stale brush texture generations."
+    },
+    {
       "id": "src.ferro_ui_native.native_deferred_fb_len",
       "file": "src/FerroUI.Native/deferred_framebuffer.rs",
       "pattern": "let length = width\\.max\\(0\\) as usize \\* height\\.max\\(0\\) as usize \\* 4;",
@@ -44475,6 +44482,13 @@
       "pattern": "pub\\ struct\\ EglImage\\ \\{"
     },
     {
+      "id": "src.ferro_ui_open_gl.egl_image_drop",
+      "file": "src/FerroUI.OpenGL/egl/egl_image.rs",
+      "law": "FerroLean.Src.FerroUIOpenGL.RootPart01.opengl_swapchain_never_reuses_broken",
+      "pattern": "impl\\s+Drop\\s+for\\s+EglImage",
+      "note": "EglImage implements Drop so native EGLImageKHR handles are released deterministically."
+    },
+    {
       "id": "src.ferro_ui_open_gl.egl_egl_interface_egl_interface_type_contract",
       "file": "src/FerroUI.OpenGL/egl/egl_interface.rs",
       "law": "FerroLean.Src.FerroUIOpenGL.EglFiles.egl_egl_interface_egl_interface_type_contract",
@@ -44581,6 +44595,13 @@
       "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
       "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.wgpu_executor_shared_scene3_dblend_discriminants_valid",
       "pattern": "pub\\ enum\\ Scene3DBlend\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_rendering3_d.wgpu_trim_caches",
+      "file": "src/FerroUI.Rendering3D/wgpu_executor_shared.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.RootPart01.rendering3d_clip_polygon_bound",
+      "pattern": "pub\\s+fn\\s+trim_caches\\(&mut\\s+self\\)",
+      "note": "Shared wgpu 3D executor exposes trim_caches() and evicts stale Content/Image brush texture generations."
     },
     {
       "id": "src.ferro_ui_rendering3_d.cpu_mod_clamp_bounds_and_mono",
@@ -44791,6 +44812,13 @@
       "file": "src/FerroUI.Vulkan/interop/vulkan_image.rs",
       "law": "FerroLean.Src.FerroUIVulkan.InteropFiles.interop_vulkan_image_vulkan_image_base_type_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ VulkanImageBase\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_vulkan.image_drop_and_miplevels",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_image.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.Root.vulkan_frame_ring_bounded_and_involution",
+      "pattern": "impl\\s+Drop\\s+for\\s+VulkanImageBase",
+      "note": "VulkanImageBase implements Drop, cleans up partial allocations on error paths, and clamps mip_levels >= 1 at Vulkan API calls."
     },
     {
       "id": "src.ferro_ui_vulkan.interop_vulkan_instance_vulkan_instance_type_contract",
@@ -45627,6 +45655,13 @@
       "file": "src/Quartz/FerroUI.Quartz/metal.rs",
       "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.metal_lifecycle_close_fail_closed_3",
       "pattern": "generation:\\ u64,"
+    },
+    {
+      "id": "src.ferro_ui_quartz.metal_trim_memory",
+      "file": "src/Quartz/FerroUI.Quartz/metal.rs",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.RootFiles.metal_lifecycle_close_fail_closed_3",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Quartz MetalContext implements trim_memory(level) to purge native Metal pools, box-shadow caches, and native paths."
     },
     {
       "id": "src.ferro_ui_quartz.native_qshaping_fonts_type_contract",
@@ -49848,6 +49883,13 @@
       "pattern": "static\\ ACTIVITIES:\\ RefCell<HashMap<i64,\\ Rc<FerroActivity>>>\\ =\\ RefCell::new\\(HashMap::new\\(\\)\\);"
     },
     {
+      "id": "src.ferro_ui_android.memory_trim_callback",
+      "file": "src/Android/FerroUI.Android/ferro_activity.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact",
+      "pattern": "pub\\s+fn\\s+on_trim_memory\\(&self,\\s*level:\\s*i32\\)",
+      "note": "FerroActivity routes Android ComponentCallbacks2 onTrimMemory and onLowMemory callbacks to Compositor::request_memory_trim."
+    },
+    {
       "id": "src.ferro_ui_android.ferro_android_application_ferro_android_application_type_contract",
       "file": "src/Android/FerroUI.Android/ferro_android_application.rs",
       "law": "FerroLean.Src.Android.FerroUIAndroid.RootFiles.ferro_android_application_ferro_android_application_type_contract",
@@ -50266,6 +50308,13 @@
       "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.RootFilesPart01.browser_activatable_lifetime_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ BrowserActivatableLifetime\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_browser.background_memory_trim",
+      "file": "src/Browser/FerroUI.Browser/browser_activatable_lifetime.rs",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "BrowserActivatableLifetime requests background GPU memory trim when page visibility becomes hidden."
     },
     {
       "id": "src.ferro_ui_browser.browser_app_builder_browser_rendering_mode_discriminants_valid",
@@ -51406,6 +51455,13 @@
       "file": "src/FerroUI.Native/ferro_native_application_platform.rs",
       "law": "FerroLean.Src.FerroUINative.RootFilesPart01.ferro_native_application_platform_lifecycle_close_fail_closed",
       "pattern": "pub\\ struct\\ FerroNativeApplicationPlatform\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_native.macos_memory_pressure_trim",
+      "file": "src/FerroUI.Native/ferro_native_application_platform.rs",
+      "law": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4",
+      "pattern": "Compositor::request_memory_trim\\(",
+      "note": "macOS native application host routes app-hide and DISPATCH_SOURCE_TYPE_MEMORYPRESSURE events to Compositor::request_memory_trim."
     },
     {
       "id": "src.ferro_ui_native.ferro_native_drag_source_ferro_native_drag_source_type_contract",
@@ -53616,6 +53672,13 @@
       "pattern": "struct\\ Chain\\ \\{"
     },
     {
+      "id": "src.ferro_ui_win32.dxgi_render_target_drop",
+      "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_render_target.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive",
+      "pattern": "impl\\s+Drop\\s+for\\s+DxgiRenderTarget",
+      "note": "DxgiRenderTarget implements Drop and releases surface and render texture before dropping the swap chain."
+    },
+    {
       "id": "src.ferro_ui_win32.direct_x_dxgi_swapchain_window_dxgi_swapchain_window_type_contract",
       "file": "src/Windows/FerroUI.Win32/direct_x/dxgi_swapchain_window.rs",
       "law": "FerroLean.Src.Windows.FerroUIWin32.DirectXFiles.direct_x_dxgi_swapchain_window_dxgi_swapchain_window_type_contract",
@@ -54310,6 +54373,13 @@
       "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
       "law": "FerroLean.Src.IOS.FerroUIIOS.MetalFiles.metal_metal_render_target_metal_render_target_type_contract",
       "pattern": "pub\\ struct\\ MetalRenderTarget\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_i_os.metal_framebuffer_only_restore",
+      "file": "src/iOS/FerroUI.iOS/metal/metal_render_target.rs",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area",
+      "pattern": "setFramebufferOnly\\(!capturable\\)",
+      "note": "iOS MetalRenderTarget restores framebufferOnly = true on non-capture frames so tile framebuffer compression stays active."
     },
     {
       "id": "src.ferro_ui_i_os.metal_mod_module_exports_contract",
@@ -56484,6 +56554,13 @@
       "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
       "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
       "pattern": "pub\\ struct\\ Context\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_direct2_d.context_trim_memory",
+      "file": "src/Windows/FerroUI.Direct2D/presentation.rs",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric",
+      "pattern": "fn\\s+trim_memory\\(&self,\\s*level:\\s*MemoryTrimLevel\\)",
+      "note": "Direct2D Context implements trim_memory(level) calling IDXGIDevice3::Trim and purging frame pools, box shadows, and glyph atlas."
     },
     {
       "id": "src.ferro_ui_win_ui.winui_surrogate_pair_in_astral_range",
