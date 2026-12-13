@@ -860,6 +860,21 @@ impl ShapedBuffer {
         let slice_start = self.glyph_infos.start();
         let glyph_infos_length = self.glyph_infos.length();
 
+        if glyph_infos_length == 0 {
+            // FerroLean: zero_glyph_split_conserves_len
+            let split_chars = (text_length.max(0) as usize).min(self.text.len());
+            let first_text = self.text.slice(0, split_chars);
+            let second_text = self.text.slice_from(split_chars);
+            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
+            let empty_indices = self.glyph_indices.slice(slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            if second_text.is_empty() {
+                return SplitResult::new(Some(leading), None);
+            }
+            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            return SplitResult::new(Some(leading), Some(trailing));
+        }
+
         let (split_glyph_index, split_char_count) = {
             let glyph_infos = self.glyph_infos.span();
 
@@ -938,6 +953,21 @@ impl ShapedBuffer {
     fn split_descending(self: &Rc<Self>, text_length: i32) -> SplitResult<Rc<ShapedBuffer>> {
         let slice_start = self.glyph_infos.start();
         let glyph_infos_length = self.glyph_infos.length();
+
+        if glyph_infos_length == 0 {
+            // FerroLean: zero_glyph_split_conserves_len
+            let split_chars = (text_length.max(0) as usize).min(self.text.len());
+            let first_text = self.text.slice(0, split_chars);
+            let second_text = self.text.slice_from(split_chars);
+            let empty_glyphs = self.glyph_infos.slice(slice_start, 0);
+            let empty_indices = self.glyph_indices.slice(slice_start, 0);
+            let leading = Self::from_source(self, first_text, empty_glyphs.clone(), empty_indices.clone(), self.bidi_level, true, 0, 0);
+            if second_text.is_empty() {
+                return SplitResult::new(Some(leading), None);
+            }
+            let trailing = Self::from_source(self, second_text, empty_glyphs, empty_indices, self.bidi_level, true, 0, 0);
+            return SplitResult::new(Some(leading), Some(trailing));
+        }
 
         // Boundary between "second" (head / leading-visual) and "first" (tail / trailing-visual).
         let (split_glyph_index, split_char_count) = {

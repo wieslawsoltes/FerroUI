@@ -2,7 +2,7 @@ use crate::media::imaging::bitmap_memory::BitmapMemory;
 use crate::media::imaging::pixel_format_readers::PixelFormatReader;
 use crate::media::imaging::{Bitmap, BitmapEncoderOptions, BitmapInterpolationMode, IBitmap};
 use crate::media::{DrawingContext, IImage, IImageBrushSource};
-use crate::platform::{self, AlphaFormat, IBitmapImpl, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
+use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
 use crate::utilities::RefCounted;
 use crate::{PixelRect, PixelSize, Rect, Size, Vector};
 use std::any::Any;

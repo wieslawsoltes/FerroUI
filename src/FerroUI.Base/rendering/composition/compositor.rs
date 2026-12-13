@@ -282,6 +282,9 @@ impl Compositor {
             .unwrap_or_default();
         // The clock is read by both threads. Each side has a handle of its
         // own to it: the server graph may be released by the render thread.
+        // The clock of a host that set one (#2113), else the time since the compositor was made.
+        #[cfg(feature = "host-frames")]
+        let clock = clock.or_else(crate::rendering::host_frames::clock);
         let clock = clock.unwrap_or_else(|| {
             let origin = std::time::Instant::now();
             Arc::new(move || origin.elapsed())
@@ -388,6 +391,11 @@ impl Compositor {
         let options = options
             .or_else(|| FerroLocator::current().get_service::<CompositionOptions>().map(|o| *o))
             .unwrap_or_default();
+        #[cfg(feature = "host-frames")]
+        let clock: Option<CompositorClock> = clock.or_else(|| {
+            let host = crate::rendering::host_frames::clock()?;
+            Some(Rc::new(move || host()) as CompositorClock)
+        });
         let clock = clock.unwrap_or_else(|| {
             let platform_impl = dispatcher.platform_impl();
             let origin = platform_impl.now();
@@ -1556,6 +1564,22 @@ impl<T: Send + 'static> ServerJobTask<T> {
 
     pub(crate) fn set_exception(&self, error: ServerJobError) {
         self.complete(ServerJobOutcome::Faulted(error))
+    }
+
+    /// A task whose job has not run, completed with [`complete_for_tests`](Self::complete_for_tests):
+    /// for the tests of the layers above, which play the render thread (the feature `testing`).
+    #[cfg(feature = "testing")]
+    pub fn pending_for_tests() -> Self {
+        Self::new()
+    }
+
+    /// Completes a task of [`pending_for_tests`](Self::pending_for_tests) as its job would.
+    #[cfg(feature = "testing")]
+    pub fn complete_for_tests(&self, outcome: Result<T, ServerJobError>) {
+        match outcome {
+            Ok(result) => self.set_result(result),
+            Err(error) => self.set_exception(error),
+        }
     }
 
     /// Whether the job has run.

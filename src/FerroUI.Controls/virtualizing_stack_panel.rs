@@ -1396,7 +1396,8 @@ impl VirtualizingStackPanel {
 
         // If the anchor element is at the beginning of, or before, the start
         // of the viewport then we can recycle all elements before it.
-        if u <= viewport.anchor_u {
+        // FerroLean: virtualizingStack_anchor_tautology_vs_viewport
+        if u <= viewport.viewport_u_start {
             // The element before an anchor with the focus is the focus trail.
             let keep_from = viewport.anchor_index - i32::from(focused == Some(viewport.anchor_index));
             realized_elements.recycle_elements_before(keep_from, |element, index| self.recycle_element(element, index));
@@ -1925,7 +1926,7 @@ impl VirtualizingStackPanel {
                         // the list end and it won't change the result. This
                         // prevents redundant measure-arrange cycles when at
                         // list beginning.
-                        nearing_edge = !self.state.has_reached_end.get();
+                        nearing_edge |= !self.state.has_reached_end.get();
                     }
                 } else {
                     nearing_edge = true;

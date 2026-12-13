@@ -359,6 +359,13 @@ pub trait IVelloSceneSink {
         panic!("The {:?} rendering mode of the Vello backend replaces what its target holds", self.rendering_mode());
     }
 
+    /// Draws the sink's retained previous-frame GPU texture directly as the
+    /// scene backdrop when available (e.g. WebGL2 retained canvas target),
+    /// returning `true` if handled so the caller skips CPU pixel fallback.
+    fn draw_retained_backdrop(&mut self) -> bool {
+        false
+    }
+
     /// Renders the scene into the drawing buffer of the canvas this sink
     /// was made for, replacing what it held. Fails for a sink that does not
     /// belong to a canvas, and when the context could not draw the scene.
