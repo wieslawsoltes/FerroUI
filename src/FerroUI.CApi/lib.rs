@@ -117,6 +117,28 @@ macro_rules! name_application {
     };
 }
 
+/// The capture of a shown window on a platform other than the headless one, in
+/// `ferro_window_capture_png` (`app.rs`, `capture`). Without the feature `capture` the refusal it has
+/// always had: the frame of such a window is captured only in the area `capture`.
+#[cfg(all(feature = "headless", not(feature = "capture")))]
+macro_rules! capture_shown {
+    ($window:expr, $path:expr) => {
+        Err(Error::new(
+            crate::FERRO_NOT_SUPPORTED,
+            "a window is captured on the headless platform: ferro_headless_init, or FERROUI_HEADLESS=1",
+        ))
+    };
+}
+
+/// In the area `capture`: the hook of `capture::capture_shown`, which reads the frame back from the
+/// renderer of the window.
+#[cfg(all(feature = "headless", feature = "capture"))]
+macro_rules! capture_shown {
+    ($window:expr, $path:expr) => {
+        crate::capture::capture_shown($window, $path)
+    };
+}
+
 // Times and easings the animation areas share (#2078).
 #[cfg(any(feature = "animations", feature = "transitions", feature = "composition-animations"))]
 mod animation_values;
@@ -130,6 +152,9 @@ mod transitions;
 #[cfg(feature = "composition-animations")]
 mod composition_animations;
 mod app;
+// The capture of a shown window from the renderer that drew it (#2257, the area `capture`).
+#[cfg(feature = "capture")]
+mod capture;
 // The name of the application (the area `app-name`).
 #[cfg(feature = "app-name")]
 mod app_name;
@@ -154,6 +179,10 @@ mod api_table_selection {
 // Automation peers of classes written in another language (#2077).
 #[cfg(feature = "accessibility")]
 mod automation;
+// The headless API: deterministic rendering, frames, input and tests without a window server (#2042),
+// behind the feature `headless`.
+#[cfg(feature = "headless")]
+mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -243,7 +272,7 @@ pub use host_types::*;
 #[cfg(feature = "compiled-markup")]
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
-#[cfg(feature = "headless")]
+#[cfg(any(feature = "headless", feature = "capture"))]
 pub use app::ferro_window_capture_png;
 #[cfg(feature = "app-name")]
 pub use app_name::ferro_app_set_name;
@@ -283,6 +312,8 @@ pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_e
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+#[cfg(feature = "headless")]
+pub use headless::*;
 #[cfg(feature = "drawing")]
 pub use geometry::*;
 pub use frame::{

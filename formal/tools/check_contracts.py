@@ -134,7 +134,9 @@ def main() -> int:
     formal_dir = Path(__file__).resolve().parent.parent
     repo_root = formal_dir.parent
     contracts_path = formal_dir / "contracts.json"
-    laws_path = formal_dir / "laws-manifest.json"
+    laws_path = formal_dir / "build" / "laws-manifest.json"
+    if not laws_path.is_file():
+        laws_path = formal_dir / "laws-manifest.json"
     data = json.loads(contracts_path.read_text(encoding="utf-8"))
     laws_data = json.loads(laws_path.read_text(encoding="utf-8"))
     audited_laws = {l["theorem"] for l in laws_data.get("laws", []) if l.get("theorem")}

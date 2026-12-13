@@ -1,6 +1,6 @@
 
 /-!
-  # FerroLean.Text.TextStackCatalog
+  # FerroLean.Catalogs.TextStackCatalog
 
   Machine-checked 100% text-stack coverage catalog enumerating ALL 48 FerroUI
   text-stack implementation units across ALL 19 implementations (884 live Rust files),

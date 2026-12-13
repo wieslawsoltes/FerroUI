@@ -297,7 +297,7 @@
     {
       "path": "src/FerroUI.CApi",
       "domain": "dataReactiveDi",
-      "fileCount": 94,
+      "fileCount": 99,
       "primaryLaw": "FerroLean.Data.capi_handle_nonzero_and_roundtrip"
     },
     {
@@ -969,7 +969,7 @@
     {
       "path": "src/Headless/FerroUI.Headless",
       "domain": "platformOs",
-      "fileCount": 35,
+      "fileCount": 36,
       "primaryLaw": "FerroLean.Platform.headless_row_bytes_aligned_and_ge"
     },
     {
@@ -1170,10 +1170,5 @@
       "fileCount": 2,
       "primaryLaw": "FerroLean.DirectToolingText.richtext_oracle_tom_vtable_slots_ordered"
     }
-  ],
-  "totalUnits": 184,
-  "totalLiveFiles": 10844,
-  "unitCount": 195,
-  "totalSourceFiles": 11684,
-  "totalFileCount": 11782
+  ]
 }

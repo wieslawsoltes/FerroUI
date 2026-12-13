@@ -4,7 +4,7 @@ import FerroLean.Catalogs.TextStackCatalog
   # FerroLean.CodebaseCatalog
 
   Machine-checked 100.0% direct self-anchored codebase coverage catalog enumerating
-  ALL 195 FerroUI crates (11782 live source files) across ALL 10 domains.
+  ALL 195 FerroUI crates (11783 live source files) across ALL 10 domains.
   Every single crate's `primaryLaw` is anchored directly to a source file inside that crate.
 -/
 
@@ -90,7 +90,7 @@ private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Base", .coreFramework, 1812, "FerroLean.Data.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.DirectControlsThemes.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.DirectControlsThemes.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 94, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 99, "FerroLean.Data.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUI.CApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 7, "FerroLean.Src.FerroUI.CApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 6, "FerroLean.Src.FerroUI.CApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
@@ -223,7 +223,7 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.Wayland", .platformOs, 91, "FerroLean.Platform.wayland_window_geom_in_bounds_and_nonempty"⟩,
   ⟨"src/FerroUI.X11", .platformOs, 104, "FerroLean.DirectMediaPlatform.x11_pixel_density_in_sane_set_and_resets_absurd"⟩,
   ⟨"src/HarfBuzz/FerroUI.HarfBuzz", .textAndEdit, 10, "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"⟩,
-  ⟨"src/Headless/FerroUI.Headless", .platformOs, 35, "FerroLean.Platform.headless_row_bytes_aligned_and_ge"⟩,
+  ⟨"src/Headless/FerroUI.Headless", .platformOs, 36, "FerroLean.Platform.headless_row_bytes_aligned_and_ge"⟩,
   ⟨"src/Headless/FerroUI.Headless.Vnc", .graphicsAndGpu, 51, "FerroLean.Graphics.vnc_tight_compact_len_roundtrip"⟩,
   ⟨"src/Linux/FerroUI.LinuxFramebuffer", .platformOs, 45, "FerroLean.DirectMediaPlatform.linux_fb_locked_slice_never_exceeds_mmap"⟩,
   ⟨"src/Markup/FerroUI.Markup", .markupAndReload, 46, "FerroLean.Tooling.markup_zigzag_roundtrip_int"⟩
