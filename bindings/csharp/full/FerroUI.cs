@@ -1438,7 +1438,6 @@ namespace FerroUI.Bindings
 
     internal static unsafe partial class Native
     {
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_create(int width, int height, int format, int alpha);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, int stride, byte* pixels, long length);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_decode(byte* data, long length, int flags);
