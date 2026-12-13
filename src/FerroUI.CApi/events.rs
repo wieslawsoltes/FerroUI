@@ -27,6 +27,14 @@ enum Callback {
     /// The one dispatcher of the thread ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)),
     /// with a tag.
     Dispatch(i64),
+    /// A handler that receives the values of the event
+    /// ([`ferro_subscribe_values`](crate::ferro_subscribe_values)).
+    #[cfg(feature = "values")]
+    Values {
+        function: unsafe extern "C" fn(i64, FerroHandle, *const crate::FerroValue, i64) -> i64,
+        token: i64,
+        value_property: i64,
+    },
 }
 
 /// The user data of a handler, released when the handler is dropped.
@@ -54,6 +62,10 @@ impl Callback {
                 Callback::Token { function, token } => function(*token, sender, arg),
                 Callback::Data(data) => (data.function)(data.user_data, sender, arg),
                 Callback::Dispatch(tag) => crate::frame::dispatch_tag(*tag, sender, arg),
+                #[cfg(feature = "values")]
+                Callback::Values { function, token, value_property } => {
+                    crate::tagged::call_with_values(*function, *token, sender, *value_property)
+                }
             }
         }
     }
@@ -148,6 +160,19 @@ fn subscribe(object: FerroHandle, event: i64, callback: Callback) -> Result<i64>
     Ok(id)
 }
 
+/// Records a subscription another module made (a change notification of a theme) under an ID of
+/// [`ferro_unsubscribe`]: `disposable` is disposed when it is removed. Only the areas that make such
+/// subscriptions have it.
+#[cfg(any(feature = "theming", feature = "system"))]
+pub(crate) fn track(disposable: Rc<dyn IDisposable>) -> i64 {
+    SUBSCRIPTIONS.with_borrow_mut(|subscriptions| {
+        subscriptions.next += 1;
+        let id = subscriptions.next;
+        subscriptions.map.insert(id, Subscription::Plain(Some(disposable)));
+        id
+    })
+}
+
 /// Attaches `function` to the event `event` ([`ferro_event_id`](crate::ferro_event_id)) of
 /// `object`: it is called with `token` on every raise of the event, on the UI thread (see
 /// [`FerroEventFn`]). For a routed event the handler listens to the direct and the bubbling route
@@ -175,8 +200,9 @@ pub extern "C" fn ferro_subscribe_dispatch(object: FerroHandle, event: i64, tag:
 
 /// [`ferro_subscribe`] with a `void *` in place of the token: `function` is called with
 /// `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone,
-/// removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails,
-/// `release` is called before this returns. UI thread only.
+/// removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID
+/// for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called
+/// before this returns. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_subscribe_data(
     object: FerroHandle,
@@ -193,6 +219,19 @@ pub extern "C" fn ferro_subscribe_data(
         };
         subscribe(object, event, Callback::Data(UserData { function, user_data, release }))
     })
+}
+
+/// [`ferro_subscribe_values`](crate::ferro_subscribe_values): a handler that receives the values of
+/// the event.
+#[cfg(feature = "values")]
+pub(crate) fn subscribe_values(
+    object: FerroHandle,
+    event: i64,
+    function: unsafe extern "C" fn(i64, FerroHandle, *const crate::FerroValue, i64) -> i64,
+    token: i64,
+    value_property: i64,
+) -> Result<i64> {
+    subscribe(object, event, Callback::Values { function, token, value_property })
 }
 
 unsafe extern "C" fn noop(_: *mut c_void, _: FerroHandle, _: i64) -> i64 {

@@ -1186,7 +1186,7 @@ fn parse_gpos(
                 }
             } else {
                 let ok = match eff_type {
-                    1 | 2 | 3 | 4 | 5 | 6 => read_u16(gpos, st_off + 2)
+                    1..=6 => read_u16(gpos, st_off + 2)
                         .is_some_and(|cov_rel| mark_coverage_complex(gpos, st_off + usize::from(cov_rel), complex_gids)),
                     7 => mark_context_subtable_complex(gpos, st_off, false, ascii_gid_set, complex_gids),
                     8 => mark_context_subtable_complex(gpos, st_off, true, ascii_gid_set, complex_gids),

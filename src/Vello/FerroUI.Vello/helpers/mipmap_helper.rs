@@ -26,6 +26,7 @@ struct Level {
 }
 
 /// An image to sample in place of another that is drawn reduced.
+#[derive(Clone)]
 pub struct Prefiltered {
     /// The image: premultiplied RGBA.
     pub image: ImageData,
@@ -195,6 +196,32 @@ fn to_prefiltered(level: Level, original: &ImageData) -> Prefiltered {
 ///
 /// The levels are made for the draw and dropped with it; keeping them with
 /// the bitmap is left open (design document).
+/// Bounded LRU cache of prefiltered mipmap levels keyed by `(source_blob_id, level_number)` so
+/// animated frames drawing scaled images reuse the exact same `Blob::id()` and never churn CPU
+/// downsampling or Vello GPU image textures across frames.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct MipCacheKey {
+    blob_id: u64,
+    width: u32,
+    height: u32,
+    level_number: usize,
+    has_lower: bool,
+}
+
+#[derive(Clone)]
+struct CachedMipEntry {
+    key: MipCacheKey,
+    upper: Prefiltered,
+    lower: Option<Prefiltered>,
+}
+
+const MIP_CACHE_CAPACITY: usize = 64;
+
+fn mip_cache() -> &'static std::sync::Mutex<Vec<CachedMipEntry>> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<Vec<CachedMipEntry>>> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(Vec::with_capacity(MIP_CACHE_CAPACITY)))
+}
+
 pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
     let base = to_level(image)?;
 
@@ -208,6 +235,29 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
     let wanted = (level_number + usize::from(lower_weight > 0.0)).min(level_count);
     if wanted == 0 {
         return None;
+    }
+
+    let key = MipCacheKey {
+        blob_id: image.data.id(),
+        width: image.width,
+        height: image.height,
+        level_number,
+        has_lower: lower_weight > 0.0,
+    };
+    if let Ok(mut guard) = mip_cache().lock() {
+        if let Some(pos) = guard.iter().position(|e| e.key == key) {
+            let entry = guard[pos].clone();
+            let last = guard.len() - 1;
+            if pos != last {
+                let moved = guard.remove(pos);
+                guard.push(moved);
+            }
+            return Some(MipLevels {
+                upper: entry.upper,
+                lower: entry.lower,
+                lower_weight,
+            });
+        }
     }
 
     let mut smaller = Vec::with_capacity(wanted);
@@ -228,8 +278,20 @@ pub fn levels(image: &ImageData, transform: Affine) -> Option<MipLevels> {
         // The image itself, with its own pixels: nothing is copied.
         None => Prefiltered { image: image.clone(), scale_x: 1.0, scale_y: 1.0 },
     };
+    let lower = lower.map(|lower| to_prefiltered(lower, image));
 
-    Some(MipLevels { upper, lower: lower.map(|lower| to_prefiltered(lower, image)), lower_weight })
+    if let Ok(mut guard) = mip_cache().lock() {
+        if guard.len() >= MIP_CACHE_CAPACITY {
+            guard.remove(0);
+        }
+        guard.push(CachedMipEntry {
+            key,
+            upper: upper.clone(),
+            lower: lower.clone(),
+        });
+    }
+
+    Some(MipLevels { upper, lower, lower_weight })
 }
 
 impl MipLevels {

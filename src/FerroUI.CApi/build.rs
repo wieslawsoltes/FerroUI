@@ -1,7 +1,11 @@
 //! Hands the type models of the dependencies (`DEP_<LINKS>_XAMLMETA`: the base crate, the controls
 //! and the Fluent theme with its units) to the test that writes the class entries
 //! (`tests/types_tests.rs`), as `FERROUI_CAPI_XAMLMETA`, a list of paths in the form of `PATH`.
-//! Nothing the library compiles is generated here.
+//!
+//! It also writes the selection of the function table (`api_table_selection.rs` in `OUT_DIR`, #2111):
+//! every call, or the calls a library for one application lists in the file `FERROUI_CAPI_TABLE`
+//! names (`scripts/capi/app_library.py`), and the groups of calls of that library
+//! (`FERROUI_CAPI_GROUPS`).
 
 fn main() {
     let mut paths: Vec<(String, std::ffi::OsString)> = std::env::vars_os()
@@ -14,4 +18,66 @@ fn main() {
     let joined = std::env::join_paths(paths.into_iter().map(|(_, path)| path)).unwrap_or_default();
     println!("cargo::rustc-env=FERROUI_CAPI_XAMLMETA={}", joined.to_string_lossy());
     println!("cargo::rerun-if-changed=build.rs");
+    table_selection();
+}
+
+/// Writes `api_table_selection.rs`: `selected(name)`, whether a call is an entry of the function
+/// table, and `GROUPS`, the groups of calls of a library for one application.
+fn table_selection() {
+    println!("cargo::rerun-if-env-changed=FERROUI_CAPI_TABLE");
+    println!("cargo::rerun-if-env-changed=FERROUI_CAPI_GROUPS");
+    let mut code = String::from("// Written by build.rs: the selection of the function table.\n\n");
+    match std::env::var_os("FERROUI_CAPI_TABLE") {
+        Some(path) => {
+            println!("cargo::rerun-if-changed={}", std::path::Path::new(&path).display());
+            let text = std::fs::read_to_string(&path).expect("the file FERROUI_CAPI_TABLE names is read");
+            let names: Vec<String> = text.split_whitespace().map(|name| format!("{name:?}")).collect();
+            code.push_str(&format!(
+                "/// Whether `name` is an entry of the table: a call of the selection.\n\
+                 pub(crate) const fn selected(name: &str) -> bool {{\n\
+                 \x20   const NAMES: &[&str] = &[{}];\n\
+                 \x20   let mut index = 0;\n\
+                 \x20   while index < NAMES.len() {{\n\
+                 \x20       if equal(NAMES[index].as_bytes(), name.as_bytes()) {{\n\
+                 \x20           return true;\n\
+                 \x20       }}\n\
+                 \x20       index += 1;\n\
+                 \x20   }}\n\
+                 \x20   false\n\
+                 }}\n\n\
+                 const fn equal(a: &[u8], b: &[u8]) -> bool {{\n\
+                 \x20   if a.len() != b.len() {{\n\
+                 \x20       return false;\n\
+                 \x20   }}\n\
+                 \x20   let mut index = 0;\n\
+                 \x20   while index < a.len() {{\n\
+                 \x20       if a[index] != b[index] {{\n\
+                 \x20           return false;\n\
+                 \x20       }}\n\
+                 \x20       index += 1;\n\
+                 \x20   }}\n\
+                 \x20   true\n\
+                 }}\n\n",
+                names.join(", ")
+            ));
+        }
+        None => code.push_str(
+            "/// Whether `name` is an entry of the table: every call of the library.\n\
+             pub(crate) const fn selected(_name: &str) -> bool {\n\
+             \x20   true\n\
+             }\n\n",
+        ),
+    }
+    let groups = std::env::var("FERROUI_CAPI_GROUPS").ok().map(|groups| {
+        let names: Vec<String> =
+            groups.split([',', ' ']).filter(|name| !name.is_empty()).map(|name| format!("{name:?}")).collect();
+        format!("Some(&[{}])", names.join(", "))
+    });
+    code.push_str(&format!(
+        "/// The groups of calls of a library for one application; `None` for every group.\n\
+         pub(crate) const GROUPS: Option<&[&str]> = {};\n",
+        groups.as_deref().unwrap_or("None")
+    ));
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(out.join("api_table_selection.rs"), code).expect("api_table_selection.rs is written");
 }
