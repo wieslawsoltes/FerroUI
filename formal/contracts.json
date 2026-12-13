@@ -7482,7 +7482,7 @@
       "id": "p9-components_ferro_ribbon_src_ferro_ribbon_core_mo-21f5b5",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelP9Files.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";",
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";",
       "note": "L139: ribbon_icons.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -66501,6 +66501,231 @@
       "pattern": "pub const fn not_supported\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotSupported, message \\}",
       "dotall": true,
       "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
+    },
+    {
+      "id": "p17-subscriptions-components-ferroboard-src-ferroboard-controls",
+      "file": "components/FerroBoard/src/FerroBoard.Controls/primitives/focus_neutral.rs",
+      "pattern": "\\}\\)\\.detach\\(\\)\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "components/FerroBoard/src/FerroBoard.Controls: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-components-ferroribbon-src-ferroribbon",
+      "file": "components/FerroRibbon/src/FerroRibbon/commands/native_command.rs",
+      "pattern": "fn\\ can_execute_changed\\(\\&self,\\ handler:\\ Rc<dyn\\ Fn\\(\\)>\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "components/FerroRibbon/src/FerroRibbon: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-behaviors-ferroui-xaml-interactions",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions/core/debounce_action.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Behaviors/FerroUI.Xaml.Interactions: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-behaviors-ferroui-xaml-interactions-custom",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/delayed_show_control_action.rs",
+      "pattern": "\\*tick\\.borrow_mut\\(\\)\\ =\\ Some\\(timer\\.tick\\(on_tick\\)\\.detach\\(\\)\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Behaviors/FerroUI.Xaml.Interactions.Custom: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-behaviors-ferroui-xaml-interactivity",
+      "file": "src/Behaviors/FerroUI.Xaml.Interactivity/helpers/command_can_execute_observer.rs",
+      "pattern": "let\\ previous\\ =\\ self\\.subscription\\.borrow_mut\\(\\)\\.replace\\(subscription\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Behaviors/FerroUI.Xaml.Interactivity: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-dock-ferrodock-ferro",
+      "file": "src/Dock/FerroDock.Ferro/commands/scroll_viewer_line_command.rs",
+      "pattern": "fn\\ can_execute_changed\\(\\&self,\\ _handler:\\ Rc<dyn\\ Fn\\(\\)>\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Dock/FerroDock.Ferro: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-base",
+      "file": "src/FerroUI.Base/ferro_object.rs",
+      "pattern": "pub fn property_changed\\(\\s*&self,\\s*handler: impl Fn\\(&FerroPropertyChangedEventArgs<'_>\\) \\+ 'static,\\s*\\) -> crate::reactive::Subscription",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Base: FerroObject::property_changed returns the subscription guard (#1911): dropping it ends the subscription, detach keeps it for the life of the object."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-capi",
+      "file": "src/FerroUI.CApi/collections.rs",
+      "pattern": "fn\\ can_execute_changed\\(\\&self,\\ handler:\\ Rc<dyn\\ Fn\\(\\)>\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.CApi: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls",
+      "file": "src/FerroUI.Controls/application_lifetimes/i_controlled_application_lifetime.rs",
+      "pattern": "fn startup\\(&self, handler: Rc<dyn Fn\\(&ControlledApplicationLifetimeStartupEventArgs\\)>\\) -> Subscription;",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls: the lifetime events return the subscription guard (#1911)."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-charts",
+      "file": "src/FerroUI.Controls.Charts/chart.rs",
+      "pattern": "subscriptions\\.push\\(series\\.property_changed\\(move\\ \\|_\\|\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.Charts: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-flipview",
+      "file": "src/FerroUI.Controls.FlipView/flip_view.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.FlipView: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-inking",
+      "file": "src/FerroUI.Controls.Inking/ink_toolbar.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.Inking: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-livecharts",
+      "file": "src/FerroUI.Controls.LiveCharts/chart.rs",
+      "pattern": "subscriptions\\.push\\(visual\\.property_changed\\(move\\ \\|_\\|\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.LiveCharts: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-motion",
+      "file": "src/FerroUI.Controls.Motion/parallax_view.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.Motion: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-controls-repeater",
+      "file": "src/FerroUI.Controls.Repeater/items_repeater_scroll_host.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Controls.Repeater: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-designer",
+      "file": "src/FerroUI.Designer/preview_stages.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Designer: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-diagnostics",
+      "file": "src/FerroUI.Diagnostics/diagnostics/controls/application.rs",
+      "pattern": "pub\\ fn\\ closed\\(\\&self,\\ handler:\\ impl\\ Fn\\(\\)\\ \\+\\ 'static\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Diagnostics: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-edit",
+      "file": "src/FerroUI.Edit/commands.rs",
+      "pattern": "fn\\ can_execute_changed\\(\\&self,\\ handler:\\ Rc<dyn\\ Fn\\(\\)>\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Edit: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-freedesktop",
+      "file": "src/FerroUI.FreeDesktop/dbus_menu_exporter.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.FreeDesktop: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-media-video-controls",
+      "file": "src/FerroUI.Media.Video.Controls/full_window.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Media.Video.Controls: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-reactiveui-controls",
+      "file": "src/FerroUI.ReactiveUI.Controls/bindable_view.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.ReactiveUI.Controls: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-system",
+      "file": "src/FerroUI.System/subscription.rs",
+      "pattern": "pub\\ struct\\ Subscription\\(ManuallyDrop<Rc<dyn\\ IDisposable>>\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.System: the guard holds its handle in ManuallyDrop, so detach never disposes and drop disposes once."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-themes-material",
+      "file": "src/FerroUI.Themes.Material/date_picker.rs",
+      "pattern": "\\.push\\(editor\\.property_changed\\(move\\ \\|change\\|\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Themes.Material: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-view",
+      "file": "src/FerroUI.View/builder.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.View: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-wayland",
+      "file": "src/FerroUI.Wayland/window_impl_base_keyboard.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/FerroUI.Wayland: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-headless-ferroui-headless",
+      "file": "src/Headless/FerroUI.Headless/headless_render_timer.rs",
+      "pattern": "dispatcher_timer\\.tick\\(move\\ \\|_\\|\\ tick\\(st\\.elapsed\\(\\)\\)\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Headless/FerroUI.Headless: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-headless-ferroui-headless-vnc",
+      "file": "src/Headless/FerroUI.Headless.Vnc/headless_vnc_platform_extensions.rs",
+      "pattern": "\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Headless/FerroUI.Headless.Vnc: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-linux-ferroui-linuxframebuffer",
+      "file": "src/Linux/FerroUI.LinuxFramebuffer/linux_framebuffer_platform.rs",
+      "pattern": "fn\\ startup\\(\\&self,\\ handler:\\ Rc<dyn\\ Fn\\(\\&ControlledApplicationLifetimeStartupEventArgs\\)>\\)\\ \\->\\ Subscription\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Linux/FerroUI.LinuxFramebuffer: the event API returns the subscription guard (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-markup-ferroui-markup-xaml",
+      "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/compiled_bindings/property_info_accessor_factory.rs",
+      "pattern": "\\}\\)\\.detach\\(\\)\\)\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/Markup/FerroUI.Markup.Xaml: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-protranslate-ferroui-protranslate",
+      "file": "src/ProTranslate/FerroUI.ProTranslate/source_observation.rs",
+      "pattern": "\\.property_changed\\(move\\ \\|change\\|\\ \\{",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/ProTranslate/FerroUI.ProTranslate: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-treedatagrid-ferroui-controls-treedatagrid",
+      "file": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/automation/peers/tree_data_grid_automation_peer.rs",
+      "pattern": "\\}\\)\\.detach\\(\\);",
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guard_single_ending",
+      "description": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid: the event API keeps the handler for the life of its source with detach (#1911): dropping the guard disposes the handle once, detach disposes nothing."
+    },
+    {
+      "id": "p17-subscriptions-src-ferroui-system-detach",
+      "file": "src/FerroUI.System/subscription.rs",
+      "pattern": "pub fn detach\\(self\\) -> Rc<dyn IDisposable> \\{\\s*let mut this = ManuallyDrop::new\\(self\\);",
+      "dotall": true,
+      "law": "FerroLean.Src.FerroUI.System.SubscriptionP17.subscription_guards_account",
+      "description": "src/FerroUI.System: detach wraps the guard in ManuallyDrop and takes the handle out, so a detached handle is owned by the caller and never disposed by the guard."
     }
   ]
 }

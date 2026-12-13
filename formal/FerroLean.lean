@@ -61,6 +61,7 @@ import FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14
 import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.CApi.AreasP15
 import FerroLean.Src.FerroUI.CApi.HeadlessP16
+import FerroLean.Src.FerroUI.System.SubscriptionP17
 import FerroLean.Src.FerroUI.CApi.CaptureP17
 import FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16
 import FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14
