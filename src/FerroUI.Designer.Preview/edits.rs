@@ -63,7 +63,7 @@ pub(crate) fn edit(request: &EditRequest, renderer: Option<&Renderer>, projects:
                 return Err(format!("{name} is unavailable in the property inspector"));
             }
             if let Some((i, _)) = design.rsx_node(*node) {
-                let rsx = design.rsx.as_ref().unwrap();
+                let rsx = design.rsx.as_ref().ok_or("Open the current RSX invocation")?;
                 return if name == "Name" {
                     rust_name_edit(&design, &[*node], value)
                 } else {
@@ -93,7 +93,7 @@ pub(crate) fn edit(request: &EditRequest, renderer: Option<&Renderer>, projects:
                 if !routed_events(design.schema(), &design.xaml, target).contains_key(name) {
                     return Err(format!("{name} is unavailable for this control"));
                 }
-                let rsx = design.rsx.as_ref().unwrap();
+                let rsx = design.rsx.as_ref().ok_or("Open the current RSX invocation")?;
                 return rust_edit(&design, rsx.set_event(i, name, value.as_deref())?);
             }
             let edit = plan_event_handler(design.schema(), &candidate, target, name, value.as_deref())?;
@@ -225,7 +225,8 @@ fn rust_edit(design: &DesignDocument<'_>, patch: TextPatch) -> Result<EditResult
     if candidate.len() > MAX_SOURCE_BYTES {
         return Err("Designer source exceeds 1 MiB".into());
     }
-    design.rsx_catalog().project(&candidate, design.rsx.as_ref().unwrap().invocation.start)?;
+    let rsx = design.rsx.as_ref().ok_or("Open the current RSX invocation")?;
+    design.rsx_catalog().project(&candidate, rsx.invocation.start)?;
     editor_edits(design, vec![patch])
 }
 

@@ -14,12 +14,11 @@ use ferroui_base::platform::{
 };
 use ferroui_base::PixelSize;
 use ferroui_skia::gpu::vulkan::{GraphiteVulkanContext, GraphiteVulkanSkiaGpu};
-use ferroui_skia::gpu::{ISkiaGpu, ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaSurfaceOrigin};
+use ferroui_skia::gpu::{ISkiaGpu, SkiaSurfaceOrigin};
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{
     IVulkanInstance, IVulkanKhrSurfacePlatformSurface, IVulkanKhrSurfacePlatformSurfaceFactory,
-    IVulkanPlatformGraphicsContext, IVulkanRenderSession, IVulkanRenderTarget, VkGetInstanceProcAddressDelegate,
-    VulkanOptions, VulkanPlatformGraphics,
+    IVulkanPlatformGraphicsContext, VkGetInstanceProcAddressDelegate, VulkanOptions, VulkanPlatformGraphics,
     VulkanPlatformSpecificOptions,
 };
 use skia_safe::Color;

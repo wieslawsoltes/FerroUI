@@ -40,7 +40,7 @@ impl Renderer {
             source_uri: session.document_uri().into(),
             source_revision: source_revision(source),
             projected_revision: source_revision(projected),
-            active_block: authored.map(|rust| rust.active_range().clone()),
+            active_block: authored.map(|rust| *rust.active_range()),
             sample: stage.sources.run(|| session.layout_sample(request.node))?,
         })
     }

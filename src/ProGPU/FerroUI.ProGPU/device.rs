@@ -103,8 +103,8 @@ pub enum TargetFormat {
 impl TargetFormat {
     fn engine_format(self) -> u32 {
         match self {
-            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
         }
     }
 
@@ -176,9 +176,7 @@ fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf
         return Some(std::path::PathBuf::from(raw));
     }
     #[cfg(test)]
-    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
-        return None;
-    }
+    std::env::var_os("FERROUI_SHADER_CACHE_DIR")?;
     let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
         std::path::PathBuf::from(dir)
     } else {
@@ -232,12 +230,11 @@ fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
         let _ = std::fs::create_dir_all(parent);
     }
     let tmp = path.with_extension(format!("pgpr.tmp.{}", std::process::id()));
-    if std::fs::write(&tmp, bytes).is_ok() {
-        if std::fs::rename(&tmp, path).is_err() {
+    if std::fs::write(&tmp, bytes).is_ok()
+        && std::fs::rename(&tmp, path).is_err() {
             let _ = std::fs::write(path, bytes);
             let _ = std::fs::remove_file(&tmp);
         }
-    }
 }
 
 /// The most outlines and segments of one registration call: far below what the engine takes in
@@ -1344,11 +1341,10 @@ impl ProGpuEngine {
             return;
         };
         if let Ok(bytes) = std::fs::read(path) {
-            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                if self.prewarm() {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes)
+                && self.prewarm() {
                     self.prewarm_started.set(true);
                 }
-            }
         }
     }
 
@@ -1380,7 +1376,7 @@ impl ProGpuEngine {
             self.prewarm_started.set(true);
             let _ = self.prewarm();
         }
-        if frame != 2 && frame != 16 && frame % 32 != 0 {
+        if frame != 2 && frame != 16 && !frame.is_multiple_of(32) {
             return;
         }
         let Some(path) = self.pipeline_record_path.clone() else {
@@ -1666,7 +1662,7 @@ impl ProGpuEngine {
             .iter()
             .map(|image| progpu_native_scene_external_image_binding {
                 struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
-                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY,
                 resource_id: image.resource_id,
                 generation: image.generation,
                 texture_view: image.view as usize,
@@ -1737,14 +1733,14 @@ impl ProGpuEngine {
         frame.target_view = target_view as usize;
         frame.clear_color = clear;
         if preserve {
-            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET;
         }
         // The times of the engine's stages are asked for only with FERROUI_PROGPU_PERF_STAGES:
         // capturing them makes the engine search its uploads for moved bytes, which costs more
         // than the frame (a frame of 600 polylines: 4.4 to 56 ms), and keeps a tree of groups on
         // the flattened path.
         if crate::perf::stages() {
-            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES;
         }
         frame
     }
@@ -1752,6 +1748,7 @@ impl ProGpuEngine {
     /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
     /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
     /// `clear` first.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn submit_scene_stream(
         &self,
         stream: &[u8],
@@ -1794,6 +1791,7 @@ impl ProGpuEngine {
 
     /// Why the engine refuses a group delta: the record and the validation error of its check
     /// (applying a refused delta again leaves the tree as it is).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
         use progpu_native_sys::groups::*;
         // SAFETY: the engine is alive; the delta is borrowed for the call.
@@ -1817,6 +1815,49 @@ impl ProGpuEngine {
         // SAFETY: the engine is alive and owner-thread affine.
         unsafe {
             let _ = progpu_native_engine_trim_memory(self.enter());
+        }
+    }
+
+    /// Renders a borrowed scene stream zero-copy without retaining or hashing a copy inside the
+    /// native engine (`progpu_native_engine_render_scene_borrowed`).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_scene_borrowed(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        let mut frame = Self::frame(target_view, width, height, preserve, clear);
+        frame.scene_id = scene_id;
+        frame.generation = generation;
+        // SAFETY: the engine is alive; the stream and view are borrowed for the call.
+        unsafe {
+            let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_render_scene_borrowed(
+                engine,
+                &frame,
+                stream.as_ptr().cast(),
+                stream.len(),
+                &mut scene_metrics,
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
+                Ok(metrics)
+            } else {
+                Err(format!("the engine could not render the scene (status {status}): {}", self.last_error()))
+            }
         }
     }
 

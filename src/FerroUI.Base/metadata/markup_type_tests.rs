@@ -615,6 +615,8 @@ fn class_info_parts_combine_in_any_order() {
     assert!(<MetaPanel as crate::DefaultConstructible>::new_instance().is::<MetaPanel>());
     assert_eq!(MetaPanel::TYPE.interfaces().len(), 1);
     assert_eq!((MetaPanel::TYPE.interfaces()[0])(), ValueType::of::<Rc<dyn IMetaNamed>>());
+    let named: Rc<dyn IMetaNamed> = MetaPanel::with_title("Panel".to_owned()).into();
+    assert_eq!(named.name(), "Panel");
     // The registered properties need no markup declaration.
     assert!(MetaPanel::TYPE.find_property("Spacing").is_some());
     assert!(MetaPanel::TYPE.markup().unwrap().find_property("Spacing").is_none());

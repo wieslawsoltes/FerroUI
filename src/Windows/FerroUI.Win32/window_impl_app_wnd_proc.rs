@@ -489,7 +489,7 @@ mod imp {
     use std::cell::LazyCell;
     use ferroui_base::threading::{Dispatcher, DispatcherPriority};
     use ferroui_controls::automation::peers::ControlAutomationPeer;
-    use ferroui_controls::platform::{IScreenImpl, ScreensBaseImplExt};
+    use ferroui_controls::platform::IScreenImpl;
     use ferroui_controls::Control;
     use ferroui_controls::{WindowCloseReason, WindowDecorations, WindowResizeReason};
     use std::rc::Rc;
