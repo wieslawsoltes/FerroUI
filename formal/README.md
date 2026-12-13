@@ -32,7 +32,8 @@ Generated reports (`laws-manifest.json`, `LAWS.md`, `proof-coverage.json`, `PROO
    - `proof_coverage.py` — 100% shipped submodule/file/symbol proof coverage and `<= 300`-line aligned module hygiene.
    - `api_coverage.py` — 100% public API coverage across `bindings/model/ferroui-api.json`, `src/FerroUI.CApi/include/ferroui.h` (`ferro_*` cross-file parity), all 8 cross-language bindings, all workspace Rust crates, and auxiliary APIs.
    - `check_change_proof_gate.py` (+ `test_change_proof_gate.py`) — shipped-code diff gate enforcing proof/contract/attestation updates on every PR (see [PROOF_GATE.md](PROOF_GATE.md)).
-5. **Executable Lean Oracle (`formal/Oracle.lean`)**: Runs via `lake env lean --run Oracle.lean` for both `verify.py --oracle-test` and Rust differential tests in `src/FerroUI.Base/lean_formal_tests.rs` and `src/FerroUI.View/lean_formal_tests.rs`.
+   - `check_ast_constants.py` — deterministic AST/header/TS/Rust constant & binding-safety parity gate across `ferroui.h`, `ferroui.hpp`, `FerroUI.cs`, browser TypeScript, and Rust against `Oracle.lean`.
+5. **Executable Cross-Language Lean Oracle (`formal/Oracle.lean`)**: Runs via `lake env lean --run Oracle.lean` for `verify.py --oracle-test`, live C/C++20 (`ferroui.h` + `ferroui.hpp`) & Browser/TypeScript (`softwareRenderTarget.ts`, `resizeHandler.ts`) differential tests (`run_cross_lang_oracles.py`, `browser_oracle_test.mjs`), and live Rust differential tests in `src/FerroUI.Base/lean_formal_tests.rs` and `src/FerroUI.View/lean_formal_tests.rs` (executed with `FERROUI_REQUIRE_LEAN_ORACLE=1` in CI).
 
 ## Directory Layout & Adding Proofs
 
