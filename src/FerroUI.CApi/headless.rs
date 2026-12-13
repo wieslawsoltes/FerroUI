@@ -1,4 +1,4 @@
-//! The headless API (docs/c-abi.md, section 27; #2042): an application without a window server,
+//! The headless API (docs/c-abi.md, section 37; #2042): an application without a window server,
 //! rendered deterministically, driven step by step by a test.
 //!
 //! [`ferro_headless_init`] sets the framework up on the calling thread on the headless platform,
@@ -16,12 +16,13 @@
 //! - the clock is manual: frames render when the test asks, and animations and the time of input
 //!   events follow a time the test advances.
 //!
-//! `FERROUI_HEADLESS=1` with [`ferro_app_run`](crate::ferro_app_run) takes the same setup with the
-//! light theme and the default accent, under the loop and the clock of the machine.
+//! `FERROUI_HEADLESS=1` with [`ferro_app_run`](crate::ferro_app_run) runs on the headless platform
+//! too, but with the setup of `ferro_window_capture_png` (docs/c-abi.md, section 37): the text of
+//! the font scaler of the system and the loop and the clock of the machine.
 //!
-//! The calls are a group of their own (`headless`, docs/c-abi.md, section 17): a library for one
-//! application has them only when its manifest asks for the group, and a library built without
-//! the feature `headless` answers them with [`FERRO_NOT_SUPPORTED`].
+//! The calls are the area `headless` (docs/c-abi.md, section 17): a library for one application
+//! has them only when its manifest names the area, and they exist only in a library built with the
+//! feature `headless`, as the calls of every area.
 
 use crate::error::{guard, status, Error, Result};
 use crate::thread;
@@ -55,11 +56,10 @@ pub const FERRO_HEADLESS_CANCEL: i32 = 4;
 /// ([`ferro_show`](crate::ferro_show)), runs the queued work ([`ferro_run_jobs`](crate::ferro_run_jobs)),
 /// renders frames and advances the clock with the calls of the headless API.
 ///
-/// Rendering is deterministic (docs/c-abi.md, section 27.2): the same steps give the same pixels
+/// Rendering is deterministic (docs/c-abi.md, section 37.2): the same steps give the same pixels
 /// on every machine. Once per process, and not after [`ferro_app_run`](crate::ferro_app_run) or
 /// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted) ([`FERRO_INVALID_STATE`](crate::FERRO_INVALID_STATE)).
-/// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) in a library built without the feature
-/// `headless`. UI thread only.
+/// UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_headless_init(theme: i32, accent: i64) -> FerroStatus {
     status(|| {
@@ -453,11 +453,8 @@ unsafe fn write_text(text: &str, buffer: *mut c_char, capacity: usize, length: *
     Ok(())
 }
 
-#[cfg(all(feature = "headless", not(target_os = "android")))]
-pub(crate) use imp::deterministic_builder;
-
 /// The headless platform.
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+#[cfg(not(target_os = "android"))]
 mod imp {
     use super::{
         FERRO_HEADLESS_CANCEL, FERRO_HEADLESS_MOVE, FERRO_HEADLESS_PRESS, FERRO_HEADLESS_RELEASE, FERRO_THEME_DARK,
@@ -490,14 +487,14 @@ mod imp {
     use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
     use ferroui_skia::{SkiaApplicationExtensions, TextRenderingOverride};
 
-    /// The builder of a deterministic headless application (docs/c-abi.md, section 27.2): Skia on
+    /// The builder of a deterministic headless application (docs/c-abi.md, section 37.2): Skia on
     /// the CPU, the embedded Inter family as the default font, text drawn as outlines, unhinted,
     /// antialiased in grey with a fixed contrast and gamma, and the theme variant and accent given
     /// (`theme` is a checked `FERRO_THEME_*`, `accent` a checked `0xAARRGGBB`).
     pub(crate) fn deterministic_builder(builder: &AppBuilder, theme: i32, accent: i64) -> AppBuilder {
         // Text: the outlines of the glyphs filled by Skia, not the masks of the font scaler of the
         // system, and the same edging, hinting, contrast, gamma and baseline on every surface.
-        // The frames of headless windows go through the shared-buffer pattern (section 28.1).
+        // The frames of headless windows go through the shared-buffer pattern (section 32.1).
         let _ = crate::buffers::register_provider(frames_of);
         ferroui_skia::set_text_as_outlines(true);
         ferroui_skia::set_text_rendering_override(TextRenderingOverride {
@@ -1000,7 +997,7 @@ mod imp {
 }
 
 /// The accessibility tree as JSON ([`ferro_headless_accessibility`]).
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+#[cfg(not(target_os = "android"))]
 mod accessibility {
     use ferroui_base::Ref;
     use ferroui_controls::automation::peers::AutomationPeer;
@@ -1123,14 +1120,14 @@ mod accessibility {
     }
 }
 
-/// A library built without the feature `headless`.
-#[cfg(not(all(feature = "headless", not(target_os = "android"))))]
+/// Android: the activity of the application owns the platform.
+#[cfg(target_os = "android")]
 mod imp {
     use crate::error::{Error, Result};
     use crate::FerroHandle;
 
     fn unsupported<T>() -> Result<T> {
-        Err(Error::new(crate::FERRO_NOT_SUPPORTED, "this library is built without the feature `headless`"))
+        Err(Error::new(crate::FERRO_NOT_SUPPORTED, "the headless platform is not available on Android"))
     }
 
     pub(super) fn init(_theme: i32, _accent: i64) -> Result<()> {

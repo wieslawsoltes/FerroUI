@@ -152,6 +152,15 @@ class SuiteTests(unittest.TestCase):
     def test_the_c_target_is_beside_the_side_target(self):
         candidate = gate.Side("candidate", Path("."), Path("/scratch/target-candidate"), "candidate")
         self.assertEqual(gate.capi_c_target(candidate), Path("/scratch/target-candidate-capi-c"))
+        self.assertEqual(
+            gate.capi_csharp_dll(candidate),
+            Path("/scratch/target-candidate-capi-c/capi/csharp_call_overhead/call_overhead.dll"),
+        )
+
+    def test_csharp_capi_lines_parse_with_language_prefix(self):
+        line = 'CAPI {"language":"csharp","group":"signals","name":"signal: 100 stores and one apply","abi":216.000}\n'
+        found = {metric.key: value for metric, value in gate.parse_capi(line)}
+        self.assertEqual(found, {"capi-csharp/signals/signal: 100 stores and one apply": 216.0})
 
 
 if __name__ == "__main__":
