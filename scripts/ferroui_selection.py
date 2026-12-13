@@ -182,8 +182,10 @@ AREAS = [
     # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
     # feature of its own, not one of `areas`, whose builds have no renderer.
     {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
-     "default": False, "budget_bytes": 2199552,
-     "budget_rule": "1,998,686 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 2908160,
+     # Raised from 2,199,552 (the capture alone) by the headless API (#2042): its calls, the areas `images`
+     # and `input` its frames and its input use, and the outlines read from the bytes of a font (`skrifa`).
+     "budget_rule": "2,641,997 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, main 4f1bf1d60, the headless stack 2042) + 10 %, rounded up to 4 KiB"},
     {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
