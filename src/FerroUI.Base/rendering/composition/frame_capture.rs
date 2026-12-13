@@ -35,11 +35,14 @@ pub struct FrameCaptureError {
 }
 
 impl FrameCaptureError {
-    pub(crate) const fn not_ready(message: &'static str) -> Self {
+    /// A capture without a frame yet, for `message`; public for the tests of the layers above, which
+    /// complete a capture task with it.
+    pub const fn not_ready(message: &'static str) -> Self {
         Self { kind: FrameCaptureErrorKind::NotReady, message }
     }
 
-    pub(crate) const fn not_supported(message: &'static str) -> Self {
+    /// A capture the backend cannot make, for `message`.
+    pub const fn not_supported(message: &'static str) -> Self {
         Self { kind: FrameCaptureErrorKind::NotSupported, message }
     }
 
