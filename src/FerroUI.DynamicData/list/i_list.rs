@@ -296,8 +296,9 @@ pub(crate) fn moved_within_range<T>(change: &Change<T>, start_index: usize, end_
         return false;
     }
     let item = change.item();
-    let within = |index: Option<usize>| index.is_some_and(|index| index >= start_index && index <= end_index);
-    within(item.current_index()) || within(item.previous_index())
+    // FerroLean: dd_move_within_window_safe_rel_indices — require both endpoints strictly inside [start_index, end_index).
+    let within = |index: Option<usize>| index.is_some_and(|index| index >= start_index && index < end_index);
+    within(item.current_index()) && within(item.previous_index())
 }
 
 /// One change applied to `target` (the private `Clone(IList<T>, Change<T>, ..)`).

@@ -199,6 +199,10 @@ impl IPlatformRenderInterfaceContext for VelloContext {
         if let Some(gpu) = &self.gpu {
             return gpu.device().is_lost();
         }
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(web_gl) = &self.web_gl {
+            return web_gl.is_context_lost();
+        }
 
         false
     }
