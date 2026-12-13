@@ -60,7 +60,14 @@ internal static class Program
         var coreDlls = Directory.GetFiles(coreDir, "*.dll");
 
         var baseResolver = new PathAssemblyResolver(coreDlls.Concat(baselineDlls.Values).Distinct(StringComparer.OrdinalIgnoreCase));
-        var targetResolver = new PathAssemblyResolver(coreDlls.Concat(targetDlls.Values).Concat(baselineDlls.Values.Where(p => string.IsNullOrEmpty(prefix) || !Path.GetFileName(p).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))).Distinct(StringComparer.OrdinalIgnoreCase));
+        var targetResolverPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in coreDlls)
+            targetResolverPaths[Path.GetFileNameWithoutExtension(p)] = p;
+        foreach (var (name, p) in baselineDlls)
+            targetResolverPaths.TryAdd(name, p);
+        foreach (var (name, p) in targetDlls)
+            targetResolverPaths[name] = p;
+        var targetResolver = new PathAssemblyResolver(targetResolverPaths.Values);
 
         using var baseMlc = new MetadataLoadContext(baseResolver, "System.Private.CoreLib");
         using var targetMlc = new MetadataLoadContext(targetResolver, "System.Private.CoreLib");

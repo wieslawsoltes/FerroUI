@@ -74,6 +74,8 @@ public enum FerroCapabilities : ulong
     ColorPicker = 1UL << 22,
     PngCapture = 1UL << 23,
     RuntimeMarkup = 1UL << 24,
+    SkiaCapi = 1UL << 25,
+    SkiaCustomDraw = 1UL << 26,
 }
 
 /// <summary>
@@ -136,14 +138,13 @@ public static unsafe class FerroBackendHost
             FerroNative.Api->SetTheme((int)theme);
     }
 
+    private static int SetThemeVariantCore(byte* ptr, int len, ulong scopeHandle)
+        => FerroNative.Api->ThemeSetVariant(scopeHandle, ptr, len);
+
     public static void SetThemeVariant(bool dark, ulong scopeHandle = 0)
     {
         if (!FerroNative.IsAvailable) return;
-        var bytes = Encoding.UTF8.GetBytes(dark ? "Dark" : "Light");
-        fixed (byte* ptr = bytes)
-        {
-            FerroNative.Api->ThemeSetVariant(scopeHandle, ptr, bytes.Length);
-        }
+        FerroNative.WithUtf8(dark ? "Dark" : "Light", scopeHandle, &SetThemeVariantCore);
     }
 
     public static void ShowWindow(ulong windowHandle)
@@ -198,14 +199,12 @@ public static unsafe class FerroBackendHost
         }
     }
 
+    private static int SaveLastPngCore(byte* ptr, int len, int _) => FerroNative.Api->SaveLastPng(ptr, len);
+
     public static bool SaveLastPng(string filePath)
     {
-        if (!FerroNative.IsAvailable) return false;
-        var bytes = Encoding.UTF8.GetBytes(filePath);
-        fixed (byte* ptr = bytes)
-        {
-            return FerroNative.Api->SaveLastPng(ptr, bytes.Length) == 0;
-        }
+        if (!FerroNative.IsAvailable || string.IsNullOrEmpty(filePath)) return false;
+        return FerroNative.WithUtf8(filePath, 0, &SaveLastPngCore) == 0;
     }
 
     public static void HeadlessMouse(ulong windowHandle, int kind, double x, double y, int button = 1, uint modifiers = 0)
@@ -214,14 +213,12 @@ public static unsafe class FerroBackendHost
             FerroNative.Check(FerroNative.Api->HeadlessMouse(windowHandle, kind, x, y, button, modifiers));
     }
 
+    private static int HeadlessTextInputCore(byte* ptr, int len, ulong win) => FerroNative.Api->HeadlessTextInput(win, ptr, len);
+
     public static void HeadlessTextInput(ulong windowHandle, string text)
     {
-        if (windowHandle == 0 || !FerroNative.IsAvailable) return;
-        var bytes = Encoding.UTF8.GetBytes(text);
-        fixed (byte* ptr = bytes)
-        {
-            FerroNative.Check(FerroNative.Api->HeadlessTextInput(windowHandle, ptr, bytes.Length));
-        }
+        if (windowHandle == 0 || string.IsNullOrEmpty(text) || !FerroNative.IsAvailable) return;
+        FerroNative.Check(FerroNative.WithUtf8(text, windowHandle, &HeadlessTextInputCore));
     }
 
     public static void HeadlessTick(int count = 1)
@@ -230,13 +227,11 @@ public static unsafe class FerroBackendHost
             FerroNative.Check(FerroNative.Api->HeadlessTick(count));
     }
 
+    private static ulong LoadMarkupCore(byte* ptr, int len, int _) => FerroNative.Api->MarkupLoad(ptr, len);
+
     public static ulong LoadMarkup(string xaml)
     {
-        if (!FerroNative.IsAvailable) return 0;
-        var bytes = Encoding.UTF8.GetBytes(xaml);
-        fixed (byte* ptr = bytes)
-        {
-            return FerroNative.Api->MarkupLoad(ptr, bytes.Length);
-        }
+        if (!FerroNative.IsAvailable || string.IsNullOrEmpty(xaml)) return 0;
+        return FerroNative.WithUtf8(xaml, 0, &LoadMarkupCore);
     }
 }

@@ -803,449 +803,633 @@ namespace Avalonia.Controls
 
     public partial class LayoutTransformControl
     {
-        private Matrix _transform = Matrix.Identity;
-        private Control? _transformRoot;
-        private Size _childDesiredSize;
+        public static readonly StyledProperty<ITransform?> LayoutTransformProperty =
+            AvaloniaProperty.Register<LayoutTransformControl, ITransform?>(nameof(LayoutTransform));
 
-        public Control? TransformRoot => _transformRoot;
+        public static readonly StyledProperty<bool> UseRenderTransformProperty =
+            AvaloniaProperty.Register<LayoutTransformControl, bool>(nameof(UseRenderTransform));
 
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        private const double AcceptableDelta = 0.0001;
+        private const int DecimalsAfterRound = 8;
+
+        private Size _childActualSize;
+        private readonly MatrixTransform _matrixTransform = new();
+        private Matrix _transformation = Matrix.Identity;
+        private IDisposable? _renderTransformChangedEvent;
+
+        static LayoutTransformControl()
         {
-            base.OnPropertyChanged(change);
-            if (change.Property == LayoutTransformProperty)
-            {
-                if (change.OldValue is Transform oldT)
-                    oldT.Changed -= OnTransformChanged;
-                if (change.NewValue is Transform newT)
-                    newT.Changed += OnTransformChanged;
-                UpdateTransformMatrix();
-                InvalidateMeasure();
-            }
-            else if (change.Property == ChildProperty)
-            {
-                EnsureTransformRoot();
-            }
-            else if (change.Property == UseRenderTransformProperty)
-            {
-                UpdateTransformMatrix();
-                InvalidateMeasure();
-            }
+            ClipToBoundsProperty.OverrideDefaultValue<LayoutTransformControl>(true);
+            LayoutTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnLayoutTransformChanged(e));
+            ChildProperty.Changed.AddClassHandler<LayoutTransformControl>((x, _) => x.OnChildChanged());
+            UseRenderTransformProperty.Changed.AddClassHandler<LayoutTransformControl>((x, e) => x.OnUseRenderTransformPropertyChanged(e));
         }
 
-        private void OnTransformChanged(object? sender, EventArgs e)
+        public ITransform? LayoutTransform
         {
-            UpdateTransformMatrix();
-            InvalidateMeasure();
+            get => GetValue(LayoutTransformProperty);
+            set => SetValue(LayoutTransformProperty, value);
         }
 
-        private void EnsureTransformRoot()
+        public bool UseRenderTransform
         {
-            _transformRoot = Child;
-            UpdateTransformMatrix();
+            get => GetValue(UseRenderTransformProperty);
+            set => SetValue(UseRenderTransformProperty, value);
         }
 
-        private static double SnapZero(double v) => Math.Abs(v) < 1e-12 ? 0.0 : v;
+        public Control? TransformRoot => Child;
 
-        private void UpdateTransformMatrix()
+        protected override Size ArrangeOverride(Size finalSize)
         {
-            var t = LayoutTransform;
-            if (t == null)
+            if (TransformRoot == null || LayoutTransform == null)
             {
-                _transform = Matrix.Identity;
-            }
-            else
-            {
-                var m = t.Value;
-                _transform = new Matrix(SnapZero(m.M11), SnapZero(m.M12), SnapZero(m.M21), SnapZero(m.M22), 0, 0);
+                SetCurrentValue(LayoutTransformProperty, RenderTransform);
+                return base.ArrangeOverride(finalSize);
             }
 
-            if (_transformRoot != null)
-            {
-                if (UseRenderTransform && t != null)
-                {
-                    _transformRoot.RenderTransformOrigin = RelativePoint.TopLeft;
-                    _transformRoot.RenderTransform = new MatrixTransform(_transform);
-                }
-                else
-                {
-                    _transformRoot.RenderTransform = null;
-                }
-            }
-        }
+            Size finalSizeTransformed = ComputeLargestTransformedSize(finalSize);
+            if (IsSizeSmaller(finalSizeTransformed, TransformRoot.DesiredSize))
+                finalSizeTransformed = TransformRoot.DesiredSize;
 
-        private static Size ComputeLargestTransformedSize(Size arrangeBounds, Matrix m)
-        {
-            double a = Math.Abs(m.M11);
-            double b = Math.Abs(m.M12);
-            double c = Math.Abs(m.M21);
-            double d = Math.Abs(m.M22);
+            Rect transformedRect = new Rect(0, 0, finalSizeTransformed.Width, finalSizeTransformed.Height).TransformToAABB(_transformation);
+            Rect finalRect = new Rect(
+                -transformedRect.X + ((finalSize.Width - transformedRect.Width) / 2),
+                -transformedRect.Y + ((finalSize.Height - transformedRect.Height) / 2),
+                finalSizeTransformed.Width,
+                finalSizeTransformed.Height);
 
-            bool wInf = double.IsInfinity(arrangeBounds.Width);
-            bool hInf = double.IsInfinity(arrangeBounds.Height);
-            if (wInf && hInf)
-                return arrangeBounds;
+            TransformRoot.Arrange(finalRect);
+            Size arrangedSize = TransformRoot.Bounds.Size;
+            if (!IsSizeSmaller(finalSizeTransformed, arrangedSize) || _childActualSize != default)
+                _childActualSize = default;
 
-            double maxW = arrangeBounds.Width;
-            double maxH = arrangeBounds.Height;
-
-            if (a == 0 && b == 0 && c == 0 && d == 0)
-                return default;
-
-            if (b == 0 && c == 0)
-            {
-                return new Size(
-                    a > 0 ? maxW / a : double.PositiveInfinity,
-                    d > 0 ? maxH / d : double.PositiveInfinity);
-            }
-            if (a == 0 && d == 0)
-            {
-                return new Size(
-                    b > 0 ? maxH / b : double.PositiveInfinity,
-                    c > 0 ? maxW / c : double.PositiveInfinity);
-            }
-
-            double det = Math.Abs(a * d - b * c);
-            if (det < 1e-12)
-                return default;
-
-            double w1 = wInf ? double.PositiveInfinity : (a > 0 ? maxW / a : double.PositiveInfinity);
-            double w2 = hInf ? double.PositiveInfinity : (b > 0 ? maxH / b : double.PositiveInfinity);
-            double h1 = wInf ? double.PositiveInfinity : (c > 0 ? maxW / c : double.PositiveInfinity);
-            double h2 = hInf ? double.PositiveInfinity : (d > 0 ? maxH / d : double.PositiveInfinity);
-
-            return new Size(Math.Min(w1, w2), Math.Min(h1, h2));
-        }
-
-        private static Rect TransformRect(Rect r, Matrix m)
-        {
-            var p0 = new Point(r.Left, r.Top) * m;
-            var p1 = new Point(r.Right, r.Top) * m;
-            var p2 = new Point(r.Left, r.Bottom) * m;
-            var p3 = new Point(r.Right, r.Bottom) * m;
-            double minX = Math.Min(Math.Min(p0.X, p1.X), Math.Min(p2.X, p3.X));
-            double maxX = Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X));
-            double minY = Math.Min(Math.Min(p0.Y, p1.Y), Math.Min(p2.Y, p3.Y));
-            double maxY = Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y));
-            return new Rect(minX, minY, maxX - minX, maxY - minY);
+            return finalSize;
         }
 
         protected override Size MeasureOverride(Size availableSize)
         {
-            EnsureTransformRoot();
-            UpdateTransformMatrix();
-            var child = _transformRoot;
-            if (child == null) return default;
+            if (TransformRoot == null || LayoutTransform == null)
+                return base.MeasureOverride(availableSize);
 
-            var childConstraint = ComputeLargestTransformedSize(availableSize, _transform);
-            child.Measure(childConstraint);
-            _childDesiredSize = child.DesiredSize;
-            var transformed = TransformRect(new Rect(_childDesiredSize), _transform);
-            return transformed.Size;
+            Size measureSize = _childActualSize == default
+                ? ComputeLargestTransformedSize(availableSize)
+                : _childActualSize;
+
+            TransformRoot.Measure(measureSize);
+            var desiredSize = TransformRoot.DesiredSize;
+            Rect transformedDesiredRect = new Rect(0, 0, desiredSize.Width, desiredSize.Height).TransformToAABB(_transformation);
+            return new Size(transformedDesiredRect.Width, transformedDesiredRect.Height);
         }
 
-        protected override Size ArrangeOverride(Size finalSize)
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
-            EnsureTransformRoot();
-            UpdateTransformMatrix();
-            var child = _transformRoot;
-            if (child == null) return finalSize;
+            base.OnAttachedToVisualTree(e);
+            SubscribeLayoutTransform(LayoutTransform as Transform);
+            ApplyLayoutTransform();
+        }
 
-            var largest = ComputeLargestTransformedSize(finalSize, _transform);
-            var childSize = new Size(
-                Math.Max(_childDesiredSize.Width, double.IsInfinity(largest.Width) ? _childDesiredSize.Width : Math.Min(_childDesiredSize.Width, largest.Width)),
-                Math.Max(_childDesiredSize.Height, double.IsInfinity(largest.Height) ? _childDesiredSize.Height : Math.Min(_childDesiredSize.Height, largest.Height)));
-            var transformed = TransformRect(new Rect(childSize), _transform);
-            double dx = (finalSize.Width - transformed.Width) / 2.0 - transformed.X;
-            double dy = (finalSize.Height - transformed.Height) / 2.0 - transformed.Y;
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnDetachedFromVisualTree(e);
+            UnsubscribeLayoutTransform(LayoutTransform as Transform);
+        }
 
-            if (UseRenderTransform && LayoutTransform != null)
+        private sealed class ActionObserver<T> : IObserver<T>
+        {
+            private readonly Action<T> _action;
+            public ActionObserver(Action<T> action) => _action = action;
+            public void OnCompleted() { }
+            public void OnError(Exception error) { }
+            public void OnNext(T value) => _action(value);
+        }
+
+        private void OnUseRenderTransformPropertyChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            var shouldUse = e.NewValue is bool b && b;
+            if (shouldUse)
             {
-                child.RenderTransformOrigin = RelativePoint.TopLeft;
-                child.RenderTransform = new MatrixTransform(_transform);
-                child.Arrange(new Rect(dx, dy, childSize.Width, childSize.Height));
+                _renderTransformChangedEvent?.Dispose();
+                _renderTransformChangedEvent = RenderTransformProperty.Changed.Subscribe(
+                    new ActionObserver<AvaloniaPropertyChangedEventArgs>(x =>
+                    {
+                        if (x.Sender is LayoutTransformControl target2)
+                            target2.LayoutTransform = target2.RenderTransform;
+                    }));
             }
             else
             {
-                child.Arrange(new Rect(dx, dy, childSize.Width, childSize.Height));
+                _renderTransformChangedEvent?.Dispose();
+                _renderTransformChangedEvent = null;
+                ClearValue(LayoutTransformProperty);
             }
-            return finalSize;
         }
+
+        private void OnChildChanged()
+        {
+            if (TransformRoot != null)
+            {
+                TransformRoot.RenderTransform = _matrixTransform;
+                TransformRoot.RenderTransformOrigin = new RelativePoint(0, 0, RelativeUnit.Absolute);
+            }
+            ApplyLayoutTransform();
+        }
+
+        private static bool IsSizeSmaller(Size a, Size b)
+            => (a.Width + AcceptableDelta < b.Width) || (a.Height + AcceptableDelta < b.Height);
+
+        private static Matrix RoundMatrix(Matrix matrix, int decimals)
+            => new(
+                Math.Round(matrix.M11, decimals),
+                Math.Round(matrix.M12, decimals),
+                Math.Round(matrix.M21, decimals),
+                Math.Round(matrix.M22, decimals),
+                matrix.M31,
+                matrix.M32);
+
+        private void ApplyLayoutTransform()
+        {
+            var matrix = LayoutTransform is null
+                ? Matrix.Identity
+                : RoundMatrix(LayoutTransform.Value, DecimalsAfterRound);
+
+            if (_transformation == matrix)
+                return;
+
+            _transformation = matrix;
+            _matrixTransform.Matrix = matrix;
+            InvalidateMeasure();
+        }
+
+        private Size ComputeLargestTransformedSize(Size arrangeBounds)
+        {
+            Size computedSize;
+
+            bool infiniteWidth = double.IsInfinity(arrangeBounds.Width);
+            if (infiniteWidth)
+                arrangeBounds = arrangeBounds.WithWidth(arrangeBounds.Height);
+            bool infiniteHeight = double.IsInfinity(arrangeBounds.Height);
+            if (infiniteHeight)
+                arrangeBounds = arrangeBounds.WithHeight(arrangeBounds.Width);
+
+            double a = _transformation.M11;
+            double b = _transformation.M12;
+            double c = _transformation.M21;
+            double d = _transformation.M22;
+
+            double maxWidthFromWidth = Math.Abs(arrangeBounds.Width / a);
+            double maxHeightFromWidth = Math.Abs(arrangeBounds.Width / c);
+            double maxWidthFromHeight = Math.Abs(arrangeBounds.Height / b);
+            double maxHeightFromHeight = Math.Abs(arrangeBounds.Height / d);
+
+            double idealWidthFromWidth = maxWidthFromWidth / 2;
+            double idealHeightFromWidth = maxHeightFromWidth / 2;
+            double idealWidthFromHeight = maxWidthFromHeight / 2;
+            double idealHeightFromHeight = maxHeightFromHeight / 2;
+
+            double slopeFromWidth = -(maxHeightFromWidth / maxWidthFromWidth);
+            double slopeFromHeight = -(maxHeightFromHeight / maxWidthFromHeight);
+
+            if (0 == arrangeBounds.Width || 0 == arrangeBounds.Height)
+            {
+                computedSize = new Size(arrangeBounds.Width, arrangeBounds.Height);
+            }
+            else if (infiniteWidth && infiniteHeight)
+            {
+                computedSize = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            }
+            else if (!_transformation.HasInverse)
+            {
+                computedSize = new Size(0, 0);
+            }
+            else if (0 == b || 0 == c)
+            {
+                double maxHeight = infiniteHeight ? double.PositiveInfinity : maxHeightFromHeight;
+                double maxWidth = infiniteWidth ? double.PositiveInfinity : maxWidthFromWidth;
+                if (0 == b && 0 == c)
+                    computedSize = new Size(maxWidth, maxHeight);
+                else if (0 == b)
+                {
+                    double computedHeight = Math.Min(idealHeightFromWidth, maxHeight);
+                    computedSize = new Size(maxWidth - Math.Abs((c * computedHeight) / a), computedHeight);
+                }
+                else
+                {
+                    double computedWidth = Math.Min(idealWidthFromHeight, maxWidth);
+                    computedSize = new Size(computedWidth, maxHeight - Math.Abs((b * computedWidth) / d));
+                }
+            }
+            else if (0 == a || 0 == d)
+            {
+                double maxWidth = infiniteHeight ? double.PositiveInfinity : maxWidthFromHeight;
+                double maxHeight = infiniteWidth ? double.PositiveInfinity : maxHeightFromWidth;
+                if (0 == a && 0 == d)
+                    computedSize = new Size(maxWidth, maxHeight);
+                else if (0 == a)
+                {
+                    double computedHeight = Math.Min(idealHeightFromHeight, maxHeight);
+                    computedSize = new Size(maxWidth - Math.Abs((d * computedHeight) / b), computedHeight);
+                }
+                else
+                {
+                    double computedWidth = Math.Min(idealWidthFromWidth, maxWidth);
+                    computedSize = new Size(computedWidth, maxHeight - Math.Abs((a * computedWidth) / c));
+                }
+            }
+            else if (idealHeightFromWidth <= ((slopeFromHeight * idealWidthFromWidth) + maxHeightFromHeight))
+            {
+                computedSize = new Size(idealWidthFromWidth, idealHeightFromWidth);
+            }
+            else if (idealHeightFromHeight <= ((slopeFromWidth * idealWidthFromHeight) + maxHeightFromWidth))
+            {
+                computedSize = new Size(idealWidthFromHeight, idealHeightFromHeight);
+            }
+            else
+            {
+                double computedWidth = (maxHeightFromHeight - maxHeightFromWidth) / (slopeFromWidth - slopeFromHeight);
+                computedSize = new Size(computedWidth, (slopeFromWidth * computedWidth) + maxHeightFromWidth);
+            }
+
+            return computedSize;
+        }
+
+        private void OnLayoutTransformChanged(AvaloniaPropertyChangedEventArgs e)
+        {
+            if (VisualRoot != null)
+            {
+                UnsubscribeLayoutTransform(e.OldValue as Transform);
+                SubscribeLayoutTransform(e.NewValue as Transform);
+            }
+            ApplyLayoutTransform();
+        }
+
+        private void OnTransformChanged(object? sender, EventArgs e) => ApplyLayoutTransform();
+        private void SubscribeLayoutTransform(Transform? transform) { if (transform != null) transform.Changed += OnTransformChanged; }
+        private void UnsubscribeLayoutTransform(Transform? transform) { if (transform != null) transform.Changed -= OnTransformChanged; }
     }
 
     public partial class RelativePanel
     {
-        private Control? ResolveTarget(object? val)
+        private readonly Graph _childGraph = new();
+
+        private Layoutable? GetDependencyElement(AvaloniaProperty property, AvaloniaObject child)
         {
-            if (val is Control c && Children.Contains(c)) return c;
-            if (val is string name)
+            var dependency = child.GetValue(property);
+            if (dependency is Layoutable layoutable)
             {
-                foreach (var child in Children)
-                    if (string.Equals(child.Name, name, StringComparison.Ordinal)) return child;
+                if (Children.Contains(layoutable))
+                    return layoutable;
+                throw new ArgumentException($"RelativePanel error: Element does not exist in the current context: {property.Name}");
+            }
+            if (dependency is string name)
+            {
+                foreach (var ch in Children)
+                    if (string.Equals(ch.Name, name, StringComparison.Ordinal))
+                        return ch;
             }
             return null;
         }
 
-        private sealed class RelNode
-        {
-            public Control Control = null!;
-            public double Left = double.NaN;
-            public double Top = double.NaN;
-            public double Right = double.NaN;
-            public double Bottom = double.NaN;
-            public bool Measured;
-            public bool Arranged;
-        }
-
         protected override Size MeasureOverride(Size availableSize)
         {
-            var children = Children;
-            var nodes = new Dictionary<Control, RelNode>(children.Count);
-            var list = new List<RelNode>(children.Count);
-            foreach (var c in children)
+            _childGraph.Clear();
+            foreach (var child in Children)
             {
-                var n = new RelNode { Control = c };
-                nodes[c] = n;
-                list.Add(n);
+                var node = _childGraph.AddNode(child);
+                node.AlignLeftWithNode = _childGraph.AddLink(node, GetDependencyElement(AlignLeftWithProperty, child));
+                node.AlignTopWithNode = _childGraph.AddLink(node, GetDependencyElement(AlignTopWithProperty, child));
+                node.AlignRightWithNode = _childGraph.AddLink(node, GetDependencyElement(AlignRightWithProperty, child));
+                node.AlignBottomWithNode = _childGraph.AddLink(node, GetDependencyElement(AlignBottomWithProperty, child));
+
+                node.LeftOfNode = _childGraph.AddLink(node, GetDependencyElement(LeftOfProperty, child));
+                node.AboveNode = _childGraph.AddLink(node, GetDependencyElement(AboveProperty, child));
+                node.RightOfNode = _childGraph.AddLink(node, GetDependencyElement(RightOfProperty, child));
+                node.BelowNode = _childGraph.AddLink(node, GetDependencyElement(BelowProperty, child));
+
+                node.AlignHorizontalCenterWith = _childGraph.AddLink(node, GetDependencyElement(AlignHorizontalCenterWithProperty, child));
+                node.AlignVerticalCenterWith = _childGraph.AddLink(node, GetDependencyElement(AlignVerticalCenterWithProperty, child));
             }
 
-            void ResolveAndMeasure(RelNode node, HashSet<Control> visiting)
-            {
-                if (node.Measured) return;
-                if (!visiting.Add(node.Control))
-                    throw new InvalidOperationException("RelativePanel detected circular dependency.");
+            _childGraph.Measure(availableSize);
+            _childGraph.Reset(false);
+            var calcWidth = double.IsNaN(Width) && HorizontalAlignment != HorizontalAlignment.Stretch;
+            var calcHeight = double.IsNaN(Height) && VerticalAlignment != VerticalAlignment.Stretch;
 
-                var c = node.Control;
-                void Dep(object? o)
-                {
-                    var t = ResolveTarget(o);
-                    if (t != null && nodes.TryGetValue(t, out var tn))
-                        ResolveAndMeasure(tn, visiting);
-                }
-
-                Dep(GetLeftOf(c));
-                Dep(GetRightOf(c));
-                Dep(GetAbove(c));
-                Dep(GetBelow(c));
-                Dep(GetAlignLeftWith(c));
-                Dep(GetAlignRightWith(c));
-                Dep(GetAlignTopWith(c));
-                Dep(GetAlignBottomWith(c));
-                Dep(GetAlignHorizontalCenterWith(c));
-                Dep(GetAlignVerticalCenterWith(c));
-
-                double minX = 0, maxX = availableSize.Width;
-                double minY = 0, maxY = availableSize.Height;
-
-                if (GetAlignLeftWithPanel(c)) minX = 0;
-                if (GetAlignRightWithPanel(c)) maxX = availableSize.Width;
-                if (GetAlignTopWithPanel(c)) minY = 0;
-                if (GetAlignBottomWithPanel(c)) maxY = availableSize.Height;
-
-                if (ResolveTarget(GetRightOf(c)) is { } ro && nodes.TryGetValue(ro, out var ron) && !double.IsNaN(ron.Right))
-                    minX = Math.Max(minX, ron.Right);
-                if (ResolveTarget(GetLeftOf(c)) is { } lo && nodes.TryGetValue(lo, out var lon) && !double.IsNaN(lon.Left))
-                    maxX = Math.Min(maxX, lon.Left);
-                if (ResolveTarget(GetBelow(c)) is { } bo && nodes.TryGetValue(bo, out var bon) && !double.IsNaN(bon.Bottom))
-                    minY = Math.Max(minY, bon.Bottom);
-                if (ResolveTarget(GetAbove(c)) is { } ao && nodes.TryGetValue(ao, out var aon) && !double.IsNaN(aon.Top))
-                    maxY = Math.Min(maxY, aon.Top);
-
-                if (ResolveTarget(GetAlignLeftWith(c)) is { } al && nodes.TryGetValue(al, out var aln) && !double.IsNaN(aln.Left))
-                    minX = aln.Left;
-                if (ResolveTarget(GetAlignRightWith(c)) is { } ar && nodes.TryGetValue(ar, out var arn) && !double.IsNaN(arn.Right))
-                    maxX = arn.Right;
-                if (ResolveTarget(GetAlignTopWith(c)) is { } at && nodes.TryGetValue(at, out var atn) && !double.IsNaN(atn.Top))
-                    minY = atn.Top;
-                if (ResolveTarget(GetAlignBottomWith(c)) is { } ab && nodes.TryGetValue(ab, out var abn) && !double.IsNaN(abn.Bottom))
-                    maxY = abn.Bottom;
-
-                double availW = double.IsInfinity(maxX) ? double.PositiveInfinity : Math.Max(0, maxX - minX);
-                double availH = double.IsInfinity(maxY) ? double.PositiveInfinity : Math.Max(0, maxY - minY);
-                c.Measure(new Size(availW, availH));
-                var d = c.DesiredSize;
-
-                // Horizontal position
-                bool hasLeft = GetAlignLeftWithPanel(c) || ResolveTarget(GetAlignLeftWith(c)) != null || ResolveTarget(GetRightOf(c)) != null;
-                bool hasRight = GetAlignRightWithPanel(c) || ResolveTarget(GetAlignRightWith(c)) != null || ResolveTarget(GetLeftOf(c)) != null;
-
-                if (hasLeft && hasRight && !double.IsInfinity(maxX))
-                {
-                    node.Left = minX;
-                    node.Right = Math.Max(minX, maxX);
-                }
-                else if (hasLeft)
-                {
-                    node.Left = minX;
-                    node.Right = minX + d.Width;
-                }
-                else if (hasRight && !double.IsInfinity(maxX))
-                {
-                    node.Right = maxX;
-                    node.Left = maxX - d.Width;
-                }
-                else if (ResolveTarget(GetAlignHorizontalCenterWith(c)) is { } ahc && nodes.TryGetValue(ahc, out var ahcn))
-                {
-                    double cx = (ahcn.Left + ahcn.Right) / 2.0;
-                    node.Left = cx - d.Width / 2.0;
-                    node.Right = cx + d.Width / 2.0;
-                }
-                else if (GetAlignHorizontalCenterWithPanel(c) && !double.IsInfinity(availableSize.Width))
-                {
-                    node.Left = (availableSize.Width - d.Width) / 2.0;
-                    node.Right = node.Left + d.Width;
-                }
-                else
-                {
-                    node.Left = 0;
-                    node.Right = d.Width;
-                }
-
-                // Vertical position
-                bool hasTop = GetAlignTopWithPanel(c) || ResolveTarget(GetAlignTopWith(c)) != null || ResolveTarget(GetBelow(c)) != null;
-                bool hasBottom = GetAlignBottomWithPanel(c) || ResolveTarget(GetAlignBottomWith(c)) != null || ResolveTarget(GetAbove(c)) != null;
-
-                if (hasTop && hasBottom && !double.IsInfinity(maxY))
-                {
-                    node.Top = minY;
-                    node.Bottom = Math.Max(minY, maxY);
-                }
-                else if (hasTop)
-                {
-                    node.Top = minY;
-                    node.Bottom = minY + d.Height;
-                }
-                else if (hasBottom && !double.IsInfinity(maxY))
-                {
-                    node.Bottom = maxY;
-                    node.Top = maxY - d.Height;
-                }
-                else if (ResolveTarget(GetAlignVerticalCenterWith(c)) is { } avc && nodes.TryGetValue(avc, out var avcn))
-                {
-                    double cy = (avcn.Top + avcn.Bottom) / 2.0;
-                    node.Top = cy - d.Height / 2.0;
-                    node.Bottom = cy + d.Height / 2.0;
-                }
-                else if (GetAlignVerticalCenterWithPanel(c) && !double.IsInfinity(availableSize.Height))
-                {
-                    node.Top = (availableSize.Height - d.Height) / 2.0;
-                    node.Bottom = node.Top + d.Height;
-                }
-                else
-                {
-                    node.Top = 0;
-                    node.Bottom = d.Height;
-                }
-
-                node.Measured = true;
-                visiting.Remove(c);
-            }
-
-            var visitingSet = new HashSet<Control>();
-            foreach (var n in list)
-                ResolveAndMeasure(n, visitingSet);
-
-            double maxW = 0, maxH = 0;
-            foreach (var n in list)
-            {
-                if (!n.Control.IsVisible) continue;
-                double w = Math.Max(0, n.Right);
-                double h = Math.Max(0, n.Bottom);
-                if (GetAlignRightWithPanel(n.Control) && !double.IsInfinity(availableSize.Width))
-                    w = availableSize.Width;
-                if (GetAlignBottomWithPanel(n.Control) && !double.IsInfinity(availableSize.Height))
-                    h = availableSize.Height;
-                maxW = Math.Max(maxW, w);
-                maxH = Math.Max(maxH, h);
-            }
-            return new Size(maxW, maxH);
+            var boundingSize = _childGraph.GetBoundingSize(calcWidth, calcHeight);
+            _childGraph.Reset();
+            _childGraph.Measure(boundingSize);
+            return boundingSize;
         }
 
         protected override Size ArrangeOverride(Size arrangeSize)
         {
-            var children = Children;
-            var nodes = new Dictionary<Control, RelNode>(children.Count);
-            var list = new List<RelNode>(children.Count);
-            foreach (var c in children)
-            {
-                var n = new RelNode { Control = c };
-                nodes[c] = n;
-                list.Add(n);
-            }
-
-            void ArrangeNode(RelNode node, HashSet<Control> visiting)
-            {
-                if (node.Arranged) return;
-                if (!visiting.Add(node.Control)) return;
-
-                var c = node.Control;
-                void Dep(object? o)
-                {
-                    var t = ResolveTarget(o);
-                    if (t != null && nodes.TryGetValue(t, out var tn))
-                        ArrangeNode(tn, visiting);
-                }
-
-                Dep(GetLeftOf(c)); Dep(GetRightOf(c)); Dep(GetAbove(c)); Dep(GetBelow(c));
-                Dep(GetAlignLeftWith(c)); Dep(GetAlignRightWith(c));
-                Dep(GetAlignTopWith(c)); Dep(GetAlignBottomWith(c));
-                Dep(GetAlignHorizontalCenterWith(c)); Dep(GetAlignVerticalCenterWith(c));
-
-                double minX = 0, maxX = arrangeSize.Width;
-                double minY = 0, maxY = arrangeSize.Height;
-
-                if (ResolveTarget(GetRightOf(c)) is { } ro && nodes.TryGetValue(ro, out var ron)) minX = ron.Right;
-                if (ResolveTarget(GetLeftOf(c)) is { } lo && nodes.TryGetValue(lo, out var lon)) maxX = lon.Left;
-                if (ResolveTarget(GetBelow(c)) is { } bo && nodes.TryGetValue(bo, out var bon)) minY = bon.Bottom;
-                if (ResolveTarget(GetAbove(c)) is { } ao && nodes.TryGetValue(ao, out var aon)) maxY = aon.Top;
-                if (ResolveTarget(GetAlignLeftWith(c)) is { } al && nodes.TryGetValue(al, out var aln)) minX = aln.Left;
-                if (ResolveTarget(GetAlignRightWith(c)) is { } ar && nodes.TryGetValue(ar, out var arn)) maxX = arn.Right;
-                if (ResolveTarget(GetAlignTopWith(c)) is { } at && nodes.TryGetValue(at, out var atn)) minY = atn.Top;
-                if (ResolveTarget(GetAlignBottomWith(c)) is { } ab && nodes.TryGetValue(ab, out var abn)) maxY = abn.Bottom;
-
-                var d = c.DesiredSize;
-                bool hasLeft = GetAlignLeftWithPanel(c) || ResolveTarget(GetAlignLeftWith(c)) != null || ResolveTarget(GetRightOf(c)) != null;
-                bool hasRight = GetAlignRightWithPanel(c) || ResolveTarget(GetAlignRightWith(c)) != null || ResolveTarget(GetLeftOf(c)) != null;
-
-                if (hasLeft && hasRight) { node.Left = minX; node.Right = Math.Max(minX, maxX); }
-                else if (hasLeft) { node.Left = minX; node.Right = minX + d.Width; }
-                else if (hasRight) { node.Right = maxX; node.Left = maxX - d.Width; }
-                else if (ResolveTarget(GetAlignHorizontalCenterWith(c)) is { } ahc && nodes.TryGetValue(ahc, out var ahcn))
-                {
-                    double cx = (ahcn.Left + ahcn.Right) / 2.0;
-                    node.Left = cx - d.Width / 2.0; node.Right = cx + d.Width / 2.0;
-                }
-                else if (GetAlignHorizontalCenterWithPanel(c))
-                {
-                    node.Left = (arrangeSize.Width - d.Width) / 2.0; node.Right = node.Left + d.Width;
-                }
-                else { node.Left = 0; node.Right = d.Width; }
-
-                bool hasTop = GetAlignTopWithPanel(c) || ResolveTarget(GetAlignTopWith(c)) != null || ResolveTarget(GetBelow(c)) != null;
-                bool hasBottom = GetAlignBottomWithPanel(c) || ResolveTarget(GetAlignBottomWith(c)) != null || ResolveTarget(GetAbove(c)) != null;
-
-                if (hasTop && hasBottom) { node.Top = minY; node.Bottom = Math.Max(minY, maxY); }
-                else if (hasTop) { node.Top = minY; node.Bottom = minY + d.Height; }
-                else if (hasBottom) { node.Bottom = maxY; node.Top = maxY - d.Height; }
-                else if (ResolveTarget(GetAlignVerticalCenterWith(c)) is { } avc && nodes.TryGetValue(avc, out var avcn))
-                {
-                    double cy = (avcn.Top + avcn.Bottom) / 2.0;
-                    node.Top = cy - d.Height / 2.0; node.Bottom = cy + d.Height / 2.0;
-                }
-                else if (GetAlignVerticalCenterWithPanel(c))
-                {
-                    node.Top = (arrangeSize.Height - d.Height) / 2.0; node.Bottom = node.Top + d.Height;
-                }
-                else { node.Top = 0; node.Bottom = d.Height; }
-
-                c.Arrange(new Rect(node.Left, node.Top, Math.Max(0, node.Right - node.Left), Math.Max(0, node.Bottom - node.Top)));
-                node.Arranged = true;
-                visiting.Remove(c);
-            }
-
-            var visitingSet = new HashSet<Control>();
-            foreach (var n in list)
-                ArrangeNode(n, visitingSet);
+            foreach (var node in _childGraph.GetNodes())
+                node.Arrange(arrangeSize);
             return arrangeSize;
+        }
+
+        private sealed class GraphNode
+        {
+            public bool Measured { get; set; }
+            public Layoutable Element { get; }
+            private bool HorizontalOffsetFlag { get; set; }
+            private bool VerticalOffsetFlag { get; set; }
+            private Size BoundingSize { get; set; }
+            public Size OriginDesiredSize { get; set; }
+            public double Left { get; set; } = double.NaN;
+            public double Top { get; set; } = double.NaN;
+            public double Right { get; set; } = double.NaN;
+            public double Bottom { get; set; } = double.NaN;
+            public HashSet<GraphNode> OutgoingNodes { get; } = new();
+            public GraphNode? AlignLeftWithNode { get; set; }
+            public GraphNode? AlignTopWithNode { get; set; }
+            public GraphNode? AlignRightWithNode { get; set; }
+            public GraphNode? AlignBottomWithNode { get; set; }
+            public GraphNode? LeftOfNode { get; set; }
+            public GraphNode? AboveNode { get; set; }
+            public GraphNode? RightOfNode { get; set; }
+            public GraphNode? BelowNode { get; set; }
+            public GraphNode? AlignHorizontalCenterWith { get; set; }
+            public GraphNode? AlignVerticalCenterWith { get; set; }
+
+            public GraphNode(Layoutable element) => Element = element;
+
+            public void Arrange(Size arrangeSize)
+                => Element.Arrange(new Rect(Left, Top, Math.Max(arrangeSize.Width - Left - Right, 0), Math.Max(arrangeSize.Height - Top - Bottom, 0)));
+
+            public void Reset(bool clearPos)
+            {
+                if (clearPos)
+                {
+                    Left = double.NaN;
+                    Top = double.NaN;
+                    Right = double.NaN;
+                    Bottom = double.NaN;
+                }
+                Measured = false;
+            }
+
+            public Size GetBoundingSize()
+            {
+                if (Left < 0 || Top < 0) return default;
+                if (Measured) return BoundingSize;
+                if (OutgoingNodes.Count == 0)
+                {
+                    BoundingSize = Element.DesiredSize;
+                    Measured = true;
+                }
+                else
+                {
+                    BoundingSize = GetBoundingSize(this, Element.DesiredSize, OutgoingNodes);
+                    Measured = true;
+                }
+                return BoundingSize;
+            }
+
+            private static Size GetBoundingSize(GraphNode prevNode, Size prevSize, IEnumerable<GraphNode> nodes)
+            {
+                foreach (var node in nodes)
+                {
+                    if (node.Measured || node.OutgoingNodes.Count == 0)
+                    {
+                        var nodeSize = node.Measured ? node.BoundingSize : node.GetBoundingSize();
+                        if ((prevNode.LeftOfNode != null && prevNode.LeftOfNode == node) ||
+                            (prevNode.RightOfNode != null && prevNode.RightOfNode == node))
+                        {
+                            prevSize = prevSize.WithWidth(prevSize.Width + nodeSize.Width);
+                            if (GetAlignHorizontalCenterWithPanel(node.Element) || node.HorizontalOffsetFlag)
+                            {
+                                prevSize = prevSize.WithWidth(prevSize.Width + prevNode.OriginDesiredSize.Width);
+                                prevNode.HorizontalOffsetFlag = true;
+                            }
+                            if (node.VerticalOffsetFlag)
+                                prevNode.VerticalOffsetFlag = true;
+                        }
+                        if ((prevNode.AboveNode != null && prevNode.AboveNode == node) ||
+                            (prevNode.BelowNode != null && prevNode.BelowNode == node))
+                        {
+                            prevSize = prevSize.WithHeight(prevSize.Height + nodeSize.Height);
+                            if (GetAlignVerticalCenterWithPanel(node.Element) || node.VerticalOffsetFlag)
+                            {
+                                prevSize = prevSize.WithHeight(prevSize.Height + prevNode.OriginDesiredSize.Height);
+                                prevNode.VerticalOffsetFlag = true;
+                            }
+                            if (node.HorizontalOffsetFlag)
+                                prevNode.HorizontalOffsetFlag = true;
+                        }
+                    }
+                    else
+                    {
+                        var chainSize = node.GetBoundingSize();
+                        if ((prevNode.LeftOfNode != null && prevNode.LeftOfNode == node) ||
+                            (prevNode.RightOfNode != null && prevNode.RightOfNode == node))
+                        {
+                            prevSize = prevSize.WithWidth(prevSize.Width + chainSize.Width);
+                        }
+                        if ((prevNode.AboveNode != null && prevNode.AboveNode == node) ||
+                            (prevNode.BelowNode != null && prevNode.BelowNode == node))
+                        {
+                            prevSize = prevSize.WithHeight(prevSize.Height + chainSize.Height);
+                        }
+                    }
+                }
+                return prevSize;
+            }
+        }
+
+        private sealed class Graph
+        {
+            private readonly Dictionary<AvaloniaObject, GraphNode> _nodeDic = new();
+            private Size AvailableSize { get; set; }
+
+            public IEnumerable<GraphNode> GetNodes() => _nodeDic.Values;
+            public void Clear() { AvailableSize = default; _nodeDic.Clear(); }
+            public void Reset(bool clearPos = true) { foreach (var n in _nodeDic.Values) n.Reset(clearPos); }
+
+            public GraphNode? AddLink(GraphNode from, Layoutable? to)
+            {
+                if (to == null) return null;
+                if (!_nodeDic.TryGetValue(to, out var nodeTo))
+                {
+                    nodeTo = new GraphNode(to);
+                    _nodeDic[to] = nodeTo;
+                }
+                from.OutgoingNodes.Add(nodeTo);
+                return nodeTo;
+            }
+
+            public GraphNode AddNode(Layoutable value)
+            {
+                if (!_nodeDic.TryGetValue(value, out var node))
+                {
+                    node = new GraphNode(value);
+                    _nodeDic.Add(value, node);
+                }
+                return node;
+            }
+
+            public void Measure(Size availableSize)
+            {
+                AvailableSize = availableSize;
+                Measure(_nodeDic.Values, null);
+            }
+
+            private void Measure(IEnumerable<GraphNode> nodes, HashSet<AvaloniaObject>? set)
+            {
+                set ??= new HashSet<AvaloniaObject>();
+                foreach (var node in nodes)
+                {
+                    if (!node.Measured && node.OutgoingNodes.Count == 0)
+                    {
+                        MeasureChild(node);
+                        continue;
+                    }
+                    if (node.OutgoingNodes.All(item => item.Measured))
+                    {
+                        MeasureChild(node);
+                        continue;
+                    }
+                    if (!set.Add(node.Element))
+                        throw new Exception("RelativePanel error: Circular dependency detected. Layout could not complete.");
+                    Measure(node.OutgoingNodes, set);
+                    if (!node.Measured)
+                        MeasureChild(node);
+                }
+            }
+
+            private void MeasureChild(GraphNode node)
+            {
+                var child = node.Element;
+                child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                node.OriginDesiredSize = child.DesiredSize;
+
+                if (GetAlignLeftWithPanel(child)) node.Left = 0;
+                if (GetAlignTopWithPanel(child)) node.Top = 0;
+                if (GetAlignRightWithPanel(child)) node.Right = 0;
+                if (GetAlignBottomWithPanel(child)) node.Bottom = 0;
+
+                if (node.AlignLeftWithNode != null)
+                    node.Left = double.IsNaN(node.Left) ? node.AlignLeftWithNode.Left : node.AlignLeftWithNode.Left * 0.5;
+                if (node.AlignTopWithNode != null)
+                    node.Top = double.IsNaN(node.Top) ? node.AlignTopWithNode.Top : node.AlignTopWithNode.Top * 0.5;
+                if (node.AlignRightWithNode != null)
+                    node.Right = double.IsNaN(node.Right) ? node.AlignRightWithNode.Right : node.AlignRightWithNode.Right * 0.5;
+                if (node.AlignBottomWithNode != null)
+                    node.Bottom = double.IsNaN(node.Bottom) ? node.AlignBottomWithNode.Bottom : node.AlignBottomWithNode.Bottom * 0.5;
+
+                if (node.BelowNode != null && double.IsNaN(node.Top))
+                    node.Top = AvailableSize.Height - node.BelowNode.Bottom;
+                if (node.RightOfNode != null && double.IsNaN(node.Left))
+                    node.Left = AvailableSize.Width - node.RightOfNode.Right;
+
+                var availableHeight = double.IsInfinity(AvailableSize.Height)
+                    ? AvailableSize.Height
+                    : AvailableSize.Height - node.Top - node.Bottom;
+                if (double.IsNaN(availableHeight))
+                {
+                    availableHeight = AvailableSize.Height;
+                    if (!double.IsNaN(node.Top) && double.IsNaN(node.Bottom)) availableHeight -= node.Top;
+                    else if (double.IsNaN(node.Top) && !double.IsNaN(node.Bottom)) availableHeight -= node.Bottom;
+                }
+
+                var availableWidth = double.IsInfinity(AvailableSize.Width)
+                    ? AvailableSize.Width
+                    : AvailableSize.Width - node.Left - node.Right;
+                if (double.IsNaN(availableWidth))
+                {
+                    availableWidth = AvailableSize.Width;
+                    if (!double.IsNaN(node.Left) && double.IsNaN(node.Right)) availableWidth -= node.Left;
+                    else if (double.IsNaN(node.Left) && !double.IsNaN(node.Right)) availableWidth -= node.Right;
+                }
+
+                child.Measure(new Size(Math.Max(availableWidth, 0), Math.Max(availableHeight, 0)));
+                var childSize = child.DesiredSize;
+
+                if (node.LeftOfNode != null && double.IsNaN(node.Left))
+                    node.Left = node.LeftOfNode.Left - childSize.Width;
+                if (node.AboveNode != null && double.IsNaN(node.Top))
+                    node.Top = node.AboveNode.Top - childSize.Height;
+                if (node.RightOfNode != null && double.IsNaN(node.Right))
+                    node.Right = node.RightOfNode.Right - childSize.Width;
+                if (node.BelowNode != null && double.IsNaN(node.Bottom))
+                    node.Bottom = node.BelowNode.Bottom - childSize.Height;
+
+                if (node.AlignHorizontalCenterWith != null)
+                {
+                    var halfWidthLeft = (AvailableSize.Width + node.AlignHorizontalCenterWith.Left - node.AlignHorizontalCenterWith.Right - childSize.Width) * 0.5;
+                    var halfWidthRight = (AvailableSize.Width - node.AlignHorizontalCenterWith.Left + node.AlignHorizontalCenterWith.Right - childSize.Width) * 0.5;
+                    node.Left = double.IsNaN(node.Left) ? halfWidthLeft : (node.Left + halfWidthLeft) * 0.5;
+                    node.Right = double.IsNaN(node.Right) ? halfWidthRight : (node.Right + halfWidthRight) * 0.5;
+                }
+                if (node.AlignVerticalCenterWith != null)
+                {
+                    var halfHeightTop = (AvailableSize.Height + node.AlignVerticalCenterWith.Top - node.AlignVerticalCenterWith.Bottom - childSize.Height) * 0.5;
+                    var halfHeightBottom = (AvailableSize.Height - node.AlignVerticalCenterWith.Top + node.AlignVerticalCenterWith.Bottom - childSize.Height) * 0.5;
+                    node.Top = double.IsNaN(node.Top) ? halfHeightTop : (node.Top + halfHeightTop) * 0.5;
+                    node.Bottom = double.IsNaN(node.Bottom) ? halfHeightBottom : (node.Bottom + halfHeightBottom) * 0.5;
+                }
+                if (GetAlignHorizontalCenterWithPanel(child))
+                {
+                    var halfSubWidth = (AvailableSize.Width - childSize.Width) * 0.5;
+                    node.Left = double.IsNaN(node.Left) ? halfSubWidth : (node.Left + halfSubWidth) * 0.5;
+                    node.Right = double.IsNaN(node.Right) ? halfSubWidth : (node.Right + halfSubWidth) * 0.5;
+                }
+                if (GetAlignVerticalCenterWithPanel(child))
+                {
+                    var halfSubHeight = (AvailableSize.Height - childSize.Height) * 0.5;
+                    node.Top = double.IsNaN(node.Top) ? halfSubHeight : (node.Top + halfSubHeight) * 0.5;
+                    node.Bottom = double.IsNaN(node.Bottom) ? halfSubHeight : (node.Bottom + halfSubHeight) * 0.5;
+                }
+
+                if (double.IsNaN(node.Left))
+                {
+                    if (!double.IsNaN(node.Right))
+                        node.Left = AvailableSize.Width - node.Right - childSize.Width;
+                    else
+                    {
+                        node.Left = 0;
+                        node.Right = AvailableSize.Width - childSize.Width;
+                    }
+                }
+                else if (double.IsNaN(node.Right))
+                {
+                    node.Right = AvailableSize.Width - node.Left - childSize.Width;
+                }
+
+                if (double.IsNaN(node.Top))
+                {
+                    if (!double.IsNaN(node.Bottom))
+                        node.Top = AvailableSize.Height - node.Bottom - childSize.Height;
+                    else
+                    {
+                        node.Top = 0;
+                        node.Bottom = AvailableSize.Height - childSize.Height;
+                    }
+                }
+                else if (double.IsNaN(node.Bottom))
+                {
+                    node.Bottom = AvailableSize.Height - node.Top - childSize.Height;
+                }
+
+                node.Measured = true;
+            }
+
+            public Size GetBoundingSize(bool calcWidth, bool calcHeight)
+            {
+                var boundingSize = new Size();
+                foreach (var node in _nodeDic.Values)
+                {
+                    var size = node.GetBoundingSize();
+                    boundingSize = boundingSize.WithWidth(Math.Max(boundingSize.Width, size.Width));
+                    boundingSize = boundingSize.WithHeight(Math.Max(boundingSize.Height, size.Height));
+                }
+
+                var availableWidth = double.IsInfinity(AvailableSize.Width) ? boundingSize.Width : AvailableSize.Width;
+                var availableHeight = double.IsInfinity(AvailableSize.Height) ? boundingSize.Height : AvailableSize.Height;
+
+                boundingSize = boundingSize.WithWidth(calcWidth ? boundingSize.Width : availableWidth);
+                boundingSize = boundingSize.WithHeight(calcHeight ? boundingSize.Height : availableHeight);
+                return boundingSize;
+            }
         }
     }
 

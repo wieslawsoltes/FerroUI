@@ -351,11 +351,6 @@ namespace SkiaSharp
         public bool DrawsNothing { get => default!; }
         public bool IsImmutable { get => default!; }
         public global::SkiaSharp.SKColor[] Pixels { get; set; }
-        public bool CanCopyTo(global::SkiaSharp.SKColorType colorType) { return default!; }
-        public global::SkiaSharp.SKBitmap Copy() { return default!; }
-        public global::SkiaSharp.SKBitmap Copy(global::SkiaSharp.SKColorType colorType) { return default!; }
-        public bool CopyTo(global::SkiaSharp.SKBitmap destination) { return default!; }
-        public bool CopyTo(global::SkiaSharp.SKBitmap destination, global::SkiaSharp.SKColorType colorType) { return default!; }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKCodec codec) { return default!; }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKStream stream) { return default!; }
         public static global::SkiaSharp.SKBitmap Decode(global::SkiaSharp.SKCodec codec, global::SkiaSharp.SKImageInfo bitmapInfo) { return default!; }
@@ -365,12 +360,7 @@ namespace SkiaSharp
         public static global::SkiaSharp.SKBitmap Decode(string filename, global::SkiaSharp.SKImageInfo bitmapInfo) { return default!; }
         public static global::SkiaSharp.SKBitmap Decode(byte[] buffer, global::SkiaSharp.SKImageInfo bitmapInfo) { return default!; }
         public static global::SkiaSharp.SKBitmap Decode(global::System.ReadOnlySpan<byte> buffer, global::SkiaSharp.SKImageInfo bitmapInfo) { return default!; }
-        public static global::SkiaSharp.SKImageInfo DecodeBounds(global::System.IO.Stream stream) { return default!; }
         public static global::SkiaSharp.SKImageInfo DecodeBounds(global::SkiaSharp.SKStream stream) { return default!; }
-        public static global::SkiaSharp.SKImageInfo DecodeBounds(global::SkiaSharp.SKData data) { return default!; }
-        public static global::SkiaSharp.SKImageInfo DecodeBounds(string filename) { return default!; }
-        public static global::SkiaSharp.SKImageInfo DecodeBounds(byte[] buffer) { return default!; }
-        public static global::SkiaSharp.SKImageInfo DecodeBounds(global::System.ReadOnlySpan<byte> buffer) { return default!; }
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
         public bool Encode(global::SkiaSharp.SKWStream dst, global::SkiaSharp.SKEncodedImageFormat format, int quality) { return default!; }
         public void Erase(global::SkiaSharp.SKColor color, global::SkiaSharp.SKRectI rect) { }
@@ -388,22 +378,8 @@ namespace SkiaSharp
         public bool InstallPixels(global::SkiaSharp.SKImageInfo info, nint pixels, int rowBytes, global::SkiaSharp.SKBitmapReleaseDelegate releaseProc, object context) { return default!; }
         public void NotifyPixelsChanged() { }
         public void Reset() { }
-        public global::SkiaSharp.SKBitmap Resize(global::SkiaSharp.SKImageInfo info, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public global::SkiaSharp.SKBitmap Resize(global::SkiaSharp.SKSizeI size, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public global::SkiaSharp.SKBitmap Resize(global::SkiaSharp.SKImageInfo info, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
-        public global::SkiaSharp.SKBitmap Resize(global::SkiaSharp.SKSizeI size, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKBitmap destination, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKPixmap destination, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKBitmap destination, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKPixmap destination, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
         public void SetImmutable() { }
         public void SetPixels(nint pixels) { }
-        public global::SkiaSharp.SKShader ToShader() { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKSamplingOptions sampling, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKFilterQuality quality, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
     }
     [global::System.Flags]
     public enum SKBitmapAllocFlags : int
@@ -463,7 +439,6 @@ namespace SkiaSharp
         public global::SkiaSharp.GRRecordingContext Context { get => default!; }
         public bool IsClipEmpty { get => default!; }
         public bool IsClipRect { get => default!; }
-        public void ClipRegion(global::SkiaSharp.SKRegion region, global::SkiaSharp.SKClipOperation operation = (global::SkiaSharp.SKClipOperation)1) { }
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
         protected override void DisposeNative() { base.DisposeNative(); }
         public void DrawAnnotation(global::SkiaSharp.SKRect rect, string key, global::SkiaSharp.SKData value) { }
@@ -494,7 +469,6 @@ namespace SkiaSharp
         public global::SkiaSharp.SKData DrawNamedDestinationAnnotation(global::SkiaSharp.SKPoint point, string value) { return default!; }
         public void DrawPatch(global::SkiaSharp.SKPoint[] cubics, global::SkiaSharp.SKColor[] colors, global::SkiaSharp.SKPoint[] texCoords, global::SkiaSharp.SKPaint paint) { }
         public void DrawPatch(global::SkiaSharp.SKPoint[] cubics, global::SkiaSharp.SKColor[] colors, global::SkiaSharp.SKPoint[] texCoords, global::SkiaSharp.SKBlendMode mode, global::SkiaSharp.SKPaint paint) { }
-        public void DrawRoundRectDifference(global::SkiaSharp.SKRoundRect outer, global::SkiaSharp.SKRoundRect inner, global::SkiaSharp.SKPaint paint) { }
         public void DrawTextOnPath(string text, global::SkiaSharp.SKPath path, global::SkiaSharp.SKPoint offset, global::SkiaSharp.SKPaint paint) { }
         public void DrawTextOnPath(string text, global::SkiaSharp.SKPath path, float hOffset, float vOffset, global::SkiaSharp.SKPaint paint) { }
         public void DrawTextOnPath(string text, global::SkiaSharp.SKPath path, global::SkiaSharp.SKPoint offset, bool warpGlyphs, global::SkiaSharp.SKPaint paint) { }
@@ -1112,10 +1086,6 @@ namespace SkiaSharp
         public bool BaselineSnap { get; set; }
         public bool EmbeddedBitmaps { get; set; }
         public bool ForceAutoHinting { get; set; }
-        public int BreakText(string text, float maxWidth, global::SkiaSharp.SKPaint paint = null) { return default!; }
-        public int BreakText(global::System.ReadOnlySpan<char> text, float maxWidth, global::SkiaSharp.SKPaint paint = null) { return default!; }
-        public int BreakText(string text, float maxWidth, out float measuredWidth, global::SkiaSharp.SKPaint paint = null) { measuredWidth = default!; return default!; }
-        public int BreakText(global::System.ReadOnlySpan<char> text, float maxWidth, out float measuredWidth, global::SkiaSharp.SKPaint paint = null) { measuredWidth = default!; return default!; }
         public int BreakText(global::System.ReadOnlySpan<byte> text, global::SkiaSharp.SKTextEncoding encoding, float maxWidth, global::SkiaSharp.SKPaint paint = null) { return default!; }
         public int BreakText(global::System.ReadOnlySpan<byte> text, global::SkiaSharp.SKTextEncoding encoding, float maxWidth, out float measuredWidth, global::SkiaSharp.SKPaint paint = null) { measuredWidth = default!; return default!; }
         public int BreakText(nint text, int length, global::SkiaSharp.SKTextEncoding encoding, float maxWidth, global::SkiaSharp.SKPaint paint = null) { return default!; }
@@ -1141,13 +1111,7 @@ namespace SkiaSharp
         public void GetGlyphOffsets(nint text, int length, global::SkiaSharp.SKTextEncoding encoding, global::System.Span<float> offsets, float origin = 0f) { }
         public global::SkiaSharp.SKPath GetGlyphPath(ushort glyph) { return default!; }
         public void GetGlyphPaths(global::System.ReadOnlySpan<ushort> glyphs, global::SkiaSharp.SKGlyphPathDelegate glyphPathDelegate) { }
-        public global::SkiaSharp.SKPoint[] GetGlyphPositions(string text, global::SkiaSharp.SKPoint origin = default) { return default!; }
-        public global::SkiaSharp.SKPoint[] GetGlyphPositions(global::System.ReadOnlySpan<char> text, global::SkiaSharp.SKPoint origin = default) { return default!; }
-        public global::SkiaSharp.SKPoint[] GetGlyphPositions(global::System.ReadOnlySpan<ushort> glyphs, global::SkiaSharp.SKPoint origin = default) { return default!; }
         public global::SkiaSharp.SKPoint[] GetGlyphPositions(global::System.ReadOnlySpan<byte> text, global::SkiaSharp.SKTextEncoding encoding, global::SkiaSharp.SKPoint origin = default) { return default!; }
-        public void GetGlyphPositions(string text, global::System.Span<global::SkiaSharp.SKPoint> offsets, global::SkiaSharp.SKPoint origin = default) { }
-        public void GetGlyphPositions(global::System.ReadOnlySpan<char> text, global::System.Span<global::SkiaSharp.SKPoint> offsets, global::SkiaSharp.SKPoint origin = default) { }
-        public void GetGlyphPositions(global::System.ReadOnlySpan<ushort> glyphs, global::System.Span<global::SkiaSharp.SKPoint> positions, global::SkiaSharp.SKPoint origin = default) { }
         public global::SkiaSharp.SKPoint[] GetGlyphPositions(nint text, int length, global::SkiaSharp.SKTextEncoding encoding, global::SkiaSharp.SKPoint origin = default) { return default!; }
         public void GetGlyphPositions(global::System.ReadOnlySpan<byte> text, global::SkiaSharp.SKTextEncoding encoding, global::System.Span<global::SkiaSharp.SKPoint> offsets, global::SkiaSharp.SKPoint origin = default) { }
         public void GetGlyphPositions(nint text, int length, global::SkiaSharp.SKTextEncoding encoding, global::System.Span<global::SkiaSharp.SKPoint> offsets, global::SkiaSharp.SKPoint origin = default) { }
@@ -1224,11 +1188,6 @@ namespace SkiaSharp
     }
     public partial struct SKFontMetrics : global::System.IEquatable<global::SkiaSharp.SKFontMetrics>
     {
-        public bool Equals(global::SkiaSharp.SKFontMetrics obj) { return default!; }
-        public override bool Equals(object obj) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public static bool operator ==(global::SkiaSharp.SKFontMetrics left, global::SkiaSharp.SKFontMetrics right) { return default!; }
-        public static bool operator !=(global::SkiaSharp.SKFontMetrics left, global::SkiaSharp.SKFontMetrics right) { return default!; }
     }
     public partial class SKFontStyle : global::SkiaSharp.SKObject
     {
@@ -1426,11 +1385,6 @@ namespace SkiaSharp
         public static global::SkiaSharp.SKImage FromTexture(global::SkiaSharp.GRRecordingContext context, global::SkiaSharp.GRBackendTexture texture, global::SkiaSharp.GRSurfaceOrigin origin, global::SkiaSharp.SKColorType colorType, global::SkiaSharp.SKAlphaType alpha, global::SkiaSharp.SKColorSpace colorspace, global::SkiaSharp.SKImageTextureReleaseDelegate releaseProc, object releaseContext) { return default!; }
         public bool IsValid(global::SkiaSharp.GRContext context) { return default!; }
         public bool IsValid(global::SkiaSharp.GRRecordingContext context) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKPixmap pixmap) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKImageInfo dstInfo, nint dstPixels) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKImageInfo dstInfo, nint dstPixels, int dstRowBytes) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKPixmap pixmap, int srcX, int srcY, global::SkiaSharp.SKImageCachingHint cachingHint) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKImageInfo dstInfo, nint dstPixels, int dstRowBytes, int srcX, int srcY, global::SkiaSharp.SKImageCachingHint cachingHint) { return default!; }
         public bool ScalePixels(global::SkiaSharp.SKPixmap dst, global::SkiaSharp.SKFilterQuality quality) { return default!; }
         public bool ScalePixels(global::SkiaSharp.SKPixmap dst, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
         public bool ScalePixels(global::SkiaSharp.SKPixmap dst, global::SkiaSharp.SKFilterQuality quality, global::SkiaSharp.SKImageCachingHint cachingHint) { return default!; }
@@ -1443,9 +1397,6 @@ namespace SkiaSharp
         public global::SkiaSharp.SKShader ToRawShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
         public global::SkiaSharp.SKShader ToRawShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
         public global::SkiaSharp.SKShader ToRawShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKSamplingOptions sampling, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public global::SkiaSharp.SKShader ToShader(global::SkiaSharp.SKShaderTileMode tileX, global::SkiaSharp.SKShaderTileMode tileY, global::SkiaSharp.SKFilterQuality quality, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
         public global::SkiaSharp.SKImage ToTextureImage(global::SkiaSharp.GRContext context) { return default!; }
         public global::SkiaSharp.SKImage ToTextureImage(global::SkiaSharp.GRContext context, bool mipmapped) { return default!; }
         public global::SkiaSharp.SKImage ToTextureImage(global::SkiaSharp.GRContext context, bool mipmapped, bool budgeted) { return default!; }
@@ -1466,10 +1417,8 @@ namespace SkiaSharp
         public static global::SkiaSharp.SKImageFilter CreateBlendMode(global::SkiaSharp.SKBlender blender, global::SkiaSharp.SKImageFilter background, global::SkiaSharp.SKImageFilter foreground) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateBlendMode(global::SkiaSharp.SKBlendMode mode, global::SkiaSharp.SKImageFilter background, global::SkiaSharp.SKImageFilter foreground, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateBlendMode(global::SkiaSharp.SKBlender blender, global::SkiaSharp.SKImageFilter background, global::SkiaSharp.SKImageFilter foreground, global::SkiaSharp.SKRect cropRect) { return default!; }
-        public static global::SkiaSharp.SKImageFilter CreateBlur(float sigmaX, float sigmaY, global::SkiaSharp.SKShaderTileMode tileMode) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateBlur(float sigmaX, float sigmaY, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateBlur(float sigmaX, float sigmaY, global::SkiaSharp.SKShaderTileMode tileMode, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
-        public static global::SkiaSharp.SKImageFilter CreateColorFilter(global::SkiaSharp.SKColorFilter cf) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateColorFilter(global::SkiaSharp.SKColorFilter cf, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDilate(float radiusX, float radiusY) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDilate(float radiusX, float radiusY, global::SkiaSharp.SKImageFilter input) { return default!; }
@@ -1483,9 +1432,7 @@ namespace SkiaSharp
         public static global::SkiaSharp.SKImageFilter CreateDistantLitSpecular(global::SkiaSharp.SKPoint3 direction, global::SkiaSharp.SKColor lightColor, float surfaceScale, float ks, float shininess) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDistantLitSpecular(global::SkiaSharp.SKPoint3 direction, global::SkiaSharp.SKColor lightColor, float surfaceScale, float ks, float shininess, global::SkiaSharp.SKImageFilter input) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDistantLitSpecular(global::SkiaSharp.SKPoint3 direction, global::SkiaSharp.SKColor lightColor, float surfaceScale, float ks, float shininess, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
-        public static global::SkiaSharp.SKImageFilter CreateDropShadow(float dx, float dy, float sigmaX, float sigmaY, global::SkiaSharp.SKColor color) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDropShadow(float dx, float dy, float sigmaX, float sigmaY, global::SkiaSharp.SKColor color, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
-        public static global::SkiaSharp.SKImageFilter CreateDropShadowOnly(float dx, float dy, float sigmaX, float sigmaY, global::SkiaSharp.SKColor color) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateDropShadowOnly(float dx, float dy, float sigmaX, float sigmaY, global::SkiaSharp.SKColor color, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateErode(float radiusX, float radiusY) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateErode(float radiusX, float radiusY, global::SkiaSharp.SKImageFilter input) { return default!; }
@@ -1510,7 +1457,6 @@ namespace SkiaSharp
         public static global::SkiaSharp.SKImageFilter CreateMerge(global::System.ReadOnlySpan<global::SkiaSharp.SKImageFilter> filters, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateMerge(global::System.ReadOnlySpan<global::SkiaSharp.SKImageFilter> filters, global::SkiaSharp.SKRect* cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateMerge(global::SkiaSharp.SKImageFilter first, global::SkiaSharp.SKImageFilter second, global::SkiaSharp.SKRect cropRect) { return default!; }
-        public static global::SkiaSharp.SKImageFilter CreateOffset(float radiusX, float radiusY) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreateOffset(float radiusX, float radiusY, global::SkiaSharp.SKImageFilter input, global::SkiaSharp.SKRect cropRect) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreatePaint(global::SkiaSharp.SKPaint paint) { return default!; }
         public static global::SkiaSharp.SKImageFilter CreatePaint(global::SkiaSharp.SKPaint paint, global::SkiaSharp.SKRect cropRect) { return default!; }
@@ -1553,17 +1499,6 @@ namespace SkiaSharp
     }
     public readonly partial struct SKJpegEncoderOptions : global::System.IEquatable<global::SkiaSharp.SKJpegEncoderOptions>
     {
-        public static readonly global::SkiaSharp.SKJpegEncoderOptions Default = default!;
-        public SKJpegEncoderOptions(int quality) { this = default; }
-        public SKJpegEncoderOptions(int quality, global::SkiaSharp.SKJpegEncoderDownsample downsample, global::SkiaSharp.SKJpegEncoderAlphaOption alphaOption) { this = default; }
-        public global::SkiaSharp.SKJpegEncoderAlphaOption AlphaOption { get => default!; }
-        public global::SkiaSharp.SKJpegEncoderDownsample Downsample { get => default!; }
-        public int Quality { get => default!; }
-        public bool Equals(global::SkiaSharp.SKJpegEncoderOptions obj) { return default!; }
-        public override bool Equals(object obj) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public static bool operator ==(global::SkiaSharp.SKJpegEncoderOptions left, global::SkiaSharp.SKJpegEncoderOptions right) { return default!; }
-        public static bool operator !=(global::SkiaSharp.SKJpegEncoderOptions left, global::SkiaSharp.SKJpegEncoderOptions right) { return default!; }
     }
     public partial struct SKLattice : global::System.IEquatable<global::SkiaSharp.SKLattice>
     {
@@ -1628,51 +1563,9 @@ namespace SkiaSharp
     }
     public partial struct SKMatrix : global::System.IEquatable<global::SkiaSharp.SKMatrix>
     {
-        public global::SkiaSharp.SKPoint[] MapPoints(global::SkiaSharp.SKPoint[] points) { return default!; }
-        public void MapPoints(global::System.Span<global::SkiaSharp.SKPoint> result, global::System.ReadOnlySpan<global::SkiaSharp.SKPoint> points) { }
-        public void MapPoints(global::SkiaSharp.SKPoint[] result, global::SkiaSharp.SKPoint[] points) { }
-        public float MapRadius(float radius) { return default!; }
-        public global::SkiaSharp.SKPoint[] MapVectors(global::SkiaSharp.SKPoint[] vectors) { return default!; }
-        public void MapVectors(global::System.Span<global::SkiaSharp.SKPoint> result, global::System.ReadOnlySpan<global::SkiaSharp.SKPoint> vectors) { }
-        public void MapVectors(global::SkiaSharp.SKPoint[] result, global::SkiaSharp.SKPoint[] vectors) { }
     }
     public partial struct SKMatrix44 : global::System.IEquatable<global::SkiaSharp.SKMatrix44>
     {
-        public bool IsInvertible { get; }
-        public float this[int row, int column] { get => default!; set { } }
-        public static global::SkiaSharp.SKMatrix44 Add(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 Concat(global::SkiaSharp.SKMatrix44 first, global::SkiaSharp.SKMatrix44 second) { return default!; }
-        public static void Concat(ref global::SkiaSharp.SKMatrix44 target, global::SkiaSharp.SKMatrix44 first, global::SkiaSharp.SKMatrix44 second) { }
-        public static global::SkiaSharp.SKMatrix44 CreateRotation(float x, float y, float z, float radians) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 CreateRotationDegrees(float x, float y, float z, float degrees) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 CreateScale(float x, float y, float z, float pivotX, float pivotY, float pivotZ) { return default!; }
-        public float Determinant() { return default!; }
-        public static global::SkiaSharp.SKMatrix44 FromColumnMajor(global::System.ReadOnlySpan<float> src) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 FromRowMajor(global::System.ReadOnlySpan<float> src) { return default!; }
-        public global::SkiaSharp.SKMatrix44 Invert() { return default!; }
-        public global::SkiaSharp.SKPoint MapPoint(global::SkiaSharp.SKPoint point) { return default!; }
-        public global::SkiaSharp.SKPoint3 MapPoint(global::SkiaSharp.SKPoint3 point) { return default!; }
-        public global::SkiaSharp.SKPoint MapPoint(float x, float y) { return default!; }
-        public global::SkiaSharp.SKPoint3 MapPoint(float x, float y, float z) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 Multiply(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 Multiply(global::SkiaSharp.SKMatrix44 value1, float value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 Negate(global::SkiaSharp.SKMatrix44 value) { return default!; }
-        public global::SkiaSharp.SKMatrix44 PostConcat(global::SkiaSharp.SKMatrix44 matrix) { return default!; }
-        public global::SkiaSharp.SKMatrix44 PreConcat(global::SkiaSharp.SKMatrix44 matrix) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 Subtract(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public float[] ToColumnMajor() { return default!; }
-        public void ToColumnMajor(global::System.Span<float> dst) { }
-        public float[] ToRowMajor() { return default!; }
-        public void ToRowMajor(global::System.Span<float> dst) { }
-        public global::SkiaSharp.SKMatrix44 Transpose() { return default!; }
-        public bool TryInvert(out global::SkiaSharp.SKMatrix44 inverse) { inverse = default!; return default!; }
-        public static global::SkiaSharp.SKMatrix44 operator +(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public static implicit operator global::System.Numerics.Matrix4x4(global::SkiaSharp.SKMatrix44 matrix) { return default!; }
-        public static implicit operator global::SkiaSharp.SKMatrix44(global::System.Numerics.Matrix4x4 matrix) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 operator *(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 operator *(global::SkiaSharp.SKMatrix44 value1, float value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 operator -(global::SkiaSharp.SKMatrix44 value1, global::SkiaSharp.SKMatrix44 value2) { return default!; }
-        public static global::SkiaSharp.SKMatrix44 operator -(global::SkiaSharp.SKMatrix44 value) { return default!; }
     }
     public partial class SKMemoryStream : global::SkiaSharp.SKStreamMemory
     {
@@ -1703,8 +1596,6 @@ namespace SkiaSharp
     }
     public partial class SKNoDrawCanvas : global::SkiaSharp.SKCanvas
     {
-        public SKNoDrawCanvas(int width, int height) : base((global::SkiaSharp.SKBitmap)default!) { }
-        protected internal SKNoDrawCanvas() : base((global::SkiaSharp.SKBitmap)default!) { }
     }
     public abstract partial class SKObject : global::SkiaSharp.SKNativeObject
     {
@@ -1903,11 +1794,9 @@ namespace SkiaSharp
         public bool IsRect { get => default!; }
         public bool IsRoundRect { get => default!; }
         public global::SkiaSharp.SKPoint this[int index] { get => default!; }
-        public global::SkiaSharp.SKPoint[] Points { get => default!; }
         public global::SkiaSharp.SKPathSegmentMask SegmentMasks { get => default!; }
         public void AddPathReverse(global::SkiaSharp.SKPath other) { }
         public void ArcTo(global::SkiaSharp.SKPoint point1, global::SkiaSharp.SKPoint point2, float radius) { }
-        public void ArcTo(global::SkiaSharp.SKRect oval, float startAngle, float sweepAngle, bool forceMoveTo) { }
         public void ArcTo(global::SkiaSharp.SKPoint r, float xAxisRotate, global::SkiaSharp.SKPathArcSize largeArc, global::SkiaSharp.SKPathDirection sweep, global::SkiaSharp.SKPoint xy) { }
         public void ArcTo(float x1, float y1, float x2, float y2, float radius) { }
         public void ArcTo(float rx, float ry, float xAxisRotate, global::SkiaSharp.SKPathArcSize largeArc, global::SkiaSharp.SKPathDirection sweep, float x, float y) { }
@@ -1919,9 +1808,6 @@ namespace SkiaSharp
         protected override void Dispose(bool disposing) { base.Dispose(disposing); }
         public global::SkiaSharp.SKPoint[] GetLine() { return default!; }
         public global::SkiaSharp.SKRect GetOvalBounds() { return default!; }
-        public global::SkiaSharp.SKPoint GetPoint(int index) { return default!; }
-        public global::SkiaSharp.SKPoint[] GetPoints(int max) { return default!; }
-        public int GetPoints(global::SkiaSharp.SKPoint[] points, int max) { return default!; }
         public global::SkiaSharp.SKRect GetRect() { return default!; }
         public global::SkiaSharp.SKRect GetRect(out bool isClosed, out global::SkiaSharp.SKPathDirection direction) { isClosed = default!; direction = default!; return default!; }
         public global::SkiaSharp.SKRoundRect GetRoundRect() { return default!; }
@@ -2088,13 +1974,6 @@ namespace SkiaSharp
         public bool ExtractSubset(global::SkiaSharp.SKPixmap result, global::SkiaSharp.SKRectI subset) { return default!; }
         public global::System.Span<byte> GetPixelSpan(int x, int y) { return default!; }
         public global::System.Span<T> GetPixelSpan<T>(int x, int y) where T : unmanaged { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKPixmap pixmap) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKImageInfo dstInfo, nint dstPixels, int dstRowBytes) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKPixmap pixmap, int srcX, int srcY) { return default!; }
-        public bool ReadPixels(global::SkiaSharp.SKImageInfo dstInfo, nint dstPixels, int dstRowBytes, int srcX, int srcY) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKPixmap destination) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKPixmap destination, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public bool ScalePixels(global::SkiaSharp.SKPixmap destination, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
         public global::SkiaSharp.SKPixmap WithAlphaType(global::SkiaSharp.SKAlphaType newAlphaType) { return default!; }
         public global::SkiaSharp.SKPixmap WithColorSpace(global::SkiaSharp.SKColorSpace newColorSpace) { return default!; }
         public global::SkiaSharp.SKPixmap WithColorType(global::SkiaSharp.SKColorType newColorType) { return default!; }
@@ -2421,17 +2300,9 @@ namespace SkiaSharp
     }
     public partial class SKShader : global::SkiaSharp.SKObject
     {
-        public static global::SkiaSharp.SKShader CreateBitmap(global::SkiaSharp.SKBitmap src) { return default!; }
-        public static global::SkiaSharp.SKShader CreateBitmap(global::SkiaSharp.SKBitmap src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
         public static global::SkiaSharp.SKShader CreateBlend(global::SkiaSharp.SKBlender blender, global::SkiaSharp.SKShader shaderA, global::SkiaSharp.SKShader shaderB) { return default!; }
         public static global::SkiaSharp.SKShader CreateColorFilter(global::SkiaSharp.SKShader shader, global::SkiaSharp.SKColorFilter filter) { return default!; }
         public static global::SkiaSharp.SKShader CreateEmpty() { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src) { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKSamplingOptions sampling) { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKFilterQuality quality) { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKSamplingOptions sampling, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
-        public static global::SkiaSharp.SKShader CreateImage(global::SkiaSharp.SKImage src, global::SkiaSharp.SKShaderTileMode tmx, global::SkiaSharp.SKShaderTileMode tmy, global::SkiaSharp.SKFilterQuality quality, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
         public static global::SkiaSharp.SKShader CreateLinearGradient(global::SkiaSharp.SKPoint start, global::SkiaSharp.SKPoint end, global::SkiaSharp.SKColorF[] colors, global::SkiaSharp.SKColorSpace colorspace, global::SkiaSharp.SKShaderTileMode mode) { return default!; }
         public static global::SkiaSharp.SKShader CreateLinearGradient(global::SkiaSharp.SKPoint start, global::SkiaSharp.SKPoint end, global::SkiaSharp.SKColorF[] colors, global::SkiaSharp.SKColorSpace colorspace, float[] colorPos, global::SkiaSharp.SKShaderTileMode mode) { return default!; }
         public static global::SkiaSharp.SKShader CreateLinearGradient(global::SkiaSharp.SKPoint start, global::SkiaSharp.SKPoint end, global::SkiaSharp.SKColorF[] colors, global::SkiaSharp.SKColorSpace colorspace, float[] colorPos, global::SkiaSharp.SKShaderTileMode mode, global::SkiaSharp.SKMatrix localMatrix) { return default!; }
@@ -2786,15 +2657,6 @@ namespace SkiaSharp
     }
     public readonly partial struct SKWebpEncoderOptions : global::System.IEquatable<global::SkiaSharp.SKWebpEncoderOptions>
     {
-        public static readonly global::SkiaSharp.SKWebpEncoderOptions Default = default!;
-        public SKWebpEncoderOptions(global::SkiaSharp.SKWebpEncoderCompression compression, float quality) { this = default; }
-        public global::SkiaSharp.SKWebpEncoderCompression Compression { get => default!; }
-        public float Quality { get => default!; }
-        public bool Equals(global::SkiaSharp.SKWebpEncoderOptions obj) { return default!; }
-        public override bool Equals(object obj) { return default!; }
-        public override int GetHashCode() { return default!; }
-        public static bool operator ==(global::SkiaSharp.SKWebpEncoderOptions left, global::SkiaSharp.SKWebpEncoderOptions right) { return default!; }
-        public static bool operator !=(global::SkiaSharp.SKWebpEncoderOptions left, global::SkiaSharp.SKWebpEncoderOptions right) { return default!; }
     }
     public enum SKZeroInitialized : int
     {

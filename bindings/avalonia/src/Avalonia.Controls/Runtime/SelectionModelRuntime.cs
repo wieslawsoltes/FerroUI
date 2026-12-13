@@ -140,6 +140,26 @@ namespace Avalonia.Controls
 
     public partial class ListBox
     {
+        public static readonly DirectProperty<ListBox, IScrollable?> ScrollProperty =
+            AvaloniaProperty.RegisterDirect<ListBox, IScrollable?>(nameof(Scroll), o => o.Scroll);
+
+        public new static readonly DirectProperty<SelectingItemsControl, IList?> SelectedItemsProperty =
+            SelectingItemsControl.SelectedItemsProperty;
+
+        public new static readonly StyledProperty<SelectionMode> SelectionModeProperty =
+            SelectingItemsControl.SelectionModeProperty;
+
+        public new static readonly DirectProperty<SelectingItemsControl, ISelectionModel> SelectionProperty =
+            SelectingItemsControl.SelectionProperty;
+
+        private IScrollable? _scroll;
+
+        public IScrollable? Scroll
+        {
+            get => _scroll;
+            private set => SetAndRaise(ScrollProperty, ref _scroll, value);
+        }
+
         public new IList? SelectedItems
         {
             get => base.SelectedItems;
@@ -161,6 +181,17 @@ namespace Avalonia.Controls
         public void SelectAll() => Selection.SelectAll();
         public void UnselectAll() => Selection.Clear();
 
+        protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+        {
+            base.OnApplyTemplate(e);
+            Scroll = e.NameScope.Find<IScrollable>("PART_ScrollViewer");
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+        }
+
         protected internal override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
         {
             recycleKey = DefaultRecycleKey;
@@ -173,6 +204,11 @@ namespace Avalonia.Controls
 
     public partial class ListBoxItem
     {
+        static ListBoxItem()
+        {
+            FocusableProperty.OverrideDefaultValue<ListBoxItem>(true);
+        }
+
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
@@ -860,22 +896,67 @@ namespace Avalonia.Controls.Selection
                     int count = e.OldItems?.Count ?? 1;
                     if (oldIdx >= 0 && newIdx >= 0 && oldIdx != newIdx)
                     {
-                        var next = new SortedSet<int>();
-                        foreach (var idx in _selected)
+                        int oldSelIdx = SelectedIndex;
+                        int oldAnchor = _anchorIndex;
+                        int oldCount = Count;
+                        int insertIdx = newIdx > oldIdx ? newIdx - (count - 1) : newIdx;
+
+                        var removedItems = new List<T?>();
+                        for (int k = 0; k < count; k++)
                         {
-                            if (idx >= oldIdx && idx < oldIdx + count)
-                                next.Add(newIdx + (idx - oldIdx));
-                            else if (oldIdx < newIdx && idx >= oldIdx + count && idx < newIdx + count)
-                                next.Add(idx - count);
-                            else if (newIdx < oldIdx && idx >= newIdx && idx < oldIdx)
-                                next.Add(idx + count);
-                            else
-                                next.Add(idx);
+                            int idx = oldIdx + k;
+                            if (_selected.Remove(idx))
+                                removedItems.Add(e.OldItems != null && k < e.OldItems.Count && e.OldItems[k] is T t ? t : default);
                         }
+
+                        var afterRemove = new SortedSet<int>();
+                        foreach (var idx in _selected)
+                            afterRemove.Add(idx >= oldIdx + count ? idx - count : idx);
+
+                        var afterAdd = new SortedSet<int>();
+                        foreach (var idx in afterRemove)
+                            afterAdd.Add(idx >= insertIdx ? idx + count : idx);
+
                         _selected.Clear();
-                        foreach (var idx in next) _selected.Add(idx);
-                        RaisePropertyChanged(nameof(SelectedIndex));
+                        foreach (var idx in afterAdd) _selected.Add(idx);
+
+                        if (_anchorIndex >= oldIdx && _anchorIndex < oldIdx + count)
+                            _anchorIndex = _selected.Count > 0 ? _selected.Min : -1;
+                        else if (_anchorIndex >= oldIdx + count)
+                        {
+                            int a = _anchorIndex - count;
+                            _anchorIndex = a >= insertIdx ? a + count : a;
+                        }
+                        else if (_anchorIndex >= insertIdx)
+                            _anchorIndex += count;
+
+                        var reselectedIndexes = new List<int>();
+                        var reselectedItems = new List<T?>();
+                        if (removedItems.Count > 0 && _selected.Count == 0 && LostSelection != null)
+                        {
+                            var prevCount = _batchDepth;
+                            _batchDepth++;
+                            try { LostSelection.Invoke(this, EventArgs.Empty); }
+                            finally { _batchDepth = prevCount; }
+                            foreach (var idx in _selected)
+                            {
+                                reselectedIndexes.Add(idx);
+                                reselectedItems.Add(GetItemAt(idx));
+                            }
+                        }
+
+                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
+                            RaiseSelectionChanged(Array.Empty<int>(), reselectedIndexes, removedItems, reselectedItems);
+
+                        if (SelectedIndex != oldSelIdx) RaisePropertyChanged(nameof(SelectedIndex));
+                        if (removedItems.Count > 0 || reselectedIndexes.Count > 0)
+                        {
+                            RaisePropertyChanged(nameof(SelectedItem));
+                            RaisePropertyChanged(nameof(SelectedItems));
+                        }
                         RaisePropertyChanged(nameof(SelectedIndexes));
+                        if (Count != oldCount) RaisePropertyChanged(nameof(Count));
+                        if (_anchorIndex != oldAnchor) RaisePropertyChanged(nameof(AnchorIndex));
                     }
                     break;
                 }
@@ -896,10 +977,19 @@ namespace Avalonia.Controls.Primitives
         private ISelectionModel? _selection;
         private bool _syncingSelection;
         private IList? _selectedItemsProxy;
+        private INotifyCollectionChanged? _subscribedSource;
+
+        static SelectingItemsControl()
+        {
+            SelectedItemProperty.OverrideMetadata<SelectingItemsControl>(
+                new DirectPropertyMetadata<object>(enableDataValidation: true));
+            AutoScrollToSelectedItemProperty.OverrideDefaultValue<SelectingItemsControl>(true);
+        }
 
         public SelectingItemsControl()
         {
             InitSelectionModel(new SelectionModel<object?>());
+            HookSourceCollection();
         }
 
         protected bool AlwaysSelected => SelectionMode.HasFlag(SelectionMode.AlwaysSelected);
@@ -929,13 +1019,53 @@ namespace Avalonia.Controls.Primitives
             {
                 _selection.SelectionChanged -= OnSelectionModelSelectionChanged;
                 _selection.LostSelection -= OnSelectionModelLostSelection;
+                _selection.PropertyChanged -= OnSelectionModelPropertyChanged;
+                _selection.IndexesChanged -= OnSelectionModelIndexesChanged;
             }
             _selection = model;
             _selection.SingleSelect = !SelectionMode.HasFlag(SelectionMode.Multiple);
             _selection.Source = EffectiveSource();
             _selection.SelectionChanged += OnSelectionModelSelectionChanged;
             _selection.LostSelection += OnSelectionModelLostSelection;
+            _selection.PropertyChanged += OnSelectionModelPropertyChanged;
+            _selection.IndexesChanged += OnSelectionModelIndexesChanged;
             SyncPropertiesFromSelection();
+        }
+
+        private void HookSourceCollection()
+        {
+            var src = EffectiveSource() as INotifyCollectionChanged;
+            if (ReferenceEquals(_subscribedSource, src)) return;
+            if (_subscribedSource != null)
+                _subscribedSource.CollectionChanged -= OnEffectiveSourceCollectionChanged;
+            _subscribedSource = src;
+            if (_subscribedSource != null)
+                _subscribedSource.CollectionChanged += OnEffectiveSourceCollectionChanged;
+        }
+
+        private void OnEffectiveSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
+            {
+                Selection.Select(0);
+            }
+        }
+
+        private void OnSelectionModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (_syncingSelection) return;
+            if (e.PropertyName == nameof(ISelectionModel.SelectedIndex) ||
+                e.PropertyName == nameof(ISelectionModel.SelectedItem) ||
+                string.IsNullOrEmpty(e.PropertyName))
+            {
+                SyncPropertiesFromSelection(syncSelectedItemsList: false);
+            }
+        }
+
+        private void OnSelectionModelIndexesChanged(object? sender, SelectionModelIndexesChangedEventArgs e)
+        {
+            if (!_syncingSelection)
+                SyncPropertiesFromSelection(syncSelectedItemsList: false);
         }
 
         private IEnumerable? EffectiveSource()
@@ -980,7 +1110,12 @@ namespace Avalonia.Controls.Primitives
 
         private void OnSelectionModelSelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
         {
-            SyncPropertiesFromSelection();
+            if (_selectedItemsProxy is AvaloniaList<object?> al)
+            {
+                foreach (var it in e.DeselectedItems) al.Remove(it);
+                foreach (var it in e.SelectedItems) al.Add(it);
+            }
+            SyncPropertiesFromSelection(syncSelectedItemsList: false);
             var args = new SelectionChangedEventArgs(
                 SelectionChangedEvent,
                 e.DeselectedItems.ToList(),
@@ -991,7 +1126,7 @@ namespace Avalonia.Controls.Primitives
             RaiseEvent(args);
         }
 
-        private void SyncPropertiesFromSelection()
+        private void SyncPropertiesFromSelection(bool syncSelectedItemsList = true)
         {
             if (_syncingSelection) return;
             _syncingSelection = true;
@@ -1002,26 +1137,17 @@ namespace Avalonia.Controls.Primitives
                 SetCurrentValue(SelectedIndexProperty, sm.SelectedIndex);
                 SetCurrentValue(SelectedItemProperty, sm.SelectedItem!);
                 SetCurrentValue(SelectedValueProperty, EvaluateSelectedValue(sm.SelectedItem)!);
-                if (_selectedItemsProxy is AvaloniaList<object?> al)
+                if (syncSelectedItemsList && _selectedItemsProxy is AvaloniaList<object?> al)
                 {
                     al.Clear();
                     foreach (var it in sm.SelectedItems) al.Add(it);
                 }
-                SyncContainerSelectionStates();
+                SyncContainerSelectionStatesInternal();
             }
             finally { _syncingSelection = false; }
         }
 
-        private void SyncContainerSelectionStates()
-        {
-            var sm = _selection;
-            if (sm == null) return;
-            for (int i = 0; i < VisualChildren.Count; i++)
-            {
-                if (VisualChildren[i] is Control c)
-                    SetIsSelected(c, sm.IsSelected(i));
-            }
-        }
+        private void SyncContainerSelectionStates() => SyncContainerSelectionStatesInternal();
 
         private object? EvaluateSelectedValue(object? item)
         {
@@ -1057,6 +1183,7 @@ namespace Avalonia.Controls.Primitives
             if (change.Property == ItemsSourceProperty)
             {
                 Selection.Source = EffectiveSource();
+                HookSourceCollection();
                 Presenter?.NotifyOwnerItemsChanged();
                 if (AlwaysSelected && Selection.SelectedIndex < 0 && ItemCount > 0)
                     Selection.Select(0);

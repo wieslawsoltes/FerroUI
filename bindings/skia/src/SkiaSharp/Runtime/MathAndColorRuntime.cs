@@ -84,12 +84,17 @@ namespace SkiaSharp
         private static bool TryParse6Or8(ReadOnlySpan<char> s, out SKColor color)
         {
             color = Empty;
-            if (s.Length == 6 && uint.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint rgb))
+            if (s.Length != 6 && s.Length != 8) return false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (!char.IsAsciiHexDigit(s[i])) return false;
+            }
+            if (s.Length == 6 && uint.TryParse(s, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint rgb))
             {
                 color = new SKColor(0xFF000000u | rgb);
                 return true;
             }
-            if (s.Length == 8 && uint.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint argb))
+            if (s.Length == 8 && uint.TryParse(s, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint argb))
             {
                 color = new SKColor(argb);
                 return true;
@@ -493,12 +498,18 @@ namespace SkiaSharp
         public void Intersect(SKRect rect) => this = Intersect(this, rect);
         public static SKRect Intersect(SKRect a, SKRect b)
         {
+            if (a.IsEmpty || b.IsEmpty) return Empty;
             float l = MathF.Max(a._left, b._left), t = MathF.Max(a._top, b._top);
             float r = MathF.Min(a._right, b._right), bt = MathF.Min(a._bottom, b._bottom);
-            return r >= l && bt >= t ? new SKRect(l, t, r, bt) : Empty;
+            return r > l && bt > t ? new SKRect(l, t, r, bt) : Empty;
         }
         public void Union(SKRect rect) => this = Union(this, rect);
-        public static SKRect Union(SKRect a, SKRect b) => new(MathF.Min(a._left, b._left), MathF.Min(a._top, b._top), MathF.Max(a._right, b._right), MathF.Max(a._bottom, b._bottom));
+        public static SKRect Union(SKRect a, SKRect b)
+        {
+            if (a.IsEmpty) return b;
+            if (b.IsEmpty) return a;
+            return new(MathF.Min(a._left, b._left), MathF.Min(a._top, b._top), MathF.Max(a._right, b._right), MathF.Max(a._bottom, b._bottom));
+        }
         public bool Equals(SKRect obj) => _left == obj._left && _top == obj._top && _right == obj._right && _bottom == obj._bottom;
         public override bool Equals(object? obj) => obj is SKRect r && Equals(r);
         public override int GetHashCode() => HashCode.Combine(_left, _top, _right, _bottom);
@@ -551,12 +562,18 @@ namespace SkiaSharp
         public void Intersect(SKRectI rect) => this = Intersect(this, rect);
         public static SKRectI Intersect(SKRectI a, SKRectI b)
         {
+            if (a.IsEmpty || b.IsEmpty) return Empty;
             int l = Math.Max(a._left, b._left), t = Math.Max(a._top, b._top);
             int r = Math.Min(a._right, b._right), bt = Math.Min(a._bottom, b._bottom);
-            return r >= l && bt >= t ? new SKRectI(l, t, r, bt) : Empty;
+            return r > l && bt > t ? new SKRectI(l, t, r, bt) : Empty;
         }
         public void Union(SKRectI rect) => this = Union(this, rect);
-        public static SKRectI Union(SKRectI a, SKRectI b) => new(Math.Min(a._left, b._left), Math.Min(a._top, b._top), Math.Max(a._right, b._right), Math.Max(a._bottom, b._bottom));
+        public static SKRectI Union(SKRectI a, SKRectI b)
+        {
+            if (a.IsEmpty) return b;
+            if (b.IsEmpty) return a;
+            return new(Math.Min(a._left, b._left), Math.Min(a._top, b._top), Math.Max(a._right, b._right), Math.Max(a._bottom, b._bottom));
+        }
         public bool Equals(SKRectI obj) => _left == obj._left && _top == obj._top && _right == obj._right && _bottom == obj._bottom;
         public override bool Equals(object? obj) => obj is SKRectI r && Equals(r);
         public override int GetHashCode() => HashCode.Combine(_left, _top, _right, _bottom);
@@ -671,21 +688,28 @@ namespace SkiaSharp
 
         public bool TryInvert(out SKMatrix inverse)
         {
-            double det = _scaleX * ((double)_scaleY * _persp2 - (double)_transY * _persp1)
-                       - _skewX * ((double)_skewY * _persp2 - (double)_transY * _persp0)
-                       + _transX * ((double)_skewY * _persp1 - (double)_scaleY * _persp0);
-            if (Math.Abs(det) < 1e-12) { inverse = Empty; return false; }
+            double det = (double)_scaleX * ((double)_scaleY * _persp2 - (double)_transY * _persp1)
+                       - (double)_skewX * ((double)_skewY * _persp2 - (double)_transY * _persp0)
+                       + (double)_transX * ((double)_skewY * _persp1 - (double)_scaleY * _persp0);
+            if (!double.IsFinite(det) || Math.Abs(det) <= 1e-30) { inverse = Empty; return false; }
             double inv = 1.0 / det;
-            inverse = new SKMatrix(
-                (float)((_scaleY * _persp2 - _transY * _persp1) * inv),
-                (float)((_transX * _persp1 - _skewX * _persp2) * inv),
-                (float)((_skewX * _transY - _transX * _scaleY) * inv),
-                (float)((_transY * _persp0 - _skewY * _persp2) * inv),
-                (float)((_scaleX * _persp2 - _transX * _persp0) * inv),
-                (float)((_transX * _skewY - _scaleX * _transY) * inv),
-                (float)((_skewY * _persp1 - _scaleY * _persp0) * inv),
-                (float)((_skewX * _persp0 - _scaleX * _persp1) * inv),
-                (float)((_scaleX * _scaleY - _skewX * _skewY) * inv));
+            float m00 = (float)(((double)_scaleY * _persp2 - (double)_transY * _persp1) * inv);
+            float m01 = (float)(((double)_transX * _persp1 - (double)_skewX * _persp2) * inv);
+            float m02 = (float)(((double)_skewX * _transY - (double)_transX * _scaleY) * inv);
+            float m10 = (float)(((double)_transY * _persp0 - (double)_skewY * _persp2) * inv);
+            float m11 = (float)(((double)_scaleX * _persp2 - (double)_transX * _persp0) * inv);
+            float m12 = (float)(((double)_transX * _skewY - (double)_scaleX * _transY) * inv);
+            float m20 = (float)(((double)_skewY * _persp1 - (double)_scaleY * _persp0) * inv);
+            float m21 = (float)(((double)_skewX * _persp0 - (double)_scaleX * _persp1) * inv);
+            float m22 = (float)(((double)_scaleX * _scaleY - (double)_skewX * _skewY) * inv);
+            if (!float.IsFinite(m00) || !float.IsFinite(m01) || !float.IsFinite(m02) ||
+                !float.IsFinite(m10) || !float.IsFinite(m11) || !float.IsFinite(m12) ||
+                !float.IsFinite(m20) || !float.IsFinite(m21) || !float.IsFinite(m22))
+            {
+                inverse = Empty;
+                return false;
+            }
+            inverse = new SKMatrix(m00, m01, m02, m10, m11, m12, m20, m21, m22);
             return true;
         }
 
@@ -698,8 +722,48 @@ namespace SkiaSharp
             return new((_scaleX * x + _skewX * y + _transX) * invW, (_skewY * x + _scaleY * y + _transY) * invW);
         }
         public SKPoint MapPoint(SKPoint point) => MapPoint(point.X, point.Y);
+        public void MapPoints(Span<SKPoint> result, ReadOnlySpan<SKPoint> points)
+        {
+            int n = Math.Min(result.Length, points.Length);
+            for (int i = 0; i < n; i++) result[i] = MapPoint(points[i]);
+        }
+        public void MapPoints(SKPoint[] result, SKPoint[] points)
+        {
+            if (result is null || points is null) return;
+            MapPoints(result.AsSpan(), points.AsSpan());
+        }
+        public SKPoint[] MapPoints(SKPoint[] points)
+        {
+            if (points is null) return Array.Empty<SKPoint>();
+            var res = new SKPoint[points.Length];
+            MapPoints(res.AsSpan(), points.AsSpan());
+            return res;
+        }
         public SKPoint MapVector(float x, float y) => new(_scaleX * x + _skewX * y, _skewY * x + _scaleY * y);
         public SKPoint MapVector(SKPoint vector) => MapVector(vector.X, vector.Y);
+        public void MapVectors(Span<SKPoint> result, ReadOnlySpan<SKPoint> vectors)
+        {
+            int n = Math.Min(result.Length, vectors.Length);
+            for (int i = 0; i < n; i++) result[i] = MapVector(vectors[i]);
+        }
+        public void MapVectors(SKPoint[] result, SKPoint[] vectors)
+        {
+            if (result is null || vectors is null) return;
+            MapVectors(result.AsSpan(), vectors.AsSpan());
+        }
+        public SKPoint[] MapVectors(SKPoint[] vectors)
+        {
+            if (vectors is null) return Array.Empty<SKPoint>();
+            var res = new SKPoint[vectors.Length];
+            MapVectors(res.AsSpan(), vectors.AsSpan());
+            return res;
+        }
+        public float MapRadius(float radius)
+        {
+            var vx = MapVector(radius, 0f);
+            var vy = MapVector(0f, radius);
+            return MathF.Sqrt(vx.Length * vy.Length);
+        }
         public SKRect MapRect(SKRect source)
         {
             var p1 = MapPoint(source.Left, source.Top);
@@ -748,11 +812,158 @@ namespace SkiaSharp
         public float M20 { get; set; } public float M21 { get; set; } public float M22 { get; set; } public float M23 { get; set; }
         public float M30 { get; set; } public float M31 { get; set; } public float M32 { get; set; } public float M33 { get; set; }
 
+        public float this[int row, int column]
+        {
+            get => (row, column) switch
+            {
+                (0, 0) => M00, (0, 1) => M01, (0, 2) => M02, (0, 3) => M03,
+                (1, 0) => M10, (1, 1) => M11, (1, 2) => M12, (1, 3) => M13,
+                (2, 0) => M20, (2, 1) => M21, (2, 2) => M22, (2, 3) => M23,
+                (3, 0) => M30, (3, 1) => M31, (3, 2) => M32, (3, 3) => M33,
+                _ => throw new ArgumentOutOfRangeException(),
+            };
+            set
+            {
+                switch (row, column)
+                {
+                    case (0, 0): M00 = value; break; case (0, 1): M01 = value; break; case (0, 2): M02 = value; break; case (0, 3): M03 = value; break;
+                    case (1, 0): M10 = value; break; case (1, 1): M11 = value; break; case (1, 2): M12 = value; break; case (1, 3): M13 = value; break;
+                    case (2, 0): M20 = value; break; case (2, 1): M21 = value; break; case (2, 2): M22 = value; break; case (2, 3): M23 = value; break;
+                    case (3, 0): M30 = value; break; case (3, 1): M31 = value; break; case (3, 2): M32 = value; break; case (3, 3): M33 = value; break;
+                    default: throw new ArgumentOutOfRangeException();
+                }
+            }
+        }
+
         public SKMatrix Matrix => new(M00, M01, M03, M10, M11, M13, M30, M31, M33);
+        public bool IsInvertible => TryInvert(out _);
+
         public static SKMatrix44 CreateIdentity() => Identity;
         public static SKMatrix44 CreateTranslation(float x, float y, float z) => new(1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z, 0, 0, 0, 1);
         public static SKMatrix44 CreateScale(float x, float y, float z) => new(x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1);
+        public static SKMatrix44 CreateScale(float x, float y, float z, float pivotX, float pivotY, float pivotZ)
+            => new(x, 0, 0, pivotX - x * pivotX, 0, y, 0, pivotY - y * pivotY, 0, 0, z, pivotZ - z * pivotZ, 0, 0, 0, 1);
+        public static SKMatrix44 CreateRotation(float x, float y, float z, float radians)
+        {
+            float len = MathF.Sqrt(x * x + y * y + z * z);
+            if (len <= 0f) return Identity;
+            x /= len; y /= len; z /= len;
+            (float s, float c) = MathF.SinCos(radians);
+            float t = 1f - c;
+            return new(
+                t * x * x + c, t * x * y - s * z, t * x * z + s * y, 0,
+                t * x * y + s * z, t * y * y + c, t * y * z - s * x, 0,
+                t * x * z - s * y, t * y * z + s * x, t * z * z + c, 0,
+                0, 0, 0, 1);
+        }
+        public static SKMatrix44 CreateRotationDegrees(float x, float y, float z, float degrees)
+            => CreateRotation(x, y, z, degrees * (MathF.PI / 180f));
+
+        public static SKMatrix44 FromRowMajor(ReadOnlySpan<float> src)
+            => new(src[0], src[1], src[2], src[3], src[4], src[5], src[6], src[7], src[8], src[9], src[10], src[11], src[12], src[13], src[14], src[15]);
+        public static SKMatrix44 FromColumnMajor(ReadOnlySpan<float> src)
+            => new(src[0], src[4], src[8], src[12], src[1], src[5], src[9], src[13], src[2], src[6], src[10], src[14], src[3], src[7], src[11], src[15]);
+
+        public float[] ToRowMajor() => [M00, M01, M02, M03, M10, M11, M12, M13, M20, M21, M22, M23, M30, M31, M32, M33];
+        public void ToRowMajor(Span<float> dst)
+        {
+            dst[0] = M00; dst[1] = M01; dst[2] = M02; dst[3] = M03;
+            dst[4] = M10; dst[5] = M11; dst[6] = M12; dst[7] = M13;
+            dst[8] = M20; dst[9] = M21; dst[10] = M22; dst[11] = M23;
+            dst[12] = M30; dst[13] = M31; dst[14] = M32; dst[15] = M33;
+        }
+        public float[] ToColumnMajor() => [M00, M10, M20, M30, M01, M11, M21, M31, M02, M12, M22, M32, M03, M13, M23, M33];
+        public void ToColumnMajor(Span<float> dst)
+        {
+            dst[0] = M00; dst[1] = M10; dst[2] = M20; dst[3] = M30;
+            dst[4] = M01; dst[5] = M11; dst[6] = M21; dst[7] = M31;
+            dst[8] = M02; dst[9] = M12; dst[10] = M22; dst[11] = M32;
+            dst[12] = M03; dst[13] = M13; dst[14] = M23; dst[15] = M33;
+        }
+
+        private Matrix4x4 ToSystemMatrix() => new(M00, M10, M20, M30, M01, M11, M21, M31, M02, M12, M22, M32, M03, M13, M23, M33);
+        private static SKMatrix44 FromSystemMatrix(Matrix4x4 m) => new(m.M11, m.M21, m.M31, m.M41, m.M12, m.M22, m.M32, m.M42, m.M13, m.M23, m.M33, m.M43, m.M14, m.M24, m.M34, m.M44);
+
+        public float Determinant() => ToSystemMatrix().GetDeterminant();
+        public bool TryInvert(out SKMatrix44 inverse)
+        {
+            if (Matrix4x4.Invert(ToSystemMatrix(), out var inv))
+            {
+                inverse = FromSystemMatrix(inv);
+                return true;
+            }
+            inverse = Empty;
+            return false;
+        }
+        public SKMatrix44 Invert() => TryInvert(out var inv) ? inv : Empty;
+        public SKMatrix44 Transpose() => new(M00, M10, M20, M30, M01, M11, M21, M31, M02, M12, M22, M32, M03, M13, M23, M33);
+
+        public static SKMatrix44 Add(SKMatrix44 value1, SKMatrix44 value2) => new(
+            value1.M00 + value2.M00, value1.M01 + value2.M01, value1.M02 + value2.M02, value1.M03 + value2.M03,
+            value1.M10 + value2.M10, value1.M11 + value2.M11, value1.M12 + value2.M12, value1.M13 + value2.M13,
+            value1.M20 + value2.M20, value1.M21 + value2.M21, value1.M22 + value2.M22, value1.M23 + value2.M23,
+            value1.M30 + value2.M30, value1.M31 + value2.M31, value1.M32 + value2.M32, value1.M33 + value2.M33);
+        public static SKMatrix44 Subtract(SKMatrix44 value1, SKMatrix44 value2) => new(
+            value1.M00 - value2.M00, value1.M01 - value2.M01, value1.M02 - value2.M02, value1.M03 - value2.M03,
+            value1.M10 - value2.M10, value1.M11 - value2.M11, value1.M12 - value2.M12, value1.M13 - value2.M13,
+            value1.M20 - value2.M20, value1.M21 - value2.M21, value1.M22 - value2.M22, value1.M23 - value2.M23,
+            value1.M30 - value2.M30, value1.M31 - value2.M31, value1.M32 - value2.M32, value1.M33 - value2.M33);
+        public static SKMatrix44 Negate(SKMatrix44 value) => new(
+            -value.M00, -value.M01, -value.M02, -value.M03,
+            -value.M10, -value.M11, -value.M12, -value.M13,
+            -value.M20, -value.M21, -value.M22, -value.M23,
+            -value.M30, -value.M31, -value.M32, -value.M33);
+        public static SKMatrix44 Multiply(SKMatrix44 value1, float value2) => new(
+            value1.M00 * value2, value1.M01 * value2, value1.M02 * value2, value1.M03 * value2,
+            value1.M10 * value2, value1.M11 * value2, value1.M12 * value2, value1.M13 * value2,
+            value1.M20 * value2, value1.M21 * value2, value1.M22 * value2, value1.M23 * value2,
+            value1.M30 * value2, value1.M31 * value2, value1.M32 * value2, value1.M33 * value2);
+        public static SKMatrix44 Concat(SKMatrix44 first, SKMatrix44 second) => new(
+            first.M00 * second.M00 + first.M01 * second.M10 + first.M02 * second.M20 + first.M03 * second.M30,
+            first.M00 * second.M01 + first.M01 * second.M11 + first.M02 * second.M21 + first.M03 * second.M31,
+            first.M00 * second.M02 + first.M01 * second.M12 + first.M02 * second.M22 + first.M03 * second.M32,
+            first.M00 * second.M03 + first.M01 * second.M13 + first.M02 * second.M23 + first.M03 * second.M33,
+            first.M10 * second.M00 + first.M11 * second.M10 + first.M12 * second.M20 + first.M13 * second.M30,
+            first.M10 * second.M01 + first.M11 * second.M11 + first.M12 * second.M21 + first.M13 * second.M31,
+            first.M10 * second.M02 + first.M11 * second.M12 + first.M12 * second.M22 + first.M13 * second.M32,
+            first.M10 * second.M03 + first.M11 * second.M13 + first.M12 * second.M23 + first.M13 * second.M33,
+            first.M20 * second.M00 + first.M21 * second.M10 + first.M22 * second.M20 + first.M23 * second.M30,
+            first.M20 * second.M01 + first.M21 * second.M11 + first.M22 * second.M21 + first.M23 * second.M31,
+            first.M20 * second.M02 + first.M21 * second.M12 + first.M22 * second.M22 + first.M23 * second.M32,
+            first.M20 * second.M03 + first.M21 * second.M13 + first.M22 * second.M23 + first.M23 * second.M33,
+            first.M30 * second.M00 + first.M31 * second.M10 + first.M32 * second.M20 + first.M33 * second.M30,
+            first.M30 * second.M01 + first.M31 * second.M11 + first.M32 * second.M21 + first.M33 * second.M31,
+            first.M30 * second.M02 + first.M31 * second.M12 + first.M32 * second.M22 + first.M33 * second.M32,
+            first.M30 * second.M03 + first.M31 * second.M13 + first.M32 * second.M23 + first.M33 * second.M33);
+        public static void Concat(ref SKMatrix44 target, SKMatrix44 first, SKMatrix44 second) => target = Concat(first, second);
+        public static SKMatrix44 Multiply(SKMatrix44 value1, SKMatrix44 value2) => Concat(value1, value2);
+        public SKMatrix44 PreConcat(SKMatrix44 matrix) => Concat(this, matrix);
+        public SKMatrix44 PostConcat(SKMatrix44 matrix) => Concat(matrix, this);
+
+        public SKPoint MapPoint(float x, float y)
+        {
+            float w = M30 * x + M31 * y + M33;
+            float invW = w != 0f ? 1f / w : 1f;
+            return new((M00 * x + M01 * y + M03) * invW, (M10 * x + M11 * y + M13) * invW);
+        }
+        public SKPoint MapPoint(SKPoint point) => MapPoint(point.X, point.Y);
+        public SKPoint3 MapPoint(float x, float y, float z)
+        {
+            float w = M30 * x + M31 * y + M32 * z + M33;
+            float invW = w != 0f ? 1f / w : 1f;
+            return new((M00 * x + M01 * y + M02 * z + M03) * invW, (M10 * x + M11 * y + M12 * z + M13) * invW, (M20 * x + M21 * y + M22 * z + M23) * invW);
+        }
+        public SKPoint3 MapPoint(SKPoint3 point) => MapPoint(point.X, point.Y, point.Z);
+
         public static implicit operator SKMatrix44(SKMatrix matrix) => new(matrix);
+        public static implicit operator Matrix4x4(SKMatrix44 matrix) => matrix.ToSystemMatrix();
+        public static implicit operator SKMatrix44(Matrix4x4 matrix) => FromSystemMatrix(matrix);
+        public static SKMatrix44 operator +(SKMatrix44 value1, SKMatrix44 value2) => Add(value1, value2);
+        public static SKMatrix44 operator -(SKMatrix44 value1, SKMatrix44 value2) => Subtract(value1, value2);
+        public static SKMatrix44 operator -(SKMatrix44 value) => Negate(value);
+        public static SKMatrix44 operator *(SKMatrix44 value1, SKMatrix44 value2) => Multiply(value1, value2);
+        public static SKMatrix44 operator *(SKMatrix44 value1, float value2) => Multiply(value1, value2);
+
         public bool Equals(SKMatrix44 obj) =>
             M00 == obj.M00 && M01 == obj.M01 && M02 == obj.M02 && M03 == obj.M03 &&
             M10 == obj.M10 && M11 == obj.M11 && M12 == obj.M12 && M13 == obj.M13 &&
@@ -799,6 +1010,14 @@ namespace SkiaSharp
         public SKCubicResampler Cubic => _cubic;
         public SKFilterMode Filter => _filter;
         public SKMipmapMode Mipmap => _mipmap;
+
+        internal static SKSamplingOptions FromFilterQuality(SKFilterQuality quality) => quality switch
+        {
+            SKFilterQuality.Low => new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None),
+            SKFilterQuality.Medium => new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear),
+            SKFilterQuality.High => new SKSamplingOptions(SKCubicResampler.Mitchell),
+            _ => Default,
+        };
 
         internal FerroSkiaSamplingNative ToNative() => new()
         {
@@ -904,11 +1123,72 @@ namespace SkiaSharp
             _top = n.Top, _ascent = n.Ascent, _descent = n.Descent, _bottom = n.Bottom, _leading = n.Leading,
             _avgCharWidth = n.AvgCharWidth, _maxCharWidth = n.MaxCharWidth, _xMin = n.XMin, _xMax = n.XMax,
             _xHeight = n.XHeight, _capHeight = n.CapHeight,
-            _underlineThickness = n.UnderlineThickness != 0f ? n.UnderlineThickness : null,
-            _underlinePosition = n.UnderlinePosition != 0f ? n.UnderlinePosition : null,
-            _strikeoutThickness = n.StrikeoutThickness != 0f ? n.StrikeoutThickness : null,
-            _strikeoutPosition = n.StrikeoutPosition != 0f ? n.StrikeoutPosition : null,
+            _underlineThickness = (n.Flags & (1u << 0)) != 0 ? n.UnderlineThickness : null,
+            _underlinePosition = (n.Flags & (1u << 1)) != 0 ? n.UnderlinePosition : null,
+            _strikeoutThickness = (n.Flags & (1u << 2)) != 0 ? n.StrikeoutThickness : null,
+            _strikeoutPosition = (n.Flags & (1u << 3)) != 0 ? n.StrikeoutPosition : null,
         };
+
+        public bool Equals(SKFontMetrics obj) =>
+            _top == obj._top && _ascent == obj._ascent && _descent == obj._descent && _bottom == obj._bottom &&
+            _leading == obj._leading && _avgCharWidth == obj._avgCharWidth && _maxCharWidth == obj._maxCharWidth &&
+            _xMin == obj._xMin && _xMax == obj._xMax && _xHeight == obj._xHeight && _capHeight == obj._capHeight &&
+            _underlineThickness == obj._underlineThickness && _underlinePosition == obj._underlinePosition &&
+            _strikeoutThickness == obj._strikeoutThickness && _strikeoutPosition == obj._strikeoutPosition;
+        public override bool Equals(object? obj) => obj is SKFontMetrics m && Equals(m);
+        public override int GetHashCode() => HashCode.Combine(_top, _ascent, _descent, _bottom, _leading, _xHeight, _capHeight);
+        public static bool operator ==(SKFontMetrics left, SKFontMetrics right) => left.Equals(right);
+        public static bool operator !=(SKFontMetrics left, SKFontMetrics right) => !left.Equals(right);
+    }
+
+    public partial struct SKJpegEncoderOptions
+    {
+        public static readonly SKJpegEncoderOptions Default = new(100, SKJpegEncoderDownsample.Downsample420, SKJpegEncoderAlphaOption.Ignore);
+
+        private readonly int _quality;
+        private readonly SKJpegEncoderDownsample _downsample;
+        private readonly SKJpegEncoderAlphaOption _alphaOption;
+
+        public SKJpegEncoderOptions(int quality) : this(quality, SKJpegEncoderDownsample.Downsample420, SKJpegEncoderAlphaOption.Ignore) { }
+        public SKJpegEncoderOptions(int quality, SKJpegEncoderDownsample downsample, SKJpegEncoderAlphaOption alphaOption)
+        {
+            _quality = quality;
+            _downsample = downsample;
+            _alphaOption = alphaOption;
+        }
+
+        public int Quality => _quality;
+        public SKJpegEncoderDownsample Downsample => _downsample;
+        public SKJpegEncoderAlphaOption AlphaOption => _alphaOption;
+
+        public bool Equals(SKJpegEncoderOptions obj) => _quality == obj._quality && _downsample == obj._downsample && _alphaOption == obj._alphaOption;
+        public override bool Equals(object? obj) => obj is SKJpegEncoderOptions o && Equals(o);
+        public override int GetHashCode() => HashCode.Combine(_quality, _downsample, _alphaOption);
+        public static bool operator ==(SKJpegEncoderOptions left, SKJpegEncoderOptions right) => left.Equals(right);
+        public static bool operator !=(SKJpegEncoderOptions left, SKJpegEncoderOptions right) => !left.Equals(right);
+    }
+
+    public partial struct SKWebpEncoderOptions
+    {
+        public static readonly SKWebpEncoderOptions Default = new(SKWebpEncoderCompression.Lossy, 100f);
+
+        private readonly SKWebpEncoderCompression _compression;
+        private readonly float _quality;
+
+        public SKWebpEncoderOptions(SKWebpEncoderCompression compression, float quality)
+        {
+            _compression = compression;
+            _quality = quality;
+        }
+
+        public SKWebpEncoderCompression Compression => _compression;
+        public float Quality => _quality;
+
+        public bool Equals(SKWebpEncoderOptions obj) => _compression == obj._compression && _quality == obj._quality;
+        public override bool Equals(object? obj) => obj is SKWebpEncoderOptions o && Equals(o);
+        public override int GetHashCode() => HashCode.Combine(_compression, _quality);
+        public static bool operator ==(SKWebpEncoderOptions left, SKWebpEncoderOptions right) => left.Equals(right);
+        public static bool operator !=(SKWebpEncoderOptions left, SKWebpEncoderOptions right) => !left.Equals(right);
     }
 
     public static partial class SkiaExtensions
@@ -939,14 +1219,18 @@ namespace SkiaSharp
         internal SKRect _rect;
         internal readonly SKPoint[] _radii = new SKPoint[4];
 
-        public SKRoundRect() { }
-        public SKRoundRect(SKRect rect) => SetRect(rect);
-        public SKRoundRect(SKRect rect, float radius) => SetRect(rect, radius, radius);
-        public SKRoundRect(SKRect rect, float xRadius, float yRadius) => SetRect(rect, xRadius, yRadius);
+        public SKRoundRect() { GC.SuppressFinalize(this); }
+        public SKRoundRect(SKRect rect) { GC.SuppressFinalize(this); SetRect(rect); }
+        public SKRoundRect(SKRect rect, float radius) { GC.SuppressFinalize(this); SetRect(rect, radius, radius); }
+        public SKRoundRect(SKRect rect, float xRadius, float yRadius) { GC.SuppressFinalize(this); SetRect(rect, xRadius, yRadius); }
         public SKRoundRect(SKRoundRect rrect)
         {
-            _rect = rrect._rect;
-            Array.Copy(rrect._radii, _radii, 4);
+            GC.SuppressFinalize(this);
+            if (rrect != null)
+            {
+                _rect = rrect._rect;
+                Array.Copy(rrect._radii, _radii, 4);
+            }
         }
 
         public SKRect Rect => _rect;
@@ -971,6 +1255,7 @@ namespace SkiaSharp
             _rect = rect;
             int n = Math.Min(4, radii.Length);
             for (int i = 0; i < n; i++) _radii[i] = radii[i];
+            for (int i = n; i < 4; i++) _radii[i] = SKPoint.Empty;
         }
         public void Offset(float dx, float dy) => _rect.Offset(dx, dy);
         public void Offset(SKPoint pos) => _rect.Offset(pos);

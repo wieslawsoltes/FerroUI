@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -54,6 +55,11 @@ namespace Avalonia.Skia
                 static (skCanvasPtr, opacity) => skCanvasPtr != IntPtr.Zero
                     ? FerroSkiaSharpApiLeaseFeature.RentForThread(skCanvasPtr, opacity)
                     : null);
+            FerroCustomDrawBridge.PostRenderCleanup = static skCanvasPtr =>
+            {
+                if (skCanvasPtr != IntPtr.Zero)
+                    FerroSkiaRing.FlushCurrentIfCanvas((void*)skCanvasPtr);
+            };
         }
 
         internal static void EnsureUnifiedSkiaBound()
@@ -75,7 +81,7 @@ namespace Avalonia.Skia
     }
 
     /// <summary>
-    /// Zero-allocation thread-local pooled `ISkiaSharpApiLeaseFeature` + `ISkiaSharpApiLease`
+    /// Re-entrancy-safe, zero-allocation thread-local pooled `ISkiaSharpApiLeaseFeature` + `ISkiaSharpApiLease`
     /// wrapping FerroUI's live borrowed `skia_safe::Canvas*` with `FerroSkiaRing` attached.
     /// Zero framebuffer copies, zero P/Invoke per SKCanvas draw call, flushed in ONE native call
     /// on `lease.Dispose()`.
@@ -91,7 +97,10 @@ namespace Avalonia.Skia
 
         internal static FerroSkiaSharpApiLeaseFeature RentForThread(nint skCanvasPtr, double currentOpacity)
         {
-            var inst = s_tlsInstance ??= new FerroSkiaSharpApiLeaseFeature();
+            // Pop from TLS slot while rented so nested/re-entrant custom-draw calls never overwrite the outer lease!
+            var inst = s_tlsInstance;
+            s_tlsInstance = null;
+            inst ??= new FerroSkiaSharpApiLeaseFeature();
             inst._canvasPtr = skCanvasPtr;
             inst._currentOpacity = currentOpacity;
             return inst;
@@ -99,6 +108,8 @@ namespace Avalonia.Skia
 
         public ISkiaSharpApiLease Lease()
         {
+            if (_canvasPtr == IntPtr.Zero)
+                throw new ObjectDisposedException(nameof(FerroSkiaSharpApiLeaseFeature));
             if (_borrowedCanvas == null)
                 _borrowedCanvas = SKCanvas.CreateBorrowed(_canvasPtr);
             else
@@ -114,10 +125,19 @@ namespace Avalonia.Skia
 
         public void Dispose()
         {
-            if (_canvasPtr != IntPtr.Zero)
+            nint ptr = _canvasPtr;
+            _canvasPtr = IntPtr.Zero;
+            if (ptr != IntPtr.Zero)
             {
-                FerroSkiaRing.Current.FlushIfCanvas((void*)_canvasPtr);
-                _borrowedCanvas?.RebindBorrowed(IntPtr.Zero);
+                try
+                {
+                    FerroSkiaRing.FlushCurrentIfCanvas((void*)ptr);
+                }
+                finally
+                {
+                    _borrowedCanvas?.InvalidateBorrowed();
+                    s_tlsInstance ??= this;
+                }
             }
         }
     }
@@ -136,12 +156,12 @@ namespace Avalonia.Skia
         public static SKRoundRect ToSKRoundRect(this RoundedRect r)
         {
             var rr = new SKRoundRect();
-            rr.SetRectRadii(r.Rect.ToSKRect(), [
-                new SKPoint((float)r.RadiiTopLeft.X, (float)r.RadiiTopLeft.Y),
-                new SKPoint((float)r.RadiiTopRight.X, (float)r.RadiiTopRight.Y),
-                new SKPoint((float)r.RadiiBottomRight.X, (float)r.RadiiBottomRight.Y),
-                new SKPoint((float)r.RadiiBottomLeft.X, (float)r.RadiiBottomLeft.Y),
-            ]);
+            Span<SKPoint> radii = stackalloc SKPoint[4];
+            radii[0] = new SKPoint((float)r.RadiiTopLeft.X, (float)r.RadiiTopLeft.Y);
+            radii[1] = new SKPoint((float)r.RadiiTopRight.X, (float)r.RadiiTopRight.Y);
+            radii[2] = new SKPoint((float)r.RadiiBottomRight.X, (float)r.RadiiBottomRight.Y);
+            radii[3] = new SKPoint((float)r.RadiiBottomLeft.X, (float)r.RadiiBottomLeft.Y);
+            rr.SetRectRadii(r.Rect.ToSKRect(), radii);
             return rr;
         }
 
@@ -173,7 +193,38 @@ namespace Avalonia.Skia
             _ => SKShaderTileMode.Clamp,
         };
 
-        public static SKBlendMode ToSKBlendMode(this BitmapBlendingMode blendingMode) => (SKBlendMode)(int)blendingMode;
+        public static SKBlendMode ToSKBlendMode(this BitmapBlendingMode blendingMode) => blendingMode switch
+        {
+            BitmapBlendingMode.Unspecified => SKBlendMode.SrcOver,
+            BitmapBlendingMode.SourceOver => SKBlendMode.SrcOver,
+            BitmapBlendingMode.Source => SKBlendMode.Src,
+            BitmapBlendingMode.Destination => SKBlendMode.Dst,
+            BitmapBlendingMode.DestinationOver => SKBlendMode.DstOver,
+            BitmapBlendingMode.SourceIn => SKBlendMode.SrcIn,
+            BitmapBlendingMode.DestinationIn => SKBlendMode.DstIn,
+            BitmapBlendingMode.SourceOut => SKBlendMode.SrcOut,
+            BitmapBlendingMode.DestinationOut => SKBlendMode.DstOut,
+            BitmapBlendingMode.SourceAtop => SKBlendMode.SrcATop,
+            BitmapBlendingMode.DestinationAtop => SKBlendMode.DstATop,
+            BitmapBlendingMode.Xor => SKBlendMode.Xor,
+            BitmapBlendingMode.Plus => SKBlendMode.Plus,
+            BitmapBlendingMode.Screen => SKBlendMode.Screen,
+            BitmapBlendingMode.Overlay => SKBlendMode.Overlay,
+            BitmapBlendingMode.Darken => SKBlendMode.Darken,
+            BitmapBlendingMode.Lighten => SKBlendMode.Lighten,
+            BitmapBlendingMode.ColorDodge => SKBlendMode.ColorDodge,
+            BitmapBlendingMode.ColorBurn => SKBlendMode.ColorBurn,
+            BitmapBlendingMode.HardLight => SKBlendMode.HardLight,
+            BitmapBlendingMode.SoftLight => SKBlendMode.SoftLight,
+            BitmapBlendingMode.Difference => SKBlendMode.Difference,
+            BitmapBlendingMode.Exclusion => SKBlendMode.Exclusion,
+            BitmapBlendingMode.Multiply => SKBlendMode.Multiply,
+            BitmapBlendingMode.Hue => SKBlendMode.Hue,
+            BitmapBlendingMode.Saturation => SKBlendMode.Saturation,
+            BitmapBlendingMode.Color => SKBlendMode.Color,
+            BitmapBlendingMode.Luminosity => SKBlendMode.Luminosity,
+            _ => SKBlendMode.SrcOver,
+        };
 
         public static SKSamplingOptions ToSKSamplingOptions(this BitmapInterpolationMode interpolationMode) => interpolationMode switch
         {
@@ -272,6 +323,29 @@ namespace Avalonia.Skia.Helpers
 
     public static partial class DrawingContextHelper
     {
+        public static Task RenderAsync(SKCanvas canvas, Visual visual)
+            => RenderAsync(canvas, visual, visual != null ? new Rect(visual.Bounds.Size) : default, SkiaPlatform.DefaultDpi);
+
+        public static Task RenderAsync(SKCanvas canvas, Visual visual, Rect clipRect, Vector dpi)
+        {
+            if (canvas is null || visual is null)
+                return Task.CompletedTask;
+            canvas.Save();
+            try
+            {
+                if (dpi.X > 0 && dpi.Y > 0 && (dpi.X != 96 || dpi.Y != 96))
+                    canvas.Scale((float)(dpi.X / 96.0), (float)(dpi.Y / 96.0));
+                if (clipRect.Width > 0 && clipRect.Height > 0)
+                    canvas.ClipRect(clipRect.ToSKRect());
+                canvas.Flush();
+            }
+            finally
+            {
+                canvas.Restore();
+            }
+            return Task.CompletedTask;
+        }
+
         public static bool TryCreateDashEffect(IPen? pen, out SKPathEffect? effect)
         {
             effect = null;

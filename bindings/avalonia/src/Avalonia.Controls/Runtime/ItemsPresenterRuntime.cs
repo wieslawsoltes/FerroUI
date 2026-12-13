@@ -74,6 +74,10 @@ namespace Avalonia.Controls.Presenters
             }
             if (_panel != null)
             {
+                if (_panel is VirtualizingPanel oldVp && oldVp.UsesCustomVirtualization)
+                    oldVp.Detach();
+                else
+                    _panel.Children.Clear();
                 VisualChildren.Remove(_panel);
                 _panel = null;
             }
@@ -94,6 +98,8 @@ namespace Avalonia.Controls.Presenters
 
             _panel = panel;
             VisualChildren.Add(panel);
+            if (_owner != null && panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+                vp.Attach(_owner);
             SyncItemsToPanel();
             InvalidateMeasure();
         }
@@ -107,14 +113,26 @@ namespace Avalonia.Controls.Presenters
                 _boundView = null;
             }
 
-            _panel.Children.Clear();
             var owner = _owner;
-            if (owner == null) return;
+            if (owner == null)
+            {
+                _panel.Children.Clear();
+                return;
+            }
 
             var view = owner.ItemsView;
             _boundView = view;
             _boundView.CollectionChanged += OnSourceCollectionChanged;
 
+            if (_panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+            {
+                vp.Attach(owner);
+                vp.RefreshItems(view, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+                InvalidateMeasure();
+                return;
+            }
+
+            _panel.Children.Clear();
             for (int i = 0; i < view.Count; i++)
             {
                 var container = CreateAndPrepareContainer(owner, view[i], i);
@@ -164,6 +182,12 @@ namespace Avalonia.Controls.Presenters
         private void OnSourceCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (_panel == null || _owner == null) return;
+            if (_panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+            {
+                vp.RefreshItems(_owner.ItemsView, e);
+                InvalidateMeasure();
+                return;
+            }
             var children = _panel.Children;
             switch (e.Action)
             {
@@ -233,9 +257,12 @@ namespace Avalonia.Controls
     {
         private ItemsPresenter? _presenter;
         private ItemsSourceView? _itemsView;
+        private Generators.ItemContainerGenerator? _itemContainerGenerator;
 
         public ItemsPresenter? Presenter => _presenter;
         public Panel? ItemsPanelRoot => _presenter?.Panel;
+        public Generators.ItemContainerGenerator ItemContainerGenerator
+            => _itemContainerGenerator ??= new Generators.ItemContainerGenerator(this);
 
         public ItemsSourceView ItemsView
         {
@@ -252,6 +279,9 @@ namespace Avalonia.Controls
         {
             _presenter = presenter;
         }
+
+        internal void NotifyContainerIndexChanged(Control container, int oldIndex, int newIndex)
+            => ContainerIndexChangedOverride(container, oldIndex, newIndex);
 
         protected internal virtual void ContainerForItemPreparedOverride(Control container, object? item, int index) { }
     }
@@ -340,8 +370,13 @@ namespace Avalonia.Controls.Primitives
             bool toggle = mode.HasFlag(SelectionMode.Toggle) || toggleModifier;
             bool always = mode.HasFlag(SelectionMode.AlwaysSelected);
 
-            if (rightButton && Selection.IsSelected(index))
-                return;
+            if (rightButton)
+            {
+                if (Selection.IsSelected(index))
+                    return;
+                rangeModifier = false;
+                toggle = false;
+            }
 
             Selection.BeginBatchUpdate();
             try
@@ -429,11 +464,27 @@ namespace Avalonia.Controls.Primitives
             return false;
         }
 
+        private int GetFocusedContainerIndex()
+        {
+            var panel = ItemsPanelRoot;
+            if (panel != null)
+            {
+                for (int i = 0; i < panel.Children.Count; i++)
+                {
+                    var child = panel.Children[i];
+                    if (child.IsFocused || child.IsKeyboardFocusWithin)
+                        return IndexFromContainer(child);
+                }
+            }
+            return -1;
+        }
+
         protected bool MoveSelection(NavigationDirection direction, bool wrap = false, bool rangeModifier = false)
         {
             int count = ItemsView.Count;
             if (count == 0) return false;
-            int cur = Selection.AnchorIndex >= 0 ? Selection.AnchorIndex : SelectedIndex;
+            int focusedIdx = GetFocusedContainerIndex();
+            int cur = focusedIdx >= 0 ? focusedIdx : (Selection.AnchorIndex >= 0 ? Selection.AnchorIndex : SelectedIndex);
             int next = direction switch
             {
                 NavigationDirection.Next or NavigationDirection.Down or NavigationDirection.Right
@@ -446,6 +497,7 @@ namespace Avalonia.Controls.Primitives
             };
             if (next < 0 || next >= count) return false;
             UpdateSelection(next, select: true, rangeModifier: rangeModifier);
+            ContainerFromIndex(next)?.Focus(NavigationMethod.Directional);
             return true;
         }
 
@@ -466,6 +518,32 @@ namespace Avalonia.Controls.Primitives
             if (dir.HasValue)
             {
                 bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+                if (ctrl && !shift)
+                {
+                    int count = ItemsView.Count;
+                    if (count > 0)
+                    {
+                        int focusedIdx = GetFocusedContainerIndex();
+                        int cur = focusedIdx >= 0 ? focusedIdx : (Selection.AnchorIndex >= 0 ? Selection.AnchorIndex : SelectedIndex);
+                        int next = dir.Value switch
+                        {
+                            NavigationDirection.Next or NavigationDirection.Down or NavigationDirection.Right
+                                => cur < 0 ? 0 : (cur + 1 < count ? cur + 1 : (WrapSelection ? 0 : cur)),
+                            NavigationDirection.Previous or NavigationDirection.Up or NavigationDirection.Left
+                                => cur < 0 ? count - 1 : (cur - 1 >= 0 ? cur - 1 : (WrapSelection ? count - 1 : cur)),
+                            NavigationDirection.First => 0,
+                            NavigationDirection.Last => count - 1,
+                            _ => cur,
+                        };
+                        if (next >= 0 && next < count)
+                        {
+                            ContainerFromIndex(next)?.Focus(NavigationMethod.Directional);
+                            e.Handled = true;
+                        }
+                    }
+                    return;
+                }
                 if (MoveSelection(dir.Value, WrapSelection, shift))
                     e.Handled = true;
             }

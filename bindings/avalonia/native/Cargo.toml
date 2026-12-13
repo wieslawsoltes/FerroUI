@@ -17,13 +17,13 @@ crate-type = ["cdylib", "staticlib", "rlib"]
 [features]
 default = ["headless", "desktop", "skia", "vello", "themes-fluent", "themes-simple", "fonts-inter", "color-picker", "png-capture"]
 headless = ["dep:ferroui-headless", "dep:ferroui-harfbuzz"]
-skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz", "ferroui-desktop?/skia"]
-vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "ferroui-desktop?/vello"]
+skia = ["dep:ferroui-skia", "dep:ferroui-skia-capi", "dep:skia-safe", "dep:ferroui-harfbuzz"]
+vello = ["dep:ferroui-vello", "dep:ferroui-harfbuzz"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
 progpu = ["dep:ferroui-progpu", "dep:ferroui-harfbuzz"]
 progpu-rust = ["dep:ferroui-progpu-rust", "dep:ferroui-harfbuzz"]
-desktop = ["dep:ferroui-desktop", "dep:ferroui-x11"]
+desktop = ["dep:ferroui-x11"]
 wayland = ["dep:ferroui-wayland"]
 linuxfb = ["dep:ferroui-linuxframebuffer"]
 themes-fluent = ["dep:ferroui-themes-fluent"]
@@ -52,7 +52,6 @@ skia-safe = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-progpu = { workspace = true, optional = true }
 ferroui-progpu-rust = { workspace = true, optional = true }
-ferroui-desktop = { path = "../../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-themes-winui = { workspace = true, optional = true }

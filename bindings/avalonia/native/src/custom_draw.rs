@@ -5,18 +5,19 @@
 //! - Defines `AvaloniaCustomControl`, `AvaloniaCustomPanel`, `AvaloniaCustomDecorator`,
 //!   and `AvaloniaCustomContentControl` directly via `ferro_class!` + `ferro_overrides!`.
 //! - During `VisualImpl::render`, pushes `&mut DrawingContext<'_>` onto a thread-local
-//!   stack with a negative context token (`-1, -2, ...`) so C# `FerroDrawingContext`
-//!   can issue both standard draw primitives AND `DrawingContext.Custom(ICustomDrawOperation)`.
+//!   stack with a unique negative monotonic context token (`-1, -2, ...`) guarded by an
+//!   RAII drop guard so C# `FerroDrawingContext` can issue both standard draw primitives
+//!   AND `DrawingContext.Custom(ICustomDrawOperation)` safely even on panic/re-entrancy.
 //! - When FerroUI's Skia backend invokes `FerroManagedCustomDrawOp::render(imm_ctx)`,
 //!   this bridge queries `imm_ctx.try_get_feature(TypeId::of::<dyn ISkiaApiLeaseFeature>())`,
-//!   acquires the live lease, and passes FerroUI's live `*mut skia_safe::Canvas` directly
-//!   into C#'s `[UnmanagedCallersOnly]` trampoline so `FerroUI.SkiaSharp` replays its
-//!   shared-memory `FerroSkiaRing` directly onto FerroUI's live Skia canvas with zero copies.
+//!   acquires the live lease, saves/restores the Skia canvas stack via RAII guards, and
+//!   passes FerroUI's live `*mut skia_safe::Canvas` directly into C#'s trampoline.
 
+use crate::backend::cached_solid_brush;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
-use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
+use ferroui_base::media::immutable::ImmutablePen;
 use ferroui_base::media::{
     BoxShadows, DrawingContext, FlowDirection, FormattedText, Geometry, IBrush, ImmediateDrawingContext, IPen,
     PushedState, Typeface,
@@ -34,6 +35,7 @@ use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{ContentControl, ContentControlImpl, Control, ControlImpl, Decorator, Panel, PanelImpl};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -94,28 +96,86 @@ impl Drop for CustomInstance {
     }
 }
 
-ferroui_base::ferro_thread_local! {
-    static AVALONIA_DRAWING: RefCell<Vec<(*mut DrawingContext<'static>, Vec<PushedState>)>> =
-        const { RefCell::new(Vec::new()) };
+struct ActiveDrawFrame {
+    token: i64,
+    ptr: *mut DrawingContext<'static>,
+    pushed: Vec<PushedState>,
 }
 
+ferroui_base::ferro_thread_local! {
+    static AVALONIA_DRAWING: RefCell<Vec<ActiveDrawFrame>> = const { RefCell::new(Vec::new()) };
+    static NEXT_DRAW_TOKEN: Cell<i64> = const { Cell::new(-1) };
+    static PEN_CACHE: RefCell<HashMap<(u32, u64), Rc<dyn IPen>>> = RefCell::new(HashMap::new());
+}
+
+/// Executes `f` against the topmost active `DrawingContext` matching `token`,
+/// dropping the `AVALONIA_DRAWING` `RefCell` borrow BEFORE invoking `f` so
+/// re-entrant calls can never cause a `BorrowMutError` panic.
 #[inline]
-fn with_ctx<F: FnOnce(&mut DrawingContext<'_>, &mut Vec<PushedState>) -> FerroStatus>(
-    token: i64,
-    f: F,
-) -> FerroStatus {
+fn with_top_ctx<F: FnOnce(&mut DrawingContext<'_>) -> FerroStatus>(token: i64, f: F) -> FerroStatus {
     if token >= 0 {
         return FERRO_INVALID_STATE;
     }
-    let idx = (-token - 1) as usize;
+    let ptr = AVALONIA_DRAWING.with(|cell| {
+        let stack = cell.borrow();
+        let top = stack.last()?;
+        if top.token == token { Some(top.ptr) } else { None }
+    });
+    let Some(ptr) = ptr else {
+        return FERRO_INVALID_STATE;
+    };
+    let ctx_ref = unsafe { &mut *ptr };
+    f(ctx_ref)
+}
+
+#[inline]
+fn with_top_ctx_push<F: FnOnce(&mut DrawingContext<'_>) -> PushedState>(token: i64, f: F) -> FerroStatus {
+    if token >= 0 {
+        return FERRO_INVALID_STATE;
+    }
+    let ptr = AVALONIA_DRAWING.with(|cell| {
+        let stack = cell.borrow();
+        let top = stack.last()?;
+        if top.token == token { Some(top.ptr) } else { None }
+    });
+    let Some(ptr) = ptr else {
+        return FERRO_INVALID_STATE;
+    };
+    let state = f(unsafe { &mut *ptr });
     AVALONIA_DRAWING.with(|cell| {
         let mut stack = cell.borrow_mut();
-        let Some((ptr, pushed)) = stack.get_mut(idx) else {
-            return FERRO_INVALID_STATE;
-        };
-        let ctx_ref = unsafe { &mut **ptr };
-        f(ctx_ref, pushed)
+        if let Some(top) = stack.last_mut() {
+            if top.token == token {
+                top.pushed.push(state);
+                return FERRO_OK;
+            }
+        }
+        unsafe { (*ptr).pop(state) };
+        FERRO_INVALID_STATE
     })
+}
+
+#[inline]
+fn pop_top_ctx(token: i64) -> FerroStatus {
+    if token >= 0 {
+        return FERRO_INVALID_STATE;
+    }
+    let popped = AVALONIA_DRAWING.with(|cell| {
+        let mut stack = cell.borrow_mut();
+        let top = stack.last_mut()?;
+        if top.token != token {
+            return None;
+        }
+        let state = top.pushed.pop()?;
+        Some((top.ptr, state))
+    });
+    match popped {
+        Some((ptr, state)) => {
+            unsafe { (*ptr).pop(state) };
+            FERRO_OK
+        }
+        None => FERRO_INVALID_STATE,
+    }
 }
 
 #[inline]
@@ -123,17 +183,27 @@ fn solid_brush(argb: u32) -> Option<Rc<dyn IBrush>> {
     if argb == 0 {
         None
     } else {
-        Some(Rc::new(ImmutableSolidColorBrush::from_uint32(argb)))
+        Some(cached_solid_brush(argb))
     }
 }
 
 #[inline]
 fn solid_pen(argb: u32, thickness: f64) -> Option<Rc<dyn IPen>> {
-    if argb == 0 || thickness <= 0.0 {
-        None
-    } else {
-        Some(Rc::new(ImmutablePen::from_uint32(argb, thickness)))
+    if argb == 0 || !thickness.is_finite() || thickness <= 0.0 {
+        return None;
     }
+    let key = (argb, thickness.to_bits());
+    PEN_CACHE.with(|cache| {
+        let mut map = cache.borrow_mut();
+        if let Some(existing) = map.get(&key) {
+            return Some(existing.clone());
+        }
+        let pen: Rc<dyn IPen> = Rc::new(ImmutablePen::from_uint32(argb, thickness));
+        if map.len() < 4096 {
+            map.insert(key, pen.clone());
+        }
+        Some(pen)
+    })
 }
 
 #[inline]
@@ -151,23 +221,50 @@ unsafe fn utf8_from_c<'a>(ptr: *const c_char, len: i64) -> Option<&'a str> {
     std::str::from_utf8(bytes).ok()
 }
 
+struct DrawFrameGuard {
+    expected_token: i64,
+    ctx_ptr: *mut DrawingContext<'static>,
+}
+
+impl Drop for DrawFrameGuard {
+    fn drop(&mut self) {
+        let popped = AVALONIA_DRAWING.with(|cell| {
+            let mut stack = cell.borrow_mut();
+            if stack.last().map(|f| f.token) == Some(self.expected_token) {
+                stack.pop().map(|f| f.pushed)
+            } else {
+                None
+            }
+        });
+        if let Some(states) = popped {
+            let ctx = unsafe { &mut *self.ctx_ptr };
+            for s in states.into_iter().rev() {
+                ctx.pop(s);
+            }
+        }
+    }
+}
+
 fn run_custom_render(inst: &CustomInstance, context: &mut DrawingContext<'_>) {
     let Some(cb) = inst.render.get() else {
         return;
     };
     let ptr = context as *mut DrawingContext<'_> as *mut DrawingContext<'static>;
-    let token = AVALONIA_DRAWING.with(|cell| {
-        let mut stack = cell.borrow_mut();
-        stack.push((ptr, Vec::new()));
-        -(stack.len() as i64)
+    let token = NEXT_DRAW_TOKEN.with(|c| {
+        let t = c.get();
+        let next = t.checked_sub(1).unwrap_or(-1);
+        c.set(if next >= 0 { -1 } else { next });
+        t
     });
+    AVALONIA_DRAWING.with(|cell| {
+        cell.borrow_mut().push(ActiveDrawFrame {
+            token,
+            ptr,
+            pushed: Vec::new(),
+        });
+    });
+    let _guard = DrawFrameGuard { expected_token: token, ctx_ptr: ptr };
     let _ = unsafe { cb(inst.data.get(), inst.handle.get(), token) };
-    let pushed = AVALONIA_DRAWING.with(|cell| cell.borrow_mut().pop().map(|(_, p)| p));
-    if let Some(states) = pushed {
-        for s in states.into_iter().rev() {
-            context.pop(s);
-        }
-    }
 }
 
 macro_rules! avalonia_custom_class {
@@ -193,7 +290,9 @@ macro_rules! avalonia_custom_class {
                     base: $base::construct(),
                     inst: CustomInstance {
                         data: Cell::new(data),
-                        release: Cell::new(release),
+                        // Do NOT arm `release` until `handle_of` succeeds, preventing double-free
+                        // when callers free `data` on a 0 handle return.
+                        release: Cell::new(None),
                         measure: Cell::new(measure),
                         arrange: Cell::new(arrange),
                         render: Cell::new(render),
@@ -205,6 +304,7 @@ macro_rules! avalonia_custom_class {
                     return 0;
                 };
                 obj.inst.handle.set(handle);
+                obj.inst.release.set(release);
                 handle
             }
         }
@@ -322,12 +422,27 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
         if let Some(any_feat) = context.try_get_feature(TypeId::of::<dyn ferroui_skia::ISkiaApiLeaseFeature>()) {
             if let Some(feat) = any_feat.downcast_ref::<Rc<dyn ferroui_skia::ISkiaApiLeaseFeature>>() {
                 let lease = feat.lease();
-                let opacity = lease.current_opacity();
-                lease.with_sk_canvas(&mut |sk_canvas: &skia_safe::Canvas| {
+                struct LeaseGuard(Rc<dyn ferroui_skia::ISkiaApiLease>);
+                impl Drop for LeaseGuard {
+                    fn drop(&mut self) {
+                        self.0.dispose();
+                    }
+                }
+                let lease_guard = LeaseGuard(lease);
+                let opacity = lease_guard.0.current_opacity();
+                lease_guard.0.with_sk_canvas(&mut |sk_canvas: &skia_safe::Canvas| {
+                    // Isolate custom draw save/clip/matrix stack on the shared live Skia canvas.
+                    let saved = sk_canvas.save();
+                    struct CanvasSaveGuard<'a>(&'a skia_safe::Canvas, usize);
+                    impl Drop for CanvasSaveGuard<'_> {
+                        fn drop(&mut self) {
+                            self.0.restore_to_count(self.1);
+                        }
+                    }
+                    let _save_guard = CanvasSaveGuard(sk_canvas, saved);
                     let canvas_ptr = sk_canvas as *const skia_safe::Canvas as *mut c_void;
                     unsafe { cb(self.op_id, canvas_ptr, opacity) };
                 });
-                lease.dispose();
                 return;
             }
         }
@@ -337,7 +452,10 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
     }
 
     fn equals(&self, other: &dyn ICustomDrawOperation) -> bool {
-        std::ptr::eq(self as *const dyn ICustomDrawOperation as *const (), other as *const dyn ICustomDrawOperation as *const ())
+        std::ptr::eq(
+            self as *const dyn ICustomDrawOperation as *const (),
+            other as *const dyn ICustomDrawOperation as *const (),
+        )
     }
 
     fn dispose(&self) {
@@ -346,7 +464,7 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
 }
 
 // ================================================================================================
-// C ABI Exports (wired into FerroAvaloniaApiTable v3)
+// C ABI Exports (wired into FerroAvaloniaApiTable v3+)
 // ================================================================================================
 
 /// Creates a custom-renderable Avalonia control (`base_kind`: 1=Control, 2=Panel,
@@ -361,12 +479,13 @@ pub unsafe extern "C" fn ferro_avalonia_custom_create(
     arrange: FerroCustomLayoutFn,
     render: FerroCustomRenderFn,
 ) -> FerroHandle {
-    match base_kind {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match base_kind {
         2 => AvaloniaCustomPanel::create_with(data, release, measure, arrange, render),
         3 => AvaloniaCustomDecorator::create_with(data, release, measure, arrange, render),
         4 => AvaloniaCustomContentControl::create_with(data, release, measure, arrange, render),
         _ => AvaloniaCustomControl::create_with(data, release, measure, arrange, render),
-    }
+    }))
+    .unwrap_or(0)
 }
 
 /// Pushes a managed `ICustomDrawOperation` onto the active `DrawingContext`.
@@ -382,18 +501,21 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_custom(
     hit_test_cb: FerroCustomDrawHitTestFn,
     dispose_cb: FerroCustomDrawDisposeFn,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, _| {
-        let op: Arc<dyn ICustomDrawOperation> = Arc::new(FerroManagedCustomDrawOp {
-            bounds: Rect::new(x, y, w, h),
-            op_id,
-            render_cb,
-            hit_test_cb,
-            dispose_cb,
-            disposed: AtomicBool::new(false),
-        });
-        ctx.custom(&op);
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            let op: Arc<dyn ICustomDrawOperation> = Arc::new(FerroManagedCustomDrawOp {
+                bounds: Rect::new(x, y, w, h),
+                op_id,
+                render_cb,
+                hit_test_cb,
+                dispose_cb,
+                disposed: AtomicBool::new(false),
+            });
+            ctx.custom(&op);
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_STATE)
 }
 
 #[no_mangle]
@@ -409,18 +531,26 @@ pub extern "C" fn ferro_avalonia_ctx_draw_rect(
     stroke_argb: u32,
     thickness: f64,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, _| {
-        let b = solid_brush(fill_argb);
-        let p = solid_pen(stroke_argb, thickness);
-        let rect = Rect::new(x, y, w, h);
-        let shadows = BoxShadows::default();
-        if rx > 0.0 || ry > 0.0 {
-            ctx.draw_rounded_rectangle(b.as_ref(), p.as_ref(), RoundedRect::from_radius_xy(rect, rx, ry), &shadows);
-        } else {
-            ctx.draw_rectangle(b.as_ref(), p.as_ref(), rect, 0.0, 0.0, &shadows);
-        }
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            let b = solid_brush(fill_argb);
+            let p = solid_pen(stroke_argb, thickness);
+            let rect = Rect::new(x, y, w, h);
+            let shadows = BoxShadows::default();
+            if rx > 0.0 || ry > 0.0 {
+                ctx.draw_rounded_rectangle(
+                    b.as_ref(),
+                    p.as_ref(),
+                    RoundedRect::from_radius_xy(rect, rx, ry),
+                    &shadows,
+                );
+            } else {
+                ctx.draw_rectangle(b.as_ref(), p.as_ref(), rect, 0.0, 0.0, &shadows);
+            }
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 #[no_mangle]
@@ -434,12 +564,15 @@ pub extern "C" fn ferro_avalonia_ctx_draw_ellipse(
     stroke_argb: u32,
     thickness: f64,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, _| {
-        let b = solid_brush(fill_argb);
-        let p = solid_pen(stroke_argb, thickness);
-        ctx.draw_ellipse_at(b.as_ref(), p.as_ref(), Point::new(cx, cy), rx, ry);
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            let b = solid_brush(fill_argb);
+            let p = solid_pen(stroke_argb, thickness);
+            ctx.draw_ellipse_at(b.as_ref(), p.as_ref(), Point::new(cx, cy), rx, ry);
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 #[no_mangle]
@@ -452,12 +585,15 @@ pub extern "C" fn ferro_avalonia_ctx_draw_line(
     stroke_argb: u32,
     thickness: f64,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, _| {
-        if let Some(p) = solid_pen(stroke_argb, thickness) {
-            ctx.draw_line(&p, Point::new(x1, y1), Point::new(x2, y2));
-        }
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            if let Some(p) = solid_pen(stroke_argb, thickness) {
+                ctx.draw_line(&p, Point::new(x1, y1), Point::new(x2, y2));
+            }
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 #[no_mangle]
@@ -472,14 +608,17 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_path(
     let Some(svg) = utf8_from_c(data, len) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    with_ctx(ctx_token, |ctx, _| {
-        if let Ok(geom) = Geometry::parse(svg) {
-            let b = solid_brush(fill_argb);
-            let p = solid_pen(stroke_argb, thickness);
-            ctx.draw_geometry(b.as_ref(), p.as_ref(), &geom);
-        }
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            if let Ok(geom) = Geometry::parse(svg) {
+                let b = solid_brush(fill_argb);
+                let p = solid_pen(stroke_argb, thickness);
+                ctx.draw_geometry(b.as_ref(), p.as_ref(), &geom);
+            }
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 #[no_mangle]
@@ -492,22 +631,28 @@ pub unsafe extern "C" fn ferro_avalonia_ctx_draw_text(
     font_size: f64,
     color_argb: u32,
 ) -> FerroStatus {
+    if !font_size.is_finite() || font_size <= 0.0 || !x.is_finite() || !y.is_finite() {
+        return FERRO_INVALID_ARGUMENT;
+    }
     let Some(s) = utf8_from_c(text, len) else {
         return FERRO_INVALID_ARGUMENT;
     };
-    with_ctx(ctx_token, |ctx, _| {
-        let b = solid_brush(color_argb);
-        let ft = FormattedText::new(
-            s,
-            Locale::UNKNOWN,
-            FlowDirection::LeftToRight,
-            Typeface::default_typeface(),
-            font_size,
-            b,
-        );
-        ctx.draw_text(&ft, Point::new(x, y));
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx(ctx_token, |ctx| {
+            let b = solid_brush(color_argb);
+            let ft = FormattedText::new(
+                s,
+                Locale::UNKNOWN,
+                FlowDirection::LeftToRight,
+                Typeface::default_typeface(),
+                font_size,
+                b,
+            );
+            ctx.draw_text(&ft, Point::new(x, y));
+            FERRO_OK
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_ARGUMENT)
 }
 
 #[no_mangle]
@@ -518,10 +663,10 @@ pub extern "C" fn ferro_avalonia_ctx_push_clip(
     w: f64,
     h: f64,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, pushed| {
-        pushed.push(ctx.push_clip(Rect::new(x, y, w, h)));
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx_push(ctx_token, |ctx| ctx.push_clip(Rect::new(x, y, w, h)))
+    }))
+    .unwrap_or(FERRO_INVALID_STATE)
 }
 
 #[no_mangle]
@@ -534,30 +679,26 @@ pub extern "C" fn ferro_avalonia_ctx_push_transform(
     dx: f64,
     dy: f64,
 ) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, pushed| {
-        pushed.push(ctx.push_transform(Matrix::new(m11, m12, m21, m22, dx, dy)));
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx_push(ctx_token, |ctx| {
+            ctx.push_transform(Matrix::new(m11, m12, m21, m22, dx, dy))
+        })
+    }))
+    .unwrap_or(FERRO_INVALID_STATE)
 }
 
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ctx_push_opacity(ctx_token: i64, opacity: f64) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, pushed| {
-        pushed.push(ctx.push_opacity(opacity));
-        FERRO_OK
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        with_top_ctx_push(ctx_token, |ctx| ctx.push_opacity(opacity))
+    }))
+    .unwrap_or(FERRO_INVALID_STATE)
 }
 
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ctx_pop(ctx_token: i64) -> FerroStatus {
-    with_ctx(ctx_token, |ctx, pushed| {
-        if let Some(state) = pushed.pop() {
-            ctx.pop(state);
-            FERRO_OK
-        } else {
-            FERRO_INVALID_STATE
-        }
-    })
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pop_top_ctx(ctx_token)))
+        .unwrap_or(FERRO_INVALID_STATE)
 }
 
 /// Returns the unified `FerroSkiaApiTable` pointer from the same Skia C++ build

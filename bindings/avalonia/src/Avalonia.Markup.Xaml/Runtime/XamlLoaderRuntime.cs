@@ -1044,7 +1044,10 @@ namespace Avalonia.Markup.Xaml
                             if (val is BindingBase bb)
                             {
                                 AttachBindingContext(bb, ctx, ctxEl);
-                                targetAo.Bind(ap, bb);
+                                if (typeof(BindingBase).IsAssignableFrom(ap.PropertyType))
+                                    targetAo.SetValue(ap, bb);
+                                else
+                                    targetAo.Bind(ap, bb);
                             }
                             else
                             {
@@ -1196,6 +1199,36 @@ namespace Avalonia.Markup.Xaml
                     return Geometry.Parse(s);
                 if (targetType == typeof(Type))
                     return ResolveTypeName(s.Trim(), ctxEl, ctx.LocalAsm);
+                if (targetType == typeof(ThemeVariant))
+                {
+                    var key = s.Trim();
+                    return key switch
+                    {
+                        "Default" => ThemeVariant.Default,
+                        "Light" => ThemeVariant.Light,
+                        "Dark" => ThemeVariant.Dark,
+                        _ => new ThemeVariant(key, null),
+                    };
+                }
+                if (targetType == typeof(AvaloniaProperty))
+                {
+                    var conv = new AvaloniaPropertyTypeConverter();
+                    var sp = new XamlServiceProvider(ctx, ctxEl, null, null);
+                    var td = new SimpleTypeDescriptorContext(sp);
+                    return conv.ConvertFrom(td, CultureInfo.InvariantCulture, s);
+                }
+                if (targetType == typeof(StyleQuery))
+                    return new ParsedStyleQuery(s);
+                if (targetType == typeof(WindowTransparencyLevel))
+                    return ParseTransparencyLevel(s);
+                if (targetType == typeof(IReadOnlyList<WindowTransparencyLevel>))
+                {
+                    var parts = s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    var list = new WindowTransparencyLevel[parts.Length];
+                    for (int i = 0; i < parts.Length; i++)
+                        list[i] = ParseTransparencyLevel(parts[i]);
+                    return list;
+                }
                 if (targetType == typeof(IReadOnlyList<string>))
                     return s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -1207,6 +1240,27 @@ namespace Avalonia.Markup.Xaml
                 }
             }
             return FerroTypeConverter.Convert(val, targetType);
+        }
+
+        private sealed class ParsedStyleQuery : StyleQuery
+        {
+            private readonly string _raw;
+            public ParsedStyleQuery(string raw) => _raw = raw;
+            public override string ToString(ContainerQuery owner) => _raw;
+            public override string ToString() => _raw;
+        }
+
+        private static WindowTransparencyLevel ParseTransparencyLevel(string s)
+        {
+            return s.Trim() switch
+            {
+                "None" => WindowTransparencyLevel.None,
+                "Transparent" => WindowTransparencyLevel.Transparent,
+                "Blur" => WindowTransparencyLevel.Blur,
+                "AcrylicBlur" => WindowTransparencyLevel.AcrylicBlur,
+                "Mica" => WindowTransparencyLevel.Mica,
+                _ => WindowTransparencyLevel.None,
+            };
         }
 
         private static object? ParseMarkupExtension(string expr, Type targetType, object instance, XElement ctxEl, ParseContext ctx)

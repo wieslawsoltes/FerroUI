@@ -30,11 +30,14 @@ use crate::custom_draw::{
     FerroCustomReleaseFn, FerroCustomRenderFn,
 };
 use crate::ring::{ferro_avalonia_ring_flush, ferro_avalonia_ring_init, FerroAvaloniaRing};
-use crate::{ferro_avalonia_batch_create, ferro_avalonia_create_by_name, ferro_avalonia_registered_type_count};
+use crate::{
+    ferro_avalonia_batch_create, ferro_avalonia_batch_release, ferro_avalonia_create_by_name,
+    ferro_avalonia_registered_type_count,
+};
 use ferroui_capi::*;
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 3;
+pub const FERRO_AVALONIA_API_TABLE_VERSION: u32 = 4;
 
 /// Versioned function-pointer table returned by [`ferro_avalonia_api_table`].
 /// Every field is a direct `extern "C"` function pointer with stable layout.
@@ -258,6 +261,9 @@ pub struct FerroAvaloniaApiTable {
     pub ctx_push_transform: extern "C" fn(i64, f64, f64, f64, f64, f64, f64) -> FerroStatus,
     pub ctx_push_opacity: extern "C" fn(i64, f64) -> FerroStatus,
     pub ctx_pop: extern "C" fn(i64) -> FerroStatus,
+
+    // v4: Batched handle release (drains GC-finalized handles + transform caches in 1 call)
+    pub batch_release: unsafe extern "C" fn(*const FerroHandle, i64) -> i64,
 }
 
 static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
@@ -419,6 +425,7 @@ static API_TABLE: FerroAvaloniaApiTable = FerroAvaloniaApiTable {
     ctx_push_transform: ferro_avalonia_ctx_push_transform,
     ctx_push_opacity: ferro_avalonia_ctx_push_opacity,
     ctx_pop: ferro_avalonia_ctx_pop,
+    batch_release: ferro_avalonia_batch_release,
 };
 
 /// Returns the static versioned function-pointer table owned by the library for the

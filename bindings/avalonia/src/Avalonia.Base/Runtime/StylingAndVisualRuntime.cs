@@ -834,6 +834,7 @@ namespace Avalonia
         private Visual? _visualParent;
         private Visual? _visualRoot;
         private Rect _bounds;
+        internal ulong NativePanelParentHandle;
 
         protected internal IAvaloniaList<Visual> VisualChildren => _visualChildren ??= CreateVisualChildren();
         protected internal Visual? VisualParent => _visualParent;
@@ -1393,6 +1394,8 @@ namespace Avalonia.Interactivity
         private Dictionary<RoutedEvent, List<(Delegate Handler, RoutingStrategies Routes, bool HandledToo)>>? _handlers;
         private Dictionary<long, FerroEventSubscription>? _nativeSubs;
 
+        internal virtual bool ShouldBridgeNativeEvent(RoutedEvent routedEvent) => true;
+
         public void AddHandler(RoutedEvent routedEvent, Delegate handler, RoutingStrategies routes = RoutingStrategies.Direct | RoutingStrategies.Bubble, bool handledEventsToo = false)
         {
             if (routedEvent is null || handler is null) return;
@@ -1409,6 +1412,7 @@ namespace Avalonia.Interactivity
                 && routedEvent.FerroEventId > 0
                 && routedEvent.EventArgsType == typeof(RoutedEventArgs)
                 && routedEvent.Name is not ("Loaded" or "Unloaded")
+                && ShouldBridgeNativeEvent(routedEvent)
                 && FerroNative.IsAvailable)
             {
                 _nativeSubs ??= new Dictionary<long, FerroEventSubscription>(2);
@@ -1622,9 +1626,17 @@ namespace Avalonia.Media
 
         public partial struct PushedState
         {
-            private readonly DrawingContext? _context;
+            private DrawingContext? _context;
             public PushedState(DrawingContext context) { _context = context; }
-            public void Dispose() => _context?.PopStateCore();
+            public void Dispose()
+            {
+                var ctx = _context;
+                if (ctx != null)
+                {
+                    _context = null;
+                    ctx.PopStateCore();
+                }
+            }
         }
 
         internal virtual void PopStateCore() { }
@@ -1658,8 +1670,18 @@ namespace Avalonia.Media
 
         internal static void Return(FerroDrawingContext ctx)
         {
+            // Flush any ring-batched DrawRect ops before the native DrawingContext frame pops!
+            FerroSharedRing.TryGetExisting()?.Flush();
             ctx._ctx = 0;
             s_tlsInstance ??= ctx;
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static void FlushRingIfPending()
+        {
+            var ring = FerroSharedRing.TryGetExisting();
+            if (ring != null && ring.HasPending)
+                ring.Flush();
         }
 
         private static uint BrushArgb(IBrush? b)
@@ -1693,8 +1715,8 @@ namespace Avalonia.Media
             var r = rrect.Rect;
             double rx = rrect.RadiiTopLeft.X;
             double ry = rrect.RadiiTopLeft.Y;
-            var ring = FerroSharedRing.GetOrInit();
-            if (ring.IsBatching)
+            var ring = FerroSharedRing.TryGetExisting();
+            if (ring != null && ring.IsBatching)
             {
                 if (rx > 0 || ry > 0)
                     ring.EnqueueDrawRoundedRect(_ctx, r.X, r.Y, r.Width, r.Height, rx, ry, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
@@ -1710,12 +1732,14 @@ namespace Avalonia.Media
         protected override void DrawEllipseCore(IBrush? brush, IPen? pen, Rect rect)
         {
             if (!FerroNative.IsAvailable) return;
+            FlushRingIfPending();
             FerroNative.DrawEllipse(_ctx, rect.Center.X, rect.Center.Y, rect.Width * 0.5, rect.Height * 0.5, BrushArgb(brush), PenArgb(pen), pen?.Thickness ?? 0);
         }
 
         protected override void DrawLineCore(IPen pen, Point p1, Point p2)
         {
             if (!FerroNative.IsAvailable) return;
+            FlushRingIfPending();
             FerroNative.DrawLine(_ctx, p1.X, p1.Y, p2.X, p2.Y, PenArgb(pen), pen.Thickness);
         }
 
@@ -1723,6 +1747,7 @@ namespace Avalonia.Media
         protected override void DrawGeometryCore(IBrush? brush, IPen? pen, Geometry geometry)
         {
             if (!FerroNative.IsAvailable || geometry is null) return;
+            FlushRingIfPending();
             if (geometry is StreamGeometry sg)
             {
                 var span = sg.GetUtf8PathSpan();
@@ -1738,14 +1763,15 @@ namespace Avalonia.Media
         public override void Custom(Rendering.SceneGraph.ICustomDrawOperation custom)
         {
             if (custom is null || !FerroNative.IsAvailable) return;
+            FlushRingIfPending();
             var b = custom.Bounds;
             FerroCustomDrawBridge.EnqueueCustomDraw(_ctx, b.X, b.Y, b.Width, b.Height, custom);
         }
-        protected override void PushOpacityCore(double opacity) { if (FerroNative.IsAvailable) FerroNative.DrawPushOpacity(_ctx, opacity); }
-        protected override void PopOpacityCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
-        protected override void PushClipCore(Rect clip) { if (FerroNative.IsAvailable) FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); }
+        protected override void PushOpacityCore(double opacity) { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPushOpacity(_ctx, opacity); } }
+        protected override void PopOpacityCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
+        protected override void PushClipCore(Rect clip) { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPushClip(_ctx, clip.X, clip.Y, clip.Width, clip.Height); } }
         protected override void PushClipCore(RoundedRect clip) => PushClipCore(clip.Rect);
-        protected override void PopClipCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
+        protected override void PopClipCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
         protected override void PushGeometryClipCore(Geometry clip) { }
         protected override void PopGeometryClipCore() { }
         protected override void PushOpacityMaskCore(IBrush mask, Rect bounds) { }
@@ -1753,16 +1779,19 @@ namespace Avalonia.Media
         protected override void PushTransformCore(Matrix matrix)
         {
             if (FerroNative.IsAvailable)
+            {
+                FlushRingIfPending();
                 FerroNative.DrawPushTransform(_ctx, matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32);
+            }
         }
-        protected override void PopTransformCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
+        protected override void PopTransformCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
         protected override void PushRenderOptionsCore(RenderOptions renderOptions) { }
         protected override void PopRenderOptionsCore() { }
         protected override void PushTextOptionsCore(TextOptions textOptions) { }
         protected override void PopTextOptionsCore() { }
         protected override void PushEffectCore(IEffect effect, Rect clip) { }
         protected override void PopEffectCore() { }
-        internal override void PopStateCore() { if (FerroNative.IsAvailable) FerroNative.DrawPop(_ctx); }
+        internal override void PopStateCore() { if (FerroNative.IsAvailable) { FlushRingIfPending(); FerroNative.DrawPop(_ctx); } }
         protected override void DisposeCore() { }
     }
 

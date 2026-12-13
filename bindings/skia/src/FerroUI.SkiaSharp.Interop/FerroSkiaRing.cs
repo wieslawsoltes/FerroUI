@@ -2,19 +2,22 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
 namespace FerroUI.SkiaSharp.Interop;
 
 /// <summary>
 /// Thread-local pinned shared-memory Skia command ring encoder.
 /// Writes `SKCanvas` commands directly into pinned native shared memory using
-/// `Unsafe.WriteUnaligned` with ZERO P/Invoke per draw call, flushing onto either
-/// an owned `SKSurface` canvas or a live borrowed FerroUI `ISkiaApiLease` canvas
-/// in a single C ABI call.
+/// `Unsafe.WriteUnaligned` with ZERO P/Invoke per draw call, delta-eliding repeated
+/// inline paints (`FlagReuseLastPaint`: 24 B vs 40 B per rect), encoding UTF-8 directly
+/// into ring memory, and flushing onto either an owned `SKSurface` canvas or a live
+/// borrowed FerroUI `ISkiaApiLease` canvas in a single C ABI call.
 /// </summary>
 public sealed unsafe class FerroSkiaRing
 {
     public const ushort FlagNativePaint = 0x8000;
+    public const ushort FlagReuseLastPaint = 0x4000;
 
     public const ushort OpClear = 1;
     public const ushort OpSave = 2;
@@ -49,6 +52,8 @@ public sealed unsafe class FerroSkiaRing
     public const ushort OpDrawPicture = 31;
     public const ushort OpDrawRegion = 32;
     public const ushort OpDrawPaint = 33;
+    public const ushort OpDrawBitmap = 34;
+    public const ushort OpDrawBitmapRect = 35;
 
     [ThreadStatic]
     private static FerroSkiaRing? s_current;
@@ -59,6 +64,8 @@ public sealed unsafe class FerroSkiaRing
     private uint _pos;
     private void* _activeCanvas;
     private bool _hasNativeRefs;
+    private FerroSkiaInlinePaintNative _lastPod;
+    private bool _hasLastPod;
 
     private FerroSkiaRing(FerroSkiaRingNative* ring)
     {
@@ -68,6 +75,7 @@ public sealed unsafe class FerroSkiaRing
         _pos = 0;
         _activeCanvas = null;
         _hasNativeRefs = false;
+        _hasLastPod = false;
     }
 
     public static FerroSkiaRing Current
@@ -89,10 +97,21 @@ public sealed unsafe class FerroSkiaRing
             r.FlushCore();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long FlushCurrentIfCanvas(void* canvas)
+    {
+        var r = s_current;
+        if (r != null && r._pos != 0 && r._activeCanvas == canvas)
+            return r.FlushCore();
+        return 0;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static FerroSkiaRing InitThreadRing(uint capacity)
     {
         var native = FerroSkiaNative.Api->RingInit(capacity);
+        if (native == null || native->Buffer == null)
+            throw new InvalidOperationException("Failed to initialize FerroSkiaRing.");
         var inst = new FerroSkiaRing(native);
         s_current = inst;
         return inst;
@@ -101,6 +120,7 @@ public sealed unsafe class FerroSkiaRing
     public ulong TotalFlushes => _ring != null ? *_ring->FlushCount : 0;
     public ulong TotalOps => _ring != null ? *_ring->OpCount : 0;
     public uint PendingBytes => _pos;
+    public uint Capacity => _cap;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public long Flush()
@@ -122,9 +142,14 @@ public sealed unsafe class FerroSkiaRing
     private long FlushCore()
     {
         var target = _activeCanvas;
-        *_ring->WritePos = _pos;
+        uint bytes = _pos;
         _pos = 0;
         _hasNativeRefs = false;
+        // Reset per-batch paint cache so every flush batch is 100% self-contained.
+        _hasLastPod = false;
+        if (bytes == 0 || target == null)
+            return 0;
+        Volatile.Write(ref *_ring->WritePos, bytes);
         return FerroSkiaNative.Api->RingFlush(target);
     }
 
@@ -136,10 +161,12 @@ public sealed unsafe class FerroSkiaRing
             if (_pos != 0 && _activeCanvas != null)
                 FlushCore();
             _activeCanvas = canvas;
+            _hasLastPod = false;
         }
-        if (_pos + sizeAligned > _cap)
+        if (sizeAligned > _cap - _pos)
         {
-            FlushCore();
+            if (_pos != 0)
+                FlushCore();
             if (sizeAligned > _cap)
                 return null;
         }
@@ -151,15 +178,71 @@ public sealed unsafe class FerroSkiaRing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WriteHeader(byte* p, ushort op, ushort flags, uint size)
     {
-        Unsafe.WriteUnaligned(p, op);
-        Unsafe.WriteUnaligned(p + 2, flags);
-        Unsafe.WriteUnaligned(p + 4, size);
+        Unsafe.WriteUnaligned(p, (ulong)op | ((ulong)flags << 16) | ((ulong)size << 32));
+    }
+
+    /// <summary>
+    /// Computes the paint payload encoding (0 bytes reuse, 8 bytes native, or 16 bytes inline POD)
+    /// BEFORE reserving ring space, shrinking consecutive same-paint draws by 16 bytes!
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private uint SelectPaintEncoding(void* canvas, in FerroSkiaInlinePaintNative pod, void* nativePaint, out ushort flags)
+    {
+        if (nativePaint != null)
+        {
+            flags = FlagNativePaint;
+            return 8u;
+        }
+        if (_activeCanvas == canvas && _hasLastPod && _lastPod.BitEquals(in pod))
+        {
+            flags = FlagReuseLastPaint;
+            return 0u;
+        }
+        flags = 0;
+        return 16u;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void WritePaintSlot(byte* dst, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    private byte* ReserveWithPaint(void* canvas, uint baseSize, in FerroSkiaInlinePaintNative pod, void* nativePaint, out ushort flags, out uint totalSize)
     {
-        if (nativePaint != null)
+        uint paintSize = SelectPaintEncoding(canvas, in pod, nativePaint, out flags);
+        totalSize = baseSize + paintSize;
+        if (_activeCanvas != canvas)
+        {
+            if (_pos != 0 && _activeCanvas != null)
+                FlushCore();
+            _activeCanvas = canvas;
+            _hasLastPod = false;
+            if (flags == FlagReuseLastPaint)
+            {
+                flags = 0;
+                totalSize = baseSize + 16u;
+            }
+        }
+        if (totalSize > _cap - _pos)
+        {
+            if (_pos != 0)
+                FlushCore();
+            // After a flush, _hasLastPod is false — re-encode inline POD cleanly!
+            if (flags == FlagReuseLastPaint)
+            {
+                flags = 0;
+                totalSize = baseSize + 16u;
+            }
+            if (totalSize > _cap)
+                return null;
+        }
+        byte* ptr = _buf + _pos;
+        _pos += totalSize;
+        return ptr;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void WritePaintPayload(byte* dst, ushort flags, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    {
+        if (flags == FlagReuseLastPaint)
+            return;
+        if (flags == FlagNativePaint)
         {
             _hasNativeRefs = true;
             Unsafe.WriteUnaligned(dst, (ulong)nativePaint);
@@ -167,6 +250,8 @@ public sealed unsafe class FerroSkiaRing
         else
         {
             Unsafe.WriteUnaligned(dst, pod);
+            _lastPod = pod;
+            _hasLastPod = true;
         }
     }
 
@@ -319,92 +404,92 @@ public sealed unsafe class FerroSkiaRing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawPaint(void* canvas, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 24);
-        WriteHeader(p, OpDrawPaint, nativePaint != null ? FlagNativePaint : (ushort)0, 24);
-        WritePaintSlot(p + 8, in pod, nativePaint);
+        byte* p = ReserveWithPaint(canvas, 8, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawPaint, flags, size);
+        WritePaintPayload(p + 8, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawRect(void* canvas, float l, float t, float r, float b, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 40);
-        WriteHeader(p, OpDrawRect, nativePaint != null ? FlagNativePaint : (ushort)0, 40);
+        byte* p = ReserveWithPaint(canvas, 24, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawRect, flags, size);
         Unsafe.WriteUnaligned(p + 8, l);
         Unsafe.WriteUnaligned(p + 12, t);
         Unsafe.WriteUnaligned(p + 16, r);
         Unsafe.WriteUnaligned(p + 20, b);
-        WritePaintSlot(p + 24, in pod, nativePaint);
+        WritePaintPayload(p + 24, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawRoundRect(void* canvas, float l, float t, float r, float b, float rx, float ry, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 48);
-        WriteHeader(p, OpDrawRoundRect, nativePaint != null ? FlagNativePaint : (ushort)0, 48);
+        byte* p = ReserveWithPaint(canvas, 32, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawRoundRect, flags, size);
         Unsafe.WriteUnaligned(p + 8, l);
         Unsafe.WriteUnaligned(p + 12, t);
         Unsafe.WriteUnaligned(p + 16, r);
         Unsafe.WriteUnaligned(p + 20, b);
         Unsafe.WriteUnaligned(p + 24, rx);
         Unsafe.WriteUnaligned(p + 28, ry);
-        WritePaintSlot(p + 32, in pod, nativePaint);
+        WritePaintPayload(p + 32, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawRRectRadii(void* canvas, float l, float t, float r, float b, ReadOnlySpan<float> radii8, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 72);
-        WriteHeader(p, OpDrawRRectRadii, nativePaint != null ? FlagNativePaint : (ushort)0, 72);
+        byte* p = ReserveWithPaint(canvas, 56, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawRRectRadii, flags, size);
         Unsafe.WriteUnaligned(p + 8, l);
         Unsafe.WriteUnaligned(p + 12, t);
         Unsafe.WriteUnaligned(p + 16, r);
         Unsafe.WriteUnaligned(p + 20, b);
         fixed (float* rad = radii8)
             Buffer.MemoryCopy(rad, p + 24, 32, 32);
-        WritePaintSlot(p + 56, in pod, nativePaint);
+        WritePaintPayload(p + 56, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawOval(void* canvas, float l, float t, float r, float b, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 40);
-        WriteHeader(p, OpDrawOval, nativePaint != null ? FlagNativePaint : (ushort)0, 40);
+        byte* p = ReserveWithPaint(canvas, 24, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawOval, flags, size);
         Unsafe.WriteUnaligned(p + 8, l);
         Unsafe.WriteUnaligned(p + 12, t);
         Unsafe.WriteUnaligned(p + 16, r);
         Unsafe.WriteUnaligned(p + 20, b);
-        WritePaintSlot(p + 24, in pod, nativePaint);
+        WritePaintPayload(p + 24, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawCircle(void* canvas, float cx, float cy, float radius, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 40);
-        WriteHeader(p, OpDrawCircle, nativePaint != null ? FlagNativePaint : (ushort)0, 40);
+        byte* p = ReserveWithPaint(canvas, 24, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawCircle, flags, size);
         Unsafe.WriteUnaligned(p + 8, cx);
         Unsafe.WriteUnaligned(p + 12, cy);
         Unsafe.WriteUnaligned(p + 16, radius);
         Unsafe.WriteUnaligned(p + 20, 0f);
-        WritePaintSlot(p + 24, in pod, nativePaint);
+        WritePaintPayload(p + 24, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawLine(void* canvas, float x0, float y0, float x1, float y1, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 40);
-        WriteHeader(p, OpDrawLine, nativePaint != null ? FlagNativePaint : (ushort)0, 40);
+        byte* p = ReserveWithPaint(canvas, 24, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawLine, flags, size);
         Unsafe.WriteUnaligned(p + 8, x0);
         Unsafe.WriteUnaligned(p + 12, y0);
         Unsafe.WriteUnaligned(p + 16, x1);
         Unsafe.WriteUnaligned(p + 20, y1);
-        WritePaintSlot(p + 24, in pod, nativePaint);
+        WritePaintPayload(p + 24, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawArc(void* canvas, float l, float t, float r, float b, float startAngle, float sweepAngle, bool useCenter, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 56);
-        WriteHeader(p, OpDrawArc, nativePaint != null ? FlagNativePaint : (ushort)0, 56);
+        byte* p = ReserveWithPaint(canvas, 40, in pod, nativePaint, out ushort flags, out uint size);
+        WriteHeader(p, OpDrawArc, flags, size);
         Unsafe.WriteUnaligned(p + 8, l);
         Unsafe.WriteUnaligned(p + 12, t);
         Unsafe.WriteUnaligned(p + 16, r);
@@ -413,49 +498,85 @@ public sealed unsafe class FerroSkiaRing
         Unsafe.WriteUnaligned(p + 28, sweepAngle);
         Unsafe.WriteUnaligned(p + 32, useCenter ? 1u : 0u);
         Unsafe.WriteUnaligned(p + 36, 0u);
-        WritePaintSlot(p + 40, in pod, nativePaint);
+        WritePaintPayload(p + 40, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawPoints(void* canvas, uint mode, ReadOnlySpan<float> xyPairs, int pointCount, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
         if (pointCount <= 0) return;
-        uint payloadBytes = (uint)(pointCount * 8);
-        uint size = (32u + payloadBytes + 7u) & ~7u;
-        byte* p = Reserve(canvas, size);
-        if (p == null) return;
-        WriteHeader(p, OpDrawPoints, nativePaint != null ? FlagNativePaint : (ushort)0, size);
+        ulong payloadBytes64 = (ulong)pointCount * 8ul;
+        if (payloadBytes64 + 32ul > _cap)
+        {
+            EnqueueDrawPointsChunked(canvas, mode, xyPairs, pointCount, in pod, nativePaint);
+            return;
+        }
+        uint payloadBytes = (uint)payloadBytes64;
+        byte* p = ReserveWithPaint(canvas, 16u + payloadBytes, in pod, nativePaint, out ushort flags, out uint size);
+        if (p == null)
+        {
+            EnqueueDrawPointsChunked(canvas, mode, xyPairs, pointCount, in pod, nativePaint);
+            return;
+        }
+        WriteHeader(p, OpDrawPoints, flags, size);
         Unsafe.WriteUnaligned(p + 8, mode);
         Unsafe.WriteUnaligned(p + 12, (uint)pointCount);
-        WritePaintSlot(p + 16, in pod, nativePaint);
+        WritePaintPayload(p + 16, flags, in pod, nativePaint);
+        uint ptsOff = size - payloadBytes;
         fixed (float* src = xyPairs)
-            Buffer.MemoryCopy(src, p + 32, payloadBytes, payloadBytes);
+            Buffer.MemoryCopy(src, p + ptsOff, payloadBytes, payloadBytes);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueDrawPolyline(void* canvas, bool closed, ReadOnlySpan<float> xyPairs, int pointCount, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void EnqueueDrawPointsChunked(void* canvas, uint mode, ReadOnlySpan<float> xyPairs, int pointCount, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        if (pointCount < 2) return;
-        uint payloadBytes = (uint)(pointCount * 8);
-        uint size = (32u + payloadBytes + 7u) & ~7u;
-        byte* p = Reserve(canvas, size);
-        if (p == null) return;
-        WriteHeader(p, OpDrawPolyline, nativePaint != null ? FlagNativePaint : (ushort)0, size);
+        int maxPts = (int)((_cap - 64u) / 8u);
+        if (mode == 1) maxPts &= ~1; // Lines mode requires even point counts per chunk
+        if (maxPts < 2) return;
+        int idx = 0;
+        while (idx < pointCount)
+        {
+            int take = Math.Min(maxPts, pointCount - idx);
+            if (mode == 1 && (take & 1) != 0) take--;
+            if (take <= 0) break;
+            EnqueueDrawPoints(canvas, mode, xyPairs.Slice(idx * 2, take * 2), take, in pod, nativePaint);
+            // Polygon mode connects consecutive vertices, so overlap by 1 vertex across chunk boundaries.
+            idx += (mode == 2 && idx + take < pointCount) ? (take - 1) : take;
+        }
+    }
+
+    /// <summary>
+    /// Streams a simple polyline directly into `FerroSkiaRing`. Returns `false` if the polyline
+    /// exceeds ring capacity so the caller falls back to `EnqueueDrawPath(path.SyncNativeHandle())`.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool EnqueueDrawPolyline(void* canvas, bool closed, ReadOnlySpan<float> xyPairs, int pointCount, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    {
+        if (pointCount < 2) return true;
+        ulong payloadBytes64 = (ulong)pointCount * 8ul;
+        if (payloadBytes64 + 32ul > _cap)
+            return false;
+        uint payloadBytes = (uint)payloadBytes64;
+        byte* p = ReserveWithPaint(canvas, 16u + payloadBytes, in pod, nativePaint, out ushort flags, out uint size);
+        if (p == null) return false;
+        WriteHeader(p, OpDrawPolyline, flags, size);
         Unsafe.WriteUnaligned(p + 8, closed ? 1u : 0u);
         Unsafe.WriteUnaligned(p + 12, (uint)pointCount);
-        WritePaintSlot(p + 16, in pod, nativePaint);
+        WritePaintPayload(p + 16, flags, in pod, nativePaint);
+        uint ptsOff = size - payloadBytes;
         fixed (float* src = xyPairs)
-            Buffer.MemoryCopy(src, p + 32, payloadBytes, payloadBytes);
+            Buffer.MemoryCopy(src, p + ptsOff, payloadBytes, payloadBytes);
+        return true;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawPath(void* canvas, void* pathPtr, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 32);
+        byte* p = ReserveWithPaint(canvas, 16, in pod, nativePaint, out ushort flags, out uint size);
         _hasNativeRefs = true;
-        WriteHeader(p, OpDrawPath, nativePaint != null ? FlagNativePaint : (ushort)0, 32);
+        WriteHeader(p, OpDrawPath, flags, size);
         Unsafe.WriteUnaligned(p + 8, (ulong)pathPtr);
-        WritePaintSlot(p + 16, in pod, nativePaint);
+        WritePaintPayload(p + 16, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -492,52 +613,100 @@ public sealed unsafe class FerroSkiaRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void EnqueueDrawTextUtf8(void* canvas, void* fontPtr, float x, float y, ReadOnlySpan<byte> utf8, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    public void EnqueueDrawBitmap(void* canvas, void* bitmapPtr, float x, float y, in FerroSkiaSamplingNative sampling, void* nativePaint)
     {
-        if (utf8.IsEmpty) return;
-        uint byteLen = (uint)utf8.Length;
-        uint size = (48u + byteLen + 7u) & ~7u;
-        byte* p = Reserve(canvas, size);
-        if (p == null) return;
+        byte* p = Reserve(canvas, 56);
         _hasNativeRefs = true;
-        WriteHeader(p, OpDrawTextUtf8, nativePaint != null ? FlagNativePaint : (ushort)0, size);
+        WriteHeader(p, OpDrawBitmap, 0, 56);
+        Unsafe.WriteUnaligned(p + 8, (ulong)bitmapPtr);
+        Unsafe.WriteUnaligned(p + 16, x);
+        Unsafe.WriteUnaligned(p + 20, y);
+        Unsafe.WriteUnaligned(p + 24, sampling);
+        Unsafe.WriteUnaligned(p + 48, (ulong)nativePaint);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void EnqueueDrawBitmapRect(void* canvas, void* bitmapPtr, bool hasSrc, float sl, float st, float sr, float sb, float dl, float dt, float dr, float db, in FerroSkiaSamplingNative sampling, void* nativePaint)
+    {
+        byte* p = Reserve(canvas, 88);
+        _hasNativeRefs = true;
+        WriteHeader(p, OpDrawBitmapRect, 0, 88);
+        Unsafe.WriteUnaligned(p + 8, (ulong)bitmapPtr);
+        Unsafe.WriteUnaligned(p + 16, hasSrc ? 1u : 0u);
+        Unsafe.WriteUnaligned(p + 20, sl);
+        Unsafe.WriteUnaligned(p + 24, st);
+        Unsafe.WriteUnaligned(p + 28, sr);
+        Unsafe.WriteUnaligned(p + 32, sb);
+        Unsafe.WriteUnaligned(p + 36, dl);
+        Unsafe.WriteUnaligned(p + 40, dt);
+        Unsafe.WriteUnaligned(p + 44, dr);
+        Unsafe.WriteUnaligned(p + 48, db);
+        Unsafe.WriteUnaligned(p + 52, sampling);
+        Unsafe.WriteUnaligned(p + 80, (ulong)nativePaint);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool EnqueueDrawTextUtf8(void* canvas, void* fontPtr, float x, float y, ReadOnlySpan<byte> utf8, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    {
+        if (utf8.IsEmpty) return true;
+        ulong paddedBytes64 = ((ulong)utf8.Length + 7ul) & ~7ul;
+        if (paddedBytes64 + 48ul > _cap)
+            return false;
+        uint paddedBytes = (uint)paddedBytes64;
+        byte* p = ReserveWithPaint(canvas, 32u + paddedBytes, in pod, nativePaint, out ushort flags, out uint size);
+        if (p == null) return false;
+        if (fontPtr != null) _hasNativeRefs = true;
+        WriteHeader(p, OpDrawTextUtf8, flags, size);
         Unsafe.WriteUnaligned(p + 8, (ulong)fontPtr);
         Unsafe.WriteUnaligned(p + 16, x);
         Unsafe.WriteUnaligned(p + 20, y);
-        Unsafe.WriteUnaligned(p + 24, byteLen);
+        Unsafe.WriteUnaligned(p + 24, (uint)utf8.Length);
         Unsafe.WriteUnaligned(p + 28, 0u);
-        WritePaintSlot(p + 32, in pod, nativePaint);
+        WritePaintPayload(p + 32, flags, in pod, nativePaint);
+        uint strOff = size - paddedBytes;
         fixed (byte* src = utf8)
-            Buffer.MemoryCopy(src, p + 48, byteLen, byteLen);
+            Buffer.MemoryCopy(src, p + strOff, (uint)utf8.Length, (uint)utf8.Length);
+        return true;
     }
 
-    public void EnqueueDrawText(void* canvas, void* fontPtr, float x, float y, ReadOnlySpan<char> text, in FerroSkiaInlinePaintNative pod, void* nativePaint)
+    /// <summary>
+    /// Encodes UTF-16 text directly into ring shared memory with zero intermediate allocations.
+    /// Returns `false` if text exceeds ring capacity so caller can draw via `SKTextBlob`.
+    /// </summary>
+    public bool EnqueueDrawText(void* canvas, void* fontPtr, float x, float y, ReadOnlySpan<char> text, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        if (text.IsEmpty) return;
-        int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
-        if (maxBytes <= 1024)
-        {
-            Span<byte> stack = stackalloc byte[maxBytes];
-            int n = Encoding.UTF8.GetBytes(text, stack);
-            EnqueueDrawTextUtf8(canvas, fontPtr, x, y, stack[..n], in pod, nativePaint);
-        }
-        else
-        {
-            byte[] arr = Encoding.UTF8.GetBytes(text.ToString());
-            EnqueueDrawTextUtf8(canvas, fontPtr, x, y, arr, in pod, nativePaint);
-        }
+        if (text.IsEmpty) return true;
+        int byteLen = Encoding.UTF8.GetByteCount(text);
+        if (byteLen <= 0) return true;
+        ulong paddedBytes64 = ((ulong)byteLen + 7ul) & ~7ul;
+        if (paddedBytes64 + 48ul > _cap)
+            return false;
+        uint paddedBytes = (uint)paddedBytes64;
+        byte* p = ReserveWithPaint(canvas, 32u + paddedBytes, in pod, nativePaint, out ushort flags, out uint size);
+        if (p == null) return false;
+        if (fontPtr != null) _hasNativeRefs = true;
+        WriteHeader(p, OpDrawTextUtf8, flags, size);
+        Unsafe.WriteUnaligned(p + 8, (ulong)fontPtr);
+        Unsafe.WriteUnaligned(p + 16, x);
+        Unsafe.WriteUnaligned(p + 20, y);
+        Unsafe.WriteUnaligned(p + 24, (uint)byteLen);
+        Unsafe.WriteUnaligned(p + 28, 0u);
+        WritePaintPayload(p + 32, flags, in pod, nativePaint);
+        uint strOff = size - paddedBytes;
+        Encoding.UTF8.GetBytes(text, new Span<byte>(p + strOff, byteLen));
+        return true;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawTextBlob(void* canvas, void* blobPtr, float x, float y, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 40);
+        byte* p = ReserveWithPaint(canvas, 24, in pod, nativePaint, out ushort flags, out uint size);
         _hasNativeRefs = true;
-        WriteHeader(p, OpDrawTextBlob, nativePaint != null ? FlagNativePaint : (ushort)0, 40);
+        WriteHeader(p, OpDrawTextBlob, flags, size);
         Unsafe.WriteUnaligned(p + 8, (ulong)blobPtr);
         Unsafe.WriteUnaligned(p + 16, x);
         Unsafe.WriteUnaligned(p + 20, y);
-        WritePaintSlot(p + 24, in pod, nativePaint);
+        WritePaintPayload(p + 24, flags, in pod, nativePaint);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -559,10 +728,10 @@ public sealed unsafe class FerroSkiaRing
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueDrawRegion(void* canvas, void* regionPtr, in FerroSkiaInlinePaintNative pod, void* nativePaint)
     {
-        byte* p = Reserve(canvas, 32);
+        byte* p = ReserveWithPaint(canvas, 16, in pod, nativePaint, out ushort flags, out uint size);
         _hasNativeRefs = true;
-        WriteHeader(p, OpDrawRegion, nativePaint != null ? FlagNativePaint : (ushort)0, 32);
+        WriteHeader(p, OpDrawRegion, flags, size);
         Unsafe.WriteUnaligned(p + 8, (ulong)regionPtr);
-        WritePaintSlot(p + 16, in pod, nativePaint);
+        WritePaintPayload(p + 16, flags, in pod, nativePaint);
     }
 }

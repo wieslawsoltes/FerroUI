@@ -31,11 +31,31 @@ namespace Avalonia.Media
                 locations.Add(loc);
             }
 
+            if (locations.Count == 1)
+            {
+                return locations[0] switch
+                {
+                    TextDecorationLocation.Underline => TextDecorations.Underline,
+                    TextDecorationLocation.Strikethrough => TextDecorations.Strikethrough,
+                    TextDecorationLocation.Overline => TextDecorations.Overline,
+                    TextDecorationLocation.Baseline => TextDecorations.Baseline,
+                    _ => new TextDecorationCollection(new[] { new TextDecoration { Location = locations[0] } }),
+                };
+            }
+
             var result = new TextDecorationCollection();
             foreach (var loc in locations)
                 result.Add(new TextDecoration { Location = loc });
             return result;
         }
+    }
+
+    public static partial class TextDecorations
+    {
+        public static TextDecorationCollection Underline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Underline } });
+        public static TextDecorationCollection Strikethrough { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Strikethrough } });
+        public static TextDecorationCollection Overline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Overline } });
+        public static TextDecorationCollection Baseline { get; } = new(new[] { new TextDecoration { Location = TextDecorationLocation.Baseline } });
     }
 
     public abstract partial class PathSegment

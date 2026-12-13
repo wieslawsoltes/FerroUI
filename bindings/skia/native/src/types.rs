@@ -18,13 +18,25 @@ use skia_safe as sk;
 /// - bit  12:     `IsAntialias`
 /// - bit  13:     `IsDither`
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct FerroSkiaInlinePaint {
     pub color: u32,
     pub flags: u32,
     pub stroke_width: f32,
     pub stroke_miter: f32,
 }
+
+impl PartialEq for FerroSkiaInlinePaint {
+    #[inline(always)]
+    fn eq(&self, other: &Self) -> bool {
+        self.color == other.color
+            && self.flags == other.flags
+            && self.stroke_width.to_bits() == other.stroke_width.to_bits()
+            && self.stroke_miter.to_bits() == other.stroke_miter.to_bits()
+    }
+}
+
+impl Eq for FerroSkiaInlinePaint {}
 
 impl FerroSkiaInlinePaint {
     #[inline(always)]
@@ -120,8 +132,37 @@ pub struct FerroSkiaFontMetrics {
 
 impl From<sk::font_metrics::FontMetrics> for FerroSkiaFontMetrics {
     fn from(m: sk::font_metrics::FontMetrics) -> Self {
+        let mut flags = 0u32;
+        let underline_thickness = match m.underline_thickness() {
+            Some(v) => {
+                flags |= 1 << 0;
+                v
+            }
+            None => 0.0,
+        };
+        let underline_position = match m.underline_position() {
+            Some(v) => {
+                flags |= 1 << 1;
+                v
+            }
+            None => 0.0,
+        };
+        let strikeout_thickness = match m.strikeout_thickness() {
+            Some(v) => {
+                flags |= 1 << 2;
+                v
+            }
+            None => 0.0,
+        };
+        let strikeout_position = match m.strikeout_position() {
+            Some(v) => {
+                flags |= 1 << 3;
+                v
+            }
+            None => 0.0,
+        };
         Self {
-            flags: 0,
+            flags,
             top: m.top,
             ascent: m.ascent,
             descent: m.descent,
@@ -133,10 +174,10 @@ impl From<sk::font_metrics::FontMetrics> for FerroSkiaFontMetrics {
             x_max: m.x_max,
             x_height: m.x_height,
             cap_height: m.cap_height,
-            underline_thickness: m.underline_thickness().unwrap_or(0.0),
-            underline_position: m.underline_position().unwrap_or(0.0),
-            strikeout_thickness: m.strikeout_thickness().unwrap_or(0.0),
-            strikeout_position: m.strikeout_position().unwrap_or(0.0),
+            underline_thickness,
+            underline_position,
+            strikeout_thickness,
+            strikeout_position,
         }
     }
 }
@@ -155,7 +196,9 @@ pub struct FerroSkiaSampling {
 impl FerroSkiaSampling {
     #[inline]
     pub fn to_sk(&self) -> sk::SamplingOptions {
-        if self.use_cubic != 0 {
+        if self.max_aniso > 0 {
+            sk::SamplingOptions::from_aniso(self.max_aniso)
+        } else if self.use_cubic != 0 {
             sk::SamplingOptions::from(sk::CubicResampler { b: self.cubic_b, c: self.cubic_c })
         } else {
             let filter = match self.filter {
@@ -263,7 +306,8 @@ pub fn color_type_from_i32(v: i32) -> sk::ColorType {
         21 => sk::ColorType::BGR101010xXR,
         22 => sk::ColorType::SRGBA8888,
         23 => sk::ColorType::R8UNorm,
-        _ => sk::ColorType::N32,
+        24 => sk::ColorType::RGBA10x6,
+        _ => sk::ColorType::Unknown,
     }
 }
 
@@ -294,7 +338,8 @@ pub fn color_type_to_i32(ct: sk::ColorType) -> i32 {
         sk::ColorType::BGR101010xXR => 21,
         sk::ColorType::SRGBA8888 => 22,
         sk::ColorType::R8UNorm => 23,
-        _ => 6, // BGRA8888 / N32 fallback
+        sk::ColorType::RGBA10x6 => 24,
+        _ => 0,
     }
 }
 
@@ -402,11 +447,11 @@ pub fn matrix_to_f32_9(m: &sk::Matrix) -> [f32; 9] {
 }
 
 #[inline]
-pub fn image_info_from_c(info: &FerroSkiaImageInfo) -> sk::ImageInfo {
+pub unsafe fn image_info_from_c(info: &FerroSkiaImageInfo) -> sk::ImageInfo {
     let cs = if info.color_space.is_null() {
         None
     } else {
-        Some(unsafe { &*(info.color_space as *const sk::ColorSpace) }.clone())
+        Some((&*(info.color_space as *const sk::ColorSpace)).clone())
     };
     sk::ImageInfo::new(
         (info.width, info.height),

@@ -208,6 +208,9 @@ pub extern "C" fn ferro_avalonia_ring_init(capacity: u32) -> *const FerroAvaloni
 /// or a negative status code on failure. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
+    if !ferroui_capi::ferro_is_ui_thread() {
+        return i64::from(ferroui_capi::FERRO_WRONG_THREAD);
+    }
     let Some(ring) = RING.get() else {
         return i64::from(FERRO_INVALID_STATE);
     };
@@ -228,33 +231,36 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
         std::ptr::copy_nonoverlapping(ring.buffer_ptr, scratch.as_mut_ptr().cast::<u8>(), end);
     }
 
-    let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
-
-    let mut pos = 0usize;
     let mut applied = 0u64;
     let mut errors = 0u64;
     let mut last_err = FERRO_OK;
 
-    while pos + 8 <= end {
-        let op = read_u16(buf, pos);
-        let flags = read_u16(buf, pos + 2);
-        let size = read_u32(buf, pos + 4) as usize;
-        if size < 8 || (size & 7) != 0 || pos + size > end {
-            last_err = FERRO_INVALID_ARGUMENT;
-            errors += 1;
-            break;
+    let run_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let buf: &[u8] = unsafe { std::slice::from_raw_parts(scratch.as_ptr().cast::<u8>(), end) };
+        let mut pos = 0usize;
+        while pos + 8 <= end {
+            let op = read_u16(buf, pos);
+            let flags = read_u16(buf, pos + 2);
+            let size = read_u32(buf, pos + 4) as usize;
+            if size < 8 || (size & 7) != 0 || size > end - pos {
+                last_err = FERRO_INVALID_ARGUMENT;
+                errors += 1;
+                break;
+            }
+            let rec = &buf[pos..pos + size];
+            let st: FerroStatus = execute_record(op, flags, rec);
+            applied += 1;
+            if st != FERRO_OK {
+                errors += 1;
+                last_err = st;
+            }
+            pos += size;
         }
-        let rec = &buf[pos..pos + size];
-        let st: FerroStatus = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            execute_record(op, flags, rec)
-        }))
-        .unwrap_or(FERRO_INVALID_ARGUMENT);
-        applied += 1;
-        if st != FERRO_OK {
-            errors += 1;
-            last_err = st;
-        }
-        pos += size;
+    }));
+
+    if run_res.is_err() {
+        errors += 1;
+        last_err = FERRO_INVALID_ARGUMENT;
     }
 
     SCRATCH_POOL.with(|pool| {
@@ -265,9 +271,9 @@ pub extern "C" fn ferro_avalonia_ring_flush() -> i64 {
     });
 
     ring.applied_count.fetch_add(applied, Ordering::Relaxed);
+    ring.last_status.store(last_err, Ordering::Relaxed);
     if errors > 0 {
         ring.error_count.fetch_add(errors, Ordering::Relaxed);
-        ring.last_status.store(last_err, Ordering::Relaxed);
     }
     applied as i64
 }
@@ -446,7 +452,18 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
             let stroke_argb = read_u32(rec, 52);
             let thickness = read_f64(rec, 56);
             if ctx < 0 {
-                crate::custom_draw::ferro_avalonia_ctx_draw_ellipse(ctx, x, y, w, h, fill_argb, stroke_argb, thickness)
+                let rx = w * 0.5;
+                let ry = h * 0.5;
+                crate::custom_draw::ferro_avalonia_ctx_draw_ellipse(
+                    ctx,
+                    x + rx,
+                    y + ry,
+                    rx,
+                    ry,
+                    fill_argb,
+                    stroke_argb,
+                    thickness,
+                )
             } else {
                 ferro_draw_ellipse(ctx, x, y, w, h, brush_or_zero(fill_argb), pen_or_zero(stroke_argb, thickness))
             }
@@ -536,7 +553,10 @@ fn execute_record(op: u16, flags: u16, rec: &[u8]) -> FerroStatus {
         FERRO_RING_OP_DRAW_POP if rec.len() >= 24 => {
             let ctx = read_i64(rec, 8);
             let count = read_i32(rec, 16);
-            for _ in 0..count.max(1) {
+            if count <= 0 {
+                return FERRO_OK;
+            }
+            for _ in 0..count {
                 let st = if ctx < 0 {
                     crate::custom_draw::ferro_avalonia_ctx_pop(ctx)
                 } else {

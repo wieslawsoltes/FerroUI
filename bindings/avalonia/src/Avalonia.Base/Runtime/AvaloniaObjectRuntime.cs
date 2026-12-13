@@ -27,6 +27,7 @@ namespace Avalonia
         private Dictionary<int, object?>? _localValues;
         private Dictionary<int, SortedDictionary<int, List<(object? Value, PriorityLease? Lease)>>>? _priorityValues;
         private Dictionary<int, (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority)>? _overriddenCurrentValues;
+        private Dictionary<int, object?>? _coercedDefaultValues;
         private Dictionary<int, (object? Value, BindingPriority Priority, StyleValueFrame Frame, StyleSetterEntry Entry)>? _styleValues;
         private List<StyleValueFrame>? _styleFrames;
         private Dictionary<int, object?>? _directStore;
@@ -380,6 +381,8 @@ namespace Avalonia
                 value = slotVal;
                 return true;
             }
+            if (_coercedDefaultValues != null && _coercedDefaultValues.TryGetValue(propId, out value))
+                return true;
             value = null;
             return false;
         }
@@ -803,6 +806,7 @@ namespace Avalonia
             if (_bindings != null && _bindings.Remove(property.Id, out var sub))
                 sub.Dispose();
             _overriddenCurrentValues?.Remove(property.Id);
+            _coercedDefaultValues?.Remove(property.Id);
             _localValues?.Remove(property.Id);
             _directStore?.Remove(property.Id);
 
@@ -840,16 +844,44 @@ namespace Avalonia
             VerifyAccessIfStrict();
             if (property is null || property.IsDirect) return;
             var oldValue = GetValueInternal(property);
-            object? baseValue = oldValue;
-            if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out var curOv))
+            (object? UncoercedValue, object? CoercedValue, BindingPriority AttachedPriority) curOv = default;
+            bool hasOverride = _overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out curOv);
+            bool hasSlot = TryGetEffectiveSlot(property.Id, out var slotVal, out var sp);
+            object? baseValue;
+            if (hasOverride)
                 baseValue = curOv.UncoercedValue;
+            else if (hasSlot)
+                baseValue = slotVal;
+            else if (property.Inherits && _inheritanceParent != null)
+                baseValue = _inheritanceParent.GetValueInternal(property);
+            else
+                baseValue = property.GetDefaultValueUntyped(GetType());
+
             var coerced = property.CoerceAndValidateUntyped(this, baseValue);
             if (!Equals(oldValue, coerced))
             {
-                if (_overriddenCurrentValues != null && _overriddenCurrentValues.TryGetValue(property.Id, out curOv))
-                    _overriddenCurrentValues[property.Id] = (curOv.UncoercedValue, coerced, curOv.AttachedPriority);
-                else if (TryGetEffectiveSlot(property.Id, out _, out var sp))
+                if (hasOverride)
+                {
+                    _overriddenCurrentValues![property.Id] = (curOv.UncoercedValue, coerced, curOv.AttachedPriority);
+                    _coercedDefaultValues?.Remove(property.Id);
+                }
+                else if (hasSlot)
+                {
                     StoreValue(property.Id, coerced, sp);
+                    _coercedDefaultValues?.Remove(property.Id);
+                }
+                else
+                {
+                    if (Equals(coerced, baseValue))
+                    {
+                        _coercedDefaultValues?.Remove(property.Id);
+                    }
+                    else
+                    {
+                        _coercedDefaultValues ??= new Dictionary<int, object?>(2);
+                        _coercedDefaultValues[property.Id] = coerced;
+                    }
+                }
                 SyncPropertyToFerro(property, oldValue, coerced);
                 RaiseUntypedChanged(property, oldValue, coerced, GetEffectivePriority(property));
                 if (property.Inherits)

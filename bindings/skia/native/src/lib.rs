@@ -125,4 +125,163 @@ mod tests {
             (t.surface_destroy)(surf);
         }
     }
+
+    #[test]
+    fn skia_round2_safety_and_optimizations() {
+        let t = unsafe { &*ferro_skia_api_table() };
+
+        // 1. ColorFilter compose (used to box Option<ColorFilter>!)
+        let cf1 = (t.color_filter_new_blend_mode)(0x80FF_0000, 3);
+        let cf2 = (t.color_filter_new_luma)();
+        assert!(!cf1.is_null() && !cf2.is_null());
+        let composed = unsafe { (t.color_filter_new_compose)(cf1, cf2) };
+        assert!(!composed.is_null());
+        let paint = (t.paint_new)();
+        unsafe {
+            (t.paint_set_color_filter)(paint, composed);
+            (t.paint_destroy)(paint);
+            (t.color_filter_destroy)(composed);
+            (t.color_filter_destroy)(cf2);
+            (t.color_filter_destroy)(cf1);
+        }
+
+        // 2. Self-aliasing Path::add_path & Region::op_region + Path::rewind preserves FillType
+        let p = (t.path_new)();
+        let rect = FerroSkiaRect { left: 0.0, top: 0.0, right: 10.0, bottom: 10.0 };
+        unsafe {
+            (t.path_set_fill_type)(p, 1); // EvenOdd
+            (t.path_add_rect)(p, &rect, 0);
+            (t.path_add_path)(p, p, 5.0, 5.0, 0);
+            assert!((t.path_point_count)(p) >= 8);
+            (t.path_rewind)(p);
+            assert_eq!((t.path_get_fill_type)(p), 1);
+            assert_eq!((t.path_point_count)(p), 0);
+            (t.path_destroy)(p);
+        }
+        let rgn = (t.region_new)();
+        let ir = FerroSkiaIRect { left: 0, top: 0, right: 20, bottom: 20 };
+        unsafe {
+            assert!((t.region_set_rect)(rgn, &ir));
+            let _ = (t.region_op_region)(rgn, rgn, 2); // Union with self
+            assert!((t.region_contains)(rgn, 10, 10));
+            (t.region_destroy)(rgn);
+        }
+
+        // 3. Direct raster surface wrapping (Borrows::release) + SKOP_DRAW_POLYLINE + FlagReuseLastPaint + negative restore_to_count + SKOP_DRAW_BITMAP + WEBP encode
+        let mut pixels = vec![0u8; 64 * 64 * 4];
+        let info = FerroSkiaImageInfo {
+            width: 64,
+            height: 64,
+            color_type: 4, // RGBA8888
+            alpha_type: 2, // Premul
+            color_space: std::ptr::null_mut(),
+        };
+        let surf = unsafe { (t.surface_new_raster_direct)(&info, pixels.as_mut_ptr(), 64 * 4) };
+        assert!(!surf.is_null());
+        let canvas = unsafe { (t.surface_canvas)(surf) };
+
+        // Create a 4x4 green bitmap for SKOP_DRAW_BITMAP
+        let bmp = (t.bitmap_new)();
+        let bmp_info = FerroSkiaImageInfo { width: 4, height: 4, color_type: 4, alpha_type: 2, color_space: std::ptr::null_mut() };
+        assert!(unsafe { (t.bitmap_alloc_pixels)(bmp, &bmp_info, 0) });
+        unsafe { (t.bitmap_erase)(bmp, 0xFF00_FF00) };
+        // OOB get_pixel must return 0 without panicking
+        assert_eq!(unsafe { (t.bitmap_get_pixel)(bmp, -1, 0) }, 0);
+        assert_eq!(unsafe { (t.bitmap_get_pixel)(bmp, 99, 99) }, 0);
+
+        let ring = (t.ring_init)(16384);
+        let r = unsafe { &*ring };
+        unsafe {
+            let buf = r.buffer;
+            let mut off = 0usize;
+
+            // Negative SKOP_RESTORE_TO_COUNT (must be ignored safely, no panic)
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_RESTORE_TO_COUNT);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), 0u16);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 16u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<i32>(), -5i32);
+            off += 16;
+
+            // Rect #1 with inline paint (40 bytes) -> red at [0,0,20,20]
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_RECT);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), 0u16);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 40u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 12).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<f32>(), 20.0);
+            std::ptr::write_unaligned(buf.add(off + 20).cast::<f32>(), 20.0);
+            let pod = FerroSkiaInlinePaint { color: 0xFFFF_0000, flags: (3 << 6) | (1 << 12), stroke_width: 0.0, stroke_miter: 4.0 };
+            std::ptr::write_unaligned(buf.add(off + 24).cast::<FerroSkiaInlinePaint>(), pod);
+            off += 40;
+
+            // Rect #2 with FERRO_SKIA_FLAG_REUSE_LAST_PAINT (24 bytes!) -> red at [20,0,40,20]
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_RECT);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), FERRO_SKIA_FLAG_REUSE_LAST_PAINT);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 24u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<f32>(), 20.0);
+            std::ptr::write_unaligned(buf.add(off + 12).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<f32>(), 40.0);
+            std::ptr::write_unaligned(buf.add(off + 20).cast::<f32>(), 20.0);
+            off += 24;
+
+            // SKOP_DRAW_POLYLINE with REUSE_LAST_PAINT (16 + 3*8 = 40 bytes) -> closed red triangle at [0..10, 30..40]
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_POLYLINE);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), FERRO_SKIA_FLAG_REUSE_LAST_PAINT);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 40u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<u32>(), 1u32); // closed
+            std::ptr::write_unaligned(buf.add(off + 12).cast::<u32>(), 3u32); // 3 pts
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 20).cast::<f32>(), 30.0);
+            std::ptr::write_unaligned(buf.add(off + 24).cast::<f32>(), 10.0);
+            std::ptr::write_unaligned(buf.add(off + 28).cast::<f32>(), 30.0);
+            std::ptr::write_unaligned(buf.add(off + 32).cast::<f32>(), 0.0);
+            std::ptr::write_unaligned(buf.add(off + 36).cast::<f32>(), 40.0);
+            off += 40;
+
+            // SKOP_DRAW_BITMAP (56 bytes) -> green 4x4 at (48, 48)
+            std::ptr::write_unaligned(buf.add(off).cast::<u16>(), SKOP_DRAW_BITMAP);
+            std::ptr::write_unaligned(buf.add(off + 2).cast::<u16>(), 0u16);
+            std::ptr::write_unaligned(buf.add(off + 4).cast::<u32>(), 56u32);
+            std::ptr::write_unaligned(buf.add(off + 8).cast::<u64>(), bmp as u64);
+            std::ptr::write_unaligned(buf.add(off + 16).cast::<f32>(), 48.0);
+            std::ptr::write_unaligned(buf.add(off + 20).cast::<f32>(), 48.0);
+            std::ptr::write_unaligned(buf.add(off + 24).cast::<FerroSkiaSampling>(), FerroSkiaSampling::default());
+            std::ptr::write_unaligned(buf.add(off + 48).cast::<u64>(), 0u64);
+            off += 56;
+
+            std::ptr::write_volatile(r.write_pos, off as u32);
+        }
+
+        let executed = unsafe { (t.ring_flush)(canvas) };
+        assert_eq!(executed, 4); // negative restore skipped, 4 draws executed
+        // Rect #2 (reused paint) at (30, 10) -> red
+        assert_eq!(&pixels[(10 * 64 + 30) * 4..(10 * 64 + 30) * 4 + 4], &[255, 0, 0, 255]);
+        // Polyline triangle at (2, 32) -> red
+        assert_eq!(&pixels[(32 * 64 + 2) * 4..(32 * 64 + 2) * 4 + 4], &[255, 0, 0, 255]);
+        // Bitmap at (50, 50) -> green
+        assert_eq!(&pixels[(50 * 64 + 50) * 4..(50 * 64 + 50) * 4 + 4], &[0, 255, 0, 255]);
+
+        // JPEG encode (format 3 -> FF D8 FF) & unsupported format returns null
+        let snap = unsafe { (t.surface_snapshot)(surf) };
+        let jpeg = unsafe { (t.image_encode)(snap, 3, 85) };
+        assert!(!jpeg.is_null());
+        let jlen = unsafe { (t.data_get_size)(jpeg) };
+        let jptr = unsafe { (t.data_get_ptr)(jpeg) };
+        assert!(jlen > 16);
+        let jmagic = unsafe { std::slice::from_raw_parts(jptr, 3) };
+        assert_eq!(jmagic, &[0xFF, 0xD8, 0xFF]);
+        assert!(unsafe { (t.image_encode)(snap, 99, 80) }.is_null());
+
+        // Empty bitmap as_image must return null cleanly (no panic)
+        let empty_bmp = (t.bitmap_new)();
+        assert!(unsafe { (t.bitmap_to_image)(empty_bmp) }.is_null());
+
+        unsafe {
+            (t.bitmap_destroy)(empty_bmp);
+            (t.data_destroy)(jpeg);
+            (t.image_destroy)(snap);
+            (t.bitmap_destroy)(bmp);
+            (t.surface_destroy)(surf);
+        }
+    }
 }

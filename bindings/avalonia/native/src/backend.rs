@@ -32,6 +32,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
+use std::sync::Mutex;
 
 // Windowing backend identifiers
 pub const FERRO_WINDOWING_AUTO: i32 = 0;
@@ -114,6 +115,7 @@ static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
 static ACTIVE_THEME: AtomicI32 = AtomicI32::new(FERRO_THEME_NONE);
 static FRAME_GEN: AtomicU64 = AtomicU64::new(0);
+static LOOP_STOP: Mutex<Option<CancellationToken>> = Mutex::new(None);
 
 /// Animation-frame callback signature invoked by FerroUI's native compositor tick.
 pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>;
@@ -122,8 +124,8 @@ pub type FerroAnimFrameFn = Option<unsafe extern "C" fn(token: i64, ticks: i64)>
 pub type FerroScrollChangedFn = Option<unsafe extern "C" fn(token: i64, dx: f64, dy: f64, dex: f64, dey: f64, dvx: f64, dvy: f64)>;
 
 /// Zero-copy shared-memory framebuffer descriptor returned to .NET 11.
-/// `data` points to `len` BGRA8888 bytes owned by the library and remains valid
-/// until the next capture call on the UI thread.
+/// `data` points to `len` pixel bytes (`format`: `1 = BGRA8888`, `2 = RGBA8888`)
+/// owned by the library and remains valid until the next capture call on the UI thread.
 #[repr(C)]
 pub struct FerroAvaloniaFramebuffer {
     pub width: u32,
@@ -142,6 +144,11 @@ struct CachedTransform {
     scale: Ref<ScaleTransform>,
     translate: Ref<TranslateTransform>,
     _group: Ref<TransformGroup>,
+    last_tx: f64,
+    last_ty: f64,
+    last_angle: f64,
+    last_sx: f64,
+    last_sy: f64,
 }
 
 struct DynamicFontCollection {
@@ -160,9 +167,9 @@ impl FontCollectionBaseImpl for DynamicFontCollection {
 
 ferroui_base::ferro_thread_local! {
     static INITIALIZED: Cell<bool> = const { Cell::new(false) };
-    static LOOP_STOP: RefCell<Option<CancellationToken>> = const { RefCell::new(None) };
     static LAST_PIXELS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    static LAST_DIMS: Cell<(u32, u32, u32)> = const { Cell::new((0, 0, 0)) };
+    /// `(width, height, stride, format)` where `format`: `1 = BGRA8888`, `2 = RGBA8888`.
+    static LAST_DIMS: Cell<(u32, u32, u32, u32)> = const { Cell::new((0, 0, 0, 1)) };
     static BRUSH_CACHE: RefCell<HashMap<u32, Rc<dyn IBrush>>> = RefCell::new(HashMap::new());
     static TRANSFORM_CACHE: RefCell<HashMap<FerroHandle, CachedTransform>> = RefCell::new(HashMap::new());
     static BITMAP_TABLE: RefCell<HashMap<u64, Rc<dyn IImage>>> = RefCell::new(HashMap::new());
@@ -186,7 +193,7 @@ unsafe fn slice_from_c_str<'a>(ptr: *const c_char, length: i64) -> Option<&'a st
 }
 
 #[inline]
-fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
+pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
     BRUSH_CACHE.with(|cache| {
         let mut map = cache.borrow_mut();
         if let Some(existing) = map.get(&argb) {
@@ -591,7 +598,18 @@ pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
         return FERRO_INVALID_STATE;
     };
     let stop = CancellationToken::new();
-    LOOP_STOP.with(|slot| *slot.borrow_mut() = Some(stop.clone()));
+    struct LoopStopGuard;
+    impl Drop for LoopStopGuard {
+        fn drop(&mut self) {
+            if let Ok(mut guard) = LOOP_STOP.lock() {
+                *guard = None;
+            }
+        }
+    }
+    if let Ok(mut guard) = LOOP_STOP.lock() {
+        *guard = Some(stop.clone());
+    }
+    let _loop_guard = LoopStopGuard;
 
     if window != 0 {
         let Some(obj) = object_of(window) else {
@@ -610,23 +628,21 @@ pub extern "C" fn ferro_avalonia_run_loop(window: FerroHandle) -> FerroStatus {
 
     if ACTIVE_WINDOWING.load(Ordering::Relaxed) == FERRO_WINDOWING_HEADLESS {
         Dispatcher::ui_thread().run_jobs(None);
-        LOOP_STOP.with(|slot| slot.borrow_mut().take());
         return FERRO_OK;
     }
 
     app.run_with_token(&stop);
-    LOOP_STOP.with(|slot| slot.borrow_mut().take());
     FERRO_OK
 }
 
-/// Stops the running `ferro_avalonia_run_loop`. UI thread only.
+/// Stops the running `ferro_avalonia_run_loop`. Safe to call from any thread.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_stop_loop() -> FerroStatus {
-    LOOP_STOP.with(|slot| {
-        if let Some(tok) = slot.borrow().as_ref() {
+    if let Ok(guard) = LOOP_STOP.lock() {
+        if let Some(tok) = guard.as_ref() {
             tok.cancel();
         }
-    });
+    }
     FERRO_OK
 }
 
@@ -684,21 +700,20 @@ pub unsafe extern "C" fn ferro_avalonia_add_font_bytes(
     let data = unsafe { std::slice::from_raw_parts(bytes, bytes_len as usize) }.to_vec();
     let uri_owned = uri_str.to_string();
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-        let collection = FONT_COLLECTIONS.with(|cell| {
-            let mut map = cell.borrow_mut();
-            if let Some(existing) = map.get(&uri_owned) {
-                return Ok(existing.clone());
-            }
+        // Lookup or create without holding FONT_COLLECTIONS RefCell across add_font_collection.
+        let existing = FONT_COLLECTIONS.with(|cell| cell.borrow().get(&uri_owned).cloned());
+        let col = if let Some(c) = existing {
+            c
+        } else {
             let Ok(url) = UriRef::parse_absolute(&uri_owned) else {
-                return Err(FERRO_INVALID_ARGUMENT);
+                return FERRO_INVALID_ARGUMENT;
             };
-            let col = Rc::new(DynamicFontCollection { base: FontCollectionBase::new(), key: url });
-            FontManager::current().add_font_collection(col.clone());
-            map.insert(uri_owned, col.clone());
-            Ok(col)
-        });
-        let Ok(col) = collection else {
-            return FERRO_INVALID_ARGUMENT;
+            let new_col = Rc::new(DynamicFontCollection { base: FontCollectionBase::new(), key: url });
+            FONT_COLLECTIONS.with(|cell| {
+                cell.borrow_mut().insert(uri_owned, new_col.clone());
+            });
+            FontManager::current().add_font_collection(new_col.clone());
+            new_col
         };
         let mut cursor = std::io::Cursor::new(data);
         if FontCollectionBase::try_add_glyph_typeface_from_stream(&*col, &mut cursor).is_some() {
@@ -816,10 +831,13 @@ pub unsafe extern "C" fn ferro_avalonia_set_linear_gradient(
     argb_colors: *const u32,
     stop_count: i32,
 ) -> FerroStatus {
+    if !sx.is_finite() || !sy.is_finite() || !ex.is_finite() || !ey.is_finite() {
+        return FERRO_INVALID_ARGUMENT;
+    }
     let Some(obj) = object_of(handle) else {
         return FERRO_BAD_HANDLE;
     };
-    if stop_count < 0 || (stop_count > 0 && (offsets.is_null() || argb_colors.is_null())) {
+    if stop_count < 0 || stop_count > 4096 || (stop_count > 0 && (offsets.is_null() || argb_colors.is_null())) {
         return FERRO_INVALID_ARGUMENT;
     }
     let sp = RelativePoint::new(
@@ -843,7 +861,8 @@ pub unsafe extern "C" fn ferro_avalonia_set_linear_gradient(
         let off_s = unsafe { std::slice::from_raw_parts(offsets, n) };
         let col_s = unsafe { std::slice::from_raw_parts(argb_colors, n) };
         for i in 0..n {
-            stops.push(ImmutableGradientStop::new(off_s[i], Color::from_uint32(col_s[i])));
+            let off = if off_s[i].is_finite() { off_s[i] } else { 0.0 };
+            stops.push(ImmutableGradientStop::new(off, Color::from_uint32(col_s[i])));
         }
     }
     let lgb = ImmutableLinearGradientBrush::new(&stops, 1.0, None, None, spread, Some(sp), Some(ep), None);
@@ -967,8 +986,8 @@ pub extern "C" fn ferro_avalonia_set_box_shadow(
 }
 
 /// Fast in-place compositor `RenderTransform` setter (`Rotate` -> `Scale` -> `Translate`).
-/// Reuses cached native transform instances per visual so per-frame updates mutate transforms
-/// in place without triggering layout invalidation! UI thread only.
+/// Reuses cached native transform instances per visual AND skips unchanged components so
+/// per-frame animations only invalidate properties that actually changed! UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_set_transform(
     handle: FerroHandle,
@@ -984,9 +1003,43 @@ pub extern "C" fn ferro_avalonia_set_transform(
     let Some(vis) = obj.cast::<Visual>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    TRANSFORM_CACHE.with(|cache| {
+    // Clone handles and compute change flags inside TRANSFORM_CACHE, then DROP the RefCell
+    // borrow BEFORE calling any FerroUI setters (prevents re-entrant BorrowMutError!).
+    let (new_group, rotate, scale, translate, ch_angle, ch_sx, ch_sy, ch_tx, ch_ty) = TRANSFORM_CACHE.with(|cache| {
         let mut map = cache.borrow_mut();
-        let entry = map.entry(handle).or_insert_with(|| {
+        if let Some(entry) = map.get_mut(&handle) {
+            let ch_angle = entry.last_angle.to_bits() != angle_deg.to_bits();
+            let ch_sx = entry.last_sx.to_bits() != sx.to_bits();
+            let ch_sy = entry.last_sy.to_bits() != sy.to_bits();
+            let ch_tx = entry.last_tx.to_bits() != tx.to_bits();
+            let ch_ty = entry.last_ty.to_bits() != ty.to_bits();
+            if ch_angle {
+                entry.last_angle = angle_deg;
+            }
+            if ch_sx {
+                entry.last_sx = sx;
+            }
+            if ch_sy {
+                entry.last_sy = sy;
+            }
+            if ch_tx {
+                entry.last_tx = tx;
+            }
+            if ch_ty {
+                entry.last_ty = ty;
+            }
+            (
+                None,
+                entry.rotate.clone(),
+                entry.scale.clone(),
+                entry.translate.clone(),
+                ch_angle,
+                ch_sx,
+                ch_sy,
+                ch_tx,
+                ch_ty,
+            )
+        } else {
             let rotate = RotateTransform::new();
             let scale = ScaleTransform::new();
             let translate = TranslateTransform::new();
@@ -996,15 +1049,47 @@ pub extern "C" fn ferro_avalonia_set_transform(
                 scale.clone().upcast::<Transform>(),
                 translate.clone().upcast::<Transform>(),
             ]));
-            vis.set_render_transform(Some((&group).into()));
-            CachedTransform { rotate, scale, translate, _group: group }
-        });
-        entry.rotate.set_angle(angle_deg);
-        entry.scale.set_scale_x(sx);
-        entry.scale.set_scale_y(sy);
-        entry.translate.set_x(tx);
-        entry.translate.set_y(ty);
+            let ch_angle = angle_deg.to_bits() != 0.0f64.to_bits();
+            let ch_sx = sx.to_bits() != 1.0f64.to_bits();
+            let ch_sy = sy.to_bits() != 1.0f64.to_bits();
+            let ch_tx = tx.to_bits() != 0.0f64.to_bits();
+            let ch_ty = ty.to_bits() != 0.0f64.to_bits();
+            map.insert(
+                handle,
+                CachedTransform {
+                    rotate: rotate.clone(),
+                    scale: scale.clone(),
+                    translate: translate.clone(),
+                    _group: group.clone(),
+                    last_tx: tx,
+                    last_ty: ty,
+                    last_angle: angle_deg,
+                    last_sx: sx,
+                    last_sy: sy,
+                },
+            );
+            (Some(group), rotate, scale, translate, ch_angle, ch_sx, ch_sy, ch_tx, ch_ty)
+        }
     });
+
+    if ch_angle {
+        rotate.set_angle(angle_deg);
+    }
+    if ch_sx {
+        scale.set_scale_x(sx);
+    }
+    if ch_sy {
+        scale.set_scale_y(sy);
+    }
+    if ch_tx {
+        translate.set_x(tx);
+    }
+    if ch_ty {
+        translate.set_y(ty);
+    }
+    if let Some(group) = new_group {
+        vis.set_render_transform(Some((&group).into()));
+    }
     FERRO_OK
 }
 
@@ -1118,10 +1203,13 @@ pub extern "C" fn ferro_avalonia_panel_insert_child(
     let Some(ctrl) = cobj.cast::<Control>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    let children = panel.children();
-    let idx = (index.max(0) as usize).min(children.count());
-    children.insert(idx, ctrl);
-    FERRO_OK
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let children = panel.children();
+        let idx = (index.max(0) as usize).min(children.count());
+        children.insert(idx, ctrl);
+        FERRO_OK
+    }))
+    .unwrap_or(FERRO_INVALID_STATE)
 }
 
 /// Moves a child inside a native `Panel` from `old_index` to `new_index` without detachment.
@@ -1190,7 +1278,25 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_create_rgba(
     len: i64,
     is_opaque: bool,
 ) -> u64 {
-    if width <= 0 || height <= 0 || stride < width * 4 || rgba.is_null() || len <= 0 {
+    if width <= 0 || height <= 0 || stride <= 0 || rgba.is_null() || len <= 0 {
+        return 0;
+    }
+    let Some(row_bytes) = (width as usize).checked_mul(4) else {
+        return 0;
+    };
+    let src_stride = stride as usize;
+    if src_stride < row_bytes {
+        return 0;
+    }
+    let Some(required) = (height as usize)
+        .checked_sub(1)
+        .and_then(|h1| h1.checked_mul(src_stride))
+        .and_then(|off| off.checked_add(row_bytes))
+    else {
+        return 0;
+    };
+    let len_u = len as usize;
+    if len_u < required || len_u > isize::MAX as usize {
         return 0;
     }
     use ferroui_base::LocatorExtensions;
@@ -1200,7 +1306,7 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_create_rgba(
     {
         return 0;
     }
-    let src = unsafe { std::slice::from_raw_parts(rgba, len as usize) };
+    let src = unsafe { std::slice::from_raw_parts(rgba, len_u) };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let bitmap = WriteableBitmap::new(
             PixelSize::new(width, height),
@@ -1209,15 +1315,13 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_create_rgba(
             Some(if is_opaque { AlphaFormat::Opaque } else { AlphaFormat::Unpremul }),
         );
         let locked = bitmap.lock();
-        let row = (width as usize) * 4;
         let dst_stride = locked.row_bytes() as usize;
-        let src_stride = stride as usize;
         locked.with_data(&mut |dst| {
             for y in 0..(height as usize) {
                 let s0 = y * src_stride;
                 let d0 = y * dst_stride;
-                if s0 + row <= src.len() && d0 + row <= dst.len() {
-                    dst[d0..d0 + row].copy_from_slice(&src[s0..s0 + row]);
+                if s0 + row_bytes <= src.len() && d0 + row_bytes <= dst.len() {
+                    dst[d0..d0 + row_bytes].copy_from_slice(&src[s0..s0 + row_bytes]);
                 }
             }
         });
@@ -1273,13 +1377,16 @@ pub unsafe extern "C" fn ferro_avalonia_textblock_set_inlines(
     inline_handles: *const FerroHandle,
     count: i32,
 ) -> FerroStatus {
+    if count < 0 || (count > 0 && inline_handles.is_null()) {
+        return FERRO_INVALID_ARGUMENT;
+    }
     let Some(obj) = object_of(tb_handle) else {
         return FERRO_BAD_HANDLE;
     };
     let Some(tb) = obj.cast::<TextBlock>() else {
         return FERRO_TYPE_MISMATCH;
     };
-    if count <= 0 || inline_handles.is_null() {
+    if count == 0 {
         tb.set_inlines(None);
         return FERRO_OK;
     }
@@ -1547,16 +1654,24 @@ pub unsafe extern "C" fn ferro_avalonia_element_desired_size(
     FERRO_OK
 }
 
-fn fnv1a_and_non_blank(bytes: &[u8]) -> (u64, u64) {
+fn fnv1a_and_non_blank(bytes: &[u8], width: usize, height: usize, stride: usize) -> (u64, u64) {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mut non_blank: u64 = 0;
-    for chunk in bytes.chunks_exact(4) {
-        let px = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
-        if px != 0 {
-            non_blank += 1;
+    let row_bytes = width.saturating_mul(4);
+    for row in 0..height {
+        let start = row.saturating_mul(stride);
+        let end = start.saturating_add(row_bytes);
+        if end > bytes.len() {
+            break;
         }
-        hash ^= u64::from(px);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        for chunk in bytes[start..end].chunks_exact(4) {
+            let px = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+            if px != 0 {
+                non_blank += 1;
+            }
+            hash ^= u64::from(px);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
     }
     (non_blank, hash)
 }
@@ -1576,6 +1691,7 @@ unsafe fn render_capture_impl(
     }
     #[cfg(feature = "headless")]
     {
+        use ferroui_base::platform::ILockedFramebuffer;
         use ferroui_headless::HeadlessWindowExtensions;
 
         let Some(obj) = object_of(window) else {
@@ -1584,58 +1700,73 @@ unsafe fn render_capture_impl(
         let Some(top) = obj.cast::<TopLevel>() else {
             return FERRO_TYPE_MISMATCH;
         };
-        Dispatcher::ui_thread().run_jobs(None);
-        let Some(bitmap) = top.capture_rendered_frame() else {
-            return FERRO_INVALID_STATE;
-        };
-        let locked = bitmap.lock();
-        let size = locked.size();
-        let stride = locked.row_bytes().max(0) as u32;
-        let width = size.width.max(0) as u32;
-        let height = size.height.max(0) as u32;
-        let total = (stride as usize).saturating_mul(height as usize);
-        let mut non_blank = 0u64;
-        let mut checksum = 0u64;
-        let mut ptr: *const u8 = std::ptr::null();
-
-        LAST_PIXELS.with(|cell| {
-            let mut dst = cell.borrow_mut();
-            dst.resize(total, 0);
-            locked.with_data(&mut |src| {
-                let n = src.len().min(dst.len());
-                dst[..n].copy_from_slice(&src[..n]);
-            });
-            if compute_stats {
-                let (nb, cs) = fnv1a_and_non_blank(&dst);
-                non_blank = nb;
-                checksum = cs;
-            }
-            ptr = dst.as_ptr();
-        });
-        locked.dispose();
-        LAST_DIMS.with(|d| d.set((width, height, stride)));
-
-        let gen = FRAME_GEN.fetch_add(1, Ordering::Relaxed) + 1;
-        unsafe {
-            *out = FerroAvaloniaFramebuffer {
-                width,
-                height,
-                stride,
-                format: 1, // BGRA8888
-                generation: gen,
-                data: ptr,
-                len: total,
-                non_blank_pixels: non_blank,
-                checksum,
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            Dispatcher::ui_thread().run_jobs(None);
+            let Some(bitmap) = top.capture_rendered_frame() else {
+                return FERRO_INVALID_STATE;
             };
-        }
-        FERRO_OK
+            let locked = bitmap.lock();
+            struct LockedGuard(Rc<dyn ILockedFramebuffer>);
+            impl Drop for LockedGuard {
+                fn drop(&mut self) {
+                    self.0.dispose();
+                }
+            }
+            let locked_guard = LockedGuard(locked);
+            let size = locked_guard.0.size();
+            let stride = locked_guard.0.row_bytes().max(0) as u32;
+            let width = size.width.max(0) as u32;
+            let height = size.height.max(0) as u32;
+            let format: u32 = if locked_guard.0.format() == PixelFormat::RGBA8888 {
+                2 // RGBA8888
+            } else {
+                1 // BGRA8888
+            };
+            let total = (stride as usize).saturating_mul(height as usize);
+            let mut non_blank = 0u64;
+            let mut checksum = 0u64;
+            let mut ptr: *const u8 = std::ptr::null();
+
+            LAST_PIXELS.with(|cell| {
+                let mut dst = cell.borrow_mut();
+                dst.resize(total, 0);
+                locked_guard.0.with_data(&mut |src| {
+                    let n = src.len().min(dst.len());
+                    dst[..n].copy_from_slice(&src[..n]);
+                });
+                if compute_stats {
+                    let (nb, cs) = fnv1a_and_non_blank(&dst, width as usize, height as usize, stride as usize);
+                    non_blank = nb;
+                    checksum = cs;
+                }
+                ptr = dst.as_ptr();
+            });
+            drop(locked_guard);
+            LAST_DIMS.with(|d| d.set((width, height, stride, format)));
+
+            let gen = FRAME_GEN.fetch_add(1, Ordering::Relaxed) + 1;
+            unsafe {
+                *out = FerroAvaloniaFramebuffer {
+                    width,
+                    height,
+                    stride,
+                    format,
+                    generation: gen,
+                    data: ptr,
+                    len: total,
+                    non_blank_pixels: non_blank,
+                    checksum,
+                };
+            }
+            FERRO_OK
+        }))
+        .unwrap_or(ferroui_capi::FERRO_ERROR)
     }
 }
 
 /// Renders a headless window using FerroUI's active rendering backend, populates `out`
-/// with a direct pointer to the BGRA8888 pixel buffer, and computes non-blank + checksum stats.
-/// UI thread only.
+/// with a direct pointer to the captured pixel buffer (`format`: `1=BGRA8888`, `2=RGBA8888`),
+/// and computes non-blank + checksum stats. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_window_render_capture(
     window: FerroHandle,
@@ -1670,27 +1801,12 @@ pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, lengt
         let Some(path_str) = (unsafe { slice_from_c_str(path, length) }) else {
             return FERRO_INVALID_ARGUMENT;
         };
-        let (width, height, stride) = LAST_DIMS.with(|d| d.get());
+        let (width, height, stride, format) = LAST_DIMS.with(|d| d.get());
         if width == 0 || height == 0 {
             return FERRO_INVALID_STATE;
         }
-        let mut rgba = Vec::with_capacity((width as usize) * (height as usize) * 4);
-        LAST_PIXELS.with(|cell| {
-            let src = cell.borrow();
-            for row in 0..(height as usize) {
-                let row_start = row * (stride as usize);
-                for col in 0..(width as usize) {
-                    let i = row_start + col * 4;
-                    if i + 4 <= src.len() {
-                        // BGRA -> RGBA
-                        rgba.push(src[i + 2]);
-                        rgba.push(src[i + 1]);
-                        rgba.push(src[i]);
-                        rgba.push(src[i + 3]);
-                    }
-                }
-            }
-        });
+        let row_bytes = (width as usize).saturating_mul(4);
+        let expected = row_bytes.saturating_mul(height as usize);
         let Ok(file) = std::fs::File::create(path_str) else {
             return ferroui_capi::FERRO_ERROR;
         };
@@ -1700,7 +1816,44 @@ pub unsafe extern "C" fn ferro_avalonia_save_last_png(path: *const c_char, lengt
         let Ok(mut writer) = encoder.write_header() else {
             return ferroui_capi::FERRO_ERROR;
         };
-        if writer.write_image_data(&rgba).is_err() {
+
+        // Zero-copy fast path when framebuffer is already tightly packed RGBA8888!
+        if format == 2 && (stride as usize) == row_bytes {
+            let ok = LAST_PIXELS.with(|cell| {
+                let src = cell.borrow();
+                src.len() >= expected && writer.write_image_data(&src[..expected]).is_ok()
+            });
+            return if ok { FERRO_OK } else { ferroui_capi::FERRO_ERROR };
+        }
+
+        let mut rgba = Vec::with_capacity(expected);
+        LAST_PIXELS.with(|cell| {
+            let src = cell.borrow();
+            if format == 2 {
+                // RGBA8888 with stride padding: copy rows directly without swizzle.
+                for row in 0..(height as usize) {
+                    let row_start = row * (stride as usize);
+                    if row_start + row_bytes <= src.len() {
+                        rgba.extend_from_slice(&src[row_start..row_start + row_bytes]);
+                    }
+                }
+            } else {
+                // BGRA8888 -> RGBA8888 swizzle.
+                for row in 0..(height as usize) {
+                    let row_start = row * (stride as usize);
+                    for col in 0..(width as usize) {
+                        let i = row_start + col * 4;
+                        if i + 4 <= src.len() {
+                            rgba.push(src[i + 2]);
+                            rgba.push(src[i + 1]);
+                            rgba.push(src[i]);
+                            rgba.push(src[i + 3]);
+                        }
+                    }
+                }
+            }
+        });
+        if rgba.len() != expected || writer.write_image_data(&rgba).is_err() {
             return ferroui_capi::FERRO_ERROR;
         }
         FERRO_OK
@@ -1737,10 +1890,13 @@ pub extern "C" fn ferro_avalonia_headless_mouse(
         };
         let pt = Point::new(x, y);
         let btn = match button {
+            0 => MouseButton::None,
             1 => MouseButton::Left,
             2 => MouseButton::Right,
             3 => MouseButton::Middle,
-            _ => MouseButton::Left,
+            4 => MouseButton::XButton1,
+            5 => MouseButton::XButton2,
+            _ => MouseButton::None,
         };
         let mods = RawInputModifiers::from_bits_truncate(modifiers as i32);
         match kind {

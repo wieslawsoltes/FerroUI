@@ -1170,7 +1170,7 @@ namespace Avalonia.Data
                     if (close > idx)
                     {
                         var inside = s.Substring(idx + 1, close - idx - 1).Trim();
-                        var parts = inside.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                        var parts = inside.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
                         if (parts.Length == 1)
                         {
                             if (int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int lvl))
@@ -1367,16 +1367,29 @@ namespace Avalonia.Data
             }
         }
 
+        private bool _inUpdateSource;
+        private bool _sourceChangedDuringUpdateSource;
+
         private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (!_disposed && !_updating)
-                UpdateTarget();
+            if (_disposed) return;
+            if (_updating)
+            {
+                if (_inUpdateSource) _sourceChangedDuringUpdateSource = true;
+                return;
+            }
+            UpdateTarget();
         }
 
         private void OnSourceAoPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
         {
-            if (!_disposed && !_updating)
-                UpdateTarget();
+            if (_disposed) return;
+            if (_updating)
+            {
+                if (_inUpdateSource) _sourceChangedDuringUpdateSource = true;
+                return;
+            }
+            UpdateTarget();
         }
 
         private void ResolveAndUpdate()
@@ -1627,6 +1640,8 @@ namespace Avalonia.Data
             if (ReferenceEquals(val, BindingOperations.DoNothing) || ReferenceEquals(val, AvaloniaProperty.UnsetValue)) return;
             if (_negateCount > 0 && TryApplyNegation(val, _negateCount, out var negVal)) val = negVal;
             _updating = true;
+            _inUpdateSource = true;
+            _sourceChangedDuringUpdateSource = false;
             try
             {
                 if (_templateProp != null && src is AvaloniaObject tao)
@@ -1634,7 +1649,16 @@ namespace Avalonia.Data
                 else
                     TryWritePath(src, _path, val);
             }
-            finally { _updating = false; }
+            finally
+            {
+                _inUpdateSource = false;
+                _updating = false;
+            }
+            if (_sourceChangedDuringUpdateSource && !_disposed && _mode == BindingMode.TwoWay)
+            {
+                _sourceChangedDuringUpdateSource = false;
+                UpdateTarget();
+            }
         }
 
         internal readonly struct PathEvalResult

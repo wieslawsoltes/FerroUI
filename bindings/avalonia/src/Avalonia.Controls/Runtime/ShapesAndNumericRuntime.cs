@@ -261,7 +261,11 @@ namespace Avalonia.Controls.Shapes
             get
             {
                 if (_definingGeometry == null)
+                {
                     _definingGeometry = CreateDefiningGeometry();
+                    if (_definingGeometry != null)
+                        _definingGeometry.Changed += OnGeometryChanged;
+                }
                 return _definingGeometry;
             }
         }
@@ -290,9 +294,14 @@ namespace Avalonia.Controls.Shapes
 
         protected void InvalidateGeometry()
         {
-            _definingGeometry = null;
+            if (_definingGeometry != null)
+            {
+                _definingGeometry.Changed -= OnGeometryChanged;
+                _definingGeometry = null;
+            }
             _renderedGeometry = null;
             InvalidateMeasure();
+            InvalidateVisual();
         }
 
         internal static (Size size, Matrix transform) CalculateSizeAndTransform(Size availableSize, Rect shapeBounds, Stretch stretch)
@@ -470,6 +479,27 @@ namespace Avalonia.Controls.Shapes
 
         protected override Geometry CreateDefiningGeometry()
             => new LineGeometry(StartPoint, EndPoint);
+    }
+
+    public partial class Polyline
+    {
+        static Polyline()
+        {
+            StrokeThicknessProperty.OverrideDefaultValue<Polyline>(1.0);
+            AffectsGeometry<Polyline>(PointsProperty, FillRuleProperty, FillProperty);
+        }
+
+        public Polyline()
+        {
+            SetValue(PointsProperty, new Points(), BindingPriority.Template);
+        }
+
+        protected override Geometry CreateDefiningGeometry()
+        {
+            var isFilled = Fill != null;
+            var pts = Points ?? new Points();
+            return new PolylineGeometry(pts, isFilled, FillRule) { Points = pts };
+        }
     }
 }
 

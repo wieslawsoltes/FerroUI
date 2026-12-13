@@ -351,6 +351,20 @@ public static unsafe class FerroHandleRegistry
             return 0;
         int count = 0;
         var api = FerroNative.Api;
+        if (FerroNative.HasV4)
+        {
+            ulong* batch = stackalloc ulong[64];
+            while (true)
+            {
+                int n = 0;
+                while (n < 64 && s_pendingRelease.TryDequeue(out var h))
+                    batch[n++] = h;
+                if (n == 0) break;
+                api->BatchRelease(batch, n);
+                count += n;
+            }
+            return count;
+        }
         while (s_pendingRelease.TryDequeue(out var h))
         {
             api->ReleaseTransformCache(h);

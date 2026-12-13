@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
@@ -411,6 +412,220 @@ internal static class Program
             // Outside clip rect (305, 45) must NOT be cyan
             var outsideClip = ReadFb(308, 45);
             Assert(outsideClip.Green < 40 && outsideClip.Blue < 40, $"Outside clip expected dark, got {outsideClip}");
+        });
+
+        // 10. Round 2: Previously shadowed overloads, SKBitmap direct DrawBitmap / Resize / Copy / Formats
+        RunTest("Round2_ShadowedOverloadsAndBitmapOps", () =>
+        {
+            // ZeroPixels flag
+            using var zeroBmp = new SKBitmap(new SKImageInfo(16, 16, SKColorType.Rgba8888, SKAlphaType.Premul), SKBitmapAllocFlags.ZeroPixels);
+            Assert(zeroBmp.GetPixel(8, 8) == new SKColor(0, 0, 0, 0), "ZeroPixels");
+
+            // SetPixel + GetPixel across Rgba8888, Bgra8888, Rgb565, Alpha8, Gray8, Premul
+            using var bgra = new SKBitmap(16, 16, SKColorType.Bgra8888, SKAlphaType.Premul);
+            bgra.SetPixel(2, 2, new SKColor(200, 100, 50, 128));
+            var readBgra = bgra.PeekPixels().GetPixelColor(2, 2);
+            AssertColorClose(readBgra, new SKColor(200, 100, 50, 128), 3, "Bgra8888 premul roundtrip");
+
+            using var rgb565 = new SKBitmap(8, 8, SKColorType.Rgb565, SKAlphaType.Opaque);
+            rgb565.SetPixel(1, 1, new SKColor(255, 0, 0, 255));
+            AssertColorClose(rgb565.PeekPixels().GetPixelColor(1, 1), new SKColor(255, 0, 0, 255), 8, "Rgb565");
+
+            using var alpha8 = new SKBitmap(8, 8, SKColorType.Alpha8, SKAlphaType.Premul);
+            alpha8.SetPixel(1, 1, new SKColor(0, 0, 0, 180));
+            Assert(alpha8.PeekPixels().GetPixelColor(1, 1).Alpha == 180, "Alpha8");
+
+            // SKBitmap.FromImage (previously broken by shadowed 3-arg SKImage.ReadPixels!)
+            using var srcBmp = new SKBitmap(32, 32, SKColorType.Rgba8888, SKAlphaType.Premul);
+            srcBmp.Erase(new SKColor(40, 160, 220, 255));
+            using var srcImg = SKImage.FromBitmap(srcBmp)!;
+            using var roundTripBmp = SKBitmap.FromImage(srcImg);
+            Assert(roundTripBmp != null && roundTripBmp.Width == 32, "SKBitmap.FromImage");
+            AssertColorClose(roundTripBmp!.GetPixel(16, 16), new SKColor(40, 160, 220, 255), 1, "FromImage pixel");
+
+            // SKBitmap.ToShader() (previously shadowed!), SKShader.CreateBitmap(src), SKShader.CreateImage(img)
+            using var bmpShader = srcBmp.ToShader();
+            Assert(bmpShader != null && bmpShader.Handle != IntPtr.Zero, "SKBitmap.ToShader()");
+            using var bmpShader2 = SKShader.CreateBitmap(srcBmp);
+            Assert(bmpShader2 != null && bmpShader2.Handle != IntPtr.Zero, "SKShader.CreateBitmap(bmp)");
+            using var imgShader = SKShader.CreateImage(srcImg);
+            Assert(imgShader != null && imgShader.Handle != IntPtr.Zero, "SKShader.CreateImage(img)");
+
+            // SKImageFilter exact-arity overloads (previously shadowed!)
+            using var blur3 = SKImageFilter.CreateBlur(2f, 2f, SKShaderTileMode.Clamp);
+            Assert(blur3 != null && blur3.Handle != IntPtr.Zero, "CreateBlur(3)");
+            using var shadow5 = SKImageFilter.CreateDropShadow(2, 2, 1, 1, SKColors.Black);
+            Assert(shadow5 != null && shadow5.Handle != IntPtr.Zero, "CreateDropShadow(5)");
+            using var shadowOnly5 = SKImageFilter.CreateDropShadowOnly(2, 2, 1, 1, SKColors.Black);
+            Assert(shadowOnly5 != null && shadowOnly5.Handle != IntPtr.Zero, "CreateDropShadowOnly(5)");
+            using var offset2 = SKImageFilter.CreateOffset(3, 4);
+            Assert(offset2 != null && offset2.Handle != IntPtr.Zero, "CreateOffset(2)");
+            using var cf = SKColorFilter.CreateBlendMode(SKColors.Red, SKBlendMode.SrcIn)!;
+            using var cfFilter1 = SKImageFilter.CreateColorFilter(cf);
+            Assert(cfFilter1 != null && cfFilter1.Handle != IntPtr.Zero, "CreateColorFilter(1)");
+
+            // SKBitmap.Copy, Resize, DecodeBounds, direct DrawBitmap ring ops
+            using var copied = srcBmp.Copy(SKColorType.Bgra8888);
+            Assert(copied != null && copied.ColorType == SKColorType.Bgra8888, "SKBitmap.Copy");
+            using var resized = srcBmp.Resize(new SKSizeI(16, 16), SKSamplingOptions.Default);
+            Assert(resized != null && resized.Width == 16 && resized.Height == 16, "SKBitmap.Resize");
+            AssertColorClose(resized!.GetPixel(8, 8), new SKColor(40, 160, 220, 255), 2, "Resize pixel");
+
+            using var png = srcImg.Encode(SKEncodedImageFormat.Png, 100)!;
+            var boundsInfo = SKBitmap.DecodeBounds(png);
+            Assert(boundsInfo.Width == 32 && boundsInfo.Height == 32, "DecodeBounds");
+
+            using var surf = SKSurface.Create(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            surf.Canvas.Clear(SKColors.Black);
+            surf.Canvas.DrawBitmap(srcBmp, 4, 4);
+            surf.Canvas.DrawBitmap(srcBmp, new SKRect(0, 0, 16, 16), new SKRect(40, 40, 60, 60));
+            using var pm = surf.PeekPixels()!;
+            AssertColorClose(pm.GetPixelColor(16, 16), new SKColor(40, 160, 220, 255), 1, "DrawBitmap at");
+            AssertColorClose(pm.GetPixelColor(50, 50), new SKColor(40, 160, 220, 255), 1, "DrawBitmap rect");
+        });
+
+        // 11. Round 2: Paint eager sk_sp retention, Clone, FlagReuseLastPaint, SKCanvas(SKBitmap) dispose, SKNoDrawCanvas
+        RunTest("Round2_PaintRetentionCloneReuseAndNoDrawCanvas", () =>
+        {
+            using var surf = SKSurface.Create(new SKImageInfo(100, 100, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            surf.Canvas.Clear(SKColors.Black);
+
+            // Eager native retention: dispose SKShader immediately after assigning paint.Shader!
+            using var paint = new SKPaint { Style = SKPaintStyle.Fill };
+            using (var s = SKShader.CreateColor(new SKColor(10, 240, 80, 255)))
+            {
+                paint.Shader = s;
+            }
+            using var cloned = paint.Clone();
+            surf.Canvas.DrawRect(0, 0, 50, 50, paint);
+            surf.Canvas.DrawRect(50, 0, 50, 50, cloned);
+
+            // FlagReuseLastPaint: consecutive rects with identical inline POD
+            using var solid = new SKPaint { Color = new SKColor(240, 200, 20, 255), Style = SKPaintStyle.Fill };
+            for (int x = 0; x < 100; x += 10)
+                surf.Canvas.DrawRect(x, 60, 8, 30, solid);
+
+            using var pm = surf.PeekPixels()!;
+            AssertColorClose(pm.GetPixelColor(25, 25), new SKColor(10, 240, 80, 255), 1, "Eager retained shader");
+            AssertColorClose(pm.GetPixelColor(75, 25), new SKColor(10, 240, 80, 255), 1, "Cloned retained shader");
+            AssertColorClose(pm.GetPixelColor(4, 75), new SKColor(240, 200, 20, 255), 1, "Reused POD rect 0");
+            AssertColorClose(pm.GetPixelColor(94, 75), new SKColor(240, 200, 20, 255), 1, "Reused POD rect 9");
+
+            // SKCanvas(SKBitmap) deterministic dispose flushes ring into bitmap!
+            using var targetBmp = new SKBitmap(40, 40, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using (var bmpCanvas = new SKCanvas(targetBmp))
+            {
+                bmpCanvas.Clear(new SKColor(99, 11, 222, 255));
+            }
+            AssertColorClose(targetBmp.GetPixel(20, 20), new SKColor(99, 11, 222, 255), 1, "SKCanvas(SKBitmap) flushed on Dispose");
+
+            // SKNoDrawCanvas constructs cleanly
+            using var noDraw = new SKNoDrawCanvas(64, 64);
+            noDraw.DrawRect(0, 0, 32, 32, solid);
+            noDraw.Flush();
+        });
+
+        // 12. Round 2: Path v2, Canvas v2 (DrawRoundRectDifference & ClipRegion), Typography v2, Data safety
+        RunTest("Round2_PathCanvasTypographyV2AndDataSafety", () =>
+        {
+            using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+            path.AddPoly([new SKPoint(0, 0), new SKPoint(40, 0), new SKPoint(40, 40)], close: true);
+            Assert(path.PointCount == 3 && path.GetPoint(1) == new SKPoint(40, 0), "AddPoly/GetPoint");
+            path.Rewind();
+            Assert(path.FillType == SKPathFillType.EvenOdd && path.PointCount == 0, "Rewind preserves FillType");
+            path.Reset();
+            Assert(path.FillType == SKPathFillType.Winding, "Reset restores Winding");
+
+            // Promoted path mutations (QuadTo/CubicTo/Close/ArcTo/AddRoundRect(SKRoundRect))
+            path.AddRect(new SKRect(0, 0, 20, 20));
+            path.QuadTo(30, 10, 40, 20);
+            path.CubicTo(45, 25, 50, 30, 60, 40);
+            path.Close();
+            path.ArcTo(new SKRect(0, 0, 50, 50), 0, 90, forceMoveTo: true);
+            Assert(path.Points.Length > 4, $"Promoted path points={path.Points.Length}");
+
+            using var rrOuter = new SKRoundRect();
+            rrOuter.SetRectRadii(new SKRect(5, 5, 95, 95), [new SKPoint(4, 4), new SKPoint(12, 12), new SKPoint(20, 20), new SKPoint(8, 8)]);
+            using var rrInner = new SKRoundRect(new SKRect(25, 25, 75, 75), 6, 6);
+            using var rrPath = new SKPath();
+            rrPath.AddRoundRect(rrOuter);
+            Assert(rrPath.PointCount > 4, "AddRoundRect(SKRoundRect)");
+
+            using var surf = SKSurface.Create(new SKImageInfo(100, 100, SKColorType.Rgba8888, SKAlphaType.Premul))!;
+            surf.Canvas.Clear(SKColors.Black);
+            using var orange = new SKPaint { Color = new SKColor(255, 140, 0, 255), Style = SKPaintStyle.Fill };
+            surf.Canvas.DrawRoundRectDifference(rrOuter, rrInner, orange);
+            using var clipReg = new SKRegion(new SKRectI(0, 0, 50, 50));
+            surf.Canvas.Save();
+            surf.Canvas.ClipRegion(clipReg);
+            using var blue = new SKPaint { Color = SKColors.Blue, Style = SKPaintStyle.Fill };
+            surf.Canvas.DrawRect(0, 0, 100, 100, blue);
+            surf.Canvas.Restore();
+            using var pm = surf.PeekPixels()!;
+            AssertColorClose(pm.GetPixelColor(15, 15), SKColors.Blue, 1, "ClipRegion inside");
+            AssertColorClose(pm.GetPixelColor(85, 85), new SKColor(255, 140, 0, 255), 1, "DrawRoundRectDifference ring");
+            AssertColorClose(pm.GetPixelColor(55, 55), SKColors.Black, 1, "DrawRoundRectDifference hole");
+
+            // Typography v2: GetGlyphPositions, BreakText, SKTextBlob origin, Typeface.Default IgnorePublicDispose
+            var defTf = SKTypeface.Default;
+            defTf.Dispose(); // Must be ignored!
+            Assert(defTf.Handle != IntPtr.Zero, "SKTypeface.Default IgnorePublicDispose");
+            using var font = new SKFont(defTf, 20f);
+            var positions = font.GetGlyphPositions("ABC", new SKPoint(10, 20));
+            Assert(positions.Length == 3 && MathF.Abs(positions[0].X - 10f) < 0.01f && positions[2].X > positions[0].X, "GetGlyphPositions");
+            int broken = font.BreakText("Hello World", 25f, out float measuredW);
+            Assert(broken > 0 && broken < "Hello World".Length && measuredW <= 25.01f, $"BreakText={broken} w={measuredW}");
+            using var zeroBlob = SKTextBlob.Create("Hi", font);
+            using var originBlob = SKTextBlob.Create("Hi", font, new SKPoint(50, 30));
+            Assert(zeroBlob != null && originBlob != null
+                && MathF.Abs((originBlob!.Bounds.Left - zeroBlob!.Bounds.Left) - 50f) < 0.5f
+                && MathF.Abs((originBlob.Bounds.Top - zeroBlob.Bounds.Top) - 30f) < 0.5f,
+                $"Origin blob bounds={originBlob?.Bounds} vs zero={zeroBlob?.Bounds}");
+
+            // Data safety
+            Assert(SKData.Create("/nonexistent/ferroui_missing.bin") == null, "Missing file SKData.Create null");
+            var ownedData = SKData.CreateCopy(new byte[] { 1, 2, 3, 4 });
+            using (var st = ownedData.AsStream(streamDisposesData: true))
+            {
+                Assert(st.Length == 4, "AsStream length");
+            }
+            Assert(ownedData.Handle == IntPtr.Zero, "AsStream(true) disposed SKData");
+        });
+
+        // 13. Round 2: Math, EncoderOptions, and Avalonia.Skia Extensions
+        RunTest("Round2_MathAndAvaloniaSkiaExtensions", () =>
+        {
+            var r = new SKRect(10, 20, 30, 40);
+            Assert(SKRect.Union(SKRect.Empty, r) == r && SKRect.Union(r, SKRect.Empty) == r, "SKRect.Union empty");
+            var ri = new SKRectI(10, 20, 30, 40);
+            Assert(SKRectI.Union(SKRectI.Empty, ri) == ri && SKRectI.Union(ri, SKRectI.Empty) == ri, "SKRectI.Union empty");
+            Assert(!SKColor.TryParse("#12 3456", out _), "Reject inner whitespace in SKColor.TryParse");
+
+            var tiny = SKMatrix.CreateScale(1e-4f, 1e-4f);
+            Assert(tiny.TryInvert(out var invTiny) && MathF.Abs(invTiny.ScaleX - 1e4f) < 1f, "SKMatrix tiny scale invert");
+            var pts = tiny.MapPoints([new SKPoint(10000, 20000)]);
+            Assert(MathF.Abs(pts[0].X - 1f) < 0.01f && MathF.Abs(pts[0].Y - 2f) < 0.01f, "SKMatrix.MapPoints");
+            Assert(MathF.Abs(SKMatrix.CreateScale(4f, 9f).MapRadius(2f) - 12f) < 0.01f, "SKMatrix.MapRadius");
+
+            var m44 = SKMatrix44.CreateTranslation(5, 6, 7) * SKMatrix44.CreateScale(2, 3, 4);
+            Assert(m44.IsInvertible && m44.TryInvert(out var inv44), "SKMatrix44 TryInvert");
+            var mp3 = m44.MapPoint(1, 1, 1);
+            Assert(MathF.Abs(mp3.X - 7f) < 0.01f && MathF.Abs(mp3.Y - 9f) < 0.01f && MathF.Abs(mp3.Z - 11f) < 0.01f, "SKMatrix44 MapPoint");
+
+            var jpegOpts = new SKJpegEncoderOptions(85);
+            Assert(jpegOpts.Quality == 85, "SKJpegEncoderOptions");
+            var webpOpts = new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 90f);
+            Assert(webpOpts.Quality == 90f && webpOpts.Compression == SKWebpEncoderCompression.Lossless, "SKWebpEncoderOptions");
+
+            Assert(BitmapBlendingMode.Unspecified.ToSKBlendMode() == SKBlendMode.SrcOver, "Unspecified -> SrcOver");
+            Assert(BitmapBlendingMode.SourceOver.ToSKBlendMode() == SKBlendMode.SrcOver, "SourceOver -> SrcOver");
+            Assert(BitmapBlendingMode.Source.ToSKBlendMode() == SKBlendMode.Src, "Source -> Src");
+            Assert(BitmapBlendingMode.Multiply.ToSKBlendMode() == SKBlendMode.Multiply, "Multiply -> Multiply");
+            Assert(BitmapBlendingMode.Luminosity.ToSKBlendMode() == SKBlendMode.Luminosity, "Luminosity -> Luminosity");
+
+            using var s = SKSurface.Create(new SKImageInfo(16, 16))!;
+            var renderTask = DrawingContextHelper.RenderAsync(s.Canvas, new Control());
+            Assert(renderTask != null && renderTask.IsCompletedSuccessfully, "DrawingContextHelper.RenderAsync");
         });
 
         Console.WriteLine($"=== Summary: {s_passed} passed, {s_failed} failed ===");

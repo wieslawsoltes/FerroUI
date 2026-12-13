@@ -325,6 +325,41 @@ namespace Avalonia.Controls
 
         public Controls Children => _children;
 
+        internal static void NativeAttachChild(ulong parentHandle, Control c, int insertIndex, FerroSharedRing? ring, bool useRing)
+        {
+            var ch = c.FerroHandle;
+            if (parentHandle == 0 || ch == 0 || !FerroNative.IsAvailable) return;
+            var oldParent = c.NativePanelParentHandle;
+            if (oldParent != 0 && oldParent != parentHandle)
+            {
+                if (useRing) ring!.EnqueueRemoveChild(oldParent, ch);
+                else FerroNative.RemoveChild(oldParent, ch);
+                c.NativePanelParentHandle = 0;
+            }
+            if (c.NativePanelParentHandle == parentHandle) return;
+            if (insertIndex < 0)
+            {
+                if (useRing) ring!.EnqueueAddChild(parentHandle, ch);
+                else FerroNative.AddChild(parentHandle, ch);
+            }
+            else
+            {
+                if (useRing) ring!.EnqueuePanelInsertChild(parentHandle, insertIndex, ch);
+                else FerroNative.PanelInsertChild(parentHandle, insertIndex, ch);
+            }
+            c.NativePanelParentHandle = parentHandle;
+        }
+
+        internal static void NativeDetachChild(ulong parentHandle, Control c, FerroSharedRing? ring, bool useRing)
+        {
+            var ch = c.FerroHandle;
+            if (parentHandle == 0 || ch == 0 || !FerroNative.IsAvailable) return;
+            if (c.NativePanelParentHandle != parentHandle) return;
+            if (useRing) ring!.EnqueueRemoveChild(parentHandle, ch);
+            else FerroNative.RemoveChild(parentHandle, ch);
+            c.NativePanelParentHandle = 0;
+        }
+
         private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             var ph = FerroHandle;
@@ -342,6 +377,8 @@ namespace Avalonia.Controls
                             var old = _attachedSnapshot[i];
                             LogicalChildren.Remove(old);
                             DetachVisualChild(old);
+                            if (old.NativePanelParentHandle == ph)
+                                old.NativePanelParentHandle = 0;
                         }
                         _attachedSnapshot.Clear();
                     }
@@ -359,11 +396,7 @@ namespace Avalonia.Controls
                             _attachedSnapshot.Add(c);
                             LogicalChildren.Add(c);
                             AttachVisualChild(c);
-                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            {
-                                if (useRing) ring!.EnqueueAddChild(ph, c.FerroHandle);
-                                else FerroNative.AddChild(ph, c.FerroHandle);
-                            }
+                            NativeAttachChild(ph, c, -1, ring, useRing);
                         }
                     }
                     return;
@@ -399,19 +432,7 @@ namespace Avalonia.Controls
                         _attachedSnapshot.Insert(idx, c);
                         LogicalChildren.Add(c);
                         AttachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                        {
-                            if (isAppend)
-                            {
-                                if (useRing) ring!.EnqueueAddChild(ph, c.FerroHandle);
-                                else FerroNative.AddChild(ph, c.FerroHandle);
-                            }
-                            else
-                            {
-                                if (useRing) ring!.EnqueuePanelInsertChild(ph, baseIdx + i, c.FerroHandle);
-                                else FerroNative.PanelInsertChild(ph, baseIdx + i, c.FerroHandle);
-                            }
-                        }
+                        NativeAttachChild(ph, c, isAppend ? -1 : baseIdx + i, ring, useRing);
                     }
                     return;
                 }
@@ -425,11 +446,7 @@ namespace Avalonia.Controls
                         _attachedSnapshot?.Remove(c);
                         LogicalChildren.Remove(c);
                         DetachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                        {
-                            if (useRing) ring!.EnqueueRemoveChild(ph, c.FerroHandle);
-                            else FerroNative.RemoveChild(ph, c.FerroHandle);
-                        }
+                        NativeDetachChild(ph, c, ring, useRing);
                     }
                     return;
                 }
@@ -444,11 +461,7 @@ namespace Avalonia.Controls
                             _attachedSnapshot?.Remove(c);
                             LogicalChildren.Remove(c);
                             DetachVisualChild(c);
-                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            {
-                                if (useRing) ring!.EnqueueRemoveChild(ph, c.FerroHandle);
-                                else FerroNative.RemoveChild(ph, c.FerroHandle);
-                            }
+                            NativeDetachChild(ph, c, ring, useRing);
                         }
                     }
                     if (e.NewItems != null)
@@ -462,11 +475,7 @@ namespace Avalonia.Controls
                             _attachedSnapshot.Insert(idx, c);
                             LogicalChildren.Add(c);
                             AttachVisualChild(c);
-                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            {
-                                if (useRing) ring!.EnqueuePanelInsertChild(ph, baseIdx + i, c.FerroHandle);
-                                else FerroNative.PanelInsertChild(ph, baseIdx + i, c.FerroHandle);
-                            }
+                            NativeAttachChild(ph, c, baseIdx + i, ring, useRing);
                         }
                     }
                     return;
@@ -636,6 +645,11 @@ namespace Avalonia.Controls
 
     public partial class Button
     {
+        static Button()
+        {
+            FocusableProperty.OverrideDefaultValue<Button>(true);
+        }
+
         protected virtual void OnClick()
         {
             var args = new RoutedEventArgs(ClickEvent, this);
@@ -1079,6 +1093,8 @@ namespace Avalonia.Controls
 
         public Control? ContainerFromIndex(int index)
         {
+            if (_presenter?.Panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+                return vp.ContainerFromIndex(index);
             if (_presenter?.Panel is { } panel && index >= 0 && index < panel.Children.Count)
                 return panel.Children[index];
             return _realized.TryGetValue(index, out var entry) ? entry.Container : null;
@@ -1086,6 +1102,11 @@ namespace Avalonia.Controls
 
         public Control? ContainerFromItem(object item)
         {
+            if (_presenter?.Panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+            {
+                int idx = ItemsView.IndexOf(item);
+                return idx >= 0 ? vp.ContainerFromIndex(idx) : null;
+            }
             if (_presenter?.Panel is { } panel)
             {
                 int idx = ItemsView.IndexOf(item);
@@ -1102,6 +1123,8 @@ namespace Avalonia.Controls
 
         public int IndexFromContainer(Control container)
         {
+            if (_presenter?.Panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+                return vp.IndexFromContainer(container);
             if (_presenter?.Panel is { } panel)
             {
                 int idx = panel.Children.IndexOf(container);
@@ -1121,7 +1144,11 @@ namespace Avalonia.Controls
         }
 
         public IEnumerable<Control> GetRealizedContainers()
-            => _presenter?.Panel != null ? _presenter.Panel.Children : _realized.Values.Select(v => v.Container);
+        {
+            if (_presenter?.Panel is VirtualizingPanel vp && vp.UsesCustomVirtualization)
+                return vp.GetRealizedContainers() ?? Array.Empty<Control>();
+            return _presenter?.Panel != null ? _presenter.Panel.Children : _realized.Values.Select(v => v.Container);
+        }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
@@ -1274,6 +1301,12 @@ namespace Avalonia.Controls
                 return;
             }
 
+            if (_sourceList[0] is Control)
+            {
+                RealizeRange(0, count - 1);
+                return;
+            }
+
             SampleRealizedHeights();
 
             // Estimate first & last visible indices covering [scrollY - buffer, scrollY + viewportH + buffer]
@@ -1390,7 +1423,7 @@ namespace Avalonia.Controls
             }
             else
             {
-                recycleKey = s_defaultRecycleKey;
+                recycleKey = item is Control ? s_ownControlRecycleKey : s_defaultRecycleKey;
                 container = item as Control ?? new ContentPresenter { Content = item };
             }
 
@@ -1402,9 +1435,11 @@ namespace Avalonia.Controls
             {
                 // StackPanel layout: [0: TopSpacer, 1..N: realized containers, N+1: BottomSpacer]
                 int insertPos = atEnd ? _realized.Count : 1;
-                FerroNative.PanelInsertChild(_hostStackHandle, insertPos, container.FerroHandle);
+                Panel.NativeAttachChild(_hostStackHandle, container, insertPos, null, false);
             }
         }
+
+        private static readonly object s_ownControlRecycleKey = new();
 
         private void RecycleIndex(int index, bool fromFront)
         {
@@ -1413,8 +1448,10 @@ namespace Avalonia.Controls
             ClearContainerForItemOverride(container);
             LogicalChildren.Remove(container);
             DetachVisualChild(container);
-            if (_hostStackHandle != 0 && container.FerroHandle != 0 && FerroNative.IsAvailable)
-                FerroNative.RemoveChild(_hostStackHandle, container.FerroHandle);
+            Panel.NativeDetachChild(_hostStackHandle, container, null, false);
+
+            if (ReferenceEquals(recycleKey, s_ownControlRecycleKey))
+                return;
 
             if (!_recyclePool.TryGetValue(recycleKey, out var stack))
             {
@@ -1434,8 +1471,9 @@ namespace Avalonia.Controls
                 ClearContainerForItemOverride(container);
                 LogicalChildren.Remove(container);
                 DetachVisualChild(container);
-                if (_hostStackHandle != 0 && container.FerroHandle != 0 && FerroNative.IsAvailable)
-                    FerroNative.RemoveChild(_hostStackHandle, container.FerroHandle);
+                Panel.NativeDetachChild(_hostStackHandle, container, null, false);
+                if (ReferenceEquals(recycleKey, s_ownControlRecycleKey))
+                    continue;
                 if (!_recyclePool.TryGetValue(recycleKey, out var stack))
                 {
                     stack = new Stack<Control>(8);
@@ -1495,7 +1533,7 @@ namespace Avalonia.Controls
                         LogicalChildren.Remove(oldC);
                         DetachVisualChild(oldC);
                         if (ph != 0 && oldC.FerroHandle != 0 && FerroNative.IsAvailable)
-                            FerroNative.RemoveChild(ph, oldC.FerroHandle);
+                            Panel.NativeDetachChild(ph, oldC, null, false);
                     }
                     _attachedItemControls.Clear();
                 }
@@ -1509,11 +1547,7 @@ namespace Avalonia.Controls
                             _attachedItemControls.Add(c);
                             LogicalChildren.Add(c);
                             AttachVisualChild(c);
-                            if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            {
-                                if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _attachedItemControls.Count), c.FerroHandle);
-                                else FerroNative.AddChild(ph, c.FerroHandle);
-                            }
+                            Panel.NativeAttachChild(ph, c, _isVirtualHost ? Math.Max(1, _attachedItemControls.Count) : -1, null, false);
                         }
                     }
                 }
@@ -1530,8 +1564,7 @@ namespace Avalonia.Controls
                         _attachedItemControls?.Remove(c);
                         LogicalChildren.Remove(c);
                         DetachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                            FerroNative.RemoveChild(ph, c.FerroHandle);
+                        Panel.NativeDetachChild(ph, c, null, false);
                     }
                 }
             }
@@ -1545,11 +1578,7 @@ namespace Avalonia.Controls
                         _attachedItemControls.Add(c);
                         LogicalChildren.Add(c);
                         AttachVisualChild(c);
-                        if (ph != 0 && c.FerroHandle != 0 && FerroNative.IsAvailable)
-                        {
-                            if (_isVirtualHost) FerroNative.PanelInsertChild(ph, Math.Max(1, _attachedItemControls.Count), c.FerroHandle);
-                            else FerroNative.AddChild(ph, c.FerroHandle);
-                        }
+                        Panel.NativeAttachChild(ph, c, _isVirtualHost ? Math.Max(1, _attachedItemControls.Count) : -1, null, false);
                     }
                 }
             }
@@ -1656,7 +1685,7 @@ namespace Avalonia.Controls
 
         public static TopLevel? GetTopLevel(Visual? visual)
         {
-            for (Visual? cur = visual; cur != null; cur = cur.VisualParent ?? (cur.Parent as Visual))
+            for (Visual? cur = visual; cur != null; cur = cur.VisualParent)
                 if (cur is TopLevel tl) return tl;
             return null;
         }
@@ -2155,11 +2184,15 @@ namespace Avalonia.Controls.Presenters
             Control? next = Content as Control;
             if (next == null && Content != null)
             {
-                var tpl = ContentTemplate;
+                var tpl = ContentTemplate ?? FindDataTemplateForContent(Content);
                 if (tpl != null)
                 {
                     next = tpl.Build(Content);
                     if (next != null) next.DataContext = Content;
+                }
+                else
+                {
+                    next = new TextBlock { Text = Content.ToString() ?? string.Empty };
                 }
             }
             if (ReferenceEquals(_presentedChild, next)) return;
@@ -2178,6 +2211,32 @@ namespace Avalonia.Controls.Presenters
             SetDirectStoreValue(ChildProperty, _presentedChild);
             if (!ReferenceEquals(oldChild, _presentedChild))
                 RaisePropertyChanged(ChildProperty, oldChild!, _presentedChild!);
+        }
+
+        private Templates.IDataTemplate? FindDataTemplateForContent(object data)
+        {
+            for (StyledElement? cur = this; cur != null; cur = cur.Parent ?? (cur is Visual v ? v.VisualParent as StyledElement : null))
+            {
+                if (cur is Control c && c.DataTemplates is { Count: > 0 } templates)
+                {
+                    for (int i = 0; i < templates.Count; i++)
+                    {
+                        var t = templates[i];
+                        if (t != null && t.Match(data))
+                            return t;
+                    }
+                }
+            }
+            if (Application.Current?.DataTemplates is { Count: > 0 } appTemplates)
+            {
+                for (int i = 0; i < appTemplates.Count; i++)
+                {
+                    var t = appTemplates[i];
+                    if (t != null && t.Match(data))
+                        return t;
+                }
+            }
+            return null;
         }
 
         protected override Size MeasureOverride(Size availableSize)

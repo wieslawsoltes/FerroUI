@@ -75,8 +75,6 @@ namespace Avalonia.Skia.Helpers
 {
     public static partial class DrawingContextHelper
     {
-        public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual) { return default!; }
-        public static global::System.Threading.Tasks.Task RenderAsync(global::SkiaSharp.SKCanvas canvas, global::Avalonia.Visual visual, global::Avalonia.Rect clipRect, global::Avalonia.Vector dpi) { return default!; }
     }
     public static partial class ImageSavingHelper
     {

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace FerroUI.SkiaSharp.Interop;
 
@@ -12,6 +13,13 @@ public struct FerroSkiaInlinePaintNative
     public uint Flags;
     public float StrokeWidth;
     public float StrokeMiter;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly bool BitEquals(in FerroSkiaInlinePaintNative other) =>
+        Color == other.Color
+        && Flags == other.Flags
+        && BitConverter.SingleToUInt32Bits(StrokeWidth) == BitConverter.SingleToUInt32Bits(other.StrokeWidth)
+        && BitConverter.SingleToUInt32Bits(StrokeMiter) == BitConverter.SingleToUInt32Bits(other.StrokeMiter);
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -86,9 +94,9 @@ public unsafe struct FerroSkiaRingNative
 }
 
 /// <summary>
-/// Versioned C ABI function-pointer table mirroring `FerroSkiaApiTable` (v1) in
-/// `bindings/skia/native/src/api_table.rs`. Leaf non-reentrant functions use
-/// `[SuppressGCTransition]` for minimal call overhead (~2 ns/call on .NET 11).
+/// Versioned C ABI function-pointer table mirroring `FerroSkiaApiTable` (v2) in
+/// `bindings/skia/native/src/api_table.rs`. Only O(1) non-allocating leaf queries
+/// and POD setters use `[SuppressGCTransition]`.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct FerroSkiaApiTableNative
@@ -121,41 +129,41 @@ public unsafe struct FerroSkiaApiTableNative
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, byte> CanvasQuickRejectRect;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, byte> CanvasQuickRejectPath;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> CanvasDiscard;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, float, float, void*, void> CanvasDrawRectDirect;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, float, void*, void> CanvasDrawCircleDirect;
+    public delegate* unmanaged[Cdecl]<void*, float, float, float, float, void*, void> CanvasDrawRectDirect;
+    public delegate* unmanaged[Cdecl]<void*, float, float, float, void*, void> CanvasDrawCircleDirect;
 
     // Paint
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> PaintNew;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*> PaintClone;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PaintDestroy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PaintReset;
+    public delegate* unmanaged[Cdecl]<void*> PaintNew;
+    public delegate* unmanaged[Cdecl]<void*, void*> PaintClone;
+    public delegate* unmanaged[Cdecl]<void*, void> PaintDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> PaintReset;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaInlinePaintNative*, void> PaintSyncPod;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void> PaintSetShader;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void> PaintSetColorFilter;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void> PaintSetImageFilter;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void> PaintSetMaskFilter;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void> PaintSetPathEffect;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PaintSetShader;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PaintSetColorFilter;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PaintSetImageFilter;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PaintSetMaskFilter;
+    public delegate* unmanaged[Cdecl]<void*, void*, void> PaintSetPathEffect;
 
     // Path
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> PathNew;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*> PathClone;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PathDestroy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PathReset;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PathRewind;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int, void> PathSetFillType;
+    public delegate* unmanaged[Cdecl]<void*> PathNew;
+    public delegate* unmanaged[Cdecl]<void*, void*> PathClone;
+    public delegate* unmanaged[Cdecl]<void*, void> PathDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> PathReset;
+    public delegate* unmanaged[Cdecl]<void*, void> PathRewind;
+    public delegate* unmanaged[Cdecl]<void*, int, void> PathSetFillType;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int> PathGetFillType;
     public delegate* unmanaged[Cdecl]<void*, int, byte*, int, float*, int, float*, int, void> PathSetVerbsPoints;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, int, void> PathAddRect;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, float, float, int, void> PathAddRoundRect;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, int, void> PathAddOval;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, float, int, void> PathAddCircle;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, float, float, void> PathAddArc;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, float, float, int, void> PathAddPath;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float*, void> PathTransform;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, void> PathOffset;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, byte> PathContains;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, int, void> PathAddRect;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, float, float, int, void> PathAddRoundRect;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, int, void> PathAddOval;
+    public delegate* unmanaged[Cdecl]<void*, float, float, float, int, void> PathAddCircle;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, float, float, void> PathAddArc;
+    public delegate* unmanaged[Cdecl]<void*, void*, float, float, int, void> PathAddPath;
+    public delegate* unmanaged[Cdecl]<void*, float*, void> PathTransform;
+    public delegate* unmanaged[Cdecl]<void*, float, float, void> PathOffset;
+    public delegate* unmanaged[Cdecl]<void*, float, float, byte> PathContains;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, void> PathGetBounds;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, void> PathComputeTightBounds;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, void> PathComputeTightBounds;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int> PathPointCount;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int> PathVerbCount;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, int> PathToSvg;
@@ -164,8 +172,8 @@ public unsafe struct FerroSkiaApiTableNative
 
     // Data
     public delegate* unmanaged[Cdecl]<byte*, nuint, void*> DataNewCopy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> DataNewEmpty;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> DataDestroy;
+    public delegate* unmanaged[Cdecl]<void*> DataNewEmpty;
+    public delegate* unmanaged[Cdecl]<void*, void> DataDestroy;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, byte*> DataGetPtr;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, nuint> DataGetSize;
 
@@ -181,61 +189,61 @@ public unsafe struct FerroSkiaApiTableNative
     public delegate* unmanaged[Cdecl]<void*, int, int, FerroSkiaSamplingNative*, float*, void*> ImageToShader;
 
     // Bitmap
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> BitmapNew;
+    public delegate* unmanaged[Cdecl]<void*> BitmapNew;
     public delegate* unmanaged[Cdecl]<void*, FerroSkiaImageInfoNative*, nuint, byte> BitmapAllocPixels;
     public delegate* unmanaged[Cdecl]<void*, void> BitmapDestroy;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaImageInfoNative*, byte> BitmapGetInfo;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, byte*> BitmapGetPixels;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, nuint> BitmapGetRowBytes;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int, int, uint> BitmapGetPixel;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, uint, void> BitmapErase;
+    public delegate* unmanaged[Cdecl]<void*, uint, void> BitmapErase;
     public delegate* unmanaged[Cdecl]<byte*, nuint, void*> BitmapDecode;
     public delegate* unmanaged[Cdecl]<void*, void*> BitmapToImage;
     public delegate* unmanaged[Cdecl]<void*, int, int, FerroSkiaSamplingNative*, float*, void*> BitmapToShader;
 
     // Shaders
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> ShaderDestroy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<uint, void*> ShaderNewColor;
+    public delegate* unmanaged[Cdecl]<void*, void> ShaderDestroy;
+    public delegate* unmanaged[Cdecl]<uint, void*> ShaderNewColor;
     public delegate* unmanaged[Cdecl]<float, float, float, float, uint*, float*, int, int, float*, void*> ShaderNewLinearGradient;
     public delegate* unmanaged[Cdecl]<float, float, float, uint*, float*, int, int, float*, void*> ShaderNewRadialGradient;
     public delegate* unmanaged[Cdecl]<float, float, float, float, uint*, float*, int, int, float*, void*> ShaderNewSweepGradient;
     public delegate* unmanaged[Cdecl]<float, float, float, float, float, float, uint*, float*, int, int, float*, void*> ShaderNewTwoPointConicalGradient;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, int, void*> ShaderNewCompose;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float*, void*> ShaderWithLocalMatrix;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, void*> ShaderNewCompose;
+    public delegate* unmanaged[Cdecl]<void*, float*, void*> ShaderWithLocalMatrix;
 
     // Filters & PathEffect
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> ColorFilterDestroy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<uint, int, void*> ColorFilterNewBlendMode;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<float*, void*> ColorFilterNewColorMatrix;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<uint, uint, void*> ColorFilterNewLighting;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*> ColorFilterNewCompose;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> ColorFilterNewLuma;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> ImageFilterDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> ColorFilterDestroy;
+    public delegate* unmanaged[Cdecl]<uint, int, void*> ColorFilterNewBlendMode;
+    public delegate* unmanaged[Cdecl]<float*, void*> ColorFilterNewColorMatrix;
+    public delegate* unmanaged[Cdecl]<uint, uint, void*> ColorFilterNewLighting;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*> ColorFilterNewCompose;
+    public delegate* unmanaged[Cdecl]<void*> ColorFilterNewLuma;
+    public delegate* unmanaged[Cdecl]<void*, void> ImageFilterDestroy;
     public delegate* unmanaged[Cdecl]<float, float, int, void*, void*> ImageFilterNewBlur;
     public delegate* unmanaged[Cdecl]<float, float, float, float, uint, byte, void*, void*> ImageFilterNewDropShadow;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<float, float, void*, void*> ImageFilterNewOffset;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*> ImageFilterNewColorFilter;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*> ImageFilterNewCompose;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> MaskFilterDestroy;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<int, float, byte, void*> MaskFilterNewBlur;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> PathEffectDestroy;
+    public delegate* unmanaged[Cdecl]<float, float, void*, void*> ImageFilterNewOffset;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*> ImageFilterNewColorFilter;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*> ImageFilterNewCompose;
+    public delegate* unmanaged[Cdecl]<void*, void> MaskFilterDestroy;
+    public delegate* unmanaged[Cdecl]<int, float, byte, void*> MaskFilterNewBlur;
+    public delegate* unmanaged[Cdecl]<void*, void> PathEffectDestroy;
     public delegate* unmanaged[Cdecl]<float*, int, float, void*> PathEffectNewDash;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<float, void*> PathEffectNewCorner;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<float, float, uint, void*> PathEffectNewDiscrete;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*> PathEffectNewCompose;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*> PathEffectNewSum;
+    public delegate* unmanaged[Cdecl]<float, void*> PathEffectNewCorner;
+    public delegate* unmanaged[Cdecl]<float, float, uint, void*> PathEffectNewDiscrete;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*> PathEffectNewCompose;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*> PathEffectNewSum;
 
     // Fonts & Text
     public delegate* unmanaged[Cdecl]<void*> TypefaceDefault;
     public delegate* unmanaged[Cdecl]<byte*, int, int, int, int, void*> TypefaceFromFamilyName;
     public delegate* unmanaged[Cdecl]<byte*, nuint, int, void*> TypefaceFromData;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> TypefaceDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> TypefaceDestroy;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, int> TypefaceFamilyName;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int> TypefaceGlyphCount;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int> TypefaceUnitsPerEm;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, uint, ushort> TypefaceGetGlyph;
     public delegate* unmanaged[Cdecl]<void*, float, float, float, void*> FontNew;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> FontDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> FontDestroy;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, float, float, float, int, int, byte, byte, byte, void> FontSetProps;
     public delegate* unmanaged[Cdecl]<void*, byte*, int, void*, FerroSkiaRectNative*, float> FontMeasureText;
     public delegate* unmanaged[Cdecl]<void*, FerroSkiaFontMetricsNative*, float> FontGetMetrics;
@@ -245,11 +253,11 @@ public unsafe struct FerroSkiaApiTableNative
     public delegate* unmanaged[Cdecl]<int, byte*, int, int> FontMgrFamilyName;
     public delegate* unmanaged[Cdecl]<byte*, int, void*, void*> TextBlobCreate;
     public delegate* unmanaged[Cdecl]<byte*, int, void*, float*, int, void*> TextBlobCreatePositioned;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> TextBlobDestroy;
+    public delegate* unmanaged[Cdecl]<void*, void> TextBlobDestroy;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, void> TextBlobBounds;
 
     // PictureRecorder & Picture
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> PictureRecorderNew;
+    public delegate* unmanaged[Cdecl]<void*> PictureRecorderNew;
     public delegate* unmanaged[Cdecl]<void*, void> PictureRecorderDestroy;
     public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, void*> PictureRecorderBegin;
     public delegate* unmanaged[Cdecl]<void*, void*> PictureRecorderEnd;
@@ -257,19 +265,30 @@ public unsafe struct FerroSkiaApiTableNative
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaRectNative*, void> PictureCullRect;
 
     // Region & ColorSpace
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> RegionNew;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> RegionDestroy;
+    public delegate* unmanaged[Cdecl]<void*> RegionNew;
+    public delegate* unmanaged[Cdecl]<void*, void> RegionDestroy;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> RegionSetEmpty;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaIRectNative*, byte> RegionSetRect;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, void*, byte> RegionSetPath;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaIRectNative*, int, byte> RegionOpRect;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void*, int, byte> RegionOpRegion;
+    public delegate* unmanaged[Cdecl]<void*, void*, void*, byte> RegionSetPath;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaIRectNative*, int, byte> RegionOpRect;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, byte> RegionOpRegion;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int, int, byte> RegionContains;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, FerroSkiaIRectNative*, void> RegionGetBounds;
     public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, byte> RegionIsEmpty;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> ColorSpaceNewSrgb;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*> ColorSpaceNewSrgbLinear;
-    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, void> ColorSpaceDestroy;
+    public delegate* unmanaged[Cdecl]<void*> ColorSpaceNewSrgb;
+    public delegate* unmanaged[Cdecl]<void*> ColorSpaceNewSrgbLinear;
+    public delegate* unmanaged[Cdecl]<void*, void> ColorSpaceDestroy;
+
+    // v2 additions (appended to preserve v1 prefix offsets)
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, float*, int, void> PathAddRrectRadii;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, float, float, byte, void> PathArcTo;
+    public delegate* unmanaged[Cdecl]<void*, float*, int, int> PathGetPoints;
+    public delegate* unmanaged[Cdecl]<void*, void*, FerroSkiaSamplingNative*, byte> BitmapScalePixels;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, float*, FerroSkiaRectNative*, float*, void*, void> CanvasDrawRoundRectDifference;
+    public delegate* unmanaged[Cdecl]<void*, void*, int, void> CanvasClipRegion;
+    public delegate* unmanaged[Cdecl]<void*, ushort*, int, float*, float, float, void> FontGetGlyphPositions;
+    public delegate* unmanaged[Cdecl, SuppressGCTransition]<void*, int*, int*, int*, byte> TypefaceGetStyle;
+    public delegate* unmanaged[Cdecl]<void*, FerroSkiaRectNative*, byte, void*> PictureRecorderBeginBbh;
 }
 
 /// <summary>
@@ -277,24 +296,41 @@ public unsafe struct FerroSkiaApiTableNative
 /// Prefers the unified `ferro_skia_api_table` exported by `libferroui_avalonia.so`
 /// when FerroUI.Avalonia is present in-process so Avalonia + SkiaSharp share ONE
 /// single Skia C++ build and live `skia_safe::Canvas*` pointers; falls back to
-/// standalone `libferroui_skia.so` when used without Avalonia.
+/// standalone `libferroui_skia_capi.so` when used without Avalonia.
 /// </summary>
 public static unsafe class FerroSkiaNative
 {
     private static readonly object s_lock = new();
-    private static FerroSkiaApiTableNative* s_api;
+    private static nint s_apiPtr;
     private static IntPtr s_libHandle;
-    private static bool s_probed;
+    private static volatile bool s_probed;
     private static string? s_loadedPath;
+
+    /// <summary>True if the native API table is already loaded without triggering library probing (safe for finalizers).</summary>
+    public static bool IsLoaded
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => Volatile.Read(ref s_apiPtr) != 0;
+    }
 
     public static bool IsAvailable
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (s_api != null) return true;
+            if (Volatile.Read(ref s_apiPtr) != 0) return true;
             EnsureLoaded();
-            return s_api != null;
+            return Volatile.Read(ref s_apiPtr) != 0;
+        }
+    }
+
+    public static bool HasV2
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get
+        {
+            var api = Api;
+            return api->Version >= 2 && api->StructSize >= (uint)sizeof(FerroSkiaApiTableNative);
         }
     }
 
@@ -305,12 +341,13 @@ public static unsafe class FerroSkiaNative
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            var p = s_api;
-            if (p != null) return p;
+            nint p = Volatile.Read(ref s_apiPtr);
+            if (p != 0) return (FerroSkiaApiTableNative*)p;
             EnsureLoaded();
-            if (s_api == null)
-                throw new DllNotFoundException("Unable to load FerroUI Skia C ABI (libferroui_avalonia or libferroui_skia).");
-            return s_api;
+            p = Volatile.Read(ref s_apiPtr);
+            if (p == 0)
+                throw new DllNotFoundException("Unable to load FerroUI Skia C ABI (libferroui_avalonia or libferroui_skia_capi).");
+            return (FerroSkiaApiTableNative*)p;
         }
     }
 
@@ -324,12 +361,15 @@ public static unsafe class FerroSkiaNative
         if (tablePtr == IntPtr.Zero) return false;
         lock (s_lock)
         {
+            // If already bound to a valid API table, never swap out mid-process (handles belong to the loaded Skia build).
+            if (s_apiPtr != 0)
+                return s_apiPtr == tablePtr;
             var t = (FerroSkiaApiTableNative*)tablePtr;
-            if (t->Version < 1 || t->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
+            if (t->Version < 2 || t->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
                 return false;
-            s_api = t;
-            s_probed = true;
             s_loadedPath = sourceDescription ?? "unified:ferroui_avalonia";
+            Volatile.Write(ref s_apiPtr, tablePtr);
+            s_probed = true;
             return true;
         }
     }
@@ -340,49 +380,56 @@ public static unsafe class FerroSkiaNative
         lock (s_lock)
         {
             if (s_probed) return;
-            s_probed = true;
-
-            var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
-            var prefix = OperatingSystem.IsWindows() ? "" : "lib";
-            var rid = OperatingSystem.IsWindows() ? "win-x64"
-                : OperatingSystem.IsMacOS() ? (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64")
-                : (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64");
-
-            string avaloniaLib = $"{prefix}ferroui_avalonia{ext}";
-            string skiaLib = $"{prefix}ferroui_skia_capi{ext}";
-
-            // 1. Explicit env overrides
-            var envSkia = Environment.GetEnvironmentVariable("FERROUI_SKIA_LIBRARY");
-            if (!string.IsNullOrEmpty(envSkia) && TryLoad(envSkia)) return;
-
-            var envAvalonia = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY");
-            if (!string.IsNullOrEmpty(envAvalonia) && TryLoad(envAvalonia)) return;
-
-            // 2. AppContext.BaseDirectory + runtimes/{rid}/native (prefer unified avalonia first!)
-            var baseDir = AppContext.BaseDirectory;
-            string[] candidates =
-            [
-                Path.Combine(baseDir, avaloniaLib),
-                Path.Combine(baseDir, "runtimes", rid, "native", avaloniaLib),
-                Path.Combine(baseDir, skiaLib),
-                Path.Combine(baseDir, "runtimes", rid, "native", skiaLib),
-            ];
-            foreach (var c in candidates)
-                if (TryLoad(c)) return;
-
-            // 3. Walk up for workspace target/{release,debug}
-            var dir = new DirectoryInfo(baseDir);
-            for (int i = 0; i < 10 && dir != null; i++, dir = dir.Parent)
+            try
             {
-                if (TryLoad(Path.Combine(dir.FullName, "target", "release", avaloniaLib))) return;
-                if (TryLoad(Path.Combine(dir.FullName, "target", "release", skiaLib))) return;
-                if (TryLoad(Path.Combine(dir.FullName, "target", "debug", avaloniaLib))) return;
-                if (TryLoad(Path.Combine(dir.FullName, "target", "debug", skiaLib))) return;
-            }
+                var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
+                var prefix = OperatingSystem.IsWindows() ? "" : "lib";
+                var arch = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
+                var rid = OperatingSystem.IsWindows() ? $"win-{arch}"
+                    : OperatingSystem.IsMacOS() ? $"osx-{arch}"
+                    : $"linux-{arch}";
 
-            // 4. Default OS library search path
-            if (TryLoad(avaloniaLib)) return;
-            TryLoad(skiaLib);
+                string avaloniaLib = $"{prefix}ferroui_avalonia{ext}";
+                string skiaLib = $"{prefix}ferroui_skia_capi{ext}";
+
+                // 1. Explicit env overrides
+                var envSkia = Environment.GetEnvironmentVariable("FERROUI_SKIA_LIBRARY");
+                if (!string.IsNullOrEmpty(envSkia) && TryLoad(envSkia)) return;
+
+                var envAvalonia = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY");
+                if (!string.IsNullOrEmpty(envAvalonia) && TryLoad(envAvalonia)) return;
+
+                // 2. AppContext.BaseDirectory + runtimes/{rid}/native (prefer unified avalonia first!)
+                var baseDir = AppContext.BaseDirectory;
+                string[] candidates =
+                [
+                    Path.Combine(baseDir, avaloniaLib),
+                    Path.Combine(baseDir, "runtimes", rid, "native", avaloniaLib),
+                    Path.Combine(baseDir, skiaLib),
+                    Path.Combine(baseDir, "runtimes", rid, "native", skiaLib),
+                ];
+                foreach (var c in candidates)
+                    if (TryLoad(c)) return;
+
+                // 3. Walk up for workspace target/{release,debug}
+                var dir = new DirectoryInfo(baseDir);
+                for (int i = 0; i < 10 && dir != null; i++, dir = dir.Parent)
+                {
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "release", avaloniaLib))) return;
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "release", skiaLib))) return;
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "debug", avaloniaLib))) return;
+                    if (TryLoad(Path.Combine(dir.FullName, "target", "debug", skiaLib))) return;
+                }
+
+                // 4. Default OS library search path
+                if (TryLoad(avaloniaLib)) return;
+                TryLoad(skiaLib);
+            }
+            finally
+            {
+                // Publish s_probed ONLY after s_apiPtr is fully published!
+                s_probed = true;
+            }
         }
     }
 
@@ -401,14 +448,14 @@ public static unsafe class FerroSkiaNative
             }
             var getTable = (delegate* unmanaged[Cdecl]<FerroSkiaApiTableNative*>)sym;
             var table = getTable();
-            if (table == null || table->Version < 1 || table->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
+            if (table == null || table->Version < 2 || table->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
             {
                 NativeLibrary.Free(handle);
                 return false;
             }
             s_libHandle = handle;
-            s_api = table;
             s_loadedPath = path;
+            Volatile.Write(ref s_apiPtr, (nint)table);
             return true;
         }
         catch

@@ -10,7 +10,7 @@ use crate::types::{
 };
 use std::ffi::{c_char, c_void};
 
-pub const FERRO_SKIA_API_TABLE_VERSION: u32 = 1;
+pub const FERRO_SKIA_API_TABLE_VERSION: u32 = 2;
 
 #[repr(C)]
 pub struct FerroSkiaApiTable {
@@ -216,6 +216,24 @@ pub struct FerroSkiaApiTable {
     pub color_space_new_srgb: extern "C" fn() -> *mut c_void,
     pub color_space_new_srgb_linear: extern "C" fn() -> *mut c_void,
     pub color_space_destroy: unsafe extern "C" fn(*mut c_void),
+
+    // v2 additions (appended to preserve v1 binary prefix offsets)
+    pub path_add_rrect_radii: unsafe extern "C" fn(*mut c_void, *const FerroSkiaRect, *const f32, i32),
+    pub path_arc_to: unsafe extern "C" fn(*mut c_void, *const FerroSkiaRect, f32, f32, bool),
+    pub path_get_points: unsafe extern "C" fn(*mut c_void, *mut f32, i32) -> i32,
+    pub bitmap_scale_pixels: unsafe extern "C" fn(*mut c_void, *mut c_void, *const FerroSkiaSampling) -> bool,
+    pub canvas_draw_round_rect_difference: unsafe extern "C" fn(
+        *mut c_void,
+        *const FerroSkiaRect,
+        *const f32,
+        *const FerroSkiaRect,
+        *const f32,
+        *mut c_void,
+    ),
+    pub canvas_clip_region: unsafe extern "C" fn(*mut c_void, *mut c_void, i32),
+    pub font_get_glyph_positions: unsafe extern "C" fn(*mut c_void, *const u16, i32, *mut f32, f32, f32),
+    pub typeface_get_style: unsafe extern "C" fn(*mut c_void, *mut i32, *mut i32, *mut i32) -> bool,
+    pub picture_recorder_begin_bbh: unsafe extern "C" fn(*mut c_void, *const FerroSkiaRect, bool) -> *mut c_void,
 }
 
 static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
@@ -370,6 +388,15 @@ static SKIA_API_TABLE: FerroSkiaApiTable = FerroSkiaApiTable {
     color_space_new_srgb: ferro_skia_color_space_new_srgb,
     color_space_new_srgb_linear: ferro_skia_color_space_new_srgb_linear,
     color_space_destroy: ferro_skia_color_space_destroy,
+    path_add_rrect_radii: ferro_skia_path_add_rrect_radii,
+    path_arc_to: ferro_skia_path_arc_to,
+    path_get_points: ferro_skia_path_get_points,
+    bitmap_scale_pixels: ferro_skia_bitmap_scale_pixels,
+    canvas_draw_round_rect_difference: ferro_skia_canvas_draw_round_rect_difference,
+    canvas_clip_region: ferro_skia_canvas_clip_region,
+    font_get_glyph_positions: ferro_skia_font_get_glyph_positions,
+    typeface_get_style: ferro_skia_typeface_get_style,
+    picture_recorder_begin_bbh: ferro_skia_picture_recorder_begin_bbh,
 };
 
 /// Returns the static versioned `FerroSkiaApiTable` owned by the library.

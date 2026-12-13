@@ -39,10 +39,15 @@ public static unsafe class FerroForeignClassBridge
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void ReleaseData(void* data)
     {
-        if (data != null)
+        try
         {
-            GCHandle.FromIntPtr((IntPtr)data).Free();
+            if (data != null)
+            {
+                var h = GCHandle.FromIntPtr((IntPtr)data);
+                if (h.IsAllocated) h.Free();
+            }
         }
+        catch { }
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -169,10 +174,12 @@ public static unsafe class FerroForeignClassBridge
         if (handle == 0 || !FerroNative.IsAvailable) return;
         // Weak GCHandle breaks the managed Control <-> native FerroHandle reference cycle!
         var gch = GCHandle.Alloc(instance, GCHandleType.Weak);
-        FerroNative.Api->ObjectSetData(
+        int st = FerroNative.Api->ObjectSetData(
             handle,
             (void*)GCHandle.ToIntPtr(gch),
             (void*)(delegate* unmanaged[Cdecl]<void*, void>)&ReleaseData);
+        if (st != FerroNative.FerroOk)
+            gch.Free();
     }
 
     /// <summary>
@@ -216,6 +223,7 @@ public static unsafe class FerroCustomDrawBridge
     public static Action<object, nint, double>? RenderDispatcher { get; set; }
     public static Func<object, double, double, bool>? HitTestDispatcher { get; set; }
     public static Action<object>? DisposeDispatcher { get; set; }
+    public static Action<nint>? PostRenderCleanup { get; set; }
 
     public static void RegisterFeatureResolver(Type featureType, Func<nint, double, object?> resolver)
     {
@@ -242,6 +250,15 @@ public static unsafe class FerroCustomDrawBridge
         catch (Exception ex)
         {
             Console.Error.WriteLine($"FerroUI.Avalonia ICustomDrawOperation.Render error: {ex}");
+        }
+        finally
+        {
+            try
+            {
+                if (skCanvasPtr != null)
+                    PostRenderCleanup?.Invoke((nint)skCanvasPtr);
+            }
+            catch { }
         }
     }
 

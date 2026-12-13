@@ -13,9 +13,10 @@
 extern "C" {
 #endif
 
-#define FERRO_SKIA_API_TABLE_VERSION 1u
-#define FERRO_SKIA_RING_LAYOUT       0x534B4941u /* 'SKIA' */
-#define FERRO_SKIA_FLAG_NATIVE_PAINT 0x8000u
+#define FERRO_SKIA_API_TABLE_VERSION     2u
+#define FERRO_SKIA_RING_LAYOUT           0x534B4941u /* 'SKIA' */
+#define FERRO_SKIA_FLAG_NATIVE_PAINT     0x8000u
+#define FERRO_SKIA_FLAG_REUSE_LAST_PAINT 0x4000u
 
 typedef struct FerroSkiaInlinePaint {
     uint32_t color;

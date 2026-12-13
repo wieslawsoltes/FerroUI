@@ -538,7 +538,6 @@ namespace Avalonia.Animation
             Vertical = unchecked((int)1),
         }
         public PageSlide() { }
-        public PageSlide(global::System.TimeSpan duration, global::Avalonia.Animation.PageSlide.SlideAxis orientation = (global::Avalonia.Animation.PageSlide.SlideAxis)0) { }
         public global::System.TimeSpan Duration { get; set; }
         public global::Avalonia.Animation.FillMode FillMode { get; set; }
         public global::Avalonia.Animation.PageSlide.SlideAxis Orientation { get; set; }
@@ -1191,17 +1190,11 @@ namespace Avalonia.Data
     public partial class IndexerDescriptor : global::System.IObservable<object>, global::Avalonia.IDescription
     {
         public IndexerDescriptor() { }
-        public string Description { get => default!; }
         public global::Avalonia.Data.BindingMode Mode { get; set; }
         public global::Avalonia.Data.BindingPriority Priority { get; set; }
         public global::Avalonia.AvaloniaProperty Property { get; set; }
         public global::Avalonia.AvaloniaObject Source { get; set; }
         public global::System.IObservable<object> SourceObservable { get; set; }
-        public global::System.IDisposable Subscribe(global::System.IObserver<object> observer) { return default!; }
-        public global::Avalonia.Data.IndexerDescriptor WithMode(global::Avalonia.Data.BindingMode mode) { return default!; }
-        public global::Avalonia.Data.IndexerDescriptor WithPriority(global::Avalonia.Data.BindingPriority priority) { return default!; }
-        public static global::Avalonia.Data.IndexerDescriptor operator !(global::Avalonia.Data.IndexerDescriptor binding) { return default!; }
-        public static global::Avalonia.Data.IndexerDescriptor operator ~(global::Avalonia.Data.IndexerDescriptor binding) { return default!; }
     }
     public sealed partial class MultiBinding : global::Avalonia.Data.BindingBase
     {
@@ -4797,15 +4790,6 @@ namespace Avalonia.Media
     public partial class PolylineGeometry : global::Avalonia.Media.Geometry
     {
         protected override long FerroTypeId => global::FerroUI.Avalonia.Interop.FerroIds.Types.PolylineGeometry;
-        public static readonly global::Avalonia.StyledProperty<bool> IsFilledProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.PolylineGeometry, bool>("IsFilled");
-        public static readonly global::Avalonia.DirectProperty<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>> PointsProperty = global::Avalonia.AvaloniaProperty.RegisterDirect<global::Avalonia.Media.PolylineGeometry, global::System.Collections.Generic.IList<global::Avalonia.Point>>("Points", static _ => default!, null);
-        public PolylineGeometry() { }
-        public PolylineGeometry(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points, bool isFilled) { }
-        public PolylineGeometry(global::System.Collections.Generic.IEnumerable<global::Avalonia.Point> points, bool isFilled, global::Avalonia.Media.FillRule fillRule) { }
-        public global::Avalonia.Media.FillRule FillRule { get => default!; }
-        public bool IsFilled { get => GetValue(IsFilledProperty); set => SetValue(IsFilledProperty, value); }
-        public global::System.Collections.Generic.IList<global::Avalonia.Point> Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
-        public override global::Avalonia.Media.Geometry Clone() => new PolylineGeometry(Points ?? System.Array.Empty<Point>(), IsFilled, FillRule) { Transform = Transform };
     }
     public sealed partial class QuadraticBezierSegment : global::Avalonia.Media.PathSegment
     {
@@ -4914,11 +4898,8 @@ namespace Avalonia.Media
         public static readonly global::Avalonia.StyledProperty<double> AngleXProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.SkewTransform, double>("AngleX");
         public static readonly global::Avalonia.StyledProperty<double> AngleYProperty = global::Avalonia.AvaloniaProperty.Register<global::Avalonia.Media.SkewTransform, double>("AngleY");
         public SkewTransform() { }
-        public SkewTransform(double angleX, double angleY) { }
         public double AngleX { get => GetValue(AngleXProperty); set => SetValue(AngleXProperty, value); }
         public double AngleY { get => GetValue(AngleYProperty); set => SetValue(AngleYProperty, value); }
-        public override global::Avalonia.Matrix Value { get => default!; }
-        protected override void OnPropertyChanged(global::Avalonia.AvaloniaPropertyChangedEventArgs change) { base.OnPropertyChanged(change); }
     }
     public sealed partial class SolidColorBrush : global::Avalonia.Media.Brush, global::Avalonia.Media.ISolidColorBrush
     {
@@ -5015,10 +4996,6 @@ namespace Avalonia.Media
     }
     public static partial class TextDecorations
     {
-        public static global::Avalonia.Media.TextDecorationCollection Baseline { get; }
-        public static global::Avalonia.Media.TextDecorationCollection Overline { get; }
-        public static global::Avalonia.Media.TextDecorationCollection Strikethrough { get; }
-        public static global::Avalonia.Media.TextDecorationCollection Underline { get; }
     }
     public enum TextHintingMode : byte
     {

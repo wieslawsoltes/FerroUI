@@ -209,6 +209,31 @@ namespace Avalonia.Controls.Primitives
             }
         }
 
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ChildProperty)
+            {
+                if (change.OldValue is Control oldChild)
+                    LogicalChildren.Remove(oldChild);
+                if (change.NewValue is Control newChild)
+                {
+                    if (_popupRoot != null)
+                    {
+                        _popupRoot.SetChild(newChild);
+                    }
+                    else if (!LogicalChildren.Contains(newChild))
+                    {
+                        LogicalChildren.Add(newChild);
+                    }
+                }
+                else if (_popupRoot != null)
+                {
+                    _popupRoot.SetChild(null);
+                }
+            }
+        }
+
         public void Open()
         {
             if (GetValue(IsOpenProperty) && _popupRoot != null)
@@ -220,9 +245,15 @@ namespace Avalonia.Controls.Primitives
             _ownerTopLevel = parentTopLevel;
             _parentPopup = (parentTopLevel as PopupRoot)?.OwnerPopup;
 
+            var child = Child;
+            if (child != null)
+                LogicalChildren.Remove(child);
+
             _popupRoot = new PopupRoot();
             _popupRoot.InitializeForPopup(this, parentTopLevel);
-            _popupRoot.SetChild(Child);
+            if (!LogicalChildren.Contains(_popupRoot))
+                LogicalChildren.Add(_popupRoot);
+            _popupRoot.SetChild(child);
 
             if (_parentPopup != null)
             {
@@ -259,9 +290,15 @@ namespace Avalonia.Controls.Primitives
 
             if (_popupRoot != null)
             {
-                _popupRoot.Dispose();
+                var root = _popupRoot;
                 _popupRoot = null;
+                root.Dispose();
+                LogicalChildren.Remove(root);
             }
+
+            var child = Child;
+            if (child != null && !LogicalChildren.Contains(child))
+                LogicalChildren.Add(child);
 
             SetValue(IsOpenProperty, false);
             Closed?.Invoke(this, EventArgs.Empty);

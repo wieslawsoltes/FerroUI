@@ -1,9 +1,11 @@
 #nullable enable
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using FerroUI.SkiaSharp.Interop;
 
 namespace SkiaSharp
@@ -24,6 +26,8 @@ namespace SkiaSharp
         public SKFontStyle(int weight, int width, SKFontStyleSlant slant)
         {
             _weight = weight; _width = width; _slant = slant;
+            // Pure managed value holder — no native handle to finalize.
+            GC.SuppressFinalize(this);
         }
 
         public int Weight => _weight;
@@ -38,10 +42,35 @@ namespace SkiaSharp
 
         internal SKTypeface(nint handle, bool owns, SKFontStyle? style = null) : base(handle, owns)
         {
-            if (style != null) _style = style;
+            if (style != null)
+            {
+                _style = style;
+            }
+            else if (handle != IntPtr.Zero && FerroSkiaNative.HasV2)
+            {
+                int weight = 400, width = 5, slant = 0;
+                if (FerroSkiaNative.Api->TypefaceGetStyle((void*)handle, &weight, &width, &slant) != 0)
+                    _style = new SKFontStyle(weight, width, (SKFontStyleSlant)slant);
+            }
         }
 
-        public static SKTypeface Default => s_default ??= CreateDefault();
+        public static SKTypeface Default
+        {
+            get
+            {
+                var existing = Volatile.Read(ref s_default);
+                if (existing != null) return existing;
+                var created = CreateDefault();
+                created.IgnorePublicDispose = true;
+                var prev = Interlocked.CompareExchange(ref s_default, created, null);
+                if (prev != null)
+                {
+                    created.DisposeInternal();
+                    return prev;
+                }
+                return created;
+            }
+        }
 
         public static SKTypeface CreateDefault()
         {
@@ -51,11 +80,28 @@ namespace SkiaSharp
 
         public static SKTypeface FromFamilyName(string familyName, int weight, int width, SKFontStyleSlant slant)
         {
-            byte[] utf8 = string.IsNullOrEmpty(familyName) ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(familyName);
-            fixed (byte* p = utf8)
+            if (string.IsNullOrEmpty(familyName))
             {
-                void* h = FerroSkiaNative.Api->TypefaceFromFamilyName(p, utf8.Length, weight, width, (int)slant);
-                return new SKTypeface((nint)h, true, new SKFontStyle(weight, width, slant));
+                void* h0 = FerroSkiaNative.Api->TypefaceFromFamilyName(null, 0, weight, width, (int)slant);
+                return h0 != null ? new SKTypeface((nint)h0, true) : CreateDefault();
+            }
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(familyName.Length);
+            byte[]? rented = null;
+            Span<byte> buf = maxBytes <= 256
+                ? stackalloc byte[256]
+                : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
+            {
+                int n = Encoding.UTF8.GetBytes(familyName, buf);
+                fixed (byte* p = buf)
+                {
+                    void* h = FerroSkiaNative.Api->TypefaceFromFamilyName(p, n, weight, width, (int)slant);
+                    return h != null ? new SKTypeface((nint)h, true) : null!;
+                }
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
         }
         public static SKTypeface FromFamilyName(string familyName) => FromFamilyName(familyName, 400, 5, SKFontStyleSlant.Upright);
@@ -73,16 +119,16 @@ namespace SkiaSharp
 
         public static SKTypeface? FromFile(string path, int index = 0)
         {
-            if (!File.Exists(path)) return null;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
             using var data = SKData.Create(path);
-            return FromData(data, index);
+            return data != null ? FromData(data, index) : null;
         }
 
         public static SKTypeface? FromStream(Stream stream, int index = 0)
         {
             if (stream is null) return null;
             using var data = SKData.Create(stream);
-            return FromData(data, index);
+            return data != null ? FromData(data, index) : null;
         }
 
         public string FamilyName
@@ -92,9 +138,17 @@ namespace SkiaSharp
                 if (Handle == IntPtr.Zero) return string.Empty;
                 int len = FerroSkiaNative.Api->TypefaceFamilyName((void*)Handle, null, 0);
                 if (len <= 0) return string.Empty;
-                byte[] buf = new byte[len];
-                fixed (byte* bp = buf) FerroSkiaNative.Api->TypefaceFamilyName((void*)Handle, bp, len);
-                return Encoding.UTF8.GetString(buf);
+                byte[]? rented = null;
+                Span<byte> buf = len <= 256 ? stackalloc byte[len] : (rented = ArrayPool<byte>.Shared.Rent(len));
+                try
+                {
+                    fixed (byte* bp = buf) FerroSkiaNative.Api->TypefaceFamilyName((void*)Handle, bp, len);
+                    return Encoding.UTF8.GetString(buf[..len]);
+                }
+                finally
+                {
+                    if (rented != null) ArrayPool<byte>.Shared.Return(rented);
+                }
             }
         }
 
@@ -150,6 +204,7 @@ namespace SkiaSharp
             }
             if (_dirty)
             {
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
                 FerroSkiaNative.Api->FontSetProps(
                     (void*)Handle, _size, _scaleX, _skewX, (int)_edging, (int)_hinting,
                     _subpixel ? (byte)1 : (byte)0, _embolden ? (byte)1 : (byte)0, _linearMetrics ? (byte)1 : (byte)0);
@@ -164,7 +219,11 @@ namespace SkiaSharp
             set
             {
                 _typeface = value;
-                if (Handle != IntPtr.Zero) FerroSkiaNative.Api->FontDestroy((void*)Handle);
+                if (Handle != IntPtr.Zero)
+                {
+                    FerroSkiaRing.FlushCurrentIfNativeRefs();
+                    FerroSkiaNative.Api->FontDestroy((void*)Handle);
+                }
                 Handle = (nint)FerroSkiaNative.Api->FontNew(value != null ? (void*)value.Handle : null, _size, _scaleX, _skewX);
                 _dirty = true;
             }
@@ -193,42 +252,73 @@ namespace SkiaSharp
         {
             bounds = SKRect.Empty;
             if (text.IsEmpty) return 0f;
-            byte[] utf8 = Encoding.UTF8.GetBytes(text.ToString());
-            void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
-            FerroSkiaRectNative b;
-            fixed (byte* bp = utf8)
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
+            byte[]? rented = null;
+            Span<byte> utf8 = maxBytes <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
             {
-                float adv = FerroSkiaNative.Api->FontMeasureText(EnsureNativeSynced(), bp, utf8.Length, p, &b);
-                bounds = new SKRect(b.Left, b.Top, b.Right, b.Bottom);
-                return adv;
+                int n = Encoding.UTF8.GetBytes(text, utf8);
+                void* p = paint != null ? paint.EnsureNativePaintSynced() : null;
+                FerroSkiaRectNative b;
+                fixed (byte* bp = utf8)
+                {
+                    float adv = FerroSkiaNative.Api->FontMeasureText(EnsureNativeSynced(), bp, n, p, &b);
+                    bounds = new SKRect(b.Left, b.Top, b.Right, b.Bottom);
+                    return adv;
+                }
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
         }
-        public float MeasureText(string text, out SKRect bounds, SKPaint? paint = null) => MeasureText(text.AsSpan(), out bounds, paint);
+        public float MeasureText(string text, out SKRect bounds, SKPaint? paint = null)
+            => text is null ? (bounds = SKRect.Empty, 0f).Item2 : MeasureText(text.AsSpan(), out bounds, paint);
         public float MeasureText(ReadOnlySpan<char> text, SKPaint? paint = null) => MeasureText(text, out _, paint);
-        public float MeasureText(string text, SKPaint? paint = null) => MeasureText(text.AsSpan(), out _, paint);
+        public float MeasureText(string text, SKPaint? paint = null) => text is null ? 0f : MeasureText(text.AsSpan(), out _, paint);
 
         public int CountGlyphs(ReadOnlySpan<char> text)
         {
             if (text.IsEmpty) return 0;
-            byte[] utf8 = Encoding.UTF8.GetBytes(text.ToString());
-            fixed (byte* bp = utf8) return FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, utf8.Length, null, 0);
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
+            byte[]? rented = null;
+            Span<byte> utf8 = maxBytes <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
+            {
+                int n = Encoding.UTF8.GetBytes(text, utf8);
+                fixed (byte* bp = utf8) return FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, n, null, 0);
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
+            }
         }
-        public int CountGlyphs(string text) => CountGlyphs(text.AsSpan());
+        public int CountGlyphs(string text) => text is null ? 0 : CountGlyphs(text.AsSpan());
 
         public ushort[] GetGlyphs(ReadOnlySpan<char> text)
         {
             if (text.IsEmpty) return Array.Empty<ushort>();
-            byte[] utf8 = Encoding.UTF8.GetBytes(text.ToString());
-            fixed (byte* bp = utf8)
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
+            byte[]? rented = null;
+            Span<byte> utf8 = maxBytes <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
             {
-                int n = FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, utf8.Length, null, 0);
-                if (n <= 0) return Array.Empty<ushort>();
-                var res = new ushort[n];
-                fixed (ushort* gp = res) FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, utf8.Length, gp, n);
-                return res;
+                int byteLen = Encoding.UTF8.GetBytes(text, utf8);
+                fixed (byte* bp = utf8)
+                {
+                    int n = FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, byteLen, null, 0);
+                    if (n <= 0) return Array.Empty<ushort>();
+                    var res = new ushort[n];
+                    fixed (ushort* gp = res) FerroSkiaNative.Api->FontGetGlyphs(EnsureNativeSynced(), bp, byteLen, gp, n);
+                    return res;
+                }
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
         }
-        public ushort[] GetGlyphs(string text) => GetGlyphs(text.AsSpan());
+        public ushort[] GetGlyphs(string text) => text is null ? Array.Empty<ushort>() : GetGlyphs(text.AsSpan());
 
         public float[] GetGlyphWidths(ReadOnlySpan<ushort> glyphs, SKPaint? paint = null)
         {
@@ -243,6 +333,68 @@ namespace SkiaSharp
         public float[] GetGlyphWidths(string text, SKPaint? paint = null) => GetGlyphWidths(GetGlyphs(text), paint);
         public float[] GetGlyphWidths(ReadOnlySpan<char> text, SKPaint? paint = null) => GetGlyphWidths(GetGlyphs(text), paint);
 
+        public void GetGlyphPositions(ReadOnlySpan<ushort> glyphs, Span<SKPoint> positions, SKPoint origin = default)
+        {
+            if (glyphs.IsEmpty || positions.IsEmpty) return;
+            int n = Math.Min(glyphs.Length, positions.Length);
+            if (FerroSkiaNative.HasV2)
+            {
+                var xy = MemoryMarshal.Cast<SKPoint, float>(positions[..n]);
+                fixed (ushort* gp = glyphs)
+                fixed (float* pp = xy)
+                    FerroSkiaNative.Api->FontGetGlyphPositions(EnsureNativeSynced(), gp, n, pp, origin.X, origin.Y);
+                return;
+            }
+            var widths = GetGlyphWidths(glyphs[..n]);
+            float x = origin.X;
+            for (int i = 0; i < n; i++)
+            {
+                positions[i] = new SKPoint(x, origin.Y);
+                x += widths[i];
+            }
+        }
+        public SKPoint[] GetGlyphPositions(ReadOnlySpan<ushort> glyphs, SKPoint origin = default)
+        {
+            if (glyphs.IsEmpty) return Array.Empty<SKPoint>();
+            var res = new SKPoint[glyphs.Length];
+            GetGlyphPositions(glyphs, res, origin);
+            return res;
+        }
+        public SKPoint[] GetGlyphPositions(ReadOnlySpan<char> text, SKPoint origin = default) => GetGlyphPositions(GetGlyphs(text), origin);
+        public SKPoint[] GetGlyphPositions(string text, SKPoint origin = default) => text is null ? Array.Empty<SKPoint>() : GetGlyphPositions(text.AsSpan(), origin);
+        public void GetGlyphPositions(ReadOnlySpan<char> text, Span<SKPoint> offsets, SKPoint origin = default) => GetGlyphPositions(GetGlyphs(text), offsets, origin);
+        public void GetGlyphPositions(string text, Span<SKPoint> offsets, SKPoint origin = default) { if (text != null) GetGlyphPositions(text.AsSpan(), offsets, origin); }
+
+        public int BreakText(ReadOnlySpan<char> text, float maxWidth, out float measuredWidth, SKPaint? paint = null)
+        {
+            measuredWidth = 0f;
+            if (text.IsEmpty || maxWidth <= 0f) return 0;
+            var glyphs = GetGlyphs(text);
+            if (glyphs.Length == 0) return 0;
+            var widths = GetGlyphWidths(glyphs, paint);
+            float acc = 0f;
+            int fittedGlyphs = 0;
+            for (int i = 0; i < widths.Length; i++)
+            {
+                if (acc + widths[i] > maxWidth) break;
+                acc += widths[i];
+                fittedGlyphs++;
+            }
+            measuredWidth = acc;
+            // Map fitted codepoint/glyph count back to UTF-16 char index safely (handling surrogate pairs).
+            int charIdx = 0, cpCount = 0;
+            while (charIdx < text.Length && cpCount < fittedGlyphs)
+            {
+                charIdx += char.IsHighSurrogate(text[charIdx]) && charIdx + 1 < text.Length ? 2 : 1;
+                cpCount++;
+            }
+            return charIdx;
+        }
+        public int BreakText(ReadOnlySpan<char> text, float maxWidth, SKPaint? paint = null) => BreakText(text, maxWidth, out _, paint);
+        public int BreakText(string text, float maxWidth, out float measuredWidth, SKPaint? paint = null)
+            => text is null ? (measuredWidth = 0f, 0).Item2 : BreakText(text.AsSpan(), maxWidth, out measuredWidth, paint);
+        public int BreakText(string text, float maxWidth, SKPaint? paint = null) => BreakText(text, maxWidth, out _, paint);
+
         protected override void DisposeNative()
         {
             if (Handle != IntPtr.Zero) FerroSkiaNative.Api->FontDestroy((void*)Handle);
@@ -252,7 +404,22 @@ namespace SkiaSharp
     public unsafe partial class SKFontManager
     {
         private static SKFontManager? s_default;
-        public static SKFontManager Default => s_default ??= new SKFontManager() { IgnorePublicDispose = true };
+        public static SKFontManager Default
+        {
+            get
+            {
+                var existing = Volatile.Read(ref s_default);
+                if (existing != null) return existing;
+                var created = new SKFontManager() { IgnorePublicDispose = true };
+                var prev = Interlocked.CompareExchange(ref s_default, created, null);
+                if (prev != null)
+                {
+                    created.DisposeInternal();
+                    return prev;
+                }
+                return created;
+            }
+        }
         public static SKFontManager CreateDefault() => Default;
 
         public int FontFamilyCount => FerroSkiaNative.Api->FontMgrFamilyCount();
@@ -261,9 +428,17 @@ namespace SkiaSharp
         {
             int len = FerroSkiaNative.Api->FontMgrFamilyName(index, null, 0);
             if (len <= 0) return string.Empty;
-            byte[] buf = new byte[len];
-            fixed (byte* bp = buf) FerroSkiaNative.Api->FontMgrFamilyName(index, bp, len);
-            return Encoding.UTF8.GetString(buf);
+            byte[]? rented = null;
+            Span<byte> buf = len <= 256 ? stackalloc byte[len] : (rented = ArrayPool<byte>.Shared.Rent(len));
+            try
+            {
+                fixed (byte* bp = buf) FerroSkiaNative.Api->FontMgrFamilyName(index, bp, len);
+                return Encoding.UTF8.GetString(buf[..len]);
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
+            }
         }
 
         public string[] GetFontFamilies()
@@ -300,28 +475,56 @@ namespace SkiaSharp
         public static SKTextBlob? Create(ReadOnlySpan<char> text, SKFont font, SKPoint origin = default)
         {
             if (text.IsEmpty || font is null) return null;
-            byte[] utf8 = Encoding.UTF8.GetBytes(text.ToString());
-            fixed (byte* bp = utf8)
+            if (!origin.IsEmpty)
             {
-                void* h = FerroSkiaNative.Api->TextBlobCreate(bp, utf8.Length, font.EnsureNativeSynced());
-                return h != null ? new SKTextBlob((nint)h, true) : null;
+                var positions = font.GetGlyphPositions(text, origin);
+                if (positions.Length > 0)
+                    return CreatePositioned(text, font, positions);
+            }
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
+            byte[]? rented = null;
+            Span<byte> utf8 = maxBytes <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
+            {
+                int n = Encoding.UTF8.GetBytes(text, utf8);
+                fixed (byte* bp = utf8)
+                {
+                    void* h = FerroSkiaNative.Api->TextBlobCreate(bp, n, font.EnsureNativeSynced());
+                    return h != null ? new SKTextBlob((nint)h, true) : null;
+                }
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
         }
-        public static SKTextBlob? Create(string text, SKFont font, SKPoint origin = default) => Create(text.AsSpan(), font, origin);
+        public static SKTextBlob? Create(string text, SKFont font, SKPoint origin = default)
+            => text is null ? null : Create(text.AsSpan(), font, origin);
 
         public static SKTextBlob? CreatePositioned(ReadOnlySpan<char> text, SKFont font, ReadOnlySpan<SKPoint> positions)
         {
             if (text.IsEmpty || font is null || positions.IsEmpty) return null;
-            byte[] utf8 = Encoding.UTF8.GetBytes(text.ToString());
-            var floats = MemoryMarshal.Cast<SKPoint, float>(positions);
-            fixed (byte* bp = utf8)
-            fixed (float* fp = floats)
+            int maxBytes = Encoding.UTF8.GetMaxByteCount(text.Length);
+            byte[]? rented = null;
+            Span<byte> utf8 = maxBytes <= 512 ? stackalloc byte[512] : (rented = ArrayPool<byte>.Shared.Rent(maxBytes));
+            try
             {
-                void* h = FerroSkiaNative.Api->TextBlobCreatePositioned(bp, utf8.Length, font.EnsureNativeSynced(), fp, positions.Length);
-                return h != null ? new SKTextBlob((nint)h, true) : null;
+                int n = Encoding.UTF8.GetBytes(text, utf8);
+                var floats = MemoryMarshal.Cast<SKPoint, float>(positions);
+                fixed (byte* bp = utf8)
+                fixed (float* fp = floats)
+                {
+                    void* h = FerroSkiaNative.Api->TextBlobCreatePositioned(bp, n, font.EnsureNativeSynced(), fp, positions.Length);
+                    return h != null ? new SKTextBlob((nint)h, true) : null;
+                }
+            }
+            finally
+            {
+                if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
         }
-        public static SKTextBlob? CreatePositioned(string text, SKFont font, ReadOnlySpan<SKPoint> positions) => CreatePositioned(text.AsSpan(), font, positions);
+        public static SKTextBlob? CreatePositioned(string text, SKFont font, ReadOnlySpan<SKPoint> positions)
+            => text is null ? null : CreatePositioned(text.AsSpan(), font, positions);
 
         protected override void DisposeNative()
         {

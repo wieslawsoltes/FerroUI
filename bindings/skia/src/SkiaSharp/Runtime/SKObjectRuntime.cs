@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using FerroUI.SkiaSharp.Interop;
 
 namespace SkiaSharp
@@ -10,7 +11,7 @@ namespace SkiaSharp
     {
         private nint _handle;
         private bool _ownsHandle = true;
-        private bool _isDisposed;
+        private int _disposed;
         private bool _ignorePublicDispose;
 
         protected internal SKNativeObject() { }
@@ -39,7 +40,7 @@ namespace SkiaSharp
             set => _ignorePublicDispose = value;
         }
 
-        protected internal bool IsDisposed => _isDisposed;
+        protected internal bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
         public void Dispose()
         {
@@ -49,8 +50,8 @@ namespace SkiaSharp
 
         protected internal void DisposeInternal()
         {
-            if (_isDisposed) return;
-            _isDisposed = true;
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                return;
             Dispose(true);
             GC.SuppressFinalize(this);
         }
@@ -64,9 +65,16 @@ namespace SkiaSharp
             }
             if (_handle != IntPtr.Zero && _ownsHandle)
             {
-                if (disposing)
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                DisposeNative();
+                if (FerroSkiaNative.IsLoaded)
+                {
+                    if (disposing)
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                    DisposeNative();
+                }
+                _handle = IntPtr.Zero;
+            }
+            else if (!_ownsHandle)
+            {
                 _handle = IntPtr.Zero;
             }
         }
@@ -77,9 +85,8 @@ namespace SkiaSharp
 
         ~SKNativeObject()
         {
-            if (!_isDisposed)
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                _isDisposed = true;
                 Dispose(false);
             }
         }
@@ -131,13 +138,39 @@ namespace SkiaSharp
 
         internal SKData(nint handle, bool owns) : base(handle, owns) { }
 
-        public static SKData Empty => s_empty ??= new SKData((nint)FerroSkiaNative.Api->DataNewEmpty(), true) { IgnorePublicDispose = true };
+        public static SKData Empty
+        {
+            get
+            {
+                var existing = Volatile.Read(ref s_empty);
+                if (existing != null) return existing;
+                var created = new SKData((nint)FerroSkiaNative.Api->DataNewEmpty(), true) { IgnorePublicDispose = true };
+                var prev = Interlocked.CompareExchange(ref s_empty, created, null);
+                if (prev != null)
+                {
+                    created.DisposeInternal();
+                    return prev;
+                }
+                return created;
+            }
+        }
 
         public nint Data => Handle != IntPtr.Zero ? (nint)FerroSkiaNative.Api->DataGetPtr((void*)Handle) : IntPtr.Zero;
         public long Size => Handle != IntPtr.Zero ? (long)FerroSkiaNative.Api->DataGetSize((void*)Handle) : 0;
         public bool IsEmpty => Size == 0;
 
-        public Span<byte> Span => Data != IntPtr.Zero && Size > 0 ? new Span<byte>((void*)Data, (int)Size) : Span<byte>.Empty;
+        public Span<byte> Span
+        {
+            get
+            {
+                var ptr = Data;
+                long size = Size;
+                return ptr != IntPtr.Zero && size > 0 && size <= int.MaxValue
+                    ? new Span<byte>((void*)ptr, (int)size)
+                    : Span<byte>.Empty;
+            }
+        }
+
         public ReadOnlySpan<byte> AsSpan() => Span;
 
         public byte[] ToArray() => AsSpan().ToArray();
@@ -150,7 +183,31 @@ namespace SkiaSharp
         }
 
         public Stream AsStream() => AsStream(false);
-        public Stream AsStream(bool streamDisposesData) => new MemoryStream(ToArray(), writable: false);
+
+        public Stream AsStream(bool streamDisposesData)
+        {
+            var bytes = ToArray();
+            return streamDisposesData
+                ? new DisposingSKDataStream(bytes, this)
+                : new MemoryStream(bytes, writable: false);
+        }
+
+        private sealed class DisposingSKDataStream : MemoryStream
+        {
+            private SKData? _owner;
+
+            public DisposingSKDataStream(byte[] buffer, SKData owner) : base(buffer, writable: false)
+                => _owner = owner;
+
+            protected override void Dispose(bool disposing)
+            {
+                base.Dispose(disposing);
+                if (disposing)
+                {
+                    Interlocked.Exchange(ref _owner, null)?.Dispose();
+                }
+            }
+        }
 
         public static SKData CreateCopy(ReadOnlySpan<byte> bytes)
         {
@@ -159,21 +216,58 @@ namespace SkiaSharp
                 return new SKData((nint)FerroSkiaNative.Api->DataNewCopy(ptr, (nuint)bytes.Length), true);
         }
 
-        public static SKData CreateCopy(byte[] bytes) => CreateCopy((ReadOnlySpan<byte>)bytes);
-        public static SKData CreateCopy(byte[] bytes, ulong length) => CreateCopy(bytes.AsSpan(0, (int)length));
-        public static SKData CreateCopy(nint bytes, int length) => new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)Math.Max(0, length)), true);
-        public static SKData CreateCopy(nint bytes, long length) => new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)Math.Max(0, length)), true);
-        public static SKData CreateCopy(nint bytes, ulong length) => new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)length), true);
+        public static SKData CreateCopy(byte[] bytes)
+            => bytes is null ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy((ReadOnlySpan<byte>)bytes);
 
-        public static SKData Create(string filename) => CreateCopy(File.ReadAllBytes(filename));
-        public static SKData Create(Stream stream)
+        public static SKData CreateCopy(byte[] bytes, ulong length)
         {
+            if (bytes is null || length == 0) return CreateCopy(ReadOnlySpan<byte>.Empty);
+            int len = (int)Math.Min((ulong)bytes.Length, length);
+            return CreateCopy(bytes.AsSpan(0, len));
+        }
+
+        public static SKData CreateCopy(nint bytes, int length)
+        {
+            if (bytes == IntPtr.Zero || length <= 0) return CreateCopy(ReadOnlySpan<byte>.Empty);
+            return new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)length), true);
+        }
+
+        public static SKData CreateCopy(nint bytes, long length)
+        {
+            if (bytes == IntPtr.Zero || length <= 0) return CreateCopy(ReadOnlySpan<byte>.Empty);
+            return new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)length), true);
+        }
+
+        public static SKData CreateCopy(nint bytes, ulong length)
+        {
+            if (bytes == IntPtr.Zero || length == 0) return CreateCopy(ReadOnlySpan<byte>.Empty);
+            return new((nint)FerroSkiaNative.Api->DataNewCopy((byte*)bytes, (nuint)length), true);
+        }
+
+        public static SKData? Create(string filename)
+        {
+            if (string.IsNullOrEmpty(filename) || !File.Exists(filename)) return null;
+            return CreateCopy(File.ReadAllBytes(filename));
+        }
+
+        public static SKData? Create(Stream stream)
+        {
+            if (stream is null) return null;
+            if (stream is MemoryStream existingMs && existingMs.TryGetBuffer(out var seg))
+            {
+                int pos = (int)existingMs.Position;
+                int rem = Math.Max(0, seg.Count - pos);
+                return CreateCopy(seg.AsSpan(pos, rem));
+            }
             using var ms = new MemoryStream();
             stream.CopyTo(ms);
+            if (ms.TryGetBuffer(out var buf))
+                return CreateCopy(buf.AsSpan(0, (int)ms.Length));
             return CreateCopy(ms.ToArray());
         }
-        public static SKData Create(int size) => CreateCopy(new byte[size]);
-        public static SKData Create(long size) => CreateCopy(new byte[size]);
+
+        public static SKData Create(int size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[size]);
+        public static SKData Create(long size) => size <= 0 ? CreateCopy(ReadOnlySpan<byte>.Empty) : CreateCopy(new byte[checked((int)size)]);
         public static SKData Create(nint address, int length) => CreateCopy(address, length);
 
         protected override void DisposeNative()

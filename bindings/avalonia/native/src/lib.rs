@@ -25,7 +25,7 @@ pub use ring::*;
 #[cfg(feature = "skia")]
 pub use ferroui_skia_capi::ferro_skia_api_table;
 
-use ferroui_capi::{ferro_create, ferro_type_id, FerroHandle, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER};
+use ferroui_capi::{ferro_create, ferro_release, ferro_type_id, FerroHandle, FERRO_INVALID_ARGUMENT, FERRO_NULL_POINTER, FERRO_OK};
 use std::ffi::c_char;
 
 /// Creates `count` FerroUI objects in a single C ABI call from `type_ids[0..count]`
@@ -53,6 +53,35 @@ pub unsafe extern "C" fn ferro_avalonia_batch_create(
         out[i] = h;
         if h != 0 {
             ok += 1;
+        }
+    }
+    ok
+}
+
+/// Releases `count` FerroUI handles in a single C ABI call (draining GC-finalized
+/// handles without N individual P/Invokes) and cleans up any cached transform entries.
+/// Returns the number of handles successfully released (non-negative), or a negative
+/// status code on invalid arguments. UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_batch_release(
+    handles: *const FerroHandle,
+    count: i64,
+) -> i64 {
+    if count <= 0 {
+        return if count == 0 { 0 } else { i64::from(FERRO_INVALID_ARGUMENT) };
+    }
+    if handles.is_null() {
+        return i64::from(FERRO_NULL_POINTER);
+    }
+    let n = count as usize;
+    let slice = unsafe { std::slice::from_raw_parts(handles, n) };
+    let mut ok = 0i64;
+    for &h in slice {
+        if h != 0 {
+            ferro_avalonia_release_transform_cache(h);
+            if ferro_release(h) == FERRO_OK {
+                ok += 1;
+            }
         }
     }
     ok
@@ -140,10 +169,10 @@ mod tests {
         assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0xFF112233, false), ferroui_capi::FERRO_OK);
         assert_eq!((t.set_solid_brush)(b1, FERRO_BRUSH_BACKGROUND, 0, true), ferroui_capi::FERRO_OK);
 
-        // In-place cached transform updates + release
+        // In-place cached transform updates (including unchanged-value short-circuit) + release
+        assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.set_transform)(b1, 10.0, 20.0, 15.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
         assert_eq!((t.set_transform)(b1, 30.0, 40.0, -5.0, 1.0, 1.0), ferroui_capi::FERRO_OK);
-        (t.release_transform_cache)(b1);
 
         // Panel insert, move, clear
         assert_eq!((t.panel_insert_child)(panel, 0, b1), ferroui_capi::FERRO_OK);
@@ -165,11 +194,11 @@ mod tests {
         assert_ne!(bmp_id, 0);
         (t.bitmap_release)(bmp_id);
 
-        assert_eq!((t.release)(b2), ferroui_capi::FERRO_OK);
-        assert_eq!((t.release)(b1), ferroui_capi::FERRO_OK);
-        assert_eq!((t.release)(panel), ferroui_capi::FERRO_OK);
+        // v4: batch_release frees multiple handles + cleans transform cache in 1 call
+        let to_free = [b2, b1, panel];
+        assert_eq!(unsafe { (t.batch_release)(to_free.as_ptr(), to_free.len() as i64) }, 3);
 
-        // v3: Live Skia ICustomDrawOperation lease + FerroSkiaRing pixel verification
+        // v3: Live Skia ICustomDrawOperation lease + FerroSkiaRing pixel verification (non-symmetric RED!)
         #[cfg(feature = "skia")]
         verify_live_skia_custom_draw(t);
     }
@@ -189,7 +218,8 @@ mod tests {
             let ring = ferroui_skia_capi::ferro_skia_ring_init(4096);
             let r = &*ring;
             let buf = r.buffer;
-            // Draw opaque magenta rect [10, 10, 90, 90] via FerroSkiaRing inline-paint POD!
+            // Draw opaque PURE RED rect [10, 10, 90, 90] via FerroSkiaRing inline-paint POD
+            // (non-symmetric R=255, G=0, B=0 to strictly verify RGBA8888 vs BGRA8888 format!)
             std::ptr::write_unaligned(buf.add(0).cast::<u16>(), ferroui_skia_capi::SKOP_DRAW_RECT);
             std::ptr::write_unaligned(buf.add(2).cast::<u16>(), 0u16);
             std::ptr::write_unaligned(buf.add(4).cast::<u32>(), 40u32);
@@ -198,7 +228,7 @@ mod tests {
             std::ptr::write_unaligned(buf.add(16).cast::<f32>(), 90.0);
             std::ptr::write_unaligned(buf.add(20).cast::<f32>(), 90.0);
             let pod = ferroui_skia_capi::FerroSkiaInlinePaint {
-                color: 0xFFFF_00FF, // ARGB opaque magenta
+                color: 0xFFFF_0000, // ARGB opaque pure red
                 flags: (3 << 6) | (1 << 12), // Fill + SrcOver + AA
                 stroke_width: 0.0,
                 stroke_miter: 4.0,
@@ -247,9 +277,14 @@ mod tests {
         assert!(CUSTOM_RENDER_HITS.load(Ordering::Relaxed) >= 1, "ICustomDrawOperation::render must run on Skia canvas");
         assert!(fb.width >= 120 && fb.height >= 120 && !fb.data.is_null());
 
-        // Check center pixel (50, 50) is magenta (BGRA: B=255, G=0, R=255, A=255)
+        // Verify center pixel (50, 50) is pure RED according to reported fb.format (1=BGRA, 2=RGBA)
         let px = unsafe { std::slice::from_raw_parts(fb.data.add(50 * fb.stride as usize + 50 * 4), 4) };
-        assert_eq!(px, &[255, 0, 255, 255], "expected magenta pixel from live Skia custom draw op, got {:?}", px);
+        let (r, g, b, a) = if fb.format == 2 {
+            (px[0], px[1], px[2], px[3])
+        } else {
+            (px[2], px[1], px[0], px[3])
+        };
+        assert_eq!((r, g, b, a), (255, 0, 0, 255), "expected pure red pixel (format={}), raw={:?}", fb.format, px);
 
         assert_eq!((t.release)(ctrl), ferroui_capi::FERRO_OK);
         assert_eq!((t.release)(win), ferroui_capi::FERRO_OK);

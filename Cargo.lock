@@ -1998,7 +1998,6 @@ dependencies = [
  "ferroui-capi",
  "ferroui-controls",
  "ferroui-controls-color-picker",
- "ferroui-desktop",
  "ferroui-direct2d",
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",

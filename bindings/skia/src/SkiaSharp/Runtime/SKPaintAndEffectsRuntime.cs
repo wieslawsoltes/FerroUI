@@ -8,22 +8,24 @@ using FerroUI.SkiaSharp.Interop;
 namespace SkiaSharp
 {
     /// <summary>
-    /// High-performance SKPaint maintaining a 16-byte inline POD shadow in managed memory.
+    /// High-performance SKPaint maintaining a pre-packed 16-byte inline POD shadow in managed memory.
     /// Mutating Color, Style, StrokeWidth, IsAntialias, BlendMode, etc. performs ZERO P/Invoke
     /// and ZERO native allocations; when drawn on SKCanvas without Shader/Filters/PathEffect,
-    /// the 16-byte POD is encoded inline into FerroSkiaRing!
+    /// the pre-packed 16-byte POD is copied straight into FerroSkiaRing (or elided completely via
+    /// FlagReuseLastPaint when unchanged!).
     /// </summary>
     public unsafe partial class SKPaint
     {
-        private uint _color = 0xFF000000u;
-        private SKPaintStyle _style = SKPaintStyle.Fill;
-        private SKStrokeCap _strokeCap = SKStrokeCap.Butt;
-        private SKStrokeJoin _strokeJoin = SKStrokeJoin.Miter;
-        private SKBlendMode _blendMode = SKBlendMode.SrcOver;
-        private bool _isAntialias;
-        private bool _isDither;
-        private float _strokeWidth;
-        private float _strokeMiter = 4f;
+        private const uint DefaultFlags = ((uint)SKBlendMode.SrcOver & 0x3Fu) << 6;
+
+        private FerroSkiaInlinePaintNative _cachedPod = new()
+        {
+            Color = 0xFF000000u,
+            Flags = DefaultFlags,
+            StrokeWidth = 0f,
+            StrokeMiter = 4f,
+        };
+        private byte _effectMask; // bit0=shader, bit1=colorFilter, bit2=imageFilter, bit3=maskFilter, bit4=pathEffect
         private SKFilterQuality _filterQuality;
 
         // Legacy text properties on SKPaint (SkiaSharp compat)
@@ -37,8 +39,10 @@ namespace SkiaSharp
         private bool _fakeBoldText;
         private bool _isLinearText;
         private bool _lcdRenderText;
+        private SKFont? _cachedFont;
+        private bool _fontDirty = true;
 
-        // Attached native effects
+        // Attached native effects (eagerly retained by native sk_sp when assigned)
         private SKShader? _shader;
         private SKColorFilter? _colorFilter;
         private SKImageFilter? _imageFilter;
@@ -60,32 +64,18 @@ namespace SkiaSharp
                 _subpixelText = font.Subpixel;
                 _fakeBoldText = font.Embolden;
                 _isLinearText = font.LinearMetrics;
+                _fontDirty = true;
             }
         }
 
         internal bool HasNativeEffects
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _shader != null || _colorFilter != null || _imageFilter != null || _maskFilter != null || _pathEffect != null;
+            get => _effectMask != 0;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal FerroSkiaInlinePaintNative PackInlinePod()
-        {
-            uint flags = ((uint)_style & 0x3u)
-                | (((uint)_strokeCap & 0x3u) << 2)
-                | (((uint)_strokeJoin & 0x3u) << 4)
-                | (((uint)_blendMode & 0x3Fu) << 6)
-                | (_isAntialias ? (1u << 12) : 0u)
-                | (_isDither ? (1u << 13) : 0u);
-            return new FerroSkiaInlinePaintNative
-            {
-                Color = _color,
-                Flags = flags,
-                StrokeWidth = _strokeWidth,
-                StrokeMiter = _strokeMiter,
-            };
-        }
+        internal FerroSkiaInlinePaintNative PackInlinePod() => _cachedPod;
 
         /// <summary>
         /// Returns null when the paint can use the zero-overhead inline POD fast path,
@@ -94,16 +84,12 @@ namespace SkiaSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void* ResolveNativePaintIfNeeded(out FerroSkiaInlinePaintNative pod)
         {
-            pod = PackInlinePod();
-            if (!HasNativeEffects) return null;
-            return EnsureNativePaintSynced(in pod);
+            pod = _cachedPod;
+            if (_effectMask == 0) return null;
+            return EnsureNativePaintSynced(in _cachedPod);
         }
 
-        internal void* EnsureNativePaintSynced()
-        {
-            var pod = PackInlinePod();
-            return EnsureNativePaintSynced(in pod);
-        }
+        internal void* EnsureNativePaintSynced() => EnsureNativePaintSynced(in _cachedPod);
 
         internal void* EnsureNativePaintSynced(in FerroSkiaInlinePaintNative pod)
         {
@@ -123,24 +109,44 @@ namespace SkiaSharp
             return (void*)Handle;
         }
 
+        private void EnsureNativeHandleForEffect()
+        {
+            if (Handle == IntPtr.Zero)
+            {
+                Handle = (nint)FerroSkiaNative.Api->PaintNew();
+                _podDirty = true;
+            }
+            else
+            {
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
+            }
+        }
+
         private void SyncEffectsToNative()
         {
             if (Handle == IntPtr.Zero) return;
             var api = FerroSkiaNative.Api;
             void* p = (void*)Handle;
-            if (_shader != null) api->PaintSetShader(p, (void*)_shader.Handle);
-            if (_colorFilter != null) api->PaintSetColorFilter(p, (void*)_colorFilter.Handle);
-            if (_imageFilter != null) api->PaintSetImageFilter(p, (void*)_imageFilter.Handle);
-            if (_maskFilter != null) api->PaintSetMaskFilter(p, (void*)_maskFilter.Handle);
-            if (_pathEffect != null) api->PaintSetPathEffect(p, (void*)_pathEffect.Handle);
+            if (_shader != null && _shader.Handle != IntPtr.Zero) api->PaintSetShader(p, (void*)_shader.Handle);
+            if (_colorFilter != null && _colorFilter.Handle != IntPtr.Zero) api->PaintSetColorFilter(p, (void*)_colorFilter.Handle);
+            if (_imageFilter != null && _imageFilter.Handle != IntPtr.Zero) api->PaintSetImageFilter(p, (void*)_imageFilter.Handle);
+            if (_maskFilter != null && _maskFilter.Handle != IntPtr.Zero) api->PaintSetMaskFilter(p, (void*)_maskFilter.Handle);
+            if (_pathEffect != null && _pathEffect.Handle != IntPtr.Zero) api->PaintSetPathEffect(p, (void*)_pathEffect.Handle);
         }
 
         public SKColor Color
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => new(_color);
+            get => new(_cachedPod.Color);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_color != value._color) { _color = value._color; _podDirty = true; } }
+            set
+            {
+                if (_cachedPod.Color != value._color)
+                {
+                    _cachedPod.Color = value._color;
+                    _podDirty = true;
+                }
+            }
         }
 
         public SKColorF ColorF
@@ -154,15 +160,24 @@ namespace SkiaSharp
         public SKPaintStyle Style
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _style;
+            get => (SKPaintStyle)(_cachedPod.Flags & 0x3u);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_style != value) { _style = value; _podDirty = true; } }
+            set
+            {
+                uint bits = (uint)value & 0x3u;
+                uint cur = _cachedPod.Flags & 0x3u;
+                if (cur != bits)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~0x3u) | bits;
+                    _podDirty = true;
+                }
+            }
         }
 
         public bool IsStroke
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _style == SKPaintStyle.Stroke;
+            get => Style == SKPaintStyle.Stroke;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             set => Style = value ? SKPaintStyle.Stroke : SKPaintStyle.Fill;
         }
@@ -170,57 +185,112 @@ namespace SkiaSharp
         public float StrokeWidth
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _strokeWidth;
+            get => _cachedPod.StrokeWidth;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_strokeWidth != value) { _strokeWidth = value; _podDirty = true; } }
+            set
+            {
+                if (BitConverter.SingleToInt32Bits(_cachedPod.StrokeWidth) != BitConverter.SingleToInt32Bits(value))
+                {
+                    _cachedPod.StrokeWidth = value;
+                    _podDirty = true;
+                }
+            }
         }
 
         public float StrokeMiter
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _strokeMiter;
+            get => _cachedPod.StrokeMiter;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_strokeMiter != value) { _strokeMiter = value; _podDirty = true; } }
+            set
+            {
+                if (BitConverter.SingleToInt32Bits(_cachedPod.StrokeMiter) != BitConverter.SingleToInt32Bits(value))
+                {
+                    _cachedPod.StrokeMiter = value;
+                    _podDirty = true;
+                }
+            }
         }
 
         public SKStrokeCap StrokeCap
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _strokeCap;
+            get => (SKStrokeCap)((_cachedPod.Flags >> 2) & 0x3u);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_strokeCap != value) { _strokeCap = value; _podDirty = true; } }
+            set
+            {
+                uint bits = ((uint)value & 0x3u) << 2;
+                if ((_cachedPod.Flags & (0x3u << 2)) != bits)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~(0x3u << 2)) | bits;
+                    _podDirty = true;
+                }
+            }
         }
 
         public SKStrokeJoin StrokeJoin
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _strokeJoin;
+            get => (SKStrokeJoin)((_cachedPod.Flags >> 4) & 0x3u);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_strokeJoin != value) { _strokeJoin = value; _podDirty = true; } }
+            set
+            {
+                uint bits = ((uint)value & 0x3u) << 4;
+                if ((_cachedPod.Flags & (0x3u << 4)) != bits)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~(0x3u << 4)) | bits;
+                    _podDirty = true;
+                }
+            }
         }
 
         public SKBlendMode BlendMode
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _blendMode;
+            get => (SKBlendMode)((_cachedPod.Flags >> 6) & 0x3Fu);
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_blendMode != value) { _blendMode = value; _podDirty = true; } }
+            set
+            {
+                uint bits = ((uint)value & 0x3Fu) << 6;
+                if ((_cachedPod.Flags & (0x3Fu << 6)) != bits)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~(0x3Fu << 6)) | bits;
+                    _podDirty = true;
+                }
+            }
         }
 
         public bool IsAntialias
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _isAntialias;
+            get => (_cachedPod.Flags & (1u << 12)) != 0;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_isAntialias != value) { _isAntialias = value; _podDirty = true; } }
+            set
+            {
+                uint bit = value ? (1u << 12) : 0u;
+                if ((_cachedPod.Flags & (1u << 12)) != bit)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~(1u << 12)) | bit;
+                    _podDirty = true;
+                    _fontDirty = true;
+                }
+            }
         }
 
         public bool IsDither
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => _isDither;
+            get => (_cachedPod.Flags & (1u << 13)) != 0;
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            set { if (_isDither != value) { _isDither = value; _podDirty = true; } }
+            set
+            {
+                uint bit = value ? (1u << 13) : 0u;
+                if ((_cachedPod.Flags & (1u << 13)) != bit)
+                {
+                    _cachedPod.Flags = (_cachedPod.Flags & ~(1u << 13)) | bit;
+                    _podDirty = true;
+                }
+            }
         }
 
         public SKFilterQuality FilterQuality { get => _filterQuality; set => _filterQuality = value; }
@@ -231,10 +301,21 @@ namespace SkiaSharp
             set
             {
                 _shader = value;
-                if (Handle != IntPtr.Zero)
+                if (value != null)
                 {
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->PaintSetShader((void*)Handle, value != null ? (void*)value.Handle : null);
+                    _effectMask |= 1 << 0;
+                    // Eagerly materialize native SkPaint so Skia retains sk_sp<SkShader> even if caller disposes `value`!
+                    EnsureNativeHandleForEffect();
+                    FerroSkiaNative.Api->PaintSetShader((void*)Handle, (void*)value.Handle);
+                }
+                else
+                {
+                    _effectMask = (byte)(_effectMask & ~(1 << 0));
+                    if (Handle != IntPtr.Zero)
+                    {
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                        FerroSkiaNative.Api->PaintSetShader((void*)Handle, null);
+                    }
                 }
             }
         }
@@ -245,10 +326,20 @@ namespace SkiaSharp
             set
             {
                 _colorFilter = value;
-                if (Handle != IntPtr.Zero)
+                if (value != null)
                 {
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->PaintSetColorFilter((void*)Handle, value != null ? (void*)value.Handle : null);
+                    _effectMask |= 1 << 1;
+                    EnsureNativeHandleForEffect();
+                    FerroSkiaNative.Api->PaintSetColorFilter((void*)Handle, (void*)value.Handle);
+                }
+                else
+                {
+                    _effectMask = (byte)(_effectMask & ~(1 << 1));
+                    if (Handle != IntPtr.Zero)
+                    {
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                        FerroSkiaNative.Api->PaintSetColorFilter((void*)Handle, null);
+                    }
                 }
             }
         }
@@ -259,10 +350,20 @@ namespace SkiaSharp
             set
             {
                 _imageFilter = value;
-                if (Handle != IntPtr.Zero)
+                if (value != null)
                 {
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->PaintSetImageFilter((void*)Handle, value != null ? (void*)value.Handle : null);
+                    _effectMask |= 1 << 2;
+                    EnsureNativeHandleForEffect();
+                    FerroSkiaNative.Api->PaintSetImageFilter((void*)Handle, (void*)value.Handle);
+                }
+                else
+                {
+                    _effectMask = (byte)(_effectMask & ~(1 << 2));
+                    if (Handle != IntPtr.Zero)
+                    {
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                        FerroSkiaNative.Api->PaintSetImageFilter((void*)Handle, null);
+                    }
                 }
             }
         }
@@ -273,10 +374,20 @@ namespace SkiaSharp
             set
             {
                 _maskFilter = value;
-                if (Handle != IntPtr.Zero)
+                if (value != null)
                 {
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->PaintSetMaskFilter((void*)Handle, value != null ? (void*)value.Handle : null);
+                    _effectMask |= 1 << 3;
+                    EnsureNativeHandleForEffect();
+                    FerroSkiaNative.Api->PaintSetMaskFilter((void*)Handle, (void*)value.Handle);
+                }
+                else
+                {
+                    _effectMask = (byte)(_effectMask & ~(1 << 3));
+                    if (Handle != IntPtr.Zero)
+                    {
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                        FerroSkiaNative.Api->PaintSetMaskFilter((void*)Handle, null);
+                    }
                 }
             }
         }
@@ -287,24 +398,34 @@ namespace SkiaSharp
             set
             {
                 _pathEffect = value;
-                if (Handle != IntPtr.Zero)
+                if (value != null)
                 {
-                    FerroSkiaRing.FlushCurrentIfNativeRefs();
-                    FerroSkiaNative.Api->PaintSetPathEffect((void*)Handle, value != null ? (void*)value.Handle : null);
+                    _effectMask |= 1 << 4;
+                    EnsureNativeHandleForEffect();
+                    FerroSkiaNative.Api->PaintSetPathEffect((void*)Handle, (void*)value.Handle);
+                }
+                else
+                {
+                    _effectMask = (byte)(_effectMask & ~(1 << 4));
+                    if (Handle != IntPtr.Zero)
+                    {
+                        FerroSkiaRing.FlushCurrentIfNativeRefs();
+                        FerroSkiaNative.Api->PaintSetPathEffect((void*)Handle, null);
+                    }
                 }
             }
         }
 
-        public float TextSize { get => _textSize; set => _textSize = value; }
-        public float TextScaleX { get => _textScaleX; set => _textScaleX = value; }
-        public float TextSkewX { get => _textSkewX; set => _textSkewX = value; }
+        public float TextSize { get => _textSize; set { if (_textSize != value) { _textSize = value; _fontDirty = true; } } }
+        public float TextScaleX { get => _textScaleX; set { if (_textScaleX != value) { _textScaleX = value; _fontDirty = true; } } }
+        public float TextSkewX { get => _textSkewX; set { if (_textSkewX != value) { _textSkewX = value; _fontDirty = true; } } }
         public SKTextAlign TextAlign { get => _textAlign; set => _textAlign = value; }
         public SKTextEncoding TextEncoding { get => _textEncoding; set => _textEncoding = value; }
-        public SKTypeface? Typeface { get => _typeface; set => _typeface = value; }
-        public bool SubpixelText { get => _subpixelText; set => _subpixelText = value; }
-        public bool FakeBoldText { get => _fakeBoldText; set => _fakeBoldText = value; }
-        public bool IsLinearText { get => _isLinearText; set => _isLinearText = value; }
-        public bool LcdRenderText { get => _lcdRenderText; set => _lcdRenderText = value; }
+        public SKTypeface? Typeface { get => _typeface; set { if (!ReferenceEquals(_typeface, value)) { _typeface = value; _fontDirty = true; } } }
+        public bool SubpixelText { get => _subpixelText; set { if (_subpixelText != value) { _subpixelText = value; _fontDirty = true; } } }
+        public bool FakeBoldText { get => _fakeBoldText; set { if (_fakeBoldText != value) { _fakeBoldText = value; _fontDirty = true; } } }
+        public bool IsLinearText { get => _isLinearText; set { if (_isLinearText != value) { _isLinearText = value; _fontDirty = true; } } }
+        public bool LcdRenderText { get => _lcdRenderText; set { if (_lcdRenderText != value) { _lcdRenderText = value; _fontDirty = true; } } }
 
         public SKFont ToFont()
         {
@@ -312,43 +433,97 @@ namespace SkiaSharp
             f.Subpixel = _subpixelText;
             f.Embolden = _fakeBoldText;
             f.LinearMetrics = _isLinearText;
+            f.Edging = _lcdRenderText ? SKFontEdging.SubpixelAntialias
+                : (IsAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias);
             return f;
         }
 
-        public float FontSpacing { get { using var f = ToFont(); return f.Spacing; } }
-        public SKFontMetrics FontMetrics { get { using var f = ToFont(); return f.Metrics; } }
-        public float GetFontMetrics(out SKFontMetrics metrics) { using var f = ToFont(); return f.GetFontMetrics(out metrics); }
-        public float MeasureText(string text) { using var f = ToFont(); return f.MeasureText(text, this); }
-        public float MeasureText(ReadOnlySpan<char> text) { using var f = ToFont(); return f.MeasureText(text, this); }
-        public float MeasureText(string text, ref SKRect bounds) { using var f = ToFont(); float w = f.MeasureText(text, out var b, this); bounds = b; return w; }
-        public float MeasureText(ReadOnlySpan<char> text, ref SKRect bounds) { using var f = ToFont(); float w = f.MeasureText(text, out var b, this); bounds = b; return w; }
+        internal SKFont GetOrCreateCachedFont()
+        {
+            if (_cachedFont == null)
+            {
+                _cachedFont = ToFont();
+                _fontDirty = false;
+                return _cachedFont;
+            }
+            if (_fontDirty)
+            {
+                var desiredTypeface = _typeface ?? SKTypeface.Default;
+                if (!ReferenceEquals(_cachedFont.Typeface, desiredTypeface))
+                    _cachedFont.Typeface = desiredTypeface;
+                _cachedFont.Size = _textSize;
+                _cachedFont.ScaleX = _textScaleX;
+                _cachedFont.SkewX = _textSkewX;
+                _cachedFont.Subpixel = _subpixelText;
+                _cachedFont.Embolden = _fakeBoldText;
+                _cachedFont.LinearMetrics = _isLinearText;
+                _cachedFont.Edging = _lcdRenderText ? SKFontEdging.SubpixelAntialias
+                    : (IsAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias);
+                _fontDirty = false;
+            }
+            return _cachedFont;
+        }
+
+        public float FontSpacing => GetOrCreateCachedFont().Spacing;
+        public SKFontMetrics FontMetrics => GetOrCreateCachedFont().Metrics;
+        public float GetFontMetrics(out SKFontMetrics metrics) => GetOrCreateCachedFont().GetFontMetrics(out metrics);
+        public float MeasureText(string text) => GetOrCreateCachedFont().MeasureText(text, this);
+        public float MeasureText(ReadOnlySpan<char> text) => GetOrCreateCachedFont().MeasureText(text, this);
+        public float MeasureText(string text, ref SKRect bounds) { float w = GetOrCreateCachedFont().MeasureText(text, out var b, this); bounds = b; return w; }
+        public float MeasureText(ReadOnlySpan<char> text, ref SKRect bounds) { float w = GetOrCreateCachedFont().MeasureText(text, out var b, this); bounds = b; return w; }
 
         public void Reset()
         {
-            _color = 0xFF000000u; _style = SKPaintStyle.Fill; _strokeCap = SKStrokeCap.Butt;
-            _strokeJoin = SKStrokeJoin.Miter; _blendMode = SKBlendMode.SrcOver;
-            _isAntialias = false; _isDither = false; _strokeWidth = 0f; _strokeMiter = 4f;
+            if (Handle != IntPtr.Zero)
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
+            _cachedPod = new FerroSkiaInlinePaintNative
+            {
+                Color = 0xFF000000u,
+                Flags = DefaultFlags,
+                StrokeWidth = 0f,
+                StrokeMiter = 4f,
+            };
+            _effectMask = 0;
+            _filterQuality = SKFilterQuality.None;
             _shader = null; _colorFilter = null; _imageFilter = null; _maskFilter = null; _pathEffect = null;
-            _textSize = 12f; _textScaleX = 1f; _textSkewX = 0f; _textAlign = SKTextAlign.Left; _typeface = null;
+            _textSize = 12f; _textScaleX = 1f; _textSkewX = 0f; _textAlign = SKTextAlign.Left;
+            _textEncoding = SKTextEncoding.Utf8; _typeface = null;
+            _subpixelText = false; _fakeBoldText = false; _isLinearText = false; _lcdRenderText = false;
+            _fontDirty = true;
             _podDirty = true;
-            if (Handle != IntPtr.Zero) FerroSkiaNative.Api->PaintReset((void*)Handle);
+            if (Handle != IntPtr.Zero)
+                FerroSkiaNative.Api->PaintReset((void*)Handle);
         }
 
         public SKPaint Clone()
         {
             var p = new SKPaint
             {
-                _color = _color, _style = _style, _strokeCap = _strokeCap, _strokeJoin = _strokeJoin,
-                _blendMode = _blendMode, _isAntialias = _isAntialias, _isDither = _isDither,
-                _strokeWidth = _strokeWidth, _strokeMiter = _strokeMiter, _filterQuality = _filterQuality,
+                _cachedPod = _cachedPod,
+                _effectMask = _effectMask,
+                _filterQuality = _filterQuality,
                 _textSize = _textSize, _textScaleX = _textScaleX, _textSkewX = _textSkewX,
                 _textAlign = _textAlign, _textEncoding = _textEncoding, _typeface = _typeface,
                 _subpixelText = _subpixelText, _fakeBoldText = _fakeBoldText, _isLinearText = _isLinearText,
                 _lcdRenderText = _lcdRenderText, _shader = _shader, _colorFilter = _colorFilter,
                 _imageFilter = _imageFilter, _maskFilter = _maskFilter, _pathEffect = _pathEffect,
+                _fontDirty = true,
                 _podDirty = true,
             };
+            if (Handle != IntPtr.Zero)
+            {
+                // Sync POD into native paint before cloning so native sk_sp shaders/filters survive even if original wrappers were disposed.
+                void* synced = EnsureNativePaintSynced(in _cachedPod);
+                p.Handle = (nint)FerroSkiaNative.Api->PaintClone(synced);
+                p._podDirty = false;
+            }
             return p;
+        }
+
+        protected override void DisposeManaged()
+        {
+            _cachedFont?.Dispose();
+            _cachedFont = null;
         }
 
         protected override void DisposeNative()
@@ -361,9 +536,9 @@ namespace SkiaSharp
     /// <summary>
     /// High-performance SKPath with managed verb/point batching:
     /// - Recording MoveTo/LineTo/QuadTo/ConicTo/CubicTo/Close/AddPoly performs ZERO P/Invoke per vertex!
-    /// - Single-contour MoveTo+LineTo(+Close) polylines can be streamed straight into FerroSkiaRing
-    ///   without even creating a native skia_safe::Path!
-    /// - Complex paths upload all verbs & points in ONE single bulk C ABI call.
+    /// - Single-contour MoveTo+LineTo(+Close) polylines stream straight into FerroSkiaRing
+    ///   without creating a native skia_safe::Path!
+    /// - Complex paths upload all verbs &amp; points in ONE single bulk C ABI call.
     /// </summary>
     public unsafe partial class SKPath
     {
@@ -379,6 +554,7 @@ namespace SkiaSharp
         private int _moveCount;
         private bool _hasCurves;
         private bool _closed;
+        private bool _verbAfterClose;
 
         public SKPath() { }
 
@@ -405,6 +581,7 @@ namespace SkiaSharp
                 _moveCount = path._moveCount;
                 _hasCurves = path._hasCurves;
                 _closed = path._closed;
+                _verbAfterClose = path._verbAfterClose;
                 _managedOnly = true;
                 _nativeDirty = true;
             }
@@ -420,7 +597,7 @@ namespace SkiaSharp
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal bool TryGetSimplePolyline(out ReadOnlySpan<float> xyPairs, out int pointCount, out bool closed)
         {
-            if (_managedOnly && !_hasCurves && _moveCount == 1 && _pointCount >= 2 && _fillType == SKPathFillType.Winding)
+            if (_managedOnly && !_hasCurves && !_verbAfterClose && _moveCount == 1 && _pointCount >= 2 && _fillType == SKPathFillType.Winding)
             {
                 xyPairs = _xy.AsSpan(0, _pointCount * 2);
                 pointCount = _pointCount;
@@ -466,6 +643,8 @@ namespace SkiaSharp
             }
             if (_nativeDirty && _managedOnly)
             {
+                // Flush ring first so any pending draw referencing this path sees its previous geometry.
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
                 fixed (byte* v = _verbs)
                 fixed (float* xy = _xy)
                 fixed (float* cw = _conics)
@@ -482,10 +661,16 @@ namespace SkiaSharp
         private void PromoteToNative()
         {
             SyncNativeHandle();
+            if (!_managedOnly)
+                FerroSkiaRing.FlushCurrentIfNativeRefs();
             _managedOnly = false;
             _verbCount = 0;
             _pointCount = 0;
             _conicCount = 0;
+            _moveCount = 0;
+            _hasCurves = false;
+            _closed = false;
+            _verbAfterClose = false;
         }
 
         public SKPathFillType FillType
@@ -493,9 +678,14 @@ namespace SkiaSharp
             get => _fillType;
             set
             {
+                if (_fillType == value) return;
                 _fillType = value;
                 if (_managedOnly) _nativeDirty = true;
-                else if (Handle != IntPtr.Zero) FerroSkiaNative.Api->PathSetFillType((void*)Handle, (int)value);
+                else if (Handle != IntPtr.Zero)
+                {
+                    FerroSkiaRing.FlushCurrentIfNativeRefs();
+                    FerroSkiaNative.Api->PathSetFillType((void*)Handle, (int)value);
+                }
             }
         }
 
@@ -503,18 +693,83 @@ namespace SkiaSharp
         public int VerbCount => _managedOnly ? _verbCount : FerroSkiaNative.Api->PathVerbCount(SyncNativeHandle());
         public bool IsEmpty => VerbCount == 0;
 
-        public SKPoint LastPoint => _managedOnly && _pointCount > 0
-            ? new SKPoint(_xy[(_pointCount - 1) * 2], _xy[(_pointCount - 1) * 2 + 1])
-            : SKPoint.Empty;
+        public SKPoint LastPoint
+        {
+            get
+            {
+                if (_managedOnly)
+                {
+                    return _pointCount > 0
+                        ? new SKPoint(_xy[(_pointCount - 1) * 2], _xy[(_pointCount - 1) * 2 + 1])
+                        : SKPoint.Empty;
+                }
+                int count = PointCount;
+                return count > 0 ? GetPoint(count - 1) : SKPoint.Empty;
+            }
+        }
+
+        public SKPoint[] Points => GetPoints(PointCount);
+
+        public SKPoint GetPoint(int index)
+        {
+            if (index < 0) return SKPoint.Empty;
+            if (_managedOnly)
+            {
+                return index < _pointCount
+                    ? new SKPoint(_xy[index * 2], _xy[index * 2 + 1])
+                    : SKPoint.Empty;
+            }
+            int count = PointCount;
+            if (index >= count) return SKPoint.Empty;
+            var pts = GetPoints(count);
+            return index < pts.Length ? pts[index] : SKPoint.Empty;
+        }
+
+        public SKPoint[] GetPoints(int max)
+        {
+            if (max <= 0) return Array.Empty<SKPoint>();
+            if (_managedOnly)
+            {
+                int n = Math.Min(max, _pointCount);
+                if (n <= 0) return Array.Empty<SKPoint>();
+                var arr = new SKPoint[n];
+                MemoryMarshal.Cast<float, SKPoint>(_xy.AsSpan(0, n * 2)).CopyTo(arr);
+                return arr;
+            }
+            int total = PointCount;
+            int count = Math.Min(max, total);
+            if (count <= 0) return Array.Empty<SKPoint>();
+            var res = new SKPoint[count];
+            int got = GetPoints(res, count);
+            if (got < count) Array.Resize(ref res, Math.Max(0, got));
+            return res;
+        }
+
+        public int GetPoints(SKPoint[] points, int max)
+        {
+            if (points is null || max <= 0) return 0;
+            int cap = Math.Min(max, points.Length);
+            if (_managedOnly)
+            {
+                int n = Math.Min(cap, _pointCount);
+                if (n > 0)
+                    MemoryMarshal.Cast<float, SKPoint>(_xy.AsSpan(0, n * 2)).CopyTo(points);
+                return n;
+            }
+            if (!FerroSkiaNative.HasV2) return 0;
+            var floats = MemoryMarshal.Cast<SKPoint, float>(points.AsSpan(0, cap));
+            fixed (float* fp = floats)
+                return FerroSkiaNative.Api->PathGetPoints(SyncNativeHandle(), fp, cap);
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void MoveTo(float x, float y)
         {
             if (!_managedOnly)
             {
-                // Append via native path fallback
-                var tmp = new SKPath(); tmp.MoveTo(x, y); AddPath(tmp); tmp.Dispose(); return;
+                using var tmp = new SKPath(); tmp.MoveTo(x, y); AddPath(tmp); return;
             }
+            if (_closed) _verbAfterClose = true;
             EnsureVerbCap(1); EnsurePointCap(1);
             _verbs[_verbCount++] = 0;
             int i = _pointCount++ * 2;
@@ -529,8 +784,9 @@ namespace SkiaSharp
         {
             if (!_managedOnly)
             {
-                var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.LineTo(x, y); AddPath(tmp, SKPathAddMode.Extend); tmp.Dispose(); return;
+                using var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.LineTo(x, y); AddPath(tmp, SKPathAddMode.Extend); return;
             }
+            if (_closed) _verbAfterClose = true;
             if (_verbCount == 0) MoveTo(0f, 0f);
             EnsureVerbCap(1); EnsurePointCap(1);
             _verbs[_verbCount++] = 1;
@@ -542,7 +798,11 @@ namespace SkiaSharp
 
         public void QuadTo(float x0, float y0, float x1, float y1)
         {
-            if (!_managedOnly) { PromoteToNative(); }
+            if (!_managedOnly)
+            {
+                using var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.QuadTo(x0, y0, x1, y1); AddPath(tmp, SKPathAddMode.Extend); return;
+            }
+            if (_closed) _verbAfterClose = true;
             if (_verbCount == 0) MoveTo(0f, 0f);
             EnsureVerbCap(1); EnsurePointCap(2);
             _verbs[_verbCount++] = 2;
@@ -554,6 +814,11 @@ namespace SkiaSharp
 
         public void ConicTo(float x0, float y0, float x1, float y1, float w)
         {
+            if (!_managedOnly)
+            {
+                using var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.ConicTo(x0, y0, x1, y1, w); AddPath(tmp, SKPathAddMode.Extend); return;
+            }
+            if (_closed) _verbAfterClose = true;
             if (_verbCount == 0) MoveTo(0f, 0f);
             EnsureVerbCap(1); EnsurePointCap(2); EnsureConicCap(1);
             _verbs[_verbCount++] = 3;
@@ -566,6 +831,11 @@ namespace SkiaSharp
 
         public void CubicTo(float x0, float y0, float x1, float y1, float x2, float y2)
         {
+            if (!_managedOnly)
+            {
+                using var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.CubicTo(x0, y0, x1, y1, x2, y2); AddPath(tmp, SKPathAddMode.Extend); return;
+            }
+            if (_closed) _verbAfterClose = true;
             if (_verbCount == 0) MoveTo(0f, 0f);
             EnsureVerbCap(1); EnsurePointCap(3);
             _verbs[_verbCount++] = 4;
@@ -584,6 +854,10 @@ namespace SkiaSharp
                 _closed = true;
                 _nativeDirty = true;
             }
+            else
+            {
+                using var tmp = new SKPath(); tmp.MoveTo(LastPoint); tmp.Close(); AddPath(tmp, SKPathAddMode.Extend);
+            }
         }
 
         public void RMoveTo(float dx, float dy) { var lp = LastPoint; MoveTo(lp.X + dx, lp.Y + dy); }
@@ -595,14 +869,51 @@ namespace SkiaSharp
         public void RCubicTo(float dx0, float dy0, float dx1, float dy1, float dx2, float dy2) { var lp = LastPoint; CubicTo(lp.X + dx0, lp.Y + dy0, lp.X + dx1, lp.Y + dy1, lp.X + dx2, lp.Y + dy2); }
         public void RCubicTo(SKPoint p0, SKPoint p1, SKPoint p2) => RCubicTo(p0.X, p0.Y, p1.X, p1.Y, p2.X, p2.Y);
 
+        public void ArcTo(SKRect oval, float startAngle, float sweepAngle, bool forceMoveTo)
+        {
+            PromoteToNative();
+            if (FerroSkiaNative.HasV2)
+            {
+                var r = new FerroSkiaRectNative { Left = oval.Left, Top = oval.Top, Right = oval.Right, Bottom = oval.Bottom };
+                FerroSkiaNative.Api->PathArcTo((void*)Handle, &r, startAngle, sweepAngle, forceMoveTo ? (byte)1 : (byte)0);
+            }
+            else
+            {
+                var r = new FerroSkiaRectNative { Left = oval.Left, Top = oval.Top, Right = oval.Right, Bottom = oval.Bottom };
+                FerroSkiaNative.Api->PathAddArc((void*)Handle, &r, startAngle, sweepAngle);
+            }
+        }
+
         public void AddPoly(ReadOnlySpan<SKPoint> points, bool close = true)
         {
             if (points.IsEmpty) return;
-            MoveTo(points[0].X, points[0].Y);
-            for (int i = 1; i < points.Length; i++) LineTo(points[i].X, points[i].Y);
-            if (close) Close();
+            if (_managedOnly)
+            {
+                if (_closed) _verbAfterClose = true;
+                int n = points.Length;
+                EnsureVerbCap(n + (close ? 1 : 0));
+                EnsurePointCap(n);
+                _verbs[_verbCount++] = 0;
+                for (int i = 1; i < n; i++) _verbs[_verbCount++] = 1;
+                if (close)
+                {
+                    _verbs[_verbCount++] = 5;
+                    _closed = true;
+                }
+                MemoryMarshal.Cast<SKPoint, float>(points).CopyTo(_xy.AsSpan(_pointCount * 2, n * 2));
+                _pointCount += n;
+                _moveCount++;
+                _nativeDirty = true;
+                return;
+            }
+            using var tmp = new SKPath();
+            tmp.AddPoly(points, close);
+            AddPath(tmp);
         }
-        public void AddPoly(SKPoint[] points, bool close = true) => AddPoly((ReadOnlySpan<SKPoint>)points, close);
+        public void AddPoly(SKPoint[] points, bool close = true)
+        {
+            if (points != null) AddPoly((ReadOnlySpan<SKPoint>)points, close);
+        }
 
         public void AddRect(SKRect rect, SKPathDirection direction = SKPathDirection.Clockwise)
         {
@@ -619,7 +930,22 @@ namespace SkiaSharp
             FerroSkiaNative.Api->PathAddRoundRect((void*)Handle, &r, rx, ry, (int)dir);
         }
         public void AddRoundRect(SKRoundRect rect, SKPathDirection direction = SKPathDirection.Clockwise)
-            => AddRoundRect(rect.Rect, rect.GetRadii(SKRoundRectCorner.UpperLeft).X, rect.GetRadii(SKRoundRectCorner.UpperLeft).Y, direction);
+        {
+            if (rect is null) return;
+            PromoteToNative();
+            var r = new FerroSkiaRectNative { Left = rect._rect.Left, Top = rect._rect.Top, Right = rect._rect.Right, Bottom = rect._rect.Bottom };
+            if (FerroSkiaNative.HasV2)
+            {
+                Span<float> rad = stackalloc float[8];
+                for (int i = 0; i < 4; i++) { rad[i * 2] = rect._radii[i].X; rad[i * 2 + 1] = rect._radii[i].Y; }
+                fixed (float* rp = rad)
+                    FerroSkiaNative.Api->PathAddRrectRadii((void*)Handle, &r, rp, (int)direction);
+            }
+            else
+            {
+                FerroSkiaNative.Api->PathAddRoundRect((void*)Handle, &r, rect._radii[0].X, rect._radii[0].Y, (int)direction);
+            }
+        }
         public void AddRoundRect(SKRoundRect rect, SKPathDirection direction, uint startIndex) => AddRoundRect(rect, direction);
 
         public void AddOval(SKRect rect, SKPathDirection direction = SKPathDirection.Clockwise)
@@ -645,8 +971,9 @@ namespace SkiaSharp
         public void AddPath(SKPath other, float dx, float dy, SKPathAddMode mode = SKPathAddMode.Append)
         {
             if (other is null) return;
+            void* src = other.SyncNativeHandle();
             PromoteToNative();
-            FerroSkiaNative.Api->PathAddPath((void*)Handle, other.SyncNativeHandle(), dx, dy, (int)mode);
+            FerroSkiaNative.Api->PathAddPath((void*)Handle, src, dx, dy, (int)mode);
         }
         public void AddPath(SKPath other, SKPathAddMode mode = SKPathAddMode.Append) => AddPath(other, 0f, 0f, mode);
         public void AddPath(SKPath other, in SKMatrix matrix, SKPathAddMode mode = SKPathAddMode.Append)
@@ -667,9 +994,11 @@ namespace SkiaSharp
         public void Transform(SKMatrix matrix) => Transform(in matrix);
         public void Transform(in SKMatrix matrix, SKPath destination)
         {
+            if (destination is null) return;
             using var copy = new SKPath(this);
             copy.Transform(in matrix);
             destination.Reset();
+            destination.FillType = _fillType;
             destination.AddPath(copy);
         }
         public void Transform(SKMatrix matrix, SKPath destination) => Transform(in matrix, destination);
@@ -682,6 +1011,7 @@ namespace SkiaSharp
                 _nativeDirty = true;
                 return;
             }
+            FerroSkiaRing.FlushCurrentIfNativeRefs();
             FerroSkiaNative.Api->PathOffset(SyncNativeHandle(), dx, dy);
         }
         public void Offset(SKPoint offset) => Offset(offset.X, offset.Y);
@@ -710,14 +1040,20 @@ namespace SkiaSharp
 
         public void Reset()
         {
-            _verbCount = 0; _pointCount = 0; _conicCount = 0; _moveCount = 0; _hasCurves = false; _closed = false;
+            if (Handle != IntPtr.Zero) FerroSkiaRing.FlushCurrentIfNativeRefs();
+            _verbCount = 0; _pointCount = 0; _conicCount = 0; _moveCount = 0;
+            _hasCurves = false; _closed = false; _verbAfterClose = false;
+            _fillType = SKPathFillType.Winding;
             _managedOnly = true; _nativeDirty = true;
             if (Handle != IntPtr.Zero) FerroSkiaNative.Api->PathReset((void*)Handle);
         }
 
         public void Rewind()
         {
-            _verbCount = 0; _pointCount = 0; _conicCount = 0; _moveCount = 0; _hasCurves = false; _closed = false;
+            if (Handle != IntPtr.Zero) FerroSkiaRing.FlushCurrentIfNativeRefs();
+            _verbCount = 0; _pointCount = 0; _conicCount = 0; _moveCount = 0;
+            _hasCurves = false; _closed = false; _verbAfterClose = false;
+            // Rewind preserves _fillType per Skia semantics!
             _managedOnly = true; _nativeDirty = true;
             if (Handle != IntPtr.Zero) FerroSkiaNative.Api->PathRewind((void*)Handle);
         }
@@ -746,8 +1082,13 @@ namespace SkiaSharp
         public bool Op(SKPath other, SKPathOp op, SKPath result)
         {
             if (other is null || result is null) return false;
+            void* a = SyncNativeHandle();
+            void* b = other.SyncNativeHandle();
             result.PromoteToNative();
-            return FerroSkiaNative.Api->PathOp(SyncNativeHandle(), other.SyncNativeHandle(), (int)op, (void*)result.Handle) != 0;
+            bool ok = FerroSkiaNative.Api->PathOp(a, b, (int)op, (void*)result.Handle) != 0;
+            if (ok && result.Handle != IntPtr.Zero)
+                result._fillType = (SKPathFillType)FerroSkiaNative.Api->PathGetFillType((void*)result.Handle);
+            return ok;
         }
 
         public SKPath? Op(SKPath other, SKPathOp op)
@@ -769,6 +1110,9 @@ namespace SkiaSharp
     {
         internal SKShader(nint handle, bool owns) : base(handle, owns) { }
 
+        private static bool IsValidColorPos(SKColor[] colors, float[]? colorPos)
+            => colorPos is null || colorPos.Length >= colors.Length;
+
         public static SKShader CreateColor(SKColor color) => new((nint)FerroSkiaNative.Api->ShaderNewColor(color._color), true);
         public static SKShader CreateColor(SKColorF color, SKColorSpace? colorspace) => CreateColor((SKColor)color);
 
@@ -776,7 +1120,7 @@ namespace SkiaSharp
             => CreateLinearGradient(start, end, colors, null, mode);
         public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColor[] colors, float[]? colorPos, SKShaderTileMode mode)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
             {
@@ -786,7 +1130,7 @@ namespace SkiaSharp
         }
         public static SKShader? CreateLinearGradient(SKPoint start, SKPoint end, SKColor[] colors, float[]? colorPos, SKShaderTileMode mode, SKMatrix localMatrix)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             Span<float> m = stackalloc float[9]; localMatrix.CopyTo(m);
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
@@ -801,7 +1145,7 @@ namespace SkiaSharp
             => CreateRadialGradient(center, radius, colors, null, mode);
         public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColor[] colors, float[]? colorPos, SKShaderTileMode mode)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
             {
@@ -811,7 +1155,7 @@ namespace SkiaSharp
         }
         public static SKShader? CreateRadialGradient(SKPoint center, float radius, SKColor[] colors, float[]? colorPos, SKShaderTileMode mode, SKMatrix localMatrix)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             Span<float> m = stackalloc float[9]; localMatrix.CopyTo(m);
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
@@ -828,7 +1172,7 @@ namespace SkiaSharp
             => CreateSweepGradient(center, colors, colorPos, SKShaderTileMode.Clamp, 0f, 360f);
         public static SKShader? CreateSweepGradient(SKPoint center, SKColor[] colors, float[]? colorPos, SKShaderTileMode tileMode, float startAngle, float endAngle)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
             {
@@ -839,7 +1183,7 @@ namespace SkiaSharp
 
         public static SKShader? CreateTwoPointConicalGradient(SKPoint start, float startRadius, SKPoint end, float endRadius, SKColor[] colors, float[]? colorPos, SKShaderTileMode mode)
         {
-            if (colors is null || colors.Length == 0) return null;
+            if (colors is null || colors.Length == 0 || !IsValidColorPos(colors, colorPos)) return null;
             fixed (SKColor* cp = colors)
             fixed (float* pp = colorPos)
             {
@@ -850,24 +1194,43 @@ namespace SkiaSharp
 
         public static SKShader? CreateCompose(SKShader shaderA, SKShader shaderB, SKBlendMode mode)
         {
-            if (shaderA is null || shaderB is null) return null;
+            if (shaderA is null || shaderB is null || shaderA.Handle == IntPtr.Zero || shaderB.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->ShaderNewCompose((void*)shaderA.Handle, (void*)shaderB.Handle, (int)mode);
             return h != null ? new SKShader((nint)h, true) : null;
         }
         public static SKShader? CreateCompose(SKShader shaderA, SKShader shaderB) => CreateCompose(shaderA, shaderB, SKBlendMode.SrcOver);
         public static SKShader? CreateBlend(SKBlendMode mode, SKShader shaderA, SKShader shaderB) => CreateCompose(shaderA, shaderB, mode);
 
-        public SKShader WithLocalMatrix(SKMatrix localMatrix)
+        public SKShader? WithLocalMatrix(SKMatrix localMatrix)
         {
+            if (Handle == IntPtr.Zero) return null;
             Span<float> m = stackalloc float[9]; localMatrix.CopyTo(m);
             fixed (float* mp = m)
-                return new SKShader((nint)FerroSkiaNative.Api->ShaderWithLocalMatrix((void*)Handle, mp), true);
+            {
+                void* h = FerroSkiaNative.Api->ShaderWithLocalMatrix((void*)Handle, mp);
+                return h != null ? new SKShader((nint)h, true) : null;
+            }
         }
 
-        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx = SKShaderTileMode.Clamp, SKShaderTileMode tmy = SKShaderTileMode.Clamp)
+        public static SKShader? CreateImage(SKImage src) => src?.ToShader();
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy)
             => src?.ToShader(tmx, tmy);
-        public static SKShader? CreateBitmap(SKBitmap src, SKShaderTileMode tmx = SKShaderTileMode.Clamp, SKShaderTileMode tmy = SKShaderTileMode.Clamp)
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKSamplingOptions sampling)
+            => src?.ToShader(tmx, tmy, sampling);
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKFilterQuality quality)
+            => src?.ToShader(tmx, tmy, SKSamplingOptions.FromFilterQuality(quality));
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKMatrix localMatrix)
+            => src?.ToShader(tmx, tmy, SKSamplingOptions.Default, localMatrix);
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKSamplingOptions sampling, SKMatrix localMatrix)
+            => src?.ToShader(tmx, tmy, sampling, localMatrix);
+        public static SKShader? CreateImage(SKImage src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKFilterQuality quality, SKMatrix localMatrix)
+            => src?.ToShader(tmx, tmy, SKSamplingOptions.FromFilterQuality(quality), localMatrix);
+
+        public static SKShader? CreateBitmap(SKBitmap src) => src?.ToShader();
+        public static SKShader? CreateBitmap(SKBitmap src, SKShaderTileMode tmx, SKShaderTileMode tmy)
             => src?.ToShader(tmx, tmy);
+        public static SKShader? CreateBitmap(SKBitmap src, SKShaderTileMode tmx, SKShaderTileMode tmy, SKMatrix localMatrix)
+            => src?.ToShader(tmx, tmy, SKSamplingOptions.Default, localMatrix);
 
         protected override void DisposeNative()
         {
@@ -894,7 +1257,8 @@ namespace SkiaSharp
                 return h != null ? new SKColorFilter((nint)h, true) : null;
             }
         }
-        public static SKColorFilter? CreateColorMatrix(float[] matrix) => CreateColorMatrix((ReadOnlySpan<float>)matrix);
+        public static SKColorFilter? CreateColorMatrix(float[] matrix)
+            => matrix is null ? null : CreateColorMatrix((ReadOnlySpan<float>)matrix);
 
         public static SKColorFilter? CreateLighting(SKColor mul, SKColor add)
         {
@@ -904,7 +1268,7 @@ namespace SkiaSharp
 
         public static SKColorFilter? CreateCompose(SKColorFilter outer, SKColorFilter inner)
         {
-            if (outer is null || inner is null) return null;
+            if (outer is null || inner is null || outer.Handle == IntPtr.Zero || inner.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->ColorFilterNewCompose((void*)outer.Handle, (void*)inner.Handle);
             return h != null ? new SKColorFilter((nint)h, true) : null;
         }
@@ -921,42 +1285,54 @@ namespace SkiaSharp
     {
         internal SKImageFilter(nint handle, bool owns) : base(handle, owns) { }
 
-        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY, SKShaderTileMode tileMode = SKShaderTileMode.Decal, SKImageFilter? input = null)
+        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY)
+            => CreateBlur(sigmaX, sigmaY, SKShaderTileMode.Decal, null);
+        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY, SKShaderTileMode tileMode)
+            => CreateBlur(sigmaX, sigmaY, tileMode, null);
+        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY, SKImageFilter? input)
+            => CreateBlur(sigmaX, sigmaY, SKShaderTileMode.Decal, input);
+        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY, SKShaderTileMode tileMode, SKImageFilter? input)
         {
             void* h = FerroSkiaNative.Api->ImageFilterNewBlur(sigmaX, sigmaY, (int)tileMode, input != null ? (void*)input.Handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
-        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY) => CreateBlur(sigmaX, sigmaY, SKShaderTileMode.Decal, null);
-        public static SKImageFilter? CreateBlur(float sigmaX, float sigmaY, SKImageFilter? input) => CreateBlur(sigmaX, sigmaY, SKShaderTileMode.Decal, input);
 
-        public static SKImageFilter? CreateDropShadow(float dx, float dy, float sigmaX, float sigmaY, SKColor color, SKImageFilter? input = null)
+        public static SKImageFilter? CreateDropShadow(float dx, float dy, float sigmaX, float sigmaY, SKColor color)
+            => CreateDropShadow(dx, dy, sigmaX, sigmaY, color, null);
+        public static SKImageFilter? CreateDropShadow(float dx, float dy, float sigmaX, float sigmaY, SKColor color, SKImageFilter? input)
         {
             void* h = FerroSkiaNative.Api->ImageFilterNewDropShadow(dx, dy, sigmaX, sigmaY, color._color, 0, input != null ? (void*)input.Handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
 
-        public static SKImageFilter? CreateDropShadowOnly(float dx, float dy, float sigmaX, float sigmaY, SKColor color, SKImageFilter? input = null)
+        public static SKImageFilter? CreateDropShadowOnly(float dx, float dy, float sigmaX, float sigmaY, SKColor color)
+            => CreateDropShadowOnly(dx, dy, sigmaX, sigmaY, color, null);
+        public static SKImageFilter? CreateDropShadowOnly(float dx, float dy, float sigmaX, float sigmaY, SKColor color, SKImageFilter? input)
         {
             void* h = FerroSkiaNative.Api->ImageFilterNewDropShadow(dx, dy, sigmaX, sigmaY, color._color, 1, input != null ? (void*)input.Handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
 
-        public static SKImageFilter? CreateOffset(float dx, float dy, SKImageFilter? input = null)
+        public static SKImageFilter? CreateOffset(float dx, float dy)
+            => CreateOffset(dx, dy, null);
+        public static SKImageFilter? CreateOffset(float dx, float dy, SKImageFilter? input)
         {
             void* h = FerroSkiaNative.Api->ImageFilterNewOffset(dx, dy, input != null ? (void*)input.Handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
 
-        public static SKImageFilter? CreateColorFilter(SKColorFilter cf, SKImageFilter? input = null)
+        public static SKImageFilter? CreateColorFilter(SKColorFilter cf)
+            => CreateColorFilter(cf, null);
+        public static SKImageFilter? CreateColorFilter(SKColorFilter cf, SKImageFilter? input)
         {
-            if (cf is null) return null;
+            if (cf is null || cf.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->ImageFilterNewColorFilter((void*)cf.Handle, input != null ? (void*)input.Handle : null);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
 
         public static SKImageFilter? CreateCompose(SKImageFilter outer, SKImageFilter inner)
         {
-            if (outer is null || inner is null) return null;
+            if (outer is null || inner is null || outer.Handle == IntPtr.Zero || inner.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->ImageFilterNewCompose((void*)outer.Handle, (void*)inner.Handle);
             return h != null ? new SKImageFilter((nint)h, true) : null;
         }
@@ -1015,14 +1391,14 @@ namespace SkiaSharp
 
         public static SKPathEffect? CreateCompose(SKPathEffect outer, SKPathEffect inner)
         {
-            if (outer is null || inner is null) return null;
+            if (outer is null || inner is null || outer.Handle == IntPtr.Zero || inner.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->PathEffectNewCompose((void*)outer.Handle, (void*)inner.Handle);
             return h != null ? new SKPathEffect((nint)h, true) : null;
         }
 
         public static SKPathEffect? CreateSum(SKPathEffect first, SKPathEffect second)
         {
-            if (first is null || second is null) return null;
+            if (first is null || second is null || first.Handle == IntPtr.Zero || second.Handle == IntPtr.Zero) return null;
             void* h = FerroSkiaNative.Api->PathEffectNewSum((void*)first.Handle, (void*)second.Handle);
             return h != null ? new SKPathEffect((nint)h, true) : null;
         }

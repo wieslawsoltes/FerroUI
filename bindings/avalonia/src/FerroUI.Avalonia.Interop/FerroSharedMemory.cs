@@ -226,7 +226,7 @@ public sealed unsafe class FerroSharedRing
     private FerroSharedRing(FerroAvaloniaRingNative* ring) => _ring = ring;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FerroSharedRing? TryGetExisting() => Volatile.Read(ref _instance);
+    public static FerroSharedRing? TryGetExisting() => Volatile.Read(ref _instance);
 
     public static FerroSharedRing GetOrInit(uint capacityBytes = 512 * 1024)
     {
@@ -244,6 +244,7 @@ public sealed unsafe class FerroSharedRing
     }
 
     public bool IsBatching => _batchDepth > 0;
+    public bool HasPending => _pos > 0;
     public uint Capacity => _ring->Capacity;
     public ulong AppliedCount => Volatile.Read(ref *_ring->AppliedCount);
     public ulong ErrorCount => Volatile.Read(ref *_ring->ErrorCount);
@@ -272,12 +273,21 @@ public sealed unsafe class FerroSharedRing
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void WriteHeader(byte* p, ushort op, ushort flags, uint size)
+    {
+        Unsafe.WriteUnaligned(p, (ulong)op | ((ulong)flags << 16) | ((ulong)size << 32));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private byte* Reserve(uint size)
     {
-        if (_pos + size > _ring->Capacity)
+        if (!FerroNative.IsUiThread)
+            return null;
+        uint cap = _ring->Capacity;
+        if (size > cap - _pos)
         {
             Flush();
-            if (size > _ring->Capacity)
+            if (size > cap)
                 return null;
         }
         var p = _ring->Buffer + _pos;
@@ -290,9 +300,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.SetF64(handle, propertyId, value); return; }
-        Unsafe.WriteUnaligned(p, OpSetF64);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpSetF64, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
         Unsafe.WriteUnaligned(p + 24, value);
@@ -303,9 +311,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.SetI64(handle, propertyId, value); return; }
-        Unsafe.WriteUnaligned(p, OpSetI64);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpSetI64, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
         Unsafe.WriteUnaligned(p + 24, value);
@@ -316,9 +322,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.SetBool(handle, propertyId, value); return; }
-        Unsafe.WriteUnaligned(p, OpSetBool);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpSetBool, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
         Unsafe.WriteUnaligned(p + 24, value ? 1UL : 0UL);
@@ -329,9 +333,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.SetHandle(handle, propertyId, valueHandle); return; }
-        Unsafe.WriteUnaligned(p, OpSetHandle);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpSetHandle, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
         Unsafe.WriteUnaligned(p + 24, valueHandle);
@@ -350,13 +352,10 @@ public sealed unsafe class FerroSharedRing
             FerroNative.SetStr16(handle, propertyId, s);
             return;
         }
-        Unsafe.WriteUnaligned(p, OpSetStr16);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, size);
+        WriteHeader(p, OpSetStr16, 0, size);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propertyId);
-        Unsafe.WriteUnaligned(p + 24, units);
-        Unsafe.WriteUnaligned(p + 28, 0u);
+        Unsafe.WriteUnaligned(p + 24, (ulong)units);
         if (units > 0)
         {
             fixed (char* src = s)
@@ -371,9 +370,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(24);
         if (p == null) { FerroNative.AddChild(parent, child); return; }
-        Unsafe.WriteUnaligned(p, OpAddChild);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 24u);
+        WriteHeader(p, OpAddChild, 0, 24u);
         Unsafe.WriteUnaligned(p + 8, parent);
         Unsafe.WriteUnaligned(p + 16, child);
     }
@@ -383,9 +380,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(24);
         if (p == null) { FerroNative.RemoveChild(parent, child); return; }
-        Unsafe.WriteUnaligned(p, OpRemoveChild);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 24u);
+        WriteHeader(p, OpRemoveChild, 0, 24u);
         Unsafe.WriteUnaligned(p + 8, parent);
         Unsafe.WriteUnaligned(p + 16, child);
     }
@@ -395,9 +390,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(24);
         if (p == null) { FerroNative.Api->SetSolidBrush(handle, propSlot, argb, isNull ? (byte)1 : (byte)0); return; }
-        Unsafe.WriteUnaligned(p, OpSetSolidBrush);
-        Unsafe.WriteUnaligned(p + 2, isNull ? (ushort)1 : (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 24u);
+        WriteHeader(p, OpSetSolidBrush, isNull ? (ushort)1 : (ushort)0, 24u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, propSlot);
         Unsafe.WriteUnaligned(p + 20, argb);
@@ -408,9 +401,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(56);
         if (p == null) { FerroNative.Api->SetTransform(handle, tx, ty, angleDeg, sx, sy); return; }
-        Unsafe.WriteUnaligned(p, OpSetTransform);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 56u);
+        WriteHeader(p, OpSetTransform, 0, 56u);
         Unsafe.WriteUnaligned(p + 8, handle);
         Unsafe.WriteUnaligned(p + 16, tx);
         Unsafe.WriteUnaligned(p + 24, ty);
@@ -424,13 +415,10 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.Api->PanelInsertChild(parent, index, child); return; }
-        Unsafe.WriteUnaligned(p, OpPanelInsertChild);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpPanelInsertChild, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, parent);
         Unsafe.WriteUnaligned(p + 16, child);
-        Unsafe.WriteUnaligned(p + 24, index);
-        Unsafe.WriteUnaligned(p + 28, 0);
+        Unsafe.WriteUnaligned(p + 24, (ulong)(uint)index);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -438,9 +426,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(24);
         if (p == null) { FerroNative.Api->PanelMoveChild(parent, oldIndex, newIndex); return; }
-        Unsafe.WriteUnaligned(p, OpPanelMoveChild);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 24u);
+        WriteHeader(p, OpPanelMoveChild, 0, 24u);
         Unsafe.WriteUnaligned(p + 8, parent);
         Unsafe.WriteUnaligned(p + 16, oldIndex);
         Unsafe.WriteUnaligned(p + 20, newIndex);
@@ -451,9 +437,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(16);
         if (p == null) { FerroNative.Api->PanelClear(parent); return; }
-        Unsafe.WriteUnaligned(p, OpPanelClear);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 16u);
+        WriteHeader(p, OpPanelClear, 0, 16u);
         Unsafe.WriteUnaligned(p + 8, parent);
     }
 
@@ -462,9 +446,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.Api->CanvasSetPos(child, left, top); return; }
-        Unsafe.WriteUnaligned(p, OpCanvasSetPos);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpCanvasSetPos, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, child);
         Unsafe.WriteUnaligned(p + 16, left);
         Unsafe.WriteUnaligned(p + 24, top);
@@ -475,9 +457,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.Api->GridSetCell(child, row, col, rowSpan, colSpan); return; }
-        Unsafe.WriteUnaligned(p, OpGridSetCell);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpGridSetCell, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, child);
         Unsafe.WriteUnaligned(p + 16, row);
         Unsafe.WriteUnaligned(p + 20, col);
@@ -490,9 +470,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(32);
         if (p == null) { FerroNative.Api->ScrollSetOffset(scroller, x, y); return; }
-        Unsafe.WriteUnaligned(p, OpSetScrollOffset);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 32u);
+        WriteHeader(p, OpSetScrollOffset, 0, 32u);
         Unsafe.WriteUnaligned(p + 8, scroller);
         Unsafe.WriteUnaligned(p + 16, x);
         Unsafe.WriteUnaligned(p + 24, y);
@@ -510,13 +488,10 @@ public sealed unsafe class FerroSharedRing
             else FerroNative.StyleClassRemove(handle, className);
             return;
         }
-        Unsafe.WriteUnaligned(p, add ? OpStyleClassAdd : OpStyleClassRemove);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, size);
+        WriteHeader(p, add ? OpStyleClassAdd : OpStyleClassRemove, 0, size);
         Unsafe.WriteUnaligned(p + 8, handle);
         int written = Encoding.UTF8.GetBytes(className, new Span<byte>(p + 24, maxBytes));
-        Unsafe.WriteUnaligned(p + 16, (uint)written);
-        Unsafe.WriteUnaligned(p + 20, 0u);
+        Unsafe.WriteUnaligned(p + 16, (ulong)(uint)written);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -530,13 +505,10 @@ public sealed unsafe class FerroSharedRing
             FerroNative.SetPseudoClass(handle, pseudoClass, active);
             return;
         }
-        Unsafe.WriteUnaligned(p, OpPseudoClassSet);
-        Unsafe.WriteUnaligned(p + 2, active ? (ushort)1 : (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, size);
+        WriteHeader(p, OpPseudoClassSet, active ? (ushort)1 : (ushort)0, size);
         Unsafe.WriteUnaligned(p + 8, handle);
         int written = Encoding.UTF8.GetBytes(pseudoClass, new Span<byte>(p + 24, maxBytes));
-        Unsafe.WriteUnaligned(p + 16, (uint)written);
-        Unsafe.WriteUnaligned(p + 20, 0u);
+        Unsafe.WriteUnaligned(p + 16, (ulong)(uint)written);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -544,9 +516,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(64);
         if (p == null) { FerroNative.DrawRect(ctx, x, y, w, h, 0, 0, fillArgb, strokeArgb, thickness); return; }
-        Unsafe.WriteUnaligned(p, OpDrawRect);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 64u);
+        WriteHeader(p, OpDrawRect, 0, 64u);
         Unsafe.WriteUnaligned(p + 8, ctx);
         Unsafe.WriteUnaligned(p + 16, x);
         Unsafe.WriteUnaligned(p + 24, y);
@@ -562,9 +532,7 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(80);
         if (p == null) { FerroNative.DrawRect(ctx, x, y, w, h, rx, ry, fillArgb, strokeArgb, thickness); return; }
-        Unsafe.WriteUnaligned(p, OpDrawRoundedRect);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 80u);
+        WriteHeader(p, OpDrawRoundedRect, 0, 80u);
         Unsafe.WriteUnaligned(p + 8, ctx);
         Unsafe.WriteUnaligned(p + 16, x);
         Unsafe.WriteUnaligned(p + 24, y);
@@ -582,16 +550,14 @@ public sealed unsafe class FerroSharedRing
     {
         var p = Reserve(16);
         if (p == null) { FerroNative.Api->Invalidate(handle, op - OpInvalidateVisual); return; }
-        Unsafe.WriteUnaligned(p, op);
-        Unsafe.WriteUnaligned(p + 2, (ushort)0);
-        Unsafe.WriteUnaligned(p + 4, 16u);
+        WriteHeader(p, op, 0, 16u);
         Unsafe.WriteUnaligned(p + 8, handle);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public long Flush()
     {
-        if (_pos == 0) return 0;
+        if (_pos == 0 || !FerroNative.IsUiThread) return 0;
         uint bytes = _pos;
         _pos = 0;
         Volatile.Write(ref *_ring->WritePos, bytes);

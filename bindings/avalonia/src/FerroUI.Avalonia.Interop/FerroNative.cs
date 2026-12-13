@@ -288,6 +288,9 @@ public unsafe struct FerroAvaloniaApiTableNative
     public delegate* unmanaged[Cdecl]<long, double, double, double, double, double, double, int> CtxPushTransform;
     public delegate* unmanaged[Cdecl]<long, double, int> CtxPushOpacity;
     public delegate* unmanaged[Cdecl]<long, int> CtxPop;
+
+    // v4: Batched handle release
+    public delegate* unmanaged[Cdecl]<ulong*, int, int> BatchRelease;
 }
 
 /// <summary>
@@ -497,7 +500,8 @@ public static unsafe partial class FerroNative
             try
             {
                 var table = ferro_avalonia_api_table();
-                if (table != null && table->Version >= 3 && table->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative))
+                uint minV3Size = (uint)Marshal.OffsetOf<FerroAvaloniaApiTableNative>(nameof(FerroAvaloniaApiTableNative.BatchRelease));
+                if (table != null && table->Version >= 3 && table->StructSize >= minV3Size)
                 {
                     Thread.MemoryBarrier();
                     _api = table;
@@ -516,6 +520,7 @@ public static unsafe partial class FerroNative
     }
 
     public static bool HasV3 => IsAvailable && _api->Version >= 3;
+    public static bool HasV4 => IsAvailable && _api->Version >= 4 && _api->StructSize >= (uint)sizeof(FerroAvaloniaApiTableNative);
 
     public static void EnsureLoaded()
     {
@@ -571,6 +576,34 @@ public static unsafe partial class FerroNative
             fixed (byte* ptr = rented)
             {
                 return cb(ptr, len);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static TResult WithUtf8<TState, TResult>(string s, TState state, delegate*<byte*, int, TState, TResult> cb)
+    {
+        int maxBytes = Encoding.UTF8.GetMaxByteCount(s.Length);
+        if (maxBytes <= 256)
+        {
+            Span<byte> buf = stackalloc byte[256];
+            int len = Encoding.UTF8.GetBytes(s, buf);
+            fixed (byte* ptr = buf)
+            {
+                return cb(ptr, len, state);
+            }
+        }
+        var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
+        try
+        {
+            int len = Encoding.UTF8.GetBytes(s, rented);
+            fixed (byte* ptr = rented)
+            {
+                return cb(ptr, len, state);
             }
         }
         finally
@@ -653,14 +686,18 @@ public static unsafe partial class FerroNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void RemoveChild(ulong parent, ulong child) => Api->RemoveChild(parent, child);
 
+    private static int StyleClassAddCore(byte* ptr, int len, ulong handle) => Api->StyleClassAdd(handle, ptr, len);
+    private static int StyleClassRemoveCore(byte* ptr, int len, ulong handle) => Api->StyleClassRemove(handle, ptr, len);
+    private static int PseudoClassSetCore(byte* ptr, int len, (ulong Handle, byte Active) s) => Api->PseudoClassSet(s.Handle, ptr, len, s.Active);
+
     public static void StyleClassAdd(ulong handle, string className)
-        => WithUtf8(className, (ptr, len) => Api->StyleClassAdd(handle, ptr, len));
+        => WithUtf8(className, handle, &StyleClassAddCore);
 
     public static void StyleClassRemove(ulong handle, string className)
-        => WithUtf8(className, (ptr, len) => Api->StyleClassRemove(handle, ptr, len));
+        => WithUtf8(className, handle, &StyleClassRemoveCore);
 
     public static void SetPseudoClass(ulong handle, string pseudoClass, bool active)
-        => WithUtf8(pseudoClass, (ptr, len) => Api->PseudoClassSet(handle, ptr, len, active ? (byte)1 : (byte)0));
+        => WithUtf8(pseudoClass, (handle, active ? (byte)1 : (byte)0), &PseudoClassSetCore);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void InvalidateVisual(ulong handle)
@@ -737,17 +774,21 @@ public static unsafe partial class FerroNative
     public static void RunNativeJobs()
     {
         if (IsAvailable && Api->IsUiThread() != 0)
+        {
+            FerroHandleRegistry.DrainPendingReleases();
             Api->RunJobs();
+        }
     }
+
+    private static int AddFontBytesCore(byte* uptr, int ulen, (nint Data, int Len) s)
+        => Api->AddFontBytes(uptr, ulen, (byte*)s.Data, s.Len);
 
     public static bool AddFontBytes(string uri, ReadOnlySpan<byte> bytes)
     {
         if (bytes.IsEmpty || !IsAvailable) return false;
         fixed (byte* dataPtr = bytes)
         {
-            byte* capturedData = dataPtr;
-            int dataLen = bytes.Length;
-            return WithUtf8(uri, (uptr, ulen) => Api->AddFontBytes(uptr, ulen, capturedData, dataLen)) == FerroOk;
+            return WithUtf8(uri, ((nint)dataPtr, bytes.Length), &AddFontBytesCore) == FerroOk;
         }
     }
 
@@ -814,11 +855,13 @@ public static unsafe partial class FerroNative
             Api->SetTransform(handle, tx, ty, angleDeg, sx, sy);
     }
 
+    private static int GridSetDefsCore(byte* ptr, int len, (ulong Handle, byte Rows) s)
+        => Api->GridSetDefs(s.Handle, s.Rows, ptr, len);
+
     public static void GridSetDefs(ulong handle, bool isRows, string spec)
     {
         if (handle == 0 || string.IsNullOrEmpty(spec) || !IsAvailable) return;
-        byte rows = isRows ? (byte)1 : (byte)0;
-        WithUtf8(spec, (ptr, len) => Api->GridSetDefs(handle, rows, ptr, len));
+        WithUtf8(spec, (handle, isRows ? (byte)1 : (byte)0), &GridSetDefsCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -915,10 +958,13 @@ public static unsafe partial class FerroNative
         }
     }
 
+    private static int PathSetDataCore(byte* ptr, int len, (ulong Handle, int Cap) s)
+        => Api->PathSetData(s.Handle, ptr, len, s.Cap);
+
     public static void PathSetData(ulong pathHandle, string svgData, int strokeLineCap = -1)
     {
         if (pathHandle == 0 || string.IsNullOrEmpty(svgData) || !IsAvailable) return;
-        WithUtf8(svgData, (ptr, len) => Api->PathSetData(pathHandle, ptr, len, strokeLineCap));
+        WithUtf8(svgData, (pathHandle, strokeLineCap), &PathSetDataCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -976,9 +1022,10 @@ public static unsafe partial class FerroNative
             api->CtxDrawEllipse(ctx, cx, cy, rx, ry, fillArgb, strokeArgb, thickness);
             return;
         }
+        // Core C API `ferro_draw_ellipse` expects bounding rect (x, y, width, height).
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        api->DrawEllipse(ctx, cx, cy, rx, ry, brush, pen);
+        api->DrawEllipse(ctx, cx - rx, cy - ry, rx * 2.0, ry * 2.0, brush, pen);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -994,17 +1041,23 @@ public static unsafe partial class FerroNative
         api->DrawLine(ctx, x1, y1, x2, y2, pen);
     }
 
+    private static int CtxDrawPathCore(byte* ptr, int len, (long Ctx, uint Fill, uint Stroke, double Thickness) s)
+        => Api->CtxDrawPath(s.Ctx, ptr, len, s.Fill, s.Stroke, s.Thickness);
+    private static int DrawPathCore(byte* ptr, int len, (long Ctx, long Brush, long Pen) s)
+        => Api->DrawPath(s.Ctx, ptr, len, s.Brush, s.Pen);
+
     public static void DrawPath(long ctx, string pathData, uint fillArgb, uint strokeArgb, double thickness)
     {
+        if (string.IsNullOrEmpty(pathData)) return;
         var api = Api;
         if (ctx < 0)
         {
-            WithUtf8(pathData, (ptr, len) => api->CtxDrawPath(ctx, ptr, len, fillArgb, strokeArgb, thickness));
+            WithUtf8(pathData, (ctx, fillArgb, strokeArgb, thickness), &CtxDrawPathCore);
             return;
         }
         long brush = fillArgb != 0 ? api->DrawBrush(fillArgb) : 0;
         long pen = strokeArgb != 0 && thickness > 0 ? api->DrawPen(strokeArgb, thickness) : 0;
-        WithUtf8(pathData, (ptr, len) => api->DrawPath(ctx, ptr, len, brush, pen));
+        WithUtf8(pathData, (ctx, brush, pen), &DrawPathCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1028,17 +1081,22 @@ public static unsafe partial class FerroNative
         }
     }
 
+    private static int CtxDrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, uint Color) s)
+        => Api->CtxDrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Color);
+    private static int DrawTextCore(byte* ptr, int len, (long Ctx, double X, double Y, double FontSize, long Brush) s)
+        => Api->DrawText(s.Ctx, ptr, len, s.X, s.Y, s.FontSize, s.Brush);
+
     public static void DrawText(long ctx, string text, double x, double y, double fontSize, uint colorArgb)
     {
         if (string.IsNullOrEmpty(text)) return;
         var api = Api;
         if (ctx < 0)
         {
-            WithUtf8(text, (ptr, len) => api->CtxDrawText(ctx, ptr, len, x, y, fontSize, colorArgb));
+            WithUtf8(text, (ctx, x, y, fontSize, colorArgb), &CtxDrawTextCore);
             return;
         }
         long brush = colorArgb != 0 ? api->DrawBrush(colorArgb) : 0;
-        WithUtf8(text, (ptr, len) => api->DrawText(ctx, ptr, len, x, y, fontSize, brush));
+        WithUtf8(text, (ctx, x, y, fontSize, brush), &DrawTextCore);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -558,49 +558,268 @@ namespace Avalonia.Controls
 
     public partial class CommandBar
     {
+        public static readonly StyledProperty<IList<ICommandBarElement>> PrimaryCommandsProperty =
+            AvaloniaProperty.Register<CommandBar, IList<ICommandBarElement>>(nameof(PrimaryCommands));
+
+        public static readonly StyledProperty<IList<ICommandBarElement>> SecondaryCommandsProperty =
+            AvaloniaProperty.Register<CommandBar, IList<ICommandBarElement>>(nameof(SecondaryCommands));
+
+        public static readonly StyledProperty<object?> ContentProperty =
+            ContentControl.ContentProperty.AddOwner<CommandBar>();
+
+        public static readonly StyledProperty<CommandBarDefaultLabelPosition> DefaultLabelPositionProperty =
+            AvaloniaProperty.Register<CommandBar, CommandBarDefaultLabelPosition>(
+                nameof(DefaultLabelPosition),
+                CommandBarDefaultLabelPosition.Bottom);
+
+        public static readonly StyledProperty<bool> IsDynamicOverflowEnabledProperty =
+            AvaloniaProperty.Register<CommandBar, bool>(nameof(IsDynamicOverflowEnabled));
+
+        public static readonly StyledProperty<CommandBarOverflowButtonVisibility> OverflowButtonVisibilityProperty =
+            AvaloniaProperty.Register<CommandBar, CommandBarOverflowButtonVisibility>(
+                nameof(OverflowButtonVisibility),
+                CommandBarOverflowButtonVisibility.Auto);
+
+        public static readonly StyledProperty<bool> IsOpenProperty =
+            AvaloniaProperty.Register<CommandBar, bool>(nameof(IsOpen));
+
+        public static readonly StyledProperty<bool> IsStickyProperty =
+            AvaloniaProperty.Register<CommandBar, bool>(nameof(IsSticky));
+
+        public static readonly StyledProperty<double> ItemWidthBottomProperty =
+            AvaloniaProperty.Register<CommandBar, double>(nameof(ItemWidthBottom), defaultValue: 70d);
+
+        public static readonly StyledProperty<double> ItemWidthRightProperty =
+            AvaloniaProperty.Register<CommandBar, double>(nameof(ItemWidthRight), defaultValue: 102d);
+
+        public static readonly StyledProperty<double> ItemWidthCollapsedProperty =
+            AvaloniaProperty.Register<CommandBar, double>(nameof(ItemWidthCollapsed), defaultValue: 42d);
+
+        private bool _hasSecondaryCommands;
+        public static readonly DirectProperty<CommandBar, bool> HasSecondaryCommandsProperty =
+            AvaloniaProperty.RegisterDirect<CommandBar, bool>(
+                nameof(HasSecondaryCommands),
+                o => o._hasSecondaryCommands);
+
+        private bool _isOverflowButtonVisible;
+        public static readonly DirectProperty<CommandBar, bool> IsOverflowButtonVisibleProperty =
+            AvaloniaProperty.RegisterDirect<CommandBar, bool>(
+                nameof(IsOverflowButtonVisible),
+                o => o._isOverflowButtonVisible);
+
+        public static readonly RoutedEvent<RoutedEventArgs> OpeningEvent =
+            RoutedEvent.Register<CommandBar, RoutedEventArgs>(nameof(Opening), RoutingStrategies.Bubble);
+
+        public static readonly RoutedEvent<RoutedEventArgs> OpenedEvent =
+            RoutedEvent.Register<CommandBar, RoutedEventArgs>(nameof(Opened), RoutingStrategies.Bubble);
+
+        public static readonly RoutedEvent<RoutedEventArgs> ClosingEvent =
+            RoutedEvent.Register<CommandBar, RoutedEventArgs>(nameof(Closing), RoutingStrategies.Bubble);
+
+        public static readonly RoutedEvent<RoutedEventArgs> ClosedEvent =
+            RoutedEvent.Register<CommandBar, RoutedEventArgs>(nameof(Closed), RoutingStrategies.Bubble);
+
+        private Button? _overflowButton;
         private Popup? _overflowPopup;
         private ItemsControl? _overflowPresenter;
-        private ObservableCollection<ICommandBarElement> _overflowSource = new();
-        private ObservableCollection<ICommandBarElement> _visiblePrimarySource = new();
-        private ReadOnlyObservableCollection<ICommandBarElement>? _overflowReadOnly;
-        private ReadOnlyObservableCollection<ICommandBarElement>? _visiblePrimaryReadOnly;
+        private Control? _contentPresenter;
+
+        private readonly ObservableCollection<ICommandBarElement> _visiblePrimaryCommands = new();
+        private readonly ObservableCollection<ICommandBarElement> _overflowItems = new();
+        private readonly CommandBarSeparator _overflowPrimarySecondarySeparator = new();
+        private readonly List<IDisposable> _primaryCommandVisibilitySubscriptions = new();
+        private readonly List<IDisposable> _secondaryCommandVisibilitySubscriptions = new();
+        private bool _isDynamicUpdateInProgress;
+        private bool _isOpeningOverflowPopup;
+        private bool _hasDeferredDynamicOverflowUpdate;
+        private double _constraintWidth = double.PositiveInfinity;
+        private bool _openedViaKeyboard;
 
         public CommandBar()
         {
-            PrimaryCommands = new AvaloniaList<ICommandBarElement>();
-            SecondaryCommands = new AvaloniaList<ICommandBarElement>();
+            VisiblePrimaryCommands = new ReadOnlyObservableCollection<ICommandBarElement>(_visiblePrimaryCommands);
+            OverflowItems = new ReadOnlyObservableCollection<ICommandBarElement>(_overflowItems);
+
+            var primaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)primaryCommands);
+
+            var secondaryCommands = new ObservableCollection<ICommandBarElement>();
+            SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)secondaryCommands);
+
+            RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
+            RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
+            SizeChanged += CommandBar_SizeChanged;
         }
 
-        public ReadOnlyObservableCollection<ICommandBarElement> OverflowItems
-            => _overflowReadOnly ??= new ReadOnlyObservableCollection<ICommandBarElement>(_overflowSource);
+        public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands { get; }
+        public ReadOnlyObservableCollection<ICommandBarElement> OverflowItems { get; }
 
-        public ReadOnlyObservableCollection<ICommandBarElement> VisiblePrimaryCommands
-            => _visiblePrimaryReadOnly ??= new ReadOnlyObservableCollection<ICommandBarElement>(_visiblePrimarySource);
+        [Avalonia.Metadata.Content]
+        public IList<ICommandBarElement> PrimaryCommands
+        {
+            get
+            {
+                var value = GetValue(PrimaryCommandsProperty);
+                if (value is null)
+                {
+                    var list = new ObservableCollection<ICommandBarElement>();
+                    SetCurrentValue(PrimaryCommandsProperty, (IList<ICommandBarElement>)list);
+                    return list;
+                }
+                return value;
+            }
+            set => SetValue(PrimaryCommandsProperty, value);
+        }
+
+        public IList<ICommandBarElement> SecondaryCommands
+        {
+            get
+            {
+                var value = GetValue(SecondaryCommandsProperty);
+                if (value is null)
+                {
+                    var list = new ObservableCollection<ICommandBarElement>();
+                    SetCurrentValue(SecondaryCommandsProperty, (IList<ICommandBarElement>)list);
+                    return list;
+                }
+                return value;
+            }
+            set => SetValue(SecondaryCommandsProperty, value);
+        }
+
+        public object? Content
+        {
+            get => GetValue(ContentProperty);
+            set => SetValue(ContentProperty, value);
+        }
+
+        public CommandBarDefaultLabelPosition DefaultLabelPosition
+        {
+            get => GetValue(DefaultLabelPositionProperty);
+            set => SetValue(DefaultLabelPositionProperty, value);
+        }
+
+        public bool IsDynamicOverflowEnabled
+        {
+            get => GetValue(IsDynamicOverflowEnabledProperty);
+            set => SetValue(IsDynamicOverflowEnabledProperty, value);
+        }
+
+        public CommandBarOverflowButtonVisibility OverflowButtonVisibility
+        {
+            get => GetValue(OverflowButtonVisibilityProperty);
+            set => SetValue(OverflowButtonVisibilityProperty, value);
+        }
+
+        public bool IsOpen
+        {
+            get => GetValue(IsOpenProperty);
+            set => SetValue(IsOpenProperty, value);
+        }
+
+        public bool IsSticky
+        {
+            get => GetValue(IsStickyProperty);
+            set => SetValue(IsStickyProperty, value);
+        }
+
+        public double ItemWidthBottom
+        {
+            get => GetValue(ItemWidthBottomProperty);
+            set => SetValue(ItemWidthBottomProperty, value);
+        }
+
+        public double ItemWidthRight
+        {
+            get => GetValue(ItemWidthRightProperty);
+            set => SetValue(ItemWidthRightProperty, value);
+        }
+
+        public double ItemWidthCollapsed
+        {
+            get => GetValue(ItemWidthCollapsedProperty);
+            set => SetValue(ItemWidthCollapsedProperty, value);
+        }
+
+        public bool HasSecondaryCommands
+        {
+            get => _hasSecondaryCommands;
+            private set => SetAndRaise(HasSecondaryCommandsProperty, ref _hasSecondaryCommands, value);
+        }
+
+        public bool IsOverflowButtonVisible
+        {
+            get => _isOverflowButtonVisible;
+            private set => SetAndRaise(IsOverflowButtonVisibleProperty, ref _isOverflowButtonVisible, value);
+        }
+
+        public event EventHandler<RoutedEventArgs>? Opening
+        {
+            add => AddHandler(OpeningEvent, value);
+            remove => RemoveHandler(OpeningEvent, value);
+        }
+
+        public event EventHandler<RoutedEventArgs>? Opened
+        {
+            add => AddHandler(OpenedEvent, value);
+            remove => RemoveHandler(OpenedEvent, value);
+        }
+
+        public event EventHandler<RoutedEventArgs>? Closing
+        {
+            add => AddHandler(ClosingEvent, value);
+            remove => RemoveHandler(ClosingEvent, value);
+        }
+
+        public event EventHandler<RoutedEventArgs>? Closed
+        {
+            add => AddHandler(ClosedEvent, value);
+            remove => RemoveHandler(ClosedEvent, value);
+        }
+
+        internal override bool ShouldBridgeNativeEvent(RoutedEvent routedEvent)
+            => routedEvent != OpeningEvent
+                && routedEvent != OpenedEvent
+                && routedEvent != ClosingEvent
+                && routedEvent != ClosedEvent;
 
         private static readonly IControlTemplate s_defaultTemplate =
             new FuncControlTemplate<CommandBar>((parent, scope) =>
             {
                 var root = new Grid
                 {
-                    ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                    ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
                 };
+
+                var contentPresenter = new ContentPresenter
+                {
+                    Name = "PART_ContentPresenter",
+                };
+                contentPresenter[!ContentPresenter.ContentProperty] = parent[!ContentProperty];
+                Grid.SetColumn(contentPresenter, 0);
+                scope.Register("PART_ContentPresenter", contentPresenter);
 
                 var primaryPresenter = new ItemsControl
                 {
                     Name = "PART_PrimaryItemsControl",
+                    ItemsSource = parent.VisiblePrimaryCommands,
+                    ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
                 };
+                Grid.SetColumn(primaryPresenter, 1);
                 scope.Register("PART_PrimaryItemsControl", primaryPresenter);
 
                 var overflowButton = new Button
                 {
                     Name = "PART_OverflowButton",
                 };
-                Grid.SetColumn(overflowButton, 1);
+                overflowButton[!IsVisibleProperty] = parent[!IsOverflowButtonVisibleProperty];
+                Grid.SetColumn(overflowButton, 2);
                 scope.Register("PART_OverflowButton", overflowButton);
 
-                var overflowPresenter = new CommandBarOverflowItemsControl(parent)
+                var overflowPresenter = new ItemsControl
                 {
                     Name = "PART_OverflowPresenter",
+                    ItemsSource = parent.OverflowItems,
                 };
                 scope.Register("PART_OverflowPresenter", overflowPresenter);
 
@@ -624,6 +843,7 @@ namespace Avalonia.Controls
                 };
                 scope.Register("PART_OverflowPopup", overflowPopup);
 
+                root.Children.Add(contentPresenter);
                 root.Children.Add(primaryPresenter);
                 root.Children.Add(overflowButton);
                 root.Children.Add(overflowPopup);
@@ -635,108 +855,663 @@ namespace Avalonia.Controls
         protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
         {
             base.OnApplyTemplate(e);
+
+            if (_overflowButton != null)
+            {
+                _overflowButton.Click -= OnOverflowButtonClick;
+                _overflowButton.GotFocus -= OnOverflowButtonGotFocus;
+                _overflowButton.RemoveHandler(InputElement.KeyDownEvent, OnOverflowButtonKeyDown);
+                _overflowButton.RemoveHandler(InputElement.PointerPressedEvent, OnOverflowButtonPointerPressed);
+            }
+            if (_overflowPresenter != null)
+                _overflowPresenter.KeyDown -= OnOverflowPresenterKeyDown;
+            if (_overflowPopup != null)
+                _overflowPopup.Opened -= OnOverflowPopupOpened;
+
+            _overflowButton = e.NameScope.Find<Button>("PART_OverflowButton");
             _overflowPopup = e.NameScope.Find<Popup>("PART_OverflowPopup");
             _overflowPresenter = e.NameScope.Find<ItemsControl>("PART_OverflowPresenter");
-            SyncSecondaryCommands();
+            _contentPresenter = e.NameScope.Find<Control>("PART_ContentPresenter");
+
+            if (_overflowButton != null)
+            {
+                _overflowButton.Click += OnOverflowButtonClick;
+                _overflowButton.GotFocus += OnOverflowButtonGotFocus;
+                _overflowButton.AddHandler(InputElement.KeyDownEvent, OnOverflowButtonKeyDown, handledEventsToo: true);
+                _overflowButton.AddHandler(InputElement.PointerPressedEvent, OnOverflowButtonPointerPressed, handledEventsToo: true);
+            }
+            if (_overflowPresenter != null)
+                _overflowPresenter.KeyDown += OnOverflowPresenterKeyDown;
+            if (_overflowPopup != null)
+                _overflowPopup.Opened += OnOverflowPopupOpened;
+
+            ApplyLabelPositionToChildren();
+            UpdateOverflowButtonVisibility();
+            UpdateStickyBehavior();
+            RequestDynamicOverflowUpdate();
+
             if (_overflowPopup != null && IsOpen)
                 _overflowPopup.IsOpen = true;
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
+            RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
+            RequestDynamicOverflowUpdate();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            ClearDisposables(_primaryCommandVisibilitySubscriptions);
+            ClearDisposables(_secondaryCommandVisibilitySubscriptions);
+            base.OnDetachedFromVisualTree(e);
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
+
             if (change.Property == IsOpenProperty)
             {
-                if (_overflowPopup != null)
+                var isOpen = change.GetNewValue<bool>();
+                if (isOpen)
                 {
-                    SyncSecondaryCommands();
-                    _overflowPopup.IsOpen = IsOpen;
+                    RaiseEvent(new RoutedEventArgs(OpeningEvent));
+                    if (_overflowPopup != null)
+                    {
+                        try
+                        {
+                            _isOpeningOverflowPopup = true;
+                            _overflowPopup.IsOpen = true;
+                        }
+                        finally
+                        {
+                            _isOpeningOverflowPopup = false;
+                        }
+                        ApplyDeferredDynamicOverflowUpdate();
+                    }
+                    RaiseEvent(new RoutedEventArgs(OpenedEvent));
                 }
-                RaiseEvent(new RoutedEventArgs(IsOpen ? OpenedEvent : ClosedEvent, this));
+                else
+                {
+                    RaiseEvent(new RoutedEventArgs(ClosingEvent));
+                    if (_overflowPopup != null)
+                        _overflowPopup.IsOpen = false;
+                    RaiseEvent(new RoutedEventArgs(ClosedEvent));
+                }
+            }
+            else if (change.Property == DefaultLabelPositionProperty)
+            {
+                ApplyLabelPositionToChildren();
+                if (IsDynamicOverflowEnabled)
+                    RequestDynamicOverflowUpdate();
+            }
+            else if (change.Property == OverflowButtonVisibilityProperty)
+            {
+                UpdateOverflowButtonVisibility();
+            }
+            else if (change.Property == IsStickyProperty)
+            {
+                UpdateStickyBehavior();
+            }
+            else if (change.Property == IsDynamicOverflowEnabledProperty ||
+                     change.Property == ItemWidthBottomProperty ||
+                     change.Property == ItemWidthRightProperty ||
+                     change.Property == ItemWidthCollapsedProperty ||
+                     change.Property == PaddingProperty)
+            {
+                RequestDynamicOverflowUpdate();
+            }
+            else if (change.Property == PrimaryCommandsProperty)
+            {
+                if (change.OldValue is INotifyCollectionChanged oldPrimary)
+                    oldPrimary.CollectionChanged -= OnPrimaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newPrimary)
+                    newPrimary.CollectionChanged += OnPrimaryCommandsChanged;
+                RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
+                ApplyLabelPositionToChildren();
+                RequestDynamicOverflowUpdate();
             }
             else if (change.Property == SecondaryCommandsProperty)
             {
-                SyncSecondaryCommands();
+                if (change.OldValue is INotifyCollectionChanged oldSecondary)
+                    oldSecondary.CollectionChanged -= OnSecondaryCommandsChanged;
+                if (change.NewValue is INotifyCollectionChanged newSecondary)
+                    newSecondary.CollectionChanged += OnSecondaryCommandsChanged;
+                RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
+                RequestDynamicOverflowUpdate();
             }
         }
 
-        private void SyncSecondaryCommands()
+        protected override Size MeasureOverride(Size availableSize)
         {
-            if (_overflowPresenter == null) return;
-            var sec = SecondaryCommands;
-            if (sec == null) return;
-            if (_overflowPresenter.Items.Count == sec.Count)
+            var newConstraint = double.IsFinite(availableSize.Width)
+                ? availableSize.Width
+                : double.PositiveInfinity;
+
+            if (newConstraint != _constraintWidth)
             {
-                bool same = true;
-                for (int i = 0; i < sec.Count; i++)
-                {
-                    if (!ReferenceEquals(_overflowPresenter.Items[i], sec[i])) { same = false; break; }
-                }
-                if (same) return;
+                _constraintWidth = newConstraint;
+                RequestDynamicOverflowUpdate();
             }
-            _overflowPresenter.Items.Clear();
-            foreach (var item in sec)
-            {
-                item.IsInOverflow = true;
-                _overflowPresenter.Items.Add(item);
-            }
+
+            return base.MeasureOverride(availableSize);
         }
 
-        private sealed class CommandBarOverflowItemsControl : ItemsControl
+        private void CommandBar_SizeChanged(object? sender, SizeChangedEventArgs e)
+            => RequestDynamicOverflowUpdate();
+
+        private void OnOverflowButtonClick(object? sender, RoutedEventArgs e)
+            => SetCurrentValue(IsOpenProperty, !IsOpen);
+
+        private void OnOverflowButtonGotFocus(object? sender, FocusChangedEventArgs e)
         {
-            private readonly CommandBar _owner;
-            public CommandBarOverflowItemsControl(CommandBar owner) => _owner = owner;
+            _openedViaKeyboard = e.NavigationMethod is NavigationMethod.Directional or NavigationMethod.Tab;
+        }
 
-            protected override void OnKeyDown(KeyEventArgs e)
+        private void OnOverflowButtonKeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.Key is Key.Enter or Key.Space)
+                _openedViaKeyboard = true;
+        }
+
+        private void OnOverflowButtonPointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            _openedViaKeyboard = false;
+        }
+
+        private void OnOverflowPresenterKeyDown(object? sender, KeyEventArgs e)
+        {
+            switch (e.Key)
             {
-                base.OnKeyDown(e);
-                if (e.Handled) return;
-                var list = _owner.SecondaryCommands;
-                if (list == null || list.Count == 0) return;
-
-                Control? target = null;
-                if (e.Key == Key.End)
-                {
-                    for (int i = list.Count - 1; i >= 0; i--)
-                    {
-                        if (list[i] is Control c && c.IsEffectivelyVisible && c.IsEffectivelyEnabled)
-                        {
-                            target = c;
-                            break;
-                        }
-                    }
-                }
-                else if (e.Key == Key.Home)
-                {
-                    for (int i = 0; i < list.Count; i++)
-                    {
-                        if (list[i] is Control c && c.IsEffectivelyVisible && c.IsEffectivelyEnabled)
-                        {
-                            target = c;
-                            break;
-                        }
-                    }
-                }
-                else if (e.Key == Key.Down || e.Key == Key.Up)
-                {
-                    int cur = -1;
-                    for (int i = 0; i < list.Count; i++)
-                    {
-                        if (list[i] is Control c && c.IsFocused) { cur = i; break; }
-                    }
-                    int next = e.Key == Key.Down
-                        ? (cur < 0 ? 0 : Math.Min(list.Count - 1, cur + 1))
-                        : (cur < 0 ? list.Count - 1 : Math.Max(0, cur - 1));
-                    if (list[next] is Control nc) target = nc;
-                }
-
-                if (target != null)
-                {
-                    target.Focus(NavigationMethod.Directional);
-                    target.BringIntoView();
+                case Key.Up:
+                    NavigateOverflow(forward: false);
                     e.Handled = true;
+                    break;
+                case Key.Down:
+                    NavigateOverflow(forward: true);
+                    e.Handled = true;
+                    break;
+                case Key.Home:
+                    FocusOverflowItem(first: true);
+                    e.Handled = true;
+                    break;
+                case Key.End:
+                    FocusOverflowItem(first: false);
+                    e.Handled = true;
+                    break;
+                case Key.Escape:
+                    SetCurrentValue(IsOpenProperty, false);
+                    _overflowButton?.Focus(NavigationMethod.Unspecified);
+                    e.Handled = true;
+                    break;
+            }
+        }
+
+        private void OnOverflowPopupOpened(object? sender, EventArgs e)
+        {
+            var method = _openedViaKeyboard
+                ? NavigationMethod.Directional
+                : NavigationMethod.Pointer;
+
+            Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (IsOpen)
+                    FocusOverflowItem(first: true, method);
+            }, Threading.DispatcherPriority.Loaded);
+        }
+
+        private void NavigateOverflow(bool forward)
+        {
+            var items = GetFocusableOverflowItems();
+            if (items.Count == 0)
+                return;
+
+            int current = -1;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i].IsFocused || items[i].IsKeyboardFocusWithin)
+                {
+                    current = i;
+                    break;
                 }
             }
+
+            int next = current < 0
+                ? (forward ? 0 : items.Count - 1)
+                : (forward ? (current + 1) % items.Count : (current - 1 + items.Count) % items.Count);
+
+            items[next].Focus(NavigationMethod.Directional);
+            items[next].BringIntoView();
+        }
+
+        private void FocusOverflowItem(bool first, NavigationMethod method = NavigationMethod.Directional)
+        {
+            var items = GetFocusableOverflowItems();
+            if (items.Count > 0)
+            {
+                var target = items[first ? 0 : items.Count - 1];
+                target.Focus(method);
+                target.BringIntoView();
+            }
+        }
+
+        private List<Control> GetFocusableOverflowItems()
+        {
+            var result = new List<Control>();
+            foreach (var item in _overflowItems)
+            {
+                if (item is Control { IsEnabled: true, IsVisible: true, Focusable: true } control && item is not CommandBarSeparator)
+                    result.Add(control);
+            }
+            return result;
+        }
+
+        private void OnPrimaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.NewItems != null)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    if (item is ICommandBarElement element)
+                        ApplyLabelPositionToElement(element);
+                }
+            }
+            RebuildCommandVisibilitySubscriptions(PrimaryCommands, _primaryCommandVisibilitySubscriptions);
+            RequestDynamicOverflowUpdate();
+        }
+
+        private void OnSecondaryCommandsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            RebuildCommandVisibilitySubscriptions(SecondaryCommands, _secondaryCommandVisibilitySubscriptions);
+            RequestDynamicOverflowUpdate();
+        }
+
+        private void RequestDynamicOverflowUpdate()
+        {
+            _hasDeferredDynamicOverflowUpdate = true;
+            ApplyDeferredDynamicOverflowUpdate();
+        }
+
+        private void ApplyDeferredDynamicOverflowUpdate()
+        {
+            if (_isOpeningOverflowPopup || _isDynamicUpdateInProgress)
+                return;
+
+            const int maxPasses = 3;
+            for (var pass = 0; pass < maxPasses && _hasDeferredDynamicOverflowUpdate; pass++)
+            {
+                _hasDeferredDynamicOverflowUpdate = false;
+                UpdateDynamicOverflow();
+            }
+
+            _hasDeferredDynamicOverflowUpdate = false;
+        }
+
+        private void UpdateDynamicOverflow()
+        {
+            if (PrimaryCommands == null || SecondaryCommands == null)
+                return;
+            _isDynamicUpdateInProgress = true;
+
+            try
+            {
+                var visiblePrimaryCommands = new List<ICommandBarElement>(PrimaryCommands.Count);
+                var overflowedPrimaryCommands = new List<ICommandBarElement>();
+                var overflowItems = new List<ICommandBarElement>(PrimaryCommands.Count + SecondaryCommands.Count + 1);
+
+                var availableWidth = double.IsFinite(_constraintWidth) ? _constraintWidth : Bounds.Width;
+
+                if (!IsDynamicOverflowEnabled || availableWidth <= 0)
+                {
+                    foreach (var item in PrimaryCommands)
+                    {
+                        SetOverflowMode(item, false);
+                        visiblePrimaryCommands.Add(item);
+                    }
+                }
+                else
+                {
+                    var contentWidth = _contentPresenter?.DesiredSize.Width ?? 0;
+
+                    if (availableWidth < 50)
+                    {
+                        foreach (var item in PrimaryCommands)
+                        {
+                            SetOverflowMode(item, false);
+                            visiblePrimaryCommands.Add(item);
+                        }
+                    }
+                    else
+                    {
+                        var itemWidth = DefaultLabelPosition switch
+                        {
+                            CommandBarDefaultLabelPosition.Right => ItemWidthRight,
+                            CommandBarDefaultLabelPosition.Collapsed => ItemWidthCollapsed,
+                            _ => ItemWidthBottom
+                        };
+
+                        int primaryNonSepCount = 0;
+                        foreach (var item in PrimaryCommands)
+                            if (item is not CommandBarSeparator && IsCommandVisible(item))
+                                primaryNonSepCount++;
+
+                        const double overflowButtonWidth = 48;
+                        var paddingH = Padding.Left + Padding.Right;
+                        var baseAvailable = availableWidth - contentWidth - paddingH;
+                        bool allFitWithoutButton = SecondaryCommands.Count == 0
+                            && baseAvailable + 2 >= primaryNonSepCount * itemWidth;
+
+                        int maxItems;
+                        if (allFitWithoutButton)
+                        {
+                            maxItems = primaryNonSepCount;
+                        }
+                        else
+                        {
+                            var availableForItems = baseAvailable - overflowButtonWidth;
+                            maxItems = itemWidth > 0 ? Math.Max(0, (int)(availableForItems / itemWidth)) : primaryNonSepCount;
+                            if (maxItems == 0 && PrimaryCommands.Count > 0 && availableForItems > 32)
+                                maxItems = 1;
+                        }
+
+                        var prioritized = new List<(int Index, int Order)>(PrimaryCommands.Count);
+                        for (var i = 0; i < PrimaryCommands.Count; i++)
+                        {
+                            if (IsCommandVisible(PrimaryCommands[i]))
+                                prioritized.Add((i, GetDynamicOverflowOrder(PrimaryCommands[i])));
+                        }
+
+                        prioritized.Sort((a, b) => a.Order != b.Order
+                            ? a.Order.CompareTo(b.Order)
+                            : a.Index.CompareTo(b.Index));
+
+                        var visibleIndices = new HashSet<int>();
+                        int nonSeparatorCount = 0;
+                        for (var i = 0; i < prioritized.Count; i++)
+                        {
+                            var idx = prioritized[i].Index;
+                            if (PrimaryCommands[idx] is CommandBarSeparator)
+                                visibleIndices.Add(idx);
+                            else if (nonSeparatorCount < maxItems)
+                            {
+                                visibleIndices.Add(idx);
+                                nonSeparatorCount++;
+                            }
+                        }
+
+                        if (nonSeparatorCount == 0)
+                            visibleIndices.Clear();
+
+                        TrimOrphanedSeparatorsFromVisibleCommands(PrimaryCommands, visibleIndices);
+
+                        for (var i = 0; i < PrimaryCommands.Count; i++)
+                        {
+                            if (!IsCommandVisible(PrimaryCommands[i]))
+                            {
+                                visiblePrimaryCommands.Add(PrimaryCommands[i]);
+                            }
+                            else if (visibleIndices.Contains(i))
+                            {
+                                SetOverflowMode(PrimaryCommands[i], false);
+                                visiblePrimaryCommands.Add(PrimaryCommands[i]);
+                            }
+                            else if (PrimaryCommands[i] is CommandBarSeparator)
+                            {
+                                SetOverflowMode(PrimaryCommands[i], false);
+                            }
+                            else
+                            {
+                                SetOverflowMode(PrimaryCommands[i], true);
+                                overflowedPrimaryCommands.Add(PrimaryCommands[i]);
+                            }
+                        }
+                    }
+                }
+
+                BuildOverflowItems(overflowedPrimaryCommands, overflowItems);
+                ApplyCommandCollections(visiblePrimaryCommands, overflowItems);
+                HasSecondaryCommands = overflowItems.Count > 0;
+                UpdateOverflowButtonVisibility();
+            }
+            finally
+            {
+                _isDynamicUpdateInProgress = false;
+            }
+        }
+
+        private void SetOverflowMode(ICommandBarElement element, bool inOverflow)
+        {
+            element.IsInOverflow = inOverflow;
+            ApplyLabelPositionToElement(element);
+        }
+
+        private static int GetDynamicOverflowOrder(ICommandBarElement element) => element switch
+        {
+            CommandBarButton b => b.DynamicOverflowOrder,
+            CommandBarToggleButton t => t.DynamicOverflowOrder,
+            _ => 0
+        };
+
+        private void ApplyLabelPositionToChildren()
+        {
+            if (PrimaryCommands != null)
+                foreach (var cmd in PrimaryCommands)
+                    ApplyLabelPositionToElement(cmd);
+            if (SecondaryCommands != null)
+                foreach (var cmd in SecondaryCommands)
+                    ApplyLabelPositionToElement(cmd);
+
+            ApplyLabelPositionToElement(_overflowPrimarySecondarySeparator);
+        }
+
+        private void ApplyLabelPositionToElement(ICommandBarElement element)
+        {
+            var labelPosition = element.IsInOverflow
+                ? CommandBarDefaultLabelPosition.Right
+                : DefaultLabelPosition;
+
+            element.IsCompact = labelPosition == CommandBarDefaultLabelPosition.Collapsed;
+
+            if (element is CommandBarButton abb)
+                abb.LabelPosition = labelPosition;
+            else if (element is CommandBarToggleButton atb)
+                atb.LabelPosition = labelPosition;
+        }
+
+        private void UpdateStickyBehavior()
+        {
+            if (_overflowPopup != null)
+                _overflowPopup.IsLightDismissEnabled = !IsSticky;
+        }
+
+        private void UpdateOverflowButtonVisibility()
+        {
+            IsOverflowButtonVisible = OverflowButtonVisibility switch
+            {
+                CommandBarOverflowButtonVisibility.Visible => true,
+                CommandBarOverflowButtonVisibility.Collapsed => false,
+                _ => HasSecondaryCommands
+            };
+        }
+
+        private void BuildOverflowItems(IReadOnlyList<ICommandBarElement> overflowedPrimaryCommands, ICollection<ICommandBarElement> overflowItems)
+        {
+            for (var i = 0; i < overflowedPrimaryCommands.Count; i++)
+                overflowItems.Add(overflowedPrimaryCommands[i]);
+
+            if (overflowedPrimaryCommands.Count > 0 && HasVisibleElements(SecondaryCommands))
+            {
+                SetOverflowMode(_overflowPrimarySecondarySeparator, true);
+                overflowItems.Add(_overflowPrimarySecondarySeparator);
+            }
+            else
+            {
+                SetOverflowMode(_overflowPrimarySecondarySeparator, false);
+            }
+
+            foreach (var item in SecondaryCommands)
+            {
+                SetOverflowMode(item, true);
+                overflowItems.Add(item);
+            }
+        }
+
+        private void ApplyCommandCollections(IReadOnlyList<ICommandBarElement> visiblePrimaryCommands, IReadOnlyList<ICommandBarElement> overflowItems)
+        {
+            RemoveMissingCommands(_visiblePrimaryCommands, visiblePrimaryCommands);
+            RemoveMissingCommands(_overflowItems, overflowItems);
+            ArrangeCommands(_visiblePrimaryCommands, visiblePrimaryCommands);
+            ArrangeCommands(_overflowItems, overflowItems);
+        }
+
+        private static void RemoveMissingCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = commands.Count - 1; i >= 0; i--)
+            {
+                if (IndexOfCommand(target, commands[i], 0) < 0)
+                    commands.RemoveAt(i);
+            }
+        }
+
+        private static void ArrangeCommands(ObservableCollection<ICommandBarElement> commands, IReadOnlyList<ICommandBarElement> target)
+        {
+            for (var i = 0; i < target.Count; i++)
+            {
+                if (i < commands.Count && ReferenceEquals(commands[i], target[i]))
+                    continue;
+
+                var index = IndexOfCommand(commands, target[i], i + 1);
+                if (index >= 0)
+                    commands.Move(index, i);
+                else
+                    commands.Insert(i, target[i]);
+            }
+        }
+
+        private static int IndexOfCommand(IReadOnlyList<ICommandBarElement> commands, ICommandBarElement command, int startIndex)
+        {
+            for (var i = startIndex; i < commands.Count; i++)
+            {
+                if (ReferenceEquals(commands[i], command))
+                    return i;
+            }
+            return -1;
+        }
+
+        private static void ClearDisposables(List<IDisposable> subscriptions)
+        {
+            for (int i = 0; i < subscriptions.Count; i++)
+                subscriptions[i].Dispose();
+            subscriptions.Clear();
+        }
+
+        private void RebuildCommandVisibilitySubscriptions(IList<ICommandBarElement>? commands, List<IDisposable> subscriptions)
+        {
+            ClearDisposables(subscriptions);
+
+            if (commands is null)
+                return;
+
+            for (var i = 0; i < commands.Count; i++)
+            {
+                if (commands[i] is Visual visual)
+                {
+                    bool isInitialValue = true;
+                    subscriptions.Add(visual.GetObservable(Visual.IsVisibleProperty)
+                        .Subscribe(new SimpleObserver<bool>(_ =>
+                        {
+                            if (isInitialValue)
+                            {
+                                isInitialValue = false;
+                                return;
+                            }
+                            RequestDynamicOverflowUpdate();
+                        })));
+                }
+            }
+        }
+
+        private sealed class SimpleObserver<T> : IObserver<T>
+        {
+            private readonly Action<T> _onNext;
+            public SimpleObserver(Action<T> onNext) => _onNext = onNext;
+            public void OnCompleted() { }
+            public void OnError(Exception error) { }
+            public void OnNext(T value) => _onNext(value);
+        }
+
+        private static bool IsCommandVisible(ICommandBarElement command) => command is not Visual visual || visual.IsVisible;
+
+        private static bool HasVisibleElements(IList<ICommandBarElement> commands)
+        {
+            for (var i = 0; i < commands.Count; i++)
+            {
+                if (commands[i] is Visual visual && visual.IsVisible)
+                    return true;
+            }
+            return false;
+        }
+
+        private static void TrimOrphanedSeparatorsFromVisibleCommands(
+            IList<ICommandBarElement> commands, HashSet<int> visibleIndices)
+        {
+            var toRemove = new List<int>();
+            for (var i = 0; i < commands.Count; i++)
+            {
+                if (!visibleIndices.Contains(i) || commands[i] is not CommandBarSeparator)
+                    continue;
+
+                bool hasNonSeparatorBefore = FindNonSeparatorInVisibleCommands(
+                    commands, visibleIndices, forward: false, startIndex: i - 1, out _);
+                bool hasNonSeparatorAfter = FindNonSeparatorInVisibleCommands(
+                    commands, visibleIndices, forward: true, startIndex: i + 1, out _);
+
+                if (!hasNonSeparatorBefore || !hasNonSeparatorAfter)
+                    toRemove.Add(i);
+            }
+
+            foreach (var idx in toRemove)
+                visibleIndices.Remove(idx);
+
+            bool previousWasSeparator = false;
+            for (var i = 0; i < commands.Count; i++)
+            {
+                if (!visibleIndices.Contains(i))
+                    continue;
+
+                if (commands[i] is CommandBarSeparator)
+                {
+                    if (previousWasSeparator)
+                        visibleIndices.Remove(i);
+                    else
+                        previousWasSeparator = true;
+                }
+                else
+                {
+                    previousWasSeparator = false;
+                }
+            }
+        }
+
+        private static bool FindNonSeparatorInVisibleCommands(
+            IList<ICommandBarElement> commands, HashSet<int> visibleIndices,
+            bool forward, int startIndex, out int foundIndex)
+        {
+            foundIndex = -1;
+            var i = startIndex;
+            while (forward ? i < commands.Count : i >= 0)
+            {
+                if (visibleIndices.Contains(i) && commands[i] is not CommandBarSeparator)
+                {
+                    foundIndex = i;
+                    return true;
+                }
+                i += forward ? 1 : -1;
+            }
+            return false;
         }
     }
 
