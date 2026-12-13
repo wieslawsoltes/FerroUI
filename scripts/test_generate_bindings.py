@@ -300,6 +300,25 @@ class OspreyTests(unittest.TestCase):
             with open(path, encoding="utf-8") as f:
                 self.assertEqual(f.read(), text, f"{path}: its import is stale")
 
+    def test_an_area_without_calls_and_the_groups_of_the_runtime(self):
+        model, names = OSPREY.load_model()
+        area = next((a for a in model.get("areas", []) if a.get("calls") is False), None)
+        if area is None:
+            self.skipTest("the model has no area without calls")
+        # Selected by one of its classes: the area is a group of the selection, which declares no
+        # call for it and still builds.
+        manifest = {"layers": ["objects", "views"], "classes": ["Window", "Button", area["classes"][0]]}
+        self.assertIn(area["name"], OSPREY.Selection(model, manifest).groups)
+        files, _ = OSPREY.outputs(manifest, model, names)
+        self.assertIn("abi.osp", dict(files))
+        # A manifest whose `abi` leaves out the groups the runtime calls is refused with them named.
+        with self.assertRaises(SystemExit) as refused:
+            OSPREY.outputs({"layers": ["objects"], "classes": ["Window"], "abi": [area["name"]]}, model, names)
+        self.assertIn("frames", str(refused.exception))
+        files, _ = OSPREY.outputs({"layers": ["objects"], "classes": ["Window"],
+                                   "abi": ["frames", "signals", "controls", area["name"]]}, model, names)
+        self.assertIn("objects.osp", dict(files))
+
     def test_the_runtime_keeps_only_the_annotations_inference_needs(self):
         # The analyzer of Osprey reports an annotation that inference derives, and an unused
         # binding. The ones kept: a value only interpolated or only converted with `toInt`/
@@ -949,6 +968,16 @@ class SelectionTests(unittest.TestCase):
             group = area["name"]
             names = [function["name"] for function in self.model["abi"]["functions"]
                      if ferroui_selection.group_of(function["name"]) == group]
+            if area.get("calls") is False:
+                # An area without calls of its own: its feature changes existing calls, and a manifest
+                # that names one of its classes has it.
+                self.assertEqual(names, [], f"the area {group} has no calls")
+                self.assertTrue(area.get("classes"), f"the area {group} is selected by its classes")
+                by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
+                self.assertIn(group, by_class.groups)
+                self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                self.assertNotIn(group, plain.groups)
+                continue
             self.assertTrue(names, f"the group {group} has calls")
             for name in names:
                 self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")

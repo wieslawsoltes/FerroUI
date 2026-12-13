@@ -2365,6 +2365,10 @@ typedef struct {
                                        int64_t easing_length);
     // [`ferro_composition_stop`](crate::ferro_composition_stop).
     FerroStatus (*composition_stop)(FerroHandle object, const char *property, int64_t length);
+    // [`ferro_window_capture_png`](crate::ferro_window_capture_png).
+    FerroStatus (*window_capture_png)(FerroHandle window, const char *path, int64_t length);
+    // [`ferro_app_set_name`](crate::ferro_app_set_name).
+    FerroStatus (*app_set_name)(const char *name, int64_t length);
 } FerroApi;
 
 // The call succeeded.
@@ -2563,6 +2567,22 @@ FerroStatus ferro_composition_stop(FerroHandle object, const char *property, int
 // UI thread only.
 FerroStatus ferro_show(FerroHandle window);
 
+// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
+// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
+// renders it first, so the frame holds every change made before the call. Only while
+// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the
+// same operating system version, processor architecture and fonts (docs/c-abi.md, section 37):
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
+// [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
+// file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
+// UI thread only.
+//
+// # Safety
+// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+FerroStatus ferro_window_capture_png(FerroHandle window,
+                                     const char *path,
+                                     int64_t length);
+
 // Closes the window `window`, as its close button does. UI thread only.
 FerroStatus ferro_close(FerroHandle window);
 
@@ -2586,6 +2606,21 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Names the application: the name the system shows for it (on macOS the application menu, its
+// About, Hide and Quit items, and the process name), instead of "FerroUI Application". `name` is
+// UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more
+// than white space ([`FERRO_INVALID_ARGUMENT`]). Called before [`ferro_app_run`] or
+// [`ferro_app_init_hosted`](crate::ferro_app_init_hosted), the name is given to the application
+// they set up (the process name and the default application menu of macOS are made with it);
+// called on the UI thread of an application that is set up, it renames it at once (what the
+// system made with the earlier name stays). A call on another thread while one of them sets the
+// application up can come too late for that setup: the name is then given by the next call on
+// the UI thread. Any thread.
+//
+// # Safety
+// `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+FerroStatus ferro_app_set_name(const char *name, int64_t length);
 
 // Creates the root of the compiled document `uri` (its absolute URI, `ferres://<assembly>/<path>`,
 // as the generated `ferroui_app.h` names it) and returns its handle with one reference counted,
@@ -2759,9 +2794,11 @@ FerroStatus ferro_app_pump(int64_t timeout_ms);
 int64_t ferro_app_next_wake(void);
 
 // Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
-// included, whenever the UI thread has new work or a new timer. It must not call the library;
-// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an event
-// it waits on). `NULL` removes the callback. UI thread only.
+// included, when the UI thread gets new work or a new timer while nothing was ready
+// ([`ferro_app_next_wake`] was not `0`). A host sets it before it pumps (work that arrived
+// earlier called no callback) and pumps until [`ferro_app_next_wake`] is not `0` before it
+// waits. It must not call the library; it schedules [`ferro_app_pump`] on the loop of the host
+// (posts a task to it, signals an event it waits on). `NULL` removes the callback. UI thread only.
 FerroStatus ferro_app_set_wake(FerroWakeFn wake, int64_t token);
 
 // A file descriptor that becomes readable when the platform has events, for a host that waits
@@ -6128,12 +6165,14 @@ int64_t ferro_event_drag_effects(void);
 FerroStatus ferro_event_set_drag_effects(int64_t effects);
 
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
-// or of the `Items` of an items control; as the one `Content` of a content control (a window)
+// or of the `Items` of an items control, or the `NativeMenuItem` or `NativeMenuItemSeparator` `child` at
+// the end of the `Items` of a `NativeMenu` (an item belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a window)
 // or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
 // yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 // ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
 // released afterwards. UI thread only.
-FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
+FerroStatus ferro_add_child(FerroHandle parent,
+                            FerroHandle child);
 
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.

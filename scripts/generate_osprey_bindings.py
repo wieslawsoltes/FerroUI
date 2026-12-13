@@ -893,9 +893,15 @@ def outputs(manifest=None, model=None, names=None, header=None):
     files = [("abi.osp", abi)]
     provided = provided_names(abi)
     runtime = read_runtime("runtime.osp")
-    unknown = [name for name in imported_names(runtime) if name not in provided]
+    # The hand-written runtime calls the C ABI of the core and of the groups of frames, signals
+    # and controls; a manifest whose `abi` leaves one of them out cannot build it.
+    needed = set(imported_names(runtime)) | set(re.findall(r"(?<![\w.])(ferro_\w+)\(", code_of(read_runtime("core.osp"))))
+    unknown = sorted(name for name in needed if name not in provided)
     if unknown:
-        raise SystemExit(f"runtime.osp imports {unknown}, which the bindings do not declare")
+        groups = sorted({group_of(name) for name in unknown})
+        raise SystemExit(f"the Osprey runtime (core.osp, runtime.osp) calls {', '.join(unknown)}, of the groups "
+                         f"{', '.join(groups)}, which the selection does not declare: name them in `abi` of the "
+                         "manifest, or leave `abi` out (an Osprey manifest has the default groups)")
     if "objects" in selection.layers:
         objects, object_counts = generate_objects(model, names, selection)
         files.append(("objects.osp", with_imports(objects, provided, declared_names(objects))))

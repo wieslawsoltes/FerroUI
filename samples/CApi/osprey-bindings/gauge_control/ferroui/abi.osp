@@ -259,9 +259,12 @@ extern fn ferro_app_pump(timeoutMs: int) -> int32
 // callback tells when that changes). A negative status on a failure. UI thread only.
 extern fn ferro_app_next_wake() -> int
 // Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
-// included, whenever the UI thread has new work or a new timer. It must not call the library;
-// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an
-// event it waits on). `NULL` removes the callback. UI thread only.
+// included, when the UI thread gets new work or a new timer while nothing was ready
+// ([`ferro_app_next_wake`] was not `0`). A host sets it before it pumps (work that arrived
+// earlier called no callback) and pumps until [`ferro_app_next_wake`] is not `0` before it
+// waits. It must not call the library; it schedules [`ferro_app_pump`] on the loop of the host
+// (posts a task to it, signals an event it waits on). `NULL` removes the callback. UI thread
+// only.
 extern fn ferro_app_set_wake(wake: fn(int) -> Unit, token: int) -> int32
 // A file descriptor that becomes readable when the platform has events, for a host that waits
 // with `poll` or registers descriptors with its loop (Linux without [`FERRO_HOSTED_GLIB`]: the
@@ -723,7 +726,9 @@ extern fn ferro_timer_start(interval: int, function: fn(int, int) -> int, token:
 // only.
 extern fn ferro_timer_stop(timer: int) -> int32
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a
-// panel or of the `Items` of an items control; as the one `Content` of a content control (a
+// panel or of the `Items` of an items control, or the `NativeMenuItem` or
+// `NativeMenuItemSeparator` `child` at the end of the `Items` of a `NativeMenu` (an item
+// belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a
 // window) or of a content presenter, or the `Child` of a decorator or a popup, which must not
 // hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 // ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can

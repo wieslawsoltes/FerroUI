@@ -801,12 +801,16 @@ pub struct FerroApi {
     pub composition_animate: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64, keys: *const f64, values: *const f64, count: i32, duration: f64, iterations: i32, easing: *const c_char, easing_length: i64) -> FerroStatus>,
     /// [`ferro_composition_stop`](crate::ferro_composition_stop).
     pub composition_stop: Option<unsafe extern "C" fn(object: FerroHandle, property: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_window_capture_png`](crate::ferro_window_capture_png).
+    pub window_capture_png: Option<unsafe extern "C" fn(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_app_set_name`](crate::ferro_app_set_name).
+    pub app_set_name: Option<unsafe extern "C" fn(name: *const c_char, length: i64) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 378;
+pub(crate) const ENTRIES: i32 = 380;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -1426,4 +1430,8 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, composition_animate, ferro_composition_animate);
     #[cfg(feature = "composition-animations")]
     entry!(table, composition_stop, ferro_composition_stop);
+    #[cfg(feature = "headless")]
+    entry!(table, window_capture_png, ferro_window_capture_png);
+    #[cfg(feature = "app-name")]
+    entry!(table, app_set_name, ferro_app_set_name);
 }
