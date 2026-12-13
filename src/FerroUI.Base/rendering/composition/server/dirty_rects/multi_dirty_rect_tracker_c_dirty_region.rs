@@ -286,6 +286,9 @@ impl CDirtyRegion2 {
 
     /// Checks if the dirty region is empty.
     pub(super) fn is_empty(&self) -> bool {
+        if self.max_surface_fallback {
+            return self.surface_bounds.is_empty();
+        }
         self.dirty_regions.iter().all(|r| r.is_empty())
     }
 
@@ -558,8 +561,8 @@ mod tests {
             // Further rectangles are ignored.
             region.add(LtrbRect::new(500.0, 500.0, 510.0, 510.0));
             assert_eq!(vec![SURFACE], region.get_uninflated_dirty_regions().to_vec());
-            // The individual regions were dropped.
-            assert!(region.is_empty());
+            // Full-surface fallback must remain non-empty so render_frame does not skip drawing.
+            assert!(!region.is_empty());
 
             region.initialize(SURFACE, 0.0);
             assert!(region.get_uninflated_dirty_regions().is_empty());

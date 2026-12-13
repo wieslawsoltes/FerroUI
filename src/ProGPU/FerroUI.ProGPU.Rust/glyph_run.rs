@@ -88,6 +88,7 @@ pub(crate) enum Placement {
         fraction_y: f32,
         /// Aliased text: whole pixels only, no phases.
         aliased: bool,
+        calibrated: bool,
     },
     /// Text under any other transform (rotated, skewed, or continuous canvas zoom): rasters at
     /// a quantized mipmap pixel em-size (`pixels_per_em`) shared across all font sizes, drawn
@@ -95,6 +96,7 @@ pub(crate) enum Placement {
     Free {
         /// Quantized device pixels per em (shared across font sizes so zooming reuses atlas tiles).
         pixels_per_em: f32,
+        calibrated: bool,
     },
 }
 
@@ -302,7 +304,7 @@ impl ProGpuGlyphRun {
         let units = f64::from(font.face.units_per_em().max(1));
         let raster_scale = match placement {
             Placement::Snapped { scale, .. } => (em_size * f64::from(scale) / units) as f32,
-            Placement::Free { pixels_per_em } => (f64::from(pixels_per_em) / units) as f32,
+            Placement::Free { pixels_per_em, .. } => (f64::from(pixels_per_em) / units) as f32,
         };
         let mut raster = RunRaster {
             placement,
@@ -313,12 +315,10 @@ impl ProGpuGlyphRun {
             return raster;
         }
         let oblique = font.simulations.contains(FontSimulations::Oblique);
-        // Aliased text is the outline of the font; antialiased text has the weight of the text
-        // of the platform.
-        let weight = match placement {
-            Placement::Snapped { aliased: true, .. } => 0,
-            _ => text_weight(raster_scale * units as f32),
+        let calibrated = match placement {
+            Placement::Snapped { calibrated, .. } | Placement::Free { calibrated, .. } => calibrated,
         };
+        let weight = if calibrated { text_weight(raster_scale * units as f32) } else { 0 };
         // A simulated bold is two strikes of the glyph, half the widening left and right of
         // its place.
         let widening = f64::from(BOLD_EM_FRACTION) * em_size;
@@ -347,7 +347,7 @@ impl ProGpuGlyphRun {
                 for strike in strikes {
                     let local_x = f64::from(glyph.x) + strike * widening;
                     let (x, y, phase) = match placement {
-                        Placement::Snapped { scale, fraction_x, fraction_y, aliased } => {
+                        Placement::Snapped { scale, fraction_x, fraction_y, aliased, .. } => {
                             let x = f64::from(fraction_x) + f64::from(scale) * local_x;
                             let y = (f64::from(fraction_y) + f64::from(scale) * f64::from(glyph.y) + 0.5).floor();
                             if aliased {
@@ -484,13 +484,13 @@ pub(crate) fn add_outline(builder: &mut PathBuilder, segments: &[progpu_native_p
             }
             builder.begin_figure(place(segment.p0), true);
         }
-        let last = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let last = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             builder.line_to(place(segment.p1), true);
             segment.p1
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             builder.quadratic_bezier_to(place(segment.p1), place(segment.p2), true);
             segment.p2
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC {
             builder.cubic_bezier_to(place(segment.p1), place(segment.p2), place(segment.p3), true);
             segment.p3
         } else {
@@ -551,18 +551,21 @@ impl BandExtent {
         segment: &progpu_native_path_segment,
         place: &impl Fn(crate::native_abi::progpu::progpu_native_point) -> (f64, f64),
     ) {
+        type Point2 = (f64, f64);
+        type LerpFn = dyn Fn(Point2, Point2, f64) -> Point2;
+        type CurveEvalFn = fn(&LerpFn, Point2, Point2, Point2, Point2, f64) -> Point2;
         let (p0, p1, p2, p3) = (place(segment.p0), place(segment.p1), place(segment.p2), place(segment.p3));
-        let lerp = |a: (f64, f64), b: (f64, f64), t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-        let curve: fn(&dyn Fn((f64, f64), (f64, f64), f64) -> (f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64), f64) -> (f64, f64) =
-            if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        let lerp = |a: Point2, b: Point2, t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        let curve: CurveEvalFn =
+            if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
                 |lerp, a, b, c, _, t| lerp(lerp(a, b, t), lerp(b, c, t), t)
-            } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 {
+            } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC {
                 |lerp, a, b, c, d, t| {
                     let (ab, bc, cd) = (lerp(a, b, t), lerp(b, c, t), lerp(c, d, t));
                     lerp(lerp(ab, bc, t), lerp(bc, cd, t), t)
                 }
             } else {
-                if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
                     self.add_line(p0, p1);
                 }
                 return;
