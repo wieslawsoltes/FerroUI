@@ -121,8 +121,13 @@ fn fast_candidate_by_name(family_name: &str) -> Option<(&'static str, &'static [
         .find(|(family, _)| family_name.eq_ignore_ascii_case(family))
 }
 
-fn load_fast_candidate_faces(family: &'static str, paths: &'static [&'static str]) -> Option<Arc<[Arc<FontFace>]>> {
-    static CACHE: OnceLock<Mutex<HashMap<&'static str, Option<Arc<[Arc<FontFace>]>>>>> = OnceLock::new();
+type FastCandidateFaceList = Arc<[Arc<FontFace>]>;
+type FastCandidateFaceCache = Mutex<HashMap<&'static str, Option<FastCandidateFaceList>>>;
+type PlatformTypeface = Rc<dyn IPlatformTypeface>;
+type CharMatchKey = (u32, FaceStyle, String, String);
+
+fn load_fast_candidate_faces(family: &'static str, paths: &'static [&'static str]) -> Option<FastCandidateFaceList> {
+    static CACHE: OnceLock<FastCandidateFaceCache> = OnceLock::new();
     let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(cached) = map.lock().unwrap_or_else(|e| e.into_inner()).get(family) {
         return cached.clone();
@@ -163,10 +168,10 @@ fn match_fast_default_face(family_name: &str, style: FaceStyle) -> Option<(&'sta
 pub struct ProGpuFontManager {
     default_family: OnceCell<String>,
     families: OnceCell<Vec<String>>,
-    typefaces: RefCell<HashMap<(u32, FaceStyle, bool), Rc<dyn IPlatformTypeface>>>,
-    fast_typefaces: RefCell<HashMap<(&'static str, FaceStyle), Rc<dyn IPlatformTypeface>>>,
+    typefaces: RefCell<HashMap<(u32, FaceStyle, bool), PlatformTypeface>>,
+    fast_typefaces: RefCell<HashMap<(&'static str, FaceStyle), PlatformTypeface>>,
     family_matches: RefCell<HashMap<(String, FaceStyle), Option<CatalogFace>>>,
-    char_matches: RefCell<HashMap<(u32, FaceStyle, String, String), Option<CatalogFace>>>,
+    char_matches: RefCell<HashMap<CharMatchKey, Option<CatalogFace>>>,
 }
 
 fn face_style(style: FontStyle, weight: FontWeight, stretch: FontStretch) -> FaceStyle {
