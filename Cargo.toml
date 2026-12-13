@@ -216,6 +216,8 @@ members = [
     "src/tools/RichTextOracle",
     # The generator of the C ABI: the API model format 2 and the typed functions (#2107).
     "src/tools/FerroUI.CApi.Generator",
+    # Thin transparent Cargo wrapper for worktree-safe sccache, split incremental, doctor/setup and coherence checks.
+    "src/tools/cargo-ferro",
     # The generated areas of the C ABI and the library of an application (#2096, #2118).
     "src/FerroUI.CApi.Base",
     "src/FerroUI.CApi.Controls",
