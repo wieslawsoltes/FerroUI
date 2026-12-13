@@ -2502,7 +2502,15 @@
       "id": "src.ferro_ui_vello.vello_image_texture_active_protection_and_idle_eviction",
       "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
       "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
-      "pattern": "if\\ render_count\\ \\-\\ last_used\\ >=\\ IMAGE_TEXTURE_LIFETIME\\ \\{"
+      "pattern": "let\\s+age\\s*=\\s*render_count\\.saturating_sub\\(last_used\\);\\s*if\\s+age\\s*>=\\s*IMAGE_TEXTURE_LIFETIME\\s*\\{",
+      "note": "Vello image texture cache protects active textures (age < 4) from soft-budget eviction, evicts idle textures with age >= 300, enforces HARD_IMAGE_TEXTURE_BUDGET for non-current frames, and RGBA bytes are 4-aligned."
+    },
+    {
+      "id": "src.ferro_ui_vello.hard_burst_budget_eviction",
+      "file": "src/Vello/FerroUI.Vello/scene/image_textures.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.Scene.vello_image_texture_active_protection_and_idle_eviction",
+      "pattern": "if\\s+total\\s*>\\s*HARD_IMAGE_TEXTURE_BUDGET\\s*&&\\s*!recent\\.is_empty\\(\\)\\s*\\{",
+      "note": "Vello image texture cache enforces HARD_IMAGE_TEXTURE_BUDGET by evicting oldest non-current-frame textures during rapid scroll bursts."
     },
     {
       "id": "src.ferro_ui_vello.vello_webgl_pooled_size_bounds_alignment_idempotent",
