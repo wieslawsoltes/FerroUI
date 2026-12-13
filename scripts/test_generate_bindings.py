@@ -868,14 +868,23 @@ class SelectionTests(unittest.TestCase):
             names = [function["name"] for function in self.model["abi"]["functions"]
                      if ferroui_selection.group_of(function["name"]) == group]
             if area.get("calls") is False:
-                # An area without calls of its own: its feature changes existing calls, and a manifest
-                # that names one of its classes has it.
+                # An area without calls of its own: its feature changes existing calls. A manifest that
+                # names one of its classes has it, and one that names it exports the calls it extends.
                 self.assertEqual(names, [], f"the area {group} has no calls")
-                self.assertTrue(area.get("classes"), f"the area {group} is selected by its classes")
-                by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
-                self.assertIn(group, by_class.groups)
-                self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                self.assertTrue(area.get("classes") or area.get("extends"),
+                                f"the area {group} is selected by its classes or extends calls")
                 self.assertNotIn(group, plain.groups)
+                if area.get("classes"):
+                    by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
+                    self.assertIn(group, by_class.groups)
+                    self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
+                self.assertEqual(named.features, ferroui_selection.area_features(area))
+                for name in area.get("extends", []):
+                    self.assertIn(name, [f["name"] for f in self.model["abi"]["functions"]], name)
+                    self.assertNotEqual(ferroui_selection.group_of(name), group, f"{name} belongs to another area")
+                    self.assertIn(name, named.exports, f"{name}, which the area {group} extends")
+                    self.assertNotIn(name, plain.exports, f"{name}, which the area {group} extends")
                 continue
             self.assertTrue(names, f"the group {group} has calls")
             for name in names:
@@ -900,6 +909,28 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn("ferro_type_window", selection.exports)
         with self.assertRaises(SystemExit):
             ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": ["widgets"]})
+
+    def test_the_capture_area_extends_the_capture_of_a_window(self):
+        import ferroui_selection
+        # The area `capture` (#2257) exports `ferro_window_capture_png` without the headless calls, and
+        # the area `headless` keeps it; the entry of the table is compiled with either feature.
+        capture = ferroui_selection.AppSelection(self.model, {"classes": ["Window"], "abi": ["capture"]})
+        self.assertIn("ferro_window_capture_png", capture.exports)
+        self.assertNotIn("ferro_headless_init", capture.exports)
+        self.assertEqual(capture.features, ["capture"])
+        headless = ferroui_selection.AppSelection(self.model, {"classes": ["Window"], "abi": ["headless"]})
+        self.assertIn("ferro_window_capture_png", headless.exports)
+        self.assertEqual(headless.features, ["headless"])
+        plain = ferroui_selection.AppSelection(self.model, {"classes": ["Window"]})
+        self.assertNotIn("ferro_window_capture_png", plain.exports)
+        self.assertNotEqual(capture.fingerprint, headless.fingerprint)
+        spec = importlib.util.spec_from_file_location(
+            "generate_api_table", os.path.join(SCRIPTS, "capi", "generate_api_table.py"))
+        table = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(table)
+        self.assertEqual(table.cfg_of("ferro_window_capture_png"), 'any(feature = "headless", feature = "capture")')
+        self.assertEqual(table.cfg_of("ferro_headless_init"), 'feature = "headless"')
+        self.assertIsNone(table.cfg_of("ferro_create"))
 
 
 def OSPREY_MODEL():

@@ -10,7 +10,8 @@ the same offsets). The class entries (`ferro_type_<class>`, `api_types.rs`) are 
 a binding of a selection calls the few it needs by name.
 
 Each entry is filled only when the call is compiled (a call of an optional group carries the
-`#[cfg(feature)]` of its area, `ferroui_selection.AREAS`) and selected: a library built
+`#[cfg(feature)]` of its area, `ferroui_selection.AREAS`, or of any of the areas that extend it) and
+selected: a library built
 for one application (`scripts/capi/app_library.py`) lists its calls in `FERROUI_CAPI_TABLE`, and
 the entries of the others are null, so the table roots only what the application exports.
 
@@ -118,6 +119,19 @@ def feature_of(name):
     return features[0] if features else None
 
 
+def cfg_of(name):
+    """The `cfg` predicate an entry is compiled with: the feature of its area (`feature_of`), or any
+    of it and the features of the areas that extend the call (`extends`), else none."""
+    feature = feature_of(name)
+    if feature is None:
+        return None
+    features = [feature] + [area_features(area)[0] for area in AREAS
+                            if name in area.get("extends", []) and area_features(area)]
+    if len(features) == 1:
+        return f'feature = "{feature}"'
+    return "any(" + ", ".join(f'feature = "{feature}"' for feature in features) + ")"
+
+
 def generate():
     with open(HEADER, encoding="utf-8") as file:
         header = file.read()
@@ -173,9 +187,9 @@ def generate():
     lines.append("#[cfg(feature = \"api-table\")]")
     lines.append("pub(crate) fn fill(table: &mut FerroApi) {")
     for field in order:
-        feature = feature_of("ferro_" + field)
-        if feature:
-            lines.append(f"    #[cfg(feature = \"{feature}\")]")
+        predicate = cfg_of("ferro_" + field)
+        if predicate:
+            lines.append(f"    #[cfg({predicate})]")
         lines.append(f"    entry!(table, {field}, ferro_{field});")
     lines.append("}")
     lines.append("")
