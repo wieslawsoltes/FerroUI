@@ -8811,6 +8811,7 @@
     "native-menus"
    ],
    "default": false,
+   "calls": false,
    "classes": [
     "NativeMenu",
     "NativeMenuItem",

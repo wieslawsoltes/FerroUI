@@ -186,9 +186,11 @@ AREAS = [
     {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
-    # Selected by its classes as well as by name: a manifest that names a class of `classes` has the area.
+    # An area without calls of its own (`"calls": False`): its feature changes what existing calls do. It is
+    # selected by its classes as well as by name: a manifest that names a class of `classes` has the area.
     {"name": "native-menus", "prefixes": list(GROUPS["native-menus"]), "crate": None, "features": ["native-menus"],
-     "default": False, "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
+     "default": False, "calls": False,
+     "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
      "budget_bytes": 4096,
      "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
