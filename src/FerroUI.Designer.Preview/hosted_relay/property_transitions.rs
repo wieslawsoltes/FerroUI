@@ -1,5 +1,5 @@
 //! Property transition queries and checked patches for the accepted app frame.
-use super::{send, Relay, FRAME_TIMEOUT};
+use super::{send, Relay};
 use crate::hosted_animation::{checked_source_patch, source_patch};
 use crate::hosted_frame::FrameIdentity;
 use crate::hosted_relay::authored::Request;
@@ -108,7 +108,7 @@ impl Relay {
         let owner = i64::try_from(owner).map_err(|_| "Choose an authored transition owner")?;
         let request = self.next_animation_request()?;
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if !state.property_transitions {
                 return Err(
                     "Use an application preview with property transition authoring support".into(),
@@ -127,13 +127,9 @@ impl Relay {
                 command,
             }),
         )?;
-        let (mut state, _) = self
-            .events
-            .1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT, |state| {
-                !state.disconnected && state.property_transition_result.is_none()
-            })
-            .unwrap();
+        let mut state = self.wait_events(|state| {
+            !state.disconnected && state.property_transition_result.is_none()
+        });
         state.animation_request = None;
         let result = state
             .property_transition_result

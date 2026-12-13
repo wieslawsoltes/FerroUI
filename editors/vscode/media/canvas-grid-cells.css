@@ -1,0 +1,37 @@
+.grid-cells-overlay {
+    --grid-cell-color: var(--vscode-charts-blue, var(--vscode-focusBorder));
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+#grid-cell-outline { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.grid-cell-grip {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    min-block-size: 0;
+    padding: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: nwse-resize;
+    color: var(--grid-cell-color);
+    background: var(--vscode-editorWidget-background);
+    border: 1px solid var(--grid-cell-color);
+    border-radius: 4px;
+}
+.grid-cells-overlay[data-inverted] .grid-cell-grip { cursor: nesw-resize; }
+.grid-cells-overlay .grid-cell-grip[data-cell-handle=move] { cursor: move; }
+.grid-cell-grip:is(:focus-visible, :hover) { z-index: 1; }
+.canvas:is([data-pan=ready], [data-pan=dragging]) .grid-cell-grip { pointer-events: none; }
+#grid-cell-label {
+    transform: translate(-50%, 15px);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+}
+.grid-cells-overlay[data-drafting] #grid-cell-label {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+}

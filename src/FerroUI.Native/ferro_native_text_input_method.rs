@@ -169,10 +169,8 @@ impl ITextInputMethodImpl for FerroNativeTextInputMethod {
     }
 
     fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
-        let old_client = self.client();
-        if old_client.is_some_and(|client| client.supports_surrounding_text()) {
-            self.unsubscribe();
-        }
+        // Always release prior client subscriptions even when !supports_surrounding_text() or client is None.
+        self.unsubscribe();
 
         let old_native_client = self.native_client.borrow_mut().take();
         drop(old_native_client);

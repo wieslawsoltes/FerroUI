@@ -1,7 +1,7 @@
 //! Read one layout sample from the application's current accepted authored frame.
 mod rust;
 
-use super::{FRAME_TIMEOUT, Relay, send};
+use super::{Relay, send};
 use crate::{hosted_frame::FrameIdentity, layout_sample::source_revision};
 use ferroui_designer::PreviewSourceAnchor;
 use ferroui_designer_core::{Document, NodeKind};
@@ -155,7 +155,6 @@ impl Relay {
         } = source.declaration(&input.anchor)?;
         self.next_layout += 1;
         let request = self.next_layout;
-        let (pending, changed) = &*self.events;
         let newer_frame = |state: &super::Events| {
             state
                 .latest
@@ -163,7 +162,7 @@ impl Relay {
                 .is_some_and(|frame| frame.frame.sequence_id != sequence)
         };
         {
-            let mut state = pending.lock().unwrap();
+            let mut state = self.lock_events();
             if newer_frame(&state) {
                 return Err("The hosted frame changed. Wait for the current frame.".into());
             }
@@ -181,14 +180,13 @@ impl Relay {
                 rust,
             }),
         );
-        let mut state = pending.lock().unwrap();
-        if sent.is_ok() {
-            (state, _) = changed
-                .wait_timeout_while(state, FRAME_TIMEOUT, |state| {
-                    !state.disconnected && !newer_frame(state) && state.layout_result.is_none()
-                })
-                .unwrap();
-        }
+        let mut state = if sent.is_ok() {
+            self.wait_events(|state| {
+                !state.disconnected && !newer_frame(state) && state.layout_result.is_none()
+            })
+        } else {
+            self.lock_events()
+        };
         state.layout_request = None;
         sent?;
         if state.disconnected || newer_frame(&state) {
