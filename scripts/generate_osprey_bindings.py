@@ -137,7 +137,9 @@ SCALAR_TYPES = {
     "bool": "bool",
     "utf8": "string",
 }
-POINTER_TYPES = {"pointer", "utf16", "bytes", "utf8_buffer"}
+# The kinds of the model whose C type is a pointer (`void *`, UTF-16, bytes, buffers, arrays, tagged
+# values, out-parameters), from the table of the model's generator; a `const char *` is a string.
+POINTER_TYPES = {kind for c, kind in api_model.C_TYPES.items() if c.endswith("*") and kind != "utf8"}
 
 # Functions whose `const char *` result can be NULL: Osprey strings cannot, so they return a
 # `Ptr`, and the bindings call the variant with a fallback (`ferro_get_cstr_or`).
@@ -367,6 +369,10 @@ class Selection:
         # What a library built for the manifest returns (`ferro_selection_fingerprint`); 0 for the
         # full bindings, which need the library of every class.
         self.fingerprint = 0 if manifest is None else AppSelection(model, manifest).fingerprint
+        # The calls a library built for the manifest exports (the core and the groups it names,
+        # docs/c-abi.md, section 17); `None` for the full bindings, which declare every call. A
+        # call of another group cannot link against that library, so it is not declared.
+        self.functions = None if manifest is None else set(AppSelection(model, manifest).functions)
         self.properties = {p["name"] for p in model["properties"]
                            if self.full or any(d["owner"] in self.classes for d in p["declarations"])}
         self.events = {e["name"] for e in model["events"]
@@ -453,6 +459,8 @@ def generate_abi(model, names, selection, header):
     lines.append("")
     callbacks = callback_types(model, header)
     for function in model["abi"]["functions"]:
+        if selection.functions is not None and function["name"] not in selection.functions:
+            continue
         params = [f"{param_name(param['name'])}: {extern_type(param['type'], callbacks)}" for param in function["params"]]
         if function["name"] in NULLABLE_STRING_RESULTS:
             returns = "Ptr"
