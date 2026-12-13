@@ -338,6 +338,17 @@ private def handleLine (line : String) : String :=
   | ["scratch_next_cap", cap, len] =>
     toString (FerroLean.Performance.BinarySizeWireCacheAndRenderingPerf.scratchNextCap
       (cap.toNat?.getD 0) (len.toNat?.getD 0))
+  | ["headless_clock_advance", nanos, step] =>
+    toString (FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.advance
+      (nanos.toNat?.getD 0) (step.toNat?.getD 0))
+  | ["headless_init_accent", theme, accent] =>
+    match FerroLean.Src.FerroUI.CApi.HeadlessP16.initArguments
+      (theme.toInt?.getD (-1)) (accent.toInt?.getD (-1)) with
+    | some a => toString a
+    | none => "err"
+  | ["headless_render_number", frames] =>
+    toString (FerroLean.Src.FerroUI.CApi.HeadlessP16.renderResult
+      (FerroLean.Src.FerroUI.CApi.HeadlessP16.lastFrameAfter (frames.toNat?.getD 0)))
   | ["uses_edit_context", avail, masked, textInput, accessible] =>
     if FerroLean.Interconnected.EditContextAndModalFocusBridge.usesEditContext
       (avail == "1") (masked == "1") (textInput == "1") (accessible == "1") then "1" else "0"

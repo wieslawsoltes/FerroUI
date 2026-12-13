@@ -131,7 +131,58 @@ def discover_shipped_units(repo_root: pathlib.Path) -> set[str]:
     return shipped
 
 
-def is_test_or_non_prod_file(rel_path: str) -> bool:
+# The repository this script belongs to (formal/tools/..): the default root for reading manifests.
+DEFAULT_REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+_cargo_target_cache: dict[pathlib.Path, frozenset[str]] = {}
+
+
+def _cargo_test_target_files(crate_dir: pathlib.Path, repo_root: pathlib.Path) -> frozenset[str]:
+    """Repository paths of the `[[test]]`, `[[bench]]` and `[[example]]` targets that the
+    `Cargo.toml` in `crate_dir` declares with an explicit `path`. Such a file is a test, benchmark
+    or example binary of the crate, never part of what the crate ships, wherever it sits (for
+    example `headless_tests/main.rs` of a `harness = false` test); `[[bin]]` targets are shipped and
+    are not included."""
+    cached = _cargo_target_cache.get(crate_dir)
+    if cached is not None:
+        return cached
+    found: set[str] = set()
+    manifest = crate_dir / "Cargo.toml"
+    if tomllib is not None and manifest.is_file():
+        try:
+            data = tomllib.loads(manifest.read_text(encoding="utf-8", errors="ignore"))
+        except (tomllib.TOMLDecodeError, OSError):
+            data = {}
+        for kind in ("test", "bench", "example"):
+            for target in data.get(kind, []) or []:
+                path = target.get("path") if isinstance(target, dict) else None
+                if isinstance(path, str) and path:
+                    target_file = (crate_dir / path).resolve()
+                    try:
+                        found.add(_norm(target_file.relative_to(repo_root.resolve()).as_posix()))
+                    except ValueError:
+                        continue
+    result = frozenset(found)
+    _cargo_target_cache[crate_dir] = result
+    return result
+
+
+def is_cargo_test_target_file(rel_path: str, repo_root: pathlib.Path | None = None) -> bool:
+    """Whether `rel_path` is the source of a test, bench or example target that the `Cargo.toml` of
+    its crate (the nearest one above it) declares."""
+    root = repo_root or DEFAULT_REPO_ROOT
+    rel = _norm(rel_path)
+    parent = pathlib.PurePosixPath(rel).parent
+    while True:
+        crate_dir = root / parent
+        if (crate_dir / "Cargo.toml").is_file():
+            return rel in _cargo_test_target_files(crate_dir, root)
+        if parent == parent.parent or str(parent) in ("", "."):
+            return False
+        parent = parent.parent
+
+
+def is_test_or_non_prod_file(rel_path: str, repo_root: pathlib.Path | None = None) -> bool:
     rel = _norm(rel_path)
     p = pathlib.PurePosixPath(rel)
     parts = p.parts
@@ -152,13 +203,21 @@ def is_test_or_non_prod_file(rel_path: str) -> bool:
         return True
     if name in PRODUCTION_FILENAMES:
         return False
-    return p.suffix.lower() not in PRODUCTION_EXTS
+    if p.suffix.lower() not in PRODUCTION_EXTS:
+        return True
+    # A test, bench or example binary that Cargo declares outside the conventional directories.
+    return p.suffix.lower() == ".rs" and is_cargo_test_target_file(rel, repo_root)
 
 
-def infer_unit_for_file(rel_path: str, known_units: set[str], shipped_units: set[str]) -> str | None:
+def infer_unit_for_file(
+    rel_path: str,
+    known_units: set[str],
+    shipped_units: set[str],
+    repo_root: pathlib.Path | None = None,
+) -> str | None:
     """Map a shipped production file to its owning crate/unit (or inferred brand-new crate)."""
     rel = _norm(rel_path)
-    if is_test_or_non_prod_file(rel):
+    if is_test_or_non_prod_file(rel, repo_root):
         return None
     p = pathlib.PurePosixPath(rel)
     parts = p.parts
@@ -602,7 +661,7 @@ def check_gate(
 
         affected_by_unit: dict[str, list[str]] = {}
         for _, rel in changed:
-            unit = infer_unit_for_file(rel, set(manifest_units.keys()), shipped_units)
+            unit = infer_unit_for_file(rel, set(manifest_units.keys()), shipped_units, repo_root)
             if unit is not None:
                 affected_by_unit.setdefault(unit, []).append(rel)
 
