@@ -21,6 +21,25 @@ GROUPS = {
     "frames": ("ferro_frame_", "ferro_subscribe_dispatch"),
     # Signals shared through memory (section 14).
     "signals": ("ferro_signal_", "ferro_signals_"),
+    # Bitmaps and the shared-buffer pattern (section 32), and drawing a bitmap. Before `controls`,
+    # whose `ferro_draw_` the drawing call of a bitmap would otherwise fall under.
+    "images": ("ferro_bitmap_", "ferro_buffer_", "ferro_draw_image"),
+    # Text, gradients, strokes, paths, geometries and effects of custom drawing (section 33), the
+    # drawing calls named one by one: the other `ferro_draw_` calls belong to `controls`.
+    "drawing": ("ferro_text_layout_", "ferro_text_measure", "ferro_path_", "ferro_geometry_",
+                "ferro_draw_linear_gradient", "ferro_draw_radial_gradient", "ferro_draw_conic_gradient",
+                "ferro_draw_brush_object", "ferro_draw_stroke", "ferro_draw_text_layout", "ferro_draw_geometry",
+                "ferro_draw_push_geometry_clip", "ferro_draw_shadow", "ferro_draw_push_blur",
+                "ferro_draw_push_drop_shadow"),
+    # The data of the event being handled, routes, pointer capture, focus moves and text input of
+    # controls written in another language (section 34). Before `controls`, whose `ferro_class_`
+    # the input calls of a class would otherwise fall under.
+    "input": ("ferro_event_value", "ferro_event_text", "ferro_event_set_handled", "ferro_event_source",
+              "ferro_event_capture", "ferro_focus_move", "ferro_subscribe_routes", "ferro_class_on_input",
+              "ferro_class_set_text_input", "ferro_text_input_set_caret"),
+    # The accessibility of controls written in another language (section 35). Before `controls`, whose
+    # `ferro_class_` the automation call of a class would otherwise fall under.
+    "accessibility": ("ferro_automation_", "ferro_class_set_automation"),
     # Controls written in another language (section 15), with their drawing and layout calls.
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
@@ -58,6 +77,20 @@ GROUPS = {
     "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
     # Compiled markup (section 31, #2114): a manifest with `markup` has it.
     "compiled": ("ferro_compiled_load",),
+    # Key-frame animations of properties, their runs and the manual clock (section 36).
+    "animations": ("ferro_animation_",),
+    # Transitions on the changes of properties (section 36).
+    "transitions": ("ferro_transition_",),
+    # Animations of the composition visual, run by the compositor (section 36).
+    "composition-animations": ("ferro_composition_",),
+    # The headless API: deterministic rendering, frames, input and the testing calls (#2042), and
+    # the capture of a window to PNG (section 37), which only the headless platform implements.
+    "headless": ("ferro_headless_", "ferro_window_capture_png"),
+    # The name of the application (section 5).
+    "app-name": ("ferro_app_set_name",),
+    # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
+    # (section 4): no calls of its own; a manifest that names a menu class has it (`classes` of its area).
+    "native-menus": (),
 }
 
 
@@ -111,8 +144,8 @@ AREAS = [
      "default": False, "budget_bytes": 32768,
      "budget_rule": "28,136 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
     {"name": "api", "prefixes": list(GROUPS["api"]), "crate": None, "features": ["api-table"],
-     "default": False, "budget_bytes": 4096,
-     "budget_rule": "2,852 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+     "default": False, "budget_bytes": 8192,
+     "budget_rule": "4,556 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, capi/2078-animations d65773393 on main 216d56c1f) + 10 %, rounded up to 4 KiB; the table grows by one pointer per function of the ABI, so the calls of #2069-#2078 (about 170) raised it from 2,852"},
     {"name": "lifetimes", "prefixes": list(GROUPS["lifetimes"]), "crate": None, "features": ["lifetimes"],
      "default": False, "budget_bytes": 36864,
      "budget_rule": "30,636 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
@@ -125,6 +158,44 @@ AREAS = [
     {"name": "compiled", "prefixes": list(GROUPS["compiled"]), "crate": None, "features": ["compiled-markup"],
      "default": False, "budget_bytes": 4096,
      "budget_rule": "1,812 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, capi/2114-compiled 767ea080c on main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "images", "prefixes": list(GROUPS["images"]), "crate": None, "features": ["images"],
+     "default": False, "budget_bytes": 45056,
+     "budget_rule": "39,029 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "drawing", "prefixes": list(GROUPS["drawing"]), "crate": None, "features": ["drawing"],
+     "default": False, "budget_bytes": 61440,
+     "budget_rule": "53,514 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "input", "prefixes": list(GROUPS["input"]), "crate": None, "features": ["input"],
+     "default": False, "budget_bytes": 53248,
+     "budget_rule": "46,354 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "accessibility", "prefixes": list(GROUPS["accessibility"]), "crate": None,
+     "features": ["accessibility"], "default": False, "budget_bytes": 16384,
+     "budget_rule": "12,424 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "animations", "prefixes": list(GROUPS["animations"]), "crate": None, "features": ["animations"],
+     "default": False, "budget_bytes": 1241088,
+     "budget_rule": "1,128,077 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "transitions", "prefixes": list(GROUPS["transitions"]), "crate": None, "features": ["transitions"],
+     "default": False, "budget_bytes": 278528,
+     "budget_rule": "251,304 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    {"name": "composition-animations", "prefixes": list(GROUPS["composition-animations"]), "crate": None,
+     "features": ["composition-animations"], "default": False, "budget_bytes": 12288,
+     "budget_rule": "7,818 bytes of sections measured (2026-12-12, release, macOS arm64, vcheck --size, main dc7438fd7) + 10 %, rounded up to 4 KiB"},
+    # Its feature brings the headless platform, Skia on the CPU and the embedded Inter family; it is a default
+    # feature of its own, not one of `areas`, whose builds have no renderer.
+    {"name": "headless", "prefixes": list(GROUPS["headless"]), "crate": None, "features": ["headless"],
+     "default": False, "budget_bytes": 2908160,
+     # Raised from 2,199,552 (the capture alone) by the headless API (#2042): its calls, the areas `images`
+     # and `input` its frames and its input use, and the outlines read from the bytes of a font (`skrifa`).
+     "budget_rule": "2,641,997 bytes of sections measured (2026-12-13, release, macOS arm64, vcheck --size, main 4f1bf1d60, the headless stack 2042) + 10 %, rounded up to 4 KiB"},
+    {"name": "app-name", "prefixes": list(GROUPS["app-name"]), "crate": None, "features": ["app-name"],
+     "default": False, "budget_bytes": 4096,
+     "budget_rule": "2,139 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+    # An area without calls of its own (`"calls": False`): its feature changes what existing calls do. It is
+    # selected by its classes as well as by name: a manifest that names a class of `classes` has the area.
+    {"name": "native-menus", "prefixes": list(GROUPS["native-menus"]), "crate": None, "features": ["native-menus"],
+     "default": False, "calls": False,
+     "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
+     "budget_bytes": 4096,
+     "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.
@@ -197,7 +268,9 @@ class AppSelection:
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
-        self.groups = sorted(set(groups))
+        # An area that names classes (`classes`) is selected by them too: a manifest that names one has it.
+        self.groups = sorted(set(groups) | {area["name"] for area in model.get("areas", [])
+                                            if set(area.get("classes", [])) & set(self.classes)})
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
         # The generated functions the manifest names, and the generated areas (with the areas they

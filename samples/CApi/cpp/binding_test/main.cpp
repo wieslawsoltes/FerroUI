@@ -234,6 +234,64 @@ static void test_diagnostics() {
     CHECK(ferro_last_error_location() != nullptr);
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 32).
+static void test_images() {
+    try {
+        auto bitmap = Bitmap::create(8, 8);
+        {
+            auto lock = bitmap.lock();
+            CHECK(lock.buffer().width == 8 && lock.buffer().stride >= 32);
+            lock.row(0)[0] = 7;
+        }
+        CHECK(bitmap.generation() == 2);
+        std::uint8_t pixel[4] = {};
+        bitmap.read_pixels(0, 0, 1, 1, pixel, sizeof pixel, 4);
+        CHECK(pixel[0] == 7);
+    } catch (const Error& error) {
+        CHECK(error.status() == FERRO_NOT_SUPPORTED);
+    }
+    auto button = Button::create();
+    bool thrown = false;
+    try {
+        BufferLock lock(button);
+    } catch (const Error& error) {
+        thrown = true;
+        CHECK(error.status() == FERRO_NOT_SUPPORTED);
+    }
+    CHECK(thrown);
+}
+
+// The data of the event being handled, from a handler (docs/c-abi.md, section 34).
+static void test_event_data() {
+    auto button = Button::create();
+    double handled = -1;
+    bool from_source = false;
+    button.on_click([&](Button& sender) {
+        handled = current_event::value(FERRO_EVENT_HANDLED);
+        from_source = current_event::source().handle() == sender.handle();
+        current_event::set_handled();
+    });
+    CHECK(ferro_raise(button.handle(), ferro_event_id("Click", -1)) == FERRO_OK);
+    CHECK(handled == 0.0 && from_source);
+    CHECK(current_event::value(FERRO_EVENT_KEY) != current_event::value(FERRO_EVENT_KEY));
+}
+
+// An animation on the manual clock (docs/c-abi.md, section 36).
+static void test_animations() {
+    CHECK(ferro_animation_clock_manual(true) == FERRO_OK);
+    auto text = TextBlock::create();
+    std::int64_t opacity = ferro_property_id("Opacity", -1);
+    auto fade = KeyFrameAnimation::create(1.0).key_frame(0, opacity, 0).key_frame(1, opacity, 1).easing("LinearEasing");
+    auto run = fade.start(text);
+    CHECK(ferro_animation_clock_advance(0) == FERRO_OK);
+    CHECK(ferro_animation_clock_advance(0.5) == FERRO_OK);
+    CHECK(text.opacity() > 0.49 && text.opacity() < 0.51);
+    run.stop();
+    CHECK(text.opacity() == 1.0);
+    CHECK(ferro_animation_clock_manual(false) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -253,6 +311,9 @@ int main() {
         test_lists();
         test_data();
         test_operations();
+        test_images();
+        test_event_data();
+        test_animations();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;
