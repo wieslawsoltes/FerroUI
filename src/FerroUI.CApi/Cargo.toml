@@ -102,8 +102,10 @@ android = ["desktop", "dep:ferroui-android"]
 # per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
 # that never captures does not carry the headless platform or the fonts. Without it the library has no
 # `ferro_window_capture_png` and `ferro_app_run` ignores `FERROUI_HEADLESS`. The area `headless`
-# (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer.
-headless = ["desktop", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-fonts-inter"]
+# (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
+# shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
+# (section 34); it brings both.
+headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
@@ -212,6 +214,21 @@ ferroui-base = { workspace = true, features = ["full-reflection", "testing"] }
 name = "call_overhead"
 path = "benches/call_overhead.rs"
 harness = false
+
+# The headless API end to end (docs/c-abi.md, section 37): in a process of its own, as it sets the
+# application up once and its thread is the UI thread.
+[[test]]
+name = "headless"
+path = "headless_tests/main.rs"
+harness = false
+required-features = ["headless"]
+
+# The cost of a capture and of a comparison of frames of the headless API (docs/c-abi.md, section 37).
+[[bench]]
+name = "headless"
+path = "benches/headless.rs"
+harness = false
+required-features = ["headless"]
 
 [package.metadata.release]
 group = "tools"
