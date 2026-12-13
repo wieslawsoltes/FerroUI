@@ -11173,6 +11173,28 @@ fn scrollViewerScrollPhysics(object, value) = {
     let _ = ferro_set_str(object: object, property: 1159, text: scrollPhysicsKindName(value: value), length: -1)
     object
 }
+// textMenuUseSystemMenu(object: int, value: bool) -> int: sets TextMenu.UseSystemMenu
+// (TextMenu). Defines the `UseSystemMenu` attached property.
+fn textMenuUseSystemMenu(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1160, value: value ? toInt8(1) : toInt8(0))
+    object
+}
+// getTextMenuUseSystemMenu(object: int) -> bool: reads TextMenu.UseSystemMenu (TextMenu); the
+// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+fn getTextMenuUseSystemMenu(object) = ferro_get_bool_or(object: object, property: 1160, fallback: toInt8(0)) != toInt8(0)
+// topLevelAutoInputPanePadding(object: int, value: bool) -> int: sets
+// TopLevel.AutoInputPanePadding (TopLevel). Defines the AutoInputPanePadding attached
+// property: whether the main view of the top-level gets bottom padding for the part of it the
+// input pane (the soft keyboard) covers, so that the focused element can be scrolled above it
+// (#1810). Not in the original.
+fn topLevelAutoInputPanePadding(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 1161, value: value ? toInt8(1) : toInt8(0))
+    object
+}
+// getTopLevelAutoInputPanePadding(object: int) -> bool: reads TopLevel.AutoInputPanePadding
+// (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
+// no Result.
+fn getTopLevelAutoInputPanePadding(object) = ferro_get_bool_or(object: object, property: 1161, fallback: toInt8(0)) != toInt8(0)
 
 // ---- events --------------------------------------------------------------------------------
 

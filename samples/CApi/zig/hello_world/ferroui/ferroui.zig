@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -289949477949417170;
-const selection_fingerprint: i64 = 3295420037624152715;
+const api_fingerprint: i64 = 6091406696983564896;
+const selection_fingerprint: i64 = -2767845498408040810;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();
@@ -685,6 +685,11 @@ pub const props = struct {
     pub const window_state = Property(WindowState, .enumeration, 1138, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
     pub const z_index = Property(i64, .integer, 1151, &.{"Visual"}, false, false);
+    /// TopLevel.AutoInputPanePadding. Defines the AutoInputPanePadding attached property: whether
+    /// the main view of the top-level gets bottom padding for the part of it the input pane (the
+    /// soft keyboard) covers, so that the focused element can be scrolled above it (#1810). Not in
+    /// the original.
+    pub const top_level_auto_input_pane_padding = Property(bool, .boolean, 1161, &.{"TopLevel"}, true, false);
 };
 
 /// The events of the selection, by name.

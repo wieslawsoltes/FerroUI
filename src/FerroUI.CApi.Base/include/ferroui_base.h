@@ -1593,6 +1593,10 @@ FerroStatus ferro_slice_release(int64_t token);
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION180 2
 #define FERRO_BASE_SURFACE_ORIENTATION_ROTATION270 3
 
+/* The members of `ferroui_base::platform::TextMenuKind`. */
+#define FERRO_BASE_TEXT_MENU_KIND_TOUCH 0
+#define FERRO_BASE_TEXT_MENU_KIND_CONTEXT 1
+
 /* The members of `ferroui_base::platform::jump_list::JumpListItemKind`. */
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_ARGUMENTS 0
 #define FERRO_BASE_JUMP_LIST_ITEM_KIND_SEPARATOR 1

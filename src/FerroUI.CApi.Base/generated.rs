@@ -4288,6 +4288,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_base::platform::TextMenuKind` with the value `value`.
+    pub fn text_menu_kind_from(value: i32) -> Outcome<::ferroui_base::platform::TextMenuKind> {
+        match value {
+            0 => Ok(::ferroui_base::platform::TextMenuKind::Touch),
+            1 => Ok(::ferroui_base::platform::TextMenuKind::Context),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_base::platform::TextMenuKind`.
+    pub fn text_menu_kind_to(value: ::ferroui_base::platform::TextMenuKind) -> i32 {
+        match value {
+            ::ferroui_base::platform::TextMenuKind::Touch => 0,
+            ::ferroui_base::platform::TextMenuKind::Context => 1,
+        }
+    }
+
     /// The member of `ferroui_base::platform::jump_list::JumpListItemKind` with the value `value`.
     pub fn jump_list_item_kind_from(value: i32) -> Outcome<::ferroui_base::platform::jump_list::JumpListItemKind> {
         match value {
