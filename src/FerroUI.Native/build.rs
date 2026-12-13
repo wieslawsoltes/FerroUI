@@ -144,6 +144,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
             b.define("FRN_ALERTS", "1");
         }
+        // The content types of the password AutoFill and the contacts of the `autofill` feature
+        // (FrnView.mm).
+        if env::var_os("CARGO_FEATURE_AUTOFILL").is_some() {
+            b.define("FRN_AUTOFILL", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
