@@ -227,6 +227,249 @@ protected:
 inline constexpr std::int64_t api_fingerprint = -289949477949417170;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
+/// The event being handled (docs/c-abi.md, section 34): call these from inside a handler. The
+/// fields are the `FERRO_EVENT_*` constants of the C header.
+namespace current_event {
+
+/// One field of the event; NaN when it has none.
+inline double value(std::int32_t field) noexcept { return ferro_event_value(field); }
+
+/// The text of the event (text input, a composition, the character of a key), empty when none.
+inline std::string text() {
+    const char* text = ferro_event_text();
+    return text != nullptr ? std::string(text) : std::string();
+}
+
+inline void set_handled(bool handled = true) { detail::check(ferro_event_set_handled(handled)); }
+
+/// The element the event was raised on first.
+inline Object source() { return Object(detail::Adopt{}, ferro_event_source()); }
+
+/// Captures the pointer of the event to `target` (an empty object releases it).
+inline void capture(const Object& target) { detail::check(ferro_event_capture(target.handle())); }
+
+}  // namespace current_event
+
+/// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
+inline void focus_move(const Object& element, std::int32_t direction) {
+    detail::check(ferro_focus_move(element.handle(), direction));
+}
+
+/// The memory of an object locked for `access` (docs/c-abi.md, section 32): the rows are read and
+/// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
+/// back, which raises the generation of the content after a write and shows the new pixels.
+class BufferLock {
+public:
+    BufferLock(const Object& object, std::int32_t access = FERRO_BUFFER_WRITE) {
+        lock_ = ferro_buffer_lock(object.handle(), access, &buffer_);
+        if (lock_ <= 0) {
+            detail::fail(static_cast<FerroStatus>(lock_));
+        }
+    }
+    BufferLock(const BufferLock&) = delete;
+    BufferLock& operator=(const BufferLock&) = delete;
+    BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
+    ~BufferLock() {
+        if (lock_ != 0) {
+            ferro_buffer_release(lock_);
+        }
+    }
+
+    const FerroBuffer& buffer() const noexcept { return buffer_; }
+    std::uint8_t* row(std::int32_t y) const noexcept {
+        return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
+    }
+    /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
+    void release() { detail::check(ferro_buffer_release(std::exchange(lock_, 0))); }
+
+private:
+    std::int64_t lock_ = 0;
+    FerroBuffer buffer_{};
+};
+
+/// A bitmap (docs/c-abi.md, section 32): the `Source` of an `Image` or an `ImageBrush`. A
+/// writeable one is written in place through a `BufferLock`.
+class Bitmap final : public ObjectApi<Bitmap> {
+public:
+    using ObjectApi<Bitmap>::ObjectApi;
+
+    /// A writeable bitmap, transparent.
+    static Bitmap create(std::int32_t width, std::int32_t height, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                         std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(ferro_bitmap_create(width, height, format, alpha));
+    }
+    /// A bitmap with a copy of `pixels` (`size` bytes), rows `stride` bytes apart.
+    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::size_t size,
+                              std::int32_t stride, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                              std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(ferro_bitmap_from_pixels(width, height, format, alpha, stride,
+                                               static_cast<const std::uint8_t*>(pixels), static_cast<std::int64_t>(size)));
+    }
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
+        return issued(ferro_bitmap_decode(static_cast<const std::uint8_t*>(data), static_cast<std::int64_t>(length),
+                                          writeable ? FERRO_BITMAP_WRITEABLE : 0));
+    }
+    /// The pixel format the renderer keeps without a conversion.
+    static std::int32_t native_format() { return static_cast<std::int32_t>(value(ferro_bitmap_native_format())); }
+
+    std::int32_t pixel_width() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_width(handle()))); }
+    std::int32_t pixel_height() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_height(handle()))); }
+    /// Raised by every release of a lock that wrote.
+    std::uint64_t generation() const { return static_cast<std::uint64_t>(value(ferro_buffer_generation(handle()))); }
+    BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
+    /// Copies `pixels` (`size` bytes) into a rectangle (one copy, a lock and a release).
+    void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
+                      std::size_t size, std::int32_t stride) {
+        detail::check(ferro_buffer_write(handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels),
+                                         static_cast<std::int64_t>(size)));
+    }
+    /// Copies the pixels of a rectangle into `pixels` (`size` bytes), rows `stride` bytes apart.
+    void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
+                     std::size_t size, std::int32_t stride) const {
+        detail::check(ferro_buffer_read(handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels),
+                                        static_cast<std::int64_t>(size)));
+    }
+
+private:
+    static Bitmap issued(FerroHandle handle) {
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return Bitmap(detail::Adopt{}, handle);
+    }
+    static std::int64_t value(std::int64_t result) {
+        if (result < 0) {
+            detail::fail(static_cast<FerroStatus>(result));
+        }
+        return result;
+    }
+};
+
+/// A run of an animation on an element: paused, resumed, sought and stopped.
+class AnimationRun {
+public:
+    explicit AnimationRun(std::int64_t id) noexcept : id_(id) {}
+    void pause() { detail::check(ferro_animation_pause(id_)); }
+    void resume() { detail::check(ferro_animation_resume(id_)); }
+    void seek(double seconds) { detail::check(ferro_animation_seek(id_, seconds)); }
+    void stop() { detail::check(ferro_animation_stop(id_)); }
+    std::int64_t id() const noexcept { return id_; }
+
+private:
+    std::int64_t id_;
+};
+
+/// A key-frame animation (docs/c-abi.md, section 36).
+class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
+public:
+    using ObjectApi<KeyFrameAnimation>::ObjectApi;
+
+    static KeyFrameAnimation create(double duration) {
+        FerroHandle handle = ferro_animation_create(duration);
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return KeyFrameAnimation(detail::Adopt{}, handle);
+    }
+    /// At `cue` (0 to 1) the property (an ID of `ferro_property_id`) is `value`.
+    KeyFrameAnimation& key_frame(double cue, std::int64_t property, double value) {
+        detail::check(ferro_animation_key_frame(handle(), cue, property, value));
+        return *this;
+    }
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    KeyFrameAnimation& easing(std::string_view name) {
+        detail::check(ferro_animation_set_easing(handle(), name.data(), static_cast<std::int64_t>(name.size())));
+        return *this;
+    }
+    KeyFrameAnimation& timing(double delay, std::int64_t iterations, std::int32_t direction = FERRO_DIRECTION_NORMAL,
+                      std::int32_t fill = FERRO_ANIMATION_FILL_NONE, double speed = 1.0) {
+        detail::check(ferro_animation_set_timing(handle(), delay, iterations, direction, fill, speed));
+        return *this;
+    }
+    AnimationRun start(const Object& target) const {
+        std::int64_t run = ferro_animation_start(handle(), target.handle(), nullptr, 0);
+        if (run <= 0) {
+            detail::fail(static_cast<FerroStatus>(run));
+        }
+        return AnimationRun(run);
+    }
+};
+
+/// The headless API (docs/c-abi.md, section 37): deterministic rendering without a window server,
+/// frames shared without a copy, simulated input and comparison with goldens.
+namespace headless {
+
+/// Sets the framework up on this thread on the headless platform; no loop runs.
+inline void init(std::int32_t theme = FERRO_THEME_LIGHT, std::int64_t accent = 0) {
+    detail::check(ferro_headless_init(theme, accent));
+}
+inline void resize(const Object& window, double width, double height, double scale = 1.0) {
+    detail::check(ferro_headless_resize(window.handle(), width, height, scale));
+}
+/// Runs the queued work and renders; the number of the last frame of `window`.
+inline std::int64_t render(const Object& window) {
+    std::int64_t frame = ferro_headless_render(window.handle());
+    if (frame < 0) {
+        detail::fail(static_cast<FerroStatus>(frame));
+    }
+    return frame;
+}
+inline void advance(double seconds) { detail::check(ferro_headless_advance(seconds)); }
+inline void pointer(const Object& window, std::int32_t action, double x, double y, std::int64_t button = 0,
+                    std::int64_t modifiers = 0) {
+    detail::check(ferro_headless_pointer(window.handle(), action, x, y, button, modifiers));
+}
+/// A move, a press and a release of the left button at `x`, `y`.
+inline void click(const Object& window, double x, double y) {
+    pointer(window, FERRO_HEADLESS_MOVE, x, y);
+    pointer(window, FERRO_HEADLESS_PRESS, x, y, FERRO_BUTTON_LEFT);
+    pointer(window, FERRO_HEADLESS_RELEASE, x, y, FERRO_BUTTON_LEFT);
+}
+inline void key(const Object& window, std::int32_t action, std::int64_t key, std::int64_t physical_key = 0,
+                std::int64_t modifiers = 0, std::int64_t device = FERRO_KEY_DEVICE_KEYBOARD) {
+    detail::check(ferro_headless_key(window.handle(), action, key, physical_key, modifiers, device));
+}
+inline void text(const Object& window, std::string_view text) {
+    detail::check(ferro_headless_text(window.handle(), text.data(), static_cast<std::int64_t>(text.size())));
+}
+/// The accessibility tree of `window` as JSON, the same bytes for the same state.
+inline std::string accessibility(const Object& window) {
+    std::int64_t length = 0;
+    FerroStatus status = ferro_headless_accessibility(window.handle(), nullptr, 0, &length);
+    if (status != FERRO_BUFFER_TOO_SMALL) {
+        detail::check(status);
+    }
+    std::string json(static_cast<std::size_t>(length) + 1, '\0');
+    detail::check(ferro_headless_accessibility(window.handle(), json.data(), length + 1, &length));
+    json.resize(static_cast<std::size_t>(length));
+    return json;
+}
+/// Writes the frame of a window, or a bitmap, as a PNG file.
+inline void png_write(const Object& target, std::string_view path) {
+    detail::check(ferro_headless_png_write(target.handle(), path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// A bitmap of an image file (a golden), or an empty object when the file cannot be read.
+inline Bitmap png_read(std::string_view path) {
+    return Bitmap(detail::Adopt{}, ferro_headless_png_read(path.data(), static_cast<std::int64_t>(path.size())));
+}
+/// The pixels that differ by more than `tolerance` in a channel (0 is a match); `diff`, when given,
+/// receives the image of the differences.
+inline std::int64_t compare(const Object& actual, const Object& expected, std::int32_t tolerance = 0,
+                            Bitmap* diff = nullptr) {
+    FerroHandle image = 0;
+    std::int64_t count = ferro_headless_compare(actual.handle(), expected.handle(), tolerance, diff ? &image : nullptr);
+    if (count < 0) {
+        detail::fail(static_cast<FerroStatus>(count));
+    }
+    if (diff != nullptr) {
+        *diff = Bitmap(detail::Adopt{}, image);
+    }
+    return count;
+}
+
+}  // namespace headless
+
 /// Background sources for acrylic.
 enum class AcrylicBackgroundSource : std::int64_t {
     None = 0,

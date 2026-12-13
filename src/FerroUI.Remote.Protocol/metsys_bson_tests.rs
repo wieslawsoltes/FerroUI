@@ -718,3 +718,16 @@ fn generated_object_ids_have_twelve_bytes_and_a_counter() {
     assert_eq!(first[4..9], second.value().unwrap()[4..9]);
     assert_ne!(first, second.value().unwrap());
 }
+
+#[test]
+fn binary_length_overflow_is_rejected_without_wrapping() {
+    // Document length 20, Binary element ("a"), subtype 0, length i32::MAX (0x7fff_ffff) so 5 + length overflows i32.
+    let bytes = [
+        0x14, 0, 0, 0,
+        0x05, b'a', 0,
+        0xFF, 0xFF, 0xFF, 0x7F,
+        0x00,
+        0,
+    ];
+    assert!(matches!(Deserializer::deserialize::<Dictionary>(&bytes, None), Err(Error::Overflow(_))));
+}

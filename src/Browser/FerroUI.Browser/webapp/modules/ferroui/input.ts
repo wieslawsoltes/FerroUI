@@ -8,7 +8,7 @@ import {
     restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
-import { isEditContextTarget, isPasteOfKeyDown } from "./editContext";
+import { isEditContextComposing, isEditContextTarget, isPasteOfKeyDown } from "./editContext";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
 
 enum RawInputModifiers {
@@ -477,12 +477,16 @@ export class InputHelper {
     // One exception to 2: a key down whose handling started a read of the clipboard through the
     // paste event (browsers without the asynchronous Clipboard API) keeps its
     // default action, which is the paste.
+    private static isComposingKey(args: KeyboardEvent): boolean {
+        return args.isComposing || isEditContextComposing(args.target);
+    }
+
     private static shouldPreventDefault(args: KeyboardEvent, handled: boolean): boolean {
         if (this.clipboardPaste?.keyDown === args) {
             return false;
         }
 
-        if (args.isComposing || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
+        if (this.isComposingKey(args) || args.key === "Process" || args.key === "Dead" || args.keyCode === 229) {
             return false;
         }
 
@@ -510,11 +514,12 @@ export class InputHelper {
     // Not in the original, which passes the key of the event as it is. A key pressed while the
     // input method composes belongs to the input method: the Enter or Space that picks a
     // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
-    // some systems and the literal key on others (macOS), with `isComposing` set. The framework
-    // gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both cases, so a
-    // shortcut of the application on Enter does not run while a candidate is picked.
+    // some systems and the literal key on others (macOS), with `isComposing` set (and in Chromium
+    // with EditContext, `isEditContextComposing(args.target)` while `args.isComposing` is false).
+    // The framework gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both
+    // cases, so a shortcut of the application on Enter does not run while a candidate is picked.
     private static keyOf(args: KeyboardEvent): string {
-        return args.isComposing ? "Process" : args.key;
+        return this.isComposingKey(args) ? "Process" : args.key;
     }
 
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
@@ -524,7 +529,8 @@ export class InputHelper {
         const keyDownHandler = (args: KeyboardEvent) => {
             const previous = this.pasteKeyDown;
             const command = args.ctrlKey || args.metaKey;
-            const pasteShortcut = !args.isComposing && !args.altKey &&
+            const composing = this.isComposingKey(args);
+            const pasteShortcut = !composing && !args.altKey &&
                 ((command && args.key.toLowerCase() === "v") || (!command && args.shiftKey && args.key === "Insert"));
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
@@ -533,7 +539,7 @@ export class InputHelper {
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
-                if (handled && !args.isComposing && args.keyCode === 229 &&
+                if (handled && !composing && args.keyCode === 229 &&
                     (args.key === "Backspace" || args.key === "Delete")) {
                     this.handledDeleteKeys.add(element);
                 } else {
@@ -808,6 +814,9 @@ export class InputHelper {
             if (!(target instanceof Element) || target === element) {
                 return false;
             }
+            if (target.parentElement === element && target.tagName === "CANVAS") {
+                return false;
+            }
             const nativeHost = target.closest(".ferroui-native-host, .ferroui-element-bridge");
             return nativeHost !== null && nativeHost !== target && element.contains(nativeHost);
         };
@@ -822,13 +831,16 @@ export class InputHelper {
                 return;
             }
             const box = viewBoxOf(element);
-            moveBoxes.set(args, box);
+            const hasCoalesced = args.buttons !== 0 || args.pointerType !== "mouse";
+            if (hasCoalesced) {
+                moveBoxes.set(args, box);
+            }
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
                 args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
                 args.width ?? 0, args.height ?? 0,
-                this.getModifiers(args), eventAge(args), args);
+                this.getModifiers(args), eventAge(args), hasCoalesced ? args : null);
             args.preventDefault();
         };
 
@@ -1130,9 +1142,12 @@ export class InputHelper {
             return;
         }
 
+        const prevValue = input.value;
         writeTextInputState(input, text, anchor, active, revision);
-        input.style.width = "20px";
-        input.style.width = `${input.scrollWidth}px`;
+        if (input.value !== prevValue) {
+            input.style.width = "20px";
+            input.style.width = `${input.scrollWidth}px`;
+        }
     }
 
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
@@ -1184,12 +1199,15 @@ export class InputHelper {
         // A single-line input strips line breaks from its value. Preserve
         // one proxy character for every UTF-16 unit in a line delimiter.
         const projected = text.replace(/[\r\n]/g, " ");
-        if (inputElement.value !== projected) inputElement.value = projected;
+        const valueChanged = inputElement.value !== projected;
+        if (valueChanged) inputElement.value = projected;
         writeTextSelection(inputElement, start, end);
         this.surroundingProjections.set(inputElement, { value: projected, selection: readTextSelection(inputElement) });
         rememberMaskedText(inputElement, projected, start, end);
-        inputElement.style.width = "20px";
-        inputElement.style.width = `${inputElement.scrollWidth}px`;
+        if (valueChanged) {
+            inputElement.style.width = "20px";
+            inputElement.style.width = `${inputElement.scrollWidth}px`;
+        }
     }
 
     public static setInputMasked(inputElement: HTMLInputElement, masked: boolean) {
