@@ -57422,6 +57422,12 @@
       "file": "src/tools/FerroUI.CApi.Generator/workspace.rs",
       "pattern": "member\\.split_once\\(\"/\\*/\"\\)",
       "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates"
+    },
+    {
+      "id": "p19.macos_metal_end_live_resize_delegates_completion",
+      "file": "native/FerroUI.Native/src/OSX/metal.mm",
+      "pattern": "_pendingMainThreadTransaction\\.store\\(true, std::memory_order_release\\);[\\s\\S]*?_inLiveResize\\.store\\(false, std::memory_order_release\\);[\\s\\S]*?\\+\\+_transactionGeneration;[\\s\\S]*?EndMainThreadTransaction\\(\\);",
+      "law": "FerroLean.Native.FerroUINative.MetalLiveResizeDeep.metal_zoom_restore_synchronous_paint_releases_presentation"
     }
   ]
 }
