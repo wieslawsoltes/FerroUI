@@ -279,6 +279,9 @@ pub struct DrawingContextImpl {
     /// Optional callback to recycle `sink` after `on_finished` completes so the
     /// render target can reuse `Scene` / wide-tile buffers across frames.
     sink_recycler: Option<Box<dyn FnOnce(Box<dyn IVelloSceneSink>)>>,
+    /// Scratch glyph buffer reused across `draw_glyph_run` calls to avoid
+    /// allocating a fresh `Vec<VelloSceneGlyph>` on every text run.
+    glyph_scratch: Vec<VelloSceneGlyph>,
 }
 
 impl DrawingContextImpl {
@@ -338,6 +341,7 @@ impl DrawingContextImpl {
             fragment: None,
             created: crate::perf::frame_start(),
             sink_recycler: None,
+            glyph_scratch: Vec::new(),
         };
         crate::perf::count(crate::perf::Phase::Context, 0);
 
@@ -392,19 +396,22 @@ impl DrawingContextImpl {
         let clips: Vec<(BezPath, Fill, Affine, bool)> =
             self.clip_records.iter_mut().filter_map(|record| record.as_mut()?.pushed.take()).collect();
 
-        let Some(brush) = (backdrop.brush)() else {
-            return;
-        };
-
-        let (width, height) = (self.scene().width() as f64, self.scene().height() as f64);
-        let path = rect_path(Rect::new(0.0, 0.0, width, height));
-        let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
-
         let scene = self.scene();
         if !clips.is_empty() {
             scene.reset();
         }
-        scene.fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        if !scene.draw_retained_backdrop() {
+            let Some(brush) = (backdrop.brush)() else {
+                for (path, fill_rule, transform, anti_alias) in &clips {
+                    scene.push_clip(path, *fill_rule, *transform, *anti_alias);
+                }
+                return;
+            };
+            let (width, height) = (scene.width() as f64, scene.height() as f64);
+            let path = rect_path(Rect::new(0.0, 0.0, width, height));
+            let paint = VelloScenePaint { brush, transform: Affine::IDENTITY };
+            scene.fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::default(), false);
+        }
         for (path, fill_rule, transform, anti_alias) in &clips {
             scene.push_clip(path, *fill_rule, *transform, *anti_alias);
         }
@@ -868,36 +875,12 @@ impl DrawingContextImpl {
     ) {
         let dpi = self.intermediate_surface_dpi;
         let image_pixel_size = tile_brush_image.pixel_size();
+        let image_size = image_pixel_size.to_size_with_dpi_vector(dpi);
 
-        let calc =
-            TileBrushCalculator::from_brush(tile_brush, image_pixel_size.to_size_with_dpi_vector(dpi), target_box.size());
+        let calc = TileBrushCalculator::from_brush(tile_brush, image_size, target_box.size());
         let intermediate_size = PixelSize::from_size_with_dpi_vector(calc.intermediate_size(), dpi);
         if intermediate_size.width < 1 || intermediate_size.height < 1 {
             return;
-        }
-        crate::perf::count(
-            crate::perf::Phase::BrushSurface,
-            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
-        );
-        let intermediate = self.create_render_target(intermediate_size, true);
-
-        {
-            let mut context = intermediate.create_drawing_context();
-
-            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
-            let target_rect = Rect::from_size(image_pixel_size.to_size_with_dpi_vector(dpi));
-
-            context.clear(Colors::TRANSPARENT);
-            context.push_clip(calc.intermediate_clip());
-            context.push_render_options(self.render_options);
-
-            context.set_transform(calc.intermediate_transform());
-
-            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
-
-            context.pop_render_options();
-            context.pop_clip();
-            context.dispose();
         }
 
         let tile_mode = tile_brush.tile_mode();
@@ -911,11 +894,6 @@ impl DrawingContextImpl {
         // The Skia backend samples the tile with its default sampling: the
         // nearest pixel.
         let (x_extend, y_extend) = Self::get_tile_modes(tile_mode);
-        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
-        intermediate.dispose();
-        let Some((brush, tile_size)) = brush else {
-            return;
-        };
 
         // From the pixels of the tile to the space of the shape: the
         // position of a relative destination, the pixels as logical units,
@@ -935,6 +913,113 @@ impl DrawingContextImpl {
         if let Some(transform) = Self::get_absolute_transform(tile_brush, target_box) {
             paint_transform = paint_transform * transform;
         }
+
+        // Direct ImageBrush fast path: when the source rect covers the whole image and no
+        // intermediate clipping or tile padding is required, sample the source bitmap directly
+        // without allocating and rasterizing a CPU/offscreen intermediate SurfaceRenderTarget.
+        if let Some(drawable) = try_get_drawable_bitmap(tile_brush_image) {
+            let src_rect = calc.source_rect();
+            let full_source = src_rect.x.abs() < 1e-4
+                && src_rect.y.abs() < 1e-4
+                && (src_rect.width - image_size.width).abs() < 1e-3
+                && (src_rect.height - image_size.height).abs() < 1e-3;
+            let inter_xform = calc.intermediate_transform();
+            let axis_aligned = inter_xform.m12.abs() < 1e-6 && inter_xform.m21.abs() < 1e-6;
+            if full_source && axis_aligned {
+                let mapped_x = inter_xform.m31;
+                let mapped_y = inter_xform.m32;
+                let mapped_w = image_size.width * inter_xform.m11;
+                let mapped_h = image_size.height * inter_xform.m22;
+                let clip = calc.intermediate_clip();
+                let fits_without_intermediate = if tile_mode == TileMode::None {
+                    mapped_w > 0.0
+                        && mapped_h > 0.0
+                        && mapped_x >= clip.x - 1e-3
+                        && mapped_y >= clip.y - 1e-3
+                        && mapped_x + mapped_w <= clip.right() + 1e-3
+                        && mapped_y + mapped_h <= clip.bottom() + 1e-3
+                } else {
+                    let inter_sz = calc.intermediate_size();
+                    mapped_x.abs() < 1e-3
+                        && mapped_y.abs() < 1e-3
+                        && (mapped_w - inter_sz.width).abs() < 1e-3
+                        && (mapped_h - inter_sz.height).abs() < 1e-3
+                        && clip.x <= 1e-3
+                        && clip.y <= 1e-3
+                        && clip.right() >= inter_sz.width - 1e-3
+                        && clip.bottom() >= inter_sz.height - 1e-3
+                };
+                let is_unit_inter_scale = (inter_xform.m11 - 1.0).abs() < 1e-4 && (inter_xform.m22 - 1.0).abs() < 1e-4;
+                let direct_paint_axis_aligned = paint_transform.m12.abs() < 1e-6 && paint_transform.m21.abs() < 1e-6;
+                let can_use_direct = fits_without_intermediate
+                    && (is_unit_inter_scale && (tile_mode != TileMode::None || direct_paint_axis_aligned)
+                        || (tile_mode == TileMode::None && direct_paint_axis_aligned));
+                if can_use_direct {
+                    if let Some(image) = drawable.image() {
+                        let direct_matrix = Matrix::create_scale(96.0 / dpi.x, 96.0 / dpi.y)
+                            * inter_xform
+                            * Matrix::create_scale(dpi.x / 96.0, dpi.y / 96.0)
+                            * paint_transform;
+                        let direct_affine = to_affine(direct_matrix);
+                        let (w, h) = (image.width as f64, image.height as f64);
+                        let quality = if is_unit_inter_scale {
+                            ImageQuality::Low
+                        } else {
+                            crate::vello_extensions::to_sampling(
+                                self.render_options.bitmap_interpolation_mode,
+                                false,
+                            )
+                            .0
+                        };
+                        let brush = VelloSceneBrush::Image(VelloSceneImage {
+                            image,
+                            x_extend,
+                            y_extend,
+                            quality,
+                            alpha: opacity,
+                        });
+                        if tile_mode == TileMode::None {
+                            let mut tile = rect_path(Rect::new(0.0, 0.0, w, h));
+                            tile.apply_affine(direct_affine);
+                            paint_wrapper.clip = Some(tile);
+                        }
+                        paint_wrapper.paint = Some(VelloScenePaint { brush, transform: direct_affine });
+                        return;
+                    }
+                }
+            }
+        }
+
+        crate::perf::count(
+            crate::perf::Phase::BrushSurface,
+            intermediate_size.width as u64 * intermediate_size.height as u64 * 4,
+        );
+        let intermediate = self.create_render_target(intermediate_size, true);
+
+        {
+            let mut context = intermediate.create_drawing_context();
+
+            let source_rect = Rect::from_size(image_pixel_size.to_size_with_dpi(96.0));
+            let target_rect = Rect::from_size(image_size);
+
+            context.clear(Colors::TRANSPARENT);
+            context.push_clip(calc.intermediate_clip());
+            context.push_render_options(self.render_options);
+
+            context.set_transform(calc.intermediate_transform());
+
+            context.draw_bitmap(tile_brush_image, 1.0, source_rect, target_rect);
+
+            context.pop_render_options();
+            context.pop_clip();
+            context.dispose();
+        }
+
+        let brush = intermediate.brush(self, (x_extend, y_extend), ImageQuality::Low, opacity);
+        intermediate.dispose();
+        let Some((brush, tile_size)) = brush else {
+            return;
+        };
 
         let paint_transform = to_affine(paint_transform);
 
@@ -1575,16 +1660,19 @@ impl IDrawingContextImpl for DrawingContextImpl {
             }
         }
 
-        let glyphs: Vec<VelloSceneGlyph> = glyph_run_impl
-            .glyph_indices()
-            .iter()
-            .zip(glyph_run_impl.glyph_positions())
-            .map(|(glyph_index, (x, y))| VelloSceneGlyph {
-                id: *glyph_index as u32,
-                x: snap_x(origin.x + *x as f64) as f32,
-                y: (snap_y(origin.y) + *y as f64) as f32,
-            })
-            .collect();
+        let mut glyphs = std::mem::take(&mut self.glyph_scratch);
+        glyphs.clear();
+        glyphs.extend(
+            glyph_run_impl
+                .glyph_indices()
+                .iter()
+                .zip(glyph_run_impl.glyph_positions())
+                .map(|(glyph_index, (x, y))| VelloSceneGlyph {
+                    id: *glyph_index as u32,
+                    x: snap_x(origin.x + *x as f64) as f32,
+                    y: (snap_y(origin.y) + *y as f64) as f32,
+                }),
+        );
 
         let face = glyph_run_impl.face();
         let em_size = glyph_run.font_rendering_em_size();
@@ -1608,6 +1696,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_with(paint_wrapper, &|sink, paint, transform, _| {
             sink.draw_glyph_run(&scene_glyph_run, transform, paint, anti_alias);
         });
+        self.glyph_scratch = glyphs;
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
