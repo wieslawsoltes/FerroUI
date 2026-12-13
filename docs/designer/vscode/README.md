@@ -7,7 +7,7 @@ FerroUI Designer brings native FerroUI XAML and declarative Rust (`rsx!`) visual
 ### Requirements
 
 - Desktop **VS Code 1.102** or newer.
-- A **trusted workspace** (required for running native preview/LSP helpers and Cargo tasks).
+- **Workspace trust**: Untrusted workspaces run in **limited mode** — XAML TextMate highlighting, language configuration, XAML/RSX snippets, and built-in JSON schemas (`*.ferroui-scenario.json`, `*.ferroui-handoff.json`, `*.ferrostages`) stay active without spawning any native processes. Trust the workspace to enable native preview (`ferroui-designer-preview`), the XAML language server (`ferroui-xaml-lsp`), MCP tools, collaboration rooms, and Cargo tasks.
 - [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (recommended for Rust IntelliSense and cross-language refactoring).
 
 ### Install a VSIX
@@ -63,7 +63,7 @@ The bundled `ferroui-xaml-lsp` activates automatically for `.xaml` files and rep
 
 ## Scenarios, design tokens, handoff, and collaboration
 
-- **Scenario Baselines**: Run and visually review `*.ferroui-scenario.json` baselines or compare against Git (`FerroUI: Review Scenario Baselines`, `Compare Scenario Baselines with Git`).
+- **Scenario Baselines**: Author `*.ferroui-scenario.json` with built-in JSON schema validation, then run and visually review baselines or compare against Git (`FerroUI: Review Scenario Baselines`, `Compare Scenario Baselines with Git`).
 - **Design Tokens & Handoff**: Import/export design tokens and review `*.ferroui-handoff.json` manifests with built-in JSON schema validation.
 - **Collaboration Rooms**: Host, join, resume, checkpoint, and review shared XAML rooms (`FerroUI: Host XAML Room…` / `Join XAML Room…`) using `ferroui-designer-collaboration-host`.
 
@@ -84,9 +84,9 @@ FerroUI registers the `ferroui.mcp` MCP server definition provider in VS Code. E
 
 If a native helper fails to start:
 
-1. Run **FerroUI: Show XAML Language Server Output** or **FerroUI: Show Designer Output** (or click the **FerroUI XAML** status bar item).
-2. Verify the workspace is trusted and that any configured `ferroui.*.path` points to an executable matching the workspace host architecture.
-3. Run **FerroUI: Restart XAML Language Server** after updating paths or rebuilding schemas.
+1. Run **FerroUI: Check Extension Health** to verify workspace trust, helper binary resolution, live XAML server status, Cargo, and `rust-analyzer`.
+2. Run **FerroUI: Show XAML Language Server Output** or **FerroUI: Show Designer Output** (or click the **FerroUI XAML** status bar item).
+3. Verify any configured `ferroui.*.path` points to an executable matching the workspace host architecture, then run **FerroUI: Restart XAML Language Server**.
 
 ## Development and testing
 

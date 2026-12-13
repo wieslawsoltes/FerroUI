@@ -36,7 +36,7 @@ impl Relay {
     }
 
     pub(super) fn require_authored_frame(&self, frame: FrameIdentity) -> Result<(), String> {
-        let state = self.events.0.lock().unwrap();
+        let state = self.lock_events();
         if state.disconnected
             || self.sent != Some((frame.revision, frame.sequence))
             || state.requested != Some(frame.revision)

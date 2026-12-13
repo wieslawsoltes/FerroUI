@@ -16,6 +16,43 @@ on:
         description: Toolkit version for tested VSIXs uploaded by the Release workflow
         type: string
         default: ''
+    secrets:
+      APPLE_DEVELOPER_CERTIFICATE_P12:
+        description: Base64-encoded Apple Developer ID Application .p12 certificate for signing macOS helpers
+        required: false
+      APPLE_DEVELOPER_CERTIFICATE_PASSWORD:
+        description: Password protecting APPLE_DEVELOPER_CERTIFICATE_P12
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        description: Developer ID Application signing identity name for codesign
+        required: false
+      APPLE_NOTARY_API_KEY_P8:
+        description: Base64-encoded App Store Connect API .p8 key for notarytool
+        required: false
+      APPLE_NOTARY_KEY_ID:
+        description: App Store Connect API Key ID for notarytool
+        required: false
+      APPLE_NOTARY_ISSUER_ID:
+        description: App Store Connect API Issuer UUID for notarytool
+        required: false
+      APPLE_ID:
+        description: Apple ID email for notarytool fallback authentication
+        required: false
+      APPLE_TEAM_ID:
+        description: Apple Developer Team ID for notarytool fallback authentication
+        required: false
+      APPLE_APP_SPECIFIC_PASSWORD:
+        description: Apple app-specific password for notarytool fallback authentication
+        required: false
+      WINDOWS_SIGNING_CERT_PFX:
+        description: Base64-encoded Authenticode .pfx certificate for signing Windows helpers
+        required: false
+      WINDOWS_SIGNING_CERT_PASSWORD:
+        description: Password protecting WINDOWS_SIGNING_CERT_PFX
+        required: false
+      WINDOWS_TIMESTAMP_URL:
+        description: RFC 3161 timestamp server URL for Windows Authenticode signing
+        required: false
   pull_request:
     # Based on main only: a part of a stack runs these jobs through stack-top.yml.
     branches: [main]
@@ -53,7 +90,9 @@ on:
           - ubuntu-24.04
           - ubuntu-24.04-arm
           - macos-15
+          - macos-15-x64
           - windows-latest
+          - windows-11-arm
 
 concurrency:
   group: designer-${{ github.ref }}${{ inputs.release-vsix-version && format('-release-{0}', github.run_id) || inputs.release-vsix-candidate && format('-candidate-{0}', github.run_id) || inputs.installed-vsix && format('-vsix-{0}', inputs.installed-vsix-os) || '' }}
@@ -128,9 +167,9 @@ jobs:
     name: Native studio, MCP and render smoke
     if: needs.gate.outputs.run == 'true' && (github.event_name != 'workflow_dispatch' || !inputs.installed-vsix)
     runs-on: ubuntu-latest
-    # One native build feeds Studio and both VS Code hosts. Cold runners have
-    # reached 45 minutes while the minimum-version host is still running.
-    timeout-minutes: 60
+    # One native build feeds Studio and both VS Code hosts. Cold runners can
+    # exceed 60 minutes while the minimum-version host is still running.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -205,7 +244,7 @@ jobs:
     name: Installed VS Code package (${{ matrix.os }})
     if: inputs.release-vsix-version || (github.event_name == 'workflow_dispatch' &&
       (inputs.release-vsix-candidate || inputs.installed-vsix))
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'macos-15-x64' && 'macos-15' || matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -216,7 +255,8 @@ jobs:
     env:
       FERROUI_TEST_INSTALLED_RUNTIME: '1'
       FERROUI_TEST_INSTALLED_GESTURES: '1'
-      FERROUI_TEST_HOSTED_APP: ${{ github.workspace }}/target/debug/${{ matrix.os == 'windows-latest' && 'todo-workbench.exe' || 'todo-workbench' }}
+      FERROUI_TEST_HOSTED_APP: ${{ github.workspace }}/target/debug/${{ startsWith(matrix.os, 'windows-') && 'todo-workbench.exe' || 'todo-workbench' }}
+      FERROUI_VSIX_TARGET: ${{ matrix.os == 'macos-15-x64' && 'darwin-x64' || '' }}
       FERROUI_VSIX_SOURCE_REVISION: ${{ (inputs.release-vsix-version || inputs.release-vsix-candidate) && github.sha || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -224,6 +264,9 @@ jobs:
           ref: ${{ inputs.release-vsix-candidate && github.sha || '' }}
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: Install Intel macOS cross-compilation target
+        if: matrix.os == 'macos-15-x64'
+        run: rustup target add x86_64-apple-darwin
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -253,10 +296,17 @@ jobs:
         run: |
           # The current MSVC standard library requires Clang 22 or newer for ANGLE's bindings.
           $version = '23.1.6'
-          $installer = Join-Path $env:RUNNER_TEMP "LLVM-$version-win64.msi"
-          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/LLVM-$version-win64.msi" -OutFile $installer
+          if ($env:RUNNER_ARCH -eq 'ARM64') {
+            $msiSuffix = 'woa64'
+            $expectedHash = '18b5b93305262760e107178de218f17fdd487642d34e1502e3a6dc8231e5a50d'
+          } else {
+            $msiSuffix = 'win64'
+            $expectedHash = '81f7eb520ca698eb2d5cd8bc4b8f24f7add9ed66ed40a6f722a6e6f060737c00'
+          }
+          $installer = Join-Path $env:RUNNER_TEMP "LLVM-$version-$msiSuffix.msi"
+          Invoke-WebRequest "https://github.com/llvm/llvm-project/releases/download/llvmorg-$version/LLVM-$version-$msiSuffix.msi" -OutFile $installer
           $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
-          if ($hash -ne '81f7eb520ca698eb2d5cd8bc4b8f24f7add9ed66ed40a6f722a6e6f060737c00') { throw 'Unexpected LLVM installer hash.' }
+          if ($hash -ne $expectedHash) { throw "Unexpected LLVM installer hash ($hash)." }
           $install = Start-Process msiexec.exe -ArgumentList '/i', "`"$installer`"", '/qn', '/norestart' -PassThru -Wait
           if ($install.ExitCode -notin 0, 3010) { throw "LLVM installation failed with exit code $($install.ExitCode)." }
           Remove-Item -LiteralPath $installer
@@ -269,16 +319,46 @@ jobs:
           "LIBCLANG_PATH=$llvm" >> $env:GITHUB_ENV
           "FERROUI_TEST_INSTALLED_LLDB_DAP=$adapter" >> $env:GITHUB_ENV
       - name: Compile the release helpers for the workspace host
-        run: cargo build --locked --profile dist-unwind -p ferroui-designer-language -p ferroui-designer-preview
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "macos-15-x64" ]; then
+            cargo build --locked --profile dist-unwind --target x86_64-apple-darwin -p ferroui-designer-language -p ferroui-designer-preview
+            echo "FERROUI_VSIX_HELPER_DIR=target/x86_64-apple-darwin/dist-unwind" >> "$GITHUB_ENV"
+          else
+            cargo build --locked --profile dist-unwind -p ferroui-designer-language -p ferroui-designer-preview
+            echo "FERROUI_VSIX_HELPER_DIR=target/dist-unwind" >> "$GITHUB_ENV"
+          fi
       - name: Build the native app-hosted design fixture
         run: cargo build --locked -p todo-workbench --features app-preview,hot-reload,mcp
+      - name: Sign and notarize release helpers
+        if: inputs.release-vsix-version || inputs.release-vsix-candidate
+        shell: bash
+        env:
+          APPLE_DEVELOPER_CERTIFICATE_P12: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_P12 }}
+          APPLE_DEVELOPER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_NOTARY_API_KEY_P8: ${{ secrets.APPLE_NOTARY_API_KEY_P8 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          WINDOWS_SIGNING_CERT_PFX: ${{ secrets.WINDOWS_SIGNING_CERT_PFX }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          target="${FERROUI_VSIX_TARGET:-$(node -p 'process.platform + "-" + process.arch')}"
+          python_bin=python3
+          if [ "$RUNNER_OS" = Windows ]; then python_bin=python; fi
+          "$python_bin" scripts/release/sign_vsix_helpers.py sign "$FERROUI_VSIX_HELPER_DIR" --target "$target"
       - name: Package the native VSIX
         working-directory: editors/vscode
+        shell: bash
         run: |
           npm ci
           npm run check
           npm run build
-          npm run package:platform -- ../../target/dist-unwind ferroui-designer.vsix
+          npm run package:platform -- "../../$FERROUI_VSIX_HELPER_DIR" ferroui-designer.vsix
       - name: Install and smoke-test minimum and stable VS Code
         if: runner.os != 'Linux'
         working-directory: editors/vscode
@@ -291,9 +371,23 @@ jobs:
         if: ${{ !cancelled() && !inputs.release-vsix-version && !inputs.release-vsix-candidate }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
+          name: ferroui-vsix-${{ matrix.os == 'macos-15-x64' && 'macOS-X64' || format('{0}-{1}', runner.os, runner.arch) }}
           path: editors/vscode/ferroui-designer.vsix
           if-no-files-found: warn
+      - name: Verify bundled helper signatures before recording
+        if: inputs.release-vsix-version || inputs.release-vsix-candidate
+        shell: bash
+        env:
+          APPLE_DEVELOPER_CERTIFICATE_P12: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_P12 }}
+          APPLE_DEVELOPER_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          WINDOWS_SIGNING_CERT_PFX: ${{ secrets.WINDOWS_SIGNING_CERT_PFX }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+        run: |
+          target="${FERROUI_VSIX_TARGET:-$(node -p 'process.platform + "-" + process.arch')}"
+          python_bin=python3
+          if [ "$RUNNER_OS" = Windows ]; then python_bin=python; fi
+          "$python_bin" scripts/release/sign_vsix_helpers.py verify-vsix editors/vscode/ferroui-designer.vsix --target "$target"
       - name: Record the tested VSIX and its source revision
         if: inputs.release-vsix-version || inputs.release-vsix-candidate
         working-directory: editors/vscode
@@ -303,7 +397,7 @@ jobs:
         run: |
           revision=$(git rev-parse HEAD)
           test "$revision" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
-          target=$(node -p 'process.platform + "-" + process.arch')
+          target="${FERROUI_VSIX_TARGET:-$(node -p 'process.platform + "-" + process.arch')}"
           python_bin=python3
           if [ "$RUNNER_OS" = Windows ]; then python_bin=python; fi
           version="$RELEASE_VERSION"
@@ -315,7 +409,7 @@ jobs:
         if: inputs.release-vsix-version || inputs.release-vsix-candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ferroui-release-vsix-${{ runner.os }}-${{ runner.arch }}
+          name: ferroui-release-vsix-${{ matrix.os == 'macos-15-x64' && 'macOS-X64' || format('{0}-{1}', runner.os, runner.arch) }}
           path: editors/vscode/release-vsix
           if-no-files-found: error
           overwrite: true

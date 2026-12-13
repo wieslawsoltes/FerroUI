@@ -561,6 +561,12 @@ impl VisualImpl for Visual {
         // that left from one that has no composition visual (section 9.41).
         let source = this.presentation_source.take();
         bump_composition_holder_version();
+        if this.is_deferred_offscreen() {
+            // Wake `CompositingRenderer::promote_deferred_offscreen` on the next update pass so
+            // dead `WeakRef<Visual>` entries are pruned promptly instead of pinning RcBox slabs
+            // across page switches.
+            bump_deferred_geometry_version();
+        }
         if let Some(source) = source {
             source.renderer().add_dirty(this);
         }

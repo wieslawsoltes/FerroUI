@@ -5,7 +5,7 @@ mod keyframe_selection;
 #[path = "property_transitions.rs"]
 mod property_transitions;
 
-use super::{send, Connection, Relay, FRAME_TIMEOUT};
+use super::{send, Connection, Relay};
 use crate::{hosted_animation, hosted_animation_restore::Presentation};
 use ferroui_designer_animation::CurvePoint;
 use ferroui_remote_protocol::designer::{
@@ -58,7 +58,7 @@ impl Relay {
             .connection
             .clone()
             .ok_or("Open the application preview first")?;
-        let state = self.events.0.lock().unwrap();
+        let state = self.lock_events();
         if !state.animation_supported
             || state.requested != Some(revision)
             || !matches!(state.outcome, Some(Ok(())))
@@ -115,24 +115,20 @@ impl Relay {
         let request = self.next_animation_request()?;
         command.request = request;
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             state.animation_request = Some(request);
             state.animation_result = None;
         }
         send(connection, Arc::new(command))?;
-        let (mut state, _) = self
-            .events
-            .1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT, |state| {
-                !state.disconnected
-                    && state.animation_result.as_ref().is_none_or(|result| {
-                        result.error.is_none()
-                            && state.latest.as_ref().is_none_or(|frame| {
-                                frame.frame.sequence_id <= result.after_sequence
-                            })
-                    })
-            })
-            .unwrap();
+        let mut state = self.wait_events(|state| {
+            !state.disconnected
+                && state.animation_result.as_ref().is_none_or(|result| {
+                    result.error.is_none()
+                        && state.latest.as_ref().is_none_or(|frame| {
+                            frame.frame.sequence_id <= result.after_sequence
+                        })
+                })
+        });
         state.animation_request = None;
         let result = state
             .animation_result
@@ -183,7 +179,7 @@ impl Relay {
         let connection = self.animation_connection(query.revision, query.sequence)?;
         let request = self.next_animation_request()?;
         {
-            let mut state = self.events.0.lock().unwrap();
+            let mut state = self.lock_events();
             if !state.curve_programs.contains(&query.program) {
                 return Err("Choose a program with app-hosted animation curves".into());
             }
@@ -200,10 +196,7 @@ impl Relay {
             start: query.window.start,
             end: query.window.end,
         }))?;
-        let (mut state, _) = self.events.1
-            .wait_timeout_while(self.events.0.lock().unwrap(), FRAME_TIMEOUT,
-                |state| !state.disconnected && state.curve_result.is_none())
-            .unwrap();
+        let mut state = self.wait_events(|state| !state.disconnected && state.curve_result.is_none());
         state.animation_request = None;
         let result = state.curve_result.take().ok_or("The application did not return curve samples")?;
         if let Some(error) = result.error {

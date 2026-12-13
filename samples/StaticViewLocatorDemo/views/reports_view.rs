@@ -2,7 +2,6 @@
 //! gives a `ReportView`.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::ReportsViewModel;
 use crate::views::content_of;
