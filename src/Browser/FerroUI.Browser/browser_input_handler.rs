@@ -433,8 +433,14 @@ impl BrowserInputHandler {
         // The event of the page is shared with the lazily computed points, so that it can be
         // released after the event has been processed whether or not the points were asked for.
         // Skip the 3 heap allocations (Rc<Cell>, Box<FnOnce>, Rc<LazyCell>) when JS passes null/undefined
-        // (e.g., plain mouse hover with no buttons down).
-        let (args_cell, coalesced_events) = if args_obj.is_null() || args_obj.is_undefined() {
+        // (e.g., plain mouse hover with no buttons down). On non-wasm host unit tests `JsValue::is_null`
+        // is unsupported, so preserve the lazy cell path for mocked page tests.
+        #[cfg(target_arch = "wasm32")]
+        let has_event_obj = !(args_obj.is_null() || args_obj.is_undefined());
+        #[cfg(not(target_arch = "wasm32"))]
+        let has_event_obj = true;
+
+        let (args_cell, coalesced_events) = if !has_event_obj {
             (None, None)
         } else {
             let args_cell = Rc::new(Cell::new(Some(args_obj)));

@@ -641,6 +641,7 @@ dependencies = [
  "ferroui-progpu",
  "ferroui-render3d",
  "ferroui-skia",
+ "ferroui-vello",
  "wasm-bindgen",
 ]
 

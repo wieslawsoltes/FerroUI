@@ -362,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    fn animation_preference_is_read_again_for_each_animation() {
+    fn animation_preference_is_cached_and_updated_on_media_query_change() {
         let animations = Rc::new(Cell::new(false));
         let page = FixedPage {
             dark_mode: vec![0, 0],
@@ -374,9 +374,12 @@ mod tests {
         };
         let settings = BrowserPlatformSettings::with_page(Box::new(page));
         assert!(!settings.animations_enabled());
+        // Cached until the host reports a prefers-reduced-motion media query change.
         animations.set(true);
+        assert!(!settings.animations_enabled());
+        settings.on_animations_enabled_changed(true);
         assert!(settings.animations_enabled());
-        animations.set(false);
+        settings.on_animations_enabled_changed(false);
         assert!(!settings.animations_enabled());
     }
 

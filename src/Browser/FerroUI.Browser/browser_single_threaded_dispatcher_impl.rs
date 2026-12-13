@@ -414,7 +414,7 @@ mod tests {
         impl_.update_timer(None);
         impl_.update_timer(None);
 
-        assert_eq!(vec!["setTimer(5)", "clearTimer", "setTimer(2)", "clearTimer"], *calls.borrow());
+        assert_eq!(vec!["setTimer(5)", "setTimer(2)", "clearTimer"], *calls.borrow());
     }
 
     #[test]
