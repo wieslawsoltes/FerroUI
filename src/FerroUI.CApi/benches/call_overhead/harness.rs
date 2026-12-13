@@ -47,6 +47,15 @@ pub enum Group {
     Async,
     /// The lists of items controls (section 23, the area `collections`).
     Collections,
+    /// Shared buffers (section 32): a lock, a release and a copy of pixels.
+    #[cfg(feature = "images")]
+    Buffers,
+    /// Text measurement for custom drawing (section 33).
+    #[cfg(feature = "drawing")]
+    Text,
+    /// The data of input events read in a handler (section 34).
+    #[cfg(feature = "input")]
+    Input,
 }
 
 impl Group {
@@ -67,6 +76,12 @@ impl Group {
             Group::Pairs => "pairs",
             Group::Async => "async",
             Group::Collections => "collections",
+            #[cfg(feature = "images")]
+            Group::Buffers => "buffers",
+            #[cfg(feature = "drawing")]
+            Group::Text => "text",
+            #[cfg(feature = "input")]
+            Group::Input => "input",
         }
     }
 }
