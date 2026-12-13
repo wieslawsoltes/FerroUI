@@ -115,6 +115,8 @@ pub struct BrowserPlatformSettings {
     last_language: RefCell<Option<String>>,
     /// The platform of the user agent, asked when scrolling first needs it.
     user_agent_platform: Cell<Option<UserAgentPlatform>>,
+    /// Cached result of `prefers-reduced-motion: reduce`, refreshed via `DomHelper_AnimationsEnabledChanged`.
+    animations_enabled: Cell<Option<bool>>,
     page: Box<dyn IPageSettings>,
 }
 
@@ -140,6 +142,7 @@ impl BrowserPlatformSettings {
             color_values: Cell::new(None),
             last_language: RefCell::new(None),
             user_agent_platform: Cell::new(None),
+            animations_enabled: Cell::new(None),
             page,
         }
     }
@@ -175,6 +178,11 @@ impl BrowserPlatformSettings {
         self.is_high_contrast.set(is_high_contrast);
         self.system_colors.set(self.read_system_colors(is_high_contrast));
         self.update_color_values();
+    }
+
+    /// The page reported a change of its `prefers-reduced-motion` media query.
+    pub fn on_animations_enabled_changed(&self, enabled: bool) {
+        self.animations_enabled.set(Some(enabled));
     }
 
     /// The page reported a change of the language of the browser.
@@ -265,9 +273,15 @@ impl IPlatformSettings for BrowserPlatformSettings {
         }
     }
 
-    // Not kept: asked for each animation (`IPlatformSettings::animations_enabled`).
+    // Cached on first query and refreshed by `DomHelper_AnimationsEnabledChanged` (`dom.ts`)
+    // to avoid crossing WASM->JS and allocating a MediaQueryList on every visual state transition.
     fn animations_enabled(&self) -> bool {
-        self.page.animations_enabled()
+        if let Some(enabled) = self.animations_enabled.get() {
+            return enabled;
+        }
+        let enabled = self.page.animations_enabled();
+        self.animations_enabled.set(Some(enabled));
+        enabled
     }
 
     fn get_color_values(&self) -> PlatformColorValues {
@@ -348,7 +362,7 @@ mod tests {
     }
 
     #[test]
-    fn animation_preference_is_read_again_for_each_animation() {
+    fn animation_preference_is_cached_and_updated_on_media_query_change() {
         let animations = Rc::new(Cell::new(false));
         let page = FixedPage {
             dark_mode: vec![0, 0],
@@ -360,9 +374,12 @@ mod tests {
         };
         let settings = BrowserPlatformSettings::with_page(Box::new(page));
         assert!(!settings.animations_enabled());
+        // Cached until the host reports a prefers-reduced-motion media query change.
         animations.set(true);
+        assert!(!settings.animations_enabled());
+        settings.on_animations_enabled_changed(true);
         assert!(settings.animations_enabled());
-        animations.set(false);
+        settings.on_animations_enabled_changed(false);
         assert!(!settings.animations_enabled());
     }
 

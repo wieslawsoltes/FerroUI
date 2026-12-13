@@ -557,6 +557,8 @@ python3 scripts/perf/gate.py --quick --only frames,framework --frames-filter 'st
 python3 scripts/perf/gate.py --batch --base origin/main        # tier 2: a batch of stacks
 python3 scripts/perf/gate.py --only tdg --tdg-filter VirtualizationBenchmarks
 python3 scripts/perf/gate.py --only counters                   # the counter checks alone
+python3 scripts/perf/gate.py --only capi                       # the C ABI (docs/c-abi.md, section 13.5)
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/   # tier 1 of a C ABI change
 python3 scripts/perf/gate.py --only browser --browser-site target/browser/control-catalog-browser
 python3 scripts/perf/gate.py --dry-run                         # the plan and the commands
 ```
@@ -8816,3 +8818,57 @@ To validate interactive scaling on realistic applications (33,228 real retained 
 *\*`quartz-metal` final fat-LTO sweep ran under concurrent 4–8 core background `clang++` load (quiet `quartz-metal` `hover-nav` was `1.42 ms` and `live` `0.98 ms` prior to the CoreText fix).*
 
 **Tests.** Unit tests passed across every modified crate (`ferroui-base`: 271/271 targeted + 11/11 `text_layout_cache_tests`, `ferroui-controls`: 906/906 targeted including `element_size_tests`, `loaded_queue_tests`, `border_render_helper`, and `text_block_tests`, `ferroui-progpu`: 103/103, `ferroui-progpu-rust`: 94/94, `ferroui-quartz --features metal`: 70/70, `ferroui-vello --features gpu`: 620/620); all CI source convention and codegen checks (`private-references.py`, `size-rules.py --check --duplicates`, `convert-thread-locals.py --check`, `generate_composition.py --check`, `generate_view_builders.py --check`, `generate_api_model.py --check`, `idioms/inventory.py --check`) pass.
+
+### 9.110 LLVM IRPGO and hybrid thin-LTO + PGO release pipeline (#2235)
+
+Memory-map profiling (`vmmap`) of `ferroui-gui-bench` (`app:3000`, macOS arm64) showed that only
+**14.3 / 36.7 MB (39.0 %)** of `__TEXT` becomes resident during a full interactive session, while a
+cold launch faults **1,098** pages (`+260 ms`). Combined with the `llvm-profdata` function census
+(`86.1 %` cold at startup `app:30`; `69.1 %` cold across `app:30+300+3000+list:1M`), profile-guided
+compilation is the primary native lever for shrinking hot code footprint without paying fat-LTO
+build times (`1,204 s`):
+
+- `scripts/perf/pgo_build.py` automates Stage 1 (`-C profile-generate`), Stage 2 two-tier training
+  (`startup.profdata` + `full.profdata` with automatic cold-function census), and Stage 3
+  (`-C profile-use` with optional `--hybrid-cold-crates` `opt-level="z"` on cold theme crates and
+  `--cargo` wrapper support), cleaning temporary `.profraw` and Stage 1 target directories as soon
+  as Stage 2 completes.
+- Measured on `ferroui-gui-bench` (`quartz` raster): `pgo_thin_lto` shrinks `__text` from
+  `15.18 MB -> 13.56 MB` (`-10.7 %`), and `hybrid_pgo_order` reaches `13.15 MB` (`-13.4 %`),
+  matching `fat_lto_dist` (`13.15 MB`) in `3.0×–7.8×` less build time (`docs/binary-size.md`,
+  section 4.37).
+- `.github/workflows/perf.yml` exposes an opt-in `pgo` `workflow_dispatch` job on `macos-15`.
+
+### 9.111 Startup code layout: hash-mapped linker symbol ordering and BOLT (#2237)
+
+Passing raw `llvm-profdata` function names directly to Apple `ld64 -Wl,-order_file` or LLD
+`-Wl,--symbol-ordering-file` across PGO stages fails in Rust because `rustc` hashes `RUSTFLAGS`
+(`-C profile-generate` vs `-C profile-use`) into the trailing `17h<16hex>E` symbol disambiguator:
+raw matching resolved only **66 / 78,548 (0.08 %)** symbols on `ferroui-gui-bench`, yet even those
+66 matched symbols collapsed from a **14.10 MB / 51-page** span into **1 single 16 KB page**.
+
+Two complementary mechanisms eliminate this hash drift:
+
+1. **In-pass exact emission (`tools/ferroui-llvm-pass`, #2236):** `ferroui-emit-order` writes
+   post-pass `F.getName()` directly from `opt` during `scripts/ferroui-llvm-trim.py --order-file auto`.
+2. **Post-build hash-mapped ordering (`scripts/perf/gen_order_file.py`, #2237):** strips Rust
+   `17h<16hex>E` / v0 `Cs<id>_` / `.llvm.<hex>` suffixes to map two-tier `startup.profdata`
+   (Tier 1) and `full.profdata` (Tier 2) onto the exact `nm -n` text symbols of the unstripped PGO
+   binary, then passes `-Wl,-order_file,<path>` (macOS `ld64`),
+   `-Wl,--symbol-ordering-file=<path>` (Linux/Android `lld`), or `/ORDER:@<path>` (Windows
+   MSVC/LLD via `--format coff` / `--print-link-flag`) and measures hot `__text` span &
+   page count with `--measure-span`:
+
+```sh
+python3 scripts/perf/gen_order_file.py \
+  --binary target/release/ferroui-gui-bench \
+  --startup-profdata pgo/startup.profdata \
+  --full-profdata pgo/full.profdata \
+  --out pgo/startup.order
+python3 scripts/perf/gen_order_file.py \
+  --measure-span target/release/ferroui-gui-bench pgo/startup.order --page-size 16384
+```
+
+On Linux x86-64/arm64 and Android arm64, ELF binaries linked with `-C link-arg=-Wl,--emit-relocs`
+can additionally run post-link `llvm-bolt` (`--bolt-cmd` in `scripts/perf/gen_order_file.py`) for
+`ext-tsp` basic-block reordering, `hfsort+` function layout, and cold-block splitting.

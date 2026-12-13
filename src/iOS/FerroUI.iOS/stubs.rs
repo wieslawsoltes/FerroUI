@@ -18,7 +18,17 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct CursorFactoryStub;
 
-struct CursorImplStub;
+/// A cursor: nothing to show, but its standard type is kept, which the
+/// pointer interaction of the iPad shapes the pointer after (#1861).
+struct CursorImplStub {
+    cursor_type: Option<StandardCursorType>,
+}
+
+/// The standard type of a cursor of this platform; nothing for a cursor
+/// made of a bitmap or of another platform.
+pub fn standard_cursor_type(cursor: &dyn ICursorImpl) -> Option<StandardCursorType> {
+    cursor.as_any().downcast_ref::<CursorImplStub>().and_then(|cursor| cursor.cursor_type)
+}
 
 impl ICursorImpl for CursorImplStub {
     fn dispose(&self) {}
@@ -29,12 +39,12 @@ impl ICursorImpl for CursorImplStub {
 }
 
 impl ICursorFactory for CursorFactoryStub {
-    fn get_cursor(&self, _cursor_type: StandardCursorType) -> Rc<dyn ICursorImpl> {
-        Rc::new(CursorImplStub)
+    fn get_cursor(&self, cursor_type: StandardCursorType) -> Rc<dyn ICursorImpl> {
+        Rc::new(CursorImplStub { cursor_type: Some(cursor_type) })
     }
 
     fn create_cursor(&self, _cursor: &Bitmap, _hot_spot: PixelPoint) -> Rc<dyn ICursorImpl> {
-        Rc::new(CursorImplStub)
+        Rc::new(CursorImplStub { cursor_type: None })
     }
 }
 

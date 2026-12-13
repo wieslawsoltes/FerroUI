@@ -148,7 +148,7 @@ fn arc_to_cubics(arc: &progpu_native_path_segment, out: &mut Vec<progpu_native_p
             progpu_native_point { x: (center.x as f64 + x1) as f32, y: (center.y as f64 + y1) as f32 }
         };
         let control1 = progpu_native_point { x: (center.x as f64 + x0 + t0x) as f32, y: (center.y as f64 + y0 + t0y) as f32 };
-        let mut cubic = segment(PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32, start, control1);
+        let mut cubic = segment(PROGPU_NATIVE_PATH_SEGMENT_CUBIC, start, control1);
         cubic.p2 = progpu_native_point { x: (center.x as f64 + x1 - t1x) as f32, y: (center.y as f64 + y1 - t1y) as f32 };
         cubic.p3 = end;
         out.push(cubic);
@@ -193,7 +193,7 @@ pub struct PathData {
     bounds_cache: std::sync::OnceLock<Rect>,
     analytic_shape_cache: std::sync::OnceLock<Option<AnalyticShape>>,
     stroke_bounds_cache: std::sync::Mutex<Option<(StrokeBoundsKey, Option<Rect>)>>,
-    stroke_cache: std::sync::Mutex<Option<(u32, Option<Arc<FlatStrokePolylines>>)>>,
+    stroke_cache: std::sync::Mutex<Vec<(u32, Option<Arc<FlatStrokePolylines>>)>>,
 }
 
 impl Clone for PathData {
@@ -214,7 +214,7 @@ impl Clone for PathData {
             bounds_cache,
             analytic_shape_cache,
             stroke_bounds_cache: std::sync::Mutex::new(None),
-            stroke_cache: std::sync::Mutex::new(None),
+            stroke_cache: std::sync::Mutex::new(Vec::new()),
         }
     }
 }
@@ -237,8 +237,8 @@ impl PathData {
 
     fn native_fill_rule(&self) -> u32 {
         match self.fill_rule {
-            FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD as u32,
-            FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO as u32,
+            FillRule::EvenOdd => PROGPU_NATIVE_FILL_RULE_EVEN_ODD,
+            FillRule::NonZero => PROGPU_NATIVE_FILL_RULE_NON_ZERO,
         }
     }
 
@@ -256,7 +256,7 @@ impl PathData {
             // Open filled figures close implicitly from their last point back to the figure start.
             let last_end = end_point(&slice[count - 1]);
             if last_end.x != figure.start.x || last_end.y != figure.start.y {
-                result.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, last_end, figure.start));
+                result.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, last_end, figure.start));
             }
         }
         result
@@ -320,7 +320,7 @@ impl PathData {
             let first = result.segments.len() as u32;
             for (index, start) in contour.iter().enumerate() {
                 let end = contour[(index + 1) % contour.len()];
-                result.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, *start, end));
+                result.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, *start, end));
                 result.flags.push(SEGMENT_STROKED);
             }
             result.figures.push(progpu_native_geometry_query_figure {
@@ -337,7 +337,7 @@ impl PathData {
     /// output of the engine's widening.
     fn contours(segments: &[progpu_native_path_segment], fill_rule: u32) -> Self {
         let mut result = PathData {
-            fill_rule: if fill_rule == PROGPU_NATIVE_FILL_RULE_EVEN_ODD as u32 { FillRule::EvenOdd } else { FillRule::NonZero },
+            fill_rule: if fill_rule == PROGPU_NATIVE_FILL_RULE_EVEN_ODD { FillRule::EvenOdd } else { FillRule::NonZero },
             ..Default::default()
         };
         let mut current: Option<progpu_native_point> = None;
@@ -371,7 +371,7 @@ impl PathData {
             let flags = &self.flags[figure.first_segment as usize..(figure.first_segment + figure.segment_count) as usize];
             for (value, flag) in source.iter().zip(flags) {
                 pieces.clear();
-                if value.kind == PROGPU_NATIVE_PATH_SEGMENT_ARC as u32 {
+                if value.kind == PROGPU_NATIVE_PATH_SEGMENT_ARC {
                     arc_to_cubics(value, &mut pieces);
                 } else {
                     pieces.push(*value);
@@ -380,10 +380,10 @@ impl PathData {
                     let mut mapped = *piece;
                     mapped.p0 = map(piece.p0);
                     mapped.p1 = map(piece.p1);
-                    if piece.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                    if piece.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE {
                         mapped.p2 = map(piece.p2);
                     }
-                    if piece.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 || piece.kind == PROGPU_NATIVE_PATH_SEGMENT_RATIONAL_CUBIC as u32 {
+                    if piece.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC || piece.kind == PROGPU_NATIVE_PATH_SEGMENT_RATIONAL_CUBIC {
                         mapped.p3 = map(piece.p3);
                     }
                     result.segments.push(mapped);
@@ -428,7 +428,7 @@ impl PathData {
             let end = first.checked_add(figure.segment_count as usize)?;
             let segs = self.segments.get(first..end)?;
             for seg in segs {
-                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE {
                     return None;
                 }
                 if !include(seg.p0) || !include(seg.p1) {
@@ -525,7 +525,7 @@ impl PathData {
         let last_end = end_point(clean.last()?);
         let first_start = clean[0].p0;
         if dist(last_end, first_start) > CONT_EPS {
-            clean.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, last_end, first_start));
+            clean.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, last_end, first_start));
         }
         if clean.len() < 2 || clean.len() > 8 {
             return None;
@@ -533,8 +533,8 @@ impl PathData {
 
         // Case 1: Axis-aligned ellipse represented as two half-turn arcs (e.g. `EllipseGeometry`).
         if clean.len() == 2
-            && clean[0].kind == PROGPU_NATIVE_PATH_SEGMENT_ARC as u32
-            && clean[1].kind == PROGPU_NATIVE_PATH_SEGMENT_ARC as u32
+            && clean[0].kind == PROGPU_NATIVE_PATH_SEGMENT_ARC
+            && clean[1].kind == PROGPU_NATIVE_PATH_SEGMENT_ARC
         {
             let arc_axes = |arc: &progpu_native_path_segment| -> Option<(f64, f64, f64, f64, f64)> {
                 let rot = f32::from_bits(arc.pad2) as f64;
@@ -613,7 +613,7 @@ impl PathData {
             let ep = end_point(seg);
             let bx = ep.x as f64;
             let by = ep.y as f64;
-            if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+            if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
                 let (side, seg_dir, len) = if (ay - min_y).abs() <= tol && (by - min_y).abs() <= tol {
                     (0usize, if bx > ax { 1i8 } else { -1i8 }, (bx - ax).abs())
                 } else if (ax - max_x).abs() <= tol && (bx - max_x).abs() <= tol {
@@ -667,7 +667,7 @@ impl PathData {
                     return None;
                 }
                 let curve_tol = (rx.max(ry) * 5e-3).max(tol * 2.0);
-                if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 {
+                if seg.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC {
                     let exp_p1x = ax + KAPPA * (cx_box - ax);
                     let exp_p1y = ay + KAPPA * (cy_box - ay);
                     let exp_p2x = bx + KAPPA * (cx_box - bx);
@@ -902,7 +902,7 @@ impl PathData {
             let mut end_pt: Option<(f64, f64)> = None;
 
             for (seg, &flag) in segs.iter().zip(flags.iter()) {
-                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                if seg.kind != PROGPU_NATIVE_PATH_SEGMENT_LINE {
                     return None;
                 }
                 if flag & SEGMENT_STROKED == 0 {
@@ -1158,11 +1158,11 @@ impl PathData {
                 }
                 let value = &self.segments[index];
                 match value.kind {
-                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 => points.push(value.p1),
-                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 => {
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_LINE => points.push(value.p1),
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC => {
                         flatten(&[value.p0, value.p1, value.p2], tolerance, &mut points)
                     }
-                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 => {
+                    kind if kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC => {
                         flatten(&[value.p0, value.p1, value.p2, value.p3], tolerance, &mut points)
                     }
                     _ => return None,
@@ -1185,13 +1185,15 @@ impl PathData {
     /// Cached flat polyline representation for fast GPU stroke submission without per-frame
     /// curve flattening or point-buffer copying on static geometries.
     pub(crate) fn cached_stroke_polylines(&self, tolerance: f64) -> Option<Arc<FlatStrokePolylines>> {
-        let tol = tolerance.max(1.0e-3);
+        // Quantize tolerance down to sqrt(2) steps so animated zoom/scale reuses flattened
+        // polylines without ever producing coarser tessellation than requested.
+        let raw_tol = tolerance.max(1.0e-3);
+        let bucket = (raw_tol.log2() * 2.0).floor() * 0.5;
+        let tol = bucket.exp2().max(1.0e-3);
         let key = (tol as f32).to_bits();
         if let Ok(guard) = self.stroke_cache.lock() {
-            if let Some((cached_key, cached)) = guard.as_ref() {
-                if *cached_key == key {
-                    return cached.clone();
-                }
+            if let Some((_, cached)) = guard.iter().find(|(k, _)| *k == key) {
+                return cached.clone();
             }
         }
         let built = self.stroke_polylines(tol).map(|figures| {
@@ -1207,7 +1209,14 @@ impl PathData {
             Arc::new(FlatStrokePolylines { points, spans })
         });
         if let Ok(mut guard) = self.stroke_cache.lock() {
-            *guard = Some((key, built.clone()));
+            if let Some(pos) = guard.iter().position(|(k, _)| *k == key) {
+                guard[pos].1 = built.clone();
+            } else {
+                if guard.len() >= 4 {
+                    guard.remove(0);
+                }
+                guard.push((key, built.clone()));
+            }
         }
         built
     }
@@ -1258,7 +1267,7 @@ impl PathData {
             let mut commands = vec![GeometryPathSegment::MoveTo(to_point(figure.start))];
             for value in &self.segments[range] {
                 pieces.clear();
-                if value.kind == PROGPU_NATIVE_PATH_SEGMENT_ARC as u32 {
+                if value.kind == PROGPU_NATIVE_PATH_SEGMENT_ARC {
                     arc_to_cubics(value, &mut pieces);
                 } else {
                     pieces.push(*value);
@@ -1337,13 +1346,13 @@ fn native_pen(pen: &dyn IPen) -> (progpu_native_geometry_query_pen, Vec<f32>) {
         PenLineCap::Flat => PROGPU_NATIVE_STROKE_CAP_FLAT,
         PenLineCap::Round => PROGPU_NATIVE_STROKE_CAP_ROUND,
         PenLineCap::Square => PROGPU_NATIVE_STROKE_CAP_SQUARE,
-    } as u32;
+    };
     // A miter beyond its limit becomes a bevel, as in the other backends.
     let join = match pen.line_join() {
         PenLineJoin::Bevel => PROGPU_NATIVE_STROKE_JOIN_BEVEL,
         PenLineJoin::Miter => PROGPU_NATIVE_STROKE_JOIN_MITER_OR_BEVEL,
         PenLineJoin::Round => PROGPU_NATIVE_STROKE_JOIN_ROUND,
-    } as u32;
+    };
     let (dashes, offset) = match pen.dash_style() {
         Some(style) => (
             style.dashes().unwrap_or_default().iter().map(|value| *value as f32).collect::<Vec<_>>(),
@@ -1390,7 +1399,7 @@ impl PathBuilder {
             // The transport's closed figures return to their start explicitly.
             if figure.segment_count != 0 && (self.current.x != figure.start.x || self.current.y != figure.start.y) {
                 let start = figure.start;
-                self.data.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, self.current, start));
+                self.data.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, self.current, start));
                 self.data.flags.push(SEGMENT_STROKED);
                 self.data.figures.last_mut().unwrap().segment_count += 1;
             }
@@ -1438,7 +1447,7 @@ impl IGeometryContext for PathBuilder {
         let clockwise = sweep_direction == SweepDirection::Clockwise;
         match resolve_arc(self.current, end, size, rotation_angle as f32, is_large_arc, clockwise) {
             Some((center, rx, ry, theta, delta)) => {
-                let mut arc = segment(PROGPU_NATIVE_PATH_SEGMENT_ARC as u32, self.current, end);
+                let mut arc = segment(PROGPU_NATIVE_PATH_SEGMENT_ARC, self.current, end);
                 arc.p2 = center;
                 arc.p3 = progpu_native_point { x: rx, y: ry };
                 arc.pad0 = theta.to_bits();
@@ -1447,7 +1456,7 @@ impl IGeometryContext for PathBuilder {
                 self.push(arc, is_stroked);
             }
             // A degenerate arc (no radius, or coincident ends) is a line.
-            None => self.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, self.current, end), is_stroked),
+            None => self.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, self.current, end), is_stroked),
         }
     }
 
@@ -1456,14 +1465,14 @@ impl IGeometryContext for PathBuilder {
     }
 
     fn cubic_bezier_to(&mut self, control_point1: Point, control_point2: Point, end_point: Point, is_stroked: bool) {
-        let mut value = segment(PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32, self.current, point(control_point1));
+        let mut value = segment(PROGPU_NATIVE_PATH_SEGMENT_CUBIC, self.current, point(control_point1));
         value.p2 = point(control_point2);
         value.p3 = point(end_point);
         self.push(value, is_stroked);
     }
 
     fn quadratic_bezier_to(&mut self, control_point: Point, end_point: Point, is_stroked: bool) {
-        let mut value = segment(PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32, self.current, point(control_point));
+        let mut value = segment(PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC, self.current, point(control_point));
         value.p2 = point(end_point);
         self.push(value, is_stroked);
     }
@@ -1473,7 +1482,7 @@ impl IGeometryContext for PathBuilder {
             self.begin(self.current, true);
         }
         let end = point(point_to);
-        self.data.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, self.current, end));
+        self.data.segments.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, self.current, end));
         self.data.flags.push(if is_stroked { SEGMENT_STROKED } else { 0 });
         self.data.figures.last_mut().unwrap().segment_count += 1;
         self.current = end;
@@ -1549,7 +1558,7 @@ impl Measure {
                 return None;
             }
             let zero = progpu_native_point { x: 0.0, y: 0.0 };
-            let mut pieces = vec![segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, zero, zero); count as usize];
+            let mut pieces = vec![segment(PROGPU_NATIVE_PATH_SEGMENT_LINE, zero, zero); count as usize];
             if progpu_native_path_measure_segment(self.0, 0, start as f32, stop as f32, pieces.as_mut_ptr(), count, &mut count)
                 != PROGPU_NATIVE_STATUS_SUCCESS
             {
