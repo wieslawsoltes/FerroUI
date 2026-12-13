@@ -105,7 +105,7 @@ android = ["desktop", "dep:ferroui-android"]
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-fonts-inter"]
+headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.

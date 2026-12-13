@@ -10,6 +10,7 @@ use ferroui_base::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
 use std::any::Any;
+#[cfg(feature = "outline-text")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -56,6 +57,7 @@ fn create_font(font: &Font, text_options: TextOptions) -> Font {
 }
 
 /// Whether glyphs are drawn as their outlines (`set_text_as_outlines`).
+#[cfg(feature = "outline-text")]
 static TEXT_AS_OUTLINES: AtomicBool = AtomicBool::new(false);
 
 /// Draws text as the outlines of its glyphs, filled by Skia's own rasteriser, instead of the glyph
@@ -64,12 +66,15 @@ static TEXT_AS_OUTLINES: AtomicBool = AtomicBool::new(false);
 /// glyphs each in their own way, while the outlines of a glyph, read at the units-per-em size of
 /// its font, are the font's own integer coordinates on every platform, so the same text gives the
 /// same pixels on macOS, Windows and Linux. It holds for the process; a GPU renderer is never
-/// asked for it.
+/// asked for it. Only with the feature `outline-text`, so that a renderer built without it has no
+/// check of it in the draw of a glyph run.
+#[cfg(feature = "outline-text")]
 pub fn set_text_as_outlines(value: bool) {
     TEXT_AS_OUTLINES.store(value, Ordering::Relaxed);
 }
 
 /// Whether text is drawn as outlines ([`set_text_as_outlines`]).
+#[cfg(feature = "outline-text")]
 pub fn text_as_outlines() -> bool {
     TEXT_AS_OUTLINES.load(Ordering::Relaxed)
 }
@@ -263,6 +268,7 @@ impl GlyphRunImpl {
         );
         let text_options = Self::resolve_text_options(text_options, render_options);
         let origin = skia_safe::Point::new(origin.x as f32, origin.y as f32);
+        #[cfg(feature = "outline-text")]
         if text_as_outlines() {
             self.draw_outlines(canvas, origin, paint);
             return;
@@ -294,6 +300,7 @@ impl GlyphRunImpl {
     }
 }
 
+#[cfg(feature = "outline-text")]
 impl GlyphRunImpl {
     /// Draws the glyphs as their outlines ([`set_text_as_outlines`]): each outline is read at the
     /// units-per-em size of the font, where its points are the integer coordinates of the font on
