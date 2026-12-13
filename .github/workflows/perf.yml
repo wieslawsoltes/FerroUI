@@ -64,6 +64,11 @@ on:
         type: boolean
         required: false
         default: false
+      pgo:
+        description: Measure LLVM IRPGO and hybrid thin-LTO + PGO release builds on macOS using scripts/perf/pgo_build.py (#2235)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -1192,3 +1197,40 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
           done
           echo '```' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Opt-in LLVM IRPGO and hybrid thin-LTO + PGO measurement on macOS (#2235).
+  macos-pgo:
+    name: LLVM IRPGO and hybrid thin-LTO + PGO (macOS)
+    if: inputs.pgo
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Check out the ref
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          ref: ${{ inputs.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - name: Run PGO pipeline on ferroui-gui-bench (quartz raster)
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          python3 scripts/perf/pgo_build.py \
+            --package ferroui-gui-bench --bin ferroui-gui-bench \
+            --no-default-features --features quartz \
+            --lto thin \
+            --hybrid-cold-crates default \
+            --startup-cmd '{bin} --backend quartz --surface raster --only app:30' \
+            --train-cmd '{bin} --backend quartz --surface raster --only app:300' \
+            --work-dir "$RUNNER_TEMP/pgo-work" \
+            --json-out "$RUNNER_TEMP/pgo-summary.json"
+          {
+            echo "## LLVM IRPGO + hybrid thin-LTO (`$REF` at `$(git rev-parse HEAD)`)"
+            echo
+            echo '```json'
+            cat "$RUNNER_TEMP/pgo-summary.json"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/pgo-work"
