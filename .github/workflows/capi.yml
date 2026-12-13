@@ -255,7 +255,7 @@ jobs:
         run: make -C samples/CApi test
       - name: PNG captures on the headless platform
         run: make -C samples/CApi test-capture
-      # The headless API (docs/c-abi.md, section 27): the golden scenes compared exactly with
+      # The headless API (docs/c-abi.md, section 37): the golden scenes compared exactly with
       # samples/CApi/goldens, which the macOS, Linux and Windows jobs all check, so the same scene
       # gives the same pixels on the three. A difference writes what rendered to the artefact.
       - name: The headless API and its golden scenes
@@ -491,7 +491,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-csharp
 
-  # The golden scenes of the headless API on Windows (docs/c-abi.md, section 27): the third system of
+  # The golden scenes of the headless API on Windows (docs/c-abi.md, section 37): the third system of
   # the proof that a scene renders to the same pixels everywhere (macOS and Linux run them above).
   headless-windows:
     needs: gate
