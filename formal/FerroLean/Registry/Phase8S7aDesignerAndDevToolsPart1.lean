@@ -1,0 +1,183 @@
+import FerroLean.Core.LawEntry
+
+namespace FerroLean.Registry
+
+def lawsPhase8S7aDesignerAndDevToolsPart1 : List LawEntry := [
+  { theoremName := "FerroLean.Designer.WorkspaceTimeline.timeline_viewport_positive_span_and_fallback"
+    subsystem   := "Designer Timeline Viewport"
+    sourceFile  := "src/FerroUI.Designer/workspace_timeline/viewport.rs"
+    sourceLines := "L82-L108"
+    summary     := "timeline_ruler returns None for duration <= 0 and guarantees every returned viewport satisfies 0 <= start < end <= duration." },
+  { theoremName := "FerroLean.Designer.WorkspaceAnimation.remove_state_preserves_transition_referential_integrity"
+    subsystem   := "Designer Rust State Graph"
+    sourceFile  := "src/FerroUI.Designer/workspace_animation/rust_states/structure.rs"
+    sourceLines := "L121-L128"
+    summary     := "Removing state s and retaining routes with from != Some s && to != s leaves zero dangling references to s." },
+  { theoremName := "FerroLean.Designer.TimelineLane.easing_plot_scale_pos_and_span_nonzero"
+    subsystem   := "Designer Easing Preview Plot"
+    sourceFile  := "src/FerroUI.Designer/timeline_lane/easing_preview/plot.rs"
+    sourceLines := "L15-L63"
+    summary     := "Plot::new guarantees low <= 0 < 1 <= high so high - low >= 1 > 0, scale >= 1, and clamped rect dimensions >= 0." },
+  { theoremName := "FerroLean.Designer.RsxDocument.projected_identity_rejects_stale_edit_and_atomic_restore"
+    subsystem   := "Designer RSX Document History"
+    sourceFile  := "src/FerroUI.Designer/rsx_document/history.rs"
+    sourceLines := "L20-L48"
+    summary     := "ProjectedIdentity rejects stale edits when expected != markup and takes identity apply_projection iff markup == basis." },
+  { theoremName := "FerroLean.Designer.DesignHandoff.handoff_review_clears_colliding_copy_destinations"
+    subsystem   := "Designer Handoff Review"
+    sourceFile  := "src/FerroUI.Designer/design_handoff/mod.rs"
+    sourceLines := "L74-L111"
+    summary     := "ReviewContext::review clears review on every row whose copy destination count > 1, ensuring approved copies have unique destinations." },
+  { theoremName := "FerroLean.Designer.InteractionSession.interaction_session_state_trigger_guard_and_noop"
+    subsystem   := "Designer Interaction Session"
+    sourceFile  := "src/FerroUI.Designer/interaction_session/state_triggers.rs"
+    sourceLines := "L22-L53"
+    summary     := "set_rust_state_trigger preserves document/dirty when !can_manipulate or patches are empty, marking dirty only on non-empty patches." },
+  { theoremName := "FerroLean.DesignerAnimation.Native.native_playback_monotonic_advance_and_stop_reset"
+    subsystem   := "Designer Animation Native Clock"
+    sourceFile  := "src/FerroUI.Designer.Animation/native/clock.rs"
+    sourceLines := "L75-L124"
+    summary     := "NativePlayback stop resets elapsed=0/inactive and advance_to rejects inactive or backward timestamps preserving elapsed' >= elapsed." },
+  { theoremName := "FerroLean.DesignerAnimation.BrushValue.gradient_shape_defaults_roundtrip_and_field_counts"
+    subsystem   := "Designer Animation Brush Geometry"
+    sourceFile  := "src/FerroUI.Designer.Animation/brush_value/geometry.rs"
+    sourceLines := "L59-L143"
+    summary     := "GradientShape::defaults round-trips class names across Linear/Radial/Conic with field counts (2,4,2) and RelativeUnit bijection." },
+  { theoremName := "FerroLean.DesignerAnimation.KeyframeSource.keyframe_shared_timing_unanimity_check"
+    subsystem   := "Designer Keyframe Timing Unanimity"
+    sourceFile  := "src/FerroUI.Designer.Animation/keyframe_source/frame.rs"
+    sourceLines := "L14-L58"
+    summary     := "Shared keyframe timing planner succeeds iff all setters share unanimous timing, requiring a split on any disagreement." },
+  { theoremName := "FerroLean.DesignerAnimation.Programs.annotation_rename_irreflexive_and_symmetric"
+    subsystem   := "Designer Animation Clip Edit"
+    sourceFile  := "src/FerroUI.Designer.Animation/programs/clip_edit.rs"
+    sourceLines := "L107-L119"
+    summary     := "is_annotation_only_rename is irreflexive (p.name != q.name) and strictly symmetric so undo of any rename is recognized." },
+  { theoremName := "FerroLean.DesignerAnimation.PropertyTransitions.transition_clock_range_symmetric_and_downward_closed"
+    subsystem   := "Designer Transition Clock Range"
+    sourceFile  := "src/FerroUI.Designer.Animation/property_transitions/timing.rs"
+    sourceLines := "L119-L124"
+    summary     := "validate_clock_range (duration + delay <= MAX_TICKS) is symmetric, downward-closed, and bounds both operands." },
+  { theoremName := "FerroLean.DesignerAnimation.States.synthetic_endpoint_ids_strictly_above_authored_max"
+    subsystem   := "Designer Projected State Routes"
+    sourceFile  := "src/FerroUI.Designer.Animation/states/projected_routes.rs"
+    sourceLines := "L63-L136"
+    summary     := "Synthetic endpoint IDs generated by incrementing from max authored ID are strictly greater than all authored IDs and pairwise distinct." },
+  { theoremName := "FerroLean.DesignerAnimation.Interactions.interaction_property_edits_minimal_and_disjoint"
+    subsystem   := "Designer Interaction Property Diff"
+    sourceFile  := "src/FerroUI.Designer.Animation/interactions/source.rs"
+    sourceLines := "L317-L338"
+    summary     := "property_edits emits zero edits on equal maps and partitions removed vs set keys disjointly." },
+  { theoremName := "FerroLean.DesignerAnimation.KeyframeComponent.keep_writable_form_promotes_nonunit_opacity_idempotently"
+    subsystem   := "Designer Keyframe Brush Form"
+    sourceFile  := "src/FerroUI.Designer.Animation/keyframe_component/native.rs"
+    sourceLines := "L45-L51"
+    summary     := "keep_writable_form promotes Literal solid brushes with opacity != 1 to Object form idempotently while preserving opacity." },
+  { theoremName := "FerroLean.DesignerAnimation.TransformListValue.transform_operation_affine_matrix_roundtrip_bijection"
+    subsystem   := "Designer Transform Matrix Affine"
+    sourceFile  := "src/FerroUI.Designer.Animation/transform_list_value/operation.rs"
+    sourceLines := "L68-L76"
+    summary     := "from_matrix admits 3x3 matrices iff column 3 is (0, 0, 1) and forms an exact round-trip bijection with affine reconstruction." },
+  { theoremName := "FerroLean.DesignerCollaborationHost.Editor.collab_review_target_mutual_exclusion_and_viewer_guard"
+    subsystem   := "Designer Collab Host Review"
+    sourceFile  := "src/FerroUI.Designer.Collaboration.Host/editor/review.rs"
+    sourceLines := "L53-L124"
+    summary     := "review_target blocks all edits while blocked, makes apply and resolve strictly mutually exclusive, and forbids Viewer custom publishes." },
+  { theoremName := "FerroLean.DesignerCore.Root.source_history_bounded_undo_redo_roundtrip"
+    subsystem   := "Designer Core SourceHistory"
+    sourceFile  := "src/FerroUI.Designer.Core/history.rs"
+    sourceLines := "L12-L83"
+    summary     := "SourceHistory preserves undo/redo <= limit, clears redo on commit, and round-trips commit -> undo -> redo for limit > 0." },
+  { theoremName := "FerroLean.DesignerCore.Ast.xml_text_source_span_monotone_and_well_formed"
+    subsystem   := "Designer Core XmlText Spans"
+    sourceFile  := "src/FerroUI.Designer.Core/ast/xml_text.rs"
+    sourceLines := "L49-L60"
+    summary     := "XmlText::source_span with monotone shift lookup preserves start + i <= offset(i) <= offset(j) for i <= j." },
+  { theoremName := "FerroLean.DesignerLanguage.Service.resource_dependency_dfs_reflexive_and_cycle_safe"
+    subsystem   := "Designer Language Resource Deps"
+    sourceFile  := "src/FerroUI.Designer.Language/service/resource_dependencies.rs"
+    sourceLines := "L6-L28"
+    summary     := "uses_resource_document visited-set DFS is reflexive, terminates on cycles, and returns false on isolated unequal nodes." },
+  { theoremName := "FerroLean.DesignerLanguage.Binding.binding_case_mismatch_anchor_gate_and_unique_match"
+    subsystem   := "Designer Language Binding Fixes"
+    sourceFile  := "src/FerroUI.Designer.Language/binding/fixes.rs"
+    sourceLines := "L59-L105"
+    summary     := "case_mismatch rejects double-anchored or unanchored non-compiled bindings and fires only when match count == 1." },
+  { theoremName := "FerroLean.DesignerLanguage.Formatting.formatter_disabled_ranges_well_formed_nested_off"
+    subsystem   := "Designer Formatting Protection"
+    sourceFile  := "src/FerroUI.Designer.Language/formatting/protection.rs"
+    sourceLines := "L23-L43"
+    summary     := "disabled_ranges uses get_or_insert on nested @formatter:off, ignores unmatched @formatter:on, and produces spans s <= e <= len." },
+  { theoremName := "FerroLean.DesignerLanguage.RustAnalyzer.ra_workspace_edit_rejects_competing_formats_and_version"
+    subsystem   := "Designer RustAnalyzer Edit"
+    sourceFile  := "src/FerroUI.Designer.Language/rust_analyzer/workspace_edit.rs"
+    sourceLines := "L73-L135"
+    summary     := "resolve_documents rejects simultaneous changes and document_changes, and guarantees single-line range end >= start." },
+  { theoremName := "FerroLean.DesignerPreview.HostedRelay.hosted_relay_keyboard_payload_exclusive_and_bounded"
+    subsystem   := "Designer Preview Hosted Keyboard"
+    sourceFile  := "src/FerroUI.Designer.Preview/hosted_relay/keyboard.rs"
+    sourceLines := "L20-L53"
+    summary     := "Relay::keyboard bounds Key (1..64) and Text (1..8192) payloads with strict mutual exclusion between key and text fields." },
+  { theoremName := "FerroLean.DesignerPreview.RsxAnimation.hosted_state_span_endpoint_falls_back_to_declaration"
+    subsystem   := "Designer Preview Hosted States"
+    sourceFile  := "src/FerroUI.Designer.Preview/rsx_animation/hosted_states.rs"
+    sourceLines := "L12-L23"
+    summary     := "hosted_state_span returns authored declaration when route is None or a synthetic endpoint, querying transitions only for non-endpoint routes." },
+  { theoremName := "FerroLean.DesignerTools.TokenHandoff.cubic_bezier_validation_clamps_x_controls_and_len4"
+    subsystem   := "Designer Token Handoff Bezier"
+    sourceFile  := "src/FerroUI.Designer.Tools/token_handoff/bezier.rs"
+    sourceLines := "L37-L52"
+    summary     := "Token handoff cubic Bezier validation accepts iff length == 4 and 0 <= x1, x2 <= scale while permitting overshoot y1, y2." },
+  { theoremName := "FerroLean.DesignerTools.Breakpoints.breakpoint_class_colon_prefix_involution"
+    subsystem   := "Designer Breakpoint PseudoClass"
+    sourceFile  := "src/FerroUI.Designer.Tools/breakpoints/fields.rs"
+    sourceLines := "L61-L88"
+    summary     := "Breakpoint class toggle enforces startsWith ':' == isPseudo and forms a normalized involution across toggle flips." },
+  { theoremName := "FerroLean.DesignerTools.TableColumns.table_column_field_can_clear_requires_editable_and_optional"
+    subsystem   := "Designer TableColumns Fields"
+    sourceFile  := "src/FerroUI.Designer.Tools/table_columns/fields.rs"
+    sourceLines := "L125-L160"
+    summary     := "ColumnField can_clear = editable && hasSource && !required guarantees required bindings can never be cleared." },
+  { theoremName := "FerroLean.DesignerTools.ItemTemplateExtract.item_template_remap_preserves_external_uri_locations"
+    subsystem   := "Designer ItemTemplate Remap"
+    sourceFile  := "src/FerroUI.Designer.Tools/item_template_extract/checks.rs"
+    sourceLines := "L306-L317"
+    summary     := "ItemTemplateExtract::remap preserves every external resource location (uri.isSome) and preserves location.uri for all inputs." },
+  { theoremName := "FerroLean.DesignerTools.Scenario.scenario_baseline_comparison_four_way_monotone_tolerance"
+    subsystem   := "Designer Scenario Baseline Report"
+    sourceFile  := "src/FerroUI.Designer.Tools/scenario/report.rs"
+    sourceLines := "L47-L70"
+    summary     := "BaselineComparison classifies into Missing/Resized/Match/Changed exhaustively and Match is monotone in max_changed_pixels." },
+  { theoremName := "FerroLean.DesignerProject.Root.relative_file_path_self_empty_and_reconstruction"
+    subsystem   := "Designer Project Relative Path"
+    sourceFile  := "src/FerroUI.Designer.Project/file_move.rs"
+    sourceLines := "L168-L192"
+    summary     := "relative_file_path strips the longest common prefix so relativePath p p = [] and applying up-steps + suffix reconstructs target." },
+  { theoremName := "FerroLean.DesignerProject.RustXaml.concat_path_depth_cap_and_single_leading_manifest"
+    subsystem   := "Designer Project Include Path"
+    sourceFile  := "src/FerroUI.Designer.Project/rust_xaml/include_path.rs"
+    sourceLines := "L6-L84"
+    summary     := "concat_path rejects depth >= 96 and admits CARGO_MANIFEST_DIR strictly once and only before any string literal." },
+  { theoremName := "FerroLean.DesignerProject.Workspace.atomic_publish_create_new_preserves_existing_slot"
+    subsystem   := "Designer Project Atomic Storage"
+    sourceFile  := "src/FerroUI.Designer.Project/workspace/storage.rs"
+    sourceLines := "L54-L100"
+    summary     := "reserve_candidate and non-replacing publish_bytes never overwrite or alter any occupied destination file." },
+  { theoremName := "FerroLean.DesignerProject.RustModules.kleene_cfg_not_involution_and_demorgan_absorption"
+    subsystem   := "Designer Project Cfg Features"
+    sourceFile  := "src/FerroUI.Designer.Project/rust_modules/features.rs"
+    sourceLines := "L28-L76"
+    summary     := "Kleene 3-valued cfg evaluator satisfies kNot involution, De Morgan duality for kAny/kAll, and false-absorption." },
+  { theoremName := "FerroLean.DesignerProject.ProjectTemplates.template_rollback_preserves_modified_user_files"
+    subsystem   := "Designer Project Template Rollback"
+    sourceFile  := "src/FerroUI.Designer.Project/project_templates/publish.rs"
+    sourceLines := "L10-L48"
+    summary     := "CreatedPaths rollback deletes a file iff its live bytes still equal the authored template bytes, preserving user edits." },
+  { theoremName := "FerroLean.DesignerProject.RsxMapping.rsx_literal_source_range_confined_and_nonempty"
+    subsystem   := "Designer Project RSX Literal Map"
+    sourceFile  := "src/FerroUI.Designer.Project/rsx_mapping/literal.rs"
+    sourceLines := "L60-L101"
+    summary     := "RSX string literal source_range rejects empty ranges and maps positive-length encoded spans strictly within quote bounds." }
+]
+
+end FerroLean.Registry
