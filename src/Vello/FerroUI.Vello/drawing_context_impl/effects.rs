@@ -1149,7 +1149,7 @@ impl DrawingContextImpl {
         let Some(gpu) = self.scene().web_gl_gpu() else {
             panic!("The scene of the context does not belong to a WebGL2 context");
         };
-        let scene: Box<dyn IVelloSceneSink> = Box::new(crate::scene::VelloWebGlSceneSink::new(gpu, width, height));
+        let scene = gpu.take_effect_sink(width, height);
         let sink = match self.sink.replace(scene) {
             Some(sink) => sink,
             None => panic!("The drawing context has been disposed"),
@@ -1160,14 +1160,14 @@ impl DrawingContextImpl {
     }
 
     /// Renders the scene of the content of `layer` and copies its area into a texture of the
-    /// pool (its first row the bottom one of the area), and drops the scene: what it painted with
-    /// is the pool's again. `None`, logged, should the render fail.
+    /// pool (its first row the bottom one of the area), and returns the scene to the context pool:
+    /// what it painted with is the pool's again. `None`, logged, should the render fail.
     fn render_web_gl_scene(
         mut scene: Box<dyn IVelloSceneSink>,
         layer: &WebGlLayer,
     ) -> Option<std::rc::Rc<crate::web_gl::VelloWebGlTexture>> {
         let rendered = scene.render_to_web_gl_texture((layer.x, layer.y, layer.width, layer.height));
-        drop(scene);
+        layer.gpu.return_effect_sink(scene);
         rendered.map_err(|error| crate::web_gl::log_render_failure(&error)).ok()
     }
 

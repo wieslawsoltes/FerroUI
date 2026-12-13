@@ -2,7 +2,10 @@
 //! desktop backends, with the Fluent theme), calls the start callback, and runs the main loop until
 //! the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called. A host that owns
 //! the loop sets the application up with [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)
-//! instead (`hosted.rs`).
+//! instead (`hosted.rs`). With `FERROUI_HEADLESS=1` the platform is the headless one, which draws
+//! with Skia on the CPU and the embedded Inter family, so that `ferro_window_capture_png` writes
+//! the same pixels for the same operating system version, processor architecture and fonts (the
+//! glyphs are rasterized by the text system of the operating system; docs/c-abi.md, section 37).
 
 use crate::error::{status, Error, Result};
 use crate::handles;
@@ -12,6 +15,8 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_base::Ref;
 use ferroui_controls::Window;
 use std::cell::{Cell, RefCell};
+#[cfg(any(feature = "headless", feature = "capture"))]
+use std::ffi::c_char;
 use std::ffi::c_void;
 
 /// The state of the application of the UI thread.
@@ -22,6 +27,11 @@ struct AppState {
     started: Cell<bool>,
     /// Whether the application is host-driven (`ferro_app_init_hosted`).
     hosted: Cell<bool>,
+    /// Whether the application runs on the headless platform: `ferro_headless_init`, or
+    /// `ferro_app_run` with `FERROUI_HEADLESS=1`. Only with the feature `headless`: without it the
+    /// platform is never the headless one.
+    #[cfg(feature = "headless")]
+    headless: Cell<bool>,
     /// Ends the main loop.
     stop: RefCell<Option<CancellationToken>>,
     /// The windows shown with `ferro_show` that are open: held here until they close, so that a
@@ -87,6 +97,67 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
         ferroui_controls::WindowBaseImpl::show(&*window);
         Ok(())
     })
+}
+
+/// Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
+/// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels,
+/// replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6).
+/// On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`)
+/// the call lays the window out and renders it, and the pixels are the same for the same operating
+/// system version, processor architecture and fonts; in a library built with the feature `headless`.
+/// On the platform of the operating system the frame is read back from the renderer that drew it on
+/// the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the
+/// area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside
+/// the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks
+/// can run before it returns.
+///
+/// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read
+/// its frame back, or when the library has no capture for the platform the window is on;
+/// [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a
+/// minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the
+/// render thread did not answer within 10 seconds. Only in a library built with the feature
+/// `headless` or `capture` (the areas `headless` and `capture`). UI thread only.
+///
+/// # Safety
+/// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
+#[cfg(any(feature = "headless", feature = "capture"))]
+#[no_mangle]
+pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus {
+    status(|| {
+        // SAFETY: the caller passes a string as `ferro_set_str` documents.
+        let path = unsafe { crate::strings::borrowed(path, length) }?;
+        let window = self::window(window)?;
+        if path.is_empty() {
+            return Err(Error::new(FERRO_INVALID_ARGUMENT, "the path is empty"));
+        }
+        capture(&window, path)
+    })
+}
+
+#[cfg(feature = "headless")]
+fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
+    use ferroui_base::media::imaging::PngBitmapEncoderOptions;
+    use ferroui_headless::HeadlessWindowExtensions;
+
+    if !APP.with(|app| app.headless.get()) {
+        return capture_shown!(window, path);
+    }
+    if !window.is_visible() {
+        return Err(Error::new(FERRO_INVALID_STATE, "the window is not shown (ferro_show)"));
+    }
+    window.update_layout();
+    let frame = window
+        .capture_rendered_frame()
+        .ok_or_else(|| Error::new(FERRO_INVALID_STATE, "the window has rendered no frame"))?;
+    frame
+        .save_to_file(path, &PngBitmapEncoderOptions::default().into())
+        .map_err(|error| Error::new(crate::FERRO_ERROR, format!("{path}: {error}")))
+}
+
+/// Without the headless platform every shown window is captured from its renderer (the area `capture`).
+#[cfg(all(feature = "capture", not(feature = "headless")))]
+fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
+    crate::capture::capture_shown(window, path)
 }
 
 /// Closes the window `window`, as its close button does. UI thread only.
@@ -169,11 +240,29 @@ pub(crate) fn begin_hosted() -> Result<()> {
     })
 }
 
+/// Sets the headless mode up (`ferro_headless_init`): host-driven, on the headless platform.
+/// [`FERRO_INVALID_STATE`] as for [`begin_hosted`].
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+pub(crate) fn begin_headless() -> Result<()> {
+    begin_hosted()?;
+    APP.with(|app| app.headless.set(true));
+    Ok(())
+}
+
+/// Whether the application runs on the headless platform: `ferro_headless_init`, or
+/// `ferro_app_run` with `FERROUI_HEADLESS=1`.
+#[cfg(feature = "headless")]
+pub(crate) fn is_headless() -> bool {
+    APP.with(|app| app.headless.get())
+}
+
 /// Undoes [`begin_hosted`] when the setup of the platform failed.
 pub(crate) fn abort_hosted() {
     APP.with(|app| {
         app.hosted.set(false);
         app.started.set(false);
+        #[cfg(feature = "headless")]
+        app.headless.set(false);
     });
 }
 
@@ -195,26 +284,28 @@ pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     }
 }
 
-/// An Android application is started by its activity, which owns the loop of the main thread:
-/// the library is host-driven there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
-#[cfg(all(feature = "desktop", target_os = "android"))]
+/// An Android application is started by its activity, an iOS application by `UIApplicationMain`
+/// and a page by the browser, which own the loop of the main thread: the library is host-driven
+/// there ([`ferro_app_init_hosted`](crate::ferro_app_init_hosted)).
+#[cfg(all(feature = "desktop", any(target_os = "android", target_os = "ios", target_family = "wasm")))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     let _ = (on_start, token);
     APP.with(|app| app.started.set(false));
     Err(Error::new(
         crate::FERRO_NOT_SUPPORTED,
-        "on Android the activity runs the loop: set the library up with ferro_app_init_hosted",
+        "on Android, iOS and in the browser the host runs the loop: set the library up with ferro_app_init_hosted",
     ))
 }
 
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
+#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     use ferroui_controls::{AppBuilder, Application};
+    #[cfg(not(any(feature = "headless", feature = "app-name")))]
     use ferroui_desktop::AppBuilderDesktopExtensions;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut result = Ok(());
-    AppBuilder::configure::<Application>().use_platform_detect().start(
+    app_platform!(AppBuilder::configure::<Application>()).start(
         |app, _| {
             app.styles().add(theme().as_style());
             let stop = CancellationToken::new();
@@ -237,9 +328,56 @@ fn run(on_start: unsafe extern "C" fn(i64) -> i64, token: i64) -> Result<()> {
     result
 }
 
+/// The platform [`ferro_app_run`] sets the application of `builder` up on: the platform of the
+/// operating system, or the headless one with `FERROUI_HEADLESS=1` and the feature `headless`
+/// (without the feature the variable is not read, and the library has no
+/// `ferro_window_capture_png`); and the name of `ferro_app_set_name`, if one was set.
+#[cfg(all(any(feature = "headless", feature = "app-name"), feature = "desktop", not(target_os = "android")))]
+#[inline(always)]
+pub(crate) fn platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
+    use ferroui_desktop::AppBuilderDesktopExtensions;
+
+    #[cfg(feature = "headless")]
+    let builder = if headless_requested() {
+        APP.with(|app| app.headless.set(true));
+        headless_platform(builder)
+    } else {
+        builder.use_platform_detect()
+    };
+    #[cfg(not(feature = "headless"))]
+    let builder = builder.use_platform_detect();
+    name_application!(&builder);
+    builder
+}
+
+/// Whether the environment asks for the headless platform: `FERROUI_HEADLESS=1`.
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+fn headless_requested() -> bool {
+    std::env::var_os("FERROUI_HEADLESS").is_some_and(|value| value == "1")
+}
+
+/// The headless platform of `FERROUI_HEADLESS=1`: Skia on the CPU, at one pixel per unit, with the embedded
+/// Inter family as the default, so no font or graphics device of the machine reaches the pixels.
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+fn headless_platform(builder: &ferroui_controls::AppBuilder) -> ferroui_controls::AppBuilder {
+    use ferroui_base::media::FontManagerOptions;
+    use ferroui_fonts_inter::AppBuilderExtension;
+    use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+    use ferroui_skia::SkiaApplicationExtensions;
+
+    builder
+        .use_skia()
+        .use_headless(FerroHeadlessPlatformOptions { use_headless_drawing: false, ..FerroHeadlessPlatformOptions::default() })
+        .with_inter_font()
+        .with(std::rc::Rc::new(FontManagerOptions {
+            default_family_name: Some("fonts:Inter#Inter".into()),
+            ..FontManagerOptions::default()
+        }))
+}
+
 /// With `FERROUI_SMOKE_EXIT_MS=<n>`, the shown windows close after `n` milliseconds and the loop
 /// ends.
-#[cfg(all(feature = "desktop", not(target_os = "android")))]
+#[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
 fn smoke_exit() {
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     let Some(ms) = std::env::var("FERROUI_SMOKE_EXIT_MS").ok().and_then(|value| value.parse::<u64>().ok()) else {

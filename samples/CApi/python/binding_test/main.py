@@ -11,8 +11,10 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bindings", "python", "full"))
 
 from ferroui import (  # noqa: E402
-    Border, Button, Control, FerroError, FerroObject, Grid, HorizontalAlignment, StackPanel, TextBlock,
-    check_library, event_id, init, load_markup, raise_event,
+    Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
+    HorizontalAlignment, KeyFrameAnimation, PIXEL_BGRA8888, StackPanel, TextBlock, ValueBatch,
+    WeakObject, animation_clock_advance, animation_clock_manual, check_library, event_id,
+    get_values, init, load_markup, property_id, raise_event, release_any, release_drain, set_values,
 )
 
 import ferroui as _ferroui  # noqa: E402
@@ -143,6 +145,65 @@ def test_errors():
     border.release()
 
 
+def test_images():
+    # Bitmaps belong to the renderer of an application: without one (these tests) they are an error
+    # with its status, never a crash; with one, the whole shared-buffer pattern.
+    not_supported = -12
+    try:
+        bitmap = Bitmap.create(8, 8, PIXEL_BGRA8888)
+    except FerroError as error:
+        check(error.status == not_supported, "a bitmap needs a renderer")
+    else:
+        with bitmap.lock() as lock:
+            check(lock.width == 8 and lock.stride >= 32, "the memory of a lock")
+            lock.memory[0:4] = b"\x01\x02\x03\x04"
+        check(bitmap.generation == 2, "a release after a write raises the generation")
+        check(bitmap.read_pixels(0, 0, 1, 1, 4) == b"\x01\x02\x03\x04", "read back")
+        bitmap.release()
+    button = Button()
+    try:
+        BufferLock(button)
+        check(False, "a button has no memory to lock")
+    except FerroError as error:
+        check(error.status == not_supported, "with its status")
+    button.release()
+
+
+def test_event_data():
+    button = Button()
+    seen = []
+
+    def handler(sender):
+        source = Event.source()
+        seen.append((Event.value(Event.HANDLED), source == sender))
+        if source is not None:
+            source.release()
+        Event.set_handled()
+
+    button.on_click(handler)
+    raise_event(button, event_id("Click"))
+    check(seen == [(0.0, True)], "the data of the event from a handler")
+    value = Event.value(Event.KEY)
+    check(value != value, "no event outside a handler")
+    button.release()
+
+
+def test_animations():
+    animation_clock_manual(True)
+    text = TextBlock()
+    opacity = property_id("Opacity")
+    fade = KeyFrameAnimation.create(1.0).key_frame(0, opacity, 0).key_frame(1, opacity, 1).easing("LinearEasing")
+    run = fade.start(text)
+    animation_clock_advance(0)
+    animation_clock_advance(0.5)
+    check(abs(text.opacity - 0.5) < 1e-6, "an animation on the manual clock")
+    run.stop()
+    check(text.opacity == 1.0, "a stopped run gives the value back")
+    animation_clock_manual(False)
+    fade.release()
+    text.release()
+
+
 def test_markup():
     root = load_markup(
         '<StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
@@ -157,6 +218,67 @@ def test_markup():
         check(True, "a missing name is an error")
     title.release()
     root.release()
+
+
+def test_tagged_values():
+    """Many properties in one call (docs/c-abi.md, section 27), and what it saves through ctypes."""
+    import time
+
+    blocks = [TextBlock() for _ in range(100)]
+    font_size, text, margin = property_id("FontSize"), property_id("Text"), property_id("Margin")
+    set_values([(blocks[0], text, "batched"), (blocks[0], margin, (1, 2, 3, 4))]
+               + [(block, font_size, 15.0) for block in blocks])
+    check(blocks[0].text == "batched", "a text of a batch")
+    check(all(block.font_size == 15 for block in blocks), "the numbers of a batch")
+    read = get_values([(blocks[0], text), (blocks[0], margin), (blocks[1], font_size)])
+    check(read == ["batched", (1.0, 2.0, 3.0, 4.0), 15.0], f"a batch read back: {read}")
+    try:
+        set_values([(blocks[0], property_id("Grid.Row"), -1)])
+        check(False, "an invalid value in a batch")
+    except FerroError as error:
+        check(error.status == -11, "the status of the record that failed")
+    rounds = 20
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        for block in blocks:
+            block.font_size = 12.0 + (round_ & 1)
+    calls = (time.perf_counter() - start) / (rounds * len(blocks))
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        set_values([(block, font_size, 12.0 + (round_ & 1)) for block in blocks])
+    batch = (time.perf_counter() - start) / (rounds * len(blocks))
+    kept = ValueBatch([(block, font_size) for block in blocks])
+    start = time.perf_counter()
+    for round_ in range(rounds):
+        for index in range(len(blocks)):
+            kept.set_number(index, 12.0 + (round_ & 1))
+        kept.apply()
+    batch_kept = (time.perf_counter() - start) / (rounds * len(blocks))
+    check(blocks[0].font_size == 12.0 + ((rounds - 1) & 1), "a kept batch")
+    print(f"python: a write of FontSize, one call each {calls * 1e9:.0f} ns, set_values of 100 {batch * 1e9:.0f} ns, "
+          f"a kept ValueBatch of 100 {batch_kept * 1e9:.0f} ns")
+    for block in blocks:
+        block.release()
+
+
+def test_lifetimes():
+    """A release from another thread, as a finalizer makes it, and a weak handle (section 29)."""
+    import threading
+
+    panel = StackPanel()
+    text = TextBlock()
+    panel.add_child(text)
+    weak = WeakObject(text)
+    worker = threading.Thread(target=release_any, args=(text,))
+    worker.start()
+    worker.join()
+    check(release_drain() in (0, 1), "the release of the other thread")
+    again = weak.get()
+    check(again is not None, "the panel keeps the text block")
+    again.release()
+    panel.release()
+    check(weak.get() is None, "gone with its panel")
+    weak.free()
 
 
 def test_operations():
@@ -282,12 +404,17 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_tagged_values()
+    test_lifetimes()
     test_diagnostics()
     test_system()
     test_theming()
     test_lists()
     test_data()
     test_operations()
+    test_images()
+    test_event_data()
+    test_animations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")

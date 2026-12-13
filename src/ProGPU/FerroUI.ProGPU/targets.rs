@@ -435,9 +435,9 @@ export function progpuJsPendingAsyncPipelineCount() {
                         timer.stop();
                         return;
                     }
-                    // Backpressure: wait for in-flight async pipeline compilations to finish
-                    // before dispatching the next batch so slower GPUs never build a backlog.
-                    if js_pending_async_pipeline_count() > 0 {
+                    // Backpressure: allow up to 8 pipelines compiling concurrently so WebGPU
+                    // shader prewarm finishes rapidly without saturating slow GPUs.
+                    if js_pending_async_pipeline_count() >= 8 {
                         return;
                     }
                     prewarm_cb.enqueue_new_custom_effects();
@@ -447,7 +447,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         progpu_native_browser_bridge_set_async_pipelines(1);
                     }
                     if !prewarm_cb.builtin_done.get() {
-                        match engine_cb.prewarm_step(2) {
+                        match engine_cb.prewarm_step(4) {
                             Some(0) | None => prewarm_cb.builtin_done.set(true),
                             Some(_) => {}
                         }
@@ -458,7 +458,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                         if gpu_cb.has_offscreen() {
                             match gpu_cb.offscreen() {
                                 Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                    match offscreen.prewarm_step(2) {
+                                    match offscreen.prewarm_step(4) {
                                         Some(0) | None => prewarm_cb.offscreen_done.set(true),
                                         Some(_) => {}
                                     }
@@ -497,7 +497,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 progpu_native_browser_bridge_sync_limits();
                 self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
-                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32 {
+                let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM {
                     TargetFormat::Rgba8
                 } else {
                     TargetFormat::Bgra8
@@ -567,8 +567,8 @@ export function progpuJsPendingAsyncPipelineCount() {
             let height = (size.height as u32).min(max_dim);
             let render_size = PixelSize::new(width as i32, height as i32);
             let native_format = match format {
-                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
-                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+                TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
+                TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
             };
             let target_id = surface.target_id();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();

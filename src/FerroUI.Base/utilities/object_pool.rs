@@ -68,20 +68,21 @@ impl<T> ObjectPool<T> {
             }
         }
 
-        // Check if pool is full (fast check without lock)
-        if self.count.load(Ordering::SeqCst) >= self.max_size {
-            return;
+        // Atomically reserve a slot without overflowing `i32` or exceeding `max_size`.
+        let mut current = self.count.load(Ordering::SeqCst);
+        loop {
+            if current >= self.max_size {
+                return;
+            }
+            let Some(next) = current.checked_add(1) else {
+                return;
+            };
+            match self.count.compare_exchange_weak(current, next, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
         }
-
-        // Try to increment count, but check again in case of race condition
-        let current_count = self.count.fetch_add(1, Ordering::SeqCst) + 1;
-
-        if current_count <= self.max_size {
-            self.items.lock().unwrap_or_else(PoisonError::into_inner).push(item);
-        } else {
-            // Pool is full, decrement and discard
-            self.count.fetch_sub(1, Ordering::SeqCst);
-        }
+        self.items.lock().unwrap_or_else(PoisonError::into_inner).push(item);
     }
 }
 
