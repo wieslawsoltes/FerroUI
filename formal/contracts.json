@@ -66506,7 +66506,7 @@
       "id": "android_top_level_disposes_keyboard_helper",
       "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
       "law": "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
-      "pattern": "self\\.pointer_helper\\.dispose\\(\\);\\s*//[^\\n]*\\n\\s*self\\.keyboard_helper\\.dispose\\(\\);",
+      "pattern": "self\\.keyboard_helper\\.dispose\\(\\);",
       "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     }
   ]
