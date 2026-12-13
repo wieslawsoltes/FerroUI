@@ -27,8 +27,9 @@ struct AppState {
     started: Cell<bool>,
     /// Whether the application is host-driven (`ferro_app_init_hosted`).
     hosted: Cell<bool>,
-    /// Whether `ferro_app_run` runs on the headless platform (`FERROUI_HEADLESS=1`). Only with the
-    /// feature `headless`: without it the platform is never the headless one.
+    /// Whether the application runs on the headless platform: `ferro_headless_init`, or
+    /// `ferro_app_run` with `FERROUI_HEADLESS=1`. Only with the feature `headless`: without it the
+    /// platform is never the headless one.
     #[cfg(feature = "headless")]
     headless: Cell<bool>,
     /// Ends the main loop.
@@ -132,7 +133,7 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     if !APP.with(|app| app.headless.get()) {
         return Err(Error::new(
             crate::FERRO_NOT_SUPPORTED,
-            "a window is captured on the headless platform: run with FERROUI_HEADLESS=1",
+            "a window is captured on the headless platform: ferro_headless_init, or FERROUI_HEADLESS=1",
         ));
     }
     if !window.is_visible() {
@@ -227,11 +228,29 @@ pub(crate) fn begin_hosted() -> Result<()> {
     })
 }
 
+/// Sets the headless mode up (`ferro_headless_init`): host-driven, on the headless platform.
+/// [`FERRO_INVALID_STATE`] as for [`begin_hosted`].
+#[cfg(all(feature = "headless", not(target_os = "android")))]
+pub(crate) fn begin_headless() -> Result<()> {
+    begin_hosted()?;
+    APP.with(|app| app.headless.set(true));
+    Ok(())
+}
+
+/// Whether the application runs on the headless platform: `ferro_headless_init`, or
+/// `ferro_app_run` with `FERROUI_HEADLESS=1`.
+#[cfg(feature = "headless")]
+pub(crate) fn is_headless() -> bool {
+    APP.with(|app| app.headless.get())
+}
+
 /// Undoes [`begin_hosted`] when the setup of the platform failed.
 pub(crate) fn abort_hosted() {
     APP.with(|app| {
         app.hosted.set(false);
         app.started.set(false);
+        #[cfg(feature = "headless")]
+        app.headless.set(false);
     });
 }
 

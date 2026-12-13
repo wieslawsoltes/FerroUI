@@ -154,6 +154,10 @@ mod api_table_selection {
 // Automation peers of classes written in another language (#2077).
 #[cfg(feature = "accessibility")]
 mod automation;
+// The headless API: deterministic rendering, frames, input and tests without a window server (#2042),
+// behind the feature `headless`.
+#[cfg(feature = "headless")]
+mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
 // The stable IDs of the API model, generated (scripts/generate_api_model.py).
@@ -283,6 +287,8 @@ pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_e
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
+#[cfg(feature = "headless")]
+pub use headless::*;
 #[cfg(feature = "drawing")]
 pub use geometry::*;
 pub use frame::{
