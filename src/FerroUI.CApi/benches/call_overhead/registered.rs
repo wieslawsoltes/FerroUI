@@ -89,8 +89,6 @@ pub const DATA_PATHS: &[Case] = &[
     // Assets served by the host (#2113, docs/c-abi.md, section 30).
     #[cfg(feature = "assets")]
     Case { group: Group::Assets, name: "load 4 kB (from the loader / kept)", measure: crate::hand_written::assets },
-/// The cases of the data paths, in the order they run.
-pub const DATA_PATHS: &[Case] = &[
     // Shared buffers (#2069).
     #[cfg(feature = "images")]
     Case { group: Group::Buffers, name: "lock and release", measure: crate::buffers::lock_and_release },
