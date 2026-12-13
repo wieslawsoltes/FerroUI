@@ -133,15 +133,27 @@ impl GlyphRunImpl {
 
         // The bounds the typeface kept for its glyphs at this size, and Skia's for the others
         // (`glyph_bounds_cache`): a run of glyphs measured before takes no lock of Skia.
-        let mut glyph_bounds = vec![skia_safe::Rect::default(); glyph_indices.len()];
-        glyph_typeface_impl.glyph_bounds().get(
-            font_rendering_em_size as f32,
-            &glyph_indices,
-            &mut glyph_bounds,
-            |glyphs, bounds| measuring_font(&font).get_bounds(glyphs, bounds, None),
-        );
-
-        Self::with_bounds(font, font_rendering_em_size, glyph_infos, glyph_indices, &glyph_bounds, baseline_origin)
+        const STACK_GLYPHS: usize = 64;
+        if glyph_indices.len() <= STACK_GLYPHS {
+            let mut stack_bounds = [skia_safe::Rect::default(); STACK_GLYPHS];
+            let glyph_bounds = &mut stack_bounds[..glyph_indices.len()];
+            glyph_typeface_impl.glyph_bounds().get(
+                font_rendering_em_size as f32,
+                &glyph_indices,
+                glyph_bounds,
+                |glyphs, bounds| measuring_font(&font).get_bounds(glyphs, bounds, None),
+            );
+            Self::with_bounds(font, font_rendering_em_size, glyph_infos, glyph_indices, glyph_bounds, baseline_origin)
+        } else {
+            let mut glyph_bounds = vec![skia_safe::Rect::default(); glyph_indices.len()];
+            glyph_typeface_impl.glyph_bounds().get(
+                font_rendering_em_size as f32,
+                &glyph_indices,
+                &mut glyph_bounds,
+                |glyphs, bounds| measuring_font(&font).get_bounds(glyphs, bounds, None),
+            );
+            Self::with_bounds(font, font_rendering_em_size, glyph_infos, glyph_indices, &glyph_bounds, baseline_origin)
+        }
     }
 
     /// Creates a glyph run from a Skia font.
