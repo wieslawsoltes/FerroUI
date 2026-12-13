@@ -3,6 +3,7 @@
 
 use crate::device::{ExternalImage, ProGpuDevice, ProGpuEngine, TargetFormat};
 use crate::effects::LayerEffects;
+#[cfg(any(target_os = "macos", target_os = "ios", test))]
 use crate::groups::{GroupFrame, GroupTree};
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder};
@@ -10,11 +11,15 @@ use progpu_native_sys::webgpu::*;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
+
+static NEXT_GPU_TEXTURE_ID: AtomicU64 = AtomicU64::new(1);
 
 /// A texture of `RGBA8Unorm` of the device (premultiplied content) with its view: the content of
 /// a layer or of an offscreen frame. Scenes of the same device sample it as an external image.
 pub(crate) struct GpuTexture {
+    id: u64,
     device: Rc<ProGpuDevice>,
     texture: WGPUTexture,
     view: WGPUTextureView,
@@ -30,6 +35,7 @@ impl GpuTexture {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target(width, height);
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -46,6 +52,7 @@ impl GpuTexture {
         let (width, height) = (width.max(1), height.max(1));
         let (texture, view) = device.create_target_with_format(width, height, format);
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -60,6 +67,7 @@ impl GpuTexture {
     /// Wraps an already-created external `WGPUTexture` and its default `WGPUTextureView` belonging
     /// to `device` (such as an imported IOSurface, DXGI shared handle, DMA-BUF plane, or GLES
     /// texture). Dropping releases the WebGPU wrapper handles.
+    #[cfg(any(not(target_os = "emscripten"), test))]
     pub(crate) fn from_external(
         device: &Rc<ProGpuDevice>,
         texture: WGPUTexture,
@@ -68,6 +76,7 @@ impl GpuTexture {
         height: u32,
     ) -> Rc<Self> {
         Rc::new(Self {
+            id: NEXT_GPU_TEXTURE_ID.fetch_add(1, Ordering::Relaxed),
             device: device.clone(),
             texture,
             view,
@@ -79,6 +88,11 @@ impl GpuTexture {
         })
     }
 
+    pub(crate) fn id(&self) -> u64 {
+        self.id
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "emscripten", test))]
     pub(crate) fn raw(&self) -> WGPUTexture {
         self.texture
     }
@@ -137,6 +151,10 @@ pub(crate) struct SampledTexture {
     pub(crate) generation: u64,
 }
 
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) type RenderAndCopyCallback =
+    Box<dyn FnOnce(WGPUTexture, Option<WGPUTextureView>, u32, u32) -> Box<dyn FnOnce()>>;
+
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
@@ -148,7 +166,18 @@ pub(crate) enum PresentBlit {
     /// `progpu_native_engine_set_present_copy` when sizes match (or clears uncovered drawable texels
     /// via `dst_view` before copying when the drawable is larger), returning a completion callback
     /// invoked after `session.dispose()` finishes waiting on the GPU.
-    RenderAndCopy(u32, u32, Box<dyn FnOnce(WGPUTexture, Option<WGPUTextureView>, u32, u32) -> Box<dyn FnOnce()>>),
+    RenderAndCopy(u32, u32, RenderAndCopyCallback),
+}
+
+/// Direct present strategy passed from `ProGpuLayer::blit_replacing` into `BrowserWebGpuRenderTarget`.
+#[cfg(target_os = "emscripten")]
+pub(crate) enum BrowserPresentBlit {
+    /// Already rendered into `texture`; copy to swapchain.
+    Copy(Rc<GpuTexture>),
+    /// Deferred layer recording: renders into the backing texture and copies to the swapchain
+    /// inside ONE WebGPU command encoder + `wgpuQueueSubmit` via `progpu_native_engine_set_present_copy`
+    /// when sizes match (or clears uncovered swapchain texels via `dst_view` before copying on resize).
+    RenderAndCopy(Rc<GpuTexture>, Box<dyn FnOnce(WGPUTexture, WGPUTextureView, u32, u32)>),
 }
 
 /// What a drawing context recorded: the scene, the first error of the recording and the textures
@@ -159,25 +188,28 @@ pub(crate) struct Recording {
     pub(crate) images: Vec<SampledTexture>,
     /// The frame recorded as groups, for a context of a target that draws its whole frame
     /// (`groups.rs`): `scene` then holds nothing.
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) groups: Option<GroupFrame>,
     /// Full-viewport clear colour when the first command cleared the entire target, allowing the
     /// render pass to use `WGPULoadOp_Clear` instead of a fullscreen clear draw.
     pub(crate) frame_clear: Option<progpu_native_sys::progpu::progpu_native_color>,
     /// True when the recorded scene uses spatial layer effects or non-SourceOver compositing
     /// blends that cannot be split independently across horizontal parallel render bands.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) has_effects: bool,
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
-    /// Direct layer-to-swapchain `copyTextureToTexture` blit requested by `ProGpuLayer::blit_replacing`
+    /// Direct layer-to-swapchain present blit requested by `ProGpuLayer::blit_replacing`
     /// on browser WebGPU targets whose backing layer matches the swapchain format.
     #[cfg(target_os = "emscripten")]
-    pub(crate) browser_present_copy: Option<Rc<GpuTexture>>,
+    pub(crate) browser_present_copy: Option<BrowserPresentBlit>,
 }
 
 impl Recording {
     /// Renders the recording into `view` from the groups of `tree` when it was recorded as
     /// groups, the whole scene otherwise (as [`render`](Self::render), without `preserve`).
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(crate) fn render_whole(&mut self, engine: &ProGpuEngine, view: WGPUTextureView, width: u32, height: u32, tree: &mut GroupTree) -> Result<(), String> {
         let Some(frame) = &self.groups else {
             tree.not_drawn();
@@ -270,6 +302,9 @@ const POOLED_TEXTURE_MAX_BYTES: u64 = 32 * 1024 * 1024;
 const POOLED_TEXTURE_MAX_BYTES: u64 = 48 * 1024 * 1024;
 
 /// The most scene builders the pool of a device keeps.
+#[cfg(target_os = "emscripten")]
+const POOLED_SCENES: usize = 2;
+#[cfg(not(target_os = "emscripten"))]
 const POOLED_SCENES: usize = 16;
 
 /// Maximum cached GPU textures for immutable/versioned `ProGpuBitmap` instances.
@@ -349,7 +384,7 @@ impl Gpu {
         with_pixels(&mut |pixels| {
             if bgra {
                 let mut rgba = vec![0u8; pixels.len()];
-                for (dst, src) in rgba.chunks_exact_mut(4).zip(pixels.chunks_exact(4)) {
+                for (dst, src) in rgba.as_chunks_mut::<4>().0.iter_mut().zip(pixels.as_chunks::<4>().0.iter()) {
                     dst[0] = src[2];
                     dst[1] = src[1];
                     dst[2] = src[0];
@@ -500,9 +535,12 @@ impl Gpu {
     }
 
     /// Gives a scene builder back to the pool.
-    pub(crate) fn return_scene(&self, scene: SceneBuilder) {
+    pub(crate) fn return_scene(&self, mut scene: SceneBuilder) {
         let mut scenes = self.scenes.borrow_mut();
         if scenes.len() < POOLED_SCENES {
+            #[cfg(target_os = "emscripten")]
+            scene.trim_pooled();
+            let _ = &mut scene;
             scenes.push(scene);
         }
     }
