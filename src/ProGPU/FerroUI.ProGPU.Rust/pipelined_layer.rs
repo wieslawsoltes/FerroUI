@@ -677,9 +677,7 @@ impl Inner {
     }
 
     fn execute_staged_direct(&self, present_dst: Option<(wgpu::Texture, Option<wgpu::TextureView>, u32, u32)>) -> Option<Instant> {
-        let Some((mut recording, started)) = self.staged_direct.borrow_mut().take() else {
-            return None;
-        };
+        let (mut recording, started) = self.staged_direct.borrow_mut().take()?;
         let had_present_dst = present_dst.is_some();
         if let (Some(engine), Some(texture)) = (&self.engine, &self.texture) {
             let (tw, th) = (texture.width(), texture.height());
@@ -1139,7 +1137,7 @@ mod tests {
         assert_eq!(px_single.len(), px_bands.len());
         let mut max_diff = 0u8;
         let mut diff_pixels = 0usize;
-        for (a, b) in px_single.chunks_exact(4).zip(px_bands.chunks_exact(4)) {
+        for (a, b) in px_single.as_chunks::<4>().0.iter().zip(px_bands.as_chunks::<4>().0.iter()) {
             let d = (0..4).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
             if d > 0 {
                 diff_pixels += 1;

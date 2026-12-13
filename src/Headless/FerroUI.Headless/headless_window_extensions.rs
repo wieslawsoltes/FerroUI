@@ -6,7 +6,9 @@ use crate::headless_platform_render_interface::HeadlessPlatformRenderInterface;
 use crate::headless_window_impl::HeadlessWindowImpl;
 use crate::i_headless_touch_pointer::IHeadlessTouchPointer;
 use ferroui_base::input::raw::{RawDragEventType, RawPointerEventType};
-use ferroui_base::input::{DragDropEffects, IDataTransfer, Key, MouseButton, PhysicalKey, RawInputModifiers};
+use ferroui_base::input::{
+    DragDropEffects, IDataTransfer, Key, KeyDeviceType, MouseButton, PhysicalKey, RawInputModifiers,
+};
 use ferroui_base::media::imaging::WriteableBitmap;
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -208,6 +210,39 @@ impl HeadlessWindowExtensions for TopLevel {
     fn set_render_scaling(&self, scaling: f64) {
         run_jobs_on_impl(self, |w| w.set_render_scaling(scaling));
     }
+}
+
+/// Whether `top_level` is a window of the headless platform that is not disposed (not from
+/// upstream, #2042): the functions of this module and the extensions work on it.
+pub fn is_headless_window(top_level: &TopLevel) -> bool {
+    has_headless_impl(top_level)
+}
+
+/// The last frame `top_level` rendered, shared without a copy (not from upstream, #2042): nothing
+/// is run or rendered first ([`FerroHeadlessPlatform::force_render_timer_tick`] renders). `None`
+/// before the first frame, for a window that is not headless, and with the headless drawing,
+/// which draws no pixels.
+pub fn last_frame(top_level: &TopLevel) -> Option<crate::HeadlessFrame> {
+    if !has_headless_impl(top_level) || HeadlessPlatformRenderInterface::is_current() {
+        return None;
+    }
+    with_impl(top_level, |w| w.last_frame())
+}
+
+/// Simulates a key of `device` going down (`down`) or up on the headless window/toplevel (not
+/// from upstream, #2042): the buttons of a gamepad and of a remote arrive as keys of their device,
+/// which directional (XY) focus navigation tells from the keyboard. Runs the jobs and renders
+/// before and after, as the extensions do.
+pub fn key_event(
+    top_level: &TopLevel,
+    down: bool,
+    key: Key,
+    modifiers: RawInputModifiers,
+    physical_key: PhysicalKey,
+    key_symbol: Option<&str>,
+    device: KeyDeviceType,
+) {
+    run_jobs_on_impl(top_level, |w| w.key_event(down, key, modifiers, physical_key, key_symbol, device));
 }
 
 fn run_jobs_on_impl(top_level: &TopLevel, action: impl FnOnce(&HeadlessWindowImpl)) {

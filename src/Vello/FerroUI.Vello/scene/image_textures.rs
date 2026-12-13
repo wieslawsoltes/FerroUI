@@ -13,11 +13,17 @@ pub(crate) const IMAGE_TEXTURE_LIFETIME: u64 = 16;
 
 /// The renders a texture that is no longer drawn is kept for at most, while
 /// the textures fit [`IMAGE_TEXTURE_BUDGET`].
+#[cfg(target_family = "wasm")]
+pub(crate) const IMAGE_TEXTURE_IDLE_LIFETIME: u64 = 600;
+#[cfg(not(target_family = "wasm"))]
 pub(crate) const IMAGE_TEXTURE_IDLE_LIFETIME: u64 = 3600;
 
 /// The bytes of the textures of images the renders keep beyond those they
 /// drew in the last [`IMAGE_TEXTURE_LIFETIME`] renders: those drawn the
 /// longest ago are released first.
+#[cfg(target_family = "wasm")]
+pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 48 * 1024 * 1024;
+#[cfg(not(target_family = "wasm"))]
 pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 128 * 1024 * 1024;
 
 /// The bytes of a texture of RGBA pixels of 8 bits a channel.
