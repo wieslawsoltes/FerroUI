@@ -534,6 +534,10 @@ pub extern "C" fn ferro_class_set_automation(
         class.callbacks.automation_type.set(control_type);
         class.callbacks.patterns.set(patterns);
         class.callbacks.automation.set(callback);
+        // The attached properties of automation (`AutomationProperties.Name`, which the peer reads
+        // before it asks the callback) become known by name, also in a library built by use, whose
+        // registry has only the classes it was told about (docs/c-abi.md, section 16).
+        AutomationProperties::TYPE.ensure_class_init();
         Ok(())
     })
 }

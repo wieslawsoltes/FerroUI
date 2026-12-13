@@ -2551,7 +2551,9 @@ FerroStatus ferro_automation_announce(FerroHandle object, const char *text, int6
   `_EXPAND_COLLAPSE`, `_SELECTION_ITEM`, combined. The peer is a `ControlAutomationPeer` of the
   framework, so the automation ID, the labelled-by element, enabled, focus and the tree are those of
   every control, and `AutomationProperties` set on an instance (its `Name`, `HelpText`) win over the
-  callback.
+  callback. The call also makes these attached properties known by name
+  (`ferro_property_id("AutomationProperties.Name", -1)`), which a library built by use (section 16)
+  otherwise does not know, since `AutomationProperties` has no entry.
 - **Queries.** The screen reader asks; the callback answers with `ferro_automation_result*` before it
   returns: `FERRO_AUTOMATION_NAME`, `_HELP_TEXT`, `_VALUE` (text), `_RANGE_VALUE`, `_RANGE_MINIMUM`,
   `_RANGE_MAXIMUM`, `_RANGE_SMALL_CHANGE`, `_RANGE_LARGE_CHANGE`, `_TOGGLE_STATE` (`0` off, `1` on, `2`
