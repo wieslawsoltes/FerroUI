@@ -2655,14 +2655,23 @@ FerroStatus ferro_composition_stop(FerroHandle object, const char *property, int
 FerroStatus ferro_show(FerroHandle window);
 
 // Writes the frame the shown window `window` renders now to the file at `path` (UTF-8, `length` bytes, as
-// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG, replacing the file. Lays the window out and
-// renders it first, so the frame holds every change made before the call. Only while
-// [`ferro_app_run`] runs on the headless platform (`FERROUI_HEADLESS=1`), whose pixels are the same for the
-// same operating system version, processor architecture and fonts (docs/c-abi.md, section 37):
-// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) on any other platform,
-// [`FERRO_INVALID_STATE`] for a window that is not shown and [`FERRO_ERROR`](crate::FERRO_ERROR) when the
-// file cannot be written. Only in a library built with the feature `headless` (the area `headless`).
-// UI thread only.
+// [`ferro_set_str`](crate::ferro_set_str) takes text) as a PNG of the window's size in device pixels,
+// replacing the file. The frame holds every change made before the call (docs/c-abi.md, section 37.6).
+// On the headless platform ([`ferro_app_run`] with `FERROUI_HEADLESS=1`, or `ferro_headless_init`)
+// the call lays the window out and renders it, and the pixels are the same for the same operating
+// system version, processor architecture and fonts; in a library built with the feature `headless`.
+// On the platform of the operating system the frame is read back from the renderer that drew it on
+// the GPU, never drawn again by another renderer, in a library built with the feature `capture` (the
+// area `capture`, section 37.11): the call waits for the render thread in a `DispatcherFrame` inside
+// the call, for at most 10 seconds, so the loop keeps running and timers, events and other callbacks
+// can run before it returns.
+//
+// [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED) when the renderer of the window cannot read
+// its frame back, or when the library has no capture for the platform the window is on;
+// [`FERRO_INVALID_STATE`] for a window that is not shown or that drew no frame within 10 seconds (a
+// minimized window); [`FERRO_ERROR`](crate::FERRO_ERROR) when the file cannot be written or the
+// render thread did not answer within 10 seconds. Only in a library built with the feature
+// `headless` or `capture` (the areas `headless` and `capture`). UI thread only.
 //
 // # Safety
 // `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
