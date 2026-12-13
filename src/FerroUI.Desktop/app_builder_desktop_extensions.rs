@@ -152,6 +152,14 @@ fn register_spell_checker() {
 #[cfg(not(any(target_os = "macos", windows)))]
 fn register_spell_checker() {}
 
+/// Registers the notification service of the operating system as
+/// [`AppBuilderDesktopExtensions::use_platform_app_notifications`] does, for an application that sets
+/// notifications up after its start (the C ABI's `ferro_notifications_register`). Call it on the UI
+/// thread once the platform is set up.
+pub fn register_platform_app_notifications() {
+    register_app_notifications();
+}
+
 #[cfg(target_os = "macos")]
 fn register_app_notifications() {
     ferroui_native::MacOSAppNotificationManager::register();
