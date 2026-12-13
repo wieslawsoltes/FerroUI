@@ -193,7 +193,7 @@ pub struct PathData {
     bounds_cache: std::sync::OnceLock<Rect>,
     analytic_shape_cache: std::sync::OnceLock<Option<AnalyticShape>>,
     stroke_bounds_cache: std::sync::Mutex<Option<(StrokeBoundsKey, Option<Rect>)>>,
-    stroke_cache: std::sync::Mutex<Option<(u32, Option<Arc<FlatStrokePolylines>>)>>,
+    stroke_cache: std::sync::Mutex<Vec<(u32, Option<Arc<FlatStrokePolylines>>)>>,
 }
 
 impl Clone for PathData {
@@ -214,7 +214,7 @@ impl Clone for PathData {
             bounds_cache,
             analytic_shape_cache,
             stroke_bounds_cache: std::sync::Mutex::new(None),
-            stroke_cache: std::sync::Mutex::new(None),
+            stroke_cache: std::sync::Mutex::new(Vec::new()),
         }
     }
 }
@@ -1185,13 +1185,15 @@ impl PathData {
     /// Cached flat polyline representation for fast GPU stroke submission without per-frame
     /// curve flattening or point-buffer copying on static geometries.
     pub(crate) fn cached_stroke_polylines(&self, tolerance: f64) -> Option<Arc<FlatStrokePolylines>> {
-        let tol = tolerance.max(1.0e-3);
+        // Quantize tolerance down to sqrt(2) steps so animated zoom/scale reuses flattened
+        // polylines without ever producing coarser tessellation than requested.
+        let raw_tol = tolerance.max(1.0e-3);
+        let bucket = (raw_tol.log2() * 2.0).floor() * 0.5;
+        let tol = bucket.exp2().max(1.0e-3);
         let key = (tol as f32).to_bits();
         if let Ok(guard) = self.stroke_cache.lock() {
-            if let Some((cached_key, cached)) = guard.as_ref() {
-                if *cached_key == key {
-                    return cached.clone();
-                }
+            if let Some((_, cached)) = guard.iter().find(|(k, _)| *k == key) {
+                return cached.clone();
             }
         }
         let built = self.stroke_polylines(tol).map(|figures| {
@@ -1207,7 +1209,14 @@ impl PathData {
             Arc::new(FlatStrokePolylines { points, spans })
         });
         if let Ok(mut guard) = self.stroke_cache.lock() {
-            *guard = Some((key, built.clone()));
+            if let Some(pos) = guard.iter().position(|(k, _)| *k == key) {
+                guard[pos].1 = built.clone();
+            } else {
+                if guard.len() >= 4 {
+                    guard.remove(0);
+                }
+                guard.push((key, built.clone()));
+            }
         }
         built
     }
