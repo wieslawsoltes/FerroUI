@@ -273,6 +273,10 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --check
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
+      - name: NuGet shim package metadata and README table are current
+        run: |
+          python3 scripts/release/nuget_packages.py check
+          scripts/release/readme-nuget-table.sh --check
       # FerroUI's patch of PDFium only adds read-only getters (#285, external/pdfium/README.md).
       - name: The PDFium patch is read-only
         run: |

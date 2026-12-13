@@ -57404,6 +57404,24 @@
       "file": "src/FerroUI.Vulkan/interop/vulkan_fence.rs",
       "pattern": "pub fn dispose\\(&self\\)[\\s\\S]*?destroy_fence[\\s\\S]*?pub fn wait_for\\(&self, timeout: u64\\)",
       "law": "FerroLean.Src.FerroUI.Vulkan.SwapchainFenceDeep.vulkan_fence_disposed_absorbing_and_rejects_reset"
+    },
+    {
+      "id": "p18.flex_panel_arrange_stale_line_range_guard",
+      "file": "src/FerroUI.Controls/flex_panel/flex_panel.rs",
+      "pattern": "range\\.start > children\\.len\\(\\) \\|\\| range\\.end > children\\.len\\(\\)",
+      "law": "FerroLean.Controls.FlexPanel.flex_align_content_collapses_when_no_free_space"
+    },
+    {
+      "id": "p18.relative_panel_infinite_available_size_guard",
+      "file": "src/FerroUI.Controls/relative_panel.rs",
+      "pattern": "available_size\\.height\\.is_infinite\\(\\)[\\s\\S]*?available_size\\.width\\.is_infinite\\(\\)",
+      "law": "FerroLean.Src.FerroUI.Controls.RootP9Files5.relative_panel_node_set_discriminants_valid"
+    },
+    {
+      "id": "p18.capi_gen_workspace_mid_glob_discovery",
+      "file": "src/tools/FerroUI.CApi.Generator/workspace.rs",
+      "pattern": "member\\.split_once\\(\"/\\*/\"\\)",
+      "law": "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates"
     }
   ]
 }
