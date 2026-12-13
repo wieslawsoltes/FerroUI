@@ -1,5 +1,20 @@
 {
   "schemaVersion": 1,
   "description": "Audited refactor attestations for non-semantic changes to shipped FerroUI crates already covered by existing kernel-audited Lean 4 laws. Every entry is strictly verified by formal/tools/check_change_proof_gate.py.",
-  "attestations": []
+  "attestations": [
+    {
+      "unit": "src/Android/FerroUI.Android",
+      "files": [
+        "src/Android/FerroUI.Android/platform/input/android_input_method.rs",
+        "src/Android/FerroUI.Android/platform/input/text_edit_buffer.rs",
+        "src/Android/FerroUI.Android/platform/specific/helpers/android_keyboard_events_helper.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_input_android_input_method_bitflags_pairwise_disjoint",
+        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_input_text_edit_buffer_bounded_clamp_order_safe",
+        "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files2.platform_specific_helpers_android_keyboard_events_he_b0abb6_seen_discriminants"
+      ],
+      "reason": "#2266: removal of members nothing calls (IAndroidInputMethod::on_batch_edit_ended, the handle_events accessors, CustomImeFlags::ActionNone); no code path that runs changes."
+    }
+  ]
 }

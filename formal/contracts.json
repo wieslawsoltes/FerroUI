@@ -7482,7 +7482,7 @@
       "id": "p9-components_ferro_ribbon_src_ferro_ribbon_core_mo-21f5b5",
       "file": "components/FerroRibbon/src/FerroRibbon.Core/model/ribbon_icons.rs",
       "law": "FerroLean.Components.FerroRibbon.FerroRibbonCore.ModelP9Files.model_ribbon_icons_color_premul8_bounds",
-      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\ue790\";",
+      "pattern": "pub\\ const\\ Color:\\ \\&'static\\ str\\ =\\ \"\";",
       "note": "L139: ribbon_icons.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255."
     },
     {
@@ -66501,6 +66501,13 @@
       "pattern": "pub const fn not_supported\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotSupported, message \\}",
       "dotall": true,
       "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
+    },
+    {
+      "id": "android_top_level_disposes_keyboard_helper",
+      "file": "src/Android/FerroUI.Android/platform/skia_platform/top_level_impl.rs",
+      "law": "FerroLean.Src.Android.FerroUI.Android.PlatformP9Files1.platform_skia_platform_top_level_impl_lifecycle_close_fail_closed",
+      "pattern": "self\\.pointer_helper\\.dispose\\(\\);\\s*//[^\\n]*\\n\\s*self\\.keyboard_helper\\.dispose\\(\\);",
+      "note": "#2266: TopLevelImpl::dispose closes its keyboard helper with its pointer helper, so key events after the close are passed on (fail-closed lifecycle)."
     }
   ]
 }
