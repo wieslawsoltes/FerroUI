@@ -2683,6 +2683,9 @@ impl Grid {
     fn choose(min_ratio: f64, max_ratio: f64, proportion: f64) -> Option<bool> {
         if min_ratio < proportion {
             if max_ratio > proportion {
+                if min_ratio <= 0.0 {
+                    return Some(true);
+                }
                 // compare proportion/minRatio : maxRatio/proportion, but
                 // do it carefully to avoid floating-point overflow or underflow
                 // and divide-by-0.
