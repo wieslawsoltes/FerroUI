@@ -33,6 +33,7 @@ use ferroui_capi::{
 };
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{ContentControl, ContentControlImpl, Control, ControlImpl, Decorator, Panel, PanelImpl};
+#[cfg(feature = "skia")]
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -417,6 +418,8 @@ impl ICustomDrawOperation for FerroManagedCustomDrawOp {
         let Some(cb) = self.render_cb else {
             return;
         };
+        #[cfg(not(feature = "skia"))]
+        let _ = context;
 
         #[cfg(feature = "skia")]
         if let Some(any_feat) = context.try_get_feature(TypeId::of::<dyn ferroui_skia::ISkiaApiLeaseFeature>()) {

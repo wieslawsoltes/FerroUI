@@ -336,6 +336,36 @@ public static unsafe class FerroSkiaNative
 
     public static string? LoadedLibraryPath => s_loadedPath;
 
+    /// <summary>Returns the canonical portable .NET RID for the current process.</summary>
+    public static string CurrentPortableRid
+    {
+        get
+        {
+            if (OperatingSystem.IsBrowser())
+                return "browser-wasm";
+
+            var arch = RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.X64 => "x64",
+                Architecture.Arm64 => "arm64",
+                Architecture.Wasm => "wasm",
+                _ => "x64",
+            };
+
+            if (OperatingSystem.IsWindows()) return $"win-{arch}";
+            if (OperatingSystem.IsMacOS()) return $"osx-{arch}";
+            if (OperatingSystem.IsAndroid()) return $"android-{arch}";
+            if (OperatingSystem.IsIOS())
+            {
+                var rid = RuntimeInformation.RuntimeIdentifier;
+                if (!string.IsNullOrEmpty(rid) && rid.StartsWith("iossimulator", StringComparison.OrdinalIgnoreCase))
+                    return $"iossimulator-{arch}";
+                return $"ios-{arch}";
+            }
+            return $"linux-{arch}";
+        }
+    }
+
     public static FerroSkiaApiTableNative* Api
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -346,7 +376,13 @@ public static unsafe class FerroSkiaNative
             EnsureLoaded();
             p = Volatile.Read(ref s_apiPtr);
             if (p == 0)
-                throw new DllNotFoundException("Unable to load FerroUI Skia C ABI (libferroui_avalonia or libferroui_skia_capi).");
+            {
+                var rid = CurrentPortableRid;
+                throw new DllNotFoundException(
+                    $"Unable to load FerroUI Skia C ABI (libferroui_avalonia or libferroui_skia_capi) for RID '{rid}'. " +
+                    $"Install NuGet package 'FerroUI.SkiaSharp.Native.{rid}' (or umbrella 'FerroUI.SkiaSharp.Native' / 'FerroUI.Avalonia.Native.{rid}') " +
+                    $"or set FERROUI_SKIA_LIBRARY.");
+            }
             return (FerroSkiaApiTableNative*)p;
         }
     }
@@ -384,10 +420,8 @@ public static unsafe class FerroSkiaNative
             {
                 var ext = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
                 var prefix = OperatingSystem.IsWindows() ? "" : "lib";
-                var arch = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
-                var rid = OperatingSystem.IsWindows() ? $"win-{arch}"
-                    : OperatingSystem.IsMacOS() ? $"osx-{arch}"
-                    : $"linux-{arch}";
+                var runtimeRid = RuntimeInformation.RuntimeIdentifier;
+                var portableRid = CurrentPortableRid;
 
                 string avaloniaLib = $"{prefix}ferroui_avalonia{ext}";
                 string skiaLib = $"{prefix}ferroui_skia_capi{ext}";
@@ -399,39 +433,69 @@ public static unsafe class FerroSkiaNative
                 var envAvalonia = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY");
                 if (!string.IsNullOrEmpty(envAvalonia) && TryLoad(envAvalonia)) return;
 
-                // 2. AppContext.BaseDirectory + runtimes/{rid}/native (prefer unified avalonia first!)
+                // 2. Static-linked NativeAOT / iOS / Browser WASM (__Internal main program symbol)
+                if (TryLoadMainProgram()) return;
+
+                // 3. AppContext.BaseDirectory + runtimes/{rid}/native + macOS Frameworks (prefer unified avalonia first!)
                 var baseDir = AppContext.BaseDirectory;
+                var macAvFw = OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", avaloniaLib)) : string.Empty;
+                var macSkFw = OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", skiaLib)) : string.Empty;
                 string[] candidates =
                 [
                     Path.Combine(baseDir, avaloniaLib),
-                    Path.Combine(baseDir, "runtimes", rid, "native", avaloniaLib),
+                    Path.Combine(baseDir, "runtimes", runtimeRid, "native", avaloniaLib),
+                    Path.Combine(baseDir, "runtimes", portableRid, "native", avaloniaLib),
+                    macAvFw,
                     Path.Combine(baseDir, skiaLib),
-                    Path.Combine(baseDir, "runtimes", rid, "native", skiaLib),
+                    Path.Combine(baseDir, "runtimes", runtimeRid, "native", skiaLib),
+                    Path.Combine(baseDir, "runtimes", portableRid, "native", skiaLib),
+                    macSkFw,
                 ];
                 foreach (var c in candidates)
-                    if (TryLoad(c)) return;
+                    if (!string.IsNullOrEmpty(c) && TryLoad(c)) return;
 
-                // 3. Walk up for workspace target/{release-unwind,release,debug}
+                // 4. Default OS / Android APK / @rpath library search path
+                if (TryLoad(avaloniaLib)) return;
+                if (TryLoad(skiaLib)) return;
+
+                // 5. Walk up for developer workspace target/{release-unwind,release,dist,debug}
                 var dir = new DirectoryInfo(baseDir);
                 for (int i = 0; i < 10 && dir != null; i++, dir = dir.Parent)
                 {
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "release-unwind", avaloniaLib))) return;
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "release-unwind", skiaLib))) return;
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "release", avaloniaLib))) return;
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "release", skiaLib))) return;
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "debug", avaloniaLib))) return;
-                    if (TryLoad(Path.Combine(dir.FullName, "target", "debug", skiaLib))) return;
+                    foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
+                    {
+                        if (TryLoad(Path.Combine(dir.FullName, "target", profile, avaloniaLib))) return;
+                        if (TryLoad(Path.Combine(dir.FullName, "target", profile, skiaLib))) return;
+                    }
                 }
-
-                // 4. Default OS library search path
-                if (TryLoad(avaloniaLib)) return;
-                TryLoad(skiaLib);
             }
             finally
             {
                 // Publish s_probed ONLY after s_apiPtr is fully published!
                 s_probed = true;
             }
+        }
+    }
+
+    private static bool TryLoadMainProgram()
+    {
+        try
+        {
+            var main = NativeLibrary.GetMainProgramHandle();
+            if (main == IntPtr.Zero) return false;
+            if (!NativeLibrary.TryGetExport(main, "ferro_skia_api_table", out var sym))
+                return false;
+            var getTable = (delegate* unmanaged[Cdecl]<FerroSkiaApiTableNative*>)sym;
+            var table = getTable();
+            if (table == null || table->Version < 2 || table->StructSize < (uint)sizeof(FerroSkiaApiTableNative))
+                return false;
+            s_loadedPath = "__Internal";
+            Volatile.Write(ref s_apiPtr, (nint)table);
+            return true;
+        }
+        catch
+        {
+            return false;
         }
     }
 

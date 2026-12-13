@@ -99,6 +99,7 @@ pub const FERRO_CAP_WAYLAND: u64 = 1 << 11;
 pub const FERRO_CAP_WIN32: u64 = 1 << 12;
 pub const FERRO_CAP_MACOS_NATIVE: u64 = 1 << 13;
 pub const FERRO_CAP_LINUX_FB: u64 = 1 << 14;
+pub const FERRO_CAP_ANDROID: u64 = 1 << 15;
 pub const FERRO_CAP_THEME_FLUENT: u64 = 1 << 16;
 pub const FERRO_CAP_THEME_SIMPLE: u64 = 1 << 17;
 pub const FERRO_CAP_THEME_WINUI: u64 = 1 << 18;
@@ -110,6 +111,8 @@ pub const FERRO_CAP_PNG_CAPTURE: u64 = 1 << 23;
 pub const FERRO_CAP_RUNTIME_MARKUP: u64 = 1 << 24;
 pub const FERRO_CAP_SKIA_CAPI: u64 = 1 << 25;
 pub const FERRO_CAP_SKIA_CUSTOM_DRAW: u64 = 1 << 26;
+pub const FERRO_CAP_IOS: u64 = 1 << 27;
+pub const FERRO_CAP_BROWSER: u64 = 1 << 28;
 
 static ACTIVE_WINDOWING: AtomicI32 = AtomicI32::new(FERRO_WINDOWING_AUTO);
 static ACTIVE_RENDERER: AtomicI32 = AtomicI32::new(FERRO_RENDERER_AUTO);
@@ -234,15 +237,15 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     {
         caps |= FERRO_CAP_PROGPU_RUST;
     }
-    #[cfg(all(feature = "ferroui-quartz", target_os = "macos"))]
+    #[cfg(all(feature = "quartz", any(target_os = "macos", target_os = "ios")))]
     {
         caps |= FERRO_CAP_QUARTZ;
     }
-    #[cfg(all(feature = "ferroui-direct2d", windows))]
+    #[cfg(all(feature = "direct2d", windows))]
     {
         caps |= FERRO_CAP_DIRECT2D;
     }
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
+    #[cfg(all(target_os = "linux", feature = "x11"))]
     {
         caps |= FERRO_CAP_X11;
     }
@@ -254,13 +257,25 @@ pub extern "C" fn ferro_avalonia_capabilities() -> u64 {
     {
         caps |= FERRO_CAP_LINUX_FB;
     }
-    #[cfg(all(windows, feature = "ferroui-win32"))]
+    #[cfg(all(windows, feature = "win32"))]
     {
         caps |= FERRO_CAP_WIN32;
     }
-    #[cfg(all(target_os = "macos", feature = "ferroui-native"))]
+    #[cfg(all(target_os = "macos", feature = "macos-native"))]
     {
         caps |= FERRO_CAP_MACOS_NATIVE;
+    }
+    #[cfg(all(target_os = "android", feature = "android"))]
+    {
+        caps |= FERRO_CAP_ANDROID;
+    }
+    #[cfg(all(target_os = "ios", feature = "ios"))]
+    {
+        caps |= FERRO_CAP_IOS;
+    }
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    {
+        caps |= FERRO_CAP_BROWSER;
     }
     #[cfg(feature = "themes-fluent")]
     {
@@ -391,10 +406,35 @@ fn resolve_windowing_auto() -> i32 {
             "x11" => return FERRO_WINDOWING_X11,
             "wayland" => return FERRO_WINDOWING_WAYLAND,
             "linuxfb" | "fbdev" => return FERRO_WINDOWING_LINUX_FRAMEBUFFER,
+            "win32" | "windows" => return FERRO_WINDOWING_WIN32,
+            "macos" | "cocoa" | "native" => return FERRO_WINDOWING_MACOS_NATIVE,
+            "android" => return FERRO_WINDOWING_ANDROID,
+            "ios" | "uikit" => return FERRO_WINDOWING_IOS,
+            "browser" | "wasm" => return FERRO_WINDOWING_BROWSER,
             _ => {}
         }
     }
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
+    #[cfg(all(windows, feature = "win32"))]
+    {
+        return FERRO_WINDOWING_WIN32;
+    }
+    #[cfg(all(target_os = "macos", feature = "macos-native"))]
+    {
+        return FERRO_WINDOWING_MACOS_NATIVE;
+    }
+    #[cfg(all(target_os = "android", feature = "android"))]
+    {
+        return FERRO_WINDOWING_ANDROID;
+    }
+    #[cfg(all(target_os = "ios", feature = "ios"))]
+    {
+        return FERRO_WINDOWING_IOS;
+    }
+    #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+    {
+        return FERRO_WINDOWING_BROWSER;
+    }
+    #[cfg(all(target_os = "linux", feature = "x11"))]
     {
         if std::env::var_os("DISPLAY").is_some() {
             return FERRO_WINDOWING_X11;
@@ -425,22 +465,34 @@ fn resolve_renderer_auto() -> i32 {
             "vello-gpu" => return FERRO_RENDERER_VELLO_GPU,
             "progpu" => return FERRO_RENDERER_PROGPU,
             "progpu-rust" => return FERRO_RENDERER_PROGPU_RUST,
+            "quartz" => return FERRO_RENDERER_QUARTZ,
+            "direct2d" | "d2d" => return FERRO_RENDERER_DIRECT2D,
             "stub" | "headless" => return FERRO_RENDERER_HEADLESS_STUB,
             _ => {}
         }
     }
     #[cfg(feature = "skia")]
     {
-        FERRO_RENDERER_SKIA
+        return FERRO_RENDERER_SKIA;
+    }
+    #[cfg(all(not(feature = "skia"), windows, feature = "direct2d"))]
+    {
+        return FERRO_RENDERER_DIRECT2D;
+    }
+    #[cfg(all(not(feature = "skia"), any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
+    {
+        return FERRO_RENDERER_QUARTZ;
     }
     #[cfg(all(not(feature = "skia"), feature = "vello"))]
     {
-        FERRO_RENDERER_VELLO_CPU
+        return FERRO_RENDERER_VELLO_CPU;
     }
-    #[cfg(all(not(feature = "skia"), not(feature = "vello")))]
+    #[cfg(all(not(feature = "skia"), not(feature = "vello"), feature = "progpu-rust"))]
     {
-        FERRO_RENDERER_HEADLESS_STUB
+        return FERRO_RENDERER_PROGPU_RUST;
     }
+    #[allow(unreachable_code)]
+    FERRO_RENDERER_HEADLESS_STUB
 }
 
 /// Initializes FerroUI with explicit windowing backend, rendering backend, and theme
@@ -519,11 +571,41 @@ pub extern "C" fn ferro_avalonia_init_backend(
             LINUXFB_LIFETIME.with(|slot| *slot.borrow_mut() = Some(lifetime));
             active_win = FERRO_WINDOWING_LINUX_FRAMEBUFFER;
         }
-        #[cfg(all(target_os = "linux", feature = "desktop"))]
+        #[cfg(all(target_os = "linux", feature = "x11"))]
         FERRO_WINDOWING_X11 => {
             use ferroui_x11::FerroX11PlatformExtensions;
             builder = builder.use_x11();
             active_win = FERRO_WINDOWING_X11;
+        }
+        #[cfg(all(windows, feature = "win32"))]
+        FERRO_WINDOWING_WIN32 => {
+            use ferroui_win32::Win32ApplicationExtensions;
+            builder = builder.use_win32();
+            active_win = FERRO_WINDOWING_WIN32;
+        }
+        #[cfg(all(target_os = "macos", feature = "macos-native"))]
+        FERRO_WINDOWING_MACOS_NATIVE => {
+            use ferroui_native::FerroNativePlatformExtensions;
+            builder = builder.use_ferro_native();
+            active_win = FERRO_WINDOWING_MACOS_NATIVE;
+        }
+        #[cfg(all(target_os = "android", feature = "android"))]
+        FERRO_WINDOWING_ANDROID => {
+            use ferroui_android::AndroidApplicationExtensions;
+            builder = builder.use_android();
+            active_win = FERRO_WINDOWING_ANDROID;
+        }
+        #[cfg(all(target_os = "ios", feature = "ios"))]
+        FERRO_WINDOWING_IOS => {
+            use ferroui_ios::IosApplicationExtensions;
+            builder = builder.use_ios();
+            active_win = FERRO_WINDOWING_IOS;
+        }
+        #[cfg(all(target_arch = "wasm32", feature = "browser"))]
+        FERRO_WINDOWING_BROWSER => {
+            use ferroui_browser::BrowserAppBuilder;
+            builder = builder.use_browser();
+            active_win = FERRO_WINDOWING_BROWSER;
         }
         _ => {
             #[cfg(feature = "headless")]
@@ -540,6 +622,8 @@ pub extern "C" fn ferro_avalonia_init_backend(
         }
     }
 
+    #[allow(unused_mut)]
+    let mut uses_system_text_shaper = false;
     let active_ren: i32;
     match chosen_ren {
         FERRO_RENDERER_SKIA => {
@@ -588,6 +672,20 @@ pub extern "C" fn ferro_avalonia_init_backend(
             #[cfg(not(feature = "progpu-rust"))]
             return FERRO_NOT_SUPPORTED;
         }
+        #[cfg(all(any(target_os = "macos", target_os = "ios"), feature = "quartz"))]
+        FERRO_RENDERER_QUARTZ => {
+            use ferroui_quartz::QuartzApplicationExtensions;
+            builder = builder.use_quartz();
+            uses_system_text_shaper = true;
+            active_ren = FERRO_RENDERER_QUARTZ;
+        }
+        #[cfg(all(windows, feature = "direct2d"))]
+        FERRO_RENDERER_DIRECT2D => {
+            use ferroui_direct2d::Direct2DApplicationExtensions;
+            builder = builder.use_direct2d();
+            uses_system_text_shaper = true;
+            active_ren = FERRO_RENDERER_DIRECT2D;
+        }
         FERRO_RENDERER_HEADLESS_STUB => {
             active_ren = FERRO_RENDERER_HEADLESS_STUB;
         }
@@ -610,10 +708,11 @@ pub extern "C" fn ferro_avalonia_init_backend(
     }
 
     #[cfg(any(feature = "headless", feature = "skia", feature = "vello", feature = "progpu", feature = "progpu-rust"))]
-    if chosen_ren != FERRO_RENDERER_HEADLESS_STUB {
+    if chosen_ren != FERRO_RENDERER_HEADLESS_STUB && !uses_system_text_shaper {
         use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
         builder = builder.use_harfbuzz();
     }
+    let _ = uses_system_text_shaper;
 
     ACTIVE_WINDOWING.store(active_win, Ordering::Relaxed);
     ACTIVE_RENDERER.store(active_ren, Ordering::Relaxed);

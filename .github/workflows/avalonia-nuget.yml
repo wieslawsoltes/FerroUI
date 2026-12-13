@@ -1,0 +1,309 @@
+name: FerroUI Avalonia & SkiaSharp NuGet Release
+
+# Multi-platform native build, granular NuGet packaging, zero-Rust consumer smoke tests,
+# and gated NuGet.org release workflow for FerroUI.Avalonia.* and FerroUI.SkiaSharp.* (.NET 11).
+#
+# Runs only on explicit `workflow_dispatch` or `avalonia-v*` release tags so pull requests
+# incur zero extra CI runner usage (docs/avalonia-native-packaging.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platform set to build ('desktop' = 6 desktop RIDs, 'all' = all 11 RIDs incl. Android, iOS, Browser)
+        type: choice
+        default: desktop
+        options:
+          - desktop
+          - all
+      include_flavors:
+        description: Also build granular slim zero-Skia native flavor packages (Vello, Headless, Direct2D, Quartz)
+        type: boolean
+        default: true
+      include_static:
+        description: Bundle static archives (.a/.lib) alongside desktop shared libraries for NativeAOT DirectPInvoke
+        type: boolean
+        default: false
+      avalonia_version:
+        description: FerroUI.Avalonia.* NuGet package version (empty = bindings/native-platforms.json default)
+        type: string
+        default: ''
+      skia_version:
+        description: FerroUI.SkiaSharp.* NuGet package version (empty = bindings/native-platforms.json default)
+        type: string
+        default: ''
+      publish:
+        description: Push verified NuGet packages to NuGet.org (requires 'nuget' environment approval + NUGET_API_KEY)
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'avalonia-v*'
+
+concurrency:
+  group: avalonia-nuget-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+
+jobs:
+  # 1. Build all 6 desktop native RIDs (Linux x64/arm64, Windows x64/arm64, macOS arm64/x64)
+  native-desktop:
+    name: Native Desktop (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,   slim_flavors: 'vello,headless' }
+          - { rid: linux-arm64, target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, slim_flavors: 'vello,headless' }
+          - { rid: win-x64,     target: x86_64-pc-windows-msvc,    runner: windows-2025,   slim_flavors: 'vello,headless,direct2d' }
+          - { rid: win-arm64,   target: aarch64-pc-windows-msvc,   runner: windows-11-arm, slim_flavors: 'vello,headless,direct2d' }
+          - { rid: osx-arm64,   target: aarch64-apple-darwin,      runner: macos-15,       slim_flavors: 'vello,headless,quartz' }
+          - { rid: osx-x64,     target: x86_64-apple-darwin,       runner: macos-15,       slim_flavors: 'vello,headless,quartz' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          key: avalonia-native-${{ matrix.rid }}
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev pkg-config
+      - name: Build and stage native binaries (${{ matrix.rid }})
+        shell: bash
+        env:
+          INCLUDE_FLAVORS: ${{ github.event_name == 'push' || inputs.include_flavors }}
+          INCLUDE_STATIC: ${{ inputs.include_static || false }}
+          SLIM_FLAVORS: ${{ matrix.slim_flavors }}
+        run: |
+          set -euo pipefail
+          python=python3; command -v python3 >/dev/null || python=python
+          static_args=()
+          if [ "$INCLUDE_STATIC" = "true" ]; then static_args+=(--include-static); fi
+          "$python" scripts/native_build.py build \
+            --rid "${{ matrix.rid }}" --crate both --flavor full \
+            --check-skia-features --out native-stage "${static_args[@]}"
+          if [ "$INCLUDE_FLAVORS" = "true" ]; then
+            IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
+            for f in "${flvs[@]}"; do
+              "$python" scripts/native_build.py build \
+                --rid "${{ matrix.rid }}" --crate avalonia --flavor "$f" \
+                --out native-stage "${static_args[@]}"
+            done
+          fi
+          "$python" scripts/native_build.py verify --stage native-stage --require-rids "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-stage-${{ matrix.rid }}
+          path: native-stage/**
+          if-no-files-found: error
+          retention-days: 14
+
+  # 2. Build all 5 mobile & browser native RIDs (Android arm64/x64, iOS device/sim arm64, Browser WASM)
+  native-mobile-browser:
+    name: Native Mobile/Browser (${{ matrix.rid }})
+    if: github.event_name == 'push' || inputs.platforms == 'all'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: android-arm64,      target: aarch64-linux-android,     runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
+          - { rid: android-x64,        target: x86_64-linux-android,      runner: ubuntu-24.04, kind: android, slim_flavors: 'vello' }
+          - { rid: ios-arm64,          target: aarch64-apple-ios,         runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
+          - { rid: iossimulator-arm64, target: aarch64-apple-ios-sim,     runner: macos-15,     kind: ios,     slim_flavors: 'quartz' }
+          - { rid: browser-wasm,       target: wasm32-unknown-emscripten, runner: ubuntu-24.04, kind: browser, slim_flavors: 'vello' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        if: matrix.kind != 'browser'
+        with:
+          targets: ${{ matrix.target }}
+      - uses: ./.github/actions/browser-toolchain
+        if: matrix.kind == 'browser'
+        with:
+          cache-key: avalonia-browser
+      - name: Android NDK setup
+        if: matrix.kind == 'android'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "ndk;28.2.13676358" > /dev/null
+      - name: Build and stage native binaries (${{ matrix.rid }})
+        shell: bash
+        env:
+          INCLUDE_FLAVORS: ${{ github.event_name == 'push' || inputs.include_flavors }}
+          SLIM_FLAVORS: ${{ matrix.slim_flavors }}
+        run: |
+          set -euo pipefail
+          python3 scripts/native_build.py build \
+            --rid "${{ matrix.rid }}" --crate both --flavor full \
+            --check-skia-features --out native-stage
+          if [ "$INCLUDE_FLAVORS" = "true" ]; then
+            IFS=',' read -ra flvs <<< "$SLIM_FLAVORS"
+            for f in "${flvs[@]}"; do
+              python3 scripts/native_build.py build \
+                --rid "${{ matrix.rid }}" --crate avalonia --flavor "$f" \
+                --out native-stage
+            done
+          fi
+          python3 scripts/native_build.py verify --stage native-stage --require-rids "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-stage-${{ matrix.rid }}
+          path: native-stage/**
+          if-no-files-found: error
+          retention-days: 14
+
+  # 3. Assemble full granular NuGet suite from all platform native artifacts
+  pack-nuget:
+    name: Assemble & Verify Granular NuGet Suite
+    needs: [native-desktop, native-mobile-browser]
+    if: always() && needs.native-desktop.result == 'success' && (needs.native-mobile-browser.result == 'success' || needs.native-mobile-browser.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: native-stage-*
+          path: native-stage
+          merge-multiple: true
+      - name: Verify all staged native binaries and assemble NuGets
+        shell: bash
+        env:
+          REQ_RIDS: ${{ (github.event_name == 'push' || inputs.platforms == 'all') && 'all' || 'desktop' }}
+          AV_VER: ${{ inputs.avalonia_version || '' }}
+          SK_VER: ${{ inputs.skia_version || '' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/native_build.py verify --stage native-stage --require-rids "$REQ_RIDS"
+          ver_args=()
+          if [ -n "$AV_VER" ]; then ver_args+=(--avalonia-version "$AV_VER"); fi
+          if [ -n "$SK_VER" ]; then ver_args+=(--skia-version "$SK_VER"); fi
+          python3 scripts/pack_nuget_suite.py \
+            --native-stage native-stage \
+            --out nuget-out \
+            --require-rids "$REQ_RIDS" \
+            "${ver_args[@]}"
+          python3 scripts/push_nuget_suite.py --dir nuget-out --dry-run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: |
+            nuget-out/*.nupkg
+            nuget-out/SHA256SUMS.txt
+            nuget-out/nuget-release-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+  # 4. Zero-Rust-toolchain NuGet consumer smoke test across Desktop OSes & architectures
+  smoke-test-nuget:
+    name: Zero-Build NuGet Consumer Smoke (${{ matrix.rid }})
+    needs: pack-nuget
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64,   runner: ubuntu-24.04 }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: win-x64,     runner: windows-2025 }
+          - { rid: osx-arm64,   runner: macos-15 }
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: local-nuget
+      - name: Linux runtime libs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libfreetype6
+      - name: Restore, run, and publish consumer app without Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python=python3; command -v python3 >/dev/null || python=python
+          av_ver="$("$python" -c "import json; print(json.load(open('local-nuget/nuget-release-manifest.json'))['avalonia_version'])")"
+          mkdir -p smoke-app
+          cat > smoke-app/SmokeApp.csproj <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net11.0</TargetFramework>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="FerroUI.Avalonia.Desktop" Version="$av_ver" />
+              <PackageReference Include="FerroUI.Avalonia.Headless" Version="$av_ver" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > smoke-app/Program.cs <<'EOF'
+          using System;
+          using Avalonia;
+          using Avalonia.Controls;
+          using Avalonia.Headless;
+          using FerroUI.Avalonia.Interop;
+          using SkiaSharp;
+
+          AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+          var win = new Window { Width = 320, Height = 200, Content = new TextBlock { Text = "Zero-Build NuGet OK" } };
+          win.Show();
+          using var surface = SKSurface.Create(new SKImageInfo(64, 64));
+          surface.Canvas.Clear(SKColors.CornflowerBlue);
+          using var img = surface.Snapshot();
+          using var png = img.Encode(SKEncodedImageFormat.Png, 100);
+          if (png == null || png.Size < 64) throw new Exception("Skia PNG encode failed");
+          Console.WriteLine($"SMOKE_OK rid={FerroNative.CurrentPortableRid} lib={FerroNative.LoadedLibraryPath} pngBytes={png.Size}");
+          EOF
+          FEED="$(cd local-nuget && pwd)"
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet restore smoke-app/SmokeApp.csproj --source "$FEED" --source https://api.nuget.org/v3/index.json --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet run --no-restore --project smoke-app/SmokeApp.csproj -c Release --nologo
+          NUGET_PACKAGES="$(pwd)/smoke-pkgs" dotnet publish --no-restore smoke-app/SmokeApp.csproj -c Release -r "${{ matrix.rid }}" --no-self-contained -o smoke-pub --nologo
+          test "$(find smoke-pub -iname '*libskiasharp*' | wc -l)" -eq 0
+
+  # 5. Gated NuGet.org push (ordered: per-RID native -> OS/Desktop/Runtime/Umbrella -> Managed)
+  publish-nuget:
+    name: Publish to NuGet.org
+    needs: [pack-nuget, smoke-test-nuget]
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/avalonia-v')) || inputs.publish == true
+    runs-on: ubuntu-24.04
+    environment: nuget
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ferroui-nuget-suite
+          path: nuget-out
+      - name: Push NuGet packages in dependency order
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          python3 scripts/push_nuget_suite.py \
+            --dir nuget-out \
+            --source https://api.nuget.org/v3/index.json

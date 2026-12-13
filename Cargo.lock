@@ -1994,7 +1994,9 @@ dependencies = [
 name = "ferroui-avalonia-native"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-android",
  "ferroui-base",
+ "ferroui-browser",
  "ferroui-capi",
  "ferroui-controls",
  "ferroui-controls-color-picker",
@@ -2002,6 +2004,7 @@ dependencies = [
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-headless",
+ "ferroui-ios",
  "ferroui-linuxframebuffer",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",

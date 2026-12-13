@@ -42,4 +42,20 @@
       <None Remove="@(_UpstreamSkiaNoneToRemove)" />
     </ItemGroup>
   </Target>
+
+  <!-- When publishing NativeAOT and a static archive is packaged, link ferroui_skia_capi via DirectPInvoke -->
+  <Target Name="FerroUIConfigureSkiaNativeAotStaticLink"
+          BeforeTargets="SetupOSSpecificProps;LinkNative"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <_FerroSkiaStaticLib Include="@(NativeCopyLocalItems)"
+                           Condition="('%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'libferroui_skia_capi.a' or '%(NativeCopyLocalItems.Filename)%(NativeCopyLocalItems.Extension)' == 'ferroui_skia_capi.lib') and Exists('%(NativeCopyLocalItems.FullPath)')" />
+      <_FerroSkiaStaticLib Include="@(RuntimeTargetsCopyLocalItems)"
+                           Condition="('%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'libferroui_skia_capi.a' or '%(RuntimeTargetsCopyLocalItems.Filename)%(RuntimeTargetsCopyLocalItems.Extension)' == 'ferroui_skia_capi.lib') and Exists('%(RuntimeTargetsCopyLocalItems.FullPath)')" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_FerroSkiaStaticLib)' != ''">
+      <DirectPInvoke Include="ferroui_skia_capi" />
+      <NativeLibrary Include="@(_FerroSkiaStaticLib)" />
+    </ItemGroup>
+  </Target>
 </Project>

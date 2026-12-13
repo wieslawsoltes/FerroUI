@@ -61,27 +61,32 @@ flowchart LR
 | `bindings/skia/tests/FerroUI.SkiaSharp.BinaryCompatTest/` | True binary drop-in test: `UpstreamSkiaPlugin.dll` compiled strictly against official NuGet `SkiaSharp 3.119.4`, run unmodified on packed `FerroUI.SkiaSharp` |
 | `bindings/avalonia/native/src/custom_draw.rs` | Zero-touch `AvaloniaCustomControl` + `FerroManagedCustomDrawOp` leasing FerroUI's `ISkiaApiLeaseFeature` (`*mut skia_safe::Canvas`) |
 | `bindings/avalonia/src/Avalonia.Skia/Runtime/SkiaRuntime.cs` | Unified Skia API table binding + pooled `ISkiaSharpApiLeaseFeature` / `ISkiaSharpApiLease` + `DrawingContextHelper.RenderAsync` (`SkiaDirectDrawingContext`) + `SkiaSharpExtensions` |
-| `scripts/pack_skiasharp_shim.sh` | Builds (`release-unwind`) and packs `FerroUI.SkiaSharp.<ver>.nupkg` + `FerroUI.SkiaSharp.Native.linux-x64.<ver>.nupkg` |
+| `scripts/native_build.py`, `scripts/pack_nuget_suite.py`, `scripts/pack_skiasharp_shim.sh` | Cross-platform 11-RID native builder/verifier and granular NuGet suite assembler (`FerroUI.SkiaSharp`, `FerroUI.SkiaSharp.Native`, `Desktop`, `Runtime`, 6 OS groups, and 11 per-RID leaf packages) |
 
 ---
 
 ## 4. API & Binary Compatibility Verification
 
-Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` directly on DLLs extracted from packed Round 4 NuGet packages against official NuGet `SkiaSharp 3.119.4`:
+Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` directly on DLLs extracted from packed NuGet packages against official NuGet `SkiaSharp 3.119.4`:
 
 | Surface | Assembly Identity | Types | Members | Issues |
 |---|---|---:|---:|---:|
 | `lib/net11.0/SkiaSharp.dll` | `SkiaSharp v3.119.0.0`, `PKT=0738eb9f132ed756` | **205 / 205 (100.00%)** | **3,149 / 3,149 (100.00%)** | **0** |
 | `ref/net11.0/SkiaSharp.dll` | `SkiaSharp v3.119.0.0`, `PKT=0738eb9f132ed756` | **205 / 205 (100.00%)** | **3,141 / 3,141 (100.00%)** | **0** |
 
-### NuGet Package Payloads & Publish Cleanliness Gate
+### Multi-Platform Granular NuGet Package Payloads & Publish Cleanliness Gate
 
-| Package | Size | Contents |
+See [`docs/avalonia-native-packaging.md`](avalonia-native-packaging.md) for the full 11-RID matrix and CI publishing pipeline.
+
+| Package | Size (`linux-x64` `release-unwind`) | Contents |
 |---|---:|---|
-| `FerroUI.SkiaSharp.3.119.4-ferroui.1.nupkg` | **499 KB** | Bait `ref/net11.0/`, switch `lib/net11.0/` + `runtimes/{linux-x64,win-x64,osx-arm64}/lib/net11.0/` (`SkiaSharp.dll` + `FerroUI.SkiaSharp.Interop.dll`), `buildTransitive/FerroUI.SkiaSharp.{props,targets}` |
-| `FerroUI.SkiaSharp.Native.linux-x64.3.119.4-ferroui.1.nupkg` | **1.8 MB** | Stripped `release-unwind` `runtimes/linux-x64/native/libferroui_skia_capi.so` (vs ~11 MB upstream `libSkiaSharp.so`) |
+| `FerroUI.SkiaSharp.3.119.4-ferroui.1.nupkg` | **829 KB** | Bait `ref/net11.0/`, switch `lib/net11.0/` + `runtimes/{linux-x64,linux-arm64,win-x64,win-arm64,osx-arm64,osx-x64}/lib/net11.0/` (`SkiaSharp.dll` + `FerroUI.SkiaSharp.Interop.dll`), `buildTransitive/FerroUI.SkiaSharp.{props,targets}` |
+| `FerroUI.SkiaSharp.Native.3.119.4-ferroui.1.nupkg` | **2.4 KB** | Smart TFM-aware umbrella (`net11.0` → `Desktop`; platform TFMs `net11.0-{windows7.0,macos12.0,android26.0,ios15.0,browser1.0}` → OS group) + `runtime.json` |
+| `FerroUI.SkiaSharp.Native.Runtime.3.119.4-ferroui.1.nupkg` | **2.4 KB** | Pure `runtime.json` RID-scoped resolver (downloads only the `-r <rid>` native package on restore/publish) |
+| `FerroUI.SkiaSharp.Native.<OS>.3.119.4-ferroui.1.nupkg` | **2.1–2.2 KB** | OS-group meta-packages (`Desktop`, `Linux`, `Windows`, `macOS`, `Android`, `iOS`, `Browser`) |
+| `FerroUI.SkiaSharp.Native.<rid>.3.119.4-ferroui.1.nupkg` | **1.8 MB** (`linux-x64`) | Stripped native payload (`3.97 MB` raw `libferroui_skia_capi.so` vs ~11 MB upstream `libSkiaSharp.so`; Android `<AndroidNativeLibrary>`, iOS `<NativeReference>`, Browser `<NativeFileReference>`, NativeAOT `<DirectPInvoke>` static link support) |
 
-> **Publish Cleanliness Gate (Verified Round 4):** Even in a project explicitly referencing upstream `SkiaSharp 3.119.0`, `SkiaSharp.NativeAssets.Linux.NoDependencies 3.119.0`, and `Avalonia 12.2.1` alongside `FerroUI.Avalonia.Desktop` + `FerroUI.SkiaSharp`, `dotnet build`, portable `dotnet publish`, and `dotnet publish -r linux-x64 --no-self-contained` all produce **zero `libSkiaSharp.so`** and resolve `SkiaSharp.dll` + `Avalonia.Controls.dll` exclusively to the FerroUI shims.
+> **Publish Cleanliness & Single-`.so` Unified Deduplication Gate (Verified):** Even in an isolated `/tmp` consumer project explicitly referencing upstream `SkiaSharp 3.119.0`, `SkiaSharp.NativeAssets.Linux.NoDependencies 3.119.0`, and `Avalonia 12.2.1` alongside `FerroUI.Avalonia.Desktop` + `FerroUI.SkiaSharp`, `dotnet build`, portable `dotnet publish`, and `dotnet publish -r linux-x64 --no-self-contained` produce **zero `libSkiaSharp.so`**. Passing `-p:FerroUIPruneStandaloneSkiaNative=true` further prunes `libferroui_skia_capi.so` so only the single unified `libferroui_avalonia.so` is shipped while both Avalonia UI and `SKSurface` execute cleanly.
 
 ---
 

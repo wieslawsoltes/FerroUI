@@ -419,11 +419,42 @@ public static unsafe partial class FerroNative
         return 0;
     }
 
+    /// <summary>Returns the canonical portable .NET RID for the current process (e.g. linux-x64, win-arm64, osx-arm64, android-arm64, ios-arm64, iossimulator-arm64, browser-wasm).</summary>
+    public static string CurrentPortableRid
+    {
+        get
+        {
+            if (OperatingSystem.IsBrowser())
+                return "browser-wasm";
+
+            var arch = RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.X64 => "x64",
+                Architecture.Arm64 => "arm64",
+                Architecture.Wasm => "wasm",
+                _ => "x64",
+            };
+
+            if (OperatingSystem.IsWindows()) return $"win-{arch}";
+            if (OperatingSystem.IsMacOS()) return $"osx-{arch}";
+            if (OperatingSystem.IsAndroid()) return $"android-{arch}";
+            if (OperatingSystem.IsIOS())
+            {
+                var rid = RuntimeInformation.RuntimeIdentifier;
+                if (!string.IsNullOrEmpty(rid) && rid.StartsWith("iossimulator", StringComparison.OrdinalIgnoreCase))
+                    return $"iossimulator-{arch}";
+                return $"ios-{arch}";
+            }
+            return $"linux-{arch}";
+        }
+    }
+
     private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         if (libraryName != LibraryName)
             return IntPtr.Zero;
 
+        // 1. Explicit environment override
         var env = Environment.GetEnvironmentVariable("FERROUI_AVALONIA_LIBRARY")
                   ?? Environment.GetEnvironmentVariable("FERROUI_LIBRARY");
         if (!string.IsNullOrEmpty(env) && File.Exists(env) && NativeLibrary.TryLoad(env, out var handle))
@@ -432,50 +463,72 @@ public static unsafe partial class FerroNative
             return handle;
         }
 
+        // 2. Static-linked NativeAOT / iOS / Browser WASM (__Internal main program symbol)
+        try
+        {
+            var mainProgram = NativeLibrary.GetMainProgramHandle();
+            if (mainProgram != IntPtr.Zero && NativeLibrary.TryGetExport(mainProgram, "ferro_avalonia_api_table", out _))
+            {
+                _loadedLibraryPath = "__Internal";
+                return mainProgram;
+            }
+        }
+        catch
+        {
+            // GetMainProgramHandle may not be supported on some hosts
+        }
+
         var fileName = OperatingSystem.IsWindows() ? "ferroui_avalonia.dll"
             : OperatingSystem.IsMacOS() ? "libferroui_avalonia.dylib"
             : "libferroui_avalonia.so";
 
         var rid = RuntimeInformation.RuntimeIdentifier;
-        var arch = RuntimeInformation.ProcessArchitecture switch
-        {
-            Architecture.X64 => "x64",
-            Architecture.Arm64 => "arm64",
-            Architecture.Wasm => "wasm",
-            _ => "x64",
-        };
-        var osPrefix = OperatingSystem.IsWindows() ? "win"
-            : OperatingSystem.IsMacOS() ? "osx"
-            : OperatingSystem.IsAndroid() ? "android"
-            : OperatingSystem.IsIOS() ? "ios"
-            : OperatingSystem.IsBrowser() ? "browser"
-            : "linux";
-        var portableRid = $"{osPrefix}-{arch}";
+        var portableRid = CurrentPortableRid;
 
+        // 3. Packaged NuGet runtimes/<rid>/native & app output directory (plus macOS .app Frameworks)
         var baseDir = AppContext.BaseDirectory;
         var cwd = Environment.CurrentDirectory;
+        var macFrameworks = OperatingSystem.IsMacOS()
+            ? Path.GetFullPath(Path.Combine(baseDir, "..", "Frameworks", fileName))
+            : string.Empty;
+
         ReadOnlySpan<string> candidates =
         [
             Path.Combine(baseDir, fileName),
             Path.Combine(baseDir, "runtimes", rid, "native", fileName),
             Path.Combine(baseDir, "runtimes", portableRid, "native", fileName),
+            macFrameworks,
             Path.Combine(cwd, fileName),
+            Path.Combine(cwd, "runtimes", rid, "native", fileName),
             Path.Combine(cwd, "runtimes", portableRid, "native", fileName),
         ];
 
         foreach (var candidate in candidates)
         {
-            if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out handle))
+            if (!string.IsNullOrEmpty(candidate) && File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out handle))
             {
                 _loadedLibraryPath = candidate;
                 return handle;
             }
         }
 
+        // 4. Default OS / APK / @rpath loader (Android APK lib/<abi>/, system LD_LIBRARY_PATH, DYLD_LIBRARY_PATH, PATH)
+        if (NativeLibrary.TryLoad(fileName, assembly, searchPath, out handle))
+        {
+            _loadedLibraryPath = fileName;
+            return handle;
+        }
+        if (NativeLibrary.TryLoad(libraryName, assembly, searchPath, out handle))
+        {
+            _loadedLibraryPath = libraryName;
+            return handle;
+        }
+
+        // 5. Developer workspace target/{release-unwind,release,dist,debug} fallback
         var dir = new DirectoryInfo(baseDir);
         for (int depth = 0; depth < 10 && dir != null; depth++, dir = dir.Parent)
         {
-            foreach (var profile in new[] { "release-unwind", "release", "debug" })
+            foreach (var profile in new[] { "release-unwind", "release", "dist", "debug" })
             {
                 var p = Path.Combine(dir.FullName, "target", profile, fileName);
                 if (File.Exists(p) && NativeLibrary.TryLoad(p, out handle))
@@ -484,12 +537,6 @@ public static unsafe partial class FerroNative
                     return handle;
                 }
             }
-        }
-
-        if (NativeLibrary.TryLoad(libraryName, assembly, searchPath, out handle))
-        {
-            _loadedLibraryPath = libraryName;
-            return handle;
         }
 
         return IntPtr.Zero;
@@ -553,7 +600,13 @@ public static unsafe partial class FerroNative
     public static void EnsureLoaded()
     {
         if (!TryEnsureLoaded())
-            throw new DllNotFoundException($"Failed to load native FerroUI library '{LibraryName}' (ABI table v3 required). Set FERROUI_AVALONIA_LIBRARY or install FerroUI.Avalonia.Native.<rid>.");
+        {
+            var rid = CurrentPortableRid;
+            throw new DllNotFoundException(
+                $"Failed to load native FerroUI library '{LibraryName}' for RID '{rid}' (ABI table v3+ required). " +
+                $"Install NuGet package 'FerroUI.Avalonia.Native.{rid}' (or umbrella 'FerroUI.Avalonia.Native') " +
+                $"or set FERROUI_AVALONIA_LIBRARY to the native binary path.");
+        }
     }
 
     public static bool IsUiThread
