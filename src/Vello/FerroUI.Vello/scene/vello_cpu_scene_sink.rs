@@ -581,15 +581,16 @@ impl IVelloSceneSink for VelloCpuSceneSink {
     ) {
         self.drawing();
         let transform = self.placed(transform);
-        let (path, path_transform) = prepare(path, transform);
 
         self.set_anti_alias(anti_alias);
-        self.set_paint(paint, transform, path_transform);
-        self.context.set_transform(path_transform);
         self.context.set_fill_rule(fill_rule);
-        self.context.set_blend_mode(blend_mode);
-        self.context.fill_path(&path);
-        self.context.set_blend_mode(BlendMode::default());
+        with_prepared(path, transform, |path, path_transform| {
+            self.set_paint(paint, transform, path_transform);
+            self.context.set_transform(path_transform);
+            self.context.set_blend_mode(blend_mode);
+            self.context.fill_path(path);
+            self.context.set_blend_mode(BlendMode::default());
+        });
     }
 
     fn fill_rect(
