@@ -66277,6 +66277,72 @@
       "pattern": "if self\\.is_disposed\\(\\) \\{\\s*return ServerJobTask::from_exception\\(Arc::new\\(FrameCaptureError::not_ready",
       "dotall": true,
       "law": "FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14.frame_capture_disposed_and_missing_target_fail_closed"
+    },
+    {
+      "id": "p15.capi_animation_values_seconds",
+      "file": "src/FerroUI.CApi/animation_values.rs",
+      "pattern": "if \\(0\\.0\\.\\.86_400\\.0\\)\\.contains\\(&value\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animation_values_seconds_range"
+    },
+    {
+      "id": "p15.capi_animations_directions",
+      "file": "src/FerroUI.CApi/animations.rs",
+      "pattern": "pub const FERRO_DIRECTION_ALTERNATE: i32 = 2;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animations_direction_discriminants_distinct"
+    },
+    {
+      "id": "p15.capi_area_types_buffer",
+      "file": "src/FerroUI.CApi/area_types.rs",
+      "pattern": "pub struct FerroBuffer \\{",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_area_types_buffer_layout_nonzero"
+    },
+    {
+      "id": "p15.capi_automation_patterns",
+      "file": "src/FerroUI.CApi/automation.rs",
+      "pattern": "pub const FERRO_PATTERN_RANGE_VALUE: i64 = 4;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_automation_pattern_flags_disjoint"
+    },
+    {
+      "id": "p15.capi_buffers_layout",
+      "file": "src/FerroUI.CApi/buffers.rs",
+      "pattern": "pub const FERRO_BUFFER_LAYOUT: u32 = 1;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_buffers_layout_and_pixel_formats"
+    },
+    {
+      "id": "p15.capi_composition_animate",
+      "file": "src/FerroUI.CApi/composition_animations.rs",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_composition_animate\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_composition_animations_null_handle_guard"
+    },
+    {
+      "id": "p15.capi_geometry_spread",
+      "file": "src/FerroUI.CApi/geometry.rs",
+      "pattern": "pub const FERRO_SPREAD_REPEAT: i32 = 2;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_geometry_spread_methods_distinct"
+    },
+    {
+      "id": "p15.capi_images_writeable",
+      "file": "src/FerroUI.CApi/images.rs",
+      "pattern": "pub const FERRO_BITMAP_WRITEABLE: i32 = 1;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_images_bitmap_flags_and_interpolation"
+    },
+    {
+      "id": "p15.capi_input_modifiers",
+      "file": "src/FerroUI.CApi/input.rs",
+      "pattern": "pub const FERRO_MODIFIER_SHIFT: i64 = 4;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_input_modifier_bitflags_disjoint"
+    },
+    {
+      "id": "p15.capi_text_wrapping",
+      "file": "src/FerroUI.CApi/text.rs",
+      "pattern": "pub const FERRO_TEXT_WRAP_OVERFLOW: i32 = 2;",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_text_wrapping_modes_distinct"
+    },
+    {
+      "id": "p15.capi_transitions_add",
+      "file": "src/FerroUI.CApi/transitions.rs",
+      "pattern": "pub unsafe extern \\\"C\\\" fn ferro_transition_add\\(",
+      "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard"
     }
   ]
 }

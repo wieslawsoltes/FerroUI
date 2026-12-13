@@ -56,7 +56,19 @@ def lawsPhase14DeepFixesAndHeavyRope : List LawEntry := [
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_main_cli_parse_exit_code" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/main.rs" "L1-L60" "C-ABI generator CLI returns binary exit status in {0, 1}.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shape_generic_mention_monotone" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shape.rs" "L1-L60" "C-ABI generator Shape::mentions_generic is monotone under disjunction.",
   LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_shims_area_spec_nonempty" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/shims.rs" "L1-L60" "C-ABI generator AreaSpec list is non-empty for generated area crates.",
-  LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/workspace.rs" "L1-L60" "C-ABI generator workspace discovery cleanly partitions kept vs skipped crates."
+  LawEntry.mk "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_workspace_skip_partitions_crates" "Tools/CApiGenerator" "src/tools/FerroUI.CApi.Generator/workspace.rs" "L1-L60" "C-ABI generator workspace discovery cleanly partitions kept vs skipped crates.",
+  -- Origin/main PR #2093 C-ABI Area Expansion (11 new src/FerroUI.CApi modules)
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animation_values_seconds_range" "CApi/Animations" "src/FerroUI.CApi/animation_values.rs" "L1-L36" "C-ABI animation duration seconds strictly bounded in [0, 86400).",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animations_direction_discriminants_distinct" "CApi/Animations" "src/FerroUI.CApi/animations.rs" "L1-L50" "C-ABI animation playback directions (NORMAL=0, REVERSE=1, ALTERNATE=2) are distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_area_types_buffer_layout_nonzero" "CApi/AreaTypes" "src/FerroUI.CApi/area_types.rs" "L1-L87" "C-ABI FerroBuffer layout tag is non-zero with 8-byte aligned sizing.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_automation_pattern_flags_disjoint" "CApi/Automation" "src/FerroUI.CApi/automation.rs" "L1-L50" "C-ABI automation pattern capability flags (INVOKE, VALUE, RANGE_VALUE) are bit-disjoint.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_buffers_layout_and_pixel_formats" "CApi/Buffers" "src/FerroUI.CApi/buffers.rs" "L1-L50" "C-ABI pixel buffer layout and BGRA8888 4-byte stride invariants hold.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_composition_animations_null_handle_guard" "CApi/Animations" "src/FerroUI.CApi/composition_animations.rs" "L1-L89" "C-ABI composition animate/stop guards reject null handle 0 fail-closed.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_geometry_spread_methods_distinct" "CApi/Geometry" "src/FerroUI.CApi/geometry.rs" "L1-L50" "C-ABI gradient spread methods (PAD=0, REFLECT=1, REPEAT=2) are pairwise distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_images_bitmap_flags_and_interpolation" "CApi/Images" "src/FerroUI.CApi/images.rs" "L1-L50" "C-ABI bitmap writeable flag and interpolation modes are distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_input_modifier_bitflags_disjoint" "CApi/Input" "src/FerroUI.CApi/input.rs" "L1-L50" "C-ABI input modifier bitflags (ALT=1, CONTROL=2, SHIFT=4) are pairwise bit-disjoint.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_text_wrapping_modes_distinct" "CApi/Text" "src/FerroUI.CApi/text.rs" "L1-L50" "C-ABI text wrapping modes (NONE=0, WRAP=1, WRAP_OVERFLOW=2) are pairwise distinct.",
+  LawEntry.mk "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard" "CApi/Transitions" "src/FerroUI.CApi/transitions.rs" "L1-L117" "C-ABI transition add/clear guards reject negative durations and null handles."
 ]
 
 end FerroLean.Registry

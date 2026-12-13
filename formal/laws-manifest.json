@@ -1,8 +1,8 @@
 {
   "suite": "FerroLean",
   "leanVersion": "4.14.0",
-  "lawCount": 9679,
-  "totalTheorems": 11579,
+  "lawCount": 9690,
+  "totalTheorems": 11590,
   "laws": [
   {
     "theorem": "FerroLean.Layout.Panels.stackMeasure_cross_ge_visible",
@@ -96793,6 +96793,116 @@
     "sourceLines": "L1-L60",
     "summary": "C-ABI generator workspace discovery cleanly partitions kept vs skipped crates.",
     "axioms": ["Classical.choice", "Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animation_values_seconds_range",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Animations",
+    "sourceFile": "src/FerroUI.CApi/animation_values.rs",
+    "sourceLines": "L1-L36",
+    "summary": "C-ABI animation duration seconds strictly bounded in [0, 86400).",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_animations_direction_discriminants_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Animations",
+    "sourceFile": "src/FerroUI.CApi/animations.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI animation playback directions (NORMAL=0, REVERSE=1, ALTERNATE=2) are distinct.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_area_types_buffer_layout_nonzero",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/AreaTypes",
+    "sourceFile": "src/FerroUI.CApi/area_types.rs",
+    "sourceLines": "L1-L87",
+    "summary": "C-ABI FerroBuffer layout tag is non-zero with 8-byte aligned sizing.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_automation_pattern_flags_disjoint",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Automation",
+    "sourceFile": "src/FerroUI.CApi/automation.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI automation pattern capability flags (INVOKE, VALUE, RANGE_VALUE) are bit-disjoint.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_buffers_layout_and_pixel_formats",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Buffers",
+    "sourceFile": "src/FerroUI.CApi/buffers.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI pixel buffer layout and BGRA8888 4-byte stride invariants hold.",
+    "axioms": ["Quot.sound", "propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_composition_animations_null_handle_guard",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Animations",
+    "sourceFile": "src/FerroUI.CApi/composition_animations.rs",
+    "sourceLines": "L1-L89",
+    "summary": "C-ABI composition animate/stop guards reject null handle 0 fail-closed.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_geometry_spread_methods_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Geometry",
+    "sourceFile": "src/FerroUI.CApi/geometry.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI gradient spread methods (PAD=0, REFLECT=1, REPEAT=2) are pairwise distinct.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_images_bitmap_flags_and_interpolation",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Images",
+    "sourceFile": "src/FerroUI.CApi/images.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI bitmap writeable flag and interpolation modes are distinct.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_input_modifier_bitflags_disjoint",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Input",
+    "sourceFile": "src/FerroUI.CApi/input.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI input modifier bitflags (ALT=1, CONTROL=2, SHIFT=4) are pairwise bit-disjoint.",
+    "axioms": ["propext"]
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_text_wrapping_modes_distinct",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Text",
+    "sourceFile": "src/FerroUI.CApi/text.rs",
+    "sourceLines": "L1-L50",
+    "summary": "C-ABI text wrapping modes (NONE=0, WRAP=1, WRAP_OVERFLOW=2) are pairwise distinct.",
+    "axioms": []
+  },
+  {
+    "theorem": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_transitions_duration_and_handle_guard",
+    "leanModule": "FerroLean.Src.FerroUI.CApi.AreasP15",
+    "leanFile": "formal/FerroLean/Src/FerroUI/CApi/AreasP15.lean",
+    "subsystem": "CApi/Transitions",
+    "sourceFile": "src/FerroUI.CApi/transitions.rs",
+    "sourceLines": "L1-L117",
+    "summary": "C-ABI transition add/clear guards reject negative durations and null handles.",
+    "axioms": ["propext"]
   }
   ]
 }
