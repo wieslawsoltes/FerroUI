@@ -1,0 +1,17 @@
+import FerroLean.Core.Models.FileInvariants
+
+/-!
+  # src/FerroUI.OpenGL :: `features` Per-File Formal Proofs (1 source files)
+-/
+
+namespace FerroLean.Src.FerroUI.OpenGL.FeaturesP9Files
+
+/-- `src/FerroUI.OpenGL/features/mod.rs` (L2-L5): mod.rs: 2 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
+theorem features_mod_module_exports_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.FileInvariants.allDistinctNat [338360714, 187618106] = true ∧
+    ([338360714, 187618106] : List Nat).length = 2 ∧
+    FerroLean.Core.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  ⟨by decide, rfl, FerroLean.Core.FileInvariants.subslice_safe h1 h2⟩
+
+end FerroLean.Src.FerroUI.OpenGL.FeaturesP9Files

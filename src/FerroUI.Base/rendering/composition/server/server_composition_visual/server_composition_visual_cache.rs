@@ -125,14 +125,14 @@ impl ServerCompositionVisualCache {
         let f_width = visual_bounds.width() * scale;
         let mut u_width = f_width as i32;
         // If our width was non-integer, round up.
-        if !Self::is_close_real(f_width, f_width) {
+        if !Self::is_close_real(f_width, u_width as f64) {
             u_width += 1;
         }
 
         let f_height = visual_bounds.height() * scale;
         let mut u_height = f_height as i32;
         // If our height was non-integer, round up.
-        if !Self::is_close_real(f_height, f_height) {
+        if !Self::is_close_real(f_height, u_height as f64) {
             u_height += 1;
         }
 
@@ -195,7 +195,7 @@ impl ServerCompositionVisualCache {
 
             *self.layer.borrow_mut() = Some(render_context.create_offscreen_render_target(
                 desired,
-                Vector::new(self.scale_x.get(), self.scale_x.get()),
+                Vector::new(self.scale_x.get(), self.scale_y.get()),
                 self.enable_clear_type(),
             ));
             self.layer_has_text_antialiasing.set(self.enable_clear_type());

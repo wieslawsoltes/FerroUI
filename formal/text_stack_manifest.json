@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "unitCount": 48,
+  "implementationCount": 19,
+  "totalSourceFiles": 884,
+  "units": [
+    {
+      "path": "src/Android/FerroUI.Android/platform/input/text",
+      "implementation": "platformIme",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.utf16_surrogate_bijection"
+    },
+    {
+      "path": "src/Browser/FerroUI.Browser/text_input",
+      "implementation": "platformIme",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Text.scalar_utf8_utf16_bounds"
+    },
+    {
+      "path": "src/FerroUI.Base/input/text_input",
+      "implementation": "coreFormatting",
+      "fileCount": 15,
+      "primaryLaw": "FerroLean.Text.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/FerroUI.Base/media/fonts",
+      "implementation": "coreFormatting",
+      "fileCount": 83,
+      "primaryLaw": "FerroLean.Text.pickNearest_optimal"
+    },
+    {
+      "path": "src/FerroUI.Base/media/text_formatting",
+      "implementation": "coreFormatting",
+      "fileCount": 74,
+      "primaryLaw": "FerroLean.Text.with_bidi_level_preserves_order"
+    },
+    {
+      "path": "src/FerroUI.Base/media/text_formatting/unicode",
+      "implementation": "coreFormatting",
+      "fileCount": 53,
+      "primaryLaw": "FerroLean.Text.bidi_x9_removes_boundary_neutral"
+    },
+    {
+      "path": "src/FerroUI.Base/media/text_types",
+      "implementation": "coreFormatting",
+      "fileCount": 68,
+      "primaryLaw": "FerroLean.Text.character_hit_boundary_equiv"
+    },
+    {
+      "path": "src/FerroUI.Controls/documents",
+      "implementation": "controlsDocuments",
+      "fileCount": 45,
+      "primaryLaw": "FerroLean.Text.doc_total_length_append_para"
+    },
+    {
+      "path": "src/FerroUI.Controls/presenters/text_presenter",
+      "implementation": "controlsText",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.line_content_end_reachable"
+    },
+    {
+      "path": "src/FerroUI.Controls/rich_text",
+      "implementation": "controlsRichText",
+      "fileCount": 58,
+      "primaryLaw": "FerroLean.Text.doc_map_position_monotone"
+    },
+    {
+      "path": "src/FerroUI.Controls/text_controls",
+      "implementation": "controlsText",
+      "fileCount": 60,
+      "primaryLaw": "FerroLean.Text.password_select_word_isolates_secret"
+    },
+    {
+      "path": "src/FerroUI.Controls/utils/text_utils",
+      "implementation": "controlsText",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Text.evict_to_limit_bounded"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core/document",
+      "implementation": "editCore",
+      "fileCount": 31,
+      "primaryLaw": "FerroLean.Text.line_manager_split_conserves_length"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core/editing",
+      "implementation": "editCore",
+      "fileCount": 22,
+      "primaryLaw": "FerroLean.Text.canonical_edit_insert_before_replace"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core/folding",
+      "implementation": "editCore",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Text.segment_touches_symm"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core/highlighting",
+      "implementation": "editCore",
+      "fileCount": 19,
+      "primaryLaw": "FerroLean.Text.anchor_tree_lazy_shift_preserves_order"
+    },
+    {
+      "path": "src/FerroUI.Edit.Core/utils/rope.rs",
+      "implementation": "editCore",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.rope_metrics_combine_assoc"
+    },
+    {
+      "path": "src/FerroUI.Edit/text_view",
+      "implementation": "editView",
+      "fileCount": 44,
+      "primaryLaw": "FerroLean.Text.offset_change_entry_monotone"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Inter",
+      "implementation": "webFonts",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.pickNearest_optimal"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web",
+      "implementation": "webFonts",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Text.font_face_set_clear_retains_css_loading"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core",
+      "implementation": "webFonts",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Text.css_negative_oblique_preserves_italic"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core/css",
+      "implementation": "webFonts",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Text.unicode_wildcard_valid_bounds"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core/ift",
+      "implementation": "webFonts",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Text.ift_remove_entry_marks_all_matches"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core/sfnt",
+      "implementation": "webFonts",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Text.checked_add_u32_no_wrap"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core/woff",
+      "implementation": "webFonts",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Text.sfnt_checksum_adjustment_exact"
+    },
+    {
+      "path": "src/FerroUI.Fonts.Web.Core/woff2",
+      "implementation": "webFonts",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Text.woff2_sanitize_face_index_zero"
+    },
+    {
+      "path": "src/FerroUI.FreeDesktop/dbus_ime",
+      "implementation": "platformIme",
+      "fileCount": 14,
+      "primaryLaw": "FerroLean.Text.scalar_utf8_utf16_bounds"
+    },
+    {
+      "path": "src/FerroUI.Media3D/text.rs",
+      "implementation": "specializedText",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.char_offset_end_of_string_total"
+    },
+    {
+      "path": "src/FerroUI.Native/text_input",
+      "implementation": "platformIme",
+      "fileCount": 3,
+      "primaryLaw": "FerroLean.Text.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/FerroUI.Svg/text_layout.rs",
+      "implementation": "specializedText",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.svg_end_anchor_preserves_first_dx"
+    },
+    {
+      "path": "src/FerroUI.TextMate",
+      "implementation": "textMate",
+      "fileCount": 26,
+      "primaryLaw": "FerroLean.Text.scalar_utf8_utf16_bounds"
+    },
+    {
+      "path": "src/FerroUI.Wayland/text_input",
+      "implementation": "platformIme",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.scalar_utf8_utf16_bounds"
+    },
+    {
+      "path": "src/FerroUI.X11/xim",
+      "implementation": "platformIme",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Text.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/HarfBuzz/FerroUI.HarfBuzz",
+      "implementation": "backendHarfBuzz",
+      "fileCount": 10,
+      "primaryLaw": "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"
+    },
+    {
+      "path": "src/Headless/FerroUI.Headless/text_stubs",
+      "implementation": "backendHeadless",
+      "fileCount": 2,
+      "primaryLaw": "FerroLean.Text.zero_glyph_split_conserves_len"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext",
+      "implementation": "pretext",
+      "fileCount": 20,
+      "primaryLaw": "FerroLean.Text.pretext_slice_preserves_first_x_offset"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Contracts",
+      "implementation": "pretext",
+      "fileCount": 4,
+      "primaryLaw": "FerroLean.Text.glyph_run_offset_preserves_width"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Layout",
+      "implementation": "pretext",
+      "fileCount": 7,
+      "primaryLaw": "FerroLean.Text.caret_rect_width_nonneg"
+    },
+    {
+      "path": "src/Pretext/FerroUI.Pretext.Media",
+      "implementation": "pretext",
+      "fileCount": 5,
+      "primaryLaw": "FerroLean.Text.bidi_l2_reverse_involutive"
+    },
+    {
+      "path": "src/ProGPU/FerroUI.ProGPU.Rust/text",
+      "implementation": "backendProGpuRust",
+      "fileCount": 12,
+      "primaryLaw": "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"
+    },
+    {
+      "path": "src/ProGPU/FerroUI.ProGPU/text",
+      "implementation": "backendProGpu",
+      "fileCount": 13,
+      "primaryLaw": "FerroLean.Text.plain_ascii_rejects_kerx_and_trak"
+    },
+    {
+      "path": "src/Quartz/FerroUI.Quartz/fonts.rs",
+      "implementation": "backendQuartz",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.glyph_run_offset_preserves_width"
+    },
+    {
+      "path": "src/Skia/FerroUI.Skia/text",
+      "implementation": "backendSkia",
+      "fileCount": 41,
+      "primaryLaw": "FerroLean.Text.glyph_run_offset_preserves_width"
+    },
+    {
+      "path": "src/Vello/FerroUI.Vello/text",
+      "implementation": "backendVello",
+      "fileCount": 34,
+      "primaryLaw": "FerroLean.Text.glyph_run_offset_preserves_width"
+    },
+    {
+      "path": "src/Windows/FerroUI.Direct2D/fonts.rs",
+      "implementation": "backendDirect2D",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.glyph_run_offset_preserves_width"
+    },
+    {
+      "path": "src/Windows/FerroUI.Win32/text_input",
+      "implementation": "platformIme",
+      "fileCount": 8,
+      "primaryLaw": "FerroLean.Text.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/Windows/FerroUI.WinUI/core_text",
+      "implementation": "platformIme",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Text.core_text_range_always_ordered"
+    },
+    {
+      "path": "src/iOS/FerroUI.iOS/text_input_responder.rs",
+      "implementation": "platformIme",
+      "fileCount": 1,
+      "primaryLaw": "FerroLean.Text.utf16_surrogate_bijection"
+    }
+  ]
+}
