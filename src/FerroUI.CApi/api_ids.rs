@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 8654078963546794126;
+pub(crate) const API_FINGERPRINT: i64 = 1773927416240753104;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -600,8 +600,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "AutoReverse",
     "AutoScrollToSelectedItem",
     "AutoSuggestBox",
-    "Autofill.Group",
-    "Autofill.IsEnabled",
     "AutomaticallyApplySafeAreaPadding",
     "AutomationProperties.AcceleratorKey",
     "AutomationProperties.AccessKey",
@@ -917,7 +915,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
-    "HapticFeedback.IsEnabled",
     "HasBorder",
     "HasMirrorTransform",
     "HasOverflowContent",
@@ -1378,8 +1375,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
-    "ScrollViewer.OverscrollEffect",
-    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
@@ -1543,7 +1538,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
-    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1592,7 +1586,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
-    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
@@ -1719,6 +1712,13 @@ pub(crate) static PROPERTY_NAMES: [&str; 1163] = [
     "ZoomMode",
     "ZoomedInView",
     "ZoomedOutView",
+    "HapticFeedback.IsEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
+    "Autofill.Group",
+    "Autofill.IsEnabled",
+    "TextMenu.UseSystemMenu",
+    "TopLevel.AutoInputPanePadding",
 ];
 
 /// The routed events, by event ID.

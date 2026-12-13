@@ -56009,14 +56009,14 @@ fn build_controls_macoscontrols_xaml_deferred_42(
     // Controls/MacOSControls.xaml(37,28) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Title", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Title", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Title", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 37, 28)?;
     // Controls/MacOSControls.xaml(38,28) IsVisible
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Title", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Title", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Title", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Title, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
@@ -56059,14 +56059,14 @@ fn build_controls_macoscontrols_xaml_deferred_42(
     // Controls/MacOSControls.xaml(45,28) Text
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Message", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Message", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Message", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_2.clone(), 45, 28)?;
     // Controls/MacOSControls.xaml(46,28) IsVisible
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <dyn ::ferroui_controls::INotification as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Message", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(<dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Message", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Message", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, <dyn ::ferroui_controls::INotification>::__markup_get_Message, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
@@ -69855,14 +69855,14 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(240,22) ItemsSource
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinks", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinks", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinks", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinks", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinks, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 240, 22)?;
     // Controls/MacOSControls.xaml(241,22) SelectedIndex
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "QuickLinksSelectedIndex", false, ::ferroui_base::data::core::ValueType::of::<i32>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)); let probe = &&probe; match probe.typed_path_element(&builder, false, "QuickLinksSelectedIndex", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "QuickLinksSelectedIndex", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_QuickLinksSelectedIndex, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_QuickLinksSelectedIndex)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), path_1.clone(), 241, 22)?;
@@ -69970,7 +69970,7 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(286,58) Text
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Location", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Location", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Location", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Location, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_Location)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_5.clone(), 286, 58)?;
@@ -70089,21 +70089,21 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(307,27) IsVisible
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ShowFilters", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowFilters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowFilters", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowFilters, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_10.clone(), 307, 27)?;
     // Controls/MacOSControls.xaml(308,27) ItemsSource
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Filters", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Filters", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Filters", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Filters", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Filters, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_11.clone(), 308, 27)?;
     // Controls/MacOSControls.xaml(309,27) SelectedItem (setter chosen at run time)
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedFilter", false, rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedFilter", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedFilter", ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)) } };
         builder.build()
     };
     let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_12.clone());
@@ -70127,7 +70127,7 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(310,26) Text
     let path_13 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "FileName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "FileName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "FileName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_FileName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_FileName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::text_property(), path_13.clone(), 310, 26)?;
@@ -70137,7 +70137,7 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     let path_14 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.not();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectingFolder", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, false);
+        let builder = rt::typed_path_property(&builder, "SelectingFolder", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectingFolder, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_14.clone(), 312, 26)?;
@@ -70159,7 +70159,7 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(316,25) IsChecked
     let path_15 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ShowHiddenFiles", false, ::ferroui_base::data::core::ValueType::of::<bool>(), true, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)); let probe = &&probe; match probe.typed_path_element(&builder, false, "ShowHiddenFiles", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "ShowHiddenFiles", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<bool>()), true, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_ShowHiddenFiles, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_ShowHiddenFiles)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), path_15.clone(), 316, 25)?;
@@ -70521,21 +70521,21 @@ fn build_controls_macoscontrols_xaml_deferred_278(
     // Controls/MacOSControls.xaml(374,24) ItemsSource
     let path_18 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Items", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Items", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Items", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Items", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_Items, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_18.clone(), 374, 24)?;
     // Controls/MacOSControls.xaml(375,24) SelectionMode
     let path_19 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectionMode", false, rt::markup_handle(<::ferroui_controls::SelectionMode as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectionMode", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectionMode", ::core::option::Option::Some(rt::markup_handle(<::ferroui_controls::SelectionMode as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectionMode, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selection_mode_property(), path_19.clone(), 375, 24)?;
     // Controls/MacOSControls.xaml(376,24) SelectedItems
     let path_20 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedItems", false, rt::declared_property_type(<::ferroui_dialogs::internal::ManagedFileChooserViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "SelectedItems", false), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedItems", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedItems", ::core::option::Option::None, false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedItems, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, list_box_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_items_property(), path_20.clone(), 376, 24)?;
@@ -70623,7 +70623,7 @@ fn build_controls_macoscontrols_xaml_deferred_279(
     // Controls/MacOSControls.xaml(252,29) IsVisible
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
@@ -70668,7 +70668,7 @@ fn build_controls_macoscontrols_xaml_deferred_279(
     // Controls/MacOSControls.xaml(258,29) IsVisible
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
@@ -70713,7 +70713,7 @@ fn build_controls_macoscontrols_xaml_deferred_279(
     // Controls/MacOSControls.xaml(264,29) IsVisible
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_8.clone());
@@ -70738,7 +70738,7 @@ fn build_controls_macoscontrols_xaml_deferred_279(
     // Controls/MacOSControls.xaml(266,32) Text
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_9.clone(), 266, 32)?;
@@ -70925,7 +70925,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(397,31) IsVisible
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
@@ -70970,7 +70970,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(403,31) IsVisible
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
@@ -71015,7 +71015,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(409,31) IsVisible
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "IconKey", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "IconKey", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "IconKey", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_IconKey, ::core::option::Option::None) } };
         builder.build()
     };
     let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_8.clone());
@@ -71043,7 +71043,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(411,50) Text
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "DisplayName", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)); let probe = &&probe; match probe.typed_path_element(&builder, false, "DisplayName", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "DisplayName", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_DisplayName, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_DisplayName)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_9.clone(), 411, 50)?;
@@ -71068,7 +71068,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(412,50) Text
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Modified", false, rt::markup_handle(<::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Modified", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Modified", ::core::option::Option::Some(rt::markup_handle(<::ferroui_base::utilities::DateTime as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Modified, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Modified)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_10.clone(), 412, 50)?;
@@ -71089,7 +71089,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(413,50) Text
     let path_11 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Type", false, ::ferroui_base::data::core::ValueType::of::<::std::string::String>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Type", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Type", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<::std::string::String>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Type, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Type)) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_11.clone(), 413, 50)?;
@@ -71118,7 +71118,7 @@ fn build_controls_macoscontrols_xaml_deferred_281(
     // Controls/MacOSControls.xaml(416,36) Path
     let path_12 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_dialogs::internal::ManagedFileChooserItemViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Size", false, ::ferroui_base::data::core::ValueType::of::<i64>(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Size", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Size", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i64>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)) } };
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 416, 36)?, rt::cast(path_12.clone(), 416, 36)?);
@@ -71992,7 +71992,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 145, 78)?, rt::cast(path_1.clone(), 145, 78)?);
@@ -72008,7 +72008,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 146, 78)?, rt::cast(path_2.clone(), 146, 78)?);
@@ -72024,7 +72024,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 147, 78)?, rt::cast(path_3.clone(), 147, 78)?);
@@ -72094,7 +72094,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 154, 80)?, rt::cast(path_6.clone(), 154, 80)?);
@@ -72110,7 +72110,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 155, 80)?, rt::cast(path_7.clone(), 155, 80)?);
@@ -72126,7 +72126,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 156, 80)?, rt::cast(path_8.clone(), 156, 80)?);
@@ -72278,7 +72278,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 171, 78)?, rt::cast(path_17.clone(), 171, 78)?);
@@ -72294,7 +72294,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_17), 172, 78)?, rt::cast(path_18.clone(), 172, 78)?);
@@ -72310,7 +72310,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_18), 173, 78)?, rt::cast(path_19.clone(), 173, 78)?);
@@ -72380,7 +72380,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_21), 180, 80)?, rt::cast(path_22.clone(), 180, 80)?);
@@ -72396,7 +72396,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_22), 181, 80)?, rt::cast(path_23.clone(), 181, 80)?);
@@ -72412,7 +72412,7 @@ fn build_controls_macoscontrols_xaml_deferred_300(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_23), 182, 80)?, rt::cast(path_24.clone(), 182, 80)?);
@@ -76823,7 +76823,7 @@ fn build_controls_macoscontrols_xaml_deferred_362(
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "VisiblePrimaryCommands", false, rt::declared_property_type(rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "VisiblePrimaryCommands", false), false, false, false);
+        let builder = rt::typed_path_property(&builder, "VisiblePrimaryCommands", ::core::option::Option::None, false, false, ::ferroui_controls::CommandBar::__markup_get_VisiblePrimaryCommands, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_0.clone(), 622, 179)?;
@@ -77010,7 +77010,7 @@ fn build_controls_macoscontrols_xaml_deferred_362(
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
-        let builder = rt::path_property(&builder, rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "OverflowItems", false, rt::declared_property_type(rt::class_markup(<::ferroui_controls::CommandBar as ::ferroui_base::StaticType>::TYPE), "OverflowItems", false), false, false, false);
+        let builder = rt::typed_path_property(&builder, "OverflowItems", ::core::option::Option::None, false, false, ::ferroui_controls::CommandBar::__markup_get_OverflowItems, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, items_control_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), path_4.clone(), 640, 144)?;
@@ -83567,7 +83567,7 @@ fn build_controls_macoscontrols_xaml_deferred_491(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, border_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_3.clone(), 268, 25)?;
@@ -84540,7 +84540,7 @@ fn build_controls_macoscontrols_xaml_deferred_508(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Rect as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     rt::bind_compiled_binding(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), path_0.clone(), 279, 21)?;
@@ -91411,7 +91411,7 @@ fn build_controls_macoscontrols_xaml_deferred_620(
     // Controls/MacOSControls.xaml(82,22) Text
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = rt::path_property(&builder, <::ferroui_controls::AnnotatedScrollBarLabel as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Content", false, ::ferroui_base::data::core::ValueType::object(), false, false, true);
+        let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_controls::AnnotatedScrollBarLabel::__markup_get_Content, ::core::option::Option::None); let probe = &&probe; match probe.typed_path_element(&builder, false, "Content", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Content", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::object()), false, false, ::ferroui_controls::AnnotatedScrollBarLabel::__markup_get_Content, ::core::option::Option::None) } };
         builder.build()
     };
     rt::bind_compiled_binding(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), path_0.clone(), 82, 22)?;
@@ -91908,7 +91908,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 100, 78)?, rt::cast(path_1.clone(), 100, 78)?);
@@ -91924,7 +91924,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 101, 78)?, rt::cast(path_2.clone(), 101, 78)?);
@@ -91940,7 +91940,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 102, 78)?, rt::cast(path_3.clone(), 102, 78)?);
@@ -92116,7 +92116,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::offset_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Vector as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "X", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "X", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_X, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_11), 137, 78)?, rt::cast(path_12.clone(), 137, 78)?);
@@ -92132,7 +92132,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::extent_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_12), 138, 78)?, rt::cast(path_13.clone(), 138, 78)?);
@@ -92148,7 +92148,7 @@ fn build_controls_macoscontrols_xaml_deferred_625(
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = builder.templated_parent();
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::viewport_property()));
-        let builder = rt::path_property(&builder, <::ferroui_base::Size as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "Width", false, ::ferroui_base::data::core::ValueType::of::<f64>(), false, false, false);
+        let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
     ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_13), 139, 78)?, rt::cast(path_14.clone(), 139, 78)?);
