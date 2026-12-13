@@ -2794,9 +2794,11 @@ FerroStatus ferro_app_pump(int64_t timeout_ms);
 int64_t ferro_app_next_wake(void);
 
 // Sets the wake callback of the host: `wake(token)` is called on any thread, the UI thread
-// included, whenever the UI thread has new work or a new timer. It must not call the library;
-// it schedules [`ferro_app_pump`] on the loop of the host (posts a task to it, signals an event
-// it waits on). `NULL` removes the callback. UI thread only.
+// included, when the UI thread gets new work or a new timer while nothing was ready
+// ([`ferro_app_next_wake`] was not `0`). A host sets it before it pumps (work that arrived
+// earlier called no callback) and pumps until [`ferro_app_next_wake`] is not `0` before it
+// waits. It must not call the library; it schedules [`ferro_app_pump`] on the loop of the host
+// (posts a task to it, signals an event it waits on). `NULL` removes the callback. UI thread only.
 FerroStatus ferro_app_set_wake(FerroWakeFn wake, int64_t token);
 
 // A file descriptor that becomes readable when the platform has events, for a host that waits
