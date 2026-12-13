@@ -1396,7 +1396,11 @@ of the generated areas (`src/FerroUI.CApi*/include/*.h`) on either side, their d
 as one namespace. Every declaration of main's headers (a function, a constant, a callback type,
 a structure with its fields in order) must be in the new ones unchanged, apart from the names of
 parameters. A header that is new is all additions; a declaration that moves from one header to
-another is no change; the version is the one of `ferroui.h`.
+another is no change; the version is the one of `ferroui.h`. One structure grows: the function
+table `FerroApi` (section 28) starts with its size, and a program reads only the fields of its own
+header, so fields appended after all the others are additions (a new call of the ABI adds one).
+A field of it that is removed, changed, reordered or inserted before the end is a break, and any
+other structure that gains a field is one too.
 
 - A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
   (docs/release-components.md, section 1.4).
