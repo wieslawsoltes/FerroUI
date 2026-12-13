@@ -302,9 +302,17 @@ class OspreyTests(unittest.TestCase):
 
     def test_an_area_without_calls_and_the_groups_of_the_runtime(self):
         model, names = OSPREY.load_model()
-        area = next((a for a in model.get("areas", []) if a.get("calls") is False), None)
+        runtime_groups = ["frames", "signals", "controls"]
+        # An area that extends the calls of another (`extends`): a manifest that names it declares them.
+        for extending in (a for a in model.get("areas", []) if a.get("calls") is False and a.get("extends")):
+            files, _ = OSPREY.outputs({"layers": ["objects"], "classes": ["Window"],
+                                       "abi": runtime_groups + [extending["name"]]}, model, names)
+            declared = OSPREY.declared_externs(dict(files)["abi.osp"])
+            for name in extending["extends"]:
+                self.assertIn(name, declared, f"{name}, which the area {extending['name']} extends")
+        area = next((a for a in model.get("areas", []) if a.get("calls") is False and a.get("classes")), None)
         if area is None:
-            self.skipTest("the model has no area without calls")
+            self.skipTest("the model has no area without calls that its classes select")
         # Selected by one of its classes: the area is a group of the selection, which declares no
         # call for it and still builds.
         manifest = {"layers": ["objects", "views"], "classes": ["Window", "Button", area["classes"][0]]}
@@ -316,7 +324,7 @@ class OspreyTests(unittest.TestCase):
             OSPREY.outputs({"layers": ["objects"], "classes": ["Window"], "abi": [area["name"]]}, model, names)
         self.assertIn("frames", str(refused.exception))
         files, _ = OSPREY.outputs({"layers": ["objects"], "classes": ["Window"],
-                                   "abi": ["frames", "signals", "controls", area["name"]]}, model, names)
+                                   "abi": runtime_groups + [area["name"]]}, model, names)
         self.assertIn("objects.osp", dict(files))
 
     def test_the_runtime_keeps_only_the_annotations_inference_needs(self):
