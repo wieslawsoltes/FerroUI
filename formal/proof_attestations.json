@@ -50,6 +50,16 @@
         "FerroLean.Src.ProGPU.FerroUI.ProGPU.Rust.RootP9Files2.window_surface_lifecycle_close_fail_closed"
       ],
       "reason": "#2051 (#2140): warnings of the compiler removed; unused imports, and items under the cfg of the features or tests that use them; nothing a build compiles and runs changes."
+    },
+    {
+      "unit": "src/Headless/FerroUI.Headless",
+      "files": [
+        "src/Headless/FerroUI.Headless/headless_clock.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Headless.FerroUI.Headless.RootP9Files.headless_platform_render_interface_stride_align_idempotent"
+      ],
+      "reason": "#2051 (#2140): the deprecated fetch_update of the manual clock becomes the equivalent compare_exchange_weak loop (the same saturating atomic add); no behaviour changes."
     }
   ]
 }
