@@ -58925,8 +58925,8 @@
       "id": "p9-src_browser_ferro_ui_browser_webapp_modules_ferr-849193",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/softwareRenderTarget.ts",
       "law": "FerroLean.Src.Browser.FerroUI.Browser.WebappP9Files1.webapp_modules_ferroui_rendering_software_render_target_cale_const_bound",
-      "pattern": "const\\ scale\\ =\\ 255\\ /\\ alpha;",
-      "note": "L52: softwareRenderTarget.ts (`cale=255`): clamping indices/values within extracted constant ceiling [0, 255] is bounded & id"
+      "pattern": "table\\[a\\]\\ =\\ 255\\ /\\ a;",
+      "note": "L25: softwareRenderTarget.ts (`cale=255`): clamping indices/values within extracted constant ceiling [0, 255] is bounded & id"
     },
     {
       "id": "p9-src_browser_ferro_ui_browser_webapp_modules_ferr-04e059",
@@ -66349,6 +66349,72 @@
       "file": "src/FerroUI.CApi/app_name.rs",
       "pattern": "pub unsafe extern \\\"C\\\" fn ferro_app_set_name\\(",
       "law": "FerroLean.Src.FerroUI.CApi.AreasP15.capi_app_name_hook_and_empty_guard"
+    },
+    {
+      "id": "p16.capi_headless_init",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "pub extern \"C\" fn ferro_headless_init\\(theme: i32, accent: i64\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_init_arguments_fail_closed"
+    },
+    {
+      "id": "p16.capi_headless_init_accent_range",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "if !\\(0\\.\\.=0xFFFF_FFFF\\)\\.contains\\(&accent\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_init_arguments_fail_closed"
+    },
+    {
+      "id": "p16.capi_headless_advance_negative",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "if finite\\(seconds, \"time\"\\)\\? < 0\\.0 \\{",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_gate_and_advance_refusals"
+    },
+    {
+      "id": "p16.capi_headless_unsupported",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "Err\\(Error::new\\(crate::FERRO_NOT_SUPPORTED, \"the headless platform is not available on Android\"\\)\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_gate_and_advance_refusals"
+    },
+    {
+      "id": "p16.capi_headless_check_mode",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "pub\\(crate\\) fn check_headless\\(\\) -> Result<\\(\\)> \\{",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_gate_and_advance_refusals"
+    },
+    {
+      "id": "p16.capi_headless_render_number",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "last_frame\\(&top_level\\)\\.map_or\\(0, \\|frame\\| frame\\.number\\(\\) as i64\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_render_frame_numbers"
+    },
+    {
+      "id": "p16.headless_frame_number_increment",
+      "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
+      "pattern": "let number = self\\.surface\\.frames\\.fetch_add\\(1, Ordering::Relaxed\\) \\+ 1;",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_render_frame_numbers"
+    },
+    {
+      "id": "p16.capi_headless_compare_tolerance",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "if !\\(0\\.\\.=255\\)\\.contains\\(&tolerance\\)",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_compare_tolerance_and_pointer_actions"
+    },
+    {
+      "id": "p16.capi_headless_move_without_button",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "pattern": "FERRO_HEADLESS_MOVE if button == 0 =>",
+      "law": "FerroLean.Src.FerroUI.CApi.HeadlessP16.capi_headless_compare_tolerance_and_pointer_actions"
+    },
+    {
+      "id": "p16.headless_clock_saturating_advance",
+      "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
+      "pattern": "Some\\(nanos\\.saturating_add\\(by\\)\\)",
+      "law": "FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.headless_clock_advance_monotone_saturating"
+    },
+    {
+      "id": "p16.headless_clock_manual_gate",
+      "file": "src/Headless/FerroUI.Headless/headless_clock.rs",
+      "pattern": "MANUAL\\.load\\(Ordering::Relaxed\\)\\.then\\(",
+      "law": "FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16.headless_clock_manual_time_gated"
     }
   ]
 }

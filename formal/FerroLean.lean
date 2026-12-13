@@ -60,6 +60,8 @@ import FerroLean.Performance.BrowserBridgeBoundedQueues
 import FerroLean.Src.FerroUI.Base.Rendering.HostFramesP14
 import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.CApi.AreasP15
+import FerroLean.Src.FerroUI.CApi.HeadlessP16
+import FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16
 import FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14
 import FerroLean.Src.FerroUI.CApiApp.Root
 import FerroLean.Src.FerroUI.CApiBase.Root
