@@ -64,7 +64,8 @@ macro_rules! release_at_rest {
 
 macro_rules! release_burst {
     ($self:ident, $extra:expr, $item:ty) => {{
-        let limit = super::RETAINED_BUFFER_BYTES / (size_of::<$item>() + $extra).max(1);
+        let item_bytes = size_of::<$item>() + $extra;
+        let limit = if item_bytes == 0 { usize::MAX } else { super::RETAINED_BUFFER_BYTES / item_bytes };
         let burst = $self.capacity() > limit;
         if burst {
             super::ReleaseExcess::release_excess($self);
