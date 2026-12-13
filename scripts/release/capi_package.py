@@ -45,7 +45,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CRATE = "ferroui-capi"
 NOTICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi-notices")
 ABI_RE = re.compile(r"^#define FERRO_ABI_VERSION (\d+)$", re.M)
-SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "abi_test.c")
+SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "pixels.c", "knob.c", "knob.h", "abi_test.c")
 BY_USE = ["--no-default-features", "--features", "desktop"]
 
 
@@ -400,6 +400,7 @@ def main():
     include = os.path.join(folder, "include")
     os.makedirs(include)
     shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h"), include)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui_helpers.h"), include)
     shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), include)
     share = os.path.join(folder, "share", "ferroui")
     shutil.copytree(os.path.join(ROOT, "bindings", "osprey", "full"), os.path.join(share, "osprey"))

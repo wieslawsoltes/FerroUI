@@ -662,6 +662,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The pointer of the iPad over the controls (#1861); none elsewhere.
+    _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
     /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
     /// feature.
     #[cfg(feature = "alerts")]
@@ -697,6 +699,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
             #[cfg(feature = "alerts")]
             dialog: OnceCell::new(),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
