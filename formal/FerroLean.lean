@@ -62,6 +62,14 @@ import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.CApi.AreasP15
 import FerroLean.Src.FerroUI.CApi.HeadlessP16
 import FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16
+import FerroLean.Src.FerroUI.Base.AppNotificationsP17
+import FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.AppNotificationActionP17
+import FerroLean.Src.FerroUI.FreeDesktop.AppNotificationsP17
+import FerroLean.Src.FerroUI.Native.MacOsAppNotificationsP17
+import FerroLean.Src.Android.FerroUI.Android.AppNotificationsP17
+import FerroLean.Src.IOS.FerroUI.IOS.AppNotificationsP17
+import FerroLean.Src.Browser.FerroUI.Browser.AppNotificationsP17
+import FerroLean.Src.Windows.FerroUI.Win32.AppNotificationsP17
 import FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14
 import FerroLean.Src.FerroUI.CApiApp.Root
 import FerroLean.Src.FerroUI.CApiBase.Root

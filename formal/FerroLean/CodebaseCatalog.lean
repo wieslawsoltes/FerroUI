@@ -44,7 +44,7 @@ private def fcbChunk0 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Behaviors", .controlsAndThemes, 2, "FerroLean.DirectDockBehaviors.behaviors_bundle_register_idempotent"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Behaviors.Animations", .controlsAndThemes, 39, "FerroLean.DirectDockBehaviors.behaviors_anim_explicit_precedes_builder"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions", .controlsAndThemes, 90, "FerroLean.Controls.behaviors_data_trigger_idempotent"⟩,
-  ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Custom", .controlsAndThemes, 428, "FerroLean.DirectDockBehaviors.behaviors_custom_range_rule_empty_and_monotone"⟩,
+  ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Custom", .controlsAndThemes, 430, "FerroLean.DirectDockBehaviors.behaviors_custom_range_rule_empty_and_monotone"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop", .controlsAndThemes, 52, "FerroLean.Controls.behaviors_drag_effects_never_none"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Draggable", .controlsAndThemes, 20, "FerroLean.DirectDockBehaviors.behaviors_draggable_shift_mutually_exclusive"⟩
 ]
@@ -54,7 +54,7 @@ private def fcbChunk1 : List CodebaseUnit := [
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI", .controlsAndThemes, 22, "FerroLean.DirectDockBehaviors.behaviors_reactiveui_nav_back_prevents_underflow"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactions.Responsive", .controlsAndThemes, 14, "FerroLean.Tooling.responsive_adaptive_interval_and_unset_guard"⟩,
   ⟨"src/Behaviors/FerroUI.Xaml.Interactivity", .controlsAndThemes, 98, "FerroLean.DirectDockBehaviors.behaviors_interactivity_cmp_duality"⟩,
-  ⟨"src/Browser/FerroUI.Browser", .platformOs, 131, "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
+  ⟨"src/Browser/FerroUI.Browser", .platformOs, 135, "FerroLean.Platform.browser_seqlock_write_is_odd_and_commit_is_even"⟩,
   ⟨"src/Browser/FerroUI.Browser.Brotli", .platformOs, 2, "FerroLean.Platform.browser_brotli_rejects_trailing_bytes"⟩,
   ⟨"src/Dock/FerroDock.Controls.DeferredContentControl", .dockAndGrid, 14, "FerroLean.DirectDockBehaviors.dock_deferred_batch_size_bounded"⟩,
   ⟨"src/Dock/FerroDock.Controls.ProportionalStackPanel", .dockAndGrid, 22, "FerroLean.Controls.dock_resizer_conserves_sum_and_bounds"⟩,
