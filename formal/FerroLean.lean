@@ -62,6 +62,14 @@ import FerroLean.Src.FerroUI.CApi.AreasP12
 import FerroLean.Src.FerroUI.CApi.AreasP15
 import FerroLean.Src.FerroUI.CApi.HeadlessP16
 import FerroLean.Src.Headless.FerroUI.Headless.HeadlessClockP16
+import FerroLean.Src.FerroUI.Base.PlatformAccessibilityP17
+import FerroLean.Src.FerroUI.Controls.TextScalingP17
+import FerroLean.Src.FerroUI.FreeDesktop.OsSettingsP17
+import FerroLean.Src.FerroUI.Native.MacOsAccessibilityP17
+import FerroLean.Src.Android.FerroUI.Android.PlatformSettingsP17
+import FerroLean.Src.IOS.FerroUI.IOS.PlatformSettingsP17
+import FerroLean.Src.Browser.FerroUI.Browser.OsSettingsP17
+import FerroLean.Src.Windows.FerroUI.Win32.OsSettingsP17
 import FerroLean.Src.FerroUI.CApi.CapiCompiledHostLifetimesP14
 import FerroLean.Src.FerroUI.CApiApp.Root
 import FerroLean.Src.FerroUI.CApiBase.Root
