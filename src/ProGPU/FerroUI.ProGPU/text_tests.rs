@@ -477,7 +477,7 @@ fn bench_text_shapers_head_to_head() {
             }
             req.input = run.as_ptr();
             req.input_count = run.len() as u32;
-            req.direction = PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT as u32;
+            req.direction = PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT;
             let mut reqs: progpu_native_text_shape_requirements = unsafe { std::mem::zeroed() };
             reqs.struct_size = std::mem::size_of::<progpu_native_text_shape_requirements>() as u32;
             let mut res: progpu_native_text_shape_result = unsafe { std::mem::zeroed() };
@@ -527,7 +527,7 @@ fn bench_text_shapers_head_to_head() {
             }
             req.input = run.as_ptr();
             req.input_count = run.len() as u32;
-            req.direction = PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT as u32;
+            req.direction = PROGPU_NATIVE_TEXT_DIRECTION_LEFT_TO_RIGHT;
             let mut reqs: progpu_native_text_shape_requirements = unsafe { std::mem::zeroed() };
             reqs.struct_size = std::mem::size_of::<progpu_native_text_shape_requirements>() as u32;
             let mut res: progpu_native_text_shape_result = unsafe { std::mem::zeroed() };
