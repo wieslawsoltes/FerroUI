@@ -130,11 +130,12 @@ pub fn contrast_changed(is_dark_mode: bool, is_forced_colors: bool, is_more_cont
     }
 }
 
-/// `prefers-reduced-motion` of the page changed (not in the original, #1833).
-#[wasm_bindgen(js_name = DomHelper_ReducedMotionChanged)]
-pub fn reduced_motion_changed() {
+/// The `prefers-reduced-motion` media query of the page changed: an accessibility change too
+/// (#1833).
+#[wasm_bindgen(js_name = DomHelper_AnimationsEnabledChanged)]
+pub fn animations_enabled_changed(enabled: bool) {
     if let Some(settings) = platform_settings() {
-        settings.on_reduced_motion_changed();
+        settings.on_animations_enabled_changed(enabled);
     }
 }
 

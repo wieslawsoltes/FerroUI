@@ -203,6 +203,7 @@ export class FerroDOM {
             // Not in the original: forced colours (the high contrast of the system the browser
             // applies) is high contrast too, with the system colours of the page (#560).
             const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
+            const reducedMotionMedia = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
 
             // Differs from the original, where `prefers-contrast: more` is high contrast as well: the
             // high contrast of a theme is forced colours, and more contrast is reported on its own
@@ -215,10 +216,10 @@ export class FerroDOM {
             prefersContrastMedia.addEventListener("change", report);
             forcedColorsMedia.addEventListener("change", report);
 
-            // Not in the original: a change of reduced motion is told, for what keeps it (#1833);
-            // animations ask for it each time (getAnimationsEnabled).
-            globalThis.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
-                FerroExports.DomHelper?.ReducedMotionChanged();
+            // A change of reduced motion updates the cached setting of the animations and is an
+            // accessibility change (not in the original, #1833).
+            reducedMotionMedia.addEventListener("change", (args: MediaQueryListEvent) => {
+                FerroExports.DomHelper?.AnimationsEnabledChanged?.(!args.matches);
             });
         }
 
@@ -264,10 +265,11 @@ export class FerroDOM {
     // left, top, right, bottom, so that the bottom inset became the right one and the other way
     // round.
     public static getSafeAreaPadding(globalThis: Window): number[] {
-        const top = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sat"));
-        const bottom = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sab"));
-        const left = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sal"));
-        const right = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue("--ferro-sar"));
+        const style = getComputedStyle(globalThis.document.documentElement);
+        const top = parseFloat(style.getPropertyValue("--ferro-sat"));
+        const bottom = parseFloat(style.getPropertyValue("--ferro-sab"));
+        const left = parseFloat(style.getPropertyValue("--ferro-sal"));
+        const right = parseFloat(style.getPropertyValue("--ferro-sar"));
 
         return [left, top, right, bottom];
     }
