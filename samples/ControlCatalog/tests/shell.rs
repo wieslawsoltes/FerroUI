@@ -1227,7 +1227,7 @@ fn the_title_bar_follows_the_window_chrome() {
         }
         shell.settle();
     };
-    let search_in_title_bar = |shell: &Shell| {
+    let search_in_title_bar = || {
         title_bar.content().is_some_and(|content| content.name().as_deref() == Some("SearchBox"))
     };
 
@@ -1237,7 +1237,7 @@ fn the_title_bar_follows_the_window_chrome() {
 
     extend(true);
     assert!(shell.main_view.is_title_bar_active() && title_bar.is_visible(), "the title bar of the shell is shown");
-    assert!(search_in_title_bar(&shell), "the search box is in the title bar");
+    assert!(search_in_title_bar(), "the search box is in the title bar");
     assert!(navigation.auto_suggest_box().is_none());
     assert!(navigation.pane_header().is_none(), "the title bar has the logo, the pane no header");
     assert_eq!(NavigationViewBackButtonVisible::Collapsed, navigation.is_back_button_visible());

@@ -309,12 +309,36 @@ jobs:
     uses: ./.github/workflows/designer.yml
     with:
       release-vsix-version: ${{ needs.verify.outputs.version }}
+    secrets: inherit
+
+  # Verifies all four release VSIXs and rehearsals the Marketplace / Open VSX publish
+  # commands on both dry runs and real releases without uploading anything.
+  vscode-verify:
+    name: Verify VS Code release packages
+    needs: [verify, vscode-packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ferroui-release-vsix-*
+          path: release-vsix
+          merge-multiple: true
+      - name: Verify release records and dry-run Marketplace / Open VSX publish
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          revision=$(git rev-parse HEAD)
+          test "$revision" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          python3 scripts/release/vsix.py verify release-vsix "$VERSION" "$revision"
+          python3 scripts/release/vsix.py publish release-vsix "$VERSION" "$revision" --dry-run
 
   # The upload. On Linux: nothing is built here (the job above built every package), and the wait
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: [verify, capi-test, capi-abi, vscode-packages]
+    needs: [verify, capi-test, capi-abi, vscode-packages, vscode-verify]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -326,6 +350,11 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: ferroui-release-vsix-*
@@ -392,3 +421,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: gh release upload "v$VERSION" release-vsix/*.vsix release-vsix/*.vsix.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Publish the tested VS Code packages to Marketplace and Open VSX
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npm --prefix editors/vscode ci --ignore-scripts
+          fi
+          revision=$(git rev-parse HEAD)
+          python3 scripts/release/vsix.py publish release-vsix "$VERSION" "$revision"
