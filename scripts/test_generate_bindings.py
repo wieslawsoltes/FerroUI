@@ -72,12 +72,40 @@ class ModelTests(unittest.TestCase):
 
     def test_ids_are_the_order_of_the_tables(self):
         types, properties, events, fingerprint = self.tables
-        self.assertEqual([c["name"] for c in self.document["classes"]], types)
-        self.assertEqual([p["name"] for p in self.document["properties"]], properties)
-        self.assertEqual([e["name"] for e in self.document["events"]], events)
-        for index, entry in enumerate(self.document["properties"]):
-            self.assertEqual(entry["id"], index + 1)
+        for key, table in (("classes", types), ("properties", properties), ("events", events)):
+            for entry in self.document[key]:
+                self.assertEqual(entry["id"], table.index(entry["name"]) + 1, entry["name"])
+            ids = [entry["id"] for entry in self.document[key]]
+            self.assertEqual(ids, sorted(ids), key)
         self.assertEqual(self.document["fingerprint"], fingerprint)
+
+    def test_the_id_tables_only_grow(self):
+        names = ["A", "C"]
+        self.assertEqual(MODEL.extend_table(names, {"C", "B", "A", "D"}), ["A", "C", "B", "D"])
+        self.assertEqual(MODEL.table_text("types", ["A", "B"]).splitlines()[1:], ["1\tA", "2\tB"])
+
+    def test_format_2_commits_only_the_generated_abi(self):
+        self.assertEqual(self.document["format"], 2)
+        # What the generated ABI does not depend on is not in the committed model.
+        self.assertNotIn("crates", self.document)
+        self.assertNotIn("coverage", self.document)
+        self.assertFalse(os.path.isdir(os.path.join(MODEL.ROOT, "bindings", "model", "crates")))
+        tables = sorted(os.listdir(os.path.join(MODEL.ROOT, "bindings", "model", "ids")))
+        self.assertIn("ferroui_controls.txt", tables)
+        self.assertNotIn("ferroui_view.txt", tables, "a crate with no generated item has no ID table")
+        header = MODEL.meta.read(os.path.join(MODEL.ROOT, "src", "FerroUI.CApi.Controls", "include", "ferroui_controls.h"))
+        self.assertNotIn("Defines the `ClickMode` property", header, "doc comments of the framework stay out")
+
+    def test_the_areas_list_their_generated_functions(self):
+        areas = {area["name"]: area for area in self.document["generated_areas"]}
+        self.assertEqual(areas["controls"]["crate"], "ferroui-capi-controls")
+        self.assertEqual(areas["controls"]["feature"], "area-controls")
+        self.assertEqual(areas["controls"]["uses"], ["base"])
+        self.assertIn("ferro_border_set_border_thickness", areas["controls"]["functions"])
+        self.assertIn("FerroBaseThickness", areas["base"]["structs"])
+        header = {f["name"] for f in self.document["abi"]["functions"]}
+        # The generated functions are in the headers of their areas, not in ferroui.h.
+        self.assertNotIn("ferro_border_set_border_thickness", header)
 
     def test_the_model_knows_the_controls_of_the_samples(self):
         classes = {c["name"]: c for c in self.document["classes"]}
@@ -439,15 +467,82 @@ class CSharpTests(unittest.TestCase):
     def test_wrappers_and_extensions(self):
         self.assertIn("public readonly struct Button : IButton", self.text)
         self.assertIn("public interface IButton : IContentControl { }", self.text)
-        self.assertRegex(self.text, r"public static T Opacity<T>\(this T self, double value\) where T : struct, IVisual")
-        self.assertRegex(self.text, r"public static void SetRow\(IFerroObject target, long value\)")
+        self.assertIn("public static implicit operator FerroObject(Button self) => new FerroObject(self.Handle);", self.text)
+        self.assertIn("public T As<T>() where T : struct, IFerroObject => Native.Wrap<T>(Handle);", self.text)
+        self.assertIn("public static T AddChild<T>(this T self, FerroObject child)", self.text)
+        self.assertIn("public static T RemoveChild<T>(this T self, FerroObject child)", self.text)
+        self.assertIn("public static void Raise(FerroObject target, long eventId)", self.text)
+        self.assertRegex(self.text, r"MethodImplOptions\.AggressiveInlining\)\]\n\s+public static T Opacity<T>\(this T self, double value\) where T : struct, IVisual")
+        self.assertRegex(self.text, r"public static T Content<T>\(this T self, FerroObject value\) where T : struct, IContentControl")
+        self.assertRegex(self.text, r"public static long GetRow\(FerroObject self\)")
+        self.assertRegex(self.text, r"public static void SetRow\(FerroObject target, long value\)")
         self.assertRegex(self.text, r"public static Subscription OnClick<T>\(this T self, global::System\.Action<T> handler\)")
 
-    def test_only_reads_skip_the_gc_transition(self):
-        # A write can raise an event whose handler is managed code.
+    def test_only_callback_free_leaf_calls_skip_the_gc_transition(self):
+        # Only provably callback-free leaf calls may carry SuppressGCTransition.
+        # Writes, ferro_release (which invokes ReleaseHandler on drop), signal apply, frame commits,
+        # and lifecycle/event calls can re-enter managed [UnmanagedCallersOnly] callbacks and must
+        # NEVER suppress GC transitions.
+        allowed = {
+            "ferro_abi_version", "ferro_api_fingerprint", "ferro_selection_fingerprint",
+            "ferro_is_ui_thread", "ferro_last_error", "ferro_last_error_code", "ferro_clear_error",
+            "ferro_retain", "ferro_get_f64_or", "ferro_get_i64_or", "ferro_get_bool_or",
+            "ferro_get_handle", "ferro_property_id", "ferro_event_id",
+            "ferro_signal_set_i64", "ferro_signal_set_f64", "ferro_signal_set_bool",
+            "ferro_signal_set_handle", "ferro_signal_get_i64", "ferro_signal_get_f64",
+            "ferro_signal_get_bool", "ferro_signal_version", "ferro_signal_get_cstr",
+            "ferro_signal_take_changed",
+            "ferro_frame_begin", "ferro_frame_open", "ferro_frame_key_str", "ferro_frame_close",
+            "ferro_frame_str", "ferro_frame_str16", "ferro_frame_f64", "ferro_frame_i64",
+            "ferro_frame_bool", "ferro_frame_on", "ferro_frame_bind", "ferro_frame_memo",
+            "ferro_frame_reuse", "ferro_frame_event_text", "ferro_frame_event_f64",
+            "ferro_frame_find",
+        }
+        forbidden = {
+            "ferro_init", "ferro_create", "ferro_release", "ferro_add_child", "ferro_remove_child",
+            "ferro_clear", "ferro_show", "ferro_close", "ferro_raise", "ferro_set_f64",
+            "ferro_set_i64", "ferro_set_bool", "ferro_set_handle", "ferro_set_str16",
+            "ferro_get_str", "ferro_subscribe_data", "ferro_subscribe_dispatch",
+            "ferro_unsubscribe", "ferro_app_run", "ferro_quit", "ferro_post_data",
+            "ferro_run_jobs", "ferro_timer_start", "ferro_timer_stop", "ferro_markup_load",
+            "ferro_markup_find", "ferro_signal_table", "ferro_signals_init", "ferro_signal_new",
+            "ferro_signal_free", "ferro_signal_set_str", "ferro_signal_bind", "ferro_signal_watch",
+            "ferro_signal_unbind", "ferro_signals_apply", "ferro_frame_commit",
+            "ferro_frame_commit_bytes", "ferro_frame_dispatcher", "ferro_frame_dispatch",
+            "ferro_frame_clear", "ferro_app_init_hosted", "ferro_app_pump",
+            "ferro_app_next_wake", "ferro_app_set_wake", "ferro_app_wait_handle",
+            "ferro_app_loop_kind", "ferro_view_create", "ferro_view_native_handle",
+            "ferro_view_set_bounds", "ferro_view_close",
+        }
+        suppressed = set()
         for line in self.text.split("\n"):
-            if "SuppressGCTransition" in line and "partial" in line:
-                self.assertRegex(line, r"ferro_get_(f64|i64|bool)_or")
+            if "LibraryImport" in line and "partial" in line:
+                match = re.search(r"\b(ferro_\w+)\s*\(", line)
+                self.assertIsNotNone(match, line)
+                fn = match.group(1)
+                if "SuppressGCTransition" in line:
+                    suppressed.add(fn)
+                    self.assertIn(fn, allowed, f"unexpected SuppressGCTransition on {fn}")
+                    self.assertNotIn(fn, forbidden, f"callback-capable {fn} must not carry SuppressGCTransition")
+        self.assertEqual(suppressed, allowed)
+
+    def test_fast_path_apis_are_generated(self):
+        for symbol in (
+            "public readonly unsafe struct FerroSignalTable",
+            "public static unsafe class FerroFrameWriter",
+            "public sealed unsafe class FerroFrameBuffer",
+            "public static unsafe class FerroDispatcher",
+            "public readonly struct FerroTimer",
+            "public static void Post(",
+            "public static void RunJobs()",
+            "public static FerroTimer StartTimer(",
+            "public static FerroObject LoadMarkup(",
+            "public static FerroObject FindMarkup(",
+            "public static void Quit()",
+            "public static unsafe class FerroHost",
+            "public readonly unsafe struct FerroView",
+        ):
+            self.assertIn(symbol, self.text)
 
     def test_no_call_is_ambiguous(self):
         # Constraints leave one candidate per name unless a class and its ancestor both have it.
@@ -468,6 +563,39 @@ class CSharpTests(unittest.TestCase):
         self.assertIn("ferro_type_button();", text)
         self.assertIn("public readonly struct ContentControl", text)
         self.assertNotIn("public readonly struct Grid", text)
+
+    def test_selection_gates_abi_groups(self):
+        core_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": []})
+        for absent in (
+            "ferro_raise(",
+            "public static void Raise(",
+            "ferro_signal_table(",
+            "FerroSignalTable",
+            "ferro_frame_begin(",
+            "ferro_subscribe_dispatch(",
+            "FerroFrameWriter",
+            "FerroFrameBuffer",
+            "FerroDispatcher",
+        ):
+            self.assertNotIn(absent, core_only)
+
+        signals_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["signals"]})
+        self.assertIn("FerroSignalTable", signals_only)
+        self.assertIn("ferro_signal_table(", signals_only)
+        self.assertNotIn("FerroFrameWriter", signals_only)
+        self.assertNotIn("ferro_raise(", signals_only)
+
+        frames_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["frames"]})
+        self.assertIn("FerroFrameWriter", frames_only)
+        self.assertIn("FerroFrameBuffer", frames_only)
+        self.assertIn("FerroDispatcher", frames_only)
+        self.assertNotIn("FerroSignalTable", frames_only)
+        self.assertNotIn("ferro_raise(", frames_only)
+
+        controls_only = CSHARP.generate(self.model, {"classes": ["Button"], "abi": ["controls"]})
+        self.assertIn("public static void Raise(", controls_only)
+        self.assertNotIn("FerroSignalTable", controls_only)
+        self.assertNotIn("FerroFrameWriter", controls_only)
 
     def test_the_generated_files_are_up_to_date(self):
         for directory, manifest_path in CSHARP.targets():
@@ -514,6 +642,31 @@ class ManifestTests(unittest.TestCase):
             ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "properties": ["NoSuchProperty"]})
         with self.assertRaises(SystemExit):
             ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "events": ["NoSuchEvent"]})
+
+    def test_generated_functions_are_selected_one_by_one(self):
+        found = self.collect("app.c", """
+            FerroHandle border = 0;
+            ferro_border_new(&border);
+            ferro_border_set_border_thickness(border, thickness);
+        """)
+        self.assertEqual(found["functions"], ["ferro_border_new", "ferro_border_set_border_thickness"])
+        selection = ferroui_selection.AppSelection(self.model, {"classes": ["Border"], "functions": found["functions"]})
+        # The area of the functions and the area it uses; the exports are the core and the two.
+        self.assertEqual(selection.generated_areas, ["base", "controls"])
+        self.assertIn("ferro_border_new", selection.exports)
+        self.assertNotIn("ferro_border_border_thickness", selection.exports)
+        plain = ferroui_selection.AppSelection(self.model, {"classes": ["Border"]})
+        self.assertEqual(plain.generated_areas, [])
+        self.assertNotEqual(plain.fingerprint, selection.fingerprint)
+        self.assertEqual(len(selection.exports), len(plain.exports) + 2)
+        with self.assertRaises(SystemExit):
+            ferroui_selection.AppSelection(self.model, {"classes": [], "functions": ["ferro_no_such_function"]})
+
+    def test_a_manifest_without_generated_functions_is_unchanged(self):
+        found = self.collect("app.c", "int64_t t = ferro_type_button();")
+        self.assertNotIn("functions", found)
+        self.assertEqual(COLLECT.missing({"classes": ["Button"], "functions": ["ferro_border_new"]},
+                                         {"classes": ["Button"]}), [("functions", ["ferro_border_new"])])
 
     def test_c_sources(self):
         found = self.collect("app.c", """
@@ -578,6 +731,17 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(found["classes"], ["Button"])
         self.assertEqual(found["properties"], ["Content", "FontSize", "Grid.Row"])
         self.assertEqual(found["events"], ["Click"])
+        self.assertEqual(found["abi"], [])
+
+    def test_csharp_fast_path_abi_groups(self):
+        found = self.collect("Fast.cs", """
+            var table = FerroSignalTable.Open();
+            var frame = new FerroFrameBuffer();
+            FerroDispatcher.SetHandler((t, s, a) => 0);
+            Ferro.Raise(Button.Create(), 1);
+        """)
+        self.assertEqual(found["classes"], ["Button"])
+        self.assertEqual(found["abi"], ["controls", "frames", "signals"])
 
     def test_osprey_sources_keep_every_group(self):
         found = self.collect("app.osp", 'let b = button() |> fontSize(12.0) |> onClick(1)\n')
@@ -610,6 +774,8 @@ class ManifestTests(unittest.TestCase):
                       os.path.join(samples, "dart", "hello_world", "ferroui.json")))
         cases.append(([os.path.join(samples, "csharp", "hello_world", "Program.cs")],
                       os.path.join(samples, "csharp", "hello_world", "ferroui.json")))
+        cases.append(([os.path.join(samples, "csharp", "hosted_sample", "Program.cs")],
+                      os.path.join(samples, "csharp", "hosted_sample", "ferroui.json")))
         for manifest in glob.glob(os.path.join(samples, "osprey-bindings", "*", "ferroui.json")):
             cases.append(([os.path.dirname(manifest)], manifest))
         self.assertGreater(len(cases), 5)
@@ -690,6 +856,37 @@ class SelectionTests(unittest.TestCase):
         full = dict(OSPREY.outputs(None, self.model, self.names)[0])["abi.osp"]
         self.assertIn("fn selectionFingerprint() = 0\n", full)
         self.assertIn("fn registerTypes() = 0\n", full)
+
+    def test_optional_groups_are_only_in_a_manifest_that_names_them(self):
+        import ferroui_selection
+        plain = ferroui_selection.AppSelection(self.model, {"classes": ["Button"]})
+        self.assertEqual(plain.features, [])
+        for area in ferroui_selection.AREAS:
+            if area.get("default"):
+                continue
+            group = area["name"]
+            names = [function["name"] for function in self.model["abi"]["functions"]
+                     if ferroui_selection.group_of(function["name"]) == group]
+            if area.get("calls") is False:
+                # An area without calls of its own: its feature changes existing calls, and a manifest
+                # that names one of its classes has it.
+                self.assertEqual(names, [], f"the area {group} has no calls")
+                self.assertTrue(area.get("classes"), f"the area {group} is selected by its classes")
+                by_class = ferroui_selection.AppSelection(self.model, {"classes": ["Button", area["classes"][0]]})
+                self.assertIn(group, by_class.groups)
+                self.assertEqual(by_class.features, ferroui_selection.area_features(area))
+                self.assertNotIn(group, plain.groups)
+                continue
+            self.assertTrue(names, f"the group {group} has calls")
+            for name in names:
+                self.assertNotIn(name, plain.exports, f"{name} of the optional group {group}")
+            named = ferroui_selection.AppSelection(self.model, {"classes": ["Button"], "abi": [group]})
+            for name in names:
+                self.assertIn(name, named.exports)
+            self.assertEqual(named.features, ferroui_selection.area_features(area))
+        # A manifest without `abi` has the default groups.
+        self.assertEqual(plain.fingerprint, ferroui_selection.AppSelection(
+            self.model, {"classes": ["Button"], "abi": sorted(ferroui_selection.DEFAULT_GROUPS)}).fingerprint)
 
     def test_the_exports_of_a_selection(self):
         import ferroui_selection

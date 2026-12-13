@@ -1,4 +1,4 @@
-//! Text and geometry for custom drawing (docs/c-abi.md, section 29; #2074): text layouts, their
+//! Text and geometry for custom drawing (docs/c-abi.md, section 33; #2074): text layouts, their
 //! metrics, lines and hit testing, gradients, strokes, paths and geometries, and drawing them.
 //!
 //! The tests run with the text harness of the framework: synthetic fonts whose glyphs are all half
@@ -236,10 +236,10 @@ fn paths_and_geometries_are_built_measured_and_hit_tested() {
 
         let rectangle = ferro_geometry_rectangle(0.0, 0.0, 20.0, 10.0, 0.0, 0.0);
         assert_ne!(rectangle, 0, "{}", last_error());
+        // The bounds of the fill are the generated `ferro_geometry_bounds` (the area `base`).
+        let fill = crate::geometry::geometry_of(rectangle).unwrap().bounds();
+        assert_eq!((fill.x, fill.y, fill.width, fill.height), (0.0, 0.0, 20.0, 10.0));
         let mut bounds = FerroRect::default();
-        // SAFETY: a pointer to a local.
-        assert_eq!(unsafe { ferro_geometry_bounds(rectangle, &mut bounds) }, FERRO_OK);
-        assert_eq!((bounds.x, bounds.y, bounds.width, bounds.height), (0.0, 0.0, 20.0, 10.0));
         assert_eq!(ferro_geometry_contains(rectangle, 5.0, 5.0), 1);
         assert_eq!(ferro_geometry_contains(rectangle, 25.0, 5.0), 0);
         let pen = ferro_draw_pen(0xFF00_0000, 4.0);
@@ -253,22 +253,14 @@ fn paths_and_geometries_are_built_measured_and_hit_tested() {
         assert_ne!(ellipse, 0, "{}", last_error());
         let combined = ferro_geometry_combine(rectangle, ellipse, FERRO_COMBINE_UNION);
         assert_ne!(combined, 0, "{}", last_error());
-        // SAFETY: a pointer to a local.
-        assert_eq!(unsafe { ferro_geometry_bounds(combined, &mut bounds) }, FERRO_OK);
-        assert_eq!(bounds.width, 40.0);
+        assert_eq!(crate::geometry::geometry_of(combined).unwrap().bounds().width, 40.0);
         assert_eq!(ferro_geometry_combine(rectangle, ellipse, 9), 0);
-        // SAFETY: a NUL-terminated literal.
-        let parsed = unsafe { ferro_geometry_parse(c"M 0,0 L 10,0 L 10,10 Z".as_ptr(), -1) };
-        assert_ne!(parsed, 0, "{}", last_error());
-        // SAFETY: a NUL-terminated literal.
-        assert_eq!(unsafe { ferro_geometry_parse(c"M 0,0 Q".as_ptr(), -1) }, 0);
-        assert_eq!(ferro_last_error_code(), FERRO_INVALID_VALUE);
         // A geometry is an object: it goes into properties.
         let shape = create("Path");
-        assert_eq!(ferro_set_handle(shape, property_id("Data"), parsed), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_set_handle(shape, property_id("Data"), geometry), FERRO_OK, "{}", last_error());
         let button = create("Button");
         assert_eq!(ferro_geometry_contains(button, 0.0, 0.0), FERRO_TYPE_MISMATCH);
-        for handle in [geometry, rectangle, ellipse, combined, parsed, shape, button] {
+        for handle in [geometry, rectangle, ellipse, combined, shape, button] {
             assert_eq!(ferro_release(handle), FERRO_OK);
         }
     });

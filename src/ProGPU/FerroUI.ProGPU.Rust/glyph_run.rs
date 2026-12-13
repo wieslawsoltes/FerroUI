@@ -484,13 +484,13 @@ pub(crate) fn add_outline(builder: &mut PathBuilder, segments: &[progpu_native_p
             }
             builder.begin_figure(place(segment.p0), true);
         }
-        let last = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+        let last = if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
             builder.line_to(place(segment.p1), true);
             segment.p1
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
             builder.quadratic_bezier_to(place(segment.p1), place(segment.p2), true);
             segment.p2
-        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 {
+        } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC {
             builder.cubic_bezier_to(place(segment.p1), place(segment.p2), place(segment.p3), true);
             segment.p3
         } else {
@@ -551,18 +551,21 @@ impl BandExtent {
         segment: &progpu_native_path_segment,
         place: &impl Fn(crate::native_abi::progpu::progpu_native_point) -> (f64, f64),
     ) {
+        type Point2 = (f64, f64);
+        type LerpFn = dyn Fn(Point2, Point2, f64) -> Point2;
+        type CurveEvalFn = fn(&LerpFn, Point2, Point2, Point2, Point2, f64) -> Point2;
         let (p0, p1, p2, p3) = (place(segment.p0), place(segment.p1), place(segment.p2), place(segment.p3));
-        let lerp = |a: (f64, f64), b: (f64, f64), t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-        let curve: fn(&dyn Fn((f64, f64), (f64, f64), f64) -> (f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64), f64) -> (f64, f64) =
-            if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC as u32 {
+        let lerp = |a: Point2, b: Point2, t: f64| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        let curve: CurveEvalFn =
+            if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_QUADRATIC {
                 |lerp, a, b, c, _, t| lerp(lerp(a, b, t), lerp(b, c, t), t)
-            } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC as u32 {
+            } else if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_CUBIC {
                 |lerp, a, b, c, d, t| {
                     let (ab, bc, cd) = (lerp(a, b, t), lerp(b, c, t), lerp(c, d, t));
                     lerp(lerp(ab, bc, t), lerp(bc, cd, t), t)
                 }
             } else {
-                if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE as u32 {
+                if segment.kind == PROGPU_NATIVE_PATH_SEGMENT_LINE {
                     self.add_line(p0, p1);
                 }
                 return;

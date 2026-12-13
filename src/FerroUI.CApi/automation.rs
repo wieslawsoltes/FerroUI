@@ -1,4 +1,4 @@
-//! Accessibility for classes written in another language (docs/c-abi.md, section 31; #2077): the
+//! Accessibility for classes written in another language (docs/c-abi.md, section 35; #2077): the
 //! instances of a class registered with [`ferro_class_register`](crate::ferro_class_register) get
 //! an automation peer whose answers come from one callback of the class, so a knob, a fader or a
 //! piano roll drawn in C is read and operated by the screen readers of every platform as the
@@ -20,7 +20,7 @@ use crate::error::{status, Error, Result};
 use crate::foreign::{self, ForeignClass, Instance};
 use crate::handles;
 use crate::thread::UiCell;
-use crate::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
+use crate::{FerroAutomationFn, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH};
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObject, FerroObjectImpl, Rect, Ref, StyledElement,
 };
@@ -39,15 +39,8 @@ use ferroui_controls::automation::{
 };
 use ferroui_controls::Control;
 use ferroui_base::data::core::ValueType;
-use std::ffi::{c_char, c_void};
+use std::ffi::c_char;
 use std::rc::Rc;
-
-/// The automation callback of a class: `query` is a `FERRO_AUTOMATION_*` question or action,
-/// `argument` the number of an action that takes one (`FERRO_AUTOMATION_SET_RANGE_VALUE`). A query
-/// answers with `ferro_automation_result*` before it returns; an action returns `0` when it was
-/// done, or a negative status (the screen reader is told it failed).
-pub type FerroAutomationFn =
-    Option<unsafe extern "C" fn(data: *mut c_void, object: FerroHandle, query: i32, argument: f64) -> FerroStatus>;
 
 /// The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`].
 pub const FERRO_PATTERN_INVOKE: i64 = 1;
@@ -541,6 +534,10 @@ pub extern "C" fn ferro_class_set_automation(
         class.callbacks.automation_type.set(control_type);
         class.callbacks.patterns.set(patterns);
         class.callbacks.automation.set(callback);
+        // The attached properties of automation (`AutomationProperties.Name`, which the peer reads
+        // before it asks the callback) become known by name, also in a library built by use, whose
+        // registry has only the classes it was told about (docs/c-abi.md, section 16).
+        AutomationProperties::TYPE.ensure_class_init();
         Ok(())
     })
 }

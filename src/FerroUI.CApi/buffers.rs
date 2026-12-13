@@ -1,4 +1,4 @@
-//! Memory shared with the language (docs/c-abi.md, section 28; #2069): one pattern for every
+//! Memory shared with the language (docs/c-abi.md, section 32; #2069): one pattern for every
 //! buffer of pixels the ABI hands out, so a language learns it once.
 //!
 //! **Lock, use, release.** [`ferro_buffer_lock`] maps the memory of an object (a bitmap of
@@ -27,8 +27,8 @@ use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;
 use crate::thread::UiCell;
 use crate::{
-    FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_FOUND,
-    FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
+    FerroBuffer, FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
+    FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
 };
 use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat, PixelFormats};
 use ferroui_base::{FerroObject, Ref};
@@ -79,32 +79,6 @@ pub const FERRO_BUFFER_FIELD_ALPHA: i32 = 6;
 pub const FERRO_BUFFER_FIELD_LENGTH: i32 = 7;
 /// [`ferro_buffer_field`]: the generation of the content when it was locked.
 pub const FERRO_BUFFER_FIELD_GENERATION: i32 = 8;
-
-/// The memory of a locked object ([`ferro_buffer_lock`]): valid until [`ferro_buffer_release`].
-/// Rows are `stride` bytes apart; the first `width` pixels of a row are the image, what follows
-/// up to the stride is padding.
-#[repr(C)]
-pub struct FerroBuffer {
-    /// [`FERRO_BUFFER_LAYOUT`].
-    pub layout: u32,
-    /// The pixel format (`FERRO_PIXEL_*`).
-    pub format: i32,
-    /// The alpha format (`FERRO_ALPHA_*`).
-    pub alpha: i32,
-    /// The width in pixels.
-    pub width: i32,
-    /// The height in pixels.
-    pub height: i32,
-    /// The bytes from the start of one row to the start of the next.
-    pub stride: i32,
-    /// The first byte of the first row.
-    pub data: *mut u8,
-    /// The length of the memory in bytes: `stride * height`.
-    pub length: i64,
-    /// The generation of the content: raised by every release of a lock that wrote, starting at
-    /// `1`. A reader that kept the generation of what it read knows whether anything changed.
-    pub generation: u64,
-}
 
 /// What can be locked: the memory of an object of one kind.
 pub(crate) trait BufferProvider {

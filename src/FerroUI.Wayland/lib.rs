@@ -32,6 +32,8 @@ pub mod i_wayland_xdg_top_level_export;
 #[cfg(target_os = "linux")]
 pub mod popup_impl;
 #[cfg(target_os = "linux")]
+pub mod wayland_native_control_host;
+#[cfg(target_os = "linux")]
 mod popup_impl_sink;
 #[cfg(target_os = "linux")]
 pub mod wayland_conversion_extensions;

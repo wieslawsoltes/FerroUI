@@ -1,4 +1,4 @@
-//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 29; #2074): paths built
+//! Geometry, brushes and strokes for custom drawing (docs/c-abi.md, section 33; #2074): paths built
 //! figure by figure, shapes and path markup, combined geometries, their bounds and hit testing;
 //! linear, radial and conic gradients and brush objects as brushes of the drawing calls; strokes
 //! with caps, joins and dashes; shadows and effects of the drawing context.
@@ -12,10 +12,10 @@
 use crate::error::{status, status_or_value, Error, Result};
 use crate::foreign::{self, DrawingKey};
 use crate::handles;
-use crate::text::FerroRect;
+use crate::FerroRect;
 use crate::thread::UiCell;
 use crate::{
-    FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
+    FerroGradientStop, FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
     FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -34,16 +34,7 @@ use ferroui_base::{
     BoxedValue, FerroLocator, LocatorExtensions, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect,
     Size,
 };
-use std::ffi::c_char;
 use std::rc::Rc;
-
-/// A gradient stop: where it is from `0` to `1`, and its colour `0xAARRGGBB`.
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FerroGradientStop {
-    pub offset: f64,
-    pub argb: i64,
-}
 
 /// A gradient repeats its last colour beyond its end.
 pub const FERRO_SPREAD_PAD: i32 = 0;
@@ -480,7 +471,7 @@ fn issue(make: impl FnOnce() -> Result<Ref<Geometry>>) -> FerroHandle {
     })
 }
 
-fn geometry_of(geometry: FerroHandle) -> Result<Ref<Geometry>> {
+pub(crate) fn geometry_of(geometry: FerroHandle) -> Result<Ref<Geometry>> {
     handles::get(geometry)?
         .cast::<Geometry>()
         .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, "the object is not a geometry"))
@@ -508,19 +499,6 @@ pub extern "C" fn ferro_geometry_ellipse(x: f64, y: f64, width: f64, height: f64
     })
 }
 
-/// The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
-/// NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI
-/// thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_geometry_parse(data: *const c_char, length: i64) -> FerroHandle {
-    issue(|| {
-        // SAFETY: the caller passes a string as `ferro_set_str` documents.
-        let text = unsafe { crate::strings::borrowed(data, length) }?;
-        renderer()?;
-        Geometry::parse(text).map_err(|error| Error::new(FERRO_INVALID_VALUE, format!("the path is not valid: {error}")))
-    })
-}
-
 /// Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
 /// counted, or `0` on a failure (the failure recorded). UI thread only.
 #[no_mangle]
@@ -545,12 +523,6 @@ fn write_rect(rect: *mut FerroRect, value: Rect) -> Result<()> {
     // SAFETY: checked for NULL; the caller passes a pointer to a `FerroRect`.
     unsafe { rect.write(value.into()) };
     Ok(())
-}
-
-/// Writes the bounds of the fill of a geometry into `bounds`. UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_geometry_bounds(geometry: FerroHandle, bounds: *mut FerroRect) -> FerroStatus {
-    status(|| write_rect(bounds, geometry_of(geometry)?.bounds()))
 }
 
 /// Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into
