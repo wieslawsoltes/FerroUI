@@ -924,6 +924,7 @@ impl ServerCompositionTarget {
 
     pub fn request_full_redraw(&self) {
         self.redraw_requested.set(true);
+        self.full_redraw_requested.set(true);
     }
 }
 
